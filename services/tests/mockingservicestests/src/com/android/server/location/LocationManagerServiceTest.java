@@ -53,6 +53,13 @@ import com.android.server.location.provider.LocationProviderManager;
 import com.android.server.location.provider.proxy.ProxyPopulationDensityProvider;
 import com.android.server.pm.permission.LegacyPermissionManagerInternal;
 
+import android.location.flags.Flags;
+import android.os.Binder;
+import android.os.PermissionEnforcer;
+import android.os.Process;
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import org.mockito.MockitoSession;
+
 import com.google.common.util.concurrent.MoreExecutors;
 
 import org.junit.After;
@@ -108,6 +115,7 @@ public class LocationManagerServiceTest {
         doReturn(mPowerManager).when(mContext).getSystemService(PowerManager.class);
         doReturn(mWakeLock).when(mPowerManager).newWakeLock(anyInt(), anyString());
         doReturn(mAppOpsManager).when(mContext).getSystemService(AppOpsManager.class);
+
         String[] packages = {CALLER_PACKAGE};
         doReturn(InstrumentationRegistry.getInstrumentation().getContext().getContentResolver())
                 .when(mContext)
@@ -203,6 +211,71 @@ public class LocationManagerServiceTest {
         assertThat(mLocationManagerService.getAllProviders()).contains(PROVIDER_WITH_PERMISSION);
         assertThat(mLocationManagerService.getAllProviders())
                 .doesNotContain(PROVIDER_WITHOUT_PERMISSION);
+    }
+
+    @Test
+    public void testSetExtraLocationControllerPackage_sandboxUidBlock() {
+        MockitoSession session = ExtendedMockito.mockitoSession()
+                .spyStatic(Process.class)
+                .spyStatic(Flags.class)
+                .spyStatic(PermissionEnforcer.class)
+                .strictness(org.mockito.quality.Strictness.LENIENT)
+                .startMocking();
+        try {
+            PermissionEnforcer permissionEnforcer = mock(PermissionEnforcer.class);
+            ExtendedMockito.doReturn(permissionEnforcer)
+                    .when(() -> PermissionEnforcer.fromContext(any()));
+
+            LocalServices.removeServiceForTest(LocationManagerInternal.class);
+            LocationManagerService locationManagerService =
+                    new LocationManagerService(mContext, mInjector);
+
+            ExtendedMockito.doReturn(true)
+                    .when(Flags::preventExtraLocationControllerSandboxEscape);
+
+            int callingUid = Binder.getCallingUid();
+            ExtendedMockito.doReturn(true)
+                    .when(() -> Process.isPrivateComputeCoreUid(callingUid));
+
+            assertThrows(SecurityException.class, () ->
+                    locationManagerService.setExtraLocationControllerPackage(""));
+            assertThrows(SecurityException.class, () ->
+                    locationManagerService.setExtraLocationControllerPackageEnabled(true));
+        } finally {
+            session.finishMocking();
+        }
+    }
+
+    @Test
+    public void testSetExtraLocationControllerPackage_sandboxUidAllowedWhenFlagDisabled() {
+        MockitoSession session = ExtendedMockito.mockitoSession()
+                .spyStatic(Process.class)
+                .spyStatic(Flags.class)
+                .spyStatic(PermissionEnforcer.class)
+                .strictness(org.mockito.quality.Strictness.LENIENT)
+                .startMocking();
+        try {
+            PermissionEnforcer permissionEnforcer = mock(PermissionEnforcer.class);
+            ExtendedMockito.doReturn(permissionEnforcer)
+                    .when(() -> PermissionEnforcer.fromContext(any()));
+
+            LocalServices.removeServiceForTest(LocationManagerInternal.class);
+            LocationManagerService locationManagerService =
+                    new LocationManagerService(mContext, mInjector);
+
+            ExtendedMockito.doReturn(false)
+                    .when(Flags::preventExtraLocationControllerSandboxEscape);
+
+            int callingUid = Binder.getCallingUid();
+            ExtendedMockito.doReturn(true)
+                    .when(() -> Process.isPrivateComputeCoreUid(callingUid));
+
+            // Set/enable should succeed since flag is disabled
+            locationManagerService.setExtraLocationControllerPackage("");
+            locationManagerService.setExtraLocationControllerPackageEnabled(true);
+        } finally {
+            session.finishMocking();
+        }
     }
 
     abstract static class FakeAbstractLocationProvider extends AbstractLocationProvider {
