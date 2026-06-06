@@ -18,8 +18,6 @@
           package="android.app.memory.testhelper"
           >
 
-    <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
-
     <!-- debuggable="true" is required to be able to generate a heap profile. -->
     <!-- testOnly="true" is required to be able to access "@hide" APIs such as VMDebug. -->
     <application
