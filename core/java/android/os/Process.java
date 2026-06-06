@@ -41,6 +41,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 import android.system.StructPollfd;
+import android.util.Log;
 import android.util.Pair;
 import android.webkit.WebViewZygote;
 
@@ -810,9 +811,40 @@ public class Process {
                                                   boolean useDeliQueue,
                                                   long startSeq,
                                                   @Nullable String[] zygoteArgs) {
+        IZygoteProcess webviewZygoteProcess = WebViewZygote.getProcess();
+        if (webviewZygoteProcess == null) {
+            Log.wtf(LOG_TAG, "WebView zygote is not initialized, falling back to regular zygote");
+            return start(
+                    processClass,
+                    niceName,
+                    uid,
+                    gid,
+                    gids,
+                    runtimeFlags,
+                    mountExternal,
+                    targetSdkVersion,
+                    seInfo,
+                    abi,
+                    instructionSet,
+                    appDataDir,
+                    invokeWith,
+                    packageName,
+                    /* zygotePolicyFlags= */ ZYGOTE_POLICY_FLAG_EMPTY,
+                    /* isTopApp= */ false,
+                    disabledCompatChanges,
+                    enabledCompatChanges,
+                    useDeliQueue,
+                    /* pkgDataInfoMap= */ null,
+                    /* whitelistedDataInfoMap= */ null,
+                    /* bindMountAppsData= */ false,
+                    /* bindMountAppStorageDirs= */ false,
+                    /* bindMountSystemOverrides= */ false,
+                    startSeq,
+                    zygoteArgs);
+        }
         // Webview zygote can't access app private data files, so doesn't need to know its data
         // info.
-        return WebViewZygote.getProcess()
+        return webviewZygoteProcess
                 .start(
                         processClass,
                         niceName,
