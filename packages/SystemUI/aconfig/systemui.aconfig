@@ -1203,6 +1203,16 @@ flag {
 }
 
 flag {
+    name: "notification_section_clear_button_hover_fix"
+    namespace: "systemui"
+    description: "Fixes the missing hover state on the notification section header clear all button by using a custom circular pill button."
+    bug: "519016381"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_shade_blur"
     namespace: "systemui"
     description: "Enables the new blur effect on the Notification Shade."
