@@ -57164,9 +57164,11 @@ package android.view {
     method @FlaggedApi("com.android.window.flags.screen_recording_callbacks") @RequiresPermission(android.Manifest.permission.DETECT_SCREEN_RECORDING) public default int addScreenRecordingCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @NonNull public default android.view.WindowMetrics getCurrentWindowMetrics();
     method @Deprecated public android.view.Display getDefaultDisplay();
+    method @FlaggedApi("com.android.window.flags.engagement_control_api") public default int getDisplayEngagementMode(int);
     method @NonNull public default android.view.WindowMetrics getMaximumWindowMetrics();
     method public default boolean isCrossWindowBlurEnabled();
     method @NonNull public default android.window.InputTransferToken registerBatchedSurfaceControlInputReceiver(@NonNull android.window.InputTransferToken, @NonNull android.view.SurfaceControl, @NonNull android.view.Choreographer, @NonNull android.view.SurfaceControlInputReceiver);
+    method @FlaggedApi("com.android.window.flags.engagement_control_api") public default void registerDisplayEngagementModeCallback(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<android.view.WindowManager.DisplayEngagementModeState>);
     method public default void registerTrustedPresentationListener(@NonNull android.os.IBinder, @NonNull android.window.TrustedPresentationThresholds, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Boolean>);
     method @NonNull public default android.window.InputTransferToken registerUnbatchedSurfaceControlInputReceiver(@NonNull android.window.InputTransferToken, @NonNull android.view.SurfaceControl, @NonNull android.os.Looper, @NonNull android.view.SurfaceControlInputReceiver);
     method public default void removeCrossWindowBlurEnabledListener(@NonNull java.util.function.Consumer<Boolean>);
@@ -57175,10 +57177,13 @@ package android.view {
     method public void removeViewImmediate(android.view.View);
     method @FlaggedApi("com.android.window.flags.engagement_control_api") public default void requestEngagementControlState(int);
     method public default boolean transferTouchGesture(@NonNull android.window.InputTransferToken, @NonNull android.window.InputTransferToken);
+    method @FlaggedApi("com.android.window.flags.engagement_control_api") public default void unregisterDisplayEngagementModeCallback(@NonNull java.util.function.Consumer<android.view.WindowManager.DisplayEngagementModeState>);
     method public default void unregisterSurfaceControlInputReceiver(@NonNull android.view.SurfaceControl);
     method public default void unregisterTrustedPresentationListener(@NonNull java.util.function.Consumer<Boolean>);
     field @FlaggedApi("com.android.window.flags.cover_display_opt_in") public static final int COMPAT_SMALL_COVER_SCREEN_OPT_IN = 1; // 0x1
     field @FlaggedApi("com.android.window.flags.engagement_control_api") public static final int ENGAGEMENT_CONTROL_FLAG_SUSTAIN_VISUALS = 1; // 0x1
+    field @FlaggedApi("com.android.window.flags.engagement_control_api") public static final int ENGAGEMENT_MODE_FLAG_AUDIO_ON = 2; // 0x2
+    field @FlaggedApi("com.android.window.flags.engagement_control_api") public static final int ENGAGEMENT_MODE_FLAG_VISUALS_ON = 1; // 0x1
     field public static final String PROPERTY_ACTIVITY_EMBEDDING_ALLOW_SYSTEM_OVERRIDE = "android.window.PROPERTY_ACTIVITY_EMBEDDING_ALLOW_SYSTEM_OVERRIDE";
     field public static final String PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED = "android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED";
     field public static final String PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION = "android.window.PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION";
@@ -57206,6 +57211,11 @@ package android.view {
   public static class WindowManager.BadTokenException extends RuntimeException {
     ctor public WindowManager.BadTokenException();
     ctor public WindowManager.BadTokenException(String);
+  }
+
+  @FlaggedApi("com.android.window.flags.engagement_control_api") public static final class WindowManager.DisplayEngagementModeState {
+    method public int getDisplayId();
+    method public int getEngagementModeFlags();
   }
 
   public static class WindowManager.InvalidDisplayException extends RuntimeException {

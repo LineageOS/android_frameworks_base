@@ -7020,7 +7020,7 @@ public interface WindowManager extends ViewManager {
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_VISUALS_ON
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     int ENGAGEMENT_MODE_FLAG_VISUALS_ON = 1 << 0;
 
     /**
@@ -7031,7 +7031,7 @@ public interface WindowManager extends ViewManager {
      * This should be kept in sync with
      * @see androidx.window.extensions.layout.WindowLayoutInfo#ENGAGEMENT_MODE_FLAG_AUDIO_ON
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     int ENGAGEMENT_MODE_FLAG_AUDIO_ON = 1 << 1;
 
     /**
@@ -7048,7 +7048,7 @@ public interface WindowManager extends ViewManager {
     /**
      * A class that holds information about the display engagement mode.
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     final class DisplayEngagementModeState {
         private final int mDisplayId;
         private final @EngagementModeFlags int mEngagementModeFlags;
@@ -7059,10 +7059,16 @@ public interface WindowManager extends ViewManager {
             mEngagementModeFlags = engagementModeFlags;
         }
 
+        /**
+         * Returns the display ID.
+         */
         public int getDisplayId() {
             return mDisplayId;
         }
 
+        /**
+         * Returns the engagement mode flags.
+         */
         @EngagementModeFlags
         public int getEngagementModeFlags() {
             return mEngagementModeFlags;
@@ -7095,7 +7101,7 @@ public interface WindowManager extends ViewManager {
      * @see #ENGAGEMENT_MODE_FLAG_VISUALS_ON
      * @see #ENGAGEMENT_MODE_FLAG_AUDIO_ON
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     @EngagementModeFlags
     default int getDisplayEngagementMode(int displayId) {
         throw new UnsupportedOperationException("getDisplayEngagementMode is not implemented");
@@ -7110,7 +7116,7 @@ public interface WindowManager extends ViewManager {
      * @param executor The executor to run the callback on.
      * @param callback The callback to register.
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     default void registerDisplayEngagementModeCallback(@NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<DisplayEngagementModeState> callback) {
         throw new UnsupportedOperationException(
@@ -7122,7 +7128,7 @@ public interface WindowManager extends ViewManager {
      *
      * @param callback The callback to unregister.
      */
-    @SystemApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
     default void unregisterDisplayEngagementModeCallback(
             @NonNull Consumer<DisplayEngagementModeState> callback) {
         throw new UnsupportedOperationException(
