@@ -1153,13 +1153,27 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
             @NonNull ActivityManager.RunningTaskInfo taskInfo, @NonNull Rect bounds) {
         final WindowContainerToken token;
         final ActivityManager.RunningTaskInfo rootTaskInfo = getRootTaskInfo();
-        if (!taskInfo.hasParentTask() || rootTaskInfo == null
-                || taskInfo.parentTaskId != rootTaskInfo.taskId) {
-            token = taskInfo.token;
+        boolean isBubble = false;
+        if (Flags.enableBubbleTaskBoundsUpdate()
+                && mBubbleHelper.isPresent()
+                && mBubbleHelper.get().isAppBubbleTask(taskInfo)) {
+            final WindowContainerToken bubbleRootTaskToken =
+                    mBubbleHelper.get().getAppBubbleRootTaskToken();
+            token = bubbleRootTaskToken != null ? bubbleRootTaskToken : taskInfo.token;
+            isBubble = true;
         } else {
-            token = rootTaskInfo.token;
+            if (!taskInfo.hasParentTask()
+                    || rootTaskInfo == null
+                    || taskInfo.parentTaskId != rootTaskInfo.taskId) {
+                token = taskInfo.token;
+            } else {
+                token = rootTaskInfo.token;
+            }
         }
         wct.setBounds(token, bounds);
+        if (isBubble && !Objects.equals(token, taskInfo.token)) {
+            wct.setBounds(taskInfo.token, bounds);
+        }
     }
 
     @Nullable
