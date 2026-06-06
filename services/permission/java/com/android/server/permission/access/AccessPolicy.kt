@@ -157,6 +157,7 @@ private constructor(
                     } += packageName
                 }
             }
+            validateAppIdPackageNames()
             setKnownPackages(knownPackages)
         }
         addedAppIds.forEachIndexed { _, appId ->
@@ -196,6 +197,7 @@ private constructor(
                 isAppIdAdded = true
                 MutableIndexedListSet()
             } += packageName
+            validateAppIdPackageNames()
             setKnownPackages(knownPackages)
         }
         if (isAppIdAdded) {
@@ -228,6 +230,7 @@ private constructor(
                     isAppIdRemoved = true
                 }
             }
+            validateAppIdPackageNames()
             setKnownPackages(knownPackages)
         }
         forEachSchemePolicy { with(it) { onPackageRemoved(packageName, appId) } }
@@ -250,6 +253,7 @@ private constructor(
     ) {
         newState.mutateExternalState().apply {
             setPackageStates(packageStates)
+            validateAppIdPackageNames()
             setDisabledSystemPackageStates(disabledSystemPackageStates)
             setKnownPackages(knownPackages)
         }
@@ -270,10 +274,33 @@ private constructor(
     ) {
         newState.mutateExternalState().apply {
             setPackageStates(packageStates)
+            validateAppIdPackageNames()
             setDisabledSystemPackageStates(disabledSystemPackageStates)
             setKnownPackages(knownPackages)
         }
         forEachSchemePolicy { with(it) { onPackageUninstalled(packageName, appId, userId) } }
+    }
+
+    // Work around package state disappearing without being reported by package manager
+    // (b/365075551)
+    private fun MutableExternalState.validateAppIdPackageNames() {
+        val appIdPackageNames = mutateAppIdPackageNames()
+        val packageStates = packageStates
+        appIdPackageNames.forEachReversedIndexed { appIdIndex, appId, packageNames ->
+            var mutablePackageNames: MutableIndexedListSet<String>? = null
+            packageNames.forEachReversedIndexed { packageNameIndex, packageName ->
+                if (packageName !in packageStates) {
+                    Slog.wtf(LOG_TAG, "Package $packageName disappeared from packageStates")
+                    if (mutablePackageNames == null) {
+                        mutablePackageNames = appIdPackageNames.mutateAt(appIdIndex)
+                    }
+                    mutablePackageNames.removeAt(packageNameIndex)
+                }
+            }
+            if (mutablePackageNames?.isEmpty() == true) {
+                appIdPackageNames.removeAt(appIdIndex)
+            }
+        }
     }
 
     fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
