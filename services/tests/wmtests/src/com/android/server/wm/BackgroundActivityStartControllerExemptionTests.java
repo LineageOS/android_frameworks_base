@@ -50,7 +50,6 @@ import android.content.Intent;
 import android.content.pm.PackageManagerInternal;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -64,7 +63,6 @@ import com.android.compatibility.common.util.DeviceConfigStateHelper;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.am.PendingIntentRecord;
 import com.android.server.wm.BackgroundActivityStartController.BalVerdict;
-import com.android.window.flags.Flags;
 
 import org.junit.After;
 import org.junit.Before;
@@ -600,7 +598,6 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BAL_ADDITIONAL_START_MODES)
     public void testCaller_appHasVisibleWindowWithIfVisibleOptIn() {
         int callingUid = REGULAR_UID_1;
         int callingPid = REGULAR_PID_1;
@@ -841,7 +838,6 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BAL_ADDITIONAL_START_MODES)
     public void testRealCaller_isCompanionAppWithOptInIfVisible() {
         // The app has a service that is bound by a different, visible app. The app bound to the
         // service must remain visible for the app in the background to start activities
@@ -979,7 +975,6 @@ public class BackgroundActivityStartControllerExemptionTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BAL_ADDITIONAL_START_MODES)
     public void testRealCaller_sawPermission() {
         int callingUid = REGULAR_UID_1;
         int callingPid = REGULAR_PID_1;
