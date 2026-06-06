@@ -35,9 +35,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.snapshot.ObserveReads
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.Cuj.CujType
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.common.ui.compose.RecompositionScope
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -98,43 +100,53 @@ class LockscreenContent(
         // ending user input, at which point the content fades in, visually completing the
         // transition.
         val contentAlphaAnimatable = remember { Animatable(1f) }
-        LaunchedEffect(contentAlphaAnimatable) {
-            snapshotFlow { contentAlphaAnimatable.value }
-                .collect {
-                    // Pipe the content alpha animation progress to the view model, so NSSL can
-                    // fade-in the stack in tandem.
-                    viewModel.setContentAlphaForLockscreenFadeIn(it)
-                }
+        ObserveReads {
+            // Pipe the content alpha animation progress to the view model, so NSSL can fade-in the
+            // stack in tandem.
+            viewModel.setContentAlphaForLockscreenFadeIn(contentAlphaAnimatable.value)
         }
 
-        // The `contentAlphaAnimatable` must animate from 0 -> 1 at the end of each transition / end
-        // of user's gestures, iff the transition matched `shouldContentFadeIn`.  Keep track of the
-        // last transition that required this fade-in, in order to trigger an animation every time.
-        var revealContentAfterTransition by remember {
-            mutableStateOf<TransitionState.Transition?>(null, policy = referentialEqualityPolicy())
-        }
-        layoutState.currentTransition
-            ?.takeIf { currentTransition -> viewModel.shouldContentFadeIn(currentTransition) }
-            ?.also { revealContentAfterTransition = it }
+        RecompositionScope {
+            // The `contentAlphaAnimatable` must animate from 0 -> 1 at the end of each
+            // transition/end of user's gestures, iff the transition matched `shouldContentFadeIn`.
+            //
+            // Keep track of the last transition that required this fade-in, in order to trigger an
+            // animation every time.
+            var revealContentAfterTransition by remember {
+                mutableStateOf<TransitionState.Transition?>(
+                    value = null,
+                    policy = referentialEqualityPolicy(),
+                )
+            }
 
-        LaunchedEffect(contentAlphaAnimatable, revealContentAfterTransition) {
-            // When initially composed, either outside a transition or without the
-            // shouldContentFadeIn, there's nothing to animate.
-            val transitionToAwaitEnd = revealContentAfterTransition ?: return@LaunchedEffect
+            // Reading from layoutState.currentTransition will cause the surrounding Compose logic
+            // to recompose each time a transition starts or ends. By nesting it inside a
+            // ScopedRecompose, we isolate the recomposition to only the code that's inside this
+            // lambda, preventing the larger compose logic from recomposing due to this state having
+            // changed.
+            layoutState.currentTransition
+                ?.takeIf { currentTransition -> viewModel.shouldContentFadeIn(currentTransition) }
+                ?.also { revealContentAfterTransition = it }
 
-            // In all other cases, start transparent (the content won't be visible at the beginning
-            // of such a transition)
-            contentAlphaAnimatable.snapTo(0f)
+            LaunchedEffect(contentAlphaAnimatable, revealContentAfterTransition) {
+                // When initially composed, either outside a transition or without the
+                // shouldContentFadeIn, there's nothing to animate.
+                val transitionToAwaitEnd = revealContentAfterTransition ?: return@LaunchedEffect
 
-            // Wait until the transition ended, was interrupted, or the user ended the gesture.
-            snapshotFlow {
-                    (transitionToAwaitEnd != layoutState.currentTransition) ||
-                        !transitionToAwaitEnd.isUserInputOngoing
-                }
-                .first { it }
+                // In all other cases, start transparent (the content won't be visible at the
+                // beginning of such a transition)
+                contentAlphaAnimatable.snapTo(0f)
 
-            // now fade the content in.
-            contentAlphaAnimatable.animateTo(1f, tween())
+                // Wait until the transition ended, was interrupted, or the user ended the gesture.
+                snapshotFlow {
+                        (transitionToAwaitEnd != layoutState.currentTransition) ||
+                            !transitionToAwaitEnd.isUserInputOngoing
+                    }
+                    .first { it }
+
+                // now fade the content in.
+                contentAlphaAnimatable.animateTo(1f, tween())
+            }
         }
 
         // Ensure clock events are connected. This is a no-op if they are already registered.

@@ -25,6 +25,7 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.animateContentDpAsState
 import com.android.compose.animation.scene.animateContentFloatAsState
+import com.android.systemui.common.ui.compose.RecompositionScope
 import com.android.systemui.common.ui.compose.windowinsets.LocalScreenCornerRadius
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenUserActionsViewModel
@@ -76,23 +77,31 @@ private fun ContentScope.LockscreenScene(
     lockscreenContent: Lazy<LockscreenContent>,
     modifier: Modifier = Modifier,
 ) {
-    val targetTilesSquishiness =
-        if (layoutState.currentTransition?.key == ToAlwaysOnDisplay) {
-            // When transitioning to AOD, avoid squishing the tiles. They should remain in place and
-            // fade out.
-            1f
-        } else {
-            QuickSettings.SharedValues.SquishinessValues.LockscreenSceneStarting
-        }
-    animateContentFloatAsState(
-        value = targetTilesSquishiness,
-        key = QuickSettings.SharedValues.TilesSquishiness,
-    )
-    animateContentDpAsState(
-        value = LocalScreenCornerRadius.current,
-        key = Notifications.SharedValues.NotificationScrimCornerRadius,
-        canOverflow = false,
-    )
+    RecompositionScope {
+        // Reading layoutState.currentTransition will cause the code in this lambda to recompose
+        // every time that a transition starts or ends. To avoid causing a recomposition for the
+        // rest of the parent composable, we isolate it inside a RecomposeScope.
+        val targetTilesSquishiness =
+            if (layoutState.currentTransition?.key == ToAlwaysOnDisplay) {
+                // When transitioning to AOD, avoid squishing the tiles. They should remain in place
+                // and fade out.
+                1f
+            } else {
+                QuickSettings.SharedValues.SquishinessValues.LockscreenSceneStarting
+            }
+        animateContentFloatAsState(
+            value = targetTilesSquishiness,
+            key = QuickSettings.SharedValues.TilesSquishiness,
+        )
+    }
+
+    RecompositionScope {
+        animateContentDpAsState(
+            value = LocalScreenCornerRadius.current,
+            key = Notifications.SharedValues.NotificationScrimCornerRadius,
+            canOverflow = false,
+        )
+    }
 
     with(lockscreenContent.get()) { Content(modifier = modifier.fillMaxSize()) }
 }
