@@ -25,19 +25,19 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.snapshot.ObserveReadsRoot
 import com.android.compose.theme.PlatformTheme
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
 import com.android.systemui.Flags
-import com.android.systemui.biometrics.authController
 import com.android.systemui.bouncer.ui.composable.bouncerOverlay
+import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
+import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
-import com.android.systemui.keyguard.data.repository.keyguardRepository
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.kosmos.runCurrent
@@ -54,15 +54,16 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.sceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.SceneContainer
+import com.android.systemui.scene.ui.goneScene
 import com.android.systemui.scene.ui.view.sceneJankMonitorFactory
 import com.android.systemui.scene.ui.view.sceneTransitionLatencyMonitor
 import com.android.systemui.shade.domain.interactor.enableSingleShade
+import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
 import com.android.systemui.shade.ui.composable.shadeScene
 import com.android.systemui.statusbar.phone.KeyguardStatusBarViewController
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.util.settings.fakeSettings
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -92,16 +93,12 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             .thenReturn(keyguardStatusBarViewComponent)
         whenever(keyguardStatusBarViewComponent.keyguardStatusBarViewController)
             .thenReturn(keyguardStatusBarViewController)
-        whenever(kosmos.authController.scaleFactor).thenReturn(1.5f)
     }
 
     @Test
     fun showingUmoOnLockscreen() {
         kosmos.runTest {
-            keyguardRepository.setAodAvailable(true)
-            sceneContainerStartable.start()
-            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
-            usingMediaInComposeFragment = true
+            setupMediaOnLockscreenTest()
             enableSingleShade()
 
             composeTestRule.setContent { sceneContainerForMediaTesting() }
@@ -121,10 +118,9 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     @Test
     fun doNotShowUmoOnLockscreen() {
         kosmos.runTest {
-            fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
-            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
-            usingMediaInComposeFragment = true
+            setupMediaOnLockscreenTest()
             enableSingleShade()
+            fakeSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
 
             composeTestRule.setContent { sceneContainerForMediaTesting() }
             runCurrent()
@@ -140,8 +136,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     @Test
     fun transitBetweenLockscreenAndQuickSettings_umoVisibilityChanged() {
         kosmos.runTest {
-            setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
-            usingMediaInComposeFragment = true
+            setupMediaOnLockscreenTest()
             enableSingleShade()
 
             composeTestRule.setContent { sceneContainerForMediaTesting() }
@@ -181,13 +176,249 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
         }
     }
 
+    @Test
+    fun unfoldingFromLockedShade_umoStillVisible() {
+        kosmos.runTest {
+            setupMediaOnLockscreenTest()
+            enableSingleShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+
+            // Verify that the UMO shows on Shade.
+            composeTestRule
+                .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
+                .assertIsDisplayed()
+
+            simulateUnfold()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on two columns lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(TWO_COLUMNS_LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun unfoldingFromUnlockedShade_umoStillVisible() {
+        kosmos.runTest {
+            setupMediaOnLockscreenTest(isUnlocked = true)
+            enableSingleShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+
+            // Verify that the UMO shows on Shade.
+            composeTestRule
+                .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
+                .assertIsDisplayed()
+
+            // Swipe up to dismiss keyguard and go to Gone scene.
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Then, swipe down to open the unlocked Shade.
+            composeTestRule.swipeDownFromTopCenter()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on unlocked Shade.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        !hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            simulateUnfold()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on split shade.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(QUICK_SETTINGS_TAG))
+                )
+                .assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun foldingFromUnlockedShade_withSwipeToContinue_lockscreenDismissible() {
+        kosmos.runTest {
+            setupMediaOnLockscreenTest(isUnlocked = true)
+            // Start in the unfolded state.
+            enableSplitShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+
+            // Verify that the UMO shows on Lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            // Unlock the first boot complete lockscreen to go to Gone scene.
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Then, swipe down to open the Shade.
+            composeTestRule.swipeDownFromTopCenter()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on unlocked Shade.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        !hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            // Triggers folding with swipe to continue behavior.
+            simulateFold(FoldBehavior.SWIPE_TO_CONTINUE)
+            composeTestRule.waitForIdle()
+
+            // Verify that folding with SWIPE_TO_CONTINUE transitions back to Lockscreen scene, and
+            // UMO is visible.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Verify that the Lockscreen can be dismissed by swipe.
+            composeTestRule.onNodeWithTag(GONE_SCENE_TAG).assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun foldingFromUnlockedShade_withNeverContinue_lockscreenLocked() {
+        kosmos.runTest {
+            // Start on Shade with an unlocked device (startable logic runs).
+            setupMediaOnLockscreenTest(isUnlocked = true)
+            // Start in the unfolded state.
+            enableSplitShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+
+            // Verify that the UMO shows on Lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+            // Unlock the first boot complete lockscreen to go to Gone scene.
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Then, swipe down to open the unlocked Shade.
+            composeTestRule.swipeDownFromTopCenter()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on unlocked Shade.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        !hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            // Set keyguard locked.
+            deviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+            // Triggers folding with NEVER behavior (device goes to sleep and locks).
+            simulateFold(FoldBehavior.NEVER)
+            composeTestRule.waitForIdle()
+
+            // Verify that folding with NEVER behavior transitions back to Lockscreen scene, and UMO
+            // is visible.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Verify that the Lockscreen is not dismissed by swipe.
+            composeTestRule.onNodeWithTag(GONE_SCENE_TAG).assertIsNotDisplayed()
+        }
+    }
+
+    @Test
+    fun foldingFromUnlockedShade_withAlwaysContinue_lockscreenWillNotShow() {
+        kosmos.runTest {
+            setupMediaOnLockscreenTest(isUnlocked = true)
+            // Start in the unfolded state.
+            enableSplitShade()
+
+            composeTestRule.setContent { sceneContainerForMediaTesting() }
+            runCurrent()
+
+            // Verify that the UMO shows on Lockscreen.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            // Unlock the first boot complete lockscreen to go to Gone scene.
+            composeTestRule.swipeUpFromBottom()
+            composeTestRule.waitForIdle()
+
+            // Then, swipe down to open the Shade.
+            composeTestRule.swipeDownFromTopCenter()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO shows on unlocked Shade.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        !hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+
+            // Triggers folding with swipe to continue behavior.
+            simulateFold(FoldBehavior.ALWAYS)
+            composeTestRule.waitForIdle()
+
+            // Verify that folding with ALWAYS will stay in shade and UMO is visible.
+            composeTestRule
+                .onNode(
+                    hasContentDescription(EXPECTED_UMO_TITLE, substring = true) and
+                        hasAnyAncestor(hasTestTag(SHADE_TAG)) and
+                        !hasAnyAncestor(hasTestTag(LOCKSCREEN_TAG))
+                )
+                .assertIsDisplayed()
+        }
+    }
+
+    private fun setupMediaOnLockscreenTest(isUnlocked: Boolean = false) {
+        kosmos.sceneContainerStartable.start()
+        kosmos.setFakeCurrentMediaData(listOf(kosmos.fakeActiveMediaData))
+        kosmos.usingMediaInComposeFragment = true
+        kosmos.deviceEntryRepository.deviceUnlockStatus.value =
+            DeviceUnlockStatus(isUnlocked = isUnlocked, deviceUnlockSource = null)
+        kosmos.runCurrent()
+    }
+
     @Composable
     private fun sceneContainerForMediaTesting() {
-        val transitionState =
-            MutableStateFlow<ObservableTransitionState>(
-                ObservableTransitionState.Idle(Scenes.Shade)
-            )
-
         PlatformTheme {
             ObserveReadsRoot {
                 EnableMotionTestValueCollection {
@@ -201,6 +432,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                             viewModel = vm,
                             sceneByKey =
                                 mapOf(
+                                    Scenes.Gone to kosmos.goneScene,
                                     Scenes.Shade to kosmos.shadeScene,
                                     Scenes.QuickSettings to kosmos.quickSettingsScene,
                                     Scenes.Lockscreen to kosmos.lockscreenScene,
@@ -223,5 +455,9 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
     private companion object {
         const val EXPECTED_UMO_TITLE = "Fake song"
         const val LOCKSCREEN_TAG = "element:lockscreen"
+        const val SHADE_TAG = "element:shade"
+        const val GONE_SCENE_TAG = "scene:gone"
+        const val QUICK_SETTINGS_TAG = "element:QuickSettingsContent"
+        const val TWO_COLUMNS_LOCKSCREEN_TAG = "scene:UpperRegion-WideLayout-TwoColumns-SmallClock"
     }
 }
