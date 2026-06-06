@@ -32,6 +32,8 @@ import static android.app.usage.UsageStatsManager.REASON_SUB_FORCED_SYSTEM_FLAG_
 import static android.content.pm.PackageManager.MATCH_ANY_USER;
 import static android.os.PowerWhitelistManager.TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_ALLOWED;
 import static android.os.Process.INVALID_UID;
+import static android.os.Process.ROOT_UID;
+import static android.os.Process.SHELL_UID;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
@@ -143,6 +145,7 @@ import com.android.server.am.nano.VMInfo;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.utils.Slogf;
+import com.android.server.wm.AdbSecureLayerListener;
 
 import dalvik.annotation.optimization.NeverCompile;
 
@@ -468,6 +471,8 @@ final class ActivityManagerShellCommand extends ShellCommand {
                     return runMemoryLimiter(pw);
                 case "gc":
                     return runGarbageCollect();
+                case "secure-layer-notification":
+                    return secureLayerNotification(pw);
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -4829,6 +4834,38 @@ final class ActivityManagerShellCommand extends ShellCommand {
         return 0;
     }
 
+    int secureLayerNotification(PrintWriter pw) {
+        int callingUid = Binder.getCallingUid();
+        // this check is because of b/261709193 so likely can be removed when it's resolved
+        if (callingUid != ROOT_UID && callingUid != SHELL_UID) {
+            throw new SecurityException("command is only callable by ADB");
+        }
+        int taskId = -1;
+        int ownerUid = -1;
+        boolean isSecure = false;
+        boolean isProtected = false;
+
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--task" -> taskId = Integer.parseInt(getNextArgRequired());
+                case "--uid" -> ownerUid = Integer.parseInt(getNextArgRequired());
+                case "--secure" -> isSecure = Boolean.parseBoolean(getNextArgRequired());
+                case "--protected" -> isProtected = Boolean.parseBoolean(getNextArgRequired());
+                default -> {
+                    pw.println("Error: Unknown option: " + opt);
+                    return 1;
+                }
+            }
+        }
+
+        AdbSecureLayerListener.newLayerNotification(taskId, ownerUid, isSecure, isProtected);
+        pw.println("SecureLayerListener: Notified of a new layer: task=" + taskId + " uid="
+                + ownerUid + " secure=" + isSecure + " protected=" + isProtected);
+        pw.flush();
+        return 0;
+    }
+
     int runMemoryLimiter(PrintWriter pw) {
         try {
             String cmd = getNextArgRequired();
@@ -4937,6 +4974,12 @@ final class ActivityManagerShellCommand extends ShellCommand {
         pw.println("          MB: absolute memory limit in megabytes.");
         pw.println("          max: set the limit to \"unlimited\".");
         pw.println("          none: remove the manual limit override.");
+    }
+
+    private static void showSecureLayerNotificationHelp(PrintWriter pw) {
+        pw.println("  secure-layer-notification [--task <TASK_ID>] [--uid <OWNER_UID>]");
+        pw.println("          [--secure <true|false>] [--protected <true|false>]");
+        pw.println("      Triggers a secure layer change notification with the given parameters.");
     }
 
     private Resources getResources(PrintWriter pw) throws RemoteException {
@@ -5420,6 +5463,7 @@ final class ActivityManagerShellCommand extends ShellCommand {
             pw.println("  clear-bad-process [--user USER_ID] <PROCESS_NAME>");
             pw.println("         Clears a process from the bad processes list.");
             showMemoryLimiterHelp(pw);
+            showSecureLayerNotificationHelp(pw);
             Intent.printIntentArgsHelp(pw, "");
         }
     }
