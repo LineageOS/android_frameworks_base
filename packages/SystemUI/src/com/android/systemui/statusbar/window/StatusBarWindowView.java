@@ -30,7 +30,6 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.android.systemui.Flags;
 import com.android.systemui.compose.ComposeInitializer;
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController;
 
@@ -119,18 +118,4 @@ public class StatusBarWindowView extends FrameLayout {
             }
         }
     }
-
-    @Override
-    public boolean restoreDefaultFocus() {
-        if (Flags.disableStatusBarFocusRestoration()) {
-            // Exiting touch mode will restore focus to the first focusable view in this window.
-            // Returning false prevents this focus restoration, which avoids showing focus
-            // outlines on status bar views (like the compose date/time chip) when typing in
-            // other windows. (see b/516390099)
-            return false;
-        }
-
-        return super.restoreDefaultFocus();
-    }
 }
-
