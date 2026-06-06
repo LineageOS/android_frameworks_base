@@ -529,6 +529,8 @@ public class LocationManager {
      * Returns the extra location controller package on the device.
      */
     @SystemApi
+    @FlaggedApi(Flags.FLAG_PREVENT_EXTRA_LOCATION_CONTROLLER_SANDBOX_ESCAPE)
+    @RequiresPermission(value = Manifest.permission.LOCATION_HARDWARE, conditional = true)
     public @Nullable String getExtraLocationControllerPackage() {
         try {
             return mService.getExtraLocationControllerPackage();
@@ -567,6 +569,8 @@ public class LocationManager {
      * Returns whether extra location controller package is currently enabled on the device.
      */
     @SystemApi
+    @FlaggedApi(Flags.FLAG_PREVENT_EXTRA_LOCATION_CONTROLLER_SANDBOX_ESCAPE)
+    @RequiresPermission(value = Manifest.permission.LOCATION_HARDWARE, conditional = true)
     public boolean isExtraLocationControllerPackageEnabled() {
         try {
             return mService.isExtraLocationControllerPackageEnabled();
