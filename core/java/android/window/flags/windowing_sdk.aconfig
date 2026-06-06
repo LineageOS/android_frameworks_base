@@ -227,3 +227,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "windowing_sdk"
+    name: "get_running_tasks_for_display"
+    description: "Allow privileged apps to get running Tasks on a specific display."
+    bug: "515204036"
+}
