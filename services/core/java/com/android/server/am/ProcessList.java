@@ -2628,11 +2628,12 @@ public final class ProcessList extends ProcessListInternal
                 // webview and app zygote don't have the permission to create the nodes
                 synchronized (app) {
                     if (!app.mSkipProcessGroupCreation) {
-                        // If we're not told to skip the process group creation, go create it.
-                        final int res = Process.createProcessGroup(uid, startResult.pid);
+                        final int cgroupUid = app.getCgroupUid();
+                        final int res = Process.createProcessGroup(cgroupUid, uid, startResult.pid);
                         if (res < 0) {
                             String errorStr = "Unable to create process group for "
-                                + app.processName + " (uid: " + uid + ", pid: " + startResult.pid
+                                + app.processName + " (uid: " + uid + ", cgroupUid: "
+                                + cgroupUid + ", pid: " + startResult.pid
                                 + "), errno: " + res;
                             if (res == -OsConstants.ESRCH) {
                                 Slog.e(ActivityManagerService.TAG, errorStr);
@@ -2770,7 +2771,7 @@ public final class ProcessList extends ProcessListInternal
             // clean it up now.
             if (DEBUG_PROCESSES) Slog.v(TAG_PROCESSES, "App died: " + app);
             checkSlow(startTime, "startProcess: bad proc running, killing");
-            ProcessList.killProcessGroup(app.uid, app.getPid(), "old process attached");
+            ProcessList.killProcessGroup(app.getCgroupUid(), app.getPid(), "old process attached");
             checkSlow(startTime, "startProcess: done killing old proc");
 
             if (!app.isKilled()) {
@@ -2909,7 +2910,7 @@ public final class ProcessList extends ProcessListInternal
             killProcessQuiet(pid);
             final int appPid = app.getPid();
             if (appPid != 0) {
-                Process.killProcessGroup(app.uid, appPid);
+                Process.killProcessGroup(app.getCgroupUid(), appPid);
             }
             noteAppKill(app, ApplicationExitInfo.REASON_OTHER,
                     ApplicationExitInfo.SUBREASON_INVALID_START, reason);
@@ -3003,7 +3004,7 @@ public final class ProcessList extends ProcessListInternal
                         Slog.wtfStack(TAG, "Removing process that hasn't been killed: " + app);
                         if (app.getPid() > 0) {
                             killProcessQuiet(app.getPid());
-                            ProcessList.killProcessGroup(app.uid, app.getPid(),
+                            ProcessList.killProcessGroup(app.getCgroupUid(), app.getPid(),
                                     subreasonToString(ApplicationExitInfo.SUBREASON_REMOVE_LRU));
                             noteAppKill(app, ApplicationExitInfo.REASON_OTHER,
                                     ApplicationExitInfo.SUBREASON_REMOVE_LRU, "hasn't been killed");

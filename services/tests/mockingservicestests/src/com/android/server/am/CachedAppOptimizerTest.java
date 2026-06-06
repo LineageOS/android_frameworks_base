@@ -44,6 +44,7 @@ import android.os.IMmd;
 import android.os.IMmdProcessWritebackCallback;
 import android.os.MessageQueue;
 import android.os.Process;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -1219,6 +1220,123 @@ public final class CachedAppOptimizerTest {
         assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
     }
 
+    /**
+     * Verify that when isolated_process_accounting flag is ENABLED, both
+     * compaction and freezing of isolated processes (e.g. webview renderers)
+     * will correctly target and use the parent package UID instead of the process's own UID.
+     * This ensures they are accounted under the parent app package.
+     */
+    @Test
+    @EnableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    @SuppressWarnings("GuardedBy")
+    public void testIsolatedProcessAccounting_enabled() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {20000, 20000, 20000, 20000, 20000});
+        mProcessDependencies.setRssAfterCompaction(new long[] {10000, 10000, 10000, 10000, 10000});
+        mProcessDependencies.reset();
+        mFreezer.reset();
+
+        // Workaround for JNI permission check in test
+        Object handler = mCachedAppOptimizerUnderTest.mCompactionHandler;
+        java.lang.reflect.Field mapField = handler.getClass()
+                .getDeclaredField("mProfileValidForMemcgMap");
+        mapField.setAccessible(true);
+        Boolean[] map = (Boolean[]) mapField.get(handler);
+        map[CachedAppOptimizer.COMPACT_PROFILE_FULL] = true;
+        map[CachedAppOptimizer.COMPACT_PROFILE_ANON] = true;
+        map[CachedAppOptimizer.COMPACT_PROFILE_SOME] = true;
+
+        // Force the system to use the freezer
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        assertTrue(mAms.isAppFreezerSupported());
+        assertThat(mCachedAppOptimizerUnderTest.useFreezer()).isTrue();
+
+        // Isolated UID (e.g., 99001), Parent package UID (e.g., 10001)
+        int pid = 12345;
+        int isolatedUid = 99001;
+        int parentUid = 10001;
+        ProcessRecord app = makeProcessRecord(pid, isolatedUid, parentUid, "isolated_proc", "app1");
+
+        // Verify freezing uses parent package UID
+        mFreezeCounter = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        assertThat(mFreezer.mLastFrozenUid).isEqualTo(parentUid);
+        assertThat(mFreezer.mLastFrozenPid).isEqualTo(pid);
+        assertThat(mFreezer.mLastFrozenState).isTrue();
+
+        // Verify compaction uses parent package UID
+        mCachedAppOptimizerUnderTest.compactApp(app,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL, CachedAppOptimizer.COMPACT_SOURCE_APP,
+                true);
+        waitForHandler();
+        assertThat(mProcessDependencies.mLastCompactedUid).isEqualTo(parentUid);
+        assertThat(mProcessDependencies.mLastCompactedPid).isEqualTo(pid);
+    }
+
+    /**
+     * Verify that when isolated_process_accounting flag is DISABLED, compaction
+     * and freezing of isolated processes uses the process's own isolated UID.
+     * No nesting under the parent package UID occurs.
+     */
+    @Test
+    @DisableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
+    @SuppressWarnings("GuardedBy")
+    public void testIsolatedProcessAccounting_disabled() throws Exception {
+        mUseFreezer = true;
+        mProcessDependencies.setRss(new long[] {20000, 20000, 20000, 20000, 20000});
+        mProcessDependencies.setRssAfterCompaction(new long[] {10000, 10000, 10000, 10000, 10000});
+        mProcessDependencies.reset();
+        mFreezer.reset();
+
+        // Workaround for JNI permission check in test
+        Object handler = mCachedAppOptimizerUnderTest.mCompactionHandler;
+        java.lang.reflect.Field mapField = handler.getClass()
+                .getDeclaredField("mProfileValidForMemcgMap");
+        mapField.setAccessible(true);
+        Boolean[] map = (Boolean[]) mapField.get(handler);
+        map[CachedAppOptimizer.COMPACT_PROFILE_FULL] = true;
+        map[CachedAppOptimizer.COMPACT_PROFILE_ANON] = true;
+        map[CachedAppOptimizer.COMPACT_PROFILE_SOME] = true;
+
+        // Force the system to use the freezer
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER_NATIVE_BOOT,
+                CachedAppOptimizer.KEY_USE_FREEZER, "true", false);
+        setFlag(CachedAppOptimizer.KEY_USE_COMPACTION, "true", true);
+        mCachedAppOptimizerUnderTest.init();
+        initActivityManagerService();
+
+        assertTrue(mAms.isAppFreezerSupported());
+        assertThat(mCachedAppOptimizerUnderTest.useFreezer()).isTrue();
+
+        // Isolated UID (e.g., 99001), Parent package UID (e.g., 10001)
+        int pid = 12345;
+        int isolatedUid = 99001;
+        int parentUid = 10001;
+        ProcessRecord app = makeProcessRecord(pid, isolatedUid, parentUid, "isolated_proc", "app1");
+
+        // Verify freezing uses process's own isolated UID
+        mFreezeCounter = new CountDownLatch(1);
+        mCachedAppOptimizerUnderTest.forceFreezeForTest(app, true);
+        assertTrue(mFreezeCounter.await(5, TimeUnit.SECONDS));
+        assertThat(mFreezer.mLastFrozenUid).isEqualTo(isolatedUid);
+        assertThat(mFreezer.mLastFrozenPid).isEqualTo(pid);
+        assertThat(mFreezer.mLastFrozenState).isTrue();
+
+        // Verify compaction uses process's own isolated UID
+        mCachedAppOptimizerUnderTest.compactApp(app,
+                CachedAppOptimizer.COMPACT_PROFILE_FULL, CachedAppOptimizer.COMPACT_SOURCE_APP,
+                true);
+        waitForHandler();
+        assertThat(mProcessDependencies.mLastCompactedUid).isEqualTo(isolatedUid);
+        assertThat(mProcessDependencies.mLastCompactedPid).isEqualTo(pid);
+    }
+
     @EnableFlags({
             com.android.server.am.Flags.FLAG_ENABLE_ZRAM_WRITEBACK,
             com.android.server.am.Flags.FLAG_LOG_ZRAM_WRITEBACK_EVENTS})
@@ -1488,6 +1606,8 @@ public final class CachedAppOptimizerTest {
             implements CachedAppOptimizer.ProcessDependencies {
         private long[] mRss;
         private long[] mRssAfterCompaction;
+        private int mLastCompactedUid = -1;
+        private int mLastCompactedPid = -1;
 
         @Override
         public long[] getRss(int pid) {
@@ -1504,6 +1624,8 @@ public final class CachedAppOptimizerTest {
         public void performMemcgCompaction(
                 @CachedAppOptimizer.CompactProfile int profile, int uid, int pid
         ) throws IOException {
+            mLastCompactedUid = uid;
+            mLastCompactedPid = pid;
             mRss = mRssAfterCompaction;
         }
 
@@ -1520,12 +1642,24 @@ public final class CachedAppOptimizerTest {
         public void setRssAfterCompaction(long[] newValues) {
             mRssAfterCompaction = newValues;
         }
+
+        void reset() {
+            mLastCompactedUid = -1;
+            mLastCompactedPid = -1;
+        }
     }
 
     // Intercept Freezer calls.
     private class TestFreezer extends Freezer {
+        private int mLastFrozenPid = -1;
+        private int mLastFrozenUid = -1;
+        private boolean mLastFrozenState = false;
+
         @Override
         public void setProcessFrozen(int pid, int uid, boolean frozen) {
+            mLastFrozenPid = pid;
+            mLastFrozenUid = uid;
+            mLastFrozenState = frozen;
             mFreezeCounter.countDown();
         }
 
@@ -1542,6 +1676,12 @@ public final class CachedAppOptimizerTest {
         @Override
         public boolean isFreezerSupported() {
             return mUseFreezer;
+        }
+
+        void reset() {
+            mLastFrozenPid = -1;
+            mLastFrozenUid = -1;
+            mLastFrozenState = false;
         }
     }
 }
