@@ -16,13 +16,16 @@
 
 package com.android.wm.shell.scenarios
 
+import android.Manifest
 import android.app.Instrumentation
 import android.tools.Rotation
-import android.tools.device.apphelpers.BrowserAppHelper
+import android.tools.traces.component.ComponentNameMatcher
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
+import com.android.server.wm.flicker.helpers.NotificationAppHelper
+import com.android.server.wm.flicker.helpers.ShareAppHelper
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -39,24 +42,25 @@ abstract class DialogStaysInsideDesktopApp(val rotation: Rotation = Rotation.ROT
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val browserAppHelper = BrowserAppHelper(instrumentation)
-    val browserDesktopAppHelper = DesktopModeAppHelper(browserAppHelper)
+    private val shareAppHelper = ShareAppHelper(instrumentation)
+    val shareDesktopAppHelper = DesktopModeAppHelper(shareAppHelper)
+    private val notificationAppHelper = NotificationAppHelper(instrumentation)
+    val notificationDesktopAppHelper = DesktopModeAppHelper(notificationAppHelper)
 
     @Before
     fun setup() {
-        browserAppHelper.launchViaIntent(wmHelper)
-        browserAppHelper.closePopupsIfNeeded(device)
-        browserDesktopAppHelper.enterDesktopMode(wmHelper, device)
+        shareAppHelper.launchViaIntent(wmHelper)
+        shareDesktopAppHelper.enterDesktopMode(wmHelper, device)
     }
 
     @Test
     open fun triggerAppDialogAndDrag() {
-        browserAppHelper.launchViaIntent(
-            wmHelper,
-            BrowserAppHelper.getSpecialBrowserIntent(BrowserAppHelper.EBAY_INTENT),
-        )
-        browserAppHelper.clickShareButton()
-        browserDesktopAppHelper.dragToSnapResizeRegion(
+        shareAppHelper.clickShareText(device)
+        wmHelper
+            .StateSyncBuilder()
+            .withWindowSurfaceAppeared(ComponentNameMatcher.SHARE_CHOOSER_ACTIVITY)
+            .waitForAndVerify()
+        shareDesktopAppHelper.dragToSnapResizeRegion(
             wmHelper,
             device,
             instrumentation.context,
@@ -66,9 +70,28 @@ abstract class DialogStaysInsideDesktopApp(val rotation: Rotation = Rotation.ROT
 
     @Test
     open fun triggerSystemDialogAndDrag() {
-        // Trigger a permission dialog which is a system dialog.
-        browserAppHelper.clickVoiceButtonInSearchBox()
-        browserDesktopAppHelper.dragToSnapResizeRegion(
+        // Exit share app launched in setup to avoid interference
+        shareDesktopAppHelper.exit(wmHelper)
+        shareAppHelper.exit(wmHelper)
+
+        // Revoke permission to ensure the dialog is triggered
+        instrumentation.uiAutomation.revokeRuntimePermission(
+            notificationAppHelper.packageName,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+
+        // Launch NotificationActivity and enter desktop mode
+        notificationAppHelper.launchViaIntent(wmHelper)
+        notificationDesktopAppHelper.enterDesktopMode(wmHelper, device)
+
+        // The permission dialog should be triggered automatically on launch of NotificationActivity
+        wmHelper
+            .StateSyncBuilder()
+            .withWindowSurfaceAppeared(ComponentNameMatcher.PERMISSION_DIALOG_ACTIVITY)
+            .waitForAndVerify()
+
+        // Drag the app window
+        notificationDesktopAppHelper.dragToSnapResizeRegion(
             wmHelper,
             device,
             instrumentation.context,
@@ -78,9 +101,7 @@ abstract class DialogStaysInsideDesktopApp(val rotation: Rotation = Rotation.ROT
 
     @After
     fun teardown() {
-        // The test opens ebay website. We want to make sure to clear storage
-        // (and remove all opened windows) to prevent affecting other tests.
-        browserAppHelper.clearStorage()
-        browserDesktopAppHelper.exit(wmHelper)
+        shareDesktopAppHelper.exit(wmHelper)
+        notificationDesktopAppHelper.exit(wmHelper)
     }
 }
