@@ -1737,10 +1737,6 @@ public final class ViewRootImpl implements ViewParent,
                 // any other events from the system.
                 requestLayout();
                 InputChannel inputChannel = null;
-                if ((mWindowAttributes.inputFeatures
-                        & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) == 0) {
-                    inputChannel = new InputChannel();
-                }
 
                 if (mView instanceof RootViewSurfaceTaker) {
                     PendingInsetsController pendingInsetsController =
@@ -1760,9 +1756,7 @@ public final class ViewRootImpl implements ViewParent,
                     mWindowAttributes.privateFlags |= PRIVATE_FLAG_SYSTEM_APPLICATION_OVERLAY;
                 }
 
-                final WindowRelayoutResult addResult = new WindowRelayoutResult(
-                        new ClientWindowFrames(), new MergedConfiguration(), mTempInsets,
-                        new InsetsSourceControl.Array());
+                final AddWindowResult addResult = new AddWindowResult();
                 try {
                     mOrigWindowType = mWindowAttributes.type;
                     mAttachInfo.mRecomputeGlobalAttributes = true;
@@ -1774,27 +1768,39 @@ public final class ViewRootImpl implements ViewParent,
 
                     res = mWindowSession.addToDisplayAsUser(mWindow, mWindowAttributes,
                             getHostVisibility(), mDisplay.getDisplayId(), userId,
-                            mInsetsController.getRequestedVisibleTypes(), inputChannel, addResult);
-                    mUsesSyncedInsetsAnimationByDefault = addResult.usesSyncedInsetsAnimation;
+                            mInsetsController.getRequestedVisibleTypes(), addResult);
+                    if ((mWindowAttributes.inputFeatures
+                            & WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) != 0) {
+                        if (addResult.inputChannel != null) {
+                            throw new IllegalStateException(
+                                    "Window requested no input channel but server returned one");
+                        }
+                    }
+                    inputChannel = addResult.inputChannel;
+                    final WindowRelayoutResult relayoutResult = addResult.relayoutResult;
+                    mTempInsets.set(relayoutResult.insetsState);
+                    mUsesSyncedInsetsAnimationByDefault = relayoutResult.usesSyncedInsetsAnimation;
                     if (mTranslator != null) {
                         mTranslator.translateRectInScreenToAppWindow(
-                                addResult.frames.attachedFrame);
+                                relayoutResult.frames.attachedFrame);
                     }
-                    mTmpFrames.attachedFrame = addResult.frames.attachedFrame;
-                    mTmpFrames.compatScale = addResult.frames.compatScale;
-                    mInvCompatScale = 1f / addResult.frames.compatScale;
-                    mSeqId = Math.max(addResult.syncSeqId, mSeqId);
+                    mTmpFrames.attachedFrame = relayoutResult.frames.attachedFrame;
+                    mTmpFrames.compatScale = relayoutResult.frames.compatScale;
+                    mInvCompatScale = 1f / relayoutResult.frames.compatScale;
+                    mSeqId = Math.max(relayoutResult.syncSeqId, mSeqId);
+                    final MergedConfiguration mergedConfiguration =
+                            relayoutResult.mergedConfiguration;
                     if (com.android.window.flags.Flags.asyncRelayoutOnActivityLaunch()
-                            && addResult.mergedConfiguration.getMergedConfiguration().seq > 0) {
+                            && mergedConfiguration.getMergedConfiguration().seq > 0) {
                         final Configuration configFromAm = getConfiguration();
                         final Configuration configFromWm =
-                                addResult.mergedConfiguration.getMergedConfiguration();
+                                mergedConfiguration.getMergedConfiguration();
                         if (configFromWm.diff(configFromAm) == 0) {
-                            mPendingMergedConfiguration.setTo(addResult.mergedConfiguration);
-                            mLastReportedMergedConfiguration.setTo(addResult.mergedConfiguration);
-                            if (addResult.activityWindowInfo != null) {
+                            mPendingMergedConfiguration.setTo(mergedConfiguration);
+                            mLastReportedMergedConfiguration.setTo(mergedConfiguration);
+                            if (relayoutResult.activityWindowInfo != null) {
                                 mInitialActivityWindowInfo =
-                                        new ActivityWindowInfo(addResult.activityWindowInfo);
+                                        new ActivityWindowInfo(relayoutResult.activityWindowInfo);
                             }
                         }
                     }
@@ -1814,7 +1820,8 @@ public final class ViewRootImpl implements ViewParent,
                     }
                 }
                 if (!com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
-                    handleInsetsControlChanged(mTempInsets, addResult.activeControls);
+                    handleInsetsControlChanged(mTempInsets,
+                            addResult.relayoutResult.activeControls);
                     final InsetsState state = mInsetsController.getState();
                     final Rect displayCutoutSafe = mTempRect;
                     state.getDisplayCutoutSafe(displayCutoutSafe);
@@ -1889,7 +1896,8 @@ public final class ViewRootImpl implements ViewParent,
                 }
 
                 if (com.android.window.flags.Flags.addWindowReturnPermissionDenied()) {
-                    handleInsetsControlChanged(mTempInsets, addResult.activeControls);
+                    handleInsetsControlChanged(
+                            mTempInsets, addResult.relayoutResult.activeControls);
                     final InsetsState state = mInsetsController.getState();
                     final Rect displayCutoutSafe = mTempRect;
                     state.getDisplayCutoutSafe(displayCutoutSafe);

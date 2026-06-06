@@ -31,19 +31,16 @@ import android.graphics.Rect;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.Trace;
-import android.util.MergedConfiguration;
 import android.util.Slog;
+import android.view.AddWindowResult;
 import android.view.IWindowSession;
-import android.view.InputChannel;
 import android.view.InsetsSourceControl;
-import android.view.InsetsState;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
-import android.window.ClientWindowFrames;
 import android.window.SnapshotDrawerUtils;
 import android.window.StartingWindowInfo;
 import android.window.TaskSnapshot;
@@ -114,16 +111,15 @@ public class TaskSnapshotWindow {
                 snapshot, taskDescription, orientation,
                 clearWindowHandler, splashScreenExecutor, layoutParams);
 
-        final InsetsState tmpInsetsState = new InsetsState();
-        final InputChannel tmpInputChannel = new InputChannel();
-
         try {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#addToDisplay");
-            final WindowRelayoutResult addRes = new WindowRelayoutResult(new ClientWindowFrames(),
-                    new MergedConfiguration(), tmpInsetsState, tmpControls);
+            final AddWindowResult addResult = new AddWindowResult();
             final int res = snapshotSurface.mSession.addToDisplay(snapshotSurface.mWindow,
-                    layoutParams, View.GONE, displayId, info.requestedVisibleTypes,
-                    tmpInputChannel, addRes);
+                    layoutParams, View.GONE, displayId, info.requestedVisibleTypes, addResult);
+            if (addResult.inputChannel != null) {
+                throw new IllegalStateException(
+                        "Window requested no input channel but server returned one");
+            }
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
             if (res < WindowManagerGlobal.ADD_OKAY) {
                 Slog.w(TAG, "Failed to add snapshot starting window res=" + res);

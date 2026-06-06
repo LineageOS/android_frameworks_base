@@ -95,6 +95,7 @@ import android.util.DisplayMetrics;
 import android.util.MergedConfiguration;
 import android.util.SparseArray;
 import android.util.TypedValue;
+import android.view.AddWindowResult;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.Gravity;
@@ -307,6 +308,29 @@ public class WindowTestsBase extends SystemServiceTestsBase {
                 .setIsDisplayAspectRatioEnabledForFixedOrientationLetterbox(false);
 
         checkDeviceSpecificOverridesNotApplied();
+
+        // WindowManagerService#addWindow now returns an AddWindowResult containing a newly-opened
+        // InputChannel. In production, the client binder takes ownership of this channel and
+        // eventually disposes of it on the client's Looper thread. However, in server-side unit
+        // tests, addWindow is called directly in-process with a transient AddWindowResult, and the
+        // tests do not unpack and dispose of the returned channel. This causes the channel to leak,
+        // eventually triggering garbage collection on the FinalizerDaemon thread.
+        // Since InputConsumerNoResampling::stopProcessing asserts that it must be called on the
+        // main Looper thread, finalizing the undisposed channel asynchronously causes a fatal
+        // native process crash.
+        // To prevent this leak and native crash across the entire test suite without having to
+        // refactor hundreds of individual test cases, we intercept addWindow calls on the
+        // already-spied mWm instance and immediately dispose of any returned InputChannel
+        // synchronously on the test's main thread.
+        doAnswer(invocation -> {
+            final int res = (int) invocation.callRealMethod();
+            final AddWindowResult result = invocation.getArgument(7, AddWindowResult.class);
+            if (result != null && result.inputChannel != null) {
+                result.inputChannel.dispose();
+            }
+            return res;
+        }).when(mWm).addWindow(any(), any(), any(), anyInt(), anyInt(), anyInt(), anyInt(),
+                any(AddWindowResult.class));
     }
 
     /**

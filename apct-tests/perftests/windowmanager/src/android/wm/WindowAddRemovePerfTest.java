@@ -24,18 +24,14 @@ import android.os.SystemClock;
 import android.perftests.utils.ManualBenchmarkState;
 import android.perftests.utils.ManualBenchmarkState.ManualBenchmarkTest;
 import android.perftests.utils.PerfManualStatusReporter;
-import android.util.MergedConfiguration;
+import android.view.AddWindowResult;
 import android.view.Display;
 import android.view.IWindowSession;
 import android.view.InputChannel;
-import android.view.InsetsSourceControl;
-import android.view.InsetsState;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
-import android.view.WindowRelayoutResult;
-import android.window.ClientWindowFrames;
 
 import androidx.test.filters.LargeTest;
 
@@ -87,9 +83,7 @@ public class WindowAddRemovePerfTest extends WindowManagerPerfTestBase
     private static class TestWindow extends BaseIWindow {
         final WindowManager.LayoutParams mLayoutParams = new WindowManager.LayoutParams();
         final int mRequestedVisibleTypes = WindowInsets.Type.defaultVisible();
-        final WindowRelayoutResult mRelayoutResult = new WindowRelayoutResult(
-                new ClientWindowFrames(), new MergedConfiguration(), new InsetsState(),
-                new InsetsSourceControl.Array());
+        final AddWindowResult mAddWindowResult = new AddWindowResult();
 
         TestWindow() {
             mLayoutParams.setTitle(TestWindow.class.getName());
@@ -102,12 +96,10 @@ public class WindowAddRemovePerfTest extends WindowManagerPerfTestBase
             final IWindowSession session = WindowManagerGlobal.getWindowSession();
             long elapsedTimeNs = 0;
             while (state.keepRunning(elapsedTimeNs)) {
-                // InputChannel cannot be reused.
-                final InputChannel inputChannel = new InputChannel();
-
                 long startTime = SystemClock.elapsedRealtimeNanos();
                 session.addToDisplay(this, mLayoutParams, View.VISIBLE, Display.DEFAULT_DISPLAY,
-                        mRequestedVisibleTypes, inputChannel, mRelayoutResult);
+                        mRequestedVisibleTypes, mAddWindowResult);
+                final InputChannel inputChannel = mAddWindowResult.inputChannel;
                 final long elapsedTimeNsOfAdd = SystemClock.elapsedRealtimeNanos() - startTime;
                 state.addExtraResult("add", elapsedTimeNsOfAdd);
 

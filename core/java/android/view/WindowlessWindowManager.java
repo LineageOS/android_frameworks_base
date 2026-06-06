@@ -244,7 +244,8 @@ public class WindowlessWindowManager implements IWindowSession {
     @Override
     public int addToDisplay(IWindow window, WindowManager.LayoutParams attrs,
             int viewVisibility, int displayId, @InsetsType int requestedVisibleTypes,
-            InputChannel outInputChannel, WindowRelayoutResult result) {
+            AddWindowResult result) {
+        result.relayoutResult = new WindowRelayoutResult();
         final SurfaceControl leash = new SurfaceControl.Builder()
                 .setName(attrs.getTitle().toString() + "Leash")
                 .setCallsite("WindowlessWindowManager.addToDisplay")
@@ -279,11 +280,11 @@ public class WindowlessWindowManager implements IWindowSession {
         }
 
         if (state.mAttachedFrame == null) {
-            result.frames.attachedFrame = null;
+            result.relayoutResult.frames.attachedFrame = null;
         } else {
-            result.frames.attachedFrame = new Rect(state.mAttachedFrame);
+            result.relayoutResult.frames.attachedFrame = new Rect(state.mAttachedFrame);
         }
-        result.frames.compatScale = 1f;
+        result.relayoutResult.frames.compatScale = 1f;
 
         if (((attrs.inputFeatures &
                 WindowManager.LayoutParams.INPUT_FEATURE_NO_INPUT_CHANNEL) == 0)) {
@@ -303,15 +304,13 @@ public class WindowlessWindowManager implements IWindowSession {
 
                 if (mRealWm instanceof IWindowSession.Stub) {
                     params.surface = new SurfaceControl(sc, "WindowlessWindowManager.addToDisplay");
-                    InputChannel inputChannel = mRealWm.grantInputChannel(params);
-                    inputChannel.copyTo(outInputChannel);
+                    result.inputChannel = mRealWm.grantInputChannel(params);
                 } else {
                     params.surface = sc;
-                    InputChannel inputChannel = mRealWm.grantInputChannel(params);
-                    inputChannel.copyTo(outInputChannel);
+                    result.inputChannel = mRealWm.grantInputChannel(params);
                 }
                 state.mInputChannelToken =
-                        outInputChannel != null ? outInputChannel.getToken() : null;
+                        result.inputChannel != null ? result.inputChannel.getToken() : null;
             } catch (RemoteException e) {
                 Log.e(TAG, "Failed to grant input to surface: ", e);
             }
@@ -331,9 +330,9 @@ public class WindowlessWindowManager implements IWindowSession {
     @Override
     public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
             int viewVisibility, int displayId, int userId, @InsetsType int requestedVisibleTypes,
-            InputChannel outInputChannel, WindowRelayoutResult result) {
+            AddWindowResult result) {
         return addToDisplay(window, attrs, viewVisibility, displayId, requestedVisibleTypes,
-                outInputChannel, result);
+                result);
     }
 
     @Override

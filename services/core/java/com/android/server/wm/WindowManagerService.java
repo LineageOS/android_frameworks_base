@@ -250,6 +250,7 @@ import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.util.proto.ProtoOutputStream;
+import android.view.AddWindowResult;
 import android.view.Choreographer;
 import android.view.ContentRecordingSession;
 import android.view.Display;
@@ -1688,8 +1689,9 @@ public class WindowManagerService extends IWindowManager.Stub
 
     public int addWindow(Session session, IWindow client, LayoutParams attrs, int viewVisibility,
             int displayId, int requestUserId, @InsetsType int requestedVisibleTypes,
-            InputChannel outInputChannel, WindowRelayoutResult result) {
-        result.activeControls.set(null, false /* copyControls */);
+            AddWindowResult result) {
+        result.relayoutResult = new WindowRelayoutResult();
+        result.relayoutResult.activeControls.set(null, false /* copyControls */);
         int[] appOp = new int[1];
         final boolean isRoundedCornerOverlay = (attrs.privateFlags
                 & PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY) != 0;
@@ -1936,12 +1938,10 @@ public class WindowManagerService extends IWindowManager.Stub
                 return res;
             }
 
-            final boolean openInputChannels = (outInputChannel != null
-                    && (attrs.inputFeatures & INPUT_FEATURE_NO_INPUT_CHANNEL) == 0);
+            final boolean openInputChannels =
+                    (attrs.inputFeatures & INPUT_FEATURE_NO_INPUT_CHANNEL) == 0;
             if  (openInputChannels) {
-                final InputChannel channel = win.openInputChannel();
-                channel.copyTo(outInputChannel);
-                channel.dispose();
+                result.inputChannel = win.openInputChannel();
             }
 
             // If adding a toast requires a token for this app we always schedule hiding
@@ -2057,7 +2057,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
                 chain.collect(win.mToken);
                 res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result);
+                        callingUid, result.relayoutResult);
                 // A presentation hides all activities behind on the same display.
                 win.mDisplayContent.ensureActivitiesVisible(/*starting=*/ null,
                         /*notifyClients=*/ true);
@@ -2073,7 +2073,7 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
             } else {
                 res |= addWindowInner(win, displayPolicy, activity, displayContent, client, attrs,
-                        callingUid, result);
+                        callingUid, result.relayoutResult);
             }
         }
 

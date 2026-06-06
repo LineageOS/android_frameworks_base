@@ -83,6 +83,7 @@ import android.util.ArraySet;
 import android.util.Log;
 import android.util.MergedConfiguration;
 import android.util.Slog;
+import android.view.AddWindowResult;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.Gravity;
@@ -1332,17 +1333,15 @@ public abstract class WallpaperService extends Service {
                         mLayout.setTitle(WallpaperService.this.getClass().getName());
                         mLayout.windowAnimations =
                                 com.android.internal.R.style.Animation_Wallpaper;
-                        InputChannel inputChannel = new InputChannel();
-
-                        final WindowRelayoutResult addRes = new WindowRelayoutResult(
-                                new ClientWindowFrames(), new MergedConfiguration(), mInsetsState,
-                                mTempControls);
+                        final AddWindowResult addResult = new AddWindowResult();
                         if (mSession.addToDisplay(mWindow, mLayout, View.VISIBLE,
                                 mDisplay.getDisplayId(), WindowInsets.Type.defaultVisible(),
-                                inputChannel, addRes) < WindowManagerGlobal.ADD_OKAY) {
+                                addResult) < WindowManagerGlobal.ADD_OKAY) {
                             Log.w(TAG, "Failed to add window while updating wallpaper surface.");
                             return;
                         }
+                        final InputChannel inputChannel = addResult.inputChannel;
+                        final WindowRelayoutResult addRes = addResult.relayoutResult;
                         if (mAlwaysSeqId) {
                             seqId = addRes.syncSeqId;
                             reportDraw = reportDraw || seqId > mSeqId;

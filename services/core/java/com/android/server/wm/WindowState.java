@@ -4655,7 +4655,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
     CharSequence getWindowTag() {
         CharSequence tag = mAttrs.getTitle();
-        if (tag == null || tag.length() <= 0) {
+        if ((tag == null || tag.length() <= 0) && mAttrs.packageName != null) {
             tag = mAttrs.packageName;
         }
         return tag;
