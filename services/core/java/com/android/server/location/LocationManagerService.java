@@ -1406,13 +1406,27 @@ public class LocationManagerService extends ILocationManager.Stub implements
     public void setExtraLocationControllerPackage(String packageName) {
         super.setExtraLocationControllerPackage_enforcePermission();
 
+        if (Flags.preventExtraLocationControllerSandboxEscape()) {
+            // Block PCC and SdkSandbox from setting the package
+            if (Process.isPrivateComputeCoreUid(Binder.getCallingUid())
+                    || Process.isSdkSandboxUid(Binder.getCallingUid())) {
+                throw new SecurityException(
+                        "Sandboxed callers may not set the location controller extra package");
+            }
+        }
+
         synchronized (mLock) {
             mExtraLocationControllerPackage = packageName;
         }
     }
 
+    @SuppressWarnings("MissingEnforcePermissionHelper")
+    @android.annotation.EnforcePermission(android.Manifest.permission.LOCATION_HARDWARE)
     @Override
     public String getExtraLocationControllerPackage() {
+        if (Flags.preventExtraLocationControllerSandboxEscape()) {
+            super.getExtraLocationControllerPackage_enforcePermission();
+        }
         synchronized (mLock) {
             return mExtraLocationControllerPackage;
         }
@@ -1423,13 +1437,26 @@ public class LocationManagerService extends ILocationManager.Stub implements
     public void setExtraLocationControllerPackageEnabled(boolean enabled) {
         super.setExtraLocationControllerPackageEnabled_enforcePermission();
 
+        if (Flags.preventExtraLocationControllerSandboxEscape()) {
+            if (Process.isPrivateComputeCoreUid(Binder.getCallingUid())
+                    || Process.isSdkSandboxUid(Binder.getCallingUid())) {
+                throw new SecurityException(
+                        "Sandboxed callers may not enable the location controller extra package");
+            }
+        }
+
         synchronized (mLock) {
             mExtraLocationControllerPackageEnabled = enabled;
         }
     }
 
+    @SuppressWarnings("MissingEnforcePermissionHelper")
+    @android.annotation.EnforcePermission(android.Manifest.permission.LOCATION_HARDWARE)
     @Override
     public boolean isExtraLocationControllerPackageEnabled() {
+        if (Flags.preventExtraLocationControllerSandboxEscape()) {
+            super.isExtraLocationControllerPackageEnabled_enforcePermission();
+        }
         synchronized (mLock) {
             return mExtraLocationControllerPackageEnabled
                     && (mExtraLocationControllerPackage != null);

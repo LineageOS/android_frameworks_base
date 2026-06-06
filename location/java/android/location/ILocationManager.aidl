@@ -119,9 +119,11 @@ interface ILocationManager
 
     @EnforcePermission("LOCATION_HARDWARE")
     void setExtraLocationControllerPackage(String packageName);
+    @EnforcePermission("LOCATION_HARDWARE")
     String getExtraLocationControllerPackage();
     @EnforcePermission("LOCATION_HARDWARE")
     void setExtraLocationControllerPackageEnabled(boolean enabled);
+    @EnforcePermission("LOCATION_HARDWARE")
     boolean isExtraLocationControllerPackageEnabled();
 
     boolean isProviderEnabledForUser(String provider, int userId);
