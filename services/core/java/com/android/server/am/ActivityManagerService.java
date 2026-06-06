@@ -11541,10 +11541,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
         }
 
-        if (Flags.memoryLimiterEnable()) {
-            pw.println(TICK);
-            mMemoryLimiter.dump(pw);
-        }
+        pw.println(TICK);
+        mMemoryLimiter.dump(pw);
 
         // No need to hold the lock.
         pw.println(TICK);
