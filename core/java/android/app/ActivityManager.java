@@ -19,6 +19,7 @@ package android.app;
 import static android.app.Instrumentation.DEBUG_FINISH_ACTIVITY;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.app.WindowConfiguration.windowingModeToString;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 
@@ -27,6 +28,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -83,12 +85,20 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.WorkSource;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.Singleton;
 import android.util.Size;
+import android.view.Display;
 import android.view.WindowInsetsController.Appearance;
 
 import com.android.internal.annotations.GuardedBy;
@@ -115,6 +125,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -155,7 +166,9 @@ import java.util.function.Consumer;
  * </p>
  */
 @SystemService(Context.ACTIVITY_SERVICE)
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
+@RavenwoodRedirectionClass("ActivityManager_ravenwood")
 public class ActivityManager {
     private static String TAG = "ActivityManager";
 
@@ -174,42 +187,52 @@ public class ActivityManager {
 
     /**
      * Disable hidden API checks for the newly started instrumentation.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_DISABLE_HIDDEN_API_CHECKS = 1 << 0;
+
     /**
      * Grant full access to the external storage for the newly started instrumentation.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_DISABLE_ISOLATED_STORAGE = 1 << 1;
 
     /**
      * Disable test API access for the newly started instrumentation.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_DISABLE_TEST_API_CHECKS = 1 << 2;
 
     /**
      * Do not restart the target process when starting or finishing instrumentation.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_NO_RESTART = 1 << 3;
+
     /**
      * Force the check that instrumentation and the target package are signed with the same
      * certificate even if {@link Build#IS_DEBUGGABLE} is {@code true}.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_ALWAYS_CHECK_SIGNATURE = 1 << 4;
+
     /**
      * Instrument Sdk Sandbox process that corresponds to the target package.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_INSTRUMENT_SDK_SANDBOX = 1 << 5;
+
     /**
      * Instrument an Sdk Sandbox process corresponding to an Sdk running inside the sandbox.
-     * @hide
      */
+    @Hide
     public static final int INSTR_FLAG_INSTRUMENT_SDK_IN_SANDBOX = 1 << 6;
+
+    /**
+     * Run the target process in pcc sandbox.
+     */
+    @Hide
+    public static final int INSTR_FLAG_RUN_IN_PCC = 1 << 7;
 
     static final class MyUidObserver extends UidObserver {
         final OnUidImportanceListener mListener;
@@ -221,7 +244,8 @@ public class ActivityManager {
         }
 
         @Override
-        public void onUidStateChanged(int uid, int procState, long procStateSeq, int capability) {
+        public void onUidStateChanged(int uid, @ProcessState int procState,
+                long procStateSeq, @ProcessCapability int capability) {
             mListener.onUidImportance(uid, RunningAppProcessInfo.procStateToImportanceForClient(
                     procState, mContext));
         }
@@ -283,8 +307,8 @@ public class ActivityManager {
     /**
      * The current foreground user has changed - invalidate the cache. Currently only called from
      * UserController when a user switch occurs.
-     * @hide
      */
+    @Hide
     public static void invalidateGetCurrentUserIdCache() {
         IpcDataCache.invalidateCache(
                 IpcDataCache.MODULE_SYSTEM, /* api= */ "getCurrentUserId");
@@ -312,16 +336,13 @@ public class ActivityManager {
 
     /**
      * Callback object for {@link #registerUidFrozenStateChangedCallback}
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
     public interface UidFrozenStateChangedCallback {
+
         /**
          * Indicates that the UID was frozen.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -329,16 +350,12 @@ public class ActivityManager {
 
         /**
          * Indicates that the UID was unfrozen.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
         int UID_FROZEN_STATE_UNFROZEN = 2;
 
-        /**
-         * @hide
-         */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = false, prefix = {"UID_FROZEN_STATE_"}, value = {
                 UID_FROZEN_STATE_FROZEN,
@@ -355,8 +372,6 @@ public class ActivityManager {
          *               when the UID is frozen. When the UID is unfrozen,
          *               {@link UidFrozenStateChangedCallback#UID_FROZEN_STATE_UNFROZEN}
          *               will be set.
-         *
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -374,8 +389,6 @@ public class ActivityManager {
      *                 UID changes will not be delivered. Only changes in state from the point of
      *                 registration onward will be reported.
      * @throws IllegalStateException if the {@code callback} is already registered.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -406,8 +419,6 @@ public class ActivityManager {
     /**
      * Unregister a {@link UidFrozenStateChangedCallback} callback.
      * @param callback The callback to be unregistered.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -437,8 +448,6 @@ public class ActivityManager {
      *               if the UID is frozen. If the UID is not frozen or not found,
      *               {@link UidFrozenStateChangedCallback#UID_FROZEN_STATE_UNFROZEN}
      *               will be set.
-     *
-     * @hide
      */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -465,263 +474,286 @@ public class ActivityManager {
 
     /**
      * Result for IActivityManager.startVoiceActivity: active session is currently hidden.
-     * @hide
      */
+    @Hide
     public static final int START_VOICE_HIDDEN_SESSION = FIRST_START_FATAL_ERROR_CODE;
 
     /**
      * Result for IActivityManager.startVoiceActivity: active session does not match
      * the requesting token.
-     * @hide
      */
+    @Hide
     public static final int START_VOICE_NOT_ACTIVE_SESSION = FIRST_START_FATAL_ERROR_CODE + 1;
 
     /**
      * Result for IActivityManager.startActivity: trying to start a background user
      * activity that shouldn't be displayed for all users.
-     * @hide
      */
+    @Hide
     public static final int START_NOT_CURRENT_USER_ACTIVITY = FIRST_START_FATAL_ERROR_CODE + 2;
 
     /**
      * Result for IActivityManager.startActivity: trying to start an activity under voice
      * control when that activity does not support the VOICE category.
-     * @hide
      */
+    @Hide
     public static final int START_NOT_VOICE_COMPATIBLE = FIRST_START_FATAL_ERROR_CODE + 3;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * start had to be canceled.
-     * @hide
      */
+    @Hide
     public static final int START_CANCELED = FIRST_START_FATAL_ERROR_CODE + 4;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * thing being started is not an activity.
-     * @hide
      */
+    @Hide
     public static final int START_NOT_ACTIVITY = FIRST_START_FATAL_ERROR_CODE + 5;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * caller does not have permission to start the activity.
-     * @hide
      */
+    @Hide
     public static final int START_PERMISSION_DENIED = FIRST_START_FATAL_ERROR_CODE + 6;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * caller has requested both to forward a result and to receive
      * a result.
-     * @hide
      */
+    @Hide
     public static final int START_FORWARD_AND_REQUEST_CONFLICT = FIRST_START_FATAL_ERROR_CODE + 7;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * requested class is not found.
-     * @hide
      */
+    @Hide
     public static final int START_CLASS_NOT_FOUND = FIRST_START_FATAL_ERROR_CODE + 8;
 
     /**
      * Result for IActivityManager.startActivity: an error where the
      * given Intent could not be resolved to an activity.
-     * @hide
      */
+    @Hide
     public static final int START_INTENT_NOT_RESOLVED = FIRST_START_FATAL_ERROR_CODE + 9;
 
     /**
      * Result for IActivityManager.startAssistantActivity: active session is currently hidden.
-     * @hide
      */
+    @Hide
     public static final int START_ASSISTANT_HIDDEN_SESSION = FIRST_START_FATAL_ERROR_CODE + 10;
 
     /**
      * Result for IActivityManager.startAssistantActivity: active session does not match
      * the requesting token.
-     * @hide
      */
+    @Hide
     public static final int START_ASSISTANT_NOT_ACTIVE_SESSION = FIRST_START_FATAL_ERROR_CODE + 11;
+
+    /**
+     * Result for IActivityManager.startAssistantActivity: activity is not allowed to be launched
+     * for the given user.
+     */
+    @Hide
+    public static final int START_NOT_ALLOWED_FOR_USER =
+            FIRST_START_FATAL_ERROR_CODE + 12;
+
+    /**
+     * Result for IActivityManager.startActivity: the system cannot guarantee that the new task
+     * will be movable right after launch.
+     */
+    @Hide
+    public static final int START_CANNOT_GUARANTEE_TASK_MOVABILITY =
+            FIRST_START_FATAL_ERROR_CODE + 13;
 
     /**
      * Result for IActivityManager.startActivity: the activity was started
      * successfully as normal.
-     * @hide
      */
+    @Hide
     public static final int START_SUCCESS = FIRST_START_SUCCESS_CODE;
 
     /**
      * Result for IActivityManager.startActivity: the caller asked that the Intent not
      * be executed if it is the recipient, and that is indeed the case.
-     * @hide
      */
+    @Hide
     public static final int START_RETURN_INTENT_TO_CALLER = FIRST_START_SUCCESS_CODE + 1;
 
     /**
      * Result for IActivityManager.startActivity: activity was started or brought forward in an
      * existing task which was brought to the foreground.
-     * @hide
      */
+    @Hide
     public static final int START_TASK_TO_FRONT = FIRST_START_SUCCESS_CODE + 2;
 
     /**
      * Result for IActivityManager.startActivity: activity wasn't really started, but
      * the given Intent was given to the existing top activity.
-     * @hide
      */
+    @Hide
     public static final int START_DELIVERED_TO_TOP = FIRST_START_SUCCESS_CODE + 3;
 
     /**
      * Result for IActivityManager.startActivity: request was canceled because
      * app switches are temporarily canceled to ensure the user's last request
      * (such as pressing home) is performed.
-     * @hide
      */
+    @Hide
     public static final int START_SWITCHES_CANCELED = FIRST_START_NON_FATAL_ERROR_CODE;
 
     /**
      * Result for IActivityManager.startActivity: a new activity was attempted to be started
      * while in Lock Task Mode.
-     * @hide
      */
+    @Hide
     public static final int START_RETURN_LOCK_TASK_MODE_VIOLATION =
             FIRST_START_NON_FATAL_ERROR_CODE + 1;
 
     /**
      * Result for IActivityManager.startActivity: a new activity start was aborted. Never returned
      * externally.
-     * @hide
      */
+    @Hide
     public static final int START_ABORTED = FIRST_START_NON_FATAL_ERROR_CODE + 2;
 
     /**
      * Flag for IActivityManager.startActivity: do special start mode where
      * a new activity is launched only if it is needed.
-     * @hide
      */
+    @Hide
     public static final int START_FLAG_ONLY_IF_NEEDED = 1<<0;
 
     /**
      * Flag for IActivityManager.startActivity: launch the app for
      * debugging.
-     * @hide
      */
+    @Hide
     public static final int START_FLAG_DEBUG = 1<<1;
 
     /**
      * Flag for IActivityManager.startActivity: launch the app for
      * allocation tracking.
-     * @hide
      */
+    @Hide
     public static final int START_FLAG_TRACK_ALLOCATION = 1<<2;
 
     /**
      * Flag for IActivityManager.startActivity: launch the app with
      * native debugging support.
-     * @hide
      */
+    @Hide
     public static final int START_FLAG_NATIVE_DEBUGGING = 1<<3;
 
     /**
      * Flag for IActivityManager.startActivity: launch the app for
      * debugging and suspend threads.
-     * @hide
      */
+    @Hide
     public static final int START_FLAG_DEBUG_SUSPEND = 1 << 4;
 
     /**
      * Result for IActivityManager.broadcastIntent: success!
-     * @hide
      */
+    @Hide
     public static final int BROADCAST_SUCCESS = 0;
 
     /**
      * Result for IActivityManager.broadcastIntent: attempt to broadcast
      * a sticky intent without appropriate permission.
-     * @hide
      */
+    @Hide
     public static final int BROADCAST_STICKY_CANT_HAVE_PERMISSION = -1;
 
     /**
      * Result for IActivityManager.broadcastIntent: trying to send a broadcast
      * to a stopped user. Fail.
-     * @hide
      */
+    @Hide
     public static final int BROADCAST_FAILED_USER_STOPPED = -2;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent type is unknown.
-     * @hide
      */
+    @Hide
     public static final int INTENT_SENDER_UNKNOWN = 0;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent is
      * for a sendBroadcast operation.
-     * @hide
      */
+    @Hide
     public static final int INTENT_SENDER_BROADCAST = 1;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent is
      * for a startActivity operation.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int INTENT_SENDER_ACTIVITY = 2;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent is
      * for an activity result operation.
-     * @hide
      */
+    @Hide
     public static final int INTENT_SENDER_ACTIVITY_RESULT = 3;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent is
      * for a startService operation.
-     * @hide
      */
+    @Hide
     public static final int INTENT_SENDER_SERVICE = 4;
 
     /**
      * Type for IActivityManager.getIntentSender: this PendingIntent is
      * for a startForegroundService operation.
-     * @hide
      */
+    @Hide
     public static final int INTENT_SENDER_FOREGROUND_SERVICE = 5;
 
-    /** @hide User operation call: success! */
+    /**
+     * User operation call: success!
+     */
+    @Hide
     public static final int USER_OP_SUCCESS = 0;
 
-    /** @hide User operation call: given user id is not known. */
+    /**
+     * User operation call: given user id is not known.
+     */
+    @Hide
     public static final int USER_OP_UNKNOWN_USER = -1;
 
-    /** @hide User operation call: given user id is the current user, can't be stopped. */
+    /**
+     * User operation call: given user id is the current user, can't be stopped.
+     */
+    @Hide
     public static final int USER_OP_IS_CURRENT = -2;
 
-    /** @hide User operation call: system user can't be stopped. */
+    /**
+     * User operation call: system user can't be stopped.
+     */
+    @Hide
     public static final int USER_OP_ERROR_IS_SYSTEM = -3;
 
-    /** @hide User operation call: one of related users cannot be stopped. */
+    /**
+     * User operation call: one of related users cannot be stopped.
+     */
+    @Hide
     public static final int USER_OP_ERROR_RELATED_USERS_CANNOT_STOP = -4;
 
     /**
      * Process states, describing the kind of state a particular process is in.
-     * When updating these, make sure to also check all related references to the
-     * constant in code, and update these arrays:
-     *
-     * @see com.android.internal.app.procstats.ProcessState#PROCESS_STATE_TO_STATE
-     * @see com.android.server.am.ProcessList#sProcStateToProcMem
-     * @see com.android.server.am.ProcessList#sFirstAwakePssTimes
-     * @see com.android.server.am.ProcessList#sSameAwakePssTimes
-     * @see com.android.server.am.ProcessList#sTestFirstPssTimes
-     * @see com.android.server.am.ProcessList#sTestSamePssTimes
-     * @hide
      */
+    @Hide
+    // LINT.IfChange
     @IntDef(flag = false, prefix = { "PROCESS_STATE_" }, value = {
         PROCESS_STATE_UNKNOWN, // -1
         PROCESS_STATE_PERSISTENT, // 0
@@ -744,112 +776,180 @@ public class ActivityManager {
         PROCESS_STATE_CACHED_ACTIVITY_CLIENT,
         PROCESS_STATE_CACHED_RECENT,
         PROCESS_STATE_CACHED_EMPTY,
+        PROCESS_STATE_NONEXISTENT,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ProcessState {}
+    // LINT.ThenChange(
+    //     /core/java/com/android/internal/app/procstats/ProcessState.java:process_state_to_state,
+    //     /services/core/java/com/android/server/am/ProcessList.java:process_state_to_memory
+    // )
 
     /*
      * PROCESS_STATE_* must come from frameworks/base/core/java/android/app/ProcessStateEnum.aidl.
      * This is to make sure that Java side uses the same values as native.
      */
 
-    /** @hide Not a real process state. */
+    /**
+     * Not a real process state.
+     */
+    @Hide
     public static final int PROCESS_STATE_UNKNOWN = ProcessStateEnum.UNKNOWN;
 
-    /** @hide Process is a persistent system process. */
+    /**
+     * Process is a persistent system process.
+     */
+    @Hide
     public static final int PROCESS_STATE_PERSISTENT = ProcessStateEnum.PERSISTENT;
 
-    /** @hide Process is a persistent system process and is doing UI. */
+    /**
+     * Process is a persistent system process and is doing UI.
+     */
+    @Hide
     public static final int PROCESS_STATE_PERSISTENT_UI = ProcessStateEnum.PERSISTENT_UI;
 
-    /** @hide Process is hosting the current top activities.  Note that this covers
-     * all activities that are visible to the user. */
+    /**
+     * Process is hosting the current top activities.  Note that this covers
+     * all activities that are visible to the user.
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final int PROCESS_STATE_TOP = ProcessStateEnum.TOP;
 
-    /** @hide Process is bound to a TOP app. */
+    /**
+     * Process is bound to a TOP app.
+     */
+    @Hide
     public static final int PROCESS_STATE_BOUND_TOP = ProcessStateEnum.BOUND_TOP;
 
-    /** @hide Process is hosting a foreground service. */
+    /**
+     * Process is hosting a foreground service.
+     */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
     public static final int PROCESS_STATE_FOREGROUND_SERVICE = ProcessStateEnum.FOREGROUND_SERVICE;
 
-    /** @hide Process is hosting a foreground service due to a system binding. */
+    /**
+     * Process is hosting a foreground service due to a system binding.
+     */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public static final int PROCESS_STATE_BOUND_FOREGROUND_SERVICE =
             ProcessStateEnum.BOUND_FOREGROUND_SERVICE;
 
-    /** @hide Process is important to the user, and something they are aware of. */
+    /**
+     * Process is important to the user, and something they are aware of.
+     */
+    @Hide
     public static final int PROCESS_STATE_IMPORTANT_FOREGROUND =
             ProcessStateEnum.IMPORTANT_FOREGROUND;
 
-    /** @hide Process is important to the user, but not something they are aware of. */
+    /**
+     * Process is important to the user, but not something they are aware of.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROCESS_STATE_IMPORTANT_BACKGROUND =
             ProcessStateEnum.IMPORTANT_BACKGROUND;
 
-    /** @hide Process is in the background transient so we will try to keep running. */
+    /**
+     * Process is in the background transient so we will try to keep running.
+     */
+    @Hide
     public static final int PROCESS_STATE_TRANSIENT_BACKGROUND =
             ProcessStateEnum.TRANSIENT_BACKGROUND;
 
-    /** @hide Process is in the background running a backup/restore operation. */
+    /**
+     * Process is in the background running a backup/restore operation.
+     */
+    @Hide
     public static final int PROCESS_STATE_BACKUP = ProcessStateEnum.BACKUP;
 
-    /** @hide Process is in the background running a service.  Unlike oom_adj, this level
+    /**
+     * Process is in the background running a service.  Unlike oom_adj, this level
      * is used for both the normal running in background state and the executing
-     * operations state. */
+     * operations state.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROCESS_STATE_SERVICE = ProcessStateEnum.SERVICE;
 
-    /** @hide Process is in the background running a receiver.   Note that from the
+    /**
+     * Process is in the background running a receiver.   Note that from the
      * perspective of oom_adj, receivers run at a higher foreground level, but for our
      * prioritization here that is not necessary and putting them below services means
-     * many fewer changes in some process states as they receive broadcasts. */
+     * many fewer changes in some process states as they receive broadcasts.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROCESS_STATE_RECEIVER = ProcessStateEnum.RECEIVER;
 
-    /** @hide Same as {@link #PROCESS_STATE_TOP} but while device is sleeping. */
+    /**
+     * Same as {@link #PROCESS_STATE_TOP} but while device is sleeping.
+     */
+    @Hide
     public static final int PROCESS_STATE_TOP_SLEEPING = ProcessStateEnum.TOP_SLEEPING;
 
-    /** @hide Process is in the background, but it can't restore its state so we want
-     * to try to avoid killing it. */
+    /**
+     * Process is in the background, but it can't restore its state so we want
+     * to try to avoid killing it.
+     */
+    @Hide
     public static final int PROCESS_STATE_HEAVY_WEIGHT = ProcessStateEnum.HEAVY_WEIGHT;
 
-    /** @hide Process is in the background but hosts the home activity. */
+    /**
+     * Process is in the background but hosts the home activity.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROCESS_STATE_HOME = ProcessStateEnum.HOME;
 
-    /** @hide Process is in the background but hosts the last shown activity. */
+    /**
+     * Process is in the background but hosts the last shown activity.
+     */
+    @Hide
     public static final int PROCESS_STATE_LAST_ACTIVITY = ProcessStateEnum.LAST_ACTIVITY;
 
-    /** @hide Process is being cached for later use and contains activities. */
+    /**
+     * Process is being cached for later use and contains activities.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int PROCESS_STATE_CACHED_ACTIVITY = ProcessStateEnum.CACHED_ACTIVITY;
 
-    /** @hide Process is being cached for later use and is a client of another cached
-     * process that contains activities. */
+    /**
+     * Process is being cached for later use and is a client of another cached
+     * process that contains activities.
+     */
+    @Hide
     public static final int PROCESS_STATE_CACHED_ACTIVITY_CLIENT =
             ProcessStateEnum.CACHED_ACTIVITY_CLIENT;
 
-    /** @hide Process is being cached for later use and has an activity that corresponds
-     * to an existing recent task. */
+    /**
+     * Process is being cached for later use and has an activity that corresponds
+     * to an existing recent task.
+     */
+    @Hide
     public static final int PROCESS_STATE_CACHED_RECENT = ProcessStateEnum.CACHED_RECENT;
 
-    /** @hide Process is being cached for later use and is empty. */
+    /**
+     * Process is being cached for later use and is empty.
+     */
+    @Hide
     public static final int PROCESS_STATE_CACHED_EMPTY = ProcessStateEnum.CACHED_EMPTY;
 
-    /** @hide Process does not exist. */
+    /**
+     * Process does not exist.
+     */
+    @Hide
     public static final int PROCESS_STATE_NONEXISTENT = ProcessStateEnum.NONEXISTENT;
 
     /**
      * The set of flags for process capability.
      * Keep it in sync with ProcessCapability in atoms.proto.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "PROCESS_CAPABILITY_" }, value = {
             PROCESS_CAPABILITY_NONE,
             PROCESS_CAPABILITY_FOREGROUND_LOCATION,
@@ -859,13 +959,14 @@ public class ActivityManager {
             PROCESS_CAPABILITY_BFSL,
             PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK,
             PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL,
+            PROCESS_CAPABILITY_CPU_TIME,
+            PROCESS_CAPABILITY_IMPLICIT_CPU_TIME,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ProcessCapability {}
 
     /**
      * Used to log FGS API events from CAMERA API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_CAMERA = 1;
@@ -873,49 +974,48 @@ public class ActivityManager {
     /**
      * Used to log FGS API events from BLUETOOTH API, used
      * with FGS type of CONNECTED_DEVICE
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_BLUETOOTH = 2;
+
     /**
      * Used to log FGS API events from Location API.
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_LOCATION = 3;
+
     /**
      * Used to log FGS API events from media playback API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_MEDIA_PLAYBACK = 4;
+
     /**
      * Used to log FGS API events from Audio API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_AUDIO = 5;
+
     /**
      * Used to log FGS API events from microphone API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_MICROPHONE = 6;
+
     /**
      * Used to log FGS API events from phone API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_PHONE_CALL = 7;
+
     /**
      * Used to log FGS API events from USB API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_USB = 8;
+
     /**
      * Used to log FGS API events from CDM API
-     * @hide
      */
     @SystemApi
     public static final int FOREGROUND_SERVICE_API_TYPE_CDM = 9;
@@ -923,8 +1023,8 @@ public class ActivityManager {
     /**
      * Constants used to denote what API type
      * is creating an API event for logging.
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, prefix = { "FOREGROUND_SERVICE_API_TYPE_" }, value = {
             FOREGROUND_SERVICE_API_TYPE_CAMERA,
             FOREGROUND_SERVICE_API_TYPE_BLUETOOTH,
@@ -941,19 +1041,21 @@ public class ActivityManager {
 
     /**
      * Used to log a start event for an FGS API
-     * @hide
      */
+    @Hide
     public static final int FOREGROUND_SERVICE_API_EVENT_BEGIN = 1;
+
     /**
      * Used to log a stop event for an FGS API
-     * @hide
      */
+    @Hide
     public static final int FOREGROUND_SERVICE_API_EVENT_END = 2;
+
     /**
      * Constants used to denote API state
      * during an API event for logging.
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, prefix = { "FOREGROUND_SERVICE_API_EVENT_" }, value = {
             FOREGROUND_SERVICE_API_EVENT_BEGIN,
             FOREGROUND_SERVICE_API_EVENT_END,
@@ -961,23 +1063,33 @@ public class ActivityManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ForegroundServiceApiEvent {}
 
-    /** @hide Process does not have any capability */
+    /**
+     * Process does not have any capability
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_NONE = 0;
 
-    /** @hide Process can access location while in foreground */
+    /**
+     * Process can access location while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_LOCATION = 1 << 0;
 
-    /** @hide Process can access camera while in foreground */
+    /**
+     * Process can access camera while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_CAMERA = 1 << 1;
 
-    /** @hide Process can access microphone while in foreground */
+    /**
+     * Process can access microphone while in foreground
+     */
     @SystemApi
     public static final int PROCESS_CAPABILITY_FOREGROUND_MICROPHONE = 1 << 2;
 
-    /** @hide Process can access network despite any power saving restrictions */
+    /**
+     * Process can access network despite any power saving restrictions
+     */
     @TestApi
     public static final int PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK = 1 << 3;
 
@@ -995,44 +1107,42 @@ public class ActivityManager {
      *   procstates are BFSL-allowed. (higher procstates, such as BTOP, will still always be
      *   BFSL-allowed.)
      *   We propagate this flag across via service bindings and provider references.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROCESS_CAPABILITY_BFSL = 1 << 4;
 
     /**
-     * @hide
      * Process can access network at a high enough proc state despite any user restrictions.
      */
     @TestApi
     public static final int PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK = 1 << 5;
 
     /**
-     * @hide
      * Process can access volume APIs and can request audio focus with GAIN.
      */
+    @Hide
     public static final int PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL = 1 << 6;
 
     /**
-     * @hide
      * Process is guaranteed cpu time (IE. it will not be frozen).
      */
+    @Hide
     public static final int PROCESS_CAPABILITY_CPU_TIME = 1 << 7;
 
     /**
-     * @hide
      * Process does not have an explicit reason to be run on the CPU but it is below the
      * FREEZER_CUTOFF_ADJ, so avoid freezing it.
      * TODO: b/403034947 - Delete this capability once no longer needed.
      */
+    @Hide
     public static final int PROCESS_CAPABILITY_IMPLICIT_CPU_TIME = 1 << 8;
 
     /**
-     * @hide all capabilities, the ORing of all flags in {@link ProcessCapability}.
      *
      * Don't expose it as TestApi -- we may add new capabilities any time, which could
      * break CTS tests if they relied on it.
      */
+    @Hide
     public static final int PROCESS_CAPABILITY_ALL = PROCESS_CAPABILITY_FOREGROUND_LOCATION
             | PROCESS_CAPABILITY_FOREGROUND_CAMERA
             | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
@@ -1044,20 +1154,22 @@ public class ActivityManager {
             | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME;
 
     /**
-     * All implicit capabilities. This capability set is currently only used for processes under
-     * active instrumentation. The intent is to allow CTS tests to always have these capabilities
-     * so that every test doesn't need to launch FGS.
-     * @hide
+     * Default capabilities for processes under active instrumentation. The intent is to allow CTS
+     * tests to always have these capabilities so that every test doesn't need to launch a
+     * foreground service or other special lifecycle only to get these capabilities.
      */
-    @TestApi
-    public static final int PROCESS_CAPABILITY_ALL_IMPLICIT = PROCESS_CAPABILITY_FOREGROUND_CAMERA
-            | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE;
+    @Hide
+    public static final int PROCESS_CAPABILITY_INSTRUMENTATION_DEFAULTS =
+            // TODO: b/467684465 - CTS tests should gain capabilities explicitly where necessary
+            PROCESS_CAPABILITY_FOREGROUND_CAMERA
+            | PROCESS_CAPABILITY_FOREGROUND_MICROPHONE
+            | PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL;
 
     /**
      * Print capability bits in human-readable form.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static void printCapabilitiesSummary(PrintWriter pw, @ProcessCapability int caps) {
         pw.print((caps & PROCESS_CAPABILITY_FOREGROUND_LOCATION) != 0 ? 'L' : '-');
         pw.print((caps & PROCESS_CAPABILITY_FOREGROUND_CAMERA) != 0 ? 'C' : '-');
@@ -1070,8 +1182,8 @@ public class ActivityManager {
         pw.print((caps & PROCESS_CAPABILITY_IMPLICIT_CPU_TIME) != 0 ? 'I' : '-');
     }
 
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static void printCapabilitiesSummary(StringBuilder sb, @ProcessCapability int caps) {
         sb.append((caps & PROCESS_CAPABILITY_FOREGROUND_LOCATION) != 0 ? 'L' : '-');
         sb.append((caps & PROCESS_CAPABILITY_FOREGROUND_CAMERA) != 0 ? 'C' : '-');
@@ -1086,9 +1198,9 @@ public class ActivityManager {
 
     /**
      * Print capability bits in human-readable form.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static void printCapabilitiesFull(PrintWriter pw, @ProcessCapability int caps) {
         printCapabilitiesSummary(pw, caps);
         final int remain = caps & ~PROCESS_CAPABILITY_ALL;
@@ -1098,8 +1210,8 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static String getCapabilitiesSummary(@ProcessCapability int caps) {
         final StringBuilder sb = new StringBuilder();
         printCapabilitiesSummary(sb, caps);
@@ -1112,14 +1224,15 @@ public class ActivityManager {
     // However, if the current ActivityManager values are merely modified, no update should be made
     // to enums.proto, to which values can only be added but never modified. Note that the proto
     // versions do NOT have the ordering restrictions of the ActivityManager process capabilities.
+
     /**
      * Maps ActivityManager.PROCESS_CAPABILITY_ values to enums.proto ProcessCapabilityEnum value.
      *
      * @param amInt a process capability of the form ActivityManager.PROCESS_CAPABILITY_
      * @return the value of the corresponding enums.proto ProcessCapabilityEnum value.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static final int processCapabilityAmToProto(int amInt) {
         switch (amInt) {
             case PROCESS_CAPABILITY_FOREGROUND_LOCATION:
@@ -1153,15 +1266,16 @@ public class ActivityManager {
     // However, if the current ActivityManager values are merely modified, no update should be made
     // to enums.proto, to which values can only be added but never modified. Note that the proto
     // versions do NOT have the ordering restrictions of the ActivityManager process state.
+
     /**
      * Maps ActivityManager.PROCESS_STATE_ values to enums.proto ProcessStateEnum value.
      *
      * @param amInt a process state of the form ActivityManager.PROCESS_STATE_
      * @return the value of the corresponding enums.proto ProcessStateEnum value.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static final int processStateAmToProto(int amInt) {
+    @Hide
+    @RavenwoodKeep
+    public static final int processStateAmToProto(@ProcessState int amInt) {
         switch (amInt) {
             case PROCESS_STATE_UNKNOWN:
                 return AppProtoEnums.PROCESS_STATE_UNKNOWN;
@@ -1214,87 +1328,153 @@ public class ActivityManager {
         }
     }
 
-    /** @hide The lowest process state number */
+    /**
+     * The lowest process state number
+     */
+    @Hide
     public static final int MIN_PROCESS_STATE = PROCESS_STATE_PERSISTENT;
 
-    /** @hide The highest process state number */
+    /**
+     * The highest process state number
+     */
+    @Hide
     public static final int MAX_PROCESS_STATE = PROCESS_STATE_NONEXISTENT;
 
-    /** @hide Should this process state be considered a background state? */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static final boolean isProcStateBackground(int procState) {
+    /**
+     * Should this process state be considered a background state?
+     */
+    @Hide
+    @RavenwoodKeep
+    public static final boolean isProcStateBackground(@ProcessState int procState) {
         return procState >= PROCESS_STATE_TRANSIENT_BACKGROUND;
     }
 
-    /** @hide Should this process state be considered in the cache? */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static final boolean isProcStateCached(int procState) {
+    /**
+     * Should this process state be considered in the cache?
+     */
+    @Hide
+    @RavenwoodKeep
+    public static final boolean isProcStateCached(@ProcessState int procState) {
         return procState >= PROCESS_STATE_CACHED_ACTIVITY;
     }
 
-    /** @hide Is this a foreground service type? */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static boolean isForegroundService(int procState) {
+    /**
+     * Is this a foreground service type?
+     */
+    @Hide
+    @RavenwoodKeep
+    public static boolean isForegroundService(@ProcessState int procState) {
         return procState == PROCESS_STATE_FOREGROUND_SERVICE;
     }
 
-    /** @hide Should this process state be considered jank perceptible? */
-    public static final boolean isProcStateJankPerceptible(int procState) {
-        if (Flags.jankPerceptibleNarrow() && !Flags.jankPerceptibleNarrowHoldback()) {
-            return procState == PROCESS_STATE_PERSISTENT_UI
-                || procState == PROCESS_STATE_TOP
-                || procState == PROCESS_STATE_IMPORTANT_FOREGROUND
-                || procState == PROCESS_STATE_TOP_SLEEPING;
-        } else {
-            return !isProcStateCached(procState);
-        }
+    /**
+     * Should this process state be considered jank perceptible?
+     */
+    @Hide
+    public static final boolean isProcStateJankPerceptible(@ProcessState int procState) {
+        return procState == PROCESS_STATE_PERSISTENT_UI
+            || procState == PROCESS_STATE_TOP
+            || procState == PROCESS_STATE_IMPORTANT_FOREGROUND
+            || procState == PROCESS_STATE_TOP_SLEEPING;
     }
 
-    /** @hide requestType for assist context: only basic information. */
+    /**
+     * requestType for assist context: only basic information.
+     */
+    @Hide
     public static final int ASSIST_CONTEXT_BASIC = 0;
 
-    /** @hide requestType for assist context: generate full AssistStructure. */
+    /**
+     * requestType for assist context: generate full AssistStructure.
+     */
+    @Hide
     public static final int ASSIST_CONTEXT_FULL = 1;
 
-    /** @hide requestType for assist context: generate full AssistStructure for autofill. */
+    /**
+     * requestType for assist context: generate full AssistStructure for autofill.
+     */
+    @Hide
     public static final int ASSIST_CONTEXT_AUTOFILL = 2;
 
-    /** @hide requestType for assist context: generate AssistContent but not AssistStructure. */
+    /**
+     * requestType for assist context: generate AssistContent but not AssistStructure.
+     */
+    @Hide
     public static final int ASSIST_CONTEXT_CONTENT = 3;
 
-    /** @hide Flag for registerUidObserver: report changes in process state. */
+    /**
+     * requestType for assist context: generate AssistStructure, but skip screen content
+     * & view hierarchy.
+     */
+    @Hide
+    public static final int ASSIST_CONTEXT_SKIP_SCREEN_CONTENT = 4;
+
+    /**
+     * Flag for registerUidObserver: report changes in process state.
+     */
+    @Hide
     public static final int UID_OBSERVER_PROCSTATE = 1<<0;
 
-    /** @hide Flag for registerUidObserver: report uid gone. */
+    /**
+     * Flag for registerUidObserver: report uid gone.
+     */
+    @Hide
     public static final int UID_OBSERVER_GONE = 1<<1;
 
-    /** @hide Flag for registerUidObserver: report uid has become idle. */
+    /**
+     * Flag for registerUidObserver: report uid has become idle.
+     */
+    @Hide
     public static final int UID_OBSERVER_IDLE = 1<<2;
 
-    /** @hide Flag for registerUidObserver: report uid has become active. */
+    /**
+     * Flag for registerUidObserver: report uid has become active.
+     */
+    @Hide
     public static final int UID_OBSERVER_ACTIVE = 1<<3;
 
-    /** @hide Flag for registerUidObserver: report uid cached state has changed. */
+    /**
+     * Flag for registerUidObserver: report uid cached state has changed.
+     */
+    @Hide
     public static final int UID_OBSERVER_CACHED = 1<<4;
 
-    /** @hide Flag for registerUidObserver: report uid capability has changed. */
+    /**
+     * Flag for registerUidObserver: report uid capability has changed.
+     */
+    @Hide
     public static final int UID_OBSERVER_CAPABILITY = 1<<5;
 
-    /** @hide Flag for registerUidObserver: report pid oom adj has changed. */
+    /**
+     * Flag for registerUidObserver: report pid oom adj has changed.
+     */
+    @Hide
     public static final int UID_OBSERVER_PROC_OOM_ADJ = 1 << 6;
 
-    /** @hide Mode for {@link IActivityManager#isAppStartModeDisabled}: normal free-to-run operation. */
+    /**
+     * Mode for {@link IActivityManager#isAppStartModeDisabled}: normal free-to-run operation.
+     */
+    @Hide
     public static final int APP_START_MODE_NORMAL = 0;
 
-    /** @hide Mode for {@link IActivityManager#isAppStartModeDisabled}: delay running until later. */
+    /**
+     * Mode for {@link IActivityManager#isAppStartModeDisabled}: delay running until later.
+     */
+    @Hide
     public static final int APP_START_MODE_DELAYED = 1;
 
-    /** @hide Mode for {@link IActivityManager#isAppStartModeDisabled}: delay running until later, with
-     * rigid errors (throwing exception). */
+    /**
+     * Mode for {@link IActivityManager#isAppStartModeDisabled}: delay running until later, with
+     * rigid errors (throwing exception).
+     */
+    @Hide
     public static final int APP_START_MODE_DELAYED_RIGID = 2;
 
-    /** @hide Mode for {@link IActivityManager#isAppStartModeDisabled}: disable/cancel pending
-     * launches; this is the mode for ephemeral apps. */
+    /**
+     * Mode for {@link IActivityManager#isAppStartModeDisabled}: disable/cancel pending
+     * launches; this is the mode for ephemeral apps.
+     */
+    @Hide
     public static final int APP_START_MODE_DISABLED = 3;
 
     /**
@@ -1319,34 +1499,20 @@ public class ActivityManager {
         mContext = context;
     }
 
-    private static volatile int sCurrentUser$ravenwood = UserHandle.USER_NULL;
-
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static void init$ravenwood(int currentUser) {
-        sCurrentUser$ravenwood = currentUser;
-    }
-
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static void reset$ravenwood() {
-        sCurrentUser$ravenwood = UserHandle.USER_NULL;
-    }
-
     /**
      * Returns whether the launch was successful.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static final boolean isStartResultSuccessful(int result) {
         return FIRST_START_SUCCESS_CODE <= result && result <= LAST_START_SUCCESS_CODE;
     }
 
     /**
      * Returns whether the launch result was a fatal error.
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static final boolean isStartResultFatalError(int result) {
         return FIRST_START_FATAL_ERROR_CODE <= result && result <= LAST_START_FATAL_ERROR_CODE;
     }
@@ -1354,42 +1520,42 @@ public class ActivityManager {
     /**
      * Screen compatibility mode: the application most always run in
      * compatibility mode.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_ALWAYS = -1;
 
     /**
      * Screen compatibility mode: the application can never run in
      * compatibility mode.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_NEVER = -2;
 
     /**
      * Screen compatibility mode: unknown.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_UNKNOWN = -3;
 
     /**
      * Screen compatibility mode: the application currently has compatibility
      * mode disabled.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_DISABLED = 0;
 
     /**
      * Screen compatibility mode: the application currently has compatibility
      * mode enabled.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_ENABLED = 1;
 
     /**
      * Screen compatibility mode: request to toggle the application's
      * compatibility mode.
-     * @hide
      */
+    @Hide
     public static final int COMPAT_MODE_TOGGLE = 2;
 
     private static final boolean DEVELOPMENT_FORCE_LOW_RAM =
@@ -1403,9 +1569,8 @@ public class ActivityManager {
      * Note that this is the lighter version of {@link ActivityManager
      * #LOCK_DOWN_CLOSE_SYSTEM_DIALOGS} which is not gated on targetSdk in order to eliminate the
      * abuse vector.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     public static final long DROP_CLOSE_SYSTEM_DIALOGS = 174664120L;
 
@@ -1417,8 +1582,6 @@ public class ActivityManager {
      * Note that this is the more restrict version of {@link ActivityManager
      * #DROP_CLOSE_SYSTEM_DIALOGS} that expects the app to stop sending aforementioned intent once
      * it bumps its targetSdk to {@link Build.VERSION_CODES#S} or higher.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -1430,9 +1593,8 @@ public class ActivityManager {
 
     /**
      * Not a valid restriction level.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_UNKNOWN = 0;
 
     /**
@@ -1444,9 +1606,8 @@ public class ActivityManager {
      * the {@link #RESTRICTION_LEVEL_EXEMPTED} would not be the truly "unrestricted" state, while
      * the {@link #RESTRICTION_LEVEL_UNRESTRICTED} here would be the last resort if there is
      * a strong reason to grant such a capability to a system app. </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_UNRESTRICTED = 10;
 
     /**
@@ -1454,9 +1615,8 @@ public class ActivityManager {
      * where it'll have the {@link android.app.AppOpsManager#OP_RUN_ANY_IN_BACKGROUND} set to
      * ALLOWED, being added into the device idle allow list; however there will be still certain
      * restrictions to apps in this level.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_EXEMPTED = 20;
 
     /**
@@ -1466,57 +1626,50 @@ public class ActivityManager {
      * {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_WORKING_SET},
      * {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_FREQUENT},
      * {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_RARE}.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_ADAPTIVE_BUCKET = 30;
 
     /**
      * The background restriction level where the apps will be placed in the restricted bucket
      * {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_RESTRICTED}.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_RESTRICTED_BUCKET = 40;
 
     /**
      * The background restricted level, where apps would get more restrictions,
      * such as not allowed to launch foreground services besides on TOP.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_BACKGROUND_RESTRICTED = 50;
 
     /**
      * The restricted level where the apps are in a force-stopped state.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_FORCE_STOPPED = 60;
 
     /**
      * The heavily background restricted level, where apps cannot start without an explicit
      * launch by the user.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_USER_LAUNCH_ONLY = 70;
 
     /**
      * A reserved restriction level that is not well-defined.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_CUSTOM = 90;
 
     /**
      * Not a valid restriction level, it defines the maximum numerical value of restriction level.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_LEVEL_MAX = 100;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESTRICTION_LEVEL_" }, value = {
             RESTRICTION_LEVEL_UNKNOWN,
             RESTRICTION_LEVEL_UNRESTRICTED,
@@ -1534,17 +1687,16 @@ public class ActivityManager {
 
     /**
      * Maximum string length for sub reason for restriction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SUBREASON_MAX_LENGTH = 16;
 
     /**
      * Restriction reason to be used when this is normal behavior for the state.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_DEFAULT = 1;
 
     /**
@@ -1552,8 +1704,8 @@ public class ActivityManager {
      * The threshold should specify how long the app was dormant, in milliseconds.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_DORMANT = 2;
 
     /**
@@ -1561,8 +1713,8 @@ public class ActivityManager {
      * of the app, especially to undo any automatic restrictions.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_USAGE = 3;
 
     /**
@@ -1570,8 +1722,8 @@ public class ActivityManager {
      * UI or command line interface.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_USER = 4;
 
     /**
@@ -1579,8 +1731,8 @@ public class ActivityManager {
      * system health issues such as performance degradation, battery drain, high memory usage, etc.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_SYSTEM_HEALTH = 5;
 
     /**
@@ -1588,19 +1740,19 @@ public class ActivityManager {
      * spamming the user or being deceptive about its intentions.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_POLICY = 6;
 
     /**
      * Restriction reason to be used when some other problem requires restricting the app.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_REASON_OTHER = 7;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESTRICTION_REASON_" }, value = {
             RESTRICTION_REASON_DEFAULT,
             RESTRICTION_REASON_DORMANT,
@@ -1617,8 +1769,8 @@ public class ActivityManager {
      * The source of restriction is the user manually choosing to do so.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SOURCE_USER = 1;
 
     /**
@@ -1626,35 +1778,35 @@ public class ActivityManager {
      * reason.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SOURCE_USER_NUDGED = 2;
 
     /**
      * The source of restriction is the system.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SOURCE_SYSTEM = 3;
 
     /**
      * The source of restriction is the command line interface through the shell or a test.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SOURCE_COMMAND_LINE = 4;
 
     /**
      * The source of restriction is a configuration pushed from a server.
      *
      * @see #noteAppRestrictionEnabled(String, int, int, boolean, int, String, int, long)
-     * @hide
      */
+    @Hide
     public static final int RESTRICTION_SOURCE_REMOTE_TRIGGER = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESTRICTION_SOURCE_" }, value = {
             RESTRICTION_SOURCE_USER,
             RESTRICTION_SOURCE_USER_NUDGED,
@@ -1665,8 +1817,8 @@ public class ActivityManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface RestrictionSource{}
 
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static String restrictionLevelToName(@RestrictionLevel int level) {
         switch (level) {
             case RESTRICTION_LEVEL_UNKNOWN:
@@ -1694,7 +1846,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getFrontActivityScreenCompatMode() {
         try {
             return getTaskService().getFrontActivityScreenCompatMode();
@@ -1703,7 +1855,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setFrontActivityScreenCompatMode(int mode) {
         try {
             getTaskService().setFrontActivityScreenCompatMode(mode);
@@ -1712,7 +1864,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getPackageScreenCompatMode(String packageName) {
         try {
             return getTaskService().getPackageScreenCompatMode(packageName);
@@ -1721,7 +1873,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setPackageScreenCompatMode(String packageName, int mode) {
         try {
             getTaskService().setPackageScreenCompatMode(packageName, mode);
@@ -1730,7 +1882,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean getPackageAskScreenCompat(String packageName) {
         try {
             return getTaskService().getPackageAskScreenCompat(packageName);
@@ -1739,7 +1891,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setPackageAskScreenCompat(String packageName, boolean ask) {
         try {
             getTaskService().setPackageAskScreenCompat(packageName, ask);
@@ -1760,7 +1912,7 @@ public class ActivityManager {
         return staticGetMemoryClass();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     static public int staticGetMemoryClass() {
         // Really brain dead right now -- just take this from the configured
@@ -1789,7 +1941,7 @@ public class ActivityManager {
         return staticGetLargeMemoryClass();
     }
 
-    /** @hide */
+    @Hide
     static public int staticGetLargeMemoryClass() {
         // Really brain dead right now -- just take this from the configured
         // vm heap size, and assume it is in megabytes and thus ends with "m".
@@ -1803,12 +1955,14 @@ public class ActivityManager {
      * something with 1GB or less of RAM.  This is mostly intended to be used by apps
      * to determine whether they should turn off certain features that require more RAM.
      */
+    @RavenwoodKeep
     public boolean isLowRamDevice() {
         return isLowRamDeviceStatic();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
+    @RavenwoodIgnore
     public static boolean isLowRamDeviceStatic() {
         return RoSystemProperties.CONFIG_LOW_RAM ||
                 (Build.IS_DEBUGGABLE && DEVELOPMENT_FORCE_LOW_RAM);
@@ -1820,8 +1974,8 @@ public class ActivityManager {
      * something in the class of a device with 1000 mAh or less. This is mostly intended to be used
      * to determine whether certain features should be altered to account for a drastically smaller
      * battery.
-     * @hide
      */
+    @Hide
     public static boolean isSmallBatteryDevice() {
         return RoSystemProperties.CONFIG_SMALL_BATTERY;
     }
@@ -1830,7 +1984,6 @@ public class ActivityManager {
      * Used by persistent processes to determine if they are running on a
      * higher-end device so should be okay using hardware drawing acceleration
      * (which tends to consume a lot more RAM).
-     * @hide
      */
     @TestApi
     static public boolean isHighEndGfx() {
@@ -1842,7 +1995,6 @@ public class ActivityManager {
 
     /**
      * Return the total number of bytes of RAM this device has.
-     * @hide
      */
     @TestApi
     public long getTotalRam() {
@@ -1853,9 +2005,9 @@ public class ActivityManager {
 
     /**
      * TODO(b/80414790): Remove once no longer on hiddenapi-light-greylist.txt
-     * @hide
      * @deprecated Use {@link ActivityTaskManager#getMaxRecentTasksStatic()}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     static public int getMaxRecentTasksStatic() {
@@ -1866,7 +2018,8 @@ public class ActivityManager {
      * Information you can set and retrieve about the current activity within the recent task list.
      */
     public static class TaskDescription implements Parcelable {
-        /** @hide */
+
+        @Hide
         public static final String ATTR_TASKDESCRIPTION_PREFIX = "task_description_";
         private static final String ATTR_TASKDESCRIPTIONLABEL =
                 ATTR_TASKDESCRIPTION_PREFIX + "label";
@@ -1886,9 +2039,12 @@ public class ActivityManager {
         private String mLabel;
         @Nullable
         private Icon mIcon;
+        @Nullable
+        private Icon mBadge;
         private String mIconFilename;
         private int mColorPrimary;
         private int mColorBackground;
+        private int mTopOpaqueColorBackground;
         private int mColorBackgroundFloating;
         private int mStatusBarColor;
         private int mNavigationBarColor;
@@ -1916,8 +2072,10 @@ public class ActivityManager {
              */
             @Nullable
             private String mLabel = null;
-            @DrawableRes
-            private int mIconRes = Resources.ID_NULL;
+            @Nullable
+            private Icon mIcon = null;
+            @Nullable
+            private Icon mBadge = null;
             private int mPrimaryColor = 0;
             private int mBackgroundColor = 0;
             private int mStatusBarColor = 0;
@@ -1942,7 +2100,41 @@ public class ActivityManager {
              */
             @NonNull
             public Builder setIcon(@DrawableRes int iconRes) {
-                this.mIconRes = iconRes;
+                if (iconRes == Resources.ID_NULL) {
+                    this.mIcon = null;
+                } else {
+                    this.mIcon =
+                            Icon.createWithResource(ActivityThread.currentPackageName(), iconRes);
+                }
+                return this;
+            }
+
+            /**
+             * Set the icon to use in the TaskDescription.
+             * @param icon An icon that represents the current state of this activity.
+             * @return The same instance of the builder.
+             */
+            @FlaggedApi(Flags.FLAG_ENABLE_DYNAMIC_ICONS_AND_BADGING)
+            @NonNull
+            public Builder setIcon(@Nullable Icon icon) {
+                this.mIcon = icon;
+                return this;
+            }
+
+            /**
+             * Set the icon of the badge to use in the TaskDescription.
+             *
+             * <p>The badge is an optional, small icon that is displayed on bottom corner of the
+             * icon in places like the taskbar and launcher. There is no default badge, and if not
+             * set, no badge will be shown.
+             *
+             * @param badge An Icon of a badge to be attached to the icon.
+             * @return The same instance of the builder.
+             */
+            @FlaggedApi(Flags.FLAG_ENABLE_DYNAMIC_ICONS_AND_BADGING)
+            @NonNull
+            public Builder setBadge(@Nullable Icon badge) {
+                this.mBadge = badge;
                 return this;
             }
 
@@ -1997,10 +2189,8 @@ public class ActivityManager {
              */
             @NonNull
             public TaskDescription build() {
-                final Icon icon = mIconRes == Resources.ID_NULL ? null :
-                        Icon.createWithResource(ActivityThread.currentPackageName(), mIconRes);
-                return new TaskDescription(mLabel, icon, mPrimaryColor, mBackgroundColor,
-                        mStatusBarColor, mNavigationBarColor, 0, 0, false, false,
+                return new TaskDescription(mLabel, mIcon, mBadge, mPrimaryColor, mBackgroundColor,
+                        0, mStatusBarColor, mNavigationBarColor, 0, 0, false, false,
                         RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             }
         }
@@ -2019,7 +2209,8 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, @DrawableRes int iconRes, int colorPrimary) {
             this(label, Icon.createWithResource(ActivityThread.currentPackageName(), iconRes),
-                    colorPrimary, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+                    null, colorPrimary, 0, 0, 0, 0, 0, 0,
+                    false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             if ((colorPrimary != 0) && (Color.alpha(colorPrimary) != 255)) {
                 throw new RuntimeException("A TaskDescription's primary color should be opaque");
             }
@@ -2037,7 +2228,7 @@ public class ActivityManager {
         @Deprecated
         public TaskDescription(String label, @DrawableRes int iconRes) {
             this(label, Icon.createWithResource(ActivityThread.currentPackageName(), iconRes),
-                    0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+                    null, 0, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
         }
 
         /**
@@ -2049,7 +2240,8 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription(String label) {
-            this(label, null, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+            this(label, null, null, 0, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE,
+                    -1, -1, 0);
         }
 
         /**
@@ -2059,7 +2251,8 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription() {
-            this(null, null, 0, 0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+            this(null, null, null, 0, 0,  0, 0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE,
+                    -1, -1, 0);
         }
 
         /**
@@ -2074,8 +2267,8 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription(String label, Bitmap icon, int colorPrimary) {
-            this(label, icon != null ? Icon.createWithBitmap(icon) : null, colorPrimary, 0, 0, 0,
-                    0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+            this(label, icon != null ? Icon.createWithBitmap(icon) : null, null, colorPrimary, 0, 0,
+                    0, 0, 0, 0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
             if ((colorPrimary != 0) && (Color.alpha(colorPrimary) != 255)) {
                 throw new RuntimeException("A TaskDescription's primary color should be opaque");
             }
@@ -2091,14 +2284,14 @@ public class ActivityManager {
          */
         @Deprecated
         public TaskDescription(String label, Bitmap icon) {
-            this(label, icon != null ? Icon.createWithBitmap(icon) : null, 0, 0, 0, 0, 0, 0, false,
-                    false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
+            this(label, icon != null ? Icon.createWithBitmap(icon) : null, null, 0, 0, 0, 0, 0, 0,
+                    0, false, false, RESIZE_MODE_RESIZEABLE, -1, -1, 0);
         }
 
-        /** @hide */
+        @Hide
         public TaskDescription(@Nullable String label, @Nullable Icon icon,
-                int colorPrimary, int colorBackground,
-                int statusBarColor, int navigationBarColor,
+                @Nullable Icon badge, int colorPrimary, @ColorInt int colorBackground,
+                @ColorInt int topOpaqueColorBackground, int statusBarColor, int navigationBarColor,
                 @Appearance int systemBarsAppearance,
                 @Appearance int topOpaqueSystemBarsAppearance,
                 boolean ensureStatusBarContrastWhenTransparent,
@@ -2106,8 +2299,10 @@ public class ActivityManager {
                 int minHeight, int colorBackgroundFloating) {
             mLabel = label;
             mIcon = icon;
+            mBadge = badge;
             mColorPrimary = colorPrimary;
             mColorBackground = colorBackground;
+            mTopOpaqueColorBackground = topOpaqueColorBackground;
             mStatusBarColor = statusBarColor;
             mNavigationBarColor = navigationBarColor;
             mSystemBarsAppearance = systemBarsAppearance;
@@ -2130,14 +2325,16 @@ public class ActivityManager {
 
         /**
          * Copies this the values from another TaskDescription.
-         * @hide
          */
+        @Hide
         public void copyFrom(TaskDescription other) {
             mLabel = other.mLabel;
             mIcon = other.mIcon;
+            mBadge = other.mBadge;
             mIconFilename = other.mIconFilename;
             mColorPrimary = other.mColorPrimary;
             mColorBackground = other.mColorBackground;
+            mTopOpaqueColorBackground = other.mTopOpaqueColorBackground;
             mStatusBarColor = other.mStatusBarColor;
             mNavigationBarColor = other.mNavigationBarColor;
             mSystemBarsAppearance = other.mSystemBarsAppearance;
@@ -2154,16 +2351,20 @@ public class ActivityManager {
         /**
          * Copies values from another TaskDescription, but preserves the hidden fields if they
          * weren't set on {@code other}. Public fields will be overwritten anyway.
-         * @hide
          */
+        @Hide
         public void copyFromPreserveHiddenFields(TaskDescription other) {
             mLabel = other.mLabel;
             mIcon = other.mIcon;
+            mBadge = other.mBadge;
             mIconFilename = other.mIconFilename;
             mColorPrimary = other.mColorPrimary;
 
             if (other.mColorBackground != 0) {
                 mColorBackground = other.mColorBackground;
+            }
+            if (other.mTopOpaqueColorBackground != 0) {
+                mTopOpaqueColorBackground = other.mTopOpaqueColorBackground;
             }
             if (other.mStatusBarColor != 0) {
                 mStatusBarColor = other.mStatusBarColor;
@@ -2202,16 +2403,16 @@ public class ActivityManager {
 
         /**
          * Sets the label for this task description.
-         * @hide
          */
+        @Hide
         public void setLabel(String label) {
             mLabel = label;
         }
 
         /**
          * Sets the primary color for this task description.
-         * @hide
          */
+        @Hide
         public void setPrimaryColor(int primaryColor) {
             // Ensure that the given color is valid
             if ((primaryColor != 0) && (Color.alpha(primaryColor) != 255)) {
@@ -2222,8 +2423,8 @@ public class ActivityManager {
 
         /**
          * Sets the background color for this task description.
-         * @hide
          */
+        @Hide
         public void setBackgroundColor(int backgroundColor) {
             // Ensure that the given color is valid
             if ((backgroundColor != 0) && (Color.alpha(backgroundColor) != 255)) {
@@ -2234,8 +2435,8 @@ public class ActivityManager {
 
         /**
          * Sets the background color floating for this task description.
-         * @hide
          */
+        @Hide
         public void setBackgroundColorFloating(int backgroundColor) {
             // Ensure that the given color is valid
             if ((backgroundColor != 0) && (Color.alpha(backgroundColor) != 255)) {
@@ -2245,24 +2446,20 @@ public class ActivityManager {
             mColorBackgroundFloating = backgroundColor;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setStatusBarColor(int statusBarColor) {
             mStatusBarColor = statusBarColor;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setNavigationBarColor(int navigationBarColor) {
             mNavigationBarColor = navigationBarColor;
         }
 
         /**
          * Sets the icon resource for this task description.
-         * @hide
          */
+        @Hide
         public void setIcon(Icon icon) {
             mIcon = icon;
         }
@@ -2270,8 +2467,8 @@ public class ActivityManager {
         /**
          * Moves the icon bitmap reference from an actual Bitmap to a file containing the
          * bitmap.
-         * @hide
          */
+        @Hide
         public void setIconFilename(String iconFilename) {
             mIconFilename = iconFilename;
             if (iconFilename != null) {
@@ -2281,10 +2478,18 @@ public class ActivityManager {
         }
 
         /**
+         * Sets the badge for this task description.
+         */
+        @Hide
+        public void setBadge(Icon badge) {
+            mBadge = badge;
+        }
+
+        /**
          * Sets the resize mode for this task description. Resize mode as in
          * {@link android.content.pm.ActivityInfo}.
-         * @hide
          */
+        @Hide
         public void setResizeMode(int resizeMode) {
             mResizeMode = resizeMode;
         }
@@ -2292,8 +2497,8 @@ public class ActivityManager {
         /**
          * The minimal width size to show the app content in freeform mode.
          * @param minWidth minimal width, -1 for system default.
-         * @hide
          */
+        @Hide
         public void setMinWidth(int minWidth) {
             mMinWidth = minWidth;
         }
@@ -2301,8 +2506,8 @@ public class ActivityManager {
         /**
          * The minimal height size to show the app content in freeform mode.
          * @param minHeight minimal height, -1 for system default.
-         * @hide
          */
+        @Hide
         public void setMinHeight(int minHeight) {
             mMinHeight = minHeight;
         }
@@ -2317,8 +2522,8 @@ public class ActivityManager {
         /**
          * @return The actual icon that represents the current state of this task if it is in memory
          *         or loads it from disk if available.
-         * @hide
          */
+        @Hide
         public Icon loadIcon() {
             if (mIcon != null) {
                 return mIcon;
@@ -2344,13 +2549,12 @@ public class ActivityManager {
             return loadTaskDescriptionIcon(mIconFilename, UserHandle.myUserId());
         }
 
-        /** @hide */
+        @Hide
         @Nullable
         public Icon getRawIcon() {
             return mIcon;
         }
 
-        /** @hide */
         @TestApi
         @Nullable
         public String getIconResourcePackage() {
@@ -2360,7 +2564,6 @@ public class ActivityManager {
             return "";
         }
 
-        /** @hide */
         @TestApi
         public int getIconResource() {
             if (mIcon != null && mIcon.getType() == Icon.TYPE_RESOURCE) {
@@ -2369,13 +2572,12 @@ public class ActivityManager {
             return 0;
         }
 
-        /** @hide */
         @TestApi
         public String getIconFilename() {
             return mIconFilename;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public Bitmap getInMemoryIcon() {
             if (mIcon != null && mIcon.getType() == Icon.TYPE_BITMAP) {
@@ -2384,7 +2586,7 @@ public class ActivityManager {
             return null;
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static Bitmap loadTaskDescriptionIcon(String iconFilename,
                 @CanBeCURRENT @UserIdInt int userId) {
@@ -2397,6 +2599,16 @@ public class ActivityManager {
                 }
             }
             return null;
+        }
+
+        /**
+         * @return the icon badge for this task description.
+         */
+        @TestApi
+        @FlaggedApi(Flags.FLAG_ENABLE_DYNAMIC_ICONS_AND_BADGING)
+        @Nullable
+        public Icon getBadge() {
+            return mBadge;
         }
 
         /**
@@ -2416,9 +2628,18 @@ public class ActivityManager {
         }
 
         /**
-         * @return The background color floating.
-         * @hide
+         * @return the color override on the theme's background color from the top visible activity.
          */
+        @Hide
+        @ColorInt
+        public int getTopOpaqueBackgroundColor() {
+            return mTopOpaqueColorBackground;
+        }
+
+        /**
+         * @return The background color floating.
+         */
+        @Hide
         public int getBackgroundColorFloating() {
             return mColorBackgroundFloating;
         }
@@ -2439,89 +2660,72 @@ public class ActivityManager {
             return mNavigationBarColor;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public boolean getEnsureStatusBarContrastWhenTransparent() {
             return mEnsureStatusBarContrastWhenTransparent;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Appearance
         public int getSystemBarsAppearance() {
             return mSystemBarsAppearance;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Appearance
         public int getTopOpaqueSystemBarsAppearance() {
             return mTopOpaqueSystemBarsAppearance;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
+        public void setTopOpaqueBackgroundColor(@ColorInt int backgroundColor) {
+            mTopOpaqueColorBackground = backgroundColor;
+        }
+
+        @Hide
         public void setEnsureStatusBarContrastWhenTransparent(
                 boolean ensureStatusBarContrastWhenTransparent) {
             mEnsureStatusBarContrastWhenTransparent = ensureStatusBarContrastWhenTransparent;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setSystemBarsAppearance(@Appearance int systemBarsAppearance) {
             mSystemBarsAppearance = systemBarsAppearance;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setTopOpaqueSystemBarsAppearance(int topOpaqueSystemBarsAppearance) {
             mTopOpaqueSystemBarsAppearance = topOpaqueSystemBarsAppearance;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public boolean getEnsureNavigationBarContrastWhenTransparent() {
             return mEnsureNavigationBarContrastWhenTransparent;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setEnsureNavigationBarContrastWhenTransparent(
                 boolean ensureNavigationBarContrastWhenTransparent) {
             mEnsureNavigationBarContrastWhenTransparent =
                     ensureNavigationBarContrastWhenTransparent;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public int getResizeMode() {
             return mResizeMode;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public int getMinWidth() {
             return mMinWidth;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public int getMinHeight() {
             return mMinHeight;
         }
 
-        /** @hide */
+        @Hide
         public void saveToXml(TypedXmlSerializer out) throws IOException {
             if (mLabel != null) {
                 out.attribute(null, ATTR_TASKDESCRIPTIONLABEL, mLabel);
@@ -2546,7 +2750,7 @@ public class ActivityManager {
             }
         }
 
-        /** @hide */
+        @Hide
         public void restoreFromXml(TypedXmlPullParser in) {
             final String label = in.getAttributeValue(null, ATTR_TASKDESCRIPTIONLABEL);
             if (label != null) {
@@ -2604,8 +2808,10 @@ public class ActivityManager {
                 dest.writeInt(1);
                 mIcon.writeToParcel(dest, 0);
             }
+            dest.writeTypedObject(mBadge, flags);
             dest.writeInt(mColorPrimary);
             dest.writeInt(mColorBackground);
+            dest.writeInt(mTopOpaqueColorBackground);
             dest.writeInt(mStatusBarColor);
             dest.writeInt(mNavigationBarColor);
             dest.writeInt(mSystemBarsAppearance);
@@ -2629,8 +2835,10 @@ public class ActivityManager {
             if (source.readInt() > 0) {
                 mIcon = Icon.CREATOR.createFromParcel(source);
             }
+            mBadge = source.readTypedObject(Icon.CREATOR);
             mColorPrimary = source.readInt();
             mColorBackground = source.readInt();
+            mTopOpaqueColorBackground = source.readInt();
             mStatusBarColor = source.readInt();
             mNavigationBarColor = source.readInt();
             mSystemBarsAppearance = source.readInt();
@@ -2657,8 +2865,10 @@ public class ActivityManager {
         @Override
         public String toString() {
             return "TaskDescription Label: " + mLabel + " Icon: " + mIcon
+                    + " Badge: " + mBadge
                     + " IconFilename: " + mIconFilename
                     + " colorPrimary: " + mColorPrimary + " colorBackground: " + mColorBackground
+                    + " topOpaqueColorBackground: " + mTopOpaqueColorBackground
                     + " statusBarColor: " + mStatusBarColor
                     + (mEnsureStatusBarContrastWhenTransparent ? " (contrast when transparent)"
                             : "") + " navigationBarColor: " + mNavigationBarColor
@@ -2666,7 +2876,7 @@ public class ActivityManager {
                             ? " (contrast when transparent)" : "")
                     + " resizeMode: " + ActivityInfo.resizeModeToString(mResizeMode)
                     + " minWidth: " + mMinWidth + " minHeight: " + mMinHeight
-                    + " colorBackgrounFloating: " + mColorBackgroundFloating
+                    + " colorBackgroundFloating: " + mColorBackgroundFloating
                     + " systemBarsAppearance: " + mSystemBarsAppearance
                     + " topOpaqueSystemBarsAppearance: " + mTopOpaqueSystemBarsAppearance;
         }
@@ -2680,11 +2890,15 @@ public class ActivityManager {
             if (mIcon != null) {
                 result = result * 31 + mIcon.hashCode();
             }
+            if (mBadge != null) {
+                result = result * 31 + mBadge.hashCode();
+            }
             if (mIconFilename != null) {
                 result = result * 31 + mIconFilename.hashCode();
             }
             result = result * 31 + mColorPrimary;
             result = result * 31 + mColorBackground;
+            result = result * 31 + mTopOpaqueColorBackground;
             result = result * 31 + mColorBackgroundFloating;
             result = result * 31 + mStatusBarColor;
             result = result * 31 + mNavigationBarColor;
@@ -2708,8 +2922,10 @@ public class ActivityManager {
             return TextUtils.equals(mLabel, other.mLabel)
                     && TextUtils.equals(mIconFilename, other.mIconFilename)
                     && mIcon == other.mIcon
+                    && mBadge == other.mBadge
                     && mColorPrimary == other.mColorPrimary
                     && mColorBackground == other.mColorBackground
+                    && mTopOpaqueColorBackground == other.mTopOpaqueColorBackground
                     && mStatusBarColor == other.mStatusBarColor
                     && mNavigationBarColor == other.mNavigationBarColor
                     && mSystemBarsAppearance == other.mSystemBarsAppearance
@@ -2724,7 +2940,7 @@ public class ActivityManager {
                     && mColorBackgroundFloating == other.mColorBackgroundFloating;
         }
 
-        /** @hide */
+        @Hide
         public static boolean equals(TaskDescription td1, TaskDescription td2) {
             if (td1 == null && td2 == null) {
                 return true;
@@ -2779,6 +2995,14 @@ public class ActivityManager {
         public RecentTaskInfo() {
         }
 
+        @Hide
+        public RecentTaskInfo(@NonNull RecentTaskInfo other) {
+            super(other);
+            id = other.id;
+            persistentId = other.persistentId;
+            // Ignore other fields in RecentTaskInfo as they are deprecated post-Q
+        }
+
         private RecentTaskInfo(Parcel source) {
             readFromParcel(source);
         }
@@ -2811,9 +3035,7 @@ public class ActivityManager {
             }
         };
 
-        /**
-         * @hide
-         */
+        @Hide
         public void dump(PrintWriter pw, String indent) {
             pw.println(); pw.print("   ");
             pw.print(" id="); pw.print(persistentId);
@@ -2964,6 +3186,13 @@ public class ActivityManager {
         public int numRunning;
 
         public RunningTaskInfo() {
+        }
+
+        @Hide
+        public RunningTaskInfo(@NonNull RunningTaskInfo other) {
+            super(other);
+            id = other.id;
+            // Ignore other fields in RunningTaskInfo as they are deprecated post-Q
         }
 
         private RunningTaskInfo(Parcel source) {
@@ -3141,7 +3370,7 @@ public class ActivityManager {
         return ActivityTaskManager.getInstance().getTasks(maxNum);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "MOVE_TASK_" }, value = {
             MOVE_TASK_WITH_HOME,
             MOVE_TASK_NO_USER_ACTION,
@@ -3225,32 +3454,6 @@ public class ActivityManager {
             e.rethrowFromSystemServer();
         }
         return false;
-    }
-
-    /**
-     * Checks if a task opened on the display with the given ID can be repositioned on screen using
-     * the {@link android.app.ActivityManager.AppTask#moveTaskTo} method.
-     * <p>
-     * This method does not guarantee that a subsequent call to reposition a task on the given
-     * display will succeed. Instead, it indicates whether the given display's windowing mode
-     * configuration allows for handling repositioning requests.
-     * <p>
-     * Apps without the {@link android.Manifest.permission#REPOSITION_SELF_WINDOWS} permission are
-     * not allowed to move tasks and this method will always return {@code false} for such apps.
-     *
-     * @param displayId Target display ID
-     * @return Whether the windowing mode active on display with given ID allows task repositioning
-     *
-     * @throws IllegalArgumentException if there is no display with given display ID
-     */
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_API)
-    @SuppressLint("RequiresPermission")
-    public boolean isTaskMoveAllowedOnDisplay(int displayId) {
-        try {
-            return getTaskService().isTaskMoveAllowedOnDisplay(displayId);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
     }
 
     /**
@@ -3444,7 +3647,10 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    /**
+     * Information you can retrieve about a particular connection to a
+     * Service that is currently running in the system.
+     */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     public static final class ConnectionInfo implements Parcelable {
@@ -3464,7 +3670,6 @@ public class ActivityManager {
         private final @NonNull String mPackageName;
 
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
-        /** @hide */
         public ConnectionInfo(long flags,
                 @NonNull String processName,
                 @NonNull String packageName) {
@@ -3474,7 +3679,6 @@ public class ActivityManager {
         }
 
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
-        /** @hide */
         private ConnectionInfo(@NonNull Parcel source) {
             mFlags = source.readLong();
             mProcessName = source.readString8();
@@ -3482,7 +3686,6 @@ public class ActivityManager {
         }
 
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
-        /** @hide */
         public static final @NonNull Creator<ConnectionInfo> CREATOR =
                 new Creator<ConnectionInfo>() {
                     public ConnectionInfo createFromParcel(Parcel source) {
@@ -3495,7 +3698,6 @@ public class ActivityManager {
 
         /**
          * Write parcel.
-         * @hide
          */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -3506,23 +3708,31 @@ public class ActivityManager {
 
         /**
          * Describe contents.
-         * @hide
          */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         public int describeContents() {
             return 0;
         }
 
+        /**
+         * Get the bind service flags for the connection.
+         */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
-        public long getFlags() {
+        public @Context.BindServiceFlagsLongBits long getFlags() {
             return mFlags;
         }
 
+        /**
+         * Get the process name of the client.
+         */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         public @NonNull String getProcessName() {
             return mProcessName;
         }
 
+        /**
+         * Get the package name of the client.
+         */
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
         public @NonNull String getPackageName() {
             return mPackageName;
@@ -3546,7 +3756,10 @@ public class ActivityManager {
 
     /**
      * Returns a list of ConnectionInfo for connections bound to a given service.
-     * @hide
+     * @param service The component name of the service to return ConnectionInfo
+     * records for.
+     * @return Returns a list of ConnectionInfo records describing each of
+     * the service connections.
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -3564,6 +3777,7 @@ public class ActivityManager {
      * Information you can retrieve about the available memory through
      * {@link ActivityManager#getMemoryInfo}.
      */
+    @RavenwoodKeepWholeClass
     public static class MemoryInfo implements Parcelable {
         /**
          * The advertised memory of the system, as the end user would encounter in a retail display
@@ -3583,11 +3797,11 @@ public class ActivityManager {
         public long availMem;
 
         /**
-         * The free memory on the system.  This is the unused RAM size of the
+         * The free memory on the system. This is the unused RAM size of the
          * device. Unlike {@link #availMem}, it's a basic snapshot of free RAM,
          * not accounting for reclaimable memory.
          */
-        @FlaggedApi(Flags.FLAG_GET_FREE_MEMORY)
+        @FlaggedApi(Flags.FLAG_GET_FREE_MEMORY_V2)
         @SuppressLint("MutableBareField")
         public long freeMem;
 
@@ -3611,16 +3825,19 @@ public class ActivityManager {
          */
         public boolean lowMemory;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long hiddenAppThreshold;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long secondaryServerThreshold;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public long visibleAppThreshold;
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public long foregroundAppThreshold;
 
@@ -3657,7 +3874,7 @@ public class ActivityManager {
             foregroundAppThreshold = source.readLong();
         }
 
-        /** @hide */
+        @Hide
         public void copyTo(MemoryInfo other) {
             other.advertisedMem = advertisedMem;
             other.availMem = availMem;
@@ -3714,16 +3931,27 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(anyOf={Manifest.permission.CLEAR_APP_USER_DATA,
             Manifest.permission.ACCESS_INSTANT_APPS})
     @UnsupportedAppUsage
     public boolean clearApplicationUserData(String packageName, IPackageDataObserver observer) {
+        return clearApplicationUserData(packageName, observer, true);
+    }
+
+    @Hide
+    @RequiresPermission(anyOf = {Manifest.permission.CLEAR_APP_USER_DATA,
+            Manifest.permission.ACCESS_INSTANT_APPS})
+    private boolean clearApplicationUserData(String packageName, IPackageDataObserver observer,
+            boolean restorePregrantedPermissions) {
         try {
-            return getService().clearApplicationUserData(packageName, false,
-                    observer, mContext.getUserId());
+            if (restorePregrantedPermissions) {
+                return getService().clearApplicationUserData(packageName, false,
+                        observer, mContext.getUserId());
+            } else {
+                return getService().clearApplicationUserDataWithoutPermissionReset(packageName,
+                        false, observer, mContext.getUserId());
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3741,7 +3969,7 @@ public class ActivityManager {
      *     data be erased; {@code false} otherwise.
      */
     public boolean clearApplicationUserData() {
-        return clearApplicationUserData(mContext.getPackageName(), null);
+        return clearApplicationUserData(mContext.getPackageName(), null, false);
     }
 
     /**
@@ -3753,10 +3981,9 @@ public class ActivityManager {
      * @param packageName application to look for the granted permissions, or {@code null} to get
      * granted permissions for all applications
      * @return list of granted URI permissions
-     *
-     * @hide
      * @deprecated use {@link UriGrantsManager#getGrantedUriPermissions(String)} instead.
      */
+    @Hide
     @Deprecated
     public ParceledListSlice<GrantedUriPermission> getGrantedUriPermissions(
             @Nullable String packageName) {
@@ -3770,10 +3997,9 @@ public class ActivityManager {
      * <p>Typically called by Settings, requires {@code CLEAR_APP_GRANTED_URI_PERMISSIONS}.
      *
      * @param packageName application to clear its granted permissions
-     *
-     * @hide
      * @deprecated use {@link UriGrantsManager#clearGrantedUriPermissions(String)} instead.
      */
+    @Hide
     @Deprecated
     public void clearGrantedUriPermissions(String packageName) {
         ((UriGrantsManager) mContext.getSystemService(Context.URI_GRANTS_SERVICE))
@@ -3911,6 +4137,7 @@ public class ActivityManager {
     /**
      * Information you can retrieve about a running process.
      */
+    @RavenwoodKeepWholeClass
     public static class RunningAppProcessInfo implements Parcelable {
         // The list of fields must be kept in sync with RunningAppProcessInfo.aidl.
         // LINT.IfChange
@@ -3937,15 +4164,15 @@ public class ActivityManager {
 
         /**
          * Additional packages loaded into the process as dependency.
-         * @hide
          */
+        @Hide
         public String[] pkgDeps;
 
         /**
          * Flags of information.  May be any of
          * {@link android.app.RunningAppProcessInfo#FLAG_CANT_SAVE_STATE}.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int flags;
 
@@ -3956,7 +4183,7 @@ public class ActivityManager {
          */
         public int lastTrimLevel;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "IMPORTANCE_" }, value = {
                 IMPORTANCE_FOREGROUND,
                 IMPORTANCE_FOREGROUND_SERVICE,
@@ -4039,8 +4266,6 @@ public class ActivityManager {
          * returned for apps with the target API level below {@link Build.VERSION_CODES#O}.
          * For apps targeting version {@link Build.VERSION_CODES#O} and later,
          * the correct value {@link #IMPORTANCE_CANT_SAVE_STATE} will be returned.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -4100,10 +4325,10 @@ public class ActivityManager {
         /**
          * Convert a proc state to the correspondent IMPORTANCE_* constant.  If the return value
          * will be passed to a client, use {@link #procStateToImportanceForClient}.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-        public static @Importance int procStateToImportance(int procState) {
+        public static @Importance int procStateToImportance(@ProcessState int procState) {
             if (procState == PROCESS_STATE_NONEXISTENT) {
                 return IMPORTANCE_GONE;
             } else if (procState >= PROCESS_STATE_HOME) {
@@ -4130,9 +4355,9 @@ public class ActivityManager {
          * by a given {@link Context}, with converting {@link #IMPORTANCE_PERCEPTIBLE}
          * and {@link #IMPORTANCE_CANT_SAVE_STATE} to the corresponding "wrong" value if the
          * client's target SDK < {@link VERSION_CODES#O}.
-         * @hide
          */
-        public static @Importance int procStateToImportanceForClient(int procState,
+        @Hide
+        public static @Importance int procStateToImportanceForClient(@ProcessState int procState,
                 Context clientContext) {
             return procStateToImportanceForTargetSdk(procState,
                     clientContext.getApplicationInfo().targetSdkVersion);
@@ -4140,9 +4365,9 @@ public class ActivityManager {
 
         /**
          * See {@link #procStateToImportanceForClient}.
-         * @hide
          */
-        public static @Importance int procStateToImportanceForTargetSdk(int procState,
+        @Hide
+        public static @Importance int procStateToImportanceForTargetSdk(@ProcessState int procState,
                 int targetSdkVersion) {
             final int importance = procStateToImportance(procState);
 
@@ -4160,8 +4385,8 @@ public class ActivityManager {
             return importance;
         }
 
-        /** @hide */
-        public static int importanceToProcState(@Importance int importance) {
+        @Hide
+        public static @ProcessState int importanceToProcState(@Importance int importance) {
             if (importance == IMPORTANCE_GONE) {
                 return PROCESS_STATE_NONEXISTENT;
             } else if (importance >= IMPORTANCE_CACHED) {
@@ -4248,27 +4473,28 @@ public class ActivityManager {
 
         /**
          * When {@link #importanceReasonPid} is non-0, this is the importance
-         * of the other pid. @hide
+         * of the other pid.
          */
+        @Hide
         public int importanceReasonImportance;
 
         /**
          * Current process state, as per PROCESS_STATE_* constants.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public int processState;
 
         /**
          * Whether the app is focused in multi-window environment.
-         * @hide
          */
+        @Hide
         public boolean isFocused;
 
         /**
          * Copy of {@link com.android.server.am.ProcessRecord#lastActivityTime} of the process.
-         * @hide
          */
+        @Hide
         public long lastActivityTime;
 
         // LINT.ThenChange(frameworks/base/core/java/android/app/RunningAppProcessInfo.aidl)
@@ -4324,8 +4550,8 @@ public class ActivityManager {
 
         /**
          * Note: only fields that are updated in ProcessList.fillInProcMemInfoLOSP() are copied.
-         * @hide
          */
+        @Hide
         public void copyTo(RunningAppProcessInfo other) {
             other.pid = pid;
             other.uid = uid;
@@ -4339,7 +4565,7 @@ public class ActivityManager {
             other.lastActivityTime = lastActivityTime;
         }
 
-        /** @hide */
+        @Hide
         public void copyTo(android.app.RunningAppProcessInfo info) {
             info.processName = TextUtils.emptyIfNull(processName);
             info.pid = pid;
@@ -4385,8 +4611,8 @@ public class ActivityManager {
      *
      * @return Returns a list of ApplicationInfo records, or null if none
      * This list ordering is not specified.
-     * @hide
      */
+    @Hide
     public List<ApplicationInfo> getRunningExternalApplications() {
         try {
             return getService().getRunningExternalApplications();
@@ -4423,8 +4649,8 @@ public class ActivityManager {
      * <p><b>Note: this method is only intended for testing framework.</b></p>
      *
      * @return Returns true if successful.
-     * @hide
      */
+    @Hide
     public boolean setProcessMemoryTrimLevel(
             String process, @CanBeALL @CanBeCURRENT @UserIdInt int userId, int level) {
         try {
@@ -4502,8 +4728,6 @@ public class ActivityManager {
      *
      * @return a list of {@link ApplicationStartInfo} records matching the criteria, sorted in
      *         the order from most recent to least recent.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -4542,7 +4766,7 @@ public class ActivityManager {
      * The callback doesn't wait for {@link Activity#reportFullyDrawn} to occur. Retrieve a copy
      * of {@link ApplicationStartInfo} after {@link Activity#reportFullyDrawn} is called (using this
      * callback or {@link getHistoricalProcessStartReasons}) if you need the
-     * {@link ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN} timestamp.
+     * {@link ApplicationStartInfo#START_TIMESTAMP_FULLY_DRAWN} timestamp.
      *
      * If the current start record has already been completed (that is, the process is not currently
      * starting), the callback will be invoked immediately on the specified executor with the
@@ -4743,8 +4967,6 @@ public class ActivityManager {
      *
      * If the caller does not hold {@link Manifest.permission#INTERACT_ACROSS_USERS_FULL}
      * permission, they can only query process state of UIDs running in the same user as the caller.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {
@@ -4765,8 +4987,6 @@ public class ActivityManager {
      * If the caller does not hold {@link Manifest.permission#INTERACT_ACROSS_USERS_FULL}
      * permission, they can only query process capabilities of UIDs running in the same user
      * as the caller.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {
@@ -4787,7 +5007,6 @@ public class ActivityManager {
      * in {@link RunningAppProcessInfo}, giving you the highest importance of all the
      * processes that this package has code running inside of.  If there are no processes
      * running its code, {@link RunningAppProcessInfo#IMPORTANCE_GONE} is returned.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -4807,13 +5026,12 @@ public class ActivityManager {
      * in {@link RunningAppProcessInfo}, giving you the highest importance of all the
      * processes that this uid has running.  If there are no processes
      * running its code, {@link RunningAppProcessInfo#IMPORTANCE_GONE} is returned.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     public @RunningAppProcessInfo.Importance int getUidImportance(int uid) {
         try {
-            int procState = getService().getUidProcessState(uid,
+            @ProcessState int procState = getService().getUidProcessState(uid,
                     mContext.getOpPackageName());
             return RunningAppProcessInfo.procStateToImportanceForClient(procState, mContext);
         } catch (RemoteException e) {
@@ -4832,15 +5050,13 @@ public class ActivityManager {
      * <p>Privileged system apps may prefer this API to {@link #getUidImportance(int)} to
      * avoid requesting the permission {@link Manifest.permission#PACKAGE_USAGE_STATS}, which
      * would allow access to APIs that return more senstive information.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_GET_BINDING_UID_IMPORTANCE)
     @SystemApi
     @RequiresPermission(Manifest.permission.GET_BINDING_UID_IMPORTANCE)
     public @RunningAppProcessInfo.Importance int getBindingUidImportance(int uid) {
         try {
-            int procState = getService().getBindingUidProcessState(uid,
+            @ProcessState int procState = getService().getBindingUidProcessState(uid,
                     mContext.getOpPackageName());
             return RunningAppProcessInfo.procStateToImportanceForClient(procState, mContext);
         } catch (RemoteException e) {
@@ -4851,7 +5067,6 @@ public class ActivityManager {
     /**
      * Callback to get reports about changes to the importance of a uid.  Use with
      * {@link #addOnUidImportanceListener}.
-     * @hide
      */
     @SystemApi
     public interface OnUidImportanceListener {
@@ -4886,7 +5101,6 @@ public class ActivityManager {
      * @throws IllegalArgumentException If the listener is already registered.
      * @throws SecurityException If the caller does not hold
      * {@link android.Manifest.permission#PACKAGE_USAGE_STATS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -4912,9 +5126,7 @@ public class ActivityManager {
      * an {@link IllegalArgumentException}.</p>
      *
      * @throws IllegalArgumentException If the listener is already registered.
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_UID_IMPORTANCE_LISTENER_FOR_UIDS)
     @SystemApi
     @SuppressLint("SamShouldBeLast")
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -4951,7 +5163,6 @@ public class ActivityManager {
      * {@link #addOnUidImportanceListener}.
      *
      * @throws IllegalArgumentException If the listener is not registered.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
@@ -5063,8 +5274,6 @@ public class ActivityManager {
      * Kills the specified UID.
      * @param uid The UID to kill.
      * @param reason The reason for the kill.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.KILL_UID)
@@ -5091,11 +5300,10 @@ public class ActivityManager {
      *
      * @param packageName The name of the package to be stopped.
      * @param userId The user for which the running package is to be stopped.
-     *
-     * @hide This is not available to third party applications due to
      * it allowing them to break other applications by stopping their
      * services, removing their alarms, etc.
      */
+    @Hide
     @UnsupportedAppUsage
     public void forceStopPackageAsUser(String packageName,
             @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
@@ -5108,7 +5316,6 @@ public class ActivityManager {
 
     /**
      * @see #forceStopPackageAsUser(String, int)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.FORCE_STOP_PACKAGES)
@@ -5119,9 +5326,8 @@ public class ActivityManager {
     /**
      * Similar to {@link #forceStopPackageAsUser(String, int)} but will also stop the package even
      * when the user is in the stopping state.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.FORCE_STOP_PACKAGES)
     public void forceStopPackageAsUserEvenWhenStopping(String packageName,
             @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
@@ -5138,11 +5344,10 @@ public class ActivityManager {
      * "force stop" intervention.
      *
      * @param packageName The name of the package to be stopped.
-     *
-     * @hide This is not available to third party applications due to
      * it allowing them to break other applications by stopping their
      * services.
      */
+    @Hide
     public void stopPackageForUser(String packageName) {
         try {
             getService().stopAppForUser(packageName, mContext.getUserId());
@@ -5155,8 +5360,6 @@ public class ActivityManager {
      * Sets the current locales of the device. Calling app must have the permission
      * {@code android.permission.CHANGE_CONFIGURATION} and
      * {@code android.permission.WRITE_SETTINGS}.
-     *
-     * @hide
      */
     @SystemApi
     public void setDeviceLocales(@NonNull LocaleList locales) {
@@ -5168,8 +5371,6 @@ public class ActivityManager {
      * selectable by the user, potentially including locales that the framework does not have
      * translated resources for. To get locales that the framework has translated resources for, use
      * {@code Resources.getSystem().getAssets().getLocales()} instead.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull Collection<Locale> getSupportedLocales() {
@@ -5270,22 +5471,16 @@ public class ActivityManager {
     }
 
     /**
-     * Returns "true" if the user interface is currently being messed with
-     * by a monkey.
+     * Returns "true" if the user interface is currently being messed with by a
+     * <a href="https://developer.android.com/studio/test/other-testing-tools/monkey">monkey</a>.
      */
-    @android.ravenwood.annotation.RavenwoodReplace
+    @RavenwoodRedirect
     public static boolean isUserAMonkey() {
         try {
             return getService().isUserAMonkey();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-    }
-
-    /** @hide */
-    public static boolean isUserAMonkey$ravenwood() {
-        // Ravenwood environment is never considered a "monkey"
-        return false;
     }
 
     /**
@@ -5321,8 +5516,6 @@ public class ActivityManager {
      * test harness.
      *
      * @param activity The component name of the activity to always show the warning for.
-     *
-     * @hide
      */
     @TestApi
     public void alwaysShowUnsupportedCompileSdkWarning(ComponentName activity) {
@@ -5335,8 +5528,6 @@ public class ActivityManager {
 
     /**
      * Returns the launch count of each installed package.
-     *
-     * @hide
      */
     /*public Map<String, Integer> getAllPackageLaunchCounts() {
         try {
@@ -5364,17 +5555,18 @@ public class ActivityManager {
         }
     }*/
 
-    /** @hide
+    /**
      * Determines whether the given UID can access unexported components
      * @param uid the calling UID
      * @return true if the calling UID is ROOT or SYSTEM
      */
+    @Hide
     public static boolean canAccessUnexportedComponents(int uid) {
         final int appId = UserHandle.getAppId(uid);
         return (appId == Process.ROOT_UID || appId == Process.SYSTEM_UID);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static int checkComponentPermission(String permission, int uid,
             int owningUid, boolean exported) {
@@ -5382,7 +5574,7 @@ public class ActivityManager {
                 owningUid, exported);
     }
 
-    /** @hide */
+    @Hide
     public static int checkComponentPermission(String permission, int uid, int deviceId,
             int owningUid, boolean exported) {
         // Root, system server get to do everything.
@@ -5393,11 +5585,41 @@ public class ActivityManager {
         if (UserHandle.isIsolated(uid)) {
             return PackageManager.PERMISSION_DENIED;
         }
+
         // If there is a uid that owns whatever is being accessed, it has
         // blanket access to it regardless of the permissions it requires.
         if (owningUid >= 0 && UserHandle.isSameApp(uid, owningUid)) {
             return PackageManager.PERMISSION_GRANTED;
         }
+
+        if (owningUid >= 0 && enablePccFrameworkSupport()) {
+            boolean isCallerPcc = Process.isPrivateComputeCoreUid(uid);
+            boolean isOwnerPcc = Process.isPrivateComputeCoreUid(owningUid);
+
+            // If a PCC process and a non-PCC process from the same app are trying to communicate,
+            // convert the PCC UID back to an app UID to check if they are the same app.
+            // This allows accessing non-exported PCC components.
+            if (isCallerPcc != isOwnerPcc) {
+                int callerAppUid = uid;
+                int ownerAppUid = owningUid;
+                try {
+                    if (isCallerPcc) {
+                        callerAppUid = AppGlobals.getPackageManager()
+                                .getAppUidForPrivateComputeCoreUid(uid);
+                    } else {
+                        ownerAppUid = AppGlobals.getPackageManager()
+                                .getAppUidForPrivateComputeCoreUid(owningUid);
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+
+                if (UserHandle.isSameApp(callerAppUid, ownerAppUid)) {
+                    return PackageManager.PERMISSION_GRANTED;
+                }
+            }
+        }
+
         // If the target is not exported, then nobody else can get to it.
         if (!exported) {
             /*
@@ -5417,7 +5639,7 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int checkUidPermission(String permission, int uid) {
         try {
             return AppGlobals.getPermissionManager().checkUidPermission(
@@ -5428,7 +5650,6 @@ public class ActivityManager {
     }
 
     /**
-     * @hide
      * Helper for dealing with incoming user arguments to system service calls.
      * Takes care of checking permissions and converting USER_CURRENT to the
      * actual current user.
@@ -5451,6 +5672,7 @@ public class ActivityManager {
      * user number, unless <var>allowAll</var> is true in which case it could also be
      * USER_ALL.
      */
+    @Hide
     public static @CanBeALL @UserIdInt int handleIncomingUser(int callingPid, int callingUid,
             @CanBeALL @CanBeCURRENT @CanBeCURRENT_OR_SELF @UserIdInt int userId,
             boolean allowAll, boolean requireFull, String name, String callerPackage) {
@@ -5467,27 +5689,21 @@ public class ActivityManager {
 
     /**
      * Gets the userId of the current foreground user. Requires system permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
             "android.permission.INTERACT_ACROSS_USERS",
             "android.permission.INTERACT_ACROSS_USERS_FULL"
     })
-    @android.ravenwood.annotation.RavenwoodReplace
+    @RavenwoodRedirect
     public static int getCurrentUser() {
         return mGetCurrentUserIdCache.query(null);
     }
 
-    /** @hide */
-    public static int getCurrentUser$ravenwood() {
-        return sCurrentUser$ravenwood;
-    }
-
     /**
      * @param userid the user's id. Zero indicates the default user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean switchUser(int userid) {
         try {
@@ -5503,7 +5719,6 @@ public class ActivityManager {
      * @param user the user to switch to.
      *
      * @throws IllegalArgumentException if the user is null.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5530,8 +5745,8 @@ public class ActivityManager {
      * @param userId the user to logout.
      * @return true if logout is successfully initiated. Reason for failure could be that logout
      *     does not support this type of device, or any underlying operations fails.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     @SuppressWarnings("AndroidFrameworkContextUserId")
     // TODO(b/397755402): It shouldn't need to suppress warning, since this API is hidden.
@@ -5566,8 +5781,6 @@ public class ActivityManager {
      *
      * @throws UnsupportedOperationException if the device does not support background users on
      * secondary displays.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5588,8 +5801,6 @@ public class ActivityManager {
     /**
      * Gets the id of displays that can be used by
      * {@link #startUserInBackgroundOnSecondaryDisplay(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -5605,9 +5816,8 @@ public class ActivityManager {
 
     /**
      * Gets the message that is shown when a user is switched from.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public String getSwitchingFromUserMessage(@CannotBeSpecialUser @UserIdInt int userId) {
@@ -5620,9 +5830,8 @@ public class ActivityManager {
 
     /**
      * Gets the message that is shown when a user is switched to.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public String getSwitchingToUserMessage(@CannotBeSpecialUser @UserIdInt int userId) {
@@ -5635,29 +5844,23 @@ public class ActivityManager {
 
     /**
      * Uses the value defined by the platform.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_DEFAULT = -1;
 
     /**
      * Overrides value defined by the platform and stop user on switch.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_TRUE = 1;
 
     /**
      * Overrides value defined by the platform and don't stop user on switch.
-     *
-     * @hide
      */
     @TestApi
     public static final int STOP_USER_ON_SWITCH_FALSE = 0;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STOP_USER_ON_SWITCH_" }, value = {
             STOP_USER_ON_SWITCH_DEFAULT,
             STOP_USER_ON_SWITCH_TRUE,
@@ -5671,8 +5874,6 @@ public class ActivityManager {
      * out.
      *
      * <p>Should only be used on tests. Doesn't apply to {@link UserHandle#SYSTEM system user}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5694,8 +5895,6 @@ public class ActivityManager {
      * @return true if the profile has been successfully started or if the profile is already
      * running, false if profile failed to start.
      * @throws IllegalArgumentException if {@code userHandle} is not a profile.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5717,8 +5916,6 @@ public class ActivityManager {
      * @return true if the profile has been successfully stopped or is already stopped. Otherwise
      * the exceptions listed below are thrown.
      * @throws IllegalArgumentException if {@code userHandle} is not a profile.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -5737,10 +5934,9 @@ public class ActivityManager {
      *
      * @param mcc The new MCC.
      * @param mnc The new MNC.
-     * @throws RemoteException; IllegalArgumentException if mcc or mnc is null;
+     * @throws IllegalArgumentException if mcc or mnc is null;
      * @return Returns {@code true} if the configuration was updated successfully;
      *         {@code false} otherwise.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -5762,8 +5958,6 @@ public class ActivityManager {
      * <p><b>NOTE:</b> on systems that support
      * {@link UserManager#isVisibleBackgroundUsersSupported() background users on secondary
      * displays}, this method will also unassign the user from the display it was started on.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -5780,13 +5974,16 @@ public class ActivityManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static final int FLAG_OR_STOPPED = 1 << 0;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_AND_LOCKED = 1 << 1;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_AND_UNLOCKED = 1 << 2;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_AND_UNLOCKING_OR_UNLOCKED = 1 << 3;
 
     /**
@@ -5796,8 +5993,8 @@ public class ActivityManager {
      * etc.  A started user may be either the current foreground user or a
      * background user; the result here does not distinguish between the two.
      * @param userId the user's id. Zero indicates the default user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isUserRunning(int userId) {
         try {
@@ -5807,7 +6004,7 @@ public class ActivityManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public boolean isVrModePackageEnabled(ComponentName component) {
         try {
             return getService().isVrModePackageEnabled(component);
@@ -5831,9 +6028,7 @@ public class ActivityManager {
         dumpPackageStateStatic(fd, packageName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void dumpPackageStateStatic(FileDescriptor fd, String packageName) {
         FileOutputStream fout = new FileOutputStream(fd);
         PrintWriter pw = new FastPrintWriter(fout);
@@ -5852,10 +6047,8 @@ public class ActivityManager {
         pw.flush();
     }
 
-    /**
-     * @hide
-     */
-    @android.ravenwood.annotation.RavenwoodReplace
+    @Hide
+    @RavenwoodRedirect
     public static boolean isSystemReady() {
         if (!sSystemReady) {
             if (ActivityThread.isSystem()) {
@@ -5870,15 +6063,7 @@ public class ActivityManager {
         return sSystemReady;
     }
 
-    /** @hide */
-    public static boolean isSystemReady$ravenwood() {
-        // Ravenwood environment is always considered as booted and ready
-        return true;
-    }
-
-    /**
-     * @hide
-     */
+    @Hide
     public static void broadcastStickyIntent(Intent intent,
             @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
         broadcastStickyIntent(intent, AppOpsManager.OP_NONE, null, userId);
@@ -5886,9 +6071,8 @@ public class ActivityManager {
 
     /**
      * Convenience for sending a sticky broadcast.  For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public static void broadcastStickyIntent(Intent intent, int appOp,
             @CanBeALL @CanBeCURRENT @UserIdInt  int userId) {
         broadcastStickyIntent(intent, appOp, null, userId);
@@ -5896,9 +6080,8 @@ public class ActivityManager {
 
     /**
      * Convenience for sending a sticky broadcast.  For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public static void broadcastStickyIntent(Intent intent, int appOp, Bundle options,
             @CanBeALL @CanBeCURRENT @UserIdInt  int userId) {
         broadcastStickyIntent(intent, null, appOp, options, userId);
@@ -5906,9 +6089,8 @@ public class ActivityManager {
 
     /**
      * Convenience for sending a sticky broadcast.  For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public static void broadcastStickyIntent(Intent intent, String[] excludedPackages,
             int appOp, Bundle options, @CanBeALL @CanBeCURRENT @UserIdInt  int userId) {
         try {
@@ -5920,17 +6102,12 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static void resumeAppSwitches() throws RemoteException {
         getService().resumeAppSwitches();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void noteWakeupAlarm(PendingIntent ps, WorkSource workSource, int sourceUid,
             String sourcePkg, String tag) {
         try {
@@ -5940,9 +6117,7 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void noteAlarmStart(PendingIntent ps, WorkSource workSource, int sourceUid,
             String tag) {
         try {
@@ -5953,9 +6128,7 @@ public class ActivityManager {
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void noteAlarmFinish(PendingIntent ps, WorkSource workSource, int sourceUid,
             String tag) {
         try {
@@ -5965,9 +6138,7 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static IActivityManager getService() {
         return IActivityManagerSingleton.get();
@@ -6134,7 +6305,6 @@ public class ActivityManager {
      *
      * @see android.os.Process#myTid()
      * @param tid tid of the VR thread
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.RESTRICTED_VR_ACCESS)
@@ -6146,9 +6316,6 @@ public class ActivityManager {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @RequiresPermission(Manifest.permission.CHANGE_CONFIGURATION)
     public void scheduleApplicationInfoChanged(List<String> packages, int userId) {
@@ -6165,8 +6332,8 @@ public class ActivityManager {
      * @param userHandle UserHandle to check
      * @return whether the user is the foreground user or, if it is a profile, whether its parent
      *         is the foreground user
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MANAGE_USERS,
             android.Manifest.permission.CREATE_USERS
@@ -6193,9 +6360,7 @@ public class ActivityManager {
      * </p>
      *
      * @param pids The list of the pids to be killed
-     * @pram reason The reason of the kill
-     *
-     * @hide
+     * @param reason The reason of the kill
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.FORCE_STOP_PACKAGES)
@@ -6207,15 +6372,15 @@ public class ActivityManager {
         }
     }
 
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static boolean isProcStateConsideredInteraction(@ProcessState int procState) {
         return (procState <= PROCESS_STATE_TOP || procState == PROCESS_STATE_BOUND_TOP);
     }
 
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static String procStateToString(int procState) {
+    @Hide
+    @RavenwoodKeep
+    public static String procStateToString(@ProcessState int procState) {
         final String procStateStr;
         switch (procState) {
             case ActivityManager.PROCESS_STATE_PERSISTENT:
@@ -6293,9 +6458,114 @@ public class ActivityManager {
      * See {@link android.app.ActivityManager#getAppTasks()}
      */
     public static class AppTask {
+
+        /**
+         * The windowing layer is not specified. The system will use a
+         * {@link #WINDOWING_LAYER_NORMAL_APP} layer.
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        public static final int WINDOWING_LAYER_UNDEFINED = 0;
+
+        /**
+         * The windowing layer for normal application windows.
+         *
+         * <p>If an application does not explicitly request a windowing layer for its task, it is
+         * considered to be in this layer.
+         *
+         * <p>Requesting this layer using {@link AppTask#requestWindowingLayer} is typically done
+         * to exit a previously requested layer.
+         *
+         * @see AppTask#requestWindowingLayer
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        public static final int WINDOWING_LAYER_NORMAL_APP = 1;
+
+        /**
+         * The windowing layer for pinned windows. These windows are typically displayed above
+         * normal application windows.
+         *
+         * <p>To ensure system integrity and a consistent user experience, the system imposes
+         * several restrictions on tasks using this layer. These may include, but are not limited
+         * to:
+         * <ul>
+         *  <li>Forcing the task to be completely opaque and display system decorations.</li>
+         *  <li>Strictly limiting the number of tasks in this layer (e.g., only one at a time).</li>
+         *  <li>Limiting the application's control over the task's size and position.</li>
+         *  <li>Limiting the maximum window size to which the user can resize the task.</li>
+         *  <li>Making the task non-movable programmatically (including restrictions on workarounds
+         *   like resizing).</li>
+         *  <li>Providing users with immediate settings access to disable the feature.</li>
+         *  <li>Providing users with a way to close the window.</li>
+         *  <li>The task may be finished by the system if it can no longer be hosted on this layer
+         *   due to windowing changes.</li>
+         *  <li>The available display modes may be limited for tasks on this layer. These may
+         *   include, but are not limited to: Picture-in-Picture mode, Split-screen mode, and
+         *   fullscreen.</li>
+         * </ul>
+         *
+         * <p>This layer might be shared with Picture-in-Picture (PiP) tasks; therefore, tasks on
+         * this layer might be dismissed when another enters PiP.
+         *
+         * <p>The task's window on this layer has the following requirements:
+         * <ul>
+         *  <li>Must be opaque.</li>
+         *  <li>Must have affordances to close the window and to allow users to disable
+         *   showing and running tasks on this layer, per app.</li>
+         *  <li>Must have a minimum size of 220dp according to <a
+         *   href="https://source.android.com/docs/compatibility/16/android-16-cdd#3814_multi-windows">
+         *   the established Multi-windows CDD</a> requirements.</li>
+         *  <li>The task cannot change to another layer unless requested by the app with a call to
+         *   {@link AppTask#requestWindowingLayer}.</li>
+         * </ul>
+         *
+         * @see AppTask#requestWindowingLayer
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        public static final int WINDOWING_LAYER_PINNED = 2;
+
+        /**
+         * Defines the windowing layer for a task, which can affect its Z-ordering.
+         */
+        @Hide
+        @IntDef(prefix = { "WINDOWING_LAYER_" }, value = {
+                WINDOWING_LAYER_UNDEFINED,
+                WINDOWING_LAYER_NORMAL_APP,
+                WINDOWING_LAYER_PINNED,
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface WindowingLayer {
+        }
+
+        /**
+         * The request to change the windowing layer was granted.
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        public static final int WINDOWING_LAYER_REQUEST_GRANTED = 0;
+
+        /**
+         * The request to change the windowing layer was rejected.
+         *
+         * <p>This result implies the system is in a state where the request cannot be fulfilled,
+         * but the request itself was valid.
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        public static final int WINDOWING_LAYER_REQUEST_REJECTED = 1;
+
+        /**
+         * Defines the result of a windowing layer request.
+         */
+        @Hide
+        @IntDef(prefix = { "WINDOWING_LAYER_REQUEST_" }, value = {
+                WINDOWING_LAYER_REQUEST_GRANTED,
+                WINDOWING_LAYER_REQUEST_REJECTED,
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface WindowingLayerResult {
+        }
+
         private IAppTask mAppTaskImpl;
 
-        /** @hide */
+        @Hide
         public AppTask(IAppTask task) {
             mAppTaskImpl = task;
         }
@@ -6320,6 +6590,7 @@ public class ActivityManager {
          *
          * @return The RecentTaskInfo for this task, or null if the task no longer exists.
          */
+        @Nullable
         public RecentTaskInfo getTaskInfo() {
             try {
                 return mAppTaskImpl.getTaskInfo();
@@ -6363,6 +6634,8 @@ public class ActivityManager {
          * <ul>
          * <li>{@link SecurityException} if the requester doesn't hold the permission required to
          * use this method;</li>
+         * <li>{@link SecurityException} if this task cannot be placed as requested due to violation
+         * of the Background Activity Launch (BAL) policy;</li>
          * <li>{@link IllegalStateException} if the task is not in a state that allows it to
          * change its {@link TaskLocation} programmatically at runtime of the request;</li>
          * <li>{@link SecurityException} if this task cannot be placed on the target display
@@ -6439,14 +6712,58 @@ public class ActivityManager {
                 throw e.rethrowFromSystemServer();
             }
         }
+
+        /**
+         * Requests the windowing layer for this task. This can be used to affect the Z-ordering
+         * of the activity's window relative to other windows.
+         *
+         * <p>The task will be moved to the requested layer if possible. When the request is
+         * approved or rejected, the {@code callback} will be invoked. If rejected, the callback
+         * will receive an exception with a descriptive message accessible via
+         * {@link Exception#getMessage()}.
+         *
+         * <p>If the request is rejected due to a system state, the callback will receive
+         * {@link AppTask#WINDOWING_LAYER_REQUEST_REJECTED}. If the request is granted, the callback
+         * will receive {@link AppTask#WINDOWING_LAYER_REQUEST_GRANTED}.
+         *
+         * <p>To ensure system integrity and a consistent user experience, the system might impose
+         * restrictions on tasks requesting a specific layer. See
+         * {@link AppTask#WINDOWING_LAYER_PINNED} for implications when requesting the pinned layer.
+         *
+         * <p>If {@link AppTask#WINDOWING_LAYER_PINNED} is requested,
+         * {@link android.app.AppOpsManager#OPSTR_PICTURE_IN_PICTURE} must be allowed and the
+         * {@link android.Manifest.permission#USE_PINNED_WINDOWING_LAYER} permission must be
+         * granted.
+         *
+         * <p>If the request fails due to a developer error (such as missing permissions or
+         * invalid arguments), {@link OutcomeReceiver#onError} will be invoked with a
+         * {@link Exception} describing the error.
+         *
+         * @param layer The {@link WindowingLayer} to move the task to.
+         * @param executor An {@link Executor} used to invoke the callback.
+         * @param callback A callback to receive the result of the request.
+         */
+        @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+        @RequiresPermission(value = Manifest.permission.USE_PINNED_WINDOWING_LAYER,
+                conditional = true)
+        public void requestWindowingLayer(
+                @WindowingLayer int layer,
+                @NonNull @CallbackExecutor Executor executor,
+                @NonNull OutcomeReceiver<Integer, Exception> callback) {
+            Objects.requireNonNull(executor, "executor cannot be null");
+            Objects.requireNonNull(callback, "callback cannot be null");
+            TaskWindowingLayerRequestHandler.requestWindowingLayer(
+                    layer, executor, callback, mAppTaskImpl
+            );
+        }
     }
 
     /**
      * Get packages of bugreport-allowlisted apps to handle a bug report.
      *
      * @return packages of bugreport-allowlisted apps to handle a bug report.
-     * @hide
      */
+    @Hide
     public List<String> getBugreportWhitelistedPackages() {
         try {
             return getService().getBugreportWhitelistedPackages();
@@ -6468,12 +6785,116 @@ public class ActivityManager {
         }
     }
 
+    // Map of App listener to executor.
+    private final Map<Consumer<AnrWarningResult>, Executor> mAnrWarningAppListeners =
+            new ArrayMap<>();
+
+    // Binder callback for receiving imminent ANR warnings from the system.
+    // This is registered with the Activity Manager Service when the first ANR warning listener is
+    // added to this process.
+    @GuardedBy("mAnrWarningAppListeners")
+    @Nullable
+    private IAnrWarningCallback mAnrWarningCallback = null;
+
+    private void dispatchAnrWarning(AnrWarningResult anrWarningResult) {
+        synchronized (mAnrWarningAppListeners) {
+            mAnrWarningAppListeners.forEach(
+                    (listener, executor) ->
+                            executor.execute(() -> listener.accept(anrWarningResult)));
+        }
+    }
+
+    /**
+     * Registers a listener that is called when the app is close to the ANR timeout.
+     *
+     * <p>This is intended to give the app a chance to collect and store any additional information
+     * they may want to gather at this time, or take any pre-ANR actions. Note that these listeners
+     * are called at best-effort, and may not be successfully called (or be provided time to
+     * execute) before the ANR occurs and the app is killed.
+     *
+     * <p>If the app registers multiple distinct listeners, all registered listeners will be
+     * notified on the potential ANR condition. The order in which listeners are notified is not
+     * guaranteed.
+     *
+     * <p>The app can unregister the listener using {@link #unregisterAnrWarningListener}.
+     *
+     * @param executor The executor on which listener will be invoked. This should not be the
+     *     application's main thread.
+     * @param listener The listener to be triggered on the ANR warning condition.
+     */
+    @FlaggedApi(android.app.Flags.FLAG_ENABLE_ANR_WARNING_CALLBACK)
+    public void registerAnrWarningListener(
+            @NonNull Executor executor, @NonNull Consumer<AnrWarningResult> listener) {
+        Objects.requireNonNull(listener, "listener should not be null");
+        Objects.requireNonNull(executor, "executor should not be null");
+
+        synchronized (mAnrWarningAppListeners) {
+            if (mAnrWarningAppListeners.containsKey(listener)) {
+                return;
+            }
+
+            mAnrWarningAppListeners.put(listener, executor);
+
+            // Only register the first listener with the Activity Manager service to avoid redundant
+            // IPC calls. Subsequent listeners will be notified when the first one receives the
+            // event.
+            if (mAnrWarningAppListeners.size() == 1) {
+                if (mAnrWarningCallback == null) {
+                    mAnrWarningCallback =
+                            new IAnrWarningCallback.Stub() {
+                                @Override
+                                public void onAnrImminent(AnrWarningResult anrWarningResult) {
+                                    dispatchAnrWarning(anrWarningResult);
+                                }
+                            };
+                }
+
+                try {
+                    getService().registerAnrWarningListener(mAnrWarningCallback);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Unable to register ANR callback with ActivityManagerService", e);
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        }
+    }
+
+    /**
+     * Unregisters a previously registered ANR warning listener.
+     *
+     * @param listener The listener to unregister. This must be the same object that was previously
+     *     passed to {@link #registerAnrWarningListener}.
+     */
+    @FlaggedApi(android.app.Flags.FLAG_ENABLE_ANR_WARNING_CALLBACK)
+    public void unregisterAnrWarningListener(@NonNull Consumer<AnrWarningResult> listener) {
+        Objects.requireNonNull(listener, "listener should not be null");
+
+        synchronized (mAnrWarningAppListeners) {
+            if (!mAnrWarningAppListeners.containsKey(listener)) {
+                return;
+            }
+            mAnrWarningAppListeners.remove(listener);
+
+            // When app unregisters all the ANR warning listeners, also unregister the binder
+            // callback for ANR warning from the ActivityManagerService.
+            if (mAnrWarningAppListeners.isEmpty()) {
+                try {
+                    getService().unregisterAnrWarningListener(mAnrWarningCallback);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "Unable to unregister ANR callback with ActivityManagerService", e);
+                    throw e.rethrowFromSystemServer();
+                } finally {
+                    mAnrWarningCallback = null;
+                }
+            }
+        }
+    }
+
     /**
      * Register to be notified when the visibility of the home screen changes.
      *
      * @param executor The executor on which the listener should be called.
      * @param listener The listener that is called when home visibility changes.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -6497,7 +6918,6 @@ public class ActivityManager {
      * Removes a listener that was previously added with {@link #addHomeVisibilityListener}.
      *
      * @param listener The listener that was previously added.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -6518,9 +6938,8 @@ public class ActivityManager {
      * @param userId The ID of the user where ThemeOverlayController is ready.
      *
      * @throws RemoteException
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SET_THEME_OVERLAY_CONTROLLER_READY)
     public void setThemeOverlayReady(@CannotBeSpecialUser @UserIdInt int userId) {
         try {
@@ -6533,7 +6952,6 @@ public class ActivityManager {
     /**
      * Resets the state of the {@link com.android.server.am.AppErrors} instance.
      * This is intended for use with CTS only.
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.RESET_APP_ERRORS)
@@ -6550,7 +6968,6 @@ public class ActivityManager {
      * This is intended for use by the tests that need to imitate lock contention.
      * The token should be obtained by
      * {@link android.content.pm.PackageManager#getHoldLockToken()}.
-     * @hide
      */
     @TestApi
     public void holdLock(IBinder token, int durationMs) {
@@ -6563,8 +6980,6 @@ public class ActivityManager {
 
     /**
      * Blocks until all broadcast queues become idle.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -6584,9 +6999,8 @@ public class ActivityManager {
      *
      * <p><b>Note: This method is only intended for testing and it only
      * works for packages that are already running.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DUMP)
     public void forceDelayBroadcastDelivery(@NonNull String targetPackage,
             @IntRange(from = 0) long delayedDurationMs) {
@@ -6599,9 +7013,8 @@ public class ActivityManager {
 
     /**
      * Checks if the process represented by the given {@code pid} is frozen.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DUMP)
     public boolean isProcessFrozen(int pid) {
         try {
@@ -6616,8 +7029,6 @@ public class ActivityManager {
      * FGS metrics logging. Is called by APIs that are
      * used with FGS to log an API event (eg when
      * the camera starts).
-     * @hide
-     *
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.LOG_FOREGROUND_RESOURCE_USE)
@@ -6635,8 +7046,6 @@ public class ActivityManager {
      * FGS metrics logging. Is called by APIs that are
      * used with FGS to log an API event (eg when
      * the camera starts).
-     * @hide
-     *
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.LOG_FOREGROUND_RESOURCE_USE)
@@ -6656,9 +7065,8 @@ public class ActivityManager {
      * <p>
      * Note: Call it with caution as it'll try to acquire locks in other services.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
     @ReasonCode
     public int getBackgroundRestrictionExemptionReason(int uid) {
@@ -6725,9 +7133,8 @@ public class ActivityManager {
      *                  subReason. For time, use milliseconds. For memory, use KB. For count, use
      *                  the actual count or if rate limited, normalized per-hour. For power,
      *                  use milliwatts. For CPU, use mcycles.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.DEVICE_POWER)
     public void noteAppRestrictionEnabled(@NonNull String packageName, int uid,
             @RestrictionLevel int restrictionLevel, boolean enabled,
@@ -6746,8 +7153,6 @@ public class ActivityManager {
      * have changed.
      *
      * @see SystemProperties#addChangeCallback
-     *
-     * @hide
      */
     @TestApi
     public void notifySystemPropertiesChanged() {
@@ -6768,9 +7173,8 @@ public class ActivityManager {
 
     /**
      * A subset of immutable pending intent information suitable for caching on the client side.
-     *
-     * @hide
      */
+    @Hide
     public static final class PendingIntentInfo implements Parcelable {
 
         @Nullable private final String mCreatorPackage;

@@ -151,7 +151,11 @@ object StatsAsyncLogger {
         return true
     }
 
-    fun MainPrintUiLaunched(@UserIdInt printServiceIds: Set<Int>, printerCount: Int): Boolean {
+    fun MainPrintUiLaunched(
+        @UserIdInt printServiceIds: Set<Int>,
+        printerCount: Int,
+        callingPackageUid: Int,
+    ): Boolean {
         if (!logging) {
             return false
         }
@@ -173,6 +177,7 @@ object StatsAsyncLogger {
                             statsLogWrapper.internalMainPrintUiLaunched(
                                 printServiceIds,
                                 printerCount,
+                                callingPackageUid,
                             )
                             semaphore.release()
                         }

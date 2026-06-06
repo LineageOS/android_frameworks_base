@@ -16,8 +16,7 @@
 
 package android.window;
 
-import static com.android.window.flags.Flags.predictiveBackPrioritySystemNavigationObserver;
-
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,9 +39,8 @@ import java.util.List;
  * This dispatcher will continue to keep track of callback registrations and when a dispatcher is
  * removed or set it will unregister the callbacks from the old one and register them on the new
  * one unless {@link #reset()} is called before.
- *
- * @hide
  */
+@Hide
 public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
 
     /**
@@ -53,7 +51,7 @@ public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
     private final List<Pair<OnBackInvokedCallback, Integer>> mCallbacks = new ArrayList<>();
     private final Object mLock = new Object();
     private OnBackInvokedDispatcher mActualDispatcher = null;
-    private ImeOnBackInvokedDispatcher mImeDispatcher;
+    private ImeBackCallbackSender mImeBackCallbackSender;
     private final Checker mChecker;
 
     public ProxyOnBackInvokedDispatcher(@NonNull Context context) {
@@ -120,28 +118,19 @@ public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
             Log.v(TAG, String.format("Proxy transferring %d callbacks to %s", mCallbacks.size(),
                     mActualDispatcher));
         }
-        if (mImeDispatcher != null) {
-            mActualDispatcher.setImeOnBackInvokedDispatcher(mImeDispatcher);
+        if (mImeBackCallbackSender != null) {
+            mActualDispatcher.setImeBackCallbackSender(mImeBackCallbackSender);
         }
         for (Pair<OnBackInvokedCallback, Integer> callbackPair : mCallbacks) {
             int priority = callbackPair.second;
-            if (predictiveBackPrioritySystemNavigationObserver()) {
-                if (priority >= PRIORITY_DEFAULT
-                        || priority == PRIORITY_SYSTEM_NAVIGATION_OBSERVER) {
-                    mActualDispatcher.registerOnBackInvokedCallback(priority, callbackPair.first);
-                } else {
-                    mActualDispatcher.registerSystemOnBackInvokedCallback(callbackPair.first);
-                }
+            if (priority >= PRIORITY_DEFAULT || priority == PRIORITY_SYSTEM_NAVIGATION_OBSERVER) {
+                mActualDispatcher.registerOnBackInvokedCallback(priority, callbackPair.first);
             } else {
-                if (priority >= PRIORITY_DEFAULT) {
-                    mActualDispatcher.registerOnBackInvokedCallback(priority, callbackPair.first);
-                } else {
-                    mActualDispatcher.registerSystemOnBackInvokedCallback(callbackPair.first);
-                }
+                mActualDispatcher.registerSystemOnBackInvokedCallback(callbackPair.first);
             }
         }
         mCallbacks.clear();
-        mImeDispatcher = null;
+        mImeBackCallbackSender = null;
     }
 
     private void clearCallbacksOnDispatcher() {
@@ -167,7 +156,7 @@ public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         }
         synchronized (mLock) {
             mCallbacks.clear();
-            mImeDispatcher = null;
+            mImeBackCallbackSender = null;
         }
     }
 
@@ -196,13 +185,17 @@ public class ProxyOnBackInvokedDispatcher implements OnBackInvokedDispatcher {
         }
     }
 
-    @Override
-    public void setImeOnBackInvokedDispatcher(
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher) {
+    /**
+     * Sets an {@link ImeBackCallbackSender} to forward {@link OnBackInvokedCallback}s from IME
+     * to the app process to be registered on the app window.
+     *
+     * This should only be called on the IME window.
+     */
+    public void setImeBackCallbackSender(@NonNull ImeBackCallbackSender imeBackCallbackSender) {
         if (mActualDispatcher != null) {
-            mActualDispatcher.setImeOnBackInvokedDispatcher(imeDispatcher);
+            mActualDispatcher.setImeBackCallbackSender(imeBackCallbackSender);
         } else {
-            mImeDispatcher = imeDispatcher;
+            mImeBackCallbackSender = imeBackCallbackSender;
         }
     }
 }

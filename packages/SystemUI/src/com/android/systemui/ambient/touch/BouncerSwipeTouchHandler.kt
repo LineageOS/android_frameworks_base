@@ -133,14 +133,8 @@ constructor(
                         Configuration.ORIENTATION_LANDSCAPE
                 if (capture == null) {
                     capture =
-                        if (Flags.dreamOverlayBouncerSwipeDirectionFiltering()) {
-                            (abs(distanceY.toDouble()) > abs(distanceX.toDouble()) &&
-                                distanceY > 0) && touchAvailable
-                        } else {
-                            // If the user scrolling favors a vertical direction, begin capturing
-                            // scrolls.
-                            abs(distanceY.toDouble()) > abs(distanceX.toDouble())
-                        }
+                        (abs(distanceY.toDouble()) > abs(distanceX.toDouble()) &&
+                            distanceY > 0) && touchAvailable
                     if (capture == true) {
                         // Set legacy shade tracking when opening bouncer, same as lock screen does.
                         // This prevents issues with the bouncer swipe getting cancelled/stuck
@@ -331,6 +325,13 @@ constructor(
                 if (capture == true) {
                     communalViewModel.onResetTouchState()
                 }
+
+                if (SceneContainerFlag.isEnabled) {
+                    // When the scene container is enabled, we want to ensure the final touch
+                    // event is passed to the window so it can reset its own state.
+                    windowRootView.dispatchTouchEvent(motionEvent)
+                }
+
                 touchSession?.apply { pop() }
                 // If we are not capturing any input, there is no need to consider animating to
                 // finish transition.

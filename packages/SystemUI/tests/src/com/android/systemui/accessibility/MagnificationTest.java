@@ -19,10 +19,12 @@ package com.android.systemui.accessibility;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_FULLSCREEN;
 import static android.provider.Settings.Secure.ACCESSIBILITY_MAGNIFICATION_MODE_WINDOW;
 
+import static com.android.systemui.LauncherProxyService.LauncherProxyListener;
 import static com.android.systemui.accessibility.AccessibilityLogger.MagnificationSettingsEvent;
 import static com.android.systemui.accessibility.WindowMagnificationSettings.MagnificationSize;
-import static com.android.systemui.LauncherProxyService.LauncherProxyListener;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_MAGNIFICATION_OVERLAP;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -36,10 +38,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.hardware.input.InputManager;
+import android.os.IBinder;
 import android.os.RemoteException;
 import android.testing.TestableLooper;
 import android.view.Display;
@@ -47,9 +51,12 @@ import android.view.IWindowManager;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.IMagnificationConnection;
 import android.view.accessibility.IMagnificationConnectionCallback;
+import android.view.accessibility.IRemoteMagnificationAnimationCallback;
 
+import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.systemui.LauncherProxyService;
 import com.android.systemui.SysuiTestCase;
@@ -64,14 +71,22 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper
 public class MagnificationTest extends SysuiTestCase {
+    static final float SCALE = 1.0f;
+    static final float CENTER_X = 0.0f;
+    static final float CENTER_Y = 0.0f;
+    static final float OFFSET_X = 0.0f;
+    static final float OFFSET_Y = 0.0f;
 
     private static final int TEST_DISPLAY = Display.DEFAULT_DISPLAY;
+    @Mock
+    private DisplayManager mDisplayManager;
     @Mock
     private AccessibilityManager mAccessibilityManager;
     @Mock
@@ -84,14 +99,20 @@ public class MagnificationTest extends SysuiTestCase {
     private LauncherProxyService mLauncherProxyService;
     @Mock
     private SecureSettings mSecureSettings;
+    private Instrumentation mInstrumentation;
 
+    private Display mDisplay;
     private CommandQueue mCommandQueue;
     private MagnificationImpl mMagnification;
     private LauncherProxyListener mLauncherProxyListener;
     private FakeDisplayTracker mDisplayTracker = new FakeDisplayTracker(mContext);
 
+    private FakeSupplier<MagnificationSettingsController> mSettingsSupplier;
+
     @Mock
     private WindowMagnificationController mWindowMagnificationController;
+    @Mock
+    private FullscreenMagnificationController mFullscreenMagnificationController;
     @Mock
     private MagnificationSettingsController mMagnificationSettingsController;
     @Mock
@@ -103,6 +124,22 @@ public class MagnificationTest extends SysuiTestCase {
     @Mock
     private InputManager mInputManager;
 
+    private Magnification.MagnificationActivationChangedListener mEnabledListener =
+            Mockito.mock(Magnification.MagnificationActivationChangedListener.class);
+
+    private IRemoteMagnificationAnimationCallback mAnimationCallback =
+            new IRemoteMagnificationAnimationCallback() {
+                @Override
+                public IBinder asBinder() {
+                    return null;
+                }
+
+                @Override
+                public void onResult(boolean success) {
+
+                }
+            };
+
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
@@ -113,6 +150,10 @@ public class MagnificationTest extends SysuiTestCase {
             return null;
         }).when(mAccessibilityManager).setMagnificationConnection(
                 any(IMagnificationConnection.class));
+
+        mDisplay = mContext.getSystemService(DisplayManager.class).getDisplay(
+                Display.DEFAULT_DISPLAY);
+        when(mDisplayManager.getDisplay(anyInt())).thenReturn(mDisplay);
 
         when(mSysUiState.setFlag(anyLong(), anyBoolean())).thenReturn(mSysUiState);
 
@@ -134,14 +175,19 @@ public class MagnificationTest extends SysuiTestCase {
                 getContext().getMainThreadHandler(), mContext.getMainExecutor(),
                 mCommandQueue, mModeSwitchesController,
                 mSysUiState, mLauncherProxyService, mSecureSettings, mDisplayTracker,
-                getContext().getSystemService(DisplayManager.class), mA11yLogger, mIWindowManager,
+                mDisplayManager, mA11yLogger, mIWindowManager,
                 getContext().getSystemService(AccessibilityManager.class), mWindowManagerProvider,
                 mInputManager);
-        mMagnification.mWindowMagnificationControllerSupplier = new FakeControllerSupplier(
-                mContext.getSystemService(DisplayManager.class), mWindowMagnificationController);
-        mMagnification.mMagnificationSettingsSupplier = new FakeSettingsSupplier(
-                mContext.getSystemService(DisplayManager.class), mMagnificationSettingsController);
+        mMagnification.mWindowMagnificationControllerSupplier = new FakeSupplier<>(
+                mDisplayManager, mWindowMagnificationController);
+        mMagnification.mFullscreenMagnificationControllerSupplier = new FakeSupplier<>(
+                mDisplayManager, mFullscreenMagnificationController);
+        mSettingsSupplier = new FakeSupplier<>(
+                mDisplayManager, mMagnificationSettingsController);
+        mMagnification.mMagnificationSettingsSupplier = mSettingsSupplier;
+
         mMagnification.start();
+        mInstrumentation = InstrumentationRegistry.getInstrumentation();
 
         final ArgumentCaptor<LauncherProxyListener> listenerArgumentCaptor =
                 ArgumentCaptor.forClass(LauncherProxyListener.class);
@@ -240,10 +286,6 @@ public class MagnificationTest extends SysuiTestCase {
         waitForIdleSync();
 
         verify(mWindowMagnificationController).changeMagnificationSize(eq(index));
-        verify(mA11yLogger).logWithPosition(
-                eq(MagnificationSettingsEvent.MAGNIFICATION_SETTINGS_WINDOW_SIZE_SELECTED),
-                eq(index)
-        );
     }
 
     @Test
@@ -386,8 +428,8 @@ public class MagnificationTest extends SysuiTestCase {
     @Test
     public void overviewProxyIsConnected_controllerIsAvailable_updateSysUiStateFlag() {
         final WindowMagnificationController mController = mock(WindowMagnificationController.class);
-        mMagnification.mWindowMagnificationControllerSupplier = new FakeControllerSupplier(
-                mContext.getSystemService(DisplayManager.class), mController);
+        mMagnification.mWindowMagnificationControllerSupplier = new FakeSupplier<>(
+                mDisplayManager, mController);
         mMagnification.mWindowMagnificationControllerSupplier.get(TEST_DISPLAY);
 
         mLauncherProxyListener.onConnectionChanged(true);
@@ -395,37 +437,56 @@ public class MagnificationTest extends SysuiTestCase {
         verify(mController).updateSysUIStateFlag();
     }
 
-    private static class FakeControllerSupplier extends
-            DisplayIdIndexSupplier<WindowMagnificationController> {
+    @Test
+    public void onDisplayRemoved_instancesAreRemovedFromSupplier() {
+        int originalCachedItemsSize = mSettingsSupplier.getSize();
+        int testDisplayId2 = 200;
+        int testDisplayId3 = 300;
 
-        private final WindowMagnificationController mController;
+        // Make the settings supplier add 2 new instance entries.
+        mMagnification.hideMagnificationSettingsPanel(testDisplayId2);
+        mMagnification.hideMagnificationSettingsPanel(testDisplayId3);
+        // When displays removed, the related instance caches should be removed too.
+        mDisplayTracker.triggerOnDisplayRemoved(testDisplayId2);
+        mDisplayTracker.triggerOnDisplayRemoved(testDisplayId3);
 
-        FakeControllerSupplier(DisplayManager displayManager,
-                WindowMagnificationController controller) {
-            super(displayManager);
-            mController = controller;
-        }
-
-        @Override
-        protected WindowMagnificationController createInstance(Display display) {
-            return mController;
-        }
+        assertThat(mSettingsSupplier.getSize()).isEqualTo(originalCachedItemsSize);
     }
 
-    private static class FakeSettingsSupplier extends
-            DisplayIdIndexSupplier<MagnificationSettingsController> {
+    @Test
+    public void onFullscreenMagnification_notifiesListener() {
+        mInstrumentation.runOnMainSync(() -> {
+            mMagnification.registerActivationChangedListener(mEnabledListener);
+            mMagnification.onFullscreenMagnificationActivationChanged(mContext.getDisplayId(),
+                    true);
+        });
 
-        private final MagnificationSettingsController mController;
+        verify(mEnabledListener).onActivationChanged(mContext.getDisplayId());
+    }
 
-        FakeSettingsSupplier(DisplayManager displayManager,
-                MagnificationSettingsController controller) {
+    @Test
+    public void onWindowMagnification_notifiesListener() {
+        mInstrumentation.runOnMainSync(() -> {
+            mMagnification.registerActivationChangedListener(mEnabledListener);
+            mMagnification.enableWindowMagnification(mContext.getDisplayId(),
+                    SCALE, CENTER_X, CENTER_Y, OFFSET_X, OFFSET_Y, mAnimationCallback);
+        });
+
+        verify(mEnabledListener).onActivationChanged(mContext.getDisplayId());
+    }
+
+    private static class FakeSupplier<T> extends DisplayIdIndexSupplier<T> {
+        private final T mObject;
+
+        FakeSupplier(DisplayManager displayManager, T object) {
             super(displayManager);
-            mController = controller;
+            mObject = object;
         }
 
+        @NonNull
         @Override
-        protected MagnificationSettingsController createInstance(Display display) {
-            return mController;
+        protected T createInstance(Display display) {
+            return mObject;
         }
     }
 }

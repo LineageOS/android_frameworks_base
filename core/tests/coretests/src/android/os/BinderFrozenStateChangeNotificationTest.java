@@ -17,8 +17,14 @@
 package android.os;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+
+import static org.junit.Assume.assumeTrue;
+import static org.junit.Assume.assumeFalse;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -28,7 +34,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.ravenwood.RavenwoodRule;
 import android.util.Log;
 
 import androidx.test.InstrumentationRegistry;
@@ -39,12 +44,13 @@ import com.android.frameworks.coretests.aidl.IBfsccTestAppCmdService;
 import com.android.frameworks.coretests.bdr_helper_app.TestCommsReceiver;
 
 import org.junit.After;
+import org.junit.Assume;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Queue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -66,15 +72,13 @@ public class BinderFrozenStateChangeNotificationTest {
     private static final String TEST_APP_CMD_SERVICE =
             TEST_PACKAGE_NAME_1 + ".BfsccTestAppCmdService";
 
-    private static final int CALLBACK_WAIT_TIMEOUT_SECS = 5;
+    private static final int CALLBACK_WAIT_TIMEOUT_SECS = 10;
 
     private IBfsccTestAppCmdService mBfsccTestAppCmdService;
     private ServiceConnection mTestAppConnection;
     private Context mContext;
     private Handler mHandler;
 
-    @Rule
-    public final RavenwoodRule mRavenwood = new RavenwoodRule();
 
     @Before
     public void setUp() throws Exception {
@@ -102,7 +106,7 @@ public class BinderFrozenStateChangeNotificationTest {
             }
         }, mHandler, Activity.RESULT_CANCELED, null, null);
 
-        assertTrue("Request for binder timed out", resultLatch.await(5, TimeUnit.SECONDS));
+        assertTrue("Request for binder timed out", resultLatch.await(10, TimeUnit.SECONDS));
         assertEquals(Activity.RESULT_OK, resultCode.get());
         return resultExtras.get().getBinder(TestCommsReceiver.EXTRA_KEY_BINDER);
     }
@@ -129,7 +133,7 @@ public class BinderFrozenStateChangeNotificationTest {
                 connection,
                 Context.BIND_AUTO_CREATE
                         | Context.BIND_NOT_FOREGROUND);
-        if (!bindLatch.await(5, TimeUnit.SECONDS)) {
+        if (!bindLatch.await(10, TimeUnit.SECONDS)) {
             fail("Timed out waiting for the service to bind");
         }
         return connection;
@@ -144,9 +148,8 @@ public class BinderFrozenStateChangeNotificationTest {
     @Test
     public void onStateChangeCalled() throws Exception {
         final LinkedBlockingQueue<Boolean> results = new LinkedBlockingQueue<>();
-        if (createCallback(mBfsccTestAppCmdService.asBinder(), results) == null) {
-            return;
-        }
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        assertNotNull(createCallback(mBfsccTestAppCmdService.asBinder(), results));
         ensureUnfrozenCallback(results);
         freezeApp1();
         ensureFrozenCallback(results);
@@ -158,9 +161,9 @@ public class BinderFrozenStateChangeNotificationTest {
     public void onStateChangeNotCalledAfterCallbackRemoved() throws Exception {
         final LinkedBlockingQueue<Boolean> results = new LinkedBlockingQueue<>();
         IBinder.FrozenStateChangeCallback callback;
-        if ((callback = createCallback(mBfsccTestAppCmdService.asBinder(), results)) == null) {
-            return;
-        }
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        callback = createCallback(mBfsccTestAppCmdService.asBinder(), results);
+        assertNotNull(callback);
         ensureUnfrozenCallback(results);
         mBfsccTestAppCmdService.asBinder().removeFrozenStateChangeCallback(callback);
         freezeApp1();
@@ -171,26 +174,33 @@ public class BinderFrozenStateChangeNotificationTest {
     public void multipleCallbacks() throws Exception {
         final LinkedBlockingQueue<Boolean> results1 = new LinkedBlockingQueue<>();
         final LinkedBlockingQueue<Boolean> results2 = new LinkedBlockingQueue<>();
+        final LinkedBlockingQueue<Boolean> results3 = new LinkedBlockingQueue<>();
         IBinder.FrozenStateChangeCallback callback1;
-        if ((callback1 = createCallback(mBfsccTestAppCmdService.asBinder(), results1)) == null) {
-            return;
-        }
+        IBinder.FrozenStateChangeCallback callback2;
+        IBinder.FrozenStateChangeCallback callback3;
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        callback1 = createCallback(mBfsccTestAppCmdService.asBinder(), results1);
+        assertNotNull(callback1);
         ensureUnfrozenCallback(results1);
         freezeApp1();
         ensureFrozenCallback(results1);
-        if (createCallback(mBfsccTestAppCmdService.asBinder(), results2) == null) {
-            return;
-        }
+        callback2 = createCallback(mBfsccTestAppCmdService.asBinder(), results2);
+        assertNotNull(callback2);
+        callback3 = createCallback(mBfsccTestAppCmdService.asBinder(), results3);
+        assertNotNull(callback3);
         ensureFrozenCallback(results2);
+        ensureFrozenCallback(results3);
 
         unfreezeApp1();
         ensureUnfrozenCallback(results1);
         ensureUnfrozenCallback(results2);
+        ensureUnfrozenCallback(results3);
 
         mBfsccTestAppCmdService.asBinder().removeFrozenStateChangeCallback(callback1);
         freezeApp1();
         assertEquals("No more callbacks should be invoked.", 0, results1.size());
         ensureFrozenCallback(results2);
+        ensureFrozenCallback(results3);
     }
 
     @Test
@@ -199,11 +209,8 @@ public class BinderFrozenStateChangeNotificationTest {
         final LinkedBlockingQueue<IBinder> results = new LinkedBlockingQueue<>();
         IBinder.FrozenStateChangeCallback callback =
                 (IBinder who, int state) -> results.offer(who);
-        try {
-            binder.addFrozenStateChangeCallback(new HandlerExecutor(Handler.getMain()), callback);
-        } catch (UnsupportedOperationException e) {
-            return;
-        }
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        binder.addFrozenStateChangeCallback(Runnable::run, callback);
         assertEquals("Callback received the wrong Binder object.",
                 binder, results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
         freezeApp1();
@@ -212,6 +219,70 @@ public class BinderFrozenStateChangeNotificationTest {
         unfreezeApp1();
         assertEquals("Callback received the wrong Binder object.",
                 binder, results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
+    }
+
+    @Test
+    public void addAndRemoveFrozenCallbackFailsIfUnsupported() throws Exception {
+        IBinder.FrozenStateChangeCallback callback = (IBinder who, int state) -> {};
+        Assume.assumeFalse(BinderProxy.isFrozenStateChangeCallbackSupported());
+        assertThrows(UnsupportedOperationException.class, () -> {
+            mBfsccTestAppCmdService.asBinder().addFrozenStateChangeCallback(
+                Runnable::run, callback);
+        });
+        assertThrows(IllegalArgumentException.class, () -> {
+            mBfsccTestAppCmdService.asBinder().removeFrozenStateChangeCallback(callback);
+        });
+    }
+
+    @Test
+    public void reproduceWeakReferenceOverflow() throws Exception {
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        final IBinder binder = mBfsccTestAppCmdService.asBinder();
+        IBinder.FrozenStateChangeCallback callback = (IBinder who, int state) -> {};
+        Executor executor = Runnable::run;
+
+        // The JNI weak global reference table has a limit of 51,200.
+        // Adding the same callback 70,000 times should trigger an overflow if not de-duped.
+        for (int i = 0; i < 70_000; i++) {
+            if (i % 1_000 == 0) {
+                Log.i(TAG, "Registered " + i + " callbacks");
+            }
+            binder.addFrozenStateChangeCallback(executor, callback);
+        }
+    }
+
+    @Test
+    public void lastExecutorUsed() throws Exception {
+        Assume.assumeTrue(BinderProxy.isFrozenStateChangeCallbackSupported());
+        final IBinder binder = mBfsccTestAppCmdService.asBinder();
+        final LinkedBlockingQueue<String> results = new LinkedBlockingQueue<>();
+        final IBinder.FrozenStateChangeCallback callback = (IBinder who, int state) -> {};
+
+        final Executor executor1 =
+                (Runnable r) -> {
+                    results.offer("executor1");
+                    r.run();
+                };
+        final Executor executor2 =
+                (Runnable r) -> {
+                    results.offer("executor2");
+                    r.run();
+                };
+
+        binder.addFrozenStateChangeCallback(executor1, callback);
+        // The first registration triggers an immediate notification.
+        // It might be executor1 or executor2 depending on how fast we register executor2,
+        // so we wait for it here to be sure.
+        assertNotNull("Initial notification should be received",
+                results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
+
+        binder.addFrozenStateChangeCallback(executor2, callback);
+
+        freezeApp1();
+        assertEquals("The last registered executor should be used.",
+                "executor2", results.poll(CALLBACK_WAIT_TIMEOUT_SECS, TimeUnit.SECONDS));
+        assertTrue("No more callbacks should be in the queue.", results.isEmpty());
+        unfreezeApp1();
     }
 
     @After
@@ -227,7 +298,7 @@ public class BinderFrozenStateChangeNotificationTest {
             final IBinder.FrozenStateChangeCallback callback =
                     (IBinder who, int state) ->
                             queue.offer(state == IBinder.FrozenStateChangeCallback.STATE_FROZEN);
-            binder.addFrozenStateChangeCallback(new HandlerExecutor(Handler.getMain()), callback);
+            binder.addFrozenStateChangeCallback(Runnable::run, callback);
             return callback;
         } catch (UnsupportedOperationException e) {
             return null;

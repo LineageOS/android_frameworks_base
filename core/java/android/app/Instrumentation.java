@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -107,9 +108,7 @@ public class Instrumentation {
      */
     public static final String REPORT_KEY_STREAMRESULT = "stream";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String TAG = "Instrumentation";
 
     private static final long CONNECT_TIMEOUT_MILLIS = 60_000;
@@ -118,16 +117,14 @@ public class Instrumentation {
 
     /**
      * If set, will print the stack trace for activity starts within the process
-     * @hide
      */
+    @Hide
     public static final boolean DEBUG_START_ACTIVITY = Build.IS_DEBUGGABLE &&
             SystemProperties.getBoolean("persist.wm.debug.start_activity", false);
     static final boolean DEBUG_FINISH_ACTIVITY = Build.IS_DEBUGGABLE &&
             SystemProperties.getBoolean("persist.wm.debug.finish_activity", false);
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({0, UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES,
             UiAutomation.FLAG_DONT_USE_ACCESSIBILITY})
@@ -178,9 +175,8 @@ public class Instrumentation {
 
     /**
      * Returns if it is being called in an instrumentation environment.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public boolean isInstrumenting() {
         // Check if we have an instrumentation context, as init should only get called by
@@ -250,6 +246,7 @@ public class Instrumentation {
      *         If true is returned, the system will proceed as if the exception
      *         didn't happen.
      */
+    @RavenwoodKeep
     public boolean onException(Object obj, Throwable e) {
         return false;
     }
@@ -260,6 +257,7 @@ public class Instrumentation {
      * @param resultCode Current success/failure of instrumentation. 
      * @param results Any results to send back to the code that started the instrumentation.
      */
+    @RavenwoodIgnore(reason = "mWatcher not used on Ravenwood")
     public void sendStatus(int resultCode, Bundle results) {
         if (mWatcher != null) {
             try {
@@ -436,7 +434,7 @@ public class Instrumentation {
             IWindowManager.Stub.asInterface(
                     ServiceManager.getService("window")).setInTouchModeOnAllDisplays(inTouch);
         } catch (RemoteException e) {
-            // Shouldn't happen!
+            e.rethrowFromSystemServer();
         }
     }
 
@@ -838,8 +836,8 @@ public class Instrumentation {
          * implementation internally about started activities.
          *
          * @see #onStartActivity(Intent)
-         * @hide
          */
+        @Hide
         public ActivityResult onStartActivity(@NonNull Context who, @NonNull Intent intent,
                 @NonNull Bundle options) {
             return onStartActivity(intent);
@@ -870,8 +868,8 @@ public class Instrumentation {
          * @param result the result code that returns after starting an Activity.
          * @param bOptions the bundle generated from {@link ActivityOptions} that originally
          *                 being used to start the Activity.
-         * @hide
          */
+        @Hide
         public void onStartActivityResult(int result, @NonNull Bundle bOptions) {}
 
         final boolean match(Context who,
@@ -1661,9 +1659,7 @@ public class Instrumentation {
         activity.performNewIntent(intent, caller);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @FlaggedApi(android.security.Flags.FLAG_CONTENT_URI_PERMISSION_APIS)
     public void callActivityOnNewIntent(Activity activity, ReferrerIntent intent,
             @NonNull ComponentCaller caller) {
@@ -1685,9 +1681,7 @@ public class Instrumentation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void callActivityOnNewIntent(Activity activity, ReferrerIntent intent) {
         if (android.security.Flags.contentUriPermissionApis()) {
@@ -1964,9 +1958,8 @@ public class Instrumentation {
      *
      * @see Activity#startActivity(Intent)
      * @see Activity#startActivityForResult(Intent, int)
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public ActivityResult execStartActivity(
             Context who, IBinder contextThread, IBinder token, Activity target,
@@ -2029,9 +2022,8 @@ public class Instrumentation {
      * but accepts an array of activities to be started.  Note that active
      * {@link ActivityMonitor} objects only match against the first activity in
      * the array.
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public void execStartActivities(Context who, IBinder contextThread,
             IBinder token, Activity target, Intent[] intents, Bundle options) {
@@ -2048,9 +2040,8 @@ public class Instrumentation {
      * @return The corresponding flag {@link ActivityManager#START_CANCELED},
      *         {@link ActivityManager#START_SUCCESS} etc. indicating whether the launch was
      *         successful.
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int execStartActivitiesAsUser(Context who, IBinder contextThread,
             IBinder token, Activity target, Intent[] intents, Bundle options,
@@ -2140,9 +2131,8 @@ public class Instrumentation {
      *
      * @see Activity#startActivity(Intent)
      * @see Activity#startActivityForResult(Intent, int)
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public ActivityResult execStartActivity(
         Context who, IBinder contextThread, IBinder token, String target,
@@ -2220,9 +2210,8 @@ public class Instrumentation {
      *
      * @see Activity#startActivity(Intent)
      * @see Activity#startActivityForResult(Intent, int)
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public ActivityResult execStartActivity(
             Context who, IBinder contextThread, IBinder token, String resultWho,
@@ -2279,8 +2268,8 @@ public class Instrumentation {
 
     /**
      * Special version!
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ActivityResult execStartActivityAsCaller(
             Context who, IBinder contextThread, IBinder token, Activity target,
@@ -2341,8 +2330,8 @@ public class Instrumentation {
 
     /**
      * Special version!
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void execStartActivityFromAppTask(
             Context who, IBinder contextThread, IAppTask appTask,
@@ -2419,9 +2408,8 @@ public class Instrumentation {
 
     /**
      * Initialize the minimam fields needed for Ravenwood.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodKeep
     public final void basicInit(Context instrContext, Context appContext, UiAutomation ui) {
         mMainHandler = instrContext.getMainThreadHandler();
@@ -2431,7 +2419,7 @@ public class Instrumentation {
         mUiAutomation = ui;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static void checkStartActivityResult(int res, Object intent) {
         if (!ActivityManager.isStartResultFatalError(res)) {
@@ -2479,6 +2467,14 @@ public class Instrumentation {
             case ActivityManager.START_CANCELED:
                 throw new AndroidRuntimeException("Activity could not be started for "
                         + intent);
+            case ActivityManager.START_NOT_ALLOWED_FOR_USER:
+                throw new AndroidRuntimeException(
+                        "Cannot start activity for " + intent + " for this user");
+            case ActivityManager.START_CANNOT_GUARANTEE_TASK_MOVABILITY:
+                throw new InfeasibleActivityOptionsException(
+                        "Cannot guarantee that the activity will start in a movable task");
+            // NOTE: new cases should always throw AndroidRuntimeException, otherwise they could
+            // break existing apps.
             default:
                 throw new AndroidRuntimeException("Unknown error code "
                         + res + " when starting " + intent);
@@ -2486,7 +2482,7 @@ public class Instrumentation {
     }
 
     @RavenwoodKeep
-    private void validateNotAppThread() {
+    static void validateNotAppThread() {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             throw new RuntimeException(
                 "This method can not be called from the main application thread");
@@ -2613,6 +2609,9 @@ public class Instrumentation {
         }
         public void run() {
             try {
+                // We have historically always done this in a way that does not propagate to
+                // Java-created child threads. It is unclear whether this is really necessary
+                // or useful, but it is less risky than a change.
                 Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY);
             } catch (RuntimeException e) {
                 Log.w(TAG, "Exception setting priority of instrumentation thread "

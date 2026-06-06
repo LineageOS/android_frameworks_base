@@ -33,6 +33,7 @@ import static android.view.WindowInsets.Type.indexOf;
 import static android.view.WindowInsets.Type.systemBars;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -150,9 +151,8 @@ public final class WindowInsets {
      * bar.
      *
      * <p>{@code null} type inset map indicates that the respective inset is fully consumed.
-     *
-     * @hide
      */
+    @Hide
     public WindowInsets(@Nullable Insets[] typeInsetsMap,
             @Nullable Insets[] typeMaxInsetsMap,
             @NonNull boolean[] typeVisibilityMap,
@@ -275,7 +275,7 @@ public final class WindowInsets {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public WindowInsets(@Nullable Rect systemWindowInsets) {
         this(createCompatTypeMap(systemWindowInsets), null, new boolean[TYPES.length], false, 0,
@@ -287,9 +287,8 @@ public final class WindowInsets {
      * Creates a indexOf(type) -> inset map for which the {@code insets} is just mapped to
      * {@link Type#statusBars()} and {@link Type#navigationBars()}, depending on the
      * location of the inset.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @Nullable
     public static Insets[] createCompatTypeMap(@Nullable Rect insets) {
@@ -301,9 +300,7 @@ public final class WindowInsets {
         return typeInsetsMap;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static void assignCompatInsets(@NonNull Insets[] typeInsetsMap, @NonNull Rect insets) {
         typeInsetsMap[indexOf(STATUS_BARS)] = Insets.of(0, insets.top, 0, 0);
@@ -311,9 +308,7 @@ public final class WindowInsets {
                 Insets.of(insets.left, 0, insets.right, insets.bottom);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     @NonNull
     private static boolean[] createCompatVisibilityMap(@Nullable Insets[] typeInsetsMap) {
@@ -333,10 +328,10 @@ public final class WindowInsets {
     /**
      * Used to provide a safe copy of the system window insets to pass through
      * to the existing fitSystemWindows method and other similar internals.
-     * @hide
      *
      * @deprecated use {@link #getSystemWindowInsets()} instead.
      */
+    @Hide
     @Deprecated
     @NonNull
     public Rect getSystemWindowInsetsAsRect() {
@@ -1040,24 +1035,18 @@ public final class WindowInsets {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @InsetsType
     public int getForceConsumingTypes() {
         return mForceConsumingTypes;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isForceConsumingOpaqueCaptionBar() {
         return mForceConsumingOpaqueCaptionBar;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @InsetsType
     public int getSuppressScrimTypes() {
         return mSuppressScrimTypes;
@@ -1165,8 +1154,8 @@ public final class WindowInsets {
      *
      * @see #inset(int, int, int, int)
      * @deprecated use {@link #inset(Insets)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @NonNull
     public WindowInsets inset(Rect r) {
@@ -1249,8 +1238,8 @@ public final class WindowInsets {
 
     /**
      * @see #inset(int, int, int, int)
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowInsets insetUnchecked(int left, int top, int right, int bottom) {
         return new WindowInsets(
@@ -1498,10 +1487,8 @@ public final class WindowInsets {
             mTypeInsetsMap = insets.mTypeInsetsMap.clone();
             mTypeMaxInsetsMap = insets.mTypeMaxInsetsMap.clone();
             mTypeVisibilityMap = insets.mTypeVisibilityMap.clone();
-            if (com.android.window.flags.Flags.copyCompatFieldsOfWindowInsets()) {
-                mCompatInsetTypes = insets.mCompatInsetsTypes;
-                mCompatIgnoreVisibility = insets.mCompatIgnoreVisibility;
-            }
+            mCompatInsetTypes = insets.mCompatInsetsTypes;
+            mCompatIgnoreVisibility = insets.mCompatIgnoreVisibility;
             mSystemInsetsConsumed = insets.mSystemWindowInsetsConsumed;
             mStableInsetsConsumed = insets.mStableInsetsConsumed;
             mDisplayCutout = displayCutoutCopyConstructorArgument(insets);
@@ -1535,11 +1522,9 @@ public final class WindowInsets {
         public Builder setSystemWindowInsets(@NonNull Insets systemWindowInsets) {
             Objects.requireNonNull(systemWindowInsets);
             assignCompatInsets(mTypeInsetsMap, systemWindowInsets.toRect());
-            if (com.android.window.flags.Flags.copyCompatFieldsOfWindowInsets()) {
-                // This should match the types used in assignCompatInsets.
-                mCompatInsetTypes = STATUS_BARS | NAVIGATION_BARS;
-                mCompatIgnoreVisibility = false;
-            }
+            // This should match the types used in assignCompatInsets.
+            mCompatInsetTypes = STATUS_BARS | NAVIGATION_BARS;
+            mCompatIgnoreVisibility = false;
             mSystemInsetsConsumed = false;
             return this;
         }
@@ -1723,7 +1708,7 @@ public final class WindowInsets {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setRoundedCorners(@Nullable RoundedCorners roundedCorners) {
             mRoundedCorners = roundedCorners != null
@@ -1746,7 +1731,7 @@ public final class WindowInsets {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setPrivacyIndicatorBounds(@Nullable PrivacyIndicatorBounds bounds) {
             mPrivacyIndicatorBounds = bounds;
@@ -1769,7 +1754,7 @@ public final class WindowInsets {
         /**
          * Sets the display shape.
          *
-         * @see #getDisplayShape().
+         * @see #getDisplayShape()
          * @param displayShape the display shape.
          * @return itself.
          */
@@ -1779,28 +1764,28 @@ public final class WindowInsets {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setRound(boolean round) {
             mIsRound = round;
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setForceConsumingTypes(@InsetsType int forceConsumingTypes) {
             mForceConsumingTypes = forceConsumingTypes;
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setForceConsumingOpaqueCaptionBar(boolean forceConsumingOpaqueCaptionBar) {
             mForceConsumingOpaqueCaptionBar = forceConsumingOpaqueCaptionBar;
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Builder setSuppressScrimTypes(@InsetsType int suppressScrimTypes) {
             mSuppressScrimTypes = suppressScrimTypes;
@@ -1906,9 +1891,8 @@ public final class WindowInsets {
 
         /**
          * The array of all insets types.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public static final int[] TYPES = {
                 STATUS_BARS,
@@ -1935,9 +1919,8 @@ public final class WindowInsets {
          * Gets the index of the bit corresponding to the given type.
          *
          * @param type the type to get the bit index of.
-         *
-         * @hide
          */
+        @Hide
         public static int indexOf(@InsetsType int type) {
             switch (type) {
                 case STATUS_BARS:
@@ -1963,7 +1946,6 @@ public final class WindowInsets {
             }
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -2008,7 +1990,7 @@ public final class WindowInsets {
         private Type() {
         }
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, value = {
                 STATUS_BARS,
@@ -2143,9 +2125,8 @@ public final class WindowInsets {
 
         /**
          * @return Default visible types.
-         *
-         * @hide
          */
+        @Hide
         @InsetsType
         public static int defaultVisible() {
             return DEFAULT_VISIBLE;
@@ -2153,9 +2134,8 @@ public final class WindowInsets {
 
         /**
          * @return All inset types combined.
-         *
-         * @hide
          */
+        @Hide
         @InsetsType
         public static int all() {
             return ALL;
@@ -2163,9 +2143,8 @@ public final class WindowInsets {
 
         /**
          * @return System bars which can be controlled by {@link View.SystemUiVisibility}.
-         *
-         * @hide
          */
+        @Hide
         public static boolean hasCompatSystemBars(@InsetsType int types) {
             return (types & (STATUS_BARS | NAVIGATION_BARS)) != 0;
         }
@@ -2184,7 +2163,7 @@ public final class WindowInsets {
         private Side() {
         }
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, value = {
                 LEFT,
@@ -2203,7 +2182,7 @@ public final class WindowInsets {
             return LEFT | TOP | RIGHT | BOTTOM;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public static String toString(@InsetsSide int sides) {
             final StringBuilder result = new StringBuilder();

@@ -144,4 +144,19 @@ public class SupervisedDeviceActionDisabledByAdminControllerTest {
                 mController.getPositiveButtonListener(mContext, ENFORCED_ADMIN);
         assertNull("Supervision controller generates null listener", listener);
     }
+
+    @Test
+    public void getAdminSupportTitle_enforcingAdmin_addUserDisabledBySupervision() {
+        mController.updateEnforcingAdmin(ENFORCING_ADMIN);
+        assertEquals(
+                DEFAULT_DEVICE_ADMIN_STRING_PROVIDER.getDisabledByOtherUserSupervisionTitle(),
+                mController.getAdminSupportTitle(UserManager.DISALLOW_ADD_USER));
+        assertEquals(
+                DEFAULT_DEVICE_ADMIN_STRING_PROVIDER
+                        .getDisabledByOtherUserSupervisionContent()
+                        .toString(),
+                mController
+                        .getAdminSupportContentString(mContext, /* supportMessage= */ null)
+                        .toString());
+    }
 }

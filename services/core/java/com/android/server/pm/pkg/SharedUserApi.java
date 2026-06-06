@@ -16,6 +16,7 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.pm.SigningDetails;
@@ -27,7 +28,7 @@ import com.android.server.pm.permission.LegacyPermissionState;
 
 import java.util.List;
 
-/** @hide */
+@Hide
 public interface SharedUserApi {
 
     @NonNull

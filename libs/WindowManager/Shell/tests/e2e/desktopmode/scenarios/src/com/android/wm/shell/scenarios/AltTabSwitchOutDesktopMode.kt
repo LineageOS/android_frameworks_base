@@ -16,7 +16,10 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
@@ -33,7 +36,7 @@ import org.junit.Test
 @Ignore("Test Base Class")
 @RequiresFlagsEnabled(
     Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-    com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING
+    com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
 )
 abstract class AltTabSwitchOutDesktopMode : TestScenarioBase() {
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -45,17 +48,24 @@ abstract class AltTabSwitchOutDesktopMode : TestScenarioBase() {
 
     @Test
     fun switchBetweenFullscreenAppAndDesktopApp() {
-        firstApp.launchViaIntent(wmHelper)
-        secondApp.enterDesktopMode(wmHelper, device)
+        // Ensure firstApp starts from fullscreen to verify fullscreen switch back from secondApp
+        firstApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
+        secondApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply { launchWindowingMode = WINDOWING_MODE_FREEFORM },
+        )
 
-        tapl.launchedAppState
-            .showQuickSwitchView()
-            .launchFocusedAppTask(firstApp.packageName)
+        tapl.launchedAppState.showQuickSwitchView().launchFocusedAppTask(firstApp.packageName)
         firstApp.waitForTransitionToFullscreen(wmHelper)
 
-        tapl.launchedAppState
-            .showQuickSwitchView()
-            .launchFocusedAppTask(secondApp.packageName)
+        tapl.launchedAppState.showQuickSwitchView().launchFocusedAppTask(secondApp.packageName)
         secondApp.waitForTransitionToFreeform(wmHelper)
     }
 

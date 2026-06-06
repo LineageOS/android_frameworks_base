@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -58,9 +59,8 @@ public final class ApkChecksum implements Parcelable {
 
     /**
      * Constructor, internal use only.
-     *
-     * @hide
      */
+    @Hide
     public ApkChecksum(@Nullable String splitName, @Checksum.Type int type,
             @NonNull byte[] value) {
         this(splitName, new Checksum(type, value), (String) null, (byte[]) null);
@@ -68,9 +68,8 @@ public final class ApkChecksum implements Parcelable {
 
     /**
      * Constructor, internal use only.
-     *
-     * @hide
      */
+    @Hide
     public ApkChecksum(@Nullable String splitName, @Checksum.Type int type, @NonNull byte[] value,
             @Nullable String sourcePackageName, @Nullable Certificate sourceCertificate)
             throws CertificateEncodingException {
@@ -95,8 +94,8 @@ public final class ApkChecksum implements Parcelable {
 
     /**
      * Returns raw bytes representing encoded certificate of the Installer.
-     * @hide
      */
+    @Hide
     public @Nullable byte[] getInstallerCertificateBytes() {
         return mInstallerCertificate;
     }
@@ -142,8 +141,8 @@ public final class ApkChecksum implements Parcelable {
      *   For Installer-provided checksums, package name of the Installer.
      * @param installerCertificate
      *   For Installer-provided checksums, certificate of the Installer.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public ApkChecksum(
             @Nullable String splitName,
@@ -211,7 +210,7 @@ public final class ApkChecksum implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ApkChecksum(@NonNull Parcel in) {

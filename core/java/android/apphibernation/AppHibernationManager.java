@@ -16,6 +16,7 @@
 
 package android.apphibernation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -32,7 +33,6 @@ import java.util.Set;
 /**
  * This class provides an API surface for system apps to manipulate the app hibernation
  * state of a package for the user provided in the context.
- * @hide
  */
 @SystemApi
 @SystemService(Context.APP_HIBERNATION_SERVICE)
@@ -45,9 +45,8 @@ public class AppHibernationManager {
      * Creates a new instance.
      *
      * @param context The current context associated with the user
-     *
-     * @hide
      */
+    @Hide
     public AppHibernationManager(@NonNull Context context) {
         mContext = context;
         mIAppHibernationService = IAppHibernationService.Stub.asInterface(
@@ -56,8 +55,6 @@ public class AppHibernationManager {
 
     /**
      * Returns true if the package is hibernating for this context's user, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -71,8 +68,6 @@ public class AppHibernationManager {
 
     /**
      * Set whether the package is hibernating for this context's user.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -87,8 +82,6 @@ public class AppHibernationManager {
 
     /**
      * Returns true if app is hibernating globally / at the package level.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -104,8 +97,6 @@ public class AppHibernationManager {
      * Set whether a package should be globally hibernating. This hibernates the package at a
      * package level. User-level hibernation (e.g.. {@link #isHibernatingForUser} is independent
      * from global hibernation.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -120,8 +111,6 @@ public class AppHibernationManager {
     /**
      * Get the hibernating packages for the user. This is equivalent to the list of packages for
      * the user that return true for {@link #isHibernatingForUser}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -137,7 +126,6 @@ public class AppHibernationManager {
      * Returns the stats from app hibernation for each package provided.
      *
      * @param packageNames the set of packages to return stats for
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -153,8 +141,6 @@ public class AppHibernationManager {
 
     /**
      * Returns the stats from app hibernation for all packages for the user
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -170,7 +156,6 @@ public class AppHibernationManager {
     /**
      * Whether global hibernation should delete ART ahead-of-time compilation artifacts
      * and prevent package manager from re-optimizing the APK.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MANAGE_APP_HIBERNATION)

@@ -40,6 +40,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.os.TimeoutRecord;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.WindowProcessController;
 
 import org.junit.Before;
@@ -84,16 +85,21 @@ public class AnrHelperTest {
             setFieldValue(ProcessRecord.class, mAnrApp, "mErrorState", errorState);
             final ActivityManagerService service = new ActivityManagerService(
                     new ActivityManagerService.Injector(context) {
-                    @Override
-                    public AppOpsService getAppOpsService(Handler handler) {
-                        return null;
-                    }
+                        @Override
+                        public AppOpsService getAppOpsService(Handler handler) {
+                            return null;
+                        }
 
-                    @Override
-                    public Handler getUiHandler(ActivityManagerService service) {
-                        return mServiceThreadRule.getThread().getThreadHandler();
-                    }
-                }, mServiceThreadRule.getThread());
+                        @Override
+                        public Handler getUiHandler(ActivityManagerService service) {
+                            return mServiceThreadRule.getThread().getThreadHandler();
+                        }
+
+                        @Override
+                        public PlatformCompat getPlatformCompat() {
+                            return mock(PlatformCompat.class);
+                        }
+                    }, mServiceThreadRule.getThread());
             mAuxExecutorService = mock(ExecutorService.class);
             final ExecutorService earlyDumpExecutorService = mock(ExecutorService.class);
             mEarlyDumpFuture = mock(Future.class);

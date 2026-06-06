@@ -16,6 +16,7 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 
 import static java.lang.annotation.ElementType.FIELD;
@@ -126,21 +127,22 @@ public class RippleDrawable extends LayerDrawable {
     /**
      * Ripple style where a solid circle is drawn. This is also the default style
      * @see #setRippleStyle(int)
-     * @hide
      */
+    @Hide
     public static final int STYLE_SOLID = 0;
+
     /**
      * Ripple style where a circle shape with a patterned,
      * noisy interior expands from the hotspot to the bounds".
      * @see #setRippleStyle(int)
-     * @hide
      */
+    @Hide
     public static final int STYLE_PATTERNED = 1;
 
     /**
      * Ripple drawing style
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @Target({PARAMETER, METHOD, LOCAL_VARIABLE, FIELD})
     @IntDef({STYLE_SOLID, STYLE_PATTERNED})
@@ -362,7 +364,6 @@ public class RippleDrawable extends LayerDrawable {
         }
     }
 
-    /** @hide */
     @TestApi
     public void setBackgroundActive(boolean hovered, boolean focused, boolean pressed,
             boolean windowFocused) {
@@ -434,9 +435,7 @@ public class RippleDrawable extends LayerDrawable {
         return changed;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isProjected() {
         // If the layer is bounded, then we don't need to project.
@@ -847,7 +846,6 @@ public class RippleDrawable extends LayerDrawable {
         invalidateSelf(false);
     }
 
-    /** @hide */
     @TestApi
     public float getTargetBackgroundOpacity() {
         return mTargetBackgroundOpacity;
@@ -1296,8 +1294,8 @@ public class RippleDrawable extends LayerDrawable {
      * Sets whether to disable RenderThread animations for this ripple.
      *
      * @param forceSoftware true if RenderThread animations should be disabled, false otherwise
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setForceSoftware(boolean forceSoftware) {
         mForceSoftware = forceSoftware;

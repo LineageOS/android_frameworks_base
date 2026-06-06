@@ -19,6 +19,7 @@ package android.database.sqlite;
 /**
  * A listener for transaction events.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface SQLiteTransactionListener {
     /**
      * Called immediately after the transaction begins.

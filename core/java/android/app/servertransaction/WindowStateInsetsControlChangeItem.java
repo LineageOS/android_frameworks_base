@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -30,14 +31,14 @@ import android.view.InsetsSourceControl;
 import android.view.InsetsState;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.view.WindowClientTransactionHandler;
 
 import java.util.Objects;
 
 /**
  * Message to deliver window insets control change info.
- *
- * @hide
  */
+@Hide
 public class WindowStateInsetsControlChangeItem extends WindowStateTransactionItem {
 
     private static final String TAG = "WindowStateInsetsControlChangeItem";
@@ -75,6 +76,18 @@ public class WindowStateInsetsControlChangeItem extends WindowStateTransactionIt
         // SurfaceControl.writeToParcel.
         copiedControls.setParcelableFlags(PARCELABLE_WRITE_RETURN_VALUE);
         return copiedControls;
+    }
+
+    @Override
+    public void preExecute(@NonNull WindowClientTransactionHandler client) {
+        client.updatePendingInsetsControls(mInsetsState, mActiveControls);
+    }
+
+    @Override
+    public void execute(@NonNull WindowClientTransactionHandler client) {
+        Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "windowInsetsControlChanged");
+        client.handleInsetsControlChanged();
+        Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
     }
 
     @Override

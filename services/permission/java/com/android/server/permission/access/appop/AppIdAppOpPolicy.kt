@@ -14,16 +14,19 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.access.appop
 
 import android.app.AppOpsManager
+import android.os.UserHandle
 import android.util.Slog
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.permission.access.UidUri
-import com.android.server.permission.access.collection.* // ktlint-disable no-wildcard-imports
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
+import com.android.server.permission.access.collection.*
+import com.android.server.permission.access.immutable.*
 import com.android.server.pm.pkg.PackageState
 
 class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
@@ -58,6 +61,17 @@ class AppIdAppOpPolicy : BaseAppOpPolicy(AppIdAppOpPersistence()) {
 
     fun GetStateScope.getAppOpModes(appId: Int, userId: Int): IndexedMap<String, Int>? =
         state.userStates[userId]?.appIdAppOpModes?.get(appId)
+
+    fun GetStateScope.getUidsWithOpMode(op: String, mode: Int, userId: Int): List<Int> {
+        val userState = state.userStates[userId] ?: return emptyList()
+        val uids = mutableListOf<Int>()
+        userState.appIdAppOpModes.forEachIndexed { _, appId, modes ->
+            if (modes[op] == mode) {
+                uids.add(UserHandle.getUid(userId, appId))
+            }
+        }
+        return uids
+    }
 
     fun MutateStateScope.removeAppOpModes(appId: Int, userId: Int): Boolean {
         val userStateIndex = newState.userStates.indexOfKey(userId)

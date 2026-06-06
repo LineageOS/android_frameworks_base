@@ -17,6 +17,7 @@
 package android.security.keystore.recovery;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -40,8 +41,6 @@ import java.util.Map;
 /**
  * Session to recover a {@link KeyChainSnapshot} from the remote trusted hardware, initiated by a
  * recovery agent.
- *
- * @hide
  */
 @SystemApi
 public class RecoverySession implements AutoCloseable {
@@ -188,9 +187,8 @@ public class RecoverySession implements AutoCloseable {
 
     /**
      * An internal session ID, used by the framework to match recovery claims to snapshot responses.
-     *
-     * @hide
      */
+    @Hide
     @NonNull String getSessionId() {
         return mSessionId;
     }

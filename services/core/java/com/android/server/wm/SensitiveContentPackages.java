@@ -16,7 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.permission.flags.Flags.sensitiveNotificationAppProtection;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
 
 import android.annotation.NonNull;
@@ -41,10 +40,6 @@ public class SensitiveContentPackages {
      * from screen capture.
      */
     public boolean shouldBlockScreenCaptureForApp(String pkg, int uid, IBinder windowToken) {
-        if (!(sensitiveContentAppProtection() || sensitiveNotificationAppProtection())) {
-            return false;
-        }
-
         for (int i = 0; i < mProtectedPackages.size(); i++) {
             PackageInfo info = mProtectedPackages.valueAt(i);
             if (info != null && info.mPkg.equals(pkg) && info.mUid == uid) {
@@ -52,7 +47,7 @@ public class SensitiveContentPackages {
                 // is rendered, whereas sensitiveNotificationAppProtection blocks the package
                 // if the package has a sensitive notification.
                 if ((sensitiveContentAppProtection() && windowToken == info.getWindowToken())
-                        || (sensitiveNotificationAppProtection() && info.getWindowToken() == null)
+                        || info.getWindowToken() == null
                 ) {
                     return true;
                 }

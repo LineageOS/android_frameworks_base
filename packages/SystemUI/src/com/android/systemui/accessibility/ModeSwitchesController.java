@@ -104,6 +104,17 @@ public class ModeSwitchesController implements ClickListener {
                 switchController -> switchController.onConfigurationChanged(configDiff));
     }
 
+    /**
+     * Called when the specific displayId is removed to cleanup.
+     *
+     * @param displayId The logical display id
+     */
+    @MainThread
+    void onDisplayRemoved(int displayId) {
+        removeButton(displayId);
+        mSwitchSupplier.remove(displayId);
+    }
+
     @Override
     public void onClick(int displayId) {
         if (mClickListenerDelegate != null) {

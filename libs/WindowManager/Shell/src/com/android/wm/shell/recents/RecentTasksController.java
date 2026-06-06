@@ -21,9 +21,10 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PC;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.window.flags.Flags.trampolineLaunchTaskCleanup;
 import static com.android.wm.shell.Flags.enableShellTopTaskTracking;
 import static com.android.wm.shell.desktopmode.DesktopWallpaperActivity.isWallpaperTask;
-import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TASK_OBSERVER;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_RECENT_TASKS;
 
 import android.Manifest;
 import android.annotation.RequiresPermission;
@@ -43,6 +44,7 @@ import android.graphics.Point;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.window.DesktopModeFlags;
 import android.window.WindowContainerToken;
@@ -53,7 +55,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.internal.policy.DesktopModeCompatPolicy;
 import com.android.internal.protolog.ProtoLog;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.common.ExternalInterfaceBinder;
 import com.android.wm.shell.common.RemoteCallable;
 import com.android.wm.shell.common.ShellExecutor;
@@ -63,6 +67,8 @@ import com.android.wm.shell.common.TaskStackListenerImpl;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
+import com.android.wm.shell.shared.ExtraTaskInfo;
+import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
@@ -72,9 +78,13 @@ import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
 import com.android.wm.shell.sysui.UserChangeListener;
+import com.android.wm.shell.transition.FocusTransitionObserver;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -91,13 +101,15 @@ import java.util.stream.Collectors;
 public class RecentTasksController implements TaskStackListenerCallback,
         RemoteCallable<RecentTasksController>, DesktopRepository.ActiveTasksListener,
         TaskStackTransitionObserver.TaskStackTransitionObserverListener, UserChangeListener,
-        DesktopRepository.DeskChangeListener {
+        DesktopRepository.DeskChangeListener, FocusTransitionListener {
     private static final String TAG = RecentTasksController.class.getSimpleName();
+    private final FocusTransitionObserver mFocusTransitionObserver;
 
     // When the multiple desktops feature is disabled, all freeform tasks are lumped together into
     // a single `GroupedTaskInfo` whose type is `TYPE_DESK`, and its `mDeskId` doesn't matter, so
     // we pick the below arbitrary value.
     private static final int INVALID_DESK_ID = -1;
+    private static final int INVALID_USER_ID = -1;
 
     private final Context mContext;
     private final ShellController mShellController;
@@ -111,8 +123,9 @@ public class RecentTasksController implements TaskStackListenerCallback,
     private final TaskStackTransitionObserver mTaskStackTransitionObserver;
     private final RecentsShellCommandHandler mRecentsShellCommandHandler;
     private final DesktopState mDesktopState;
+    private final DesktopModeCompatPolicy mDesktopModeCompatPolicy;
     private RecentsTransitionHandler mTransitionHandler = null;
-    private IRecentTasksListener mListener;
+    @Nullable private IRecentTasksListener mListener;
     private final boolean mPcFeatureEnabled;
 
     // Mapping of split task ids, mappings are symmetrical (ie. if t1 is the taskid of a task in a
@@ -139,6 +152,13 @@ public class RecentTasksController implements TaskStackListenerCallback,
     private final Map<Integer, Desk> mTmpDesks = new HashMap<>();
 
     /**
+     * Helper class with callback management for {@link TaskLayerPropertyHandoverTarget}.
+     */
+    private final LayerPropertyTargetHelper mDeskLayerPropertyTargetHelper;
+
+    @Nullable private Runnable mBinderDiedCallback;
+
+    /**
      * Creates {@link RecentTasksController}, returns {@code null} if the feature is not
      * supported.
      */
@@ -153,14 +173,17 @@ public class RecentTasksController implements TaskStackListenerCallback,
             Optional<DesktopUserRepositories> desktopUserRepositories,
             TaskStackTransitionObserver taskStackTransitionObserver,
             @ShellMainThread ShellExecutor mainExecutor,
-            DesktopState desktopState
+            DesktopState desktopState,
+            DesktopModeCompatPolicy desktopModeCompatPolicy,
+            FocusTransitionObserver focusTransitionObserver
     ) {
         if (!context.getResources().getBoolean(com.android.internal.R.bool.config_hasRecents)) {
             return null;
         }
         return new RecentTasksController(context, shellInit, shellController, shellCommandHandler,
                 taskStackListener, activityTaskManager, desktopUserRepositories,
-                taskStackTransitionObserver, mainExecutor, desktopState);
+                taskStackTransitionObserver, mainExecutor, desktopState, desktopModeCompatPolicy,
+                focusTransitionObserver, new LayerPropertyTargetHelperFactory() {});
     }
 
     RecentTasksController(Context context,
@@ -172,7 +195,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
             Optional<DesktopUserRepositories> desktopUserRepositories,
             TaskStackTransitionObserver taskStackTransitionObserver,
             ShellExecutor mainExecutor,
-            DesktopState desktopState) {
+            DesktopState desktopState,
+            DesktopModeCompatPolicy desktopModeCompatPolicy,
+            FocusTransitionObserver focusTransitionObserver,
+            LayerPropertyTargetHelperFactory helperFactory) {
         mContext = context;
         mShellController = shellController;
         mShellCommandHandler = shellCommandHandler;
@@ -184,6 +210,12 @@ public class RecentTasksController implements TaskStackListenerCallback,
         mMainExecutor = mainExecutor;
         mRecentsShellCommandHandler = new RecentsShellCommandHandler(this);
         mDesktopState = desktopState;
+        mDesktopModeCompatPolicy = desktopModeCompatPolicy;
+        mFocusTransitionObserver = focusTransitionObserver;
+        mDeskLayerPropertyTargetHelper =
+                helperFactory.createHelper(
+                        /* onTaskCornerRadiusChangeListener= */
+                        taskId -> onRecentTaskListUpdated());
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -199,26 +231,29 @@ public class RecentTasksController implements TaskStackListenerCallback,
     void onInit() {
         mShellController.addExternalInterface(IRecentTasks.DESCRIPTOR,
                 this::createExternalInterface, this);
+        mUserId = mShellController.getCurrentUserId();
+        updateDeskRepositoryListeners(/* previousUserId= */ INVALID_USER_ID,
+                /* newUserId= */ mUserId);
+        mShellController.addUserChangeListener(this);
         mShellCommandHandler.addDumpCallback(this::dump, this);
         mShellCommandHandler.addCommandCallback("recents", mRecentsShellCommandHandler, this);
-        mUserId = ActivityManager.getCurrentUser();
-        mDesktopUserRepositories.ifPresent(
-                desktopUserRepositories -> {
-                    desktopUserRepositories.getCurrent().addActiveTaskListener(this);
-                    if (mDesktopState.enableMultipleDesktops()) {
-                        desktopUserRepositories.getCurrent().addDeskChangeListener(this,
-                                mMainExecutor);
-                    }
-                });
         mTaskStackListener.addListener(this);
         mTaskStackTransitionObserver.addTaskStackTransitionObserverListener(this,
                 mMainExecutor);
         mContext.getSystemService(KeyguardManager.class).addKeyguardLockedStateListener(
                 mMainExecutor, isKeyguardLocked -> notifyRecentTasksChanged());
+        mFocusTransitionObserver.setLocalFocusTransitionListener(this, mMainExecutor);
     }
 
     void setTransitionHandler(RecentsTransitionHandler handler) {
         mTransitionHandler = handler;
+    }
+
+    /**
+     * Gets the helper for {@link TaskLayerPropertyHandoverTargetById}.
+     */
+    public LayerPropertyTargetHelper getDeskLayerPropertyTargetHelper() {
+        return mDeskLayerPropertyTargetHelper;
     }
 
     /**
@@ -322,7 +357,16 @@ public class RecentTasksController implements TaskStackListenerCallback,
     @Override
     public void onRecentTaskRemovedForAddTask(int taskId) {
         mDesktopUserRepositories.ifPresent(
-                desktopUserRepositories -> desktopUserRepositories.getCurrent().removeTask(taskId));
+                desktopUserRepositories -> {
+                    DesktopRepository desktopRepo = desktopUserRepositories.getCurrent();
+                    // Don't remove visible tasks as those need to be removed through the
+                    // transitions framework.
+                    if (!trampolineLaunchTaskCleanup() || !desktopRepo.isVisibleTask(taskId)) {
+                        ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                                "onRecentTaskRemovedForAddTask; removing task=%d", taskId);
+                        desktopRepo.removeTask(taskId);
+                    }
+                });
     }
 
     public void onTaskAdded(RunningTaskInfo taskInfo) {
@@ -335,6 +379,11 @@ public class RecentTasksController implements TaskStackListenerCallback,
     public void onTaskRemoved(RunningTaskInfo taskInfo) {
         // Remove any split pairs associated with this task
         removeSplitPair(taskInfo.taskId);
+
+        // TODO(b/463244329): Remove this when b/463244329 is fixed
+        // Prune task focus time from cache
+        mFocusTransitionObserver.onTaskRemoved(taskInfo.taskId);
+
         notifyRunningTaskVanished(taskInfo);
         if (!enableShellTopTaskTracking()) {
             // Only notify recent tasks changed if we aren't already notifying the visible tasks
@@ -380,7 +429,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     @VisibleForTesting
     void notifyRecentTasksChanged() {
-        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_RECENT_TASKS, "Notify recent tasks changed");
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "Notify recent tasks changed");
         if (mListener == null) {
             return;
         }
@@ -453,8 +502,11 @@ public class RecentTasksController implements TaskStackListenerCallback,
                 || excludeTaskFromGeneratedList(taskInfo)) {
             return;
         }
+        SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(mFocusTransitionObserver,
+                /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo);
         try {
-            mListener.onTaskMovedToFront(GroupedTaskInfo.forFullscreenTasks(taskInfo));
+            mListener.onTaskMovedToFront(
+                    GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
         } catch (RemoteException e) {
             Slog.w(TAG, "Failed call onTaskMovedToFront", e);
         }
@@ -497,16 +549,14 @@ public class RecentTasksController implements TaskStackListenerCallback,
     }
 
     private boolean shouldEnableRunningTasksForDesktopMode() {
-        return mPcFeatureEnabled
-                || (mDesktopState.canEnterDesktopMode()
-                && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS.isTrue());
+        return mPcFeatureEnabled|| mDesktopState.canEnterDesktopMode();
     }
 
     @VisibleForTesting
     void registerRecentTasksListener(IRecentTasksListener listener) {
         mListener = listener;
         if (enableShellTopTaskTracking()) {
-            ProtoLog.v(WM_SHELL_TASK_OBSERVER, "registerRecentTasksListener");
+            ProtoLog.v(WM_SHELL_RECENT_TASKS, "registerRecentTasksListener");
             // Post a notification for the current set of visible tasks
             mMainExecutor.executeDelayed(() -> notifyVisibleTasksChanged(mVisibleTasks), 0);
         }
@@ -515,6 +565,18 @@ public class RecentTasksController implements TaskStackListenerCallback,
     @VisibleForTesting
     void unregisterRecentTasksListener() {
         mListener = null;
+    }
+
+    @VisibleForTesting
+    void onBinderDied() {
+        if (mBinderDiedCallback != null) {
+            mBinderDiedCallback.run();
+        }
+    }
+
+    /** Sets a callback to run when the SingleInstanceRemoteListener binder dies */
+    public void setBinderDiedCallback(@Nullable Runnable callback) {
+        mBinderDiedCallback = callback;
     }
 
     @VisibleForTesting
@@ -555,18 +617,23 @@ public class RecentTasksController implements TaskStackListenerCallback,
         boolean mHasVisibleTasks = false;
         final ArrayList<TaskInfo> mDeskTasks = new ArrayList<>();
         final Set<Integer> mMinimizedDeskTasks = new HashSet<>();
+        final FocusTransitionObserver mFocusTransitionObserver;
+        final SparseArray<Float> mTaskLayerCornerRadii = new SparseArray<>();
 
-        Desk(int deskId, int displayId) {
+        Desk(int deskId, int displayId, FocusTransitionObserver focusTransitionObserver) {
             mDeskId = deskId;
             mDisplayId = displayId;
+            mFocusTransitionObserver = focusTransitionObserver;
         }
 
-        void addTask(TaskInfo taskInfo, boolean isMinimized, boolean isVisible) {
+        void addTask(TaskInfo taskInfo, boolean isMinimized, boolean isVisible,
+                float taskLayerCornerRadius) {
             mDeskTasks.add(taskInfo);
             if (isMinimized) {
                 mMinimizedDeskTasks.add(taskInfo.taskId);
             }
             mHasVisibleTasks |= isVisible;
+            mTaskLayerCornerRadii.put(taskInfo.taskId, taskLayerCornerRadius);
         }
 
         boolean hasTasks() {
@@ -574,8 +641,10 @@ public class RecentTasksController implements TaskStackListenerCallback,
         }
 
         GroupedTaskInfo createDeskTaskInfo() {
+            SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
+                    mFocusTransitionObserver, mTaskLayerCornerRadii, mDeskTasks);
             return GroupedTaskInfo.forDeskTasks(mDeskId, mDisplayId, mDeskTasks,
-                    mMinimizedDeskTasks);
+                    mMinimizedDeskTasks, taskExtras);
         }
     }
 
@@ -586,24 +655,25 @@ public class RecentTasksController implements TaskStackListenerCallback,
      *
      * This is needed since with the multiple-desktops flags, we want to include desk even if
      * they're empty (i.e. have no tasks).
-     *
-     * @param multipleDesktopsEnabled whether the multiple desktops feature is enabled.
      */
-    private void initializeDesksMap(boolean multipleDesktopsEnabled) {
+    private void initializeDesksMap() {
         mTmpDesks.clear();
 
-        if (mDesktopState.canEnterDesktopMode()
-                && mDesktopUserRepositories.isPresent()) {
-            if (multipleDesktopsEnabled) {
-                for (var deskId : mDesktopUserRepositories.get().getCurrent().getAllDeskIds()) {
-                    getOrCreateDesk(deskId);
-                }
-            } else {
-                // When the multiple desks feature is disabled, we lump all freeform windows in a
-                // single `GroupedTaskInfo` regardless of their display. The `deskId` in this case
-                // doesn't matter and can be any arbitrary value.
-                getOrCreateDesk(/* deskId = */ INVALID_DESK_ID);
-            }
+        if (!mDesktopState.canEnterDesktopMode()) {
+            ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                    "initializeDesksMap - desktop windowing not available");
+            return;
+        }
+        if (!mDesktopUserRepositories.isPresent()) {
+            ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                    "initializeDesksMap - DesktopUserRepositories not present");
+            return;
+        }
+
+        Set<Integer> allDeskIds = mDesktopUserRepositories.get().getCurrent().getAllDeskIds();
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "initializeDesksMap - allDeskIds: %s", allDeskIds);
+        for (var deskId : allDeskIds) {
+            getOrCreateDesk(deskId);
         }
     }
 
@@ -620,7 +690,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
             } else {
                 displayId = mDesktopUserRepositories.get().getCurrent().getDisplayForDesk(deskId);
             }
-            desk = new Desk(deskId, displayId);
+            desk = new Desk(deskId, displayId, mFocusTransitionObserver);
             mTmpDesks.put(deskId, desk);
         }
         return desk;
@@ -645,19 +715,13 @@ public class RecentTasksController implements TaskStackListenerCallback,
     @VisibleForTesting
     <T extends TaskInfo> ArrayList<GroupedTaskInfo> generateList(@NonNull List<T> tasks,
             String reason) {
-        final boolean multipleDesktopsEnabled = mDesktopState.enableMultipleDesktops();
-        // When the multiple desktops feature is enabled, we include all desks even if they're
-        // empty.
-        final boolean shouldIncludeEmptyDesktops = multipleDesktopsEnabled;
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "generateList(%s)", reason);
 
-        initializeDesksMap(multipleDesktopsEnabled);
+        initializeDesksMap();
 
-        if (tasks.isEmpty() && (!shouldIncludeEmptyDesktops || mTmpDesks.isEmpty())) {
+        if (tasks.isEmpty() && mTmpDesks.isEmpty()) {
+            ProtoLog.v(WM_SHELL_RECENT_TASKS, "generateList - no desks or tasks present");
             return new ArrayList<>();
-        }
-
-        if (enableShellTopTaskTracking()) {
-            ProtoLog.v(WM_SHELL_TASK_OBSERVER, "RecentTasksController.generateList(%s)", reason);
         }
 
         // Make a mapping of task id -> task info for the remaining tasks to be processed, this
@@ -678,43 +742,64 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
             if (!mTmpRemaining.containsKey(taskInfo.taskId)) {
                 // Skip if we've already processed it
+                ProtoLog.v(WM_SHELL_RECENT_TASKS, "Skipping already processed task: %d", taskId);
                 continue;
             }
 
             if (excludeTaskFromGeneratedList(taskInfo)) {
                 // Skip and update the list if we are excluding this task
+                ProtoLog.v(WM_SHELL_RECENT_TASKS, "Excluding task: %d", taskId);
                 mTmpRemaining.remove(taskId);
                 continue;
             }
 
             // Desktop tasks
             if (mDesktopState.canEnterDesktopMode()
-                    && mDesktopUserRepositories.isPresent()
-                    && mDesktopUserRepositories.get().getCurrent().isActiveTask(taskId)) {
-                // If task has their app bounds set to null which happens after reboot, set the
-                // app bounds to persisted lastFullscreenBounds. Also set the position in parent
-                // to the top left of the bounds.
-                if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue()
-                        && taskInfo.configuration.windowConfiguration.getAppBounds() == null
-                        && taskInfo.lastNonFullscreenBounds != null) {
-                    taskInfo.configuration.windowConfiguration.setAppBounds(
-                            taskInfo.lastNonFullscreenBounds);
-                    taskInfo.positionInParent = new Point(taskInfo.lastNonFullscreenBounds.left,
-                            taskInfo.lastNonFullscreenBounds.top);
+                    && mDesktopUserRepositories.isPresent()) {
+                final Integer deskId;
+                if (mDesktopUserRepositories.get().getCurrent().isActiveTask(taskId)) {
+                    deskId = mDesktopUserRepositories.get().getCurrent().getDeskIdForTask(
+                            taskId);
+                    ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                            "Task %d is an active desktop task on desk %d", taskId, deskId);
+                } else {
+                    if (mDesktopModeCompatPolicy.isTransparentOverlay(taskInfo)) {
+                        deskId = mDesktopUserRepositories.get().getCurrent().getActiveDeskId(
+                                taskInfo.displayId);
+                        ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                                "Task %d is a transparent overlay on active desk", taskId);
+                    } else {
+                        deskId = null;
+                        ProtoLog.v(WM_SHELL_RECENT_TASKS,
+                                "Task %d is not an active desktop task", taskId);
+                    }
                 }
-                // Lump all freeform tasks together as if they were all in a single desk whose ID is
-                // `INVALID_DESK_ID` when the multiple desktops feature is disabled.
-                final int deskId = multipleDesktopsEnabled
-                        ? mDesktopUserRepositories.get().getCurrent().getDeskIdForTask(taskId)
-                        : INVALID_DESK_ID;
-                final Desk desk = getOrCreateDesk(deskId);
-                desk.addTask(taskInfo,
-                        mDesktopUserRepositories.get().getCurrent().isMinimizedTask(taskId),
-                        mVisibleTasksMap.containsKey(taskId));
-                mTmpRemaining.remove(taskId);
-                continue;
+                if (deskId != null) {
+                    ProtoLog.v(WM_SHELL_RECENT_TASKS, "Adding task %d to desk %d", taskId,
+                            deskId);
+                    // If task has their app bounds set to null which happens after reboot, set the
+                    // app bounds to persisted lastFullscreenBounds. Also set the position in parent
+                    // to the top left of the bounds.
+                    if (taskInfo.configuration.windowConfiguration.getAppBounds() == null
+                            && taskInfo.lastNonFullscreenBounds != null) {
+                        taskInfo.configuration.windowConfiguration.setAppBounds(
+                                taskInfo.lastNonFullscreenBounds);
+                        taskInfo.positionInParent = new Point(taskInfo.lastNonFullscreenBounds.left,
+                                taskInfo.lastNonFullscreenBounds.top);
+                    }
+                    // Lump all freeform tasks together as if they were all in a single desk
+                    // whose ID is
+                    // `INVALID_DESK_ID` when the multiple desktops feature is disabled.
+                    final Desk desk = getOrCreateDesk(deskId);
+                    final float taskLayerCornerRadius =
+                            mDeskLayerPropertyTargetHelper.getCornerRadius(taskId);
+                    desk.addTask(taskInfo,
+                            mDesktopUserRepositories.get().getCurrent().isMinimizedTask(taskId),
+                            mVisibleTasksMap.containsKey(taskId), taskLayerCornerRadius);
+                    mTmpRemaining.remove(taskId);
+                    continue;
+                }
             }
-
             if (enableShellTopTaskTracking()) {
                 // Visible tasks
                 if (mVisibleTasksMap.containsKey(taskId)) {
@@ -725,7 +810,12 @@ public class RecentTasksController implements TaskStackListenerCallback,
                     }
 
                     // Fullscreen tasks
-                    visibleGroupedTasks.add(GroupedTaskInfo.forFullscreenTasks(taskInfo));
+                    SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
+                            mFocusTransitionObserver,
+                            /* taskLayerCornerRadii= */ new SparseArray<>(),
+                            taskInfo);
+                    visibleGroupedTasks.add(
+                            GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
                     mTmpRemaining.remove(taskId);
                 }
             } else {
@@ -735,7 +825,12 @@ public class RecentTasksController implements TaskStackListenerCallback,
                 }
 
                 // Fullscreen tasks
-                groupedTasks.add(GroupedTaskInfo.forFullscreenTasks(taskInfo));
+                ProtoLog.v(WM_SHELL_RECENT_TASKS, "Added fullscreen task: %d", taskId);
+                SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
+                        mFocusTransitionObserver,
+                        /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo);
+                groupedTasks.add(
+                        GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
             }
         }
 
@@ -774,7 +869,12 @@ public class RecentTasksController implements TaskStackListenerCallback,
                 }
 
                 // Fullscreen tasks
-                groupedTasks.add(GroupedTaskInfo.forFullscreenTasks(taskInfo));
+                SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(
+                        mFocusTransitionObserver,
+                        /* taskLayerCornerRadii= */ new SparseArray<>(),
+                        taskInfo);
+                groupedTasks.add(
+                        GroupedTaskInfo.forFullscreenTasks(taskInfo, taskExtras));
             }
             dumpGroupedTasks(groupedTasks, "Phase 4");
 
@@ -782,7 +882,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
             //          above), add them to the end of the final list (the actual order doesn't
             //          matter for Overview)
             for (var desk : mTmpDesks.values()) {
-                if (!desk.mHasVisibleTasks && (desk.hasTasks() || shouldIncludeEmptyDesktops)) {
+                if (!desk.mHasVisibleTasks) {
                     groupedTasks.add(desk.createDeskTaskInfo());
                 }
             }
@@ -790,18 +890,24 @@ public class RecentTasksController implements TaskStackListenerCallback,
         } else {
             // Add the desktop tasks at the end of the list
             for (var desk : mTmpDesks.values()) {
-                if (desk.hasTasks() || shouldIncludeEmptyDesktops) {
-                    groupedTasks.add(desk.createDeskTaskInfo());
+                if (desk.hasTasks()) {
+                    ProtoLog.v(WM_SHELL_RECENT_TASKS, "Adding desk %d with tasks to grouped tasks",
+                            desk.mDeskId);
+                } else {
+                    ProtoLog.v(WM_SHELL_RECENT_TASKS, "Adding empty desk %d to grouped tasks",
+                            desk.mDeskId);
                 }
+                groupedTasks.add(desk.createDeskTaskInfo());
             }
         }
 
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "generateList - complete");
         return groupedTasks;
     }
 
     /**
-     * Only to be called from `generateList()`. If the given {@param taskInfo} has a paired task,
-     * then a split grouped task with the pair is added to {@param tasksOut}.
+     * Only to be called from `generateList()`. If the given {@code taskInfo} has a paired task,
+     * then a split grouped task with the pair is added to {@code tasksOut}.
      *
      * @return whether a split task was extracted and added to the given list
      */
@@ -818,24 +924,51 @@ public class RecentTasksController implements TaskStackListenerCallback,
         final TaskInfo pairedTaskInfo = remainingTasks.get(pairedTaskId);
         remainingTasks.remove(taskInfo.taskId);
         remainingTasks.remove(pairedTaskId);
+        SparseArray<ExtraTaskInfo> taskExtras = createTaskIdToExtraInfo(mFocusTransitionObserver,
+                /* taskLayerCornerRadii= */ new SparseArray<>(), taskInfo, pairedTaskInfo);
         tasksOut.add(GroupedTaskInfo.forSplitTasks(taskInfo, pairedTaskInfo,
-                mTaskSplitBoundsMap.get(pairedTaskId)));
+                mTaskSplitBoundsMap.get(pairedTaskId), taskExtras));
+        ProtoLog.v(
+                WM_SHELL_RECENT_TASKS, "Added split tasks: %d, %d", taskInfo.taskId, pairedTaskId);
         return true;
+    }
+
+    @Nullable
+    private static SparseArray<ExtraTaskInfo> createTaskIdToExtraInfo(
+            FocusTransitionObserver observer,
+            SparseArray<Float> taskLayerCornerRadii,
+            TaskInfo... tasks) {
+        return createTaskIdToExtraInfo(observer, taskLayerCornerRadii, Arrays.asList(tasks));
+    }
+
+    private static SparseArray<ExtraTaskInfo> createTaskIdToExtraInfo(
+            FocusTransitionObserver observer,
+            SparseArray<Float> taskLayerCornerRadii,
+            List<? extends TaskInfo> tasks) {
+        SparseArray<ExtraTaskInfo> taskExtras = new SparseArray<>();
+        for (TaskInfo taskInfo : tasks) {
+            long time = Flags.enableDesktopAlttabLastfocusedtime()
+                    ? observer.getTaskFocusTime(taskInfo.taskId) : 0L;
+            float cornerRadius = Flags.enableRectMaximizedWindows()
+                    ? taskLayerCornerRadii.get(taskInfo.taskId, 0f) : 0f;
+            taskExtras.put(taskInfo.taskId, new ExtraTaskInfo(time, cornerRadius));
+        }
+        return taskExtras;
     }
 
     /** Dumps the set of tasks to protolog */
     private void dumpGroupedTasks(List<GroupedTaskInfo> groupedTasks, String reason) {
-        if (!WM_SHELL_TASK_OBSERVER.isEnabled()) {
+        if (!WM_SHELL_RECENT_TASKS.isEnabled()) {
             return;
         }
-        ProtoLog.v(WM_SHELL_TASK_OBSERVER, "    Tasks (%s):", reason);
+        ProtoLog.v(WM_SHELL_RECENT_TASKS, "    Tasks (%s):", reason);
         for (GroupedTaskInfo task : groupedTasks) {
-            ProtoLog.v(WM_SHELL_TASK_OBSERVER, "        %s", task);
+            ProtoLog.v(WM_SHELL_RECENT_TASKS, "        %s", task);
         }
     }
 
     /**
-     * Returns the top running leaf task ignoring {@param ignoreTaskToken} if it is specified.
+     * Returns the top running leaf task ignoring {@code ignoreTaskToken} if it is specified.
      * NOTE: This path currently makes assumptions that ignoreTaskToken is for the top task.
      */
     @Nullable
@@ -856,7 +989,7 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     /**
      * Find the background task that match the given component.  Ignores tasks match
-     * {@param ignoreTaskToken} if it is non-null.
+     * {@code ignoreTaskToken} if it is non-null.
      */
     @Nullable
     public RecentTaskInfo findTaskInBackground(ComponentName componentName,
@@ -943,16 +1076,21 @@ public class RecentTasksController implements TaskStackListenerCallback,
         }
 
         @Override
-        public void addAnimationStateListener(Executor executor, Consumer<Boolean> listener) {
+        public void addAnimationStateListener(
+                @NonNull Executor executor, @NonNull AnimationStateListener listener) {
             mMainExecutor.execute(() -> {
                 if (mTransitionHandler == null) {
                     return;
                 }
                 mTransitionHandler.addTransitionStateListener(new RecentsTransitionStateListener() {
                     @Override
-                    public void onTransitionStateChanged(@RecentsTransitionState int state) {
+                    public void onTransitionStateChanged(@RecentsTransitionState int state,
+                            int displayId) {
                         executor.execute(() -> {
-                            listener.accept(RecentsTransitionStateListener.isAnimating(state));
+                            listener.onAnimationStateChanged(
+                                    displayId,
+                                    RecentsTransitionStateListener.isAnimating(state)
+                            );
                         });
                     }
                 });
@@ -972,18 +1110,30 @@ public class RecentTasksController implements TaskStackListenerCallback,
 
     @Override
     public void onUserChanged(int newUserId, @NonNull Context userContext) {
-        if (mDesktopUserRepositories.isEmpty()) return;
-
-        DesktopRepository previousUserRepository =
-                mDesktopUserRepositories.get().getProfile(mUserId);
+        final int previousUserId = mUserId;
         mUserId = newUserId;
-        DesktopRepository currentUserRepository =
-                mDesktopUserRepositories.get().getProfile(newUserId);
+        updateDeskRepositoryListeners(previousUserId, newUserId);
+    }
 
-        // No-op if both profile ids map to the same user.
-        if (previousUserRepository.getUserId() == currentUserRepository.getUserId()) return;
-        previousUserRepository.removeActiveTasksListener(this);
+    /**
+     * Updates the listeners for the previous and current user repositories.
+     *
+     * @param previousUserId The user id of the previous user, or -1 if this is the start-up user.
+     * @param newUserId The user id of the current user.
+     */
+    private void updateDeskRepositoryListeners(int previousUserId, int newUserId) {
+        if (previousUserId == newUserId) return;
+        if (mDesktopUserRepositories.isEmpty()) return;
+        final DesktopRepository currentUserRepository =
+                mDesktopUserRepositories.get().getProfile(newUserId);
+        if (previousUserId != INVALID_USER_ID) {
+            final DesktopRepository previousUserRepository =
+                    mDesktopUserRepositories.get().getProfile(previousUserId);
+            previousUserRepository.removeActiveTasksListener(this);
+            previousUserRepository.removeDeskChangeListener(this);
+        }
         currentUserRepository.addActiveTaskListener(this);
+        currentUserRepository.addDeskChangeListener(this, mMainExecutor);
     }
 
     @Override
@@ -1002,7 +1152,20 @@ public class RecentTasksController implements TaskStackListenerCallback,
     }
 
     @Override
+    public void onFocusedTaskChanged(ActivityManager.RunningTaskInfo taskInfo,
+            boolean isFocusedOnDisplay, boolean isFocusedGlobally) {
+        if (Flags.enableDesktopAlttabLastfocusedtime() && isFocusedOnDisplay) {
+            notifyRecentTasksChanged();
+        }
+    }
+
+    @Override
     public void onCanCreateDesksChanged(boolean canCreateDesks) {
+        // No-op for now.
+    }
+
+    @Override
+    public void onTaskAppearingInDesk(int displayId, int deskId, int taskId) {
         // No-op for now.
     }
 
@@ -1056,7 +1219,8 @@ public class RecentTasksController implements TaskStackListenerCallback,
             mController = controller;
             mListener = new SingleInstanceRemoteListener<>(controller,
                     c -> c.registerRecentTasksListener(mRecentTasksListener),
-                    c -> c.unregisterRecentTasksListener());
+                    c -> c.unregisterRecentTasksListener(),
+                    c -> c.onBinderDied());
         }
 
         /**

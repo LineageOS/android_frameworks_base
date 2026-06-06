@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Parcelable;
@@ -30,9 +31,8 @@ import java.util.Queue;
 
 /**
  * Utility class containing methods to verify the max allowed size of certain policy types.
- *
- * @hide
  */
+@Hide
 public class PolicySizeVerifier {
 
     // FrameworkParsingPackageUtils#MAX_FILE_NAME_SIZE, Android packages are used in dir names.

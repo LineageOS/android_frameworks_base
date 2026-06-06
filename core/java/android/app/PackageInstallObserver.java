@@ -16,12 +16,13 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
 import android.content.pm.IPackageInstallObserver2;
 import android.os.Bundle;
 
-/** {@hide} */
+@Hide
 public class PackageInstallObserver {
 
     @UnsupportedAppUsage
@@ -42,7 +43,7 @@ public class PackageInstallObserver {
         }
     };
 
-    /** {@hide} */
+    @Hide
     public IPackageInstallObserver2 getBinder() {
         return mBinder;
     }
@@ -63,8 +64,8 @@ public class PackageInstallObserver {
      *            the strings named EXTRA_FAILURE_*.
      * @param returnCode The numeric success or failure code indicating the
      *            basic outcome
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void onPackageInstalled(String basePackageName, int returnCode, String msg,
             Bundle extras) {
