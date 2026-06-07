@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Zobraziť nedávne aplikácie"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Prechádzať nedávnymi aplikáciami"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Prechádzať nedávnymi aplikáciami opačne"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Otvoriť zoznam aplikácií"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Otvoriť nastavenia"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Otvoriť digitálneho asistenta"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Úprava"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Rozloženie"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Prehrávač médií"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Mriežka kariet"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Posúvač jasu"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Klepnutím umiestnite kartu"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Klepnutím umiestnite komponent"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Úprava kariet"</string>
@@ -1229,14 +1229,14 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Zobraziť ikony upozornení s nízkou prioritou"</string>
     <string name="other" msgid="429768510980739978">"Ďalšie"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"zväčšite kartu"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"zmenšite veľkosť karty"</string>
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"zväčšiť kartu"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"zmenšiť veľkosť karty"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Odstrániť kartu"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Umiestniť kartu"</string>
-    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"aktivujte režim umiestnenia"</string>
-    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"deaktivujte režim umiestnenia"</string>
-    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"vyberte"</string>
-    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"zrušte výber"</string>
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"aktivovať režim umiestnenia"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"deaktivovať režim umiestnenia"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"vybrať"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"zrušiť výber"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Pridať <xliff:g id="NAME">%1$s</xliff:g> na poslednú pozíciu"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Karta už bola pridaná"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Karta bola pridaná"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Chcete tento ovládač médií pre <xliff:g id="APP_NAME">%1$s</xliff:g> skryť?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Aktuálna relácia média sa nedá skryť."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Skryť"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Nastavenia médií"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> od interpreta <xliff:g id="ARTIST_NAME">%2$s</xliff:g> sa prehráva z aplikácie <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> z <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"Aplikácia <xliff:g id="APP_NAME">%1$s</xliff:g> je spustená"</string>
@@ -1922,14 +1921,12 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Štúdiový mikrofón"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Potlačenie šumu"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Mikrofón štúdiovej kvality"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Izolácia smerového zvuku"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Štúdiový vzhľad"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d efektov"</string>
     <string name="av_blur" msgid="405131343487260171">"Rozmazanie"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Živý prepis"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Niektoré efekty nemusia s vaším mikrofónom fungovať."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Späť"</string>
     <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
     <skip />

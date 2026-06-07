@@ -501,8 +501,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Searching for devices..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"No Wi‑Fi or Ethernet connection"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Disconnect"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"Audio"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"Current mic is"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Output"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Input"</string>
@@ -1115,12 +1114,12 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"View recent apps"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Cycle forward through recent apps"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Cycle backward through recent apps"</string>
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Cycle focus between system windows"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Open apps list"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Open settings"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Open digital assistant"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Contextual Search"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Magic Pointer"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Lock screen"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Take a note"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitasking"</string>

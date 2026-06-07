@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Son tətbiqlərə baxın"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Son tətbiqlər boyunca irəli keçin"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Son tətbiqlər boyunca geri keçin"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Tətbiq siyahısını açın"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Ayarları açın"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Rəqəmsal assistenti açın"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Redaktə edin"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Düzüm"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Media pleyer"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Mozaik tor"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Parlaqlıq slayderi"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Mozaiki yerləşdirmək üçün toxunun"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Komponenti yerləşdirmək üçün toxunun"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Mozaikləri redaktə edin"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> üçün bu media nizamlayıcısı gizlədilsin?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Cari media sessiyası gizlədilə bilməz."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Gizlədin"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Media ayarları"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> tərəfindən <xliff:g id="SONG_NAME">%1$s</xliff:g> <xliff:g id="APP_LABEL">%3$s</xliff:g> tətbiqindən oxudulur"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>/<xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> işləyir"</string>
@@ -1922,25 +1921,18 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Studiya mikrofonu"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Səs-küy ləğvi"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Studiya keyfiyyətli mikrofon"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"İstiqamətli audio izolyasiyası"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Studiya görünüşü"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effekt"</string>
     <string name="av_blur" msgid="405131343487260171">"Bulanıq"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Canlı altyazılar"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Bəzi effektlər mikrofonla işləməyə bilər."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Geri"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Batareya: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Sol: %1$s • Sağ: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Solda batareya: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Sağda batareya: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Eşitmə cihazı nəzarəti"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Redaktə edin"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Köçürün"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Hamısını silin"</string>

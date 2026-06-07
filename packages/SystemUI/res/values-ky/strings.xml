@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Акыркы колдонмолорду көрүү"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Соңку колдонмолордо алдыга өтүү"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Соңку колдонмолордо артка кайтуу"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Колдонмолордун тизмесин ачуу"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Параметрлерди ачуу"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Санариптик жардамчыны ачуу"</string>
@@ -1926,16 +1928,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"Ыкчам коштомо жазуулар"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Айрым эффекттер микрофонуңуз менен иштебеши мүмкүн."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Артка"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Батарея: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Сол: %1$s • Оң: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Сол кулакчындын батареясы: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Оң кулакчындын батареясы: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Угуу аппаратын башкаруу"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Түзөтүү"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Жылдыруу"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Баарын өчүрүү"</string>
