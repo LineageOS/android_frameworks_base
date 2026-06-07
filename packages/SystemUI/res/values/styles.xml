@@ -1787,4 +1787,8 @@
         <item name="android:windowMinWidthMajor">60%</item>
         <item name="android:windowMinWidthMinor">100%</item>
     </style>
+
+    <style name="Theme.SystemUI.Dialog.ImeSwitcher" parent="@style/Theme.SystemUI.Dialog">
+        <item name="android:windowBackground">@drawable/ime_switcher_menu_background</item>
+    </style>
 </resources>

@@ -33,6 +33,7 @@ import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.composable.LargeScreenImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
@@ -59,10 +60,16 @@ constructor(
             it.dismiss()
         }
         val dialog =
-            sysuiDialogFactory.create(context = context, dialogDelegate = this) {
-                if (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop()) {
+            if (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop()) {
+                sysuiDialogFactory.create(
+                    context = context,
+                    theme = R.style.Theme_SystemUI_Dialog_ImeSwitcher,
+                    dialogDelegate = this,
+                ) {
                     LargeScreenImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
-                } else {
+                }
+            } else {
+                sysuiDialogFactory.create(context = context, dialogDelegate = this) {
                     ImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
                 }
             }

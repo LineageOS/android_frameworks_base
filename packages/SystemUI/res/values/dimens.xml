@@ -2342,4 +2342,8 @@
     <dimen name="hid_permission_dialog_button_background_radius_full">360dp</dimen>
     <!-- HID Permission Dialog values end -->
 
+    <!-- IME Switcher Dialog values -->
+    <dimen name="ime_switcher_menu_corner_radius">36dp</dimen>
+    <!-- IME Switcher Dialog values end -->
+
 </resources>
