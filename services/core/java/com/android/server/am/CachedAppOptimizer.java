@@ -1600,7 +1600,7 @@ public class CachedAppOptimizer {
 
         try {
             traceAppFreeze(app.processName, pid, reason);
-            mFreezer.setProcessFrozen(pid, app.uid, false);
+            mFreezer.setProcessFrozen(pid, app.getCgroupUid(), false);
 
             opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
             opt.setFrozen(false);
@@ -1671,7 +1671,7 @@ public class CachedAppOptimizer {
 
             try {
                 traceAppFreeze(app.processName, pid, reason);
-                mFreezer.setProcessFrozen(pid, app.uid, false);
+                mFreezer.setProcessFrozen(pid, app.getCgroupUid(), false);
             } catch (Exception e) {
                 Slog.e(TAG_AM, "Unable to quick unfreeze " + pid);
             }
@@ -2119,7 +2119,6 @@ public class CachedAppOptimizer {
         private boolean shouldTimeThrottleCompaction(String name, long start,
                 @CompactProfile int pendingProfile, @CompactSource int source,
                 @CompactProfile int lastCompactProfile, long lastCompactTime) {
-
             // basic throttling
             // use the Phenotype flag knobs to determine whether current/previous
             // compaction combo should be throttled or not.
@@ -2278,7 +2277,7 @@ public class CachedAppOptimizer {
                         opt = proc.mOptRecord;
                         forceCompaction = opt.isForceCompact();
                         opt.setForceCompact(false); // since this is a one-shot operation
-                        uid = proc.uid;
+                        uid = proc.getCgroupUid();
                         pid = proc.getPid();
                         name = proc.processName;
                         packageName = proc.getPackageName();
@@ -2681,7 +2680,7 @@ public class CachedAppOptimizer {
 
                 try {
                     traceAppFreeze(proc.processName, pid, -1);
-                    mFreezer.setProcessFrozen(pid, proc.uid, true);
+                    mFreezer.setProcessFrozen(pid, proc.getCgroupUid(), true);
                     opt.setFreezeUnfreezeTime(SystemClock.uptimeMillis());
                     opt.setFrozen(true);
                     opt.setHasCollectedFrozenPSS(false);

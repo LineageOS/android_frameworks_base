@@ -62,5 +62,11 @@ interface InputTarget extends InsetsTarget {
     @Nullable
     DisplayContent getDisplayContent();
     InsetsControlTarget getImeControlTarget();
+
+    /**
+     * Requests or revokes focus for this target.
+     * @param focus true to request focus, false to revoke focus.
+     */
+    void grantFocus(boolean focus);
 }
 

@@ -596,7 +596,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiter() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
@@ -620,7 +619,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiterAnonSwap() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
@@ -660,7 +658,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiterAfter() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
@@ -682,7 +679,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiterNoLimits() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
@@ -710,7 +706,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiterManualSysApp() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
@@ -762,7 +757,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testLimiterManualUserApp() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
@@ -812,7 +806,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testExemptList() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
@@ -910,7 +903,6 @@ public class MemoryLimiterTest {
         }
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testXmlConfig() throws Exception {
         Configuration cfg;
@@ -942,7 +934,6 @@ public class MemoryLimiterTest {
      * test app is not moved out of a foreground (visible) procstate before the memory limit is
      * checked.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testOperation() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -987,7 +978,6 @@ public class MemoryLimiterTest {
      * control back, configures a much lower limit, and forces the app over-limit.  system_server
      * will generate a statsd atom in response.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testStatsdAtom() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -1028,7 +1018,6 @@ public class MemoryLimiterTest {
     /**
      * Test the statsd rate limiter.  Care is taken always to use the
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void testStatsdAtomRateLimiter() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
@@ -1068,7 +1057,6 @@ public class MemoryLimiterTest {
     /**
      * Verifies that setting a manual limit is a no-op when the controller is disabled.
      */
-    @RequiresFlagsEnabled(Flags.FLAG_MEMORY_LIMITER_ENABLE)
     @Test
     public void setManualLimit_isNoOpWhenControllerIsDisabled() throws Exception {
         try (MemoryLimiter.ControllerDisabled controllerDisabled =

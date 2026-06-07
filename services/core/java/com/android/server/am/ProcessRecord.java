@@ -76,6 +76,7 @@ import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
+import com.android.server.am.Flags;
 import com.android.server.wm.WindowProcessController;
 import com.android.server.wm.WindowProcessListener;
 
@@ -698,6 +699,22 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy(anyOf = {"mService", "mProcLock"})
     public UidRecord getUidRecord() {
         return mUidRecord;
+    }
+
+    /**
+     * Returns the UID to use for cgroup path resolution.
+     * Under the isolated process accounting feature, this maps to the parent app's UID (info.uid)
+     * for isolated processes, ensuring they share cgroup memory limits.
+     */
+    @Override
+    public int getCgroupUid() {
+        if (Flags.isolatedProcessAccounting()
+                && Process.isIsolatedUid(uid)
+                && info != null
+                && info.uid >= Process.FIRST_APPLICATION_UID) {
+            return info.uid;
+        }
+        return uid;
     }
 
     @GuardedBy({"mService", "mProcLock"})
@@ -1439,10 +1456,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             killProcessGroup = true;
         }
         if (killProcessGroup) {
+            final int cgroupUid = getCgroupUid();
             if (!async) {
-                Process.sendSignalToProcessGroup(uid, mPid, OsConstants.SIGKILL);
+                Process.sendSignalToProcessGroup(cgroupUid, mPid, OsConstants.SIGKILL);
             }
-            ProcessList.killProcessGroup(uid, mPid, reason);
+            ProcessList.killProcessGroup(cgroupUid, mPid, reason);
         }
     }
 

@@ -377,7 +377,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                         outResult.mCaptionWidth,
                         outResult.mCaptionHeight,
                         TYPE_APPLICATION_CAPTION_BAR,
-                        FLAG_NOT_FOCUSABLE,
+                        android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()
+                                ? 0 : FLAG_NOT_FOCUSABLE,
                         PixelFormat.TRANSPARENT);
         lp.setTitle("Caption of Task=" + mTaskInfo.taskId);
         lp.setTrustedOverlay();

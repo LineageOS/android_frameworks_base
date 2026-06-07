@@ -1266,10 +1266,7 @@ class MemoryLimiter implements AutoCloseable {
      * Construct the default memory limiter.
      */
     private static Controller getDefaultController(Context context) {
-        if (!Flags.memoryLimiterEnable()) {
-            // The feature is disabled.
-            return new ControllerDisabled();
-        } else if (Process.myUid() != Process.SYSTEM_UID) {
+        if (Process.myUid() != Process.SYSTEM_UID) {
             // The feature is not running in a system process, which means this is a test.  The
             // feature must be enabled explicitly by the test method using the constructor that
             // takes a Controller.

@@ -371,6 +371,7 @@
   <java-symbol type="string" name="config_wallpaperManagerServiceName" />
   <java-symbol type="string" name="config_inputEventCompatProcessorOverrideClassName" />
   <java-symbol type="string" name="config_defaultHealthConnectApp" />
+  <java-symbol type="string" name="secure_content_cannot_be_displayed" />
   <java-symbol type="bool" name="config_sendAudioBecomingNoisy" />
   <java-symbol type="bool" name="config_enableScreenshotChord" />
   <java-symbol type="bool" name="config_fold_lock_behavior" />

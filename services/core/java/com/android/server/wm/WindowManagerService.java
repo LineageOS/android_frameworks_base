@@ -830,6 +830,7 @@ public class WindowManagerService extends IWindowManager.Stub
     // The currently focused input target (window or embedded window) as reported from input
     private InputTarget mFocusedInputTarget;
 
+
     @VisibleForTesting
     final ContentRecordingController mContentRecordingController = new ContentRecordingController();
 
@@ -1291,7 +1292,8 @@ public class WindowManagerService extends IWindowManager.Stub
     @Nullable
     final AppLockController mAppLockController;
 
-    private FocusCycler mFocusCycler = null;
+    @VisibleForTesting
+    FocusCycler mFocusCycler = null;
 
     private final ScreenRecordingCallbackController mScreenRecordingCallbackController;
 
@@ -6228,6 +6230,9 @@ public class WindowManagerService extends IWindowManager.Stub
                 return;
             }
             mFocusedInputTarget = newTarget;
+            if (mFocusCycler != null) {
+                mFocusCycler.onFocusedInputTargetChanged(newTarget);
+            }
 
             mAccessibilityController.onFocusChanged(lastTarget, newTarget);
             ProtoLog.i(WM_DEBUG_FOCUS_LIGHT, "Focus changing: %s -> %s", lastTarget, newTarget);

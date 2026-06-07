@@ -267,3 +267,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "prevent_extra_location_controller_sandbox_escape"
+    namespace: "location"
+    description: "Prevent sandbox escape from private compute core via location controller extra package"
+    bug: "514770630"
+}

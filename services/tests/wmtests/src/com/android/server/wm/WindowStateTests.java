@@ -109,7 +109,6 @@ import android.permission.PermissionManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.Settings;
 import android.util.ArraySet;
 import android.util.MergedConfiguration;
@@ -693,6 +692,18 @@ public class WindowStateTests extends WindowTestsBase {
 
         // Make sure canBeImeLayeringTarget is false;
         assertFalse(appWindow.canBeImeLayeringTarget());
+    }
+
+    @Test
+    public void testGrantFocus() {
+        final WindowState win = newWindowBuilder("win", TYPE_APPLICATION).build();
+        win.setHasSurface(true);
+        spyOn(mDisplayContent);
+
+        win.grantFocus(true);
+
+        verify(mDisplayContent).setFocusedWindowLocked(
+                eq(win), eq(WindowManagerService.UPDATE_FOCUS_NORMAL), eq(true), any());
     }
 
     @Test

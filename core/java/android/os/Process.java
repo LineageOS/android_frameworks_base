@@ -1301,6 +1301,14 @@ public class Process {
             throws IllegalArgumentException, SecurityException;
 
     /**
+     * Set the process group for the given PID and UID.
+     *
+     * @hide
+     */
+    public static final native void setProcessGroup(int uid, int pid, int group)
+            throws IllegalArgumentException, SecurityException;
+
+    /**
      * Freeze or unfreeze the specified process.
      *
      * @param pid Identifier of the process to freeze or unfreeze.
@@ -1338,6 +1346,15 @@ public class Process {
      */
     @Hide
     public static final native int createProcessGroup(int uid, int pid);
+
+    /**
+     * Create a new process group in the cgroup uid/pid hierarchy, specifying the actual UID.
+     *
+     * @return <0 in case of error
+     *
+     * @hide
+     */
+    public static final native int createProcessGroup(int uid, int actualUid, int pid);
 
     /**
      * On some devices, the foreground process may have one or more CPU

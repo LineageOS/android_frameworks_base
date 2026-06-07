@@ -47,6 +47,14 @@ fun ComposeTestRule.swipeUpFromCenter() {
     waitForIdle()
 }
 
+/** Swipes up from the bottom center of the largest root. */
+fun ComposeTestRule.swipeUpFromBottom() {
+    this.onLargestRoot().performTouchInput {
+        swipe(start = bottomCenter, end = topCenter, durationMillis = 200)
+    }
+    waitForIdle()
+}
+
 /**
  * Finds the root node with the largest screen area. This is useful when multiple nodes match
  * `isRoot()`, for example, there is a second root for status bar icon. See b/504008076.

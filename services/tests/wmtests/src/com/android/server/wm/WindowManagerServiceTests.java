@@ -2929,4 +2929,79 @@ public class WindowManagerServiceTests extends WindowTestsBase {
             });
         }
     }
+
+    @Test
+    public void testReportFocusChanged_notifiesFocusCycler() {
+        final FocusCycler mockFocusCycler = mock(FocusCycler.class);
+        final FocusCycler originalFocusCycler = mWm.mFocusCycler;
+        mWm.mFocusCycler = mockFocusCycler;
+
+        try {
+            final WindowState window;
+            final IBinder token = new Binder();
+            synchronized (mWm.mGlobalLock) {
+                window = newWindowBuilder("testWindow", TYPE_APPLICATION).build();
+                mWm.mInputToWindowMap.put(token, window);
+            }
+
+            mWm.reportFocusChanged(null /* oldToken */, token /* newToken */);
+
+            verify(mockFocusCycler).onFocusedInputTargetChanged(window);
+
+            synchronized (mWm.mGlobalLock) {
+                mWm.mInputToWindowMap.remove(token);
+            }
+        } finally {
+            mWm.mFocusCycler = originalFocusCycler;
+        }
+    }
+
+    @Test
+    public void testReportFocusChanged_notifiesNullToFocusCyclerWhenFocusLost() {
+        final FocusCycler mockFocusCycler = mock(FocusCycler.class);
+        final FocusCycler originalFocusCycler = mWm.mFocusCycler;
+        mWm.mFocusCycler = mockFocusCycler;
+
+        try {
+            final WindowState window;
+            final IBinder token = new Binder();
+            synchronized (mWm.mGlobalLock) {
+                window = newWindowBuilder("testWindow", TYPE_APPLICATION).build();
+                mWm.mInputToWindowMap.put(token, window);
+            }
+
+            // Focus gained
+            mWm.reportFocusChanged(null /* oldToken */, token /* newToken */);
+            verify(mockFocusCycler).onFocusedInputTargetChanged(window);
+
+            // Focus lost
+            mWm.reportFocusChanged(token /* oldToken */, null /* newToken */);
+            verify(mockFocusCycler).onFocusedInputTargetChanged(null);
+
+            synchronized (mWm.mGlobalLock) {
+                mWm.mInputToWindowMap.remove(token);
+            }
+        } finally {
+            mWm.mFocusCycler = originalFocusCycler;
+        }
+    }
+
+    @Test
+    public void testReportFocusChanged_dropsUnknownTokensAndDoesNotNotifyFocusCycler() {
+        final FocusCycler mockFocusCycler = mock(FocusCycler.class);
+        final FocusCycler originalFocusCycler = mWm.mFocusCycler;
+        mWm.mFocusCycler = mockFocusCycler;
+
+        try {
+            final IBinder oldToken = new Binder();
+            final IBinder newToken = new Binder();
+
+            mWm.reportFocusChanged(oldToken, newToken);
+
+            verify(mockFocusCycler, never()).onFocusedInputTargetChanged(any());
+        } finally {
+            mWm.mFocusCycler = originalFocusCycler;
+        }
+    }
 }
+

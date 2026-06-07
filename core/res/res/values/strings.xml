@@ -4924,6 +4924,9 @@
     <!-- Title text to append when the display is secure.  [CHAR LIMIT=30] -->
     <string name="display_manager_overlay_display_secure_suffix">, secure</string>
 
+    <!-- Message shown when secure content cannot be displayed on the current screen [CHAR LIMIT=100] -->
+    <string name="secure_content_cannot_be_displayed">Some secure content cannot be shown on your display</string>
+
     <!-- Keyguard strings -->
     <!-- Message shown in pattern unlock after some number of unsuccessful attempts -->
     <string name="kg_forgot_pattern_button_text">Forgot Pattern</string>

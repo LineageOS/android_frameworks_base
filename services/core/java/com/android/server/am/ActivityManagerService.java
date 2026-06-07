@@ -11541,10 +11541,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             }
         }
 
-        if (Flags.memoryLimiterEnable()) {
-            pw.println(TICK);
-            mMemoryLimiter.dump(pw);
-        }
+        pw.println(TICK);
+        mMemoryLimiter.dump(pw);
 
         // No need to hold the lock.
         pw.println(TICK);
@@ -20850,8 +20848,11 @@ public class ActivityManagerService extends IActivityManager.Stub
 
         @Override
         public void onProcessGroupUpdated(ProcessRecordInternal app, int group) {
-            setProcessGroup(app.getPid(), group, app.processName);
-            mPhantomProcessList.setProcessGroupForPhantomProcessOfApp((ProcessRecord) app, group);
+            setProcessGroup(app.getCgroupUid(), app.getPid(), group, app.processName);
+            if (app instanceof ProcessRecord) {
+                mPhantomProcessList.setProcessGroupForPhantomProcessOfApp(
+                        (ProcessRecord) app, group);
+            }
         }
 
         @Override
@@ -21101,6 +21102,30 @@ public class ActivityManagerService extends IActivityManager.Stub
         } catch (Exception e) {
             if (DEBUG_ALL) {
                 Slog.w(TAG, "Failed setting process group of " + pid + " to " + group, e);
+            }
+        } finally {
+            if (traceEnabled) {
+                Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+            }
+        }
+    }
+
+    static void setProcessGroup(int uid, int pid, int group, String processName) {
+        if (pid == ActivityManagerService.MY_PID) {
+            // Skip setting the process group for system_server, keep it as default.
+            return;
+        }
+        final boolean traceEnabled = Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER);
+        if (traceEnabled) {
+            Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "setProcessGroup "
+                    + processName + " (uid: " + uid + ") to " + group);
+        }
+        try {
+            android.os.Process.setProcessGroup(uid, pid, group);
+        } catch (Exception e) {
+            if (DEBUG_ALL) {
+                Slog.w(TAG, "Failed setting process group of " + pid + " (uid: " + uid
+                        + ") to " + group, e);
             }
         } finally {
             if (traceEnabled) {

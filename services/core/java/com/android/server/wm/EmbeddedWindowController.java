@@ -40,6 +40,7 @@ import com.android.server.input.InputManagerService;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -278,6 +279,17 @@ class EmbeddedWindowController {
         return didTransfer;
     }
 
+    List<EmbeddedWindow> getAttachedWindows(Task task) {
+        final List<EmbeddedWindow> attachedWindows = new ArrayList<>();
+        for (int i = 0; i < mWindows.size(); i++) {
+            final EmbeddedWindow ew = mWindows.valueAt(i);
+            if (ew.getAttachedToTask() == task) {
+                attachedWindows.add(ew);
+            }
+        }
+        return attachedWindows;
+    }
+
     void dump(PrintWriter pw, String prefix) {
         if (mWindows.isEmpty()) {
             return;
@@ -402,6 +414,16 @@ class EmbeddedWindowController {
         @Override
         public WindowState getWindowState() {
             return mHostWindowState;
+        }
+
+        @Override
+        public void grantFocus(boolean focus) {
+            if (mHostWindowState != null) {
+                mWmService.grantEmbeddedWindowFocus(
+                        null, mHostWindowState.mClient, mInputTransferToken, focus);
+            } else {
+                mWmService.grantEmbeddedWindowFocus(mSession, mInputTransferToken, focus);
+            }
         }
 
         @Override

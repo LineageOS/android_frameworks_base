@@ -42,13 +42,6 @@ flag {
 
 
 flag {
-    name: "memory_limiter_enable"
-    namespace: "system_performance"
-    description: "Enable the memory limiter"
-    bug: "461546255"
-}
-
-flag {
     name: "memory_limiter_default_app_limits"
     namespace: "system_performance"
     description: "Turn on default app limits"
@@ -409,4 +402,11 @@ flag {
     namespace: "backstage_power"
     description: "Add the client package name to the process name for external services."
     bug: "467661746"
+}
+
+flag {
+    name: "isolated_process_accounting"
+    namespace: "system_performance"
+    description: "Root isolated processes under their owner's app UID cgroup for memory accounting."
+    bug: "519026337"
 }

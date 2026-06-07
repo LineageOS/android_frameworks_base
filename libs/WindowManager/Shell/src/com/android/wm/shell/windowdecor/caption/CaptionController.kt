@@ -304,7 +304,11 @@ abstract class CaptionController<T>(
             // touch inputs getting consumed by the ViewHost's RootView
             val flags =
                 if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                        0
+                    } else {
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    }
                 } else {
                     WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
