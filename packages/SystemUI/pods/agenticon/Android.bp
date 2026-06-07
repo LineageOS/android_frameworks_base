@@ -38,12 +38,14 @@ android_library {
         // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
         "SystemUI-res",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUIPluginLib",
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
         "com.android.systemui.agenticon_api",
+        "com.android.systemui.commandqueue_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
         "com.android.systemui_api",
@@ -57,7 +59,9 @@ java_library {
     defaults: ["sysui_dagger"],
     static_libs: [
         // go/keep-sorted start
+        "SystemUILogCoreLib",
         "SystemUILogLib",
+        "SystemUISharedLib",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_main",
         "com.android.systemui_api",
