@@ -28,12 +28,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.content.pm.UserInfo;
 import android.hardware.security.keymint.ErrorCode;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.security.Flags;
 import android.security.IKeyChainManager;
 import android.security.IKeyChainService;
@@ -58,9 +60,12 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.UserManagerInternal.UserLifecycleListener;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -113,6 +118,15 @@ public class KeyChainSystemService extends SystemService {
 
     private final Context mContext;
     private final Injector mInjector;
+    private final KeyChainStorage mStorage;
+    private final UserManager mUserManager;
+
+    private final UserLifecycleListener mUserLifecycleListener = new UserLifecycleListener() {
+        @Override
+        public void onUserRemoved(UserInfo user) {
+            mStorage.cleanGrantsForUser(user.id);
+        }
+    };
 
     /**
      * Injector for dependency injection to enable testing.
@@ -172,6 +186,27 @@ public class KeyChainSystemService extends SystemService {
         }
 
         /**
+         * Returns the KeyChainStorage instance.
+         */
+        public KeyChainStorage getKeyChainStorage() {
+            return new KeyChainStorage(mContext);
+        }
+
+        /**
+         * Returns the UserManager service.
+         */
+        public UserManager getUserManager() {
+            return mContext.getSystemService(UserManager.class);
+        }
+
+        /**
+         * Returns the UserManagerInternal service.
+         */
+        public UserManagerInternal getUserManagerInternal() {
+            return LocalServices.getService(UserManagerInternal.class);
+        }
+
+        /**
          * Publishes the binder service.
          */
         public void publishBinderService(KeyChainSystemService service, String name,
@@ -202,6 +237,8 @@ public class KeyChainSystemService extends SystemService {
         super(context);
         mContext = context;
         mInjector = injector;
+        mStorage = mInjector.getKeyChainStorage();
+        mUserManager = mInjector.getUserManager();
         LocalServices.addService(KeyChainManagerInternal.class, mLocalService);
     }
 
@@ -221,6 +258,8 @@ public class KeyChainSystemService extends SystemService {
         } catch (RuntimeException e) {
             Slog.w(TAG, "Unable to register for package removed broadcast", e);
         }
+
+        mInjector.getUserManagerInternal().addUserLifecycleListener(mUserLifecycleListener);
     }
 
     private final BroadcastReceiver mPackageReceiver = new BroadcastReceiver() {
@@ -245,7 +284,6 @@ public class KeyChainSystemService extends SystemService {
             }
         }
     };
-
 
     private void startServiceInBackgroundAsUser(final Intent intent, final UserHandle user) {
         if (intent.getComponent() == null) {
@@ -566,8 +604,9 @@ public class KeyChainSystemService extends SystemService {
 
     /** Delegates key pair removal to the per-user KeyChain app. */
     private boolean removeUserKeyPair(@NonNull String alias, int userId) {
+        boolean success = false;
         try {
-            return withKeyChainService(
+            success = withKeyChainService(
                     userId,
                     (keyChainService) -> {
                         try {
@@ -586,6 +625,10 @@ public class KeyChainSystemService extends SystemService {
             }
             return false;
         }
+        if (success) {
+            mStorage.removeGrantsForKey(KeyPairAlias.user(alias, userId));
+        }
+        return success;
     }
 
     /** Removes a key pair from the device-wide keychain.
@@ -612,6 +655,8 @@ public class KeyChainSystemService extends SystemService {
             KeyStore keyStore = mInjector.getKeyStore();
             keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
             keyStore.deleteEntry(alias);
+            // Clean up grants
+            mStorage.removeGrantsForKey(KeyPairAlias.device(alias));
             return true;
         } catch (KeyStoreException
                 | NoSuchAlgorithmException
@@ -626,8 +671,9 @@ public class KeyChainSystemService extends SystemService {
      * Set a grant for the specified UID for an existing user-scoped key pair.
      */
     private boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {
+        boolean success = false;
         try {
-            return withKeyChainService(
+            success = withKeyChainService(
                     userId,
                     (keyChainService) -> {
                         return keyChainService.setGrant(uid, alias, granted);
@@ -636,6 +682,15 @@ public class KeyChainSystemService extends SystemService {
             Slog.e(TAG, "Error setting user grant for alias: " + alias, e);
             return false;
         }
+
+        if (success) {
+            if (!mStorage.setGrant(KeyPairAlias.user(alias, userId), uid, granted)) {
+                Slog.e(TAG, "Failed to write user grant to storage for alias: " + alias
+                        + ", userId: " + userId + ", uid: " + uid);
+                return false;
+            }
+        }
+        return success;
     }
 
     /**
@@ -665,6 +720,8 @@ public class KeyChainSystemService extends SystemService {
             throw new IllegalArgumentException("Alias cannot be null for setDeviceGrant.");
         }
 
+        KeyPairAlias deviceAlias = KeyPairAlias.device(alias);
+
         try {
             KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
 
@@ -677,7 +734,7 @@ public class KeyChainSystemService extends SystemService {
                             TAG,
                             "Successfully granted UID "
                                     + uid
-                                    + " access to device key '"
+                                     + " access to device key '"
                                     + alias
                                     + "'. Grant ID: "
                                     + grantDescriptor.nspace);
@@ -695,6 +752,13 @@ public class KeyChainSystemService extends SystemService {
                 keyStore2.ungrant(keyDescriptor, uid);
                 Slog.i(TAG, "Revoked access for UID " + uid + " to device key '" + alias + "'.");
             }
+
+            if (!mStorage.setGrant(deviceAlias, uid, granted)) {
+                Slog.e(TAG, "Failed to write device grant to storage for alias: " + alias
+                        + ", userId: " + deviceAlias.userId + ", uid: " + uid);
+                return false;
+            }
+
             return true;
         } catch (android.security.KeyStoreException e) {
             Slog.e(
@@ -817,5 +881,13 @@ public class KeyChainSystemService extends SystemService {
             Slog.e(TAG, "Error checking device key pair existence for alias: " + alias, e);
             return false;
         }
+    }
+
+    /**
+     * Dumps the state of the service.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("KeyChainSystemService state:");
+        mStorage.dump(pw);
     }
 }

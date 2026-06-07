@@ -21,11 +21,15 @@ import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,9 +41,11 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.content.pm.UserInfo;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -51,11 +57,13 @@ import android.security.keymaster.KeymasterCertificateChain;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.DeviceIdleInternal;
 import com.android.server.LocalServices;
+import com.android.server.pm.UserManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
@@ -101,6 +109,11 @@ public class KeyChainSystemServiceTest {
     private PackageManager mPackageManager;
     @Mock
     private DeviceIdleInternal mDeviceIdleInternal;
+    private KeyChainStorage mKeyChainStorage;
+    @Mock
+    private UserManager mUserManager;
+    @Mock
+    private UserManagerInternal mUserManagerInternal;
 
     @Mock
     private KeyPairGenerator mKeyPairGenerator;
@@ -110,6 +123,7 @@ public class KeyChainSystemServiceTest {
     private KeyStore mKeyStore;
 
     private KeyChainSystemService mService;
+    private UserManagerInternal.UserLifecycleListener mUserLifecycleListener;
 
     @Before
     public void setUp() throws Exception {
@@ -119,6 +133,18 @@ public class KeyChainSystemServiceTest {
 
         Provider provider = new Provider("Dummy", 1.0, "Dummy") {};
         mKeyStore = new TestKeyStore(mKeyStoreSpi, provider, "AndroidKeyStore");
+
+        // Capture the UserLifecycleListener registered by the service
+        doAnswer(invocation -> {
+            mUserLifecycleListener = invocation.getArgument(0);
+            return null;
+        }).when(mUserManagerInternal).addUserLifecycleListener(any());
+
+        LocalServices.addService(UserManagerInternal.class, mUserManagerInternal);
+
+        // Use real KeyChainStorage with in-memory database, spied for failure testing
+        mKeyChainStorage = spy(new KeyChainStorage(
+                ApplicationProvider.getApplicationContext(), null));
 
         KeyChainSystemService.Injector injector = new KeyChainSystemService.Injector(mContext) {
             @Override
@@ -157,6 +183,21 @@ public class KeyChainSystemServiceTest {
             }
 
             @Override
+            public KeyChainStorage getKeyChainStorage() {
+                return mKeyChainStorage;
+            }
+
+            @Override
+            public UserManager getUserManager() {
+                return mUserManager;
+            }
+
+            @Override
+            public UserManagerInternal getUserManagerInternal() {
+                return mUserManagerInternal;
+            }
+
+            @Override
             public void publishBinderService(KeyChainSystemService service, String name,
                     IBinder binder) {
                 // No-op for testing
@@ -164,16 +205,17 @@ public class KeyChainSystemServiceTest {
         };
 
         mService = new KeyChainSystemService(mContext, injector);
+        mService.onStart();
     }
 
     @After
     public void tearDown() {
         LocalServices.removeServiceForTest(KeyChainManagerInternal.class);
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
     }
 
     @Test
     public void testOnStart_registersReceiver() {
-        mService.onStart();
 
         ArgumentCaptor<IntentFilter> filterCaptor = ArgumentCaptor.forClass(IntentFilter.class);
         verify(mContext).registerReceiverAsUser(
@@ -190,7 +232,6 @@ public class KeyChainSystemServiceTest {
 
     @Test
     public void testPackageReceiver_forwardsBroadcastToKeyChain() {
-        mService.onStart();
         ArgumentCaptor<BroadcastReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
         verify(mContext).registerReceiverAsUser(
@@ -255,6 +296,7 @@ public class KeyChainSystemServiceTest {
 
 
 
+
     @Test
     public void testGenerateUserKeyPair_returnsChain() throws Exception {
         KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(
@@ -279,6 +321,142 @@ public class KeyChainSystemServiceTest {
         assertThat(result).isNotNull();
     }
 
+    @Test
+    public void testSetUserGrant_persistsToStorage() throws Exception {
+        int uid = 10001;
+        int userId = 10;
+        String alias = "test_user_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.user(alias, userId);
+
+        boolean result = mService.setGrant(uid, keyPairAlias, true);
+
+        assertThat(result).isTrue();
+        // Verify state in real storage
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isTrue();
+    }
+
+    @Test
+    public void testSetUserGrant_storageFailure_returnsFalse() throws Exception {
+        int uid = 10001;
+        int userId = 10;
+        String alias = "test_user_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.user(alias, userId);
+
+        // Mock failure using spy
+        doReturn(false).when(mKeyChainStorage).setGrant(
+                any(), anyInt(), anyBoolean());
+
+        boolean result = mService.setGrant(uid, keyPairAlias, true);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public void testSetDeviceGrant_persistsToStorage() throws Exception {
+        int uid = 10002;
+        String alias = "test_device_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.device(alias);
+
+        boolean result = mService.setGrant(uid, keyPairAlias, true);
+
+        assertThat(result).isTrue();
+        // Verify state in real storage.
+        // Note: KeyPairAlias.device() sets userId to USER_ALL for device-scoped keys.
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isTrue();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public void testSetDeviceGrant_storageFailure_returnsFalse() throws Exception {
+        int uid = 10002;
+        String alias = "test_device_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.device(alias);
+
+        // Mock failure using spy
+        doReturn(false).when(mKeyChainStorage).setGrant(
+                any(), anyInt(), anyBoolean());
+
+        boolean result = mService.setGrant(uid, keyPairAlias, true);
+
+        assertThat(result).isFalse();
+    }
+
+    @Test
+    public void testRemoveUserKeyPair_clearsGrants() throws Exception {
+        int userId = 10;
+        int uid = 10001;
+        String alias = "test_user_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.user(alias, userId);
+
+        // Pre-populate grant in real storage
+        mKeyChainStorage.setGrant(keyPairAlias, uid, true);
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isTrue();
+
+        boolean result = mService.removeKeyPair(keyPairAlias);
+
+        assertThat(result).isTrue();
+        // Verify grant is cleared
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public void testRemoveDeviceKeyPair_clearsGrants() throws Exception {
+        int uid = 10002;
+        String alias = "test_device_key";
+        KeyPairAlias keyPairAlias = KeyPairAlias.device(alias);
+
+        // Pre-populate grant in real storage (will be normalised to USER_ALL)
+        mKeyChainStorage.setGrant(keyPairAlias, uid, true);
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isTrue();
+
+        when(mKeyStoreSpi.engineContainsAlias(alias)).thenReturn(true);
+
+        boolean result = mService.removeKeyPair(keyPairAlias);
+
+        assertThat(result).isTrue();
+        // Verify grant is cleared
+        assertThat(mKeyChainStorage.hasGrant(keyPairAlias, uid))
+                .isFalse();
+    }
+
+    @Test
+    public void testUserRemoved_clearsGrants() {
+        int userId = 10;
+        int otherUserId = 20;
+        int uid1 = 10001;
+        int uid2 = 20001;
+        String alias = "test_key";
+
+        KeyPairAlias targetAlias = KeyPairAlias.user(alias, userId);
+        KeyPairAlias otherAlias = KeyPairAlias.user(alias, otherUserId);
+
+        // Pre-populate grants for target user and another user
+        mKeyChainStorage.setGrant(targetAlias, uid1, true);
+        mKeyChainStorage.setGrant(otherAlias, uid2, true);
+
+        assertThat(mKeyChainStorage.hasGrant(targetAlias, uid1))
+                .isTrue();
+        assertThat(mKeyChainStorage.hasGrant(otherAlias, uid2))
+                .isTrue();
+
+        UserInfo userInfo = new UserInfo(userId, "TestUser", 0);
+
+        assertThat(mUserLifecycleListener).isNotNull();
+        mUserLifecycleListener.onUserRemoved(userInfo);
+
+        // Verify target user's grants are cleared, but other user's grants remain
+        assertThat(mKeyChainStorage.hasGrant(targetAlias, uid1))
+                .isFalse();
+        assertThat(mKeyChainStorage.hasGrant(otherAlias, uid2))
+                .isTrue();
+    }
 
     private static class TestKeyStore extends KeyStore {
         protected TestKeyStore(KeyStoreSpi keyStoreSpi, Provider provider, String type) {

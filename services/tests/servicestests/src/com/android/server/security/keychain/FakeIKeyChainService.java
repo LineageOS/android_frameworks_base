@@ -146,7 +146,8 @@ public class FakeIKeyChainService extends IKeyChainService.Stub {
     }
     @Override
     public boolean removeKeyPair(String alias) {
-        throw new UnsupportedOperationException();
+        mCertificates.remove(alias);
+        return true;
     }
     @Override
     public boolean containsKeyPair(String alias) {
