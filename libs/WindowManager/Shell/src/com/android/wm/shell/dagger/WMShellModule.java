@@ -2366,6 +2366,7 @@ public abstract class WMShellModule {
     @WMSingleton
     @ShellCreateTriggerOverride
     @Provides
+    @SuppressWarnings("UnusedVariable")
     static Object provideIndependentShellComponentsToCreate(
             DragAndDropController dragAndDropController,
             @NonNull DelegateLetterboxTransitionObserver letterboxTransitionObserver,
