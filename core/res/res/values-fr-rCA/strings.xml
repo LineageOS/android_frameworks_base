@@ -1844,6 +1844,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Superposition n° <xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g> : <xliff:g id="WIDTH">%2$d</xliff:g> x <xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> ppp"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", sécurisé"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"J\'ai oublié le schéma"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Schéma incorrect."</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Mot de passe incorrect."</string>
@@ -2760,7 +2762,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> a été retirée pour l\'instant"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> est maintenant accessible"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appli en pause"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Vous avez atteint votre limite de temps d\'écran pour <xliff:g id="APP_NAME">%1$s</xliff:g>. Cette limite de temps est gérée par les limites d\'applis et sera réinitialisée demain."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Afficher les limites d\'appli"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Diffuser vers autres appareils"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"séparateur déplaçable"</string>
@@ -2772,10 +2775,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronisation des paramètres Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne pas déranger"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synchronisé à partir de votre appareil à proximité"</string>
-    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
-    <skip />
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Copié sur vos appareils synchronisés"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> collé à partir de l\'appareil suivant : <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
 </resources>

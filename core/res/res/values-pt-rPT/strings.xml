@@ -1842,6 +1842,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Sobreposição #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> ppp"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", protegido"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Esqueceu-se da Sequência"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Padrão Incorreto"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Palavra-passe Incorreta"</string>
@@ -2758,7 +2760,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> foi removida por agora"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> já está disponível"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App pausada"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Atingiu o seu limite de tempo ao ecrã para a app <xliff:g id="APP_NAME">%1$s</xliff:g>. Este limite de tempo é gerido pelos limites de apps e vai começar novamente amanhã."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ver limites de apps"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Transmitir para outras pessoas"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"divisor arrastável"</string>

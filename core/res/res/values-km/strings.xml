@@ -1841,6 +1841,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"#<xliff:g id="ID">%1$d</xliff:g> ត្រួត​គ្នា"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", សុវត្ថិភាព"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"ភ្លេច​​លំនាំ"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"លំនាំ​មិន​ត្រឹមត្រូវ"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"ពាក្យ​សម្ងាត់​មិន​ត្រឹមត្រូវ"</string>
@@ -2757,7 +2759,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ត្រូវបានលុបចេញហើយឥឡូវនេះ"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"ឥឡូវនេះមាន <xliff:g id="APP_NAME">%1$s</xliff:g> ហើយ"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"បាន​ផ្អាកកម្មវិធី"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"អ្នកបានឈានដល់ដែនកំណត់នៃរយៈពេលប្រើប្រាស់របស់អ្នកសម្រាប់ <xliff:g id="APP_NAME">%1$s</xliff:g> ហើយ។ រយៈពេលកំណត់នេះត្រូវបានគ្រប់គ្រងដោយរយៈពេលកំណត់ក្នុងការប្រើប្រាស់កម្មវិធី ហើយនឹងចាប់ផ្ដើមម្ដងទៀតនៅថ្ងៃស្អែក។"</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"មើលរយៈពេលកំណត់ក្នុងការប្រើប្រាស់កម្មវិធី"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"បញ្ជូនទៅអ្នកផ្សេង"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"បន្ទាត់​ខណ្ឌ​ចែកដែលអាចអូសបាន"</string>

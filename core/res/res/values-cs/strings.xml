@@ -1843,6 +1843,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Překryvná vrstva č. <xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", zabezpečené"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Zapomenuté gesto"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Nesprávné gesto"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Nesprávné heslo"</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> byla prozatím odstraněna"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikace <xliff:g id="APP_NAME">%1$s</xliff:g> je teď k dispozici"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikace je pozastavena"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Bylo dosaženo limitu používání aplikace <xliff:g id="APP_NAME">%1$s</xliff:g>. Časový limit se spravuje v rámci limitů aplikací a začne se odpočítávat zase zítra."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Zobrazit limity aplikací"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Odesílat ostatním"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"přetahovatelný oddělovač"</string>
