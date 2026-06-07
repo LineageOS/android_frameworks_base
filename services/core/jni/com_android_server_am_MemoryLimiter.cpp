@@ -135,8 +135,47 @@ const int64_t mMemHighMargin = 100 * (1024 * 1024); // 100MB
 // magical about this value, except that 10MB is small enough to be useful for testing.
 const int64_t mMemHighHysteresis = 10 * (1024 * 1024); // 10MB
 
-// A convenience type declaration.
-using wdmap_t = std::unordered_map<int, pid_t>;
+// A Target represents either a process (by pid) or a user (by uid). The uid is needed to locate
+// the cgroup. A zero pid distinguishes user targets from process targets.
+//
+// A zero pid and uid of -1 identifies an empty (invalid) Target.
+struct Target {
+    pid_t mPid;
+    uid_t mUid;
+
+    // The default constructor creates an empty target.
+    Target() : mPid(0), mUid(-1) {}
+
+    Target(pid_t pid, uid_t uid) : mPid(pid), mUid(uid) {}
+
+    Target(Target const& r) = default;
+
+    Target& operator=(Target const& r) = default;
+
+    // The equality function.
+    bool operator==(const Target& r) const {
+        return mPid == r.mPid && mUid == r.mUid;
+    }
+
+    static Target empty() {
+        return Target();
+    }
+};
+
+// A hash function for the Target.
+struct TargetHash {
+    std::size_t operator()(Target const& t) const {
+        auto hash1 = std::hash<pid_t>{}(t.mPid);
+        auto hash2 = std::hash<uid_t>{}(t.mUid);
+
+        // Combine the two hashes. This is a common way to do it.
+        // The magic number is derived from the golden ratio and helps in distributing bits.
+        return hash1 ^ (hash2 + 0x9e3779b9 + (hash1 << 6) + (hash1 >> 2));
+    }
+};
+
+// The map from watch descriptor to Target.
+using wdmap_t = std::unordered_map<int, Target>;
 
 // Enable the short form of StringPrintf.
 using ::android::base::StringPrintf;
@@ -303,8 +342,14 @@ public:
         // will contain a non-empty path.  Otherwise, the process will contain an empty path.
         // The path is tested only in the isReady() method.
         std::string path;
-        if (CgroupGetAttributePathForProcess("MemEvents", mUid, mPid, path)) {
-            mCgroupRoot = std::filesystem::path(path).remove_filename();
+        if (pid != 0) {
+            if (CgroupGetAttributePathForProcess("MemEvents", mUid, mPid, path)) {
+                mCgroupRoot = std::filesystem::path(path).remove_filename();
+            }
+        } else {
+            if (CgroupGetAttributePathForUser("MemEvents", mUid, path)) {
+                mCgroupRoot = std::filesystem::path(path).remove_filename();
+            }
         }
     }
 
@@ -318,6 +363,10 @@ public:
 
     uid_t getUid() const {
         return mUid;
+    }
+
+    Target getTarget() const {
+        return Target(mPid, mUid);
     }
 
     // Return true if the process is ready to be monitored.  The implementation verifies the
@@ -340,7 +389,7 @@ public:
                 stats.mWatchFailed++;
             } else {
                 mMemWatcher.mWd = memWd;
-                wdmap[mMemWatcher.mWd] = mPid;
+                wdmap[mMemWatcher.mWd] = getTarget();
                 mMemWatcher.mBaseline = getEventCount(MonitoredLimit::kMemoryHigh);
                 mMemWatcher.mTriggered = false;
                 stats.mWatched++;
@@ -378,9 +427,10 @@ public:
     // Return true if the process is alive.  If the process is privileged (meaning, it's
     // system_server, use the kill() strategy because it is very fast.  Otherwise, test the
     // cgroup path. This is (relatively) expensive but it only occurs in test code.  It is also
-    // definitive, since if the cgroup path cannot be seen then watching cannot occur.
+    // definitive, since if the cgroup path cannot be seen then watching cannot occur.  UID
+    // cgroups have no associated process and must be tested via the cgroup path.
     bool isAlive(bool privileged) const {
-        if (privileged) {
+        if (privileged && mPid != 0) {
             return kill(mPid, 0) == 0;
         } else {
             return !mCgroupRoot.empty() && std::filesystem::exists(mCgroupRoot);
@@ -645,8 +695,8 @@ private:
 // thread that remains attached for its lifetime.
 class Callback {
     JavaVM* mVm = nullptr;
-    jmethodID mFunc = nullptr;
     jobject mLimiter = nullptr;
+    jmethodID mLimitExceeded = nullptr;
 
 public:
     // The constructor throws a Java exception on error.  If an exception is thrown, some
@@ -663,14 +713,14 @@ public:
             // OutOfMemoryError
             return;
         }
-        mFunc = env->GetMethodID(service, "onLimitExceeded", "(IIIJJ)V");
-        if (mFunc == nullptr) {
-            // Throws NoSuchMethodError, ExceptionInInitializerError, or OutOfMemoryError
-            return;
-        }
         mLimiter = env->NewGlobalRef(jlimiter);
         if (mLimiter == nullptr) {
             throwRuntime(env, "failed to create global ref");
+            return;
+        }
+        mLimitExceeded = env->GetMethodID(service, "onLimitExceeded", "(IIIJJ)V");
+        if (mLimitExceeded == nullptr) {
+            // Throws NoSuchMethodError, ExceptionInInitializerError, or OutOfMemoryError
             return;
         }
     }
@@ -691,10 +741,10 @@ public:
         }
     }
 
-    void operator()(Process const& process, MonitoredLimit type) {
+    void onLimitExceeded(Process const& process, MonitoredLimit type) {
         JNIEnv* env;
         if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
-            env->CallVoidMethod(mLimiter, mFunc, process.getPid(), process.getUid(), type,
+            env->CallVoidMethod(mLimiter, mLimitExceeded, process.getPid(), process.getUid(), type,
                                 process.getLimitValue(MonitoredLimit::kMemoryHigh),
                                 process.getLimitValue(MonitoredLimit::kSwapMax));
         } else {
@@ -725,8 +775,10 @@ class Monitor {
     // The polling thread.
     pthread_t mPoller;
 
-    // The list of monitored processes, indexed by pid.
-    std::unordered_map<pid_t, Process> mTargets;
+    using target_map_t = std::unordered_map<Target, Process, TargetHash>;
+
+    // The list of watched objects.
+    target_map_t mTargets;
 
     // The map from watch descriptors to pids.
     wdmap_t mWdMap;
@@ -808,32 +860,39 @@ public:
     }
 
     // Return the pid associated with the descriptor.  A zero pid means "not found".
-    pid_t lookup(int descriptor) {
+    std::optional<Target> lookup(int descriptor) {
         if (mWdMap.contains(descriptor)) {
             return mWdMap[descriptor];
         } else {
-            return 0;
+            return std::nullopt;
         }
     }
 
-    // Prepare to watch a process.
-    void start(int pid) {
-        forget(pid);
+    // Prepare to watch a process by deleting any stale information with the same target.
+    void start(int pid, int uid) {
+        forget(Target(pid, uid));
         mStatistics.mStarted++;
     }
 
     // Set limits on a process.  This does nothing if the process cgroup files are not ready.
-    void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax) {
+    // If watch is true, start monitoring events.
+    void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, bool watch) {
         std::lock_guard _l(mLock);
-        if (auto p = watchLocked(pid, uid); p.has_value()) {
+        if (auto p = findLocked(pid, uid); p.has_value()) {
+            // Watching and unwatching do nothing if the Process is already in the desired state.
+            if (watch) {
+                (*p)->watch(mInotifyFd, mWdMap, mStatistics);
+            } else {
+                (*p)->unwatch(mInotifyFd, mWdMap);
+            }
             (*p)->setLimits(memHigh, swapMax);
         }
     }
 
     // Forget about a monitored process, if it exists.
-    void forget(pid_t pid) {
+    void forget(Target const& target) {
         std::lock_guard _l(mLock);
-        auto i = mTargets.find(pid);
+        auto i = mTargets.find(target);
         if (i != mTargets.end()) {
             forgetLocked(i);
         }
@@ -846,18 +905,43 @@ public:
     }
 
 private:
-    std::unordered_map<pid_t, Process>::iterator forgetLocked(
-            std::unordered_map<pid_t, Process>::iterator p) {
+    target_map_t::iterator forgetLocked(target_map_t::iterator p) {
         p->second.unwatch(mInotifyFd, mWdMap);
         p = mTargets.erase(p);
         mStatistics.mProcesses = mTargets.size();
         return p;
     }
 
+    // Ensure the process is in the target list.  Return a pointer to the process.
+    std::optional<Process*> findLocked(int pid, int uid) {
+        Target t(pid, uid);
+        auto i = mTargets.find(t);
+        if (i != mTargets.end()) {
+            return &i->second;
+        }
+        Process p(pid, uid);
+        if (!p.isReady()) {
+            // If isReady() fails then the cgroup files are not present, which is either
+            // because the process is actually not alive or the cgroup files have not been
+            // created.  Either way, skip the current call.
+            return std::nullopt;
+        }
+        if (auto [j, inserted] = mTargets.emplace(t, std::move(p)); !inserted) {
+            // This is a startling failure.
+            return std::nullopt;
+        } else {
+            mStatistics.mProcesses = mTargets.size();
+            mStatistics.mProcessesHwm.store(
+                    std::max(mStatistics.mProcessesHwm, mStatistics.mProcesses));
+            return &j->second;
+        }
+    }
+
     // Ensure the process is being watched.  Return a pointer to the process.  If this method
     // returns a process pointer, it is guaranteed that the process is being watched.
     std::optional<Process*> watchLocked(int pid, int uid) {
-        auto i = mTargets.find(pid);
+        Target t(pid, uid);
+        auto i = mTargets.find(t);
         if (i == mTargets.end()) {
             Process p(pid, uid);
             if (!p.isReady()) {
@@ -866,7 +950,7 @@ private:
                 // created.  Either way, skip the current call.
                 return std::nullopt;
             }
-            if (auto [j, inserted] = mTargets.emplace(pid, std::move(p)); !inserted) {
+            if (auto [j, inserted] = mTargets.emplace(t, std::move(p)); !inserted) {
                 // This is a startling failure.
                 return std::nullopt;
             } else {
@@ -984,7 +1068,7 @@ private:
             }
         }
         for (size_t i = 0; i < red.size(); i++) {
-            mCallback(red[i], MonitoredLimit::kAnonSwap);
+            mCallback.onLimitExceeded(red[i], MonitoredLimit::kAnonSwap);
         }
 
         ALOGI_IF(DEBUG && count > 0, "scrubbed %d processes", count);
@@ -1089,13 +1173,17 @@ private:
         {
             // A block that is guarded by the lock.
             std::lock_guard _l(mLock);
-            pid_t pid = lookup(wd);
+            // Find the associated target.  lookup() may return an empty target, which won't be
+            // found by mTargets.find().
+            auto mappedWd = lookup(wd);
+            if (!mappedWd.has_value()) return;
+            Target target = mappedWd.value();
             // inotify events can arrive when a process is deleted and its cgroup files go away.
             // In that case, the process will not be in the process list, so ignore it.  The
             // other reason a pid is not found is if an event arrives between the time it fired
             // and it was unwatched: the first occurrence will remove it from the pid-map.  The
             // second occurrence can be ignored.
-            auto i = mTargets.find(pid);
+            auto i = mTargets.find(target);
             if (i == mTargets.end()) return;
 
             Process& p = i->second;
@@ -1123,7 +1211,7 @@ private:
 
         // If a callback is necessary, ensure it is issued outside the lock.
         if (found) {
-            mCallback(*found, type);
+            mCallback.onLimitExceeded(*found, type);
             mStatistics.mEvents++;
         }
         if (anyRed) {
@@ -1163,16 +1251,17 @@ void closeLimiter(JNIEnv* env, jclass, jlong service) {
 
 // A process has started.  This call just ensures that the process list does not contain a
 // stale references to the pid.
-void startProcess(JNIEnv* env, jclass, jlong service, jint pid, jint /* uid */) {
+void startProcess(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
     Monitor* m = getMonitor(service);
-    m->start(pid);
+    m->start(pid, uid);
 }
 
 // A process is being configured with memory and swap limits.  See writeLimit() for special
 // handling of non-positive limits.
-void configureLimit(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap) {
+void configureLimit(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
+                    jboolean watch) {
     Monitor* m = getMonitor(service);
-    m->setLimits(pid, uid, mem, swap);
+    m->setLimits(pid, uid, mem, swap, watch);
 }
 
 // Return the statistics for the memory limiter.  If the limiter is invalid, null is returned.
@@ -1225,7 +1314,7 @@ const JNINativeMethod sMethods[] = {
         {"initLimiter", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initLimiter},
         {"closeLimiter", "(J)V", (void*)closeLimiter},
         {"onProcessStarted", "(JII)V", (void*)startProcess},
-        {"configureLimit", "(JIIJJ)V", (void*)configureLimit},
+        {"configureLimit", "(JIIJJZ)V", (void*)configureLimit},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},
 };
