@@ -37,6 +37,8 @@ import com.android.systemui.qs.panels.shared.model.InfiniteGridLayoutType
 import com.android.systemui.qs.panels.shared.model.PaginatedGridLayoutType
 import com.android.systemui.qs.panels.shared.model.PanelsLog
 import com.android.systemui.qs.panels.shared.model.QSFragmentComposeClippingTableLog
+import com.android.systemui.qs.panels.shared.model.QSPagerLog
+import com.android.systemui.qs.panels.shared.model.QSPagerTableLog
 import com.android.systemui.qs.panels.ui.compose.GridLayout
 import com.android.systemui.qs.panels.ui.compose.PaginatableGridLayout
 import com.android.systemui.qs.panels.ui.compose.PaginatedGridLayout
@@ -116,6 +118,20 @@ interface PanelsModuleBase {
         @PanelsLog
         fun providesPanelsLog(factory: LogBufferFactory): LogBuffer {
             return factory.create("PanelsLog", 50)
+        }
+
+        @Provides
+        @SysUISingleton
+        @QSPagerLog
+        fun providesQSPagerLog(factory: LogBufferFactory): LogBuffer {
+            return factory.create("QSPagerLog", 1000)
+        }
+
+        @Provides
+        @SysUISingleton
+        @QSPagerTableLog
+        fun providesQSPagerTableLog(factory: TableLogBufferFactory): TableLogBuffer {
+            return factory.create("QSPagerTableLog", 500)
         }
 
         @Provides
