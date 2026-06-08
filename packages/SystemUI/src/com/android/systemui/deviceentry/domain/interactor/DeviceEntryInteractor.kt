@@ -45,6 +45,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardTransitionKeys.WithAni
 import com.android.systemui.keyguard.shared.model.toDeviceUnlockSource
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
+import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.data.model.asIterable
 import com.android.systemui.scene.data.model.peek
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
@@ -105,6 +106,7 @@ constructor(
     private val shadeModeInteractor: ShadeModeInteractor,
     private val deviceEntryLogger: DeviceEntryLogger,
     private val simBouncerInteractor: SimBouncerInteractor,
+    private val powerInteractor: PowerInteractor,
 ) {
     /**
      * Whether the device is unlocked.
@@ -560,6 +562,13 @@ constructor(
     }
 
     private fun handleUnlockOnPrimaryBouncer(state: DeviceEntryState) {
+        if (powerInteractor.detailedWakefulness.value.isAsleep()) {
+            // Seen during automated test scenarios where unlocks come from a change in auth to
+            // None, which happens when asleep
+            deviceEntryLogger.d("handleUnlockOnPrimaryBouncer while asleep, ignoring")
+            return
+        }
+
         // When the device becomes unlocked in primary bouncer, transition to
         // Gone, Shade, or remain in the current scene.
         // If the transition is a scene change, take the targetScene or Shade.

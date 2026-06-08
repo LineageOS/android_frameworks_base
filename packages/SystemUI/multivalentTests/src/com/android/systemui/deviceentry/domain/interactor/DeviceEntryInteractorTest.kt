@@ -73,6 +73,9 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.plugins.statusbar.statusBarStateController
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.model.SceneStack
 import com.android.systemui.scene.data.model.asIterable
 import com.android.systemui.scene.domain.interactor.sceneBackInteractor
@@ -1041,6 +1044,59 @@ class DeviceEntryInteractorTest(flags: FlagsParameterization) : SysuiTestCase() 
             assertThat(fakeSceneDataSource.currentSceneTransitionKey)
                 .isEqualTo(WithAnimationOverLockscreen)
             assertThat(currentScene).isEqualTo(Scenes.Gone)
+        }
+
+    /** Changing auth to None in this way happens during automated tests */
+    @Test
+    fun handleDeviceUnlockStatusChangeWithAuthChange_transitionsToLockscreen_fromBouncerWhenAsleep() =
+        kosmos.runTest {
+            powerInteractor.setAwakeForTest()
+
+            val isUnlocked by
+                collectLastValue(deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked })
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            switchToScene(Scenes.Lockscreen)
+            assertThat(isUnlocked).isFalse()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+            showBouncer()
+            assertThat(currentOverlays).contains(Overlays.Bouncer)
+            powerInteractor.setAsleepForTest()
+
+            fakeAuthenticationRepository.setAuthenticationMethod(None)
+
+            assertThat(isUnlocked).isTrue()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).isEmpty()
+        }
+
+    /** Changing auth to None in this way happens during automated tests */
+    @Test
+    fun handleDeviceUnlockStatusChangeWithAuthChange_transitionsToGone_fromBouncerWhenAwake() =
+        kosmos.runTest {
+            powerInteractor.setAwakeForTest()
+
+            val isUnlocked by
+                collectLastValue(deviceUnlockedInteractor.deviceUnlockStatus.map { it.isUnlocked })
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            switchToScene(Scenes.Lockscreen)
+            assertThat(isUnlocked).isFalse()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+
+            showBouncer()
+            assertThat(currentOverlays).contains(Overlays.Bouncer)
+
+            fakeAuthenticationRepository.setAuthenticationMethod(None)
+
+            assertThat(isUnlocked).isTrue()
+            assertThat(currentScene).isEqualTo(Scenes.Gone)
+            assertThat(currentOverlays).isEmpty()
         }
 
     @Test
