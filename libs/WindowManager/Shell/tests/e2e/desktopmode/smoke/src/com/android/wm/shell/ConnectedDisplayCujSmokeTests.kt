@@ -820,7 +820,7 @@ class ConnectedDisplayCujSmokeTests {
     }
 
     fun setupTestDisplayAndWaitForTransitions(): Int {
-        val externalDisplayId = connectedDisplayRule.setupTestDisplay()
+        val externalDisplayId = connectedDisplayRule.setupTestDisplay(1920, 1080)
         // This test suite assumes that the external display is in extended mode (instead of mirror
         // mode). So we always expect taskbar is shown on the display.
         assertTaskbarVisible(externalDisplayId)
