@@ -22,6 +22,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel
 import com.android.systemui.inputmethod.shared.model.ModelChangeListener
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.flow.Flow
 
 /** Fake implementation of [ImeSwitcherMenuRepository] that records interactions for tests. */
 @SysUISingleton
@@ -53,6 +54,10 @@ class FakeImeSwitcherMenuRepository : ImeSwitcherMenuRepository {
 
     override fun unregisterModelChangeListener(listener: ModelChangeListener) {
         modelChangeListeners.remove(listener)
+    }
+
+    override fun isImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean> {
+        throw NotImplementedError()
     }
 
     override fun notifyVisibilityChanged(visible: Boolean, displayId: Int, userId: Int) {

@@ -49,6 +49,11 @@ import java.io.PrintWriter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /**
  * Repository interface to send and receive IPCs to System Server, for calls related to the IME
@@ -77,6 +82,19 @@ interface ImeSwitcherMenuRepository {
      * @param listener the listener to unregister.
      */
     fun unregisterModelChangeListener(listener: ModelChangeListener)
+
+    /**
+     * Tracks whether the IME Switcher Menu is being shown.
+     *
+     * @param user The ID of the user whose IME Switcher Menu's status needs to be tracked.
+     */
+    // IME Switcher Menu's visibility status is sent to IMF (via notifyVisibilityChanged) then
+    // canonically maintained there, not here in SystemUI (internal UI impl). For expediency, the
+    // raw status is tracked here, as workaround for highlight of ImeIndicator chip (LaunchChip
+    // opening the Menu as if it were a StatusBar popup), to mimic PopupChip behaviour.
+    // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+    // IME Switcher Menu, once the latter is embeddable, then dismantle this workaround.
+    fun isImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean>
 
     /**
      * Notifies when the IME Switcher Menu visibility changed for the given user on the given
@@ -127,6 +145,9 @@ constructor(
     /** The stored models for each userId. */
     private val models = SparseArray<ImeSwitcherMenuModel>()
 
+    /** Flow of IDs of users whose IME Switcher Menu is currently visible. */
+    private val userIdsWithVisiblePickers = MutableStateFlow(emptySet<Int>())
+
     /** The listeners to be notified when the model tied to a user has changed. */
     private val modelChangeListeners = CopyOnWriteArrayList<ModelChangeListener>()
 
@@ -160,12 +181,21 @@ constructor(
         modelChangeListeners.remove(listener)
     }
 
+    override fun isImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean> {
+        return userIdsWithVisiblePickers.map { it.contains(userId) }.distinctUntilChanged()
+    }
+
     override fun notifyVisibilityChanged(visible: Boolean, displayId: Int, @UserIdInt userId: Int) {
         // Even when !visible, the model should NOT be nullified via updateModel(), as that could
         // introduce race condition in multi-display scenarios, e.g. during cross-display transfer
         // of IME Picker with brief !visible moment in between (see b/519471097 for details). Other
         // race conditions potentially induced by the model remaining non-null, e.g. causing IME
         // Picker to re-open unexpectedly had better be handled via other means.
+
+        // Also tracks info here, besides the canonical in IMF (received via onVisibilityChanged
+        // below, then tracked & used in IMF). Used as workaround for highlight of IME StatusBar
+        // LaunchChip (that opens IME Picker as if it were a popup), to mimic PopupChip behaviour.
+        userIdsWithVisiblePickers.update { it -> if (visible) (it + userId) else (it - userId) }
 
         try {
             systemServerListener?.onVisibilityChanged(visible, displayId, userId)

@@ -20,6 +20,7 @@ import android.graphics.RectF
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
+import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
@@ -96,6 +97,32 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
             assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
+    fun chip_showInputMethodPicker_isSelected() =
+        kosmos.runTest {
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+            fakeInputMethodRepository.showInputMethodPicker(
+                showAuxiliarySubtypes = true,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                Display.DEFAULT_DISPLAY,
+            )
+
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+            assertThat(chip.isSelected).isTrue()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
+    fun chip_hideInputMethodPicker_isNotSelected() =
+        kosmos.runTest {
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+            fakeInputMethodRepository.hideInputMethodPicker(Display.DEFAULT_DISPLAY)
+
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+            assertThat(chip.isSelected).isFalse()
         }
 
     @Test

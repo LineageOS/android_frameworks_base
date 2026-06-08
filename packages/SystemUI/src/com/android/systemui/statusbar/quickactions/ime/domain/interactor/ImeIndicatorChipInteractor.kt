@@ -108,18 +108,34 @@ constructor(
                         combine(
                             hasMultipleEnabledImesOrSubtypes,
                             inputMethodRepository.selectedInputMethodSubtype(user),
-                        ) { isVisible, subtype ->
-                            ImeIndicatorChipModel(isVisible = isVisible, selectedSubtype = subtype)
+                            inputMethodRepository.isInputMethodPickerShown(user),
+                        ) { isVisible, subtype, isInputMethodPickerShown ->
+                            ImeIndicatorChipModel(
+                                isVisible = isVisible,
+                                selectedSubtype = subtype,
+                                isInputMethodPickerShown = isInputMethodPickerShown,
+                            )
                         }
                     }
                 } else {
-                    flowOf(ImeIndicatorChipModel(isVisible = false, selectedSubtype = null))
+                    flowOf(
+                        ImeIndicatorChipModel(
+                            isVisible = false,
+                            selectedSubtype = null,
+                            isInputMethodPickerShown = false,
+                        )
+                    )
                 }
             }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(),
-                initialValue = ImeIndicatorChipModel(isFeatureEnabled, selectedSubtype = null),
+                initialValue =
+                    ImeIndicatorChipModel(
+                        isFeatureEnabled,
+                        selectedSubtype = null,
+                        isInputMethodPickerShown = false,
+                    ),
             )
 
     fun toggleInputMethodPicker(displayId: Int) {

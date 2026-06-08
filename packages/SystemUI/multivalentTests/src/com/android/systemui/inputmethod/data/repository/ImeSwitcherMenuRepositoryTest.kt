@@ -21,6 +21,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmos
@@ -85,7 +86,36 @@ class ImeSwitcherMenuRepositoryTest : SysuiTestCase() {
             assertThat(underTest.shouldShowSettingsButton(USER_ID)).isFalse()
         }
 
+    /** Verifies that isImeSwitcherMenuVisible() Flow reflects notifyVisibilityChanged() updates. */
+    @Test
+    fun notifyVisibilityChanged_isImeSwitcherMenuVisible() =
+        testScope.runTest {
+            val result by collectLastValue(underTest.isImeSwitcherMenuVisible(USER_ID))
+            val result2 by collectLastValue(underTest.isImeSwitcherMenuVisible(USER_ID_2))
+
+            assertThat(result).isEqualTo(false)
+            assertThat(result2).isEqualTo(false)
+
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
+
+            assertThat(result).isEqualTo(true)
+            assertThat(result2).isEqualTo(false)
+
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID_2)
+            underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID, USER_ID)
+
+            assertThat(result).isEqualTo(false)
+            assertThat(result2).isEqualTo(true)
+
+            underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID, USER_ID_2)
+
+            assertThat(result).isEqualTo(false)
+            assertThat(result2).isEqualTo(false)
+        }
+
     companion object {
         private const val USER_ID = 100
+        private const val USER_ID_2 = 200
+        private const val DISPLAY_ID = 1
     }
 }

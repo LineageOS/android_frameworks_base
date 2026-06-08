@@ -161,6 +161,24 @@ class ImeIndicatorChipInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
+    fun chip_inputMethodPickerShownHidden_updatesChipModel() =
+        kosmos.runTest {
+            backgroundScope.launch { underTest.chipModel.collect {} }
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isFalse()
+
+            fakeInputMethodRepository.showInputMethodPicker(
+                showAuxiliarySubtypes = true,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                DISPLAY_ID,
+            )
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isTrue()
+
+            fakeInputMethodRepository.hideInputMethodPicker(DISPLAY_ID)
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isFalse()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
     fun toggleInputMethodPicker_togglesPicker() =
         kosmos.runTest {
             underTest.toggleInputMethodPicker(DISPLAY_ID)
