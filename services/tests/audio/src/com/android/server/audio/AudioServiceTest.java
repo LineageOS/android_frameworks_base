@@ -16,6 +16,7 @@
 package com.android.server.audio;
 
 import static android.Manifest.permission.MANAGE_ASSISTANT_AUDIO;
+import static android.Manifest.permission.MODIFY_PHONE_STATE;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC;
 import static android.media.AudioManager.ADJUST_MUTE;
@@ -144,12 +145,13 @@ public class AudioServiceTest {
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
         when(mMockAppOpsManager.noteOp(anyInt(), anyInt(), anyString(), anyString(), anyString()))
                 .thenReturn(AppOpsManager.MODE_ALLOWED);
-        mAudioService = new AudioService(mContext, mSpyAudioSystem, mSpySystemServer,
+        AudioService realAudioService = new AudioService(
+                mContext, mSpyAudioSystem, mSpySystemServer,
                 mSettingsAdapter, mAudioStats, mAudioVolumeGroupHelper, mMockAudioPolicy,
                 mTestLooper.getLooper(), mMockAppOpsManager, mMockPermissionEnforcer,
                 mMockPermissionProvider, r -> r.run());
-
         mTestLooper.dispatchAll();
+        mAudioService = spy(realAudioService);
     }
 
     private void setupLocalServices() {
@@ -690,6 +692,69 @@ public class AudioServiceTest {
         verify(mAudioStats).onModeChangeStart(eq(packageName), anyInt(),
                 eq(MODE_ASSISTANT_CONVERSATION));
         verify(mAudioStats).onModeChangeEnd(statsToken);
+    }
+
+    @Test
+    public void testSetMode_assistantConversationToInCallToNormal() throws Exception {
+        Log.i(TAG, "running testSetMode_assistantConversationToInCallToNormal");
+        Assert.assertNotNull(mAudioService);
+        var assistantBinder = new Binder();
+        var telecomBinder = new Binder();
+        var packageName = mContext.getPackageName();
+
+        // Mock permissions
+        when(mContext.checkCallingOrSelfPermission(MANAGE_ASSISTANT_AUDIO))
+                .thenReturn(PERMISSION_GRANTED);
+        when(mContext.checkCallingOrSelfPermission(MODIFY_PHONE_STATE))
+                .thenReturn(PERMISSION_GRANTED);
+
+        // Configure setPhoneState behavior:
+        // Fail for MODE_ASSISTANT_CONVERSATION (simulating native rejection if it were called),
+        // succeed for others.
+        doReturn(AudioSystem.AUDIO_STATUS_ERROR).when(mSpyAudioSystem)
+                .setPhoneState(eq(MODE_ASSISTANT_CONVERSATION), anyInt());
+        doReturn(AudioSystem.AUDIO_STATUS_OK).when(mSpyAudioSystem)
+                .setPhoneState(eq(AudioManager.MODE_IN_CALL), anyInt());
+        doReturn(AudioSystem.AUDIO_STATUS_OK).when(mSpyAudioSystem)
+                .setPhoneState(eq(AudioManager.MODE_NORMAL), anyInt());
+
+        int assistantPid = 10001;
+        int assistantUid = 10001;
+        int telecomPid = 10002;
+        int telecomUid = 10002;
+
+        // 1. Assistant sets MODE_ASSISTANT_CONVERSATION
+        doReturn(assistantPid).when(mAudioService).getCallingPidForTest();
+        doReturn(assistantUid).when(mAudioService).getCallingUidForTest();
+        mAudioService.setMode(MODE_ASSISTANT_CONVERSATION, assistantBinder, packageName);
+        mTestLooper.dispatchAll();
+        Assert.assertEquals(MODE_ASSISTANT_CONVERSATION, mAudioService.getMode());
+
+        // 2. Telecom sets MODE_IN_CALL
+        doReturn(telecomPid).when(mAudioService).getCallingPidForTest();
+        doReturn(telecomUid).when(mAudioService).getCallingUidForTest();
+        mAudioService.setMode(AudioManager.MODE_IN_CALL, telecomBinder, packageName);
+        mTestLooper.dispatchAll();
+        Assert.assertEquals(AudioManager.MODE_IN_CALL, mAudioService.getMode());
+
+        // 3. Telecom resets to MODE_NORMAL (releases Telecom handler)
+        doReturn(telecomPid).when(mAudioService).getCallingPidForTest();
+        doReturn(telecomUid).when(mAudioService).getCallingUidForTest();
+        mAudioService.setMode(AudioManager.MODE_NORMAL, telecomBinder, packageName);
+        mTestLooper.dispatchAll();
+        // Java mode should return to MODE_ASSISTANT_CONVERSATION
+        Assert.assertEquals(MODE_ASSISTANT_CONVERSATION, mAudioService.getMode());
+
+        // Verify native calls:
+        // With the new fallback fix, we try to set MODE_ASSISTANT_CONVERSATION (7) first.
+        // It fails, and then we fall back to MODE_NORMAL (0).
+        // So we expect:
+        // - setPhoneState(7) called 2 times (once for initial set, once for restore)
+        // - setPhoneState(2) called 1 time (for MODE_IN_CALL)
+        // - setPhoneState(0) called 2 times (as fallbacks for the failed 7 calls)
+        verify(mSpyAudioSystem, times(2)).setPhoneState(eq(MODE_ASSISTANT_CONVERSATION), anyInt());
+        verify(mSpyAudioSystem, times(1)).setPhoneState(eq(AudioManager.MODE_IN_CALL), anyInt());
+        verify(mSpyAudioSystem, times(2)).setPhoneState(eq(AudioManager.MODE_NORMAL), anyInt());
     }
 
     private static class TestModeChangeListener extends IAudioModeDispatcher.Stub {
