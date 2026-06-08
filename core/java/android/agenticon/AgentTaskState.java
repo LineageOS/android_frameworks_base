@@ -171,6 +171,8 @@ public final class AgentTaskState implements Parcelable {
          * @param icon               the icon to display.
          * @param contentDescription the content description for accessibility.
          * @param action             the action to perform on click.
+         * @throws IllegalArgumentException if {@code action} does not target an
+         * {@link android.app.Activity}.
          */
         public Builder(
                 @NonNull Icon icon,
@@ -180,6 +182,9 @@ public final class AgentTaskState implements Parcelable {
             mIcon = Objects.requireNonNull(icon);
             mContentDescription = Objects.requireNonNull(contentDescription);
             mClickAction = Objects.requireNonNull(action);
+            if (!mClickAction.isActivity()) {
+                throw new IllegalArgumentException("PendingIntent must target an Activity");
+            }
         }
 
         /**
@@ -236,10 +241,15 @@ public final class AgentTaskState implements Parcelable {
          *
          * @param action a {@link PendingIntent} targeting an {@link android.app.Activity}
          * @return this {@link Builder}
+         * @throws IllegalArgumentException if {@code action} does not target an
+         * {@link android.app.Activity}.
          */
         @NonNull
         public Builder setClickAction(@NonNull PendingIntent action) {
             mClickAction = Objects.requireNonNull(action);
+            if (!mClickAction.isActivity()) {
+                throw new IllegalArgumentException("PendingIntent must target an Activity");
+            }
             return this;
         }
 

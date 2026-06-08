@@ -167,10 +167,15 @@ public final class AgentTaskEvent implements Parcelable {
          *
          * @param text   the text to show.
          * @param action the action to perform on click.
+         * @throws IllegalArgumentException if {@code action} does not target an
+         * {@link android.app.Activity}.
          */
         public Builder(@NonNull CharSequence text, @NonNull PendingIntent action) {
             mText = Objects.requireNonNull(text);
             mClickAction = Objects.requireNonNull(action);
+            if (!mClickAction.isActivity()) {
+                throw new IllegalArgumentException("PendingIntent must target an Activity");
+            }
         }
 
         /**
@@ -234,10 +239,15 @@ public final class AgentTaskEvent implements Parcelable {
          *
          * @param action a {@link PendingIntent} targeting an {@link android.app.Activity}
          * @return this {@link Builder}
+         * @throws IllegalArgumentException if {@code action} does not target an
+         * {@link android.app.Activity}.
          */
         @NonNull
         public Builder setClickAction(@NonNull PendingIntent action) {
             mClickAction = Objects.requireNonNull(action);
+            if (!mClickAction.isActivity()) {
+                throw new IllegalArgumentException("PendingIntent must target an Activity");
+            }
             return this;
         }
 
