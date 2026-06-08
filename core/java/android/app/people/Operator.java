@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -31,9 +31,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-/**
- * Defines all operators supported in an {@link Expression}.
- */
+/** Defines all operators supported in an {@link Expression}. */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
 public final class Operator implements Parcelable {
@@ -425,19 +423,29 @@ public final class Operator implements Parcelable {
                 }
             };
 
-    /**
-     * Builder for {@link Operator}.
-     */
+    /** Builder for {@link Operator}. */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
     public static final class Builder {
         @Type private final int mType;
         private boolean mReduce = false;
 
+        /**
+         * Constructs a new {@link Builder} with the given operator type.
+         *
+         * @param type The operator type.
+         */
         public Builder(@Type int type) {
             mType = type;
         }
 
+        /**
+         * Sets whether to reduce to a single value when applying the operator. If the operator does
+         * not support reduction, this value is ignored.
+         *
+         * @param reduce Whether to reduce to a single value.
+         * @return The {@link Builder} for chaining.
+         */
         @SuppressLint("MissingGetterMatchingBuilder")
         @NonNull
         public Builder setReduce(boolean reduce) {

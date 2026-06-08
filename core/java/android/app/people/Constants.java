@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -72,7 +72,7 @@ public final class Constants {
         SHORTCUT_RANK,
         SHORTCUT_IS_PINNED,
         SHORTCUT_LAST_CHANGE_TIME_MILLIS,
-        SHORTCUT_APP_POPULARITY,
+        SHORTCUT_IS_SHARE_TARGET,
         CALL_ANSWERED_TIME_MILLIS,
         CALL_DIALED_TIME_MILLIS,
         SMS_SENT_TIME_MILLIS,
@@ -98,7 +98,7 @@ public final class Constants {
     @Hide
     public static final int MAX_BASE_FEATURE_ID = 1000;
 
-    /** Next feature ID: 44 */
+    /** Next feature ID: 43 */
 
     /** [boolean] Whether a contact is starred. */
     public static final int CONTACT_IS_STARRED = 1;
@@ -121,7 +121,7 @@ public final class Constants {
     /** [string] The URI to the profile photo of a contact. */
     public static final int CONTACT_AVATAR = 7;
 
-    /** [int] The pinned position of a contact. */
+    /** [double] The pinned position of a contact. */
     public static final int CONTACT_PINNED_POSITION = 8;
 
     /** [list<string>] The list of email addresses of a contact. */
@@ -206,14 +206,8 @@ public final class Constants {
      */
     public static final int SHORTCUT_LABEL = 26;
 
-    /** [int] The rank of a shortcut. */
+    /** [double] The rank of a shortcut. */
     public static final int SHORTCUT_RANK = 27;
-
-    /**
-     * [boolean] Whether a shortcut is a share target, i.e. the base of a {@link
-     * android.content.pm.ShortcutManager#ShareShortcutInfo}.
-     */
-    public static final int SHORTCUT_IS_SHARE_TARGET = 43;
 
     /** [boolean] Whether a shortcut is pinned. */
     public static final int SHORTCUT_IS_PINNED = 28;
@@ -221,8 +215,11 @@ public final class Constants {
     /** [long] The last change timestamp in milliseconds of a shortcut. */
     public static final int SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29;
 
-    /** [double] The popularity score of a shortcut. */
-    public static final int SHORTCUT_APP_POPULARITY = 30;
+    /**
+     * [boolean] Whether a shortcut is a share target, i.e. the base of a {@link
+     * android.content.pm.ShortcutManager#ShareShortcutInfo}.
+     */
+    public static final int SHORTCUT_IS_SHARE_TARGET = 30;
 
     /**
      * [list<long>] A chronologically sorted list of timestamps in milliseconds of when calls were

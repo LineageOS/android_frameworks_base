@@ -2735,9 +2735,8 @@ package android.app.people {
     field public static final int SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
     field public static final int SHARESHEET_EVENT_TIME_MILLIS = 36; // 0x24
     field public static final int SHARESHEET_EVENT_TYPES = 37; // 0x25
-    field public static final int SHORTCUT_APP_POPULARITY = 30; // 0x1e
     field public static final int SHORTCUT_IS_PINNED = 28; // 0x1c
-    field public static final int SHORTCUT_IS_SHARE_TARGET = 43; // 0x2b
+    field public static final int SHORTCUT_IS_SHARE_TARGET = 30; // 0x1e
     field public static final int SHORTCUT_LABEL = 26; // 0x1a
     field public static final int SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29; // 0x1d
     field public static final int SHORTCUT_RANK = 27; // 0x1b
