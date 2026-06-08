@@ -30,8 +30,10 @@ import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_C
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_NAME;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.decryptProfilePassword;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
