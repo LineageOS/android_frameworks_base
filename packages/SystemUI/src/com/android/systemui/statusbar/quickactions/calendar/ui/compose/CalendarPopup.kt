@@ -49,7 +49,20 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
         val dateFormatter = remember { DatePickerDefaults.dateFormatter() }
         val colors =
             DatePickerDefaults.colors(
-                containerColor = OverlayPanel.Colors.panelBackground(transparencyEnabled = false)
+                containerColor = OverlayPanel.Colors.panelBackground(transparencyEnabled = false),
+                // Override colors to ensure sufficient contrast against the custom panel background
+                // (b/520285060).
+                todayContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                todayDateBorderColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedDayContainerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                headlineContentColor = MaterialTheme.colorScheme.onSurface,
+                navigationContentColor = MaterialTheme.colorScheme.onSurface,
+                subheadContentColor = MaterialTheme.colorScheme.onSurface,
+                yearContentColor = MaterialTheme.colorScheme.onSurface,
+                selectedYearContainerColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                selectedYearContentColor = MaterialTheme.colorScheme.onPrimary,
             )
         VerticalExpandContainer(
             panelElement = CalendarPopupPanel,
@@ -69,6 +82,7 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
                             selectedDateMillis = datePickerState.selectedDateMillis,
                             displayMode = datePickerState.displayMode,
                             dateFormatter = dateFormatter,
+                            contentColor = colors.headlineContentColor,
                             modifier =
                                 Modifier.padding(
                                     PaddingValues(
