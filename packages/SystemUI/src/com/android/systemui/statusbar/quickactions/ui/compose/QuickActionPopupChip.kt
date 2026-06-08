@@ -162,7 +162,7 @@ fun QuickActionPopupChip(
                 is PopupChipContent.IconOnly -> {
                     Icon(
                         icon = chipContent.icon,
-                        modifier = Modifier.size(13.3.dp).clickable { onClick() },
+                        modifier = Modifier.size(13.3.dp).clip(CircleShape).clickable { onClick() },
                         tint =
                             colors.chipContent(
                                 isSelected = isSelected,
@@ -234,7 +234,8 @@ private fun ChipIcons(chipIcons: List<ChipIcon>, colors: ChipColors, isSelected:
             modifier =
                 Modifier.size(20.dp)
                     .thenIf(chipIcon.onClick != null) {
-                        Modifier.clickable(role = Role.Button, onClick = chipIcon.onClick!!)
+                        Modifier.clip(CircleShape)
+                            .clickable(role = Role.Button, onClick = chipIcon.onClick!!)
                     }
                     .thenIf(chipIcon.isHighlighted && iconBackgroundColor != Color.Unspecified) {
                         Modifier.background(color = iconBackgroundColor, shape = CircleShape)
