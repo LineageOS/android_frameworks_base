@@ -5684,8 +5684,16 @@ final class ActivityRecord extends WindowToken {
             // been occluded by next activity. If it has added windows, set client visibility
             // immediately to avoid the client getting RELAYOUT_RES_FIRST_TIME from relayout and
             // drawing an unnecessary frame.
-            if (startingMoved && !firstWindowDrawn && hasChild()) {
-                setClientVisible(false);
+            // Or if no window has been added yet, set client visibility to false immediately so
+            // the client knows it is invisible when adding a window (e.g. behind keyguard).
+            if (com.android.window.flags.Flags.syncInvisibleToClientIfNoWindow()) {
+                if ((startingMoved && !firstWindowDrawn) || !hasChild()) {
+                    setClientVisible(false);
+                }
+            } else {
+                if (startingMoved && !firstWindowDrawn && hasChild()) {
+                    setClientVisible(false);
+                }
             }
         } else {
             startingMoved = false;

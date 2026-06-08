@@ -3483,6 +3483,7 @@ public class ActivityRecordTests extends WindowTestsBase {
 
     @SetupWindows(addWindows = W_ACTIVITY)
     @Test
+    @EnableFlags(Flags.FLAG_SYNC_INVISIBLE_TO_CLIENT_IF_NO_WINDOW)
     public void testSetVisibility_visibleToInvisible() {
         final TestTransitionPlayer player = registerTestTransitionPlayer();
         final ActivityRecord activity = mAppWindow.mActivityRecord;
@@ -3513,6 +3514,13 @@ public class ActivityRecordTests extends WindowTestsBase {
             mAppWindow.setViewVisibility(View.GONE);
             assertFalse(mAppWindow.setReportResizeHints());
         }
+
+        // Verify that an activity without windows becomes client-invisible immediately.
+        final ActivityRecord noWindowApp = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        assertTrue(noWindowApp.isClientVisible());
+        requestTransition(noWindowApp, WindowManager.TRANSIT_CLOSE);
+        noWindowApp.setVisibility(false);
+        assertFalse(noWindowApp.isClientVisible());
     }
 
     @Test
