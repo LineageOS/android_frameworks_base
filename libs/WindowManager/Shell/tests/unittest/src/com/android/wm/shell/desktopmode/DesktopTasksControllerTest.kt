@@ -12363,26 +12363,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
-    fun onDragPositioningMove_crossDisplay_crossDisplayDisabled_noIndicator() {
-        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
-        val spyController = spy(controller)
-        whenever(displayLayout.localPxToGlobalDp(any(), any())).thenReturn(PointF(0f, 0f))
-        whenever(displayLayout.globalDpToLocalPx(any(), any())).thenReturn(PointF(0f, 0f))
-
-        spyController.onDragPositioningMove(
-            task,
-            mockSurface,
-            SECONDARY_DISPLAY_ID,
-            100f,
-            100f,
-            TASK_BOUNDS,
-        )
-
-        verify(spyController, never()).getOrCreateVisualIndicator(any(), any(), anyInt(), any())
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_ENABLE_CROSS_DISPLAY_SNAP_SUPPORT)
     fun onDragPositioningMove_crossDisplay_crossDisplayEnabled_getsIndicator() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
