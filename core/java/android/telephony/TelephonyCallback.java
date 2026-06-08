@@ -682,7 +682,6 @@ public class TelephonyCallback {
      * @see DomainSelectionEmergencyModeListener#onEmergencyModeExited(int, int, int)
      */
     @Hide
-    @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     @RequiresPermission(Manifest.permission.READ_BASIC_PHONE_STATE)
     public static final int EVENT_DOMAIN_SELECTION_EMERGENCY_MODE_CHANGED = 49;
 
@@ -1860,7 +1859,6 @@ public class TelephonyCallback {
      * the callbacks will not be called when an emergency call/SMS is made.
      */
     @Hide
-    @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     public interface DomainSelectionEmergencyModeListener {
         /**
          * Callback invoked when the device enters the emergency mode.
@@ -2431,8 +2429,6 @@ public class TelephonyCallback {
         public void onDomainSelectionEmergencyModeEntered(
                 @TelephonyManager.DomainSelectionEmergencyType int type,
                 int slotIndex, int subscriptionId) {
-            if (!Flags.domainSelectionEmergencyModeNotification()) return;
-
             DomainSelectionEmergencyModeListener listener =
                     (DomainSelectionEmergencyModeListener) mTelephonyCallbackWeakRef.get();
             if (listener == null) return;
@@ -2445,8 +2441,6 @@ public class TelephonyCallback {
         public void onDomainSelectionEmergencyModeExited(
                 @TelephonyManager.DomainSelectionEmergencyType int type,
                 int slotIndex, int subscriptionId) {
-            if (!Flags.domainSelectionEmergencyModeNotification()) return;
-
             DomainSelectionEmergencyModeListener listener =
                     (DomainSelectionEmergencyModeListener) mTelephonyCallbackWeakRef.get();
             if (listener == null) return;
