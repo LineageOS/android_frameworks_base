@@ -2036,7 +2036,9 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
     }
 
     ActivityRecord getTopMostVisibleNonAotFreeformActivity() {
-        return getActivity(r -> r.isVisible() && r.inFreeformWindowingMode() && !r.isAlwaysOnTop(),
+        return getActivity(r -> r.isVisible() && r.inFreeformWindowingMode()
+                && !r.isAlwaysOnTop()
+                && (r.getTask() == null || !r.getTask().isAlwaysOnTop()),
                 true /* traverseTopToBottom */);
     }
 
