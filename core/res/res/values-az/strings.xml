@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"Zəng edənin kimliyi defolt olaraq qadağan deyil. Növbəti zəng: Qadağan deyil"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"Zəng edənin kimliyi defolt olaraq qadağan deyil. Növbəti zəng: Qadağandır"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Zəng edənin kimliyi defolt olaraq qadağan deyil. Növbəti zəng: Qadağan deyil"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"Bu tətbiq 16 KB ilə uyğun deyil.\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"Bu tətbiq səhifə ölçüsünə uyğun rejimdən istifadə edilməklə icra ediləcək. Ən yaxşı uyğunluq üçün tətbiqi 16 KB dəstəyi ilə yenidən tərtib edin. Ətraflı məlumat üçün baxın: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Aşağıdakı mediatekalar 16 KB ilə düzləndirilməyib: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"Bu tətbiq sazlana biləndir və hazırda test edilir, ona görə bu xəbərdarlıq görünür. Developer deyilsinizsə, bunu developerə bildirin və sazlana bilməyən tətbiq istəyin. &lt;br&gt;&lt;br&gt; Bu tətbiq 16 KB ilə uyğun deyil. &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; ünvanındakı addımlara əməl edin. &lt;br&gt;&lt;br&gt; Aşağıdakı mediatekalar 16 KB ilə düzləndirilməyib: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"APK düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"LOAD seqmentinin düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"APK və LOAD seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"RELRO düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"APK və RELRO düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"LOAD seqmenti və RELRO seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, LOAD seqmenti və RELRO seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"APK düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"LOAD seqmentinin düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"APK və LOAD seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"RELRO düzləndirmə yoxlaması alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"APK və RELRO düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"LOAD seqmenti və RELRO seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, LOAD seqmenti və RELRO seqmentinin düzləndirmə yoxlamaları alınmadı.\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Bir daha göstərməyin"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android tətbiqi uyğunluğu"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s: LOAD seqmenti düzləndirilməyib&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Sıxılmamış mediateka düzləndirilməyib&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s: RELRO seqmenti düzləndirilməyib&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s: LOAD seqmenti və sıxılmamış mediateka düzləndirilməyib&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s: RELRO seqmenti və sıxılmamış mediateka düzləndirilməyib&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s: LOAD seqmenti və RELRO seqmenti düzləndirilməyib&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s: LOAD seqmenti, RELRO seqmenti və sıxılmamış mediateka düzləndirilməyib&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Naməlum xəta&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Xidmət təmin edilməyib."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Çağrı kimliyi ayarını dəyişə bilməzsiniz."</string>
@@ -1841,6 +1818,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Örtük #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", təhlükəsiz"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Şablonu unutmuşam"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Yanlış Model"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Yanlış Şifrə"</string>
@@ -2757,7 +2736,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> hələlik silindi"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> artıq əlçatandır"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Tətbiq durduruldu"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g> üçün ekran vaxtı limitinə çatdınız. Bu vaxt limiti tətbiq limitləri ilə idarə olunur və sabah yenidən başlayacaq."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Tətbiq limitlərinə baxın"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Başqalarına yayımlayın"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sürüşdürüləbilən ayırıcı"</string>
@@ -2769,10 +2749,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Narahat etməyin funksiyasının sinxronlaşdırılması"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Narahat etməyin"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Yaxınlıqdakı cihazdan sinxronlaşdırıldı"</string>
-    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
-    <skip />
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Sinxronlaşdırılmış cihazlara kopiyalandı"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> cihazından əlavə edilib"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> cihazından əlavə edilib"</string>
 </resources>

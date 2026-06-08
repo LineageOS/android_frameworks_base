@@ -1841,6 +1841,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"ການວາງຊ້ອນ #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", ປອດໄພ"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"ລືມຮູບແບບປົດລັອກ?"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"ຮູບແບບຜິດ"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"</string>
@@ -2757,7 +2759,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ຖືກລຶບອອກແລ້ວໃນຕອນນີ້"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"ຕອນນີ້ <xliff:g id="APP_NAME">%1$s</xliff:g> ພ້ອມໃຫ້ນຳໃຊ້ແລ້ວ"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ແອັບຢຸດຊົ່ວຄາວ"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"ທ່ານໃຊ້ <xliff:g id="APP_NAME">%1$s</xliff:g> ຮອດຂີດຈຳກັດເວລາໜ້າຈໍຂອງທ່ານແລ້ວ. ຂີດຈຳກັດເວລານີ້ແມ່ນຈັດການໂດຍຂີດຈຳກັດແອັບ ແລະ ຈະເລີ່ມອີກຄັ້ງໃນມື້ອື່ນ."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ເບິ່ງຂີດຈຳກັດແອັບ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ສົ່ງສັນຍານໄປຫາອຸປະກອນອື່ນໆ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ຕົວແບ່ງທີ່ສາມາດລາກໄດ້"</string>
