@@ -20,20 +20,20 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ContextInsight;
 
-/**
- * Destination spec for an unknown renderer.
- */
+/** Destination spec for an unknown renderer. Accepts any kind of {@link ContextInsight}. */
 @Hide
-public final class UnknownDestinationSpec implements DestinationSpec {
+public final class UnknownDestinationSpec extends DestinationSpec {
     // TODO(b/516534291): Make this public.
 
-    private UnknownDestinationSpec() {}
+    @Hide
+    public static final UnknownDestinationSpec INSTANCE = new UnknownDestinationSpec();
 
-    /**
-     * Validates a {@link ContextInsight}.
-     * @return {@code true} if the insight is valid for this kind of destination.
-     */
-    public static boolean validate(@NonNull ContextInsight insight) {
+    private UnknownDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_UNKNOWN);
+    }
+
+    @Override
+    public boolean validate(@NonNull ContextInsight insight) {
         // Allow any insight in any structure.
         return insight != null;
     }

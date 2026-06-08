@@ -20,8 +20,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.destination.ContextDestination;
-import android.service.personalcontext.insight.destination.DestinationSpec;
 import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -43,12 +43,14 @@ public class ContextSurfaceTest {
     @Test
     public void testBasicFields() {
         final UUID componentId = UUID.randomUUID();
-        final ContextSurface surface = new ContextSurface(componentId, DestinationSpec.class);
+        final ContextSurface surface =
+                new ContextSurface(componentId, UnknownDestinationSpec.INSTANCE);
         final ContextDestination destination =
                 ParcelUtils.roundTripThroughParcel(surface.getDestination());
 
         assertThat(surface.getComponentId()).isEqualTo(componentId);
-        assertThat(destination.getDestinationSpecClass()).isEqualTo(DestinationSpec.class);
+        assertThat(destination.getDestinationSpec().getClass())
+                .isEqualTo(UnknownDestinationSpec.class);
     }
 
     @Test
@@ -61,14 +63,16 @@ public class ContextSurfaceTest {
 
         assertThat(surface.getRenderToken()).isEqualTo(renderToken);
         assertThat(surface.getComponentId()).isEqualTo(componentId);
-        assertThat(destination.getDestinationSpecClass()).isEqualTo(
+        assertThat(destination.getDestinationSpec().getClass()).isEqualTo(
                 LegacyRenderTokenDestinationSpec.class);
     }
 
     @Test
     public void testDestinationEquality() {
-        final ContextSurface cs1 = new ContextSurface(UUID.randomUUID(), DestinationSpec.class);
-        final ContextSurface cs2 = new ContextSurface(UUID.randomUUID(), DestinationSpec.class);
+        final ContextSurface cs1 =
+                new ContextSurface(UUID.randomUUID(), UnknownDestinationSpec.INSTANCE);
+        final ContextSurface cs2 =
+                new ContextSurface(UUID.randomUUID(), UnknownDestinationSpec.INSTANCE);
 
         assertThat(cs1.getDestination()).isSameInstanceAs(cs1.getDestination());
         assertThat(cs1.getDestination()).isEqualTo(

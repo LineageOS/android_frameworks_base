@@ -219,7 +219,7 @@ public abstract class ContextUnderstanderService extends Service {
         // Use resultInsight as the insight for every RenderToken destination.
         Map<ContextDestination, ContextInsight> result = new HashMap<>();
         for (ContextDestination destination : destinations) {
-            if (destination.getDestinationSpecClass().equals(
+            if (destination.getDestinationSpec().getClass().equals(
                     LegacyRenderTokenDestinationSpec.class)) {
                 result.put(destination, resultInsight);
             }

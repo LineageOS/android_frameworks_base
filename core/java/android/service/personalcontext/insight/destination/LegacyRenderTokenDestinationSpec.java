@@ -15,15 +15,31 @@
  */
 
 package android.service.personalcontext.insight.destination;
-import android.annotation.Hide;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.service.personalcontext.insight.ContextInsight;
 
 /**
  * Destination spec for a renderer that uses RenderTokens. There is no structure documentation, and
  * this is an internal {@link DestinationSpec}, to support legacy flows that use
- * {@link android.service.personalcontext.RenderToken}
+ * {@link android.service.personalcontext.RenderToken}. This class is not visible to third parties
+ * because it is only used to support legacy, pre-public release OEM implementations that still use
+ * {@link android.service.personalcontext.RenderToken} instead of {@link ContextDestination}.
+ *
  */
 @Hide
-public final class LegacyRenderTokenDestinationSpec implements DestinationSpec {
-    private LegacyRenderTokenDestinationSpec() {}
+public final class LegacyRenderTokenDestinationSpec extends DestinationSpec {
+    public static final LegacyRenderTokenDestinationSpec INSTANCE =
+            new LegacyRenderTokenDestinationSpec();
+
+    private LegacyRenderTokenDestinationSpec() {
+        super(DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN);
+    }
+
+    @Override
+    public boolean validate(@NonNull ContextInsight insight) {
+        // Allow any insight in any structure.
+        return insight != null;
+    }
 }

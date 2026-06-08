@@ -37,7 +37,7 @@ public class CatchAllRenderer implements Renderer {
     private final ScheduledExecutorService mExecutor;
     private final UUID mComponentId = UUID.randomUUID();
     private final ContextSurface mSurface =
-            new ContextSurface(mComponentId, LegacyRenderTokenDestinationSpec.class);
+            new ContextSurface(mComponentId, LegacyRenderTokenDestinationSpec.INSTANCE);
 
     public CatchAllRenderer(
             ContextComponentManager componentManager,

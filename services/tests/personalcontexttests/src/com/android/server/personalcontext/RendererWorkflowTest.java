@@ -34,7 +34,7 @@ import android.service.personalcontext.hint.ContextHintTestUtils;
 import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.destination.DestinationSpec;
+import android.service.personalcontext.insight.destination.UnknownDestinationSpec;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -111,7 +111,7 @@ public class RendererWorkflowTest {
         RendererWorkflow.start(
                 provider,
                 insight,
-                new ContextSurface(UUID.randomUUID(), DestinationSpec.class),
+                new ContextSurface(UUID.randomUUID(), UnknownDestinationSpec.INSTANCE),
                 listener,
                 INLINE_EXECUTOR);
 
@@ -163,7 +163,8 @@ public class RendererWorkflowTest {
         final RendererWorkflow.ComponentProvider provider =
                 mock(RendererWorkflow.ComponentProvider.class);
         final ContextInsight insight = buildInsight(List.of(), key);
-        final ContextSurface surface = new ContextSurface(componentId, DestinationSpec.class);
+        final ContextSurface surface =
+                new ContextSurface(componentId, UnknownDestinationSpec.INSTANCE);
 
         doReturn(componentId).when(renderer).getComponentId();
         doReturn(renderer).when(provider).getRendererById(eq(componentId));

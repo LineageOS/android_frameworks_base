@@ -72,7 +72,7 @@ public class ContextUnderstanderServiceTest {
                         new RenderToken(UUID.randomUUID(), null)));
 
         final ContextDestination destination = new ContextDestination(
-                LegacyRenderTokenDestinationSpec.class);
+                LegacyRenderTokenDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
@@ -122,8 +122,8 @@ public class ContextUnderstanderServiceTest {
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build();
 
-        final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.class);
-        final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.class);
+        final ContextDestination dest1 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
+        final ContextDestination dest2 = new ContextDestination(UnknownDestinationSpec.INSTANCE);
 
         final BundleInsight generatedInsight = new BundleInsight.Builder().build();
 
