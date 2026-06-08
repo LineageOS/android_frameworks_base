@@ -85,6 +85,7 @@ import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
 import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
 import com.android.server.personalcontext.notifications.NotificationActionRenderer;
+import com.android.server.personalcontext.notifications.NotificationActionRendererWithSurface;
 import com.android.server.personalcontext.textclassifier.TextClassificationActionRenderer;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 
@@ -185,6 +186,7 @@ public class PersonalContextManagerService extends SystemService {
             @NonNull ContextComponentMonitor monitor,
             @NonNull HintInvalidationUnderstander hintInvalidationUnderstander,
             @NonNull NotificationActionRenderer notificationActionRenderer,
+            @NonNull NotificationActionRendererWithSurface notificationSurfaceRenderer,
             @NonNull EmbeddedInsightRenderer embeddedInsightRenderer,
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
             @NonNull CatchAllRenderer catchAllRenderer,
@@ -333,6 +335,13 @@ public class PersonalContextManagerService extends SystemService {
                                     userContext,
                                     userContext.getPackageManager(),
                                     new ContextActionResolver(userContext)));
+            final NotificationActionRendererWithSurface notificationSurfaceRenderer =
+                    new NotificationActionRendererWithSurface(
+                            getLocalService(NotificationManagerInternal.class),
+                            new NotificationActionFactory(
+                                    userContext,
+                                    userContext.getPackageManager(),
+                                    new ContextActionResolver(userContext)));
             final EmbeddedInsightRenderer embeddedInsightRenderer =
                     mEmbeddedInsightRendererFactory.createEmbeddedInsightRenderer(
                             userContext,
@@ -364,6 +373,7 @@ public class PersonalContextManagerService extends SystemService {
                             monitor,
                             hintInvalidationUnderstander,
                             notificationActionRenderer,
+                            notificationSurfaceRenderer,
                             embeddedInsightRenderer,
                             textClassificationActionRenderer,
                             catchAllRenderer,
@@ -448,6 +458,11 @@ public class PersonalContextManagerService extends SystemService {
             componentManager.register(userState.catchAllRenderer());
             componentManager.register(userState.notificationActionRenderer());
             componentManager.register(userState.embeddedInsightRenderer());
+
+            if (Flags.surfaceNotificationRenderer()) {
+                componentManager.register(userState.notificationSurfaceRenderer());
+            }
+
             if (userState.textClassificationActionRenderer != null) {
                 componentManager.register(userState.textClassificationActionRenderer());
             }
@@ -1663,11 +1678,19 @@ public class PersonalContextManagerService extends SystemService {
                 return;
             }
 
+            final Set<ContextSurface> surfaces;
             final HashSet<RenderToken> rendererTokens = new HashSet<>();
-
-            for (Renderer renderer : userState.componentManager.getRenderersWithProperties(
-                    Renderer.PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS)) {
-                rendererTokens.add(renderer.mintRenderToken());
+            if (Flags.surfaceNotificationRenderer()) {
+                surfaces = Set.of(
+                        userState.notificationSurfaceRenderer.mintSurface(sbn),
+                        new ContextSurface.RenderTokenContextSurface(
+                                userState.notificationActionRenderer.mintRenderToken()));
+            } else {
+                surfaces = Collections.emptySet();
+                for (Renderer renderer : userState.componentManager.getRenderersWithProperties(
+                        Renderer.PROPERTY_CAN_RECEIVE_NOTIFICATION_INSIGHTS)) {
+                    rendererTokens.add(renderer.mintRenderToken());
+                }
             }
 
             startHintProcessingWorkflow(
@@ -1676,7 +1699,7 @@ public class PersonalContextManagerService extends SystemService {
                     SYSTEM_PACKAGE,
                     Set.of(new NotificationHint.Builder(event).build()),
                     rendererTokens,
-                    Collections.emptySet(),
+                    surfaces,
                     Collections.emptySet());
         }
 
