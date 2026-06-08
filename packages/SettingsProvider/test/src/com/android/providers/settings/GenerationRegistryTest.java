@@ -248,7 +248,7 @@ public class GenerationRegistryTest {
         generationRegistry = new GenerationRegistry(100);
         // Test that the capacity of the backing stores scales with maxRunningUsers
         assertThat(generationRegistry.getMaxNumBackingStores()).isEqualTo(
-                (100 + 6) * 2 + 2);
+                (100 + 10) * 2 + 2);
     }
 
     private void checkBundle(Bundle b, int expectedIndex, int expectedGeneration, boolean isNull)
