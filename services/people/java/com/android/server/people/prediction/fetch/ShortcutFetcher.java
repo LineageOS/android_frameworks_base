@@ -32,9 +32,9 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.UserPackage;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
-import android.util.SparseArrayMap;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.core.EntityInternal;
@@ -45,7 +45,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Fetcher implementation that retrieves shortcuts using {@link LauncherApps}. */
+/**
+ * Fetcher implementation that retrieves shortcuts using {@link LauncherApps}.
+ */
 public class ShortcutFetcher implements Fetcher {
 
     private static final String TAG = "ShortcutFetcher";
@@ -145,7 +147,14 @@ public class ShortcutFetcher implements Fetcher {
             return builder;
         }
 
-        SparseArrayMap<String, Set<String>> userPackageToShortcutIds = new SparseArrayMap<>();
+        UserHandle callingUser = requestContext.getCallingContext().getUser();
+        int callingUserId = callingUser.getIdentifier();
+
+        if (!canQueryShortcuts(callingUser, userManager)) {
+            return builder;
+        }
+
+        ArrayMap<String, Set<String>> packageToShortcutIds = new ArrayMap<>();
         for (EntityId entityId : targetEntities) {
             UserPackage userPackage = null;
             String id = null;
@@ -165,59 +174,29 @@ public class ShortcutFetcher implements Fetcher {
                     }
                 }
             }
-            if (userPackage != null && id != null) {
-                // TODO b/517177831: Filter out non-calling users here and simplify
-                // userPackageToShortcutIds to ArrayMap<package, shortcutIds>.
-                int userId = userPackage.userId;
+            if (userPackage != null && id != null && userPackage.userId == callingUserId) {
                 String pkg = userPackage.packageName;
-
-                Set<String> ids = userPackageToShortcutIds.get(userId, pkg);
-                if (ids == null) {
-                    ids = new ArraySet<>();
-                    userPackageToShortcutIds.add(userId, pkg, ids);
-                }
-                ids.add(id);
+                packageToShortcutIds.computeIfAbsent(pkg, k -> new ArraySet<>()).add(id);
             }
         }
 
-        for (int i = 0; i < userPackageToShortcutIds.numMaps(); i++) {
-            int userId = userPackageToShortcutIds.keyAt(i);
-            int numElements = userPackageToShortcutIds.numElementsForKeyAt(i);
-            UserHandle user = UserHandle.of(userId);
+        for (int i = 0; i < packageToShortcutIds.size(); i++) {
+            String pkg = packageToShortcutIds.keyAt(i);
+            Set<String> ids = packageToShortcutIds.valueAt(i);
 
-            UserHandle callingUser = requestContext.getCallingContext().getUser();
-            if (userId != callingUser.getIdentifier()) {
-                Log.w(TAG, "ShortcutFetcher only supports same user.");
-                continue;
-            }
+            ShortcutQuery query = createShortcutQuery();
+            query.setPackage(pkg);
+            query.setShortcutIds(new ArrayList<>(ids));
 
-            if (!canQueryShortcuts(user, userManager)) {
-                continue;
-            }
-
-            for (int j = 0; j < numElements; j++) {
-                String pkg = userPackageToShortcutIds.keyAt(i, j);
-                Set<String> ids = userPackageToShortcutIds.valueAt(i, j);
-
-                ShortcutQuery query = createShortcutQuery();
-                query.setPackage(pkg);
-                query.setShortcutIds(new ArrayList<>(ids));
-
-                try {
-                    List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, user);
-                    if (shortcuts != null) {
-                        processShortcuts(
-                                shortcuts,
-                                requestContext.getRequiredFeatures(),
-                                builder,
-                                user.getIdentifier());
-                    }
-                } catch (Exception e) {
-                    Log.e(
-                            TAG,
-                            "Failed to get shortcuts for package: " + pkg + " and user: " + user,
-                            e);
+            try {
+                List<ShortcutInfo> shortcuts = launcherApps.getShortcuts(query, callingUser);
+                if (shortcuts != null) {
+                    processShortcuts(shortcuts, requestContext.getRequiredFeatures(),
+                            builder, callingUserId);
                 }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to get shortcuts for package: " + pkg
+                        + " and user: " + callingUser, e);
             }
         }
 
@@ -256,14 +235,11 @@ public class ShortcutFetcher implements Fetcher {
         boolean fetchRank = requiredFeatures.contains(Constants.SHORTCUT_RANK);
         boolean fetchIsPinned = requiredFeatures.contains(Constants.SHORTCUT_IS_PINNED);
         boolean fetchLastChangeTime =
-                requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+            requiredFeatures.contains(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        boolean fetchIsShareTarget =
+            requiredFeatures.contains(Constants.SHORTCUT_IS_SHARE_TARGET);
 
         for (ShortcutInfo shortcut : shortcuts) {
-            // Filter to share targets
-            if (!isShareTarget(shortcut)) {
-                continue;
-            }
-
             UserPackage userPackage = UserPackage.of(userId, shortcut.getPackage());
             ShortcutId shortcutId = new ShortcutId(userPackage, shortcut.getId());
             EntityId id = EntityId.shortcutId(shortcutId);
@@ -293,6 +269,11 @@ public class ShortcutFetcher implements Fetcher {
                 builder.addOrMergeFeature(
                         Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS,
                         Feature.longFeature(shortcut.getLastChangedTimestamp()));
+            }
+            if (fetchIsShareTarget && isShareTarget(shortcut)) {
+                builder.addOrMergeFeature(
+                        Constants.SHORTCUT_IS_SHARE_TARGET,
+                        Feature.booleanFeature(true));
             }
 
             storeBuilder.addOrMergeEntity(builder.build());

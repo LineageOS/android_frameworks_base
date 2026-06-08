@@ -27,6 +27,7 @@ import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
+
 import android.app.people.Constants;
 import android.app.people.EntityId;
 import android.app.people.Feature;
@@ -41,22 +42,27 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.testing.TestableContext;
 import android.util.ArraySet;
+
 import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
+
 
 @RunWith(AndroidJUnit4.class)
 public class ShortcutFetcherTest {
@@ -124,6 +130,7 @@ public class ShortcutFetcherTest {
         requiredFeatures.add(Constants.SHORTCUT_RANK);
         requiredFeatures.add(Constants.SHORTCUT_IS_PINNED);
         requiredFeatures.add(Constants.SHORTCUT_LAST_CHANGE_TIME_MILLIS);
+        requiredFeatures.add(Constants.SHORTCUT_IS_SHARE_TARGET);
 
         mRequestContext = new RequestContext(mContext, Instant.now(), requiredFeatures);
     }
@@ -178,6 +185,11 @@ public class ShortcutFetcherTest {
         // isPinned should be missing because it is false and we don't add false anymore
         Feature isPinnedFeature = entity.getFeature(Constants.SHORTCUT_IS_PINNED);
         assertTrue(isPinnedFeature == null || isPinnedFeature.getBooleanValues().isEmpty());
+
+        Feature isShareTargetFeature = entity.getFeature(Constants.SHORTCUT_IS_SHARE_TARGET);
+        assertNotNull(isShareTargetFeature);
+        assertFalse(isShareTargetFeature.getBooleanValues().isEmpty());
+        assertTrue(isShareTargetFeature.getBooleanValues().get(0));
     }
 
     @Test
@@ -445,5 +457,36 @@ public class ShortcutFetcherTest {
         List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
         // Expect 1 because cross-user support is disabled.
         assertEquals(1, entities.size());
+    }
+
+    @Test
+    public void testFetchAll_withNonShareTarget() {
+        // No categories, so it is NOT a share target
+        ShortcutInfo shortcut =
+                new ShortcutInfo.Builder(mContext, "shortcut_non_share")
+                        .setShortLabel("Non-Share Shortcut")
+                        .build();
+
+        List<ShortcutInfo> shortcuts = Collections.singletonList(shortcut);
+        when(mMockLauncherApps.getShortcuts(any(), any())).thenReturn(shortcuts);
+
+        EntityStore.Builder builder = mShortcutFetcher.fetchAll(mRequestContext);
+        assertNotNull(builder);
+
+        EntityStore store = builder.build();
+        List<EntityInternal> entities = store.getEntitiesStream().collect(Collectors.toList());
+        assertFalse(entities.isEmpty());
+        assertEquals(1, entities.size());
+
+        UserPackage userPackage = UserPackage.of(0, TEST_PKG);
+        ShortcutId shortcutId = new ShortcutId(userPackage, "shortcut_non_share");
+        EntityId expectedId = EntityId.shortcutId(shortcutId);
+
+        EntityInternal entity = entities.get(0);
+        assertEquals(expectedId, entity.getCore().build().getId());
+
+        Feature isShareTargetFeature = entity.getFeature(Constants.SHORTCUT_IS_SHARE_TARGET);
+        assertTrue(isShareTargetFeature == null
+                || isShareTargetFeature.getBooleanValues().isEmpty());
     }
 }
