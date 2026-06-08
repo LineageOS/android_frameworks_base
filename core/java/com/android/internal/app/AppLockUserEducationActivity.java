@@ -24,8 +24,9 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.hardware.face.FaceManager;
-import android.hardware.fingerprint.FingerprintManager;
+import android.content.res.Resources;
+import android.hardware.biometrics.BiometricEnrollmentStatus;
+import android.hardware.biometrics.BiometricManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.UserHandle;
@@ -42,6 +43,8 @@ import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.ResolverDrawerLayout;
+
+import java.util.Map;
 
 /**
  * An activity that educates the user about the App Lock feature and prompts for its enablement.
@@ -154,6 +157,7 @@ public class AppLockUserEducationActivity extends Activity {
     }
 
     /** Sets up the UI and displays the App Lock education dialog. */
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     private void setupUiAndShowDialog(CharSequence packageLabel) {
         if (DEBUG) {
             Slog.d(TAG, "setupUiAndShowDialog called with label: " + packageLabel);
@@ -179,22 +183,47 @@ public class AppLockUserEducationActivity extends Activity {
 
         // Customize description based on available authentication methods.
         final TextView descriptionView = mAppLockLayout.findViewById(R.id.app_lock_edu_dialog_desc);
-        final String credentialType = getCredentialTypeString();
-        final String biometricDescription = getBiometricDescription();
-        if (credentialType == null) {
-            Slog.e(TAG, "Credential type is null, finishing.");
+        final int credentialType = mInjector.getLockPatternUtils(this).getCredentialTypeForUser(
+                mUserId);
+        if (credentialType == LockPatternUtils.CREDENTIAL_TYPE_NONE) {
+            Slog.e(TAG, "Credential type is none, finishing.");
             finish();
             return;
         }
-        if (biometricDescription == null) {
-            descriptionView.setText(getString(
-                    R.string.app_lock_edu_dialog_description_template_no_biometrics,
-                    credentialType));
-        } else {
-            descriptionView.setText(getString(
-                    R.string.app_lock_edu_dialog_description_template, biometricDescription,
-                    credentialType));
+
+        // Query user's fingerprint and face enrollment status using BiometricManager.
+        boolean hasFingerprint = false;
+        boolean hasFace = false;
+        try {
+            final BiometricManager biometricManager = mInjector.getBiometricManager(this);
+            if (biometricManager != null) {
+                final Map<Integer, BiometricEnrollmentStatus> enrollmentStatus =
+                        biometricManager.getEnrollmentStatus();
+
+                final BiometricEnrollmentStatus fingerprintStatus = enrollmentStatus.get(
+                        BiometricManager.TYPE_FINGERPRINT);
+                hasFingerprint = fingerprintStatus != null
+                        && fingerprintStatus.getStrength() == BiometricManager.Authenticators
+                                .BIOMETRIC_STRONG
+                        && fingerprintStatus.getEnrollmentCount() > 0;
+
+                final BiometricEnrollmentStatus faceStatus = enrollmentStatus.get(
+                        BiometricManager.TYPE_FACE);
+                hasFace = faceStatus != null
+                        && faceStatus.getStrength() == BiometricManager.Authenticators
+                                .BIOMETRIC_STRONG
+                        && faceStatus.getEnrollmentCount() > 0;
+            }
+        } catch (SecurityException e) {
+            Slog.e(TAG, "Exception while checking enrollment status", e);
         }
+
+        final int descriptionResId = getDescriptionResId(credentialType, hasFingerprint, hasFace);
+        if (descriptionResId == Resources.ID_NULL) {
+            finish();
+            return;
+        }
+        descriptionView.setText(getString(descriptionResId));
 
         final TextView aiDisclaimerView = mAppLockLayout.findViewById(
                 R.id.app_lock_edu_dialog_info_ai_text);
@@ -225,74 +254,47 @@ public class AppLockUserEducationActivity extends Activity {
         }
     }
 
-    /** Returns the current user's screen lock type as a string (e.g., PIN, Password). */
-    @VisibleForTesting
-    protected String getCredentialTypeString() {
-        if (DEBUG) {
-            Slog.d(TAG, "getCredentialTypeString called");
-        }
-        final int credentialType = mInjector.getLockPatternUtils(this).getCredentialTypeForUser(
-                mUserId);
-
-        final int resId;
+    /** Returns the description resource ID based on the credential type and biometrics. */
+    private int getDescriptionResId(int credentialType, boolean hasFingerprint, boolean hasFace) {
         switch (credentialType) {
             case LockPatternUtils.CREDENTIAL_TYPE_PATTERN -> {
-                resId = R.string.app_lock_edu_dialog_lockscreen_pattern_name;
+                if (hasFingerprint && hasFace) {
+                    return R.string.app_lock_edu_dialog_description_fp_face_pattern;
+                } else if (hasFingerprint) {
+                    return R.string.app_lock_edu_dialog_description_fp_pattern;
+                } else if (hasFace) {
+                    return R.string.app_lock_edu_dialog_description_face_pattern;
+                } else {
+                    return R.string.app_lock_edu_dialog_description_pattern;
+                }
             }
             case LockPatternUtils.CREDENTIAL_TYPE_PIN -> {
-                resId = R.string.app_lock_edu_dialog_lockscreen_pin_name;
+                if (hasFingerprint && hasFace) {
+                    return R.string.app_lock_edu_dialog_description_fp_face_pin;
+                } else if (hasFingerprint) {
+                    return R.string.app_lock_edu_dialog_description_fp_pin;
+                } else if (hasFace) {
+                    return R.string.app_lock_edu_dialog_description_face_pin;
+                } else {
+                    return R.string.app_lock_edu_dialog_description_pin;
+                }
             }
             case LockPatternUtils.CREDENTIAL_TYPE_PASSWORD -> {
-                resId = R.string.app_lock_edu_dialog_lockscreen_password_name;
+                if (hasFingerprint && hasFace) {
+                    return R.string.app_lock_edu_dialog_description_fp_face_password;
+                } else if (hasFingerprint) {
+                    return R.string.app_lock_edu_dialog_description_fp_password;
+                } else if (hasFace) {
+                    return R.string.app_lock_edu_dialog_description_face_password;
+                } else {
+                    return R.string.app_lock_edu_dialog_description_password;
+                }
             }
             default -> {
-                return null;
+                Slog.w(TAG, "Unexpected credential type: " + credentialType);
+                return Resources.ID_NULL;
             }
         }
-        return getString(resId);
-    }
-
-    /** Returns the current user's enrolled biometrics as a string (e.g., "Fingerprint Unlock"). */
-    @SuppressLint("AndroidFrameworkRequiresPermission")
-    @VisibleForTesting
-    protected String getBiometricDescription() {
-        if (DEBUG) {
-            Slog.d(TAG, "getBiometricDescription called");
-        }
-        // Query user's fingerprint enrollment status.
-        boolean hasFingerprint = false;
-        try {
-            final FingerprintManager fingerprintManager = mInjector.getFingerprintManager(this);
-            if (fingerprintManager != null && fingerprintManager.hasEnrolledFingerprints(mUserId)) {
-                hasFingerprint = true;
-            }
-        } catch (SecurityException e) {
-            Slog.e(TAG, "Exception while checking for fingerprints", e);
-        }
-
-        // Query user's face enrollment status.
-        boolean hasFace = false;
-        try {
-            final FaceManager faceManager = mInjector.getFaceManager(this);
-            if (faceManager != null && faceManager.hasEnrolledTemplates(mUserId)) {
-                hasFace = true;
-            }
-        } catch (SecurityException e) {
-            Slog.e(TAG, "Exception while checking for face templates", e);
-        }
-
-        // Return the appropriate combined string based on enrolled biometrics.
-        final int resId;
-        if (hasFingerprint && hasFace) {
-            resId = R.string.app_lock_edu_dialog_biometric_description_has_fingerprint_and_face;
-        } else if (hasFingerprint) {
-            resId = R.string.app_lock_edu_dialog_biometric_description_has_fingerprint;
-        } else if (hasFace) {
-            resId = R.string.app_lock_edu_dialog_biometric_description_has_face;
-        } else {
-            return null;
-        }
-        return getString(resId);
     }
 
     /**
@@ -304,14 +306,9 @@ public class AppLockUserEducationActivity extends Activity {
             return new LockPatternUtils(context);
         }
 
-        /** Returns the {@link FingerprintManager} for the given context. */
-        public FingerprintManager getFingerprintManager(Context context) {
-            return context.getSystemService(FingerprintManager.class);
-        }
-
-        /** Returns the {@link FaceManager} for the given context. */
-        public FaceManager getFaceManager(Context context) {
-            return context.getSystemService(FaceManager.class);
+        /** Returns the {@link BiometricManager} for the given context. */
+        public BiometricManager getBiometricManager(Context context) {
+            return context.getSystemService(BiometricManager.class);
         }
     }
 }
