@@ -36,6 +36,7 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -43,6 +44,7 @@ import org.junit.runner.RunWith
 import org.mockito.Answers
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -59,6 +61,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
     private val animHandler = mock<Handler>()
     private val transactionSupplier = mock<TransactionSupplier>()
     private val desktopModeAnimationConfig = mock<DesktopModeAnimationConfig>()
+    private val desksOrganizer = mock<DesksOrganizer>()
     private val startTransaction =
         mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val finishTransaction =
@@ -83,6 +86,7 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
                 animHandler = animHandler,
                 transactionSupplier = transactionSupplier,
                 desktopModeAnimationConfig = desktopModeAnimationConfig,
+                desksOrganizer = desksOrganizer,
             )
     }
 
@@ -91,8 +95,9 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
         flags: Int = TransitionInfo.FLAG_NONE,
         isFreeform: Boolean = false,
         isHome: Boolean = false,
+        customLeash: SurfaceControl? = null,
     ): TransitionInfo.Change {
-        val change = TransitionInfo.Change(mock(), leash)
+        val change = TransitionInfo.Change(mock(), customLeash ?: leash)
         change.mode = mode
         change.flags = flags
         val taskInfoBuilder = TestRunningTaskInfoBuilder()
@@ -204,6 +209,39 @@ class DesktopToHomeAnimationTest : ShellTestCase() {
             }
 
         assertThat(result).isFalse()
+    }
+
+    @Test
+    fun handleTransition_excludesDeskChanges() {
+        val transition = Binder()
+        val freeformChange = createChange(mode = TRANSIT_TO_BACK, isFreeform = true)
+        val deskLeash = mock<SurfaceControl>()
+        val deskChange =
+            createChange(mode = TRANSIT_TO_BACK, isFreeform = true, customLeash = deskLeash)
+        val homeChange = createChange(mode = TRANSIT_TO_FRONT, isHome = true)
+        val info = TransitionInfo(TRANSIT_OPEN, /* flags= */ 0)
+        info.addChange(freeformChange)
+        info.addChange(deskChange)
+        info.addChange(homeChange)
+
+        whenever(desksOrganizer.isDeskChange(deskChange)).thenReturn(true)
+
+        val result =
+            animation.handleTransition(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback = {},
+            ) {
+                true
+            }
+
+        animExecutor.flushAll()
+
+        assertThat(result).isTrue()
+        verify(startTransaction).show(leash)
+        verify(startTransaction, never()).show(deskLeash)
     }
 
     private companion object {
