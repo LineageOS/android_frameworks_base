@@ -71,10 +71,9 @@ public final class MessagesHint extends ContextHint {
         requireNonNull(mChatMessages, "Bundle must contain chat messages list");
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_MESSAGE;
     }
 

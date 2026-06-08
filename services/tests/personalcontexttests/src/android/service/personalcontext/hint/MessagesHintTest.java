@@ -61,7 +61,6 @@ public class MessagesHintTest {
         final ContextHint outputHint = ContextHintTestUtils.assertParcelUnparcel(hint);
 
         assertThat(outputHint).isInstanceOf(MessagesHint.class);
-        assertThat(outputHint.getHintType()).isEqualTo(ContextHint.HINT_TYPE_MESSAGE);
 
         final MessagesHint outputMessagesHint = (MessagesHint) outputHint;
         assertThat(outputMessagesHint).isEqualTo(hint);

@@ -110,8 +110,13 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return "InsightCollection{" + "mInsights=" + mInsights + ", " + super.toString() + '}';
     }
 
+    /**
+     * @deprecated origin hints will no longer be supported
+     */
     @Override
     @NonNull
+    @Deprecated
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<PublishedContextHint> getOriginHints() {
         final Set<PublishedContextHint> originHints = new HashSet<>();
         for (final ContextInsight insight : mInsights) {
@@ -120,6 +125,12 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return originHints;
     }
 
+    /**
+     * @deprecated {@link Token} is no longer used
+     */
+    @Deprecated
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     @Override
     @NonNull
     public Set<Token> getTokens() {
@@ -143,10 +154,9 @@ public final class InsightCollection extends ContextInsight implements Iterable<
         return mInsights.iterator();
     }
 
-    @Hide
     @Override
     @InsightType
-    public int getInsightType() {
+    int getInsightType() {
         return INSIGHT_TYPE_COLLECTION;
     }
 

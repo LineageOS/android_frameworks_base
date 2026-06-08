@@ -72,10 +72,9 @@ public class TextClassificationHint extends ContextHint {
                         "Bundle must contain classification request");
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_TEXT_CLASSIFICATION;
     }
 

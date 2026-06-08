@@ -132,3 +132,10 @@ flag {
     bug: "520066113"
 }
 
+flag {
+    namespace: "personal_context"
+    name: "public_apis"
+    is_exported: true
+    description: "Expose APIs to the public"
+    bug: "513263677"
+}

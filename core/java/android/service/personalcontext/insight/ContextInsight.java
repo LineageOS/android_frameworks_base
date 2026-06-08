@@ -50,14 +50,20 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Abstract base class for insights. Subclasses will provide concrete implementations. The context
- * engine flow will produce these insights, which will ultimately make their way to insight
- * renderers, where they will be rendered as UI to the user.
+ * A {@link ContextInsight} is the result of an understander examining one or more
+ * {@link ContextHint}s. It represents something that can be shown to a user, and potentially
+ * acted upon. Insights are forwarded on to renderers, which are responsible for showing them to
+ * the user.
  *
- * <p>Users of this class can use instanceof to determine the type of the insight.
+ * <p>This is an abstract base class for all insights. Only built-in insight classes are supported.
+ * Users of this class can use instanceof to determine the type of the insight.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ * context service and the role that insights play in it.
+ *
+ * @see BundleInsight for a general-purpose insight container.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextInsight {
     private static final String TAG = "ContextInsight";
 
@@ -171,14 +177,17 @@ public abstract class ContextInsight {
     /**
      * Returns the {@link InsightType} of this hint.
      */
-    @Hide
     @InsightType
-    public abstract int getInsightType();
+    abstract int getInsightType();
 
     /**
      * Gets the type name of the insight. For {@link BundleInsight} this is the type name that was
      * provided in the builder. For all other insights it is the canonical class name.
+     *
+     * @deprecated use {@code instanceof} instead.
      */
+    @Deprecated
+    @SystemApi
     @NonNull
 
     public String getInsightTypeName() {
@@ -231,12 +240,20 @@ public abstract class ContextInsight {
      * Returns the unique identifier for this insight.
      */
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public final UUID getInsightId() {
         return mId;
     }
 
-    /** Returns the set of {@link ContextHint}s that were used to generate this insight. */
+    /**
+     * Returns the set of {@link ContextHint}s that were used to generate this insight.
+     *
+     * @deprecated origin hints will no longer be supported
+     */
+    @Deprecated
+    @SystemApi
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<PublishedContextHint> getOriginHints() {
         return mOriginHints;
     }
@@ -256,13 +273,21 @@ public abstract class ContextInsight {
         return allRenderTokens;
     }
 
-    /** Returns the set of tokens that were added to this insight. */
+    /**
+     * Returns the set of tokens that were added to this insight.
+     *
+     * @deprecated {@link Token} is no longer used
+     */
+    @Deprecated
+    @SystemApi
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<Token> getTokens() {
         return mTokens;
     }
 
     /** Gets the time this hint was created. */
+    @SystemApi
     @NonNull
     public final Instant getCreationTime() {
         return mCreationTime;

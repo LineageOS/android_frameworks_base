@@ -66,10 +66,9 @@ public final class MapInsight extends ContextInsight {
         return insights;
     }
 
-    @Hide
     @Override
     @InsightType
-    public int getInsightType() {
+    int getInsightType() {
         return INSIGHT_TYPE_MAP;
     }
 

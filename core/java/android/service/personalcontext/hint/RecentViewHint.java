@@ -77,10 +77,9 @@ public final class RecentViewHint extends ContextHint {
                 "Bundle must contain source app activity component name");
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_RECENT_VIEW;
     }
 
