@@ -76,7 +76,8 @@ interface InputMethodRepository {
      * @param showAuxiliarySubtypes Whether to show auxiliary input method subtypes in the list of
      *   enabled IMEs.
      * @param entryPoint The entry point where the dialog was requested from.
-     * @param displayId The display ID on which to show the dialog.
+     * @param displayId The ID of the display whose assigned user's input method picker dialog
+     *     should be shown. That dialog will be shown on the display with this ID.
      * @see InputMethodManager.showInputMethodPickerFromSystem
      */
     suspend fun showInputMethodPicker(
@@ -94,8 +95,10 @@ interface InputMethodRepository {
      * @param showAuxiliarySubtypes Whether to show auxiliary input method subtypes in the list of
      *   enabled IMEs.
      * @param entryPoint The entry point where the dialog was requested from.
-     * @param displayId The display ID on which to show the dialog, if it is currently hidden. The
-     *   param is unused if the dialog is currently shown and should now be hidden.
+     * @param displayId The ID of the display whose assigned user's input method picker dialog
+     *     should be toggled. If that dialog is currently hidden, it will be shown on the display
+     *     with this ID. If that dialog is currently shown, regardless of whether it is shown on the
+     *     display with this ID, it will be hidden.
      * @see InputMethodManager.showInputMethodPickerFromSystem
      */
     // This was added to support the workaround for visibility control of InputMethodPicker when
@@ -111,14 +114,15 @@ interface InputMethodRepository {
     /**
      * Hides the system's input method picker dialog.
      *
-     * @param displayId (legacy unused param)
+     * @param displayId The ID of the display whose assigned user's input method picker dialog
+     *     should be hidden. That dialog will be hidden, regardless of whether it's currently shown
+     *     on the display with this ID.
      * @see InputMethodManager.hideInputMethodPickerFromSystem
      */
     // This was added to support the workaround for visibility control of InputMethodPicker when
     // opened via ImeIndicator, a StatusBar QuickActions LaunchChip.
     // TODO: b/518638459 - Migrate ImeIndicator to PopupChip embedding InputMethodPicker (once the
     // latter is embeddable) then dismantle this, unless it's since also been used elsewhere.
-    // TODO: b/496501764 - Remove unused "displayId" param.
     suspend fun hideInputMethodPicker(displayId: Int)
 
     /**
