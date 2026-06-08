@@ -16,12 +16,10 @@
 
 package android.location;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.location.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -438,7 +436,6 @@ public final class GnssCapabilities implements Parcelable {
      * Returns {@code true} if the GNSS engine will restart if the user requests a power mode change
      * (e.g., changing from duty cycling mode to full tracking mode), {@code false} otherwise.
      */
-    @FlaggedApi(Flags.FLAG_GNSS_CAPABILITY_RESTART_ENGINE_AFTER_POWER_MODE_CHANGE)
     public boolean hasGnssEngineRestartAfterPowerModeChange() {
         return (mTopFlags & TOP_HAL_CAPABILITY_ENGINE_RESTART_AFTER_POWER_MODE_CHANGE) != 0;
     }
@@ -856,7 +853,6 @@ public final class GnssCapabilities implements Parcelable {
          * Sets the capability bit that the GNSS engine will restart if the user requests a power
          * mode change (e.g., changing from duty cycling mode to full tracking mode).
          */
-        @FlaggedApi(Flags.FLAG_GNSS_CAPABILITY_RESTART_ENGINE_AFTER_POWER_MODE_CHANGE)
         public @NonNull Builder setHasGnssEngineRestartAfterPowerModeChange(boolean capable) {
             mTopFlags = setFlag(mTopFlags,
                     TOP_HAL_CAPABILITY_ENGINE_RESTART_AFTER_POWER_MODE_CHANGE,
