@@ -281,4 +281,46 @@ public class TextKeyListenerTest {
                             assertNull(weakActivityRef.get());
                         });
     }
+
+    @Test
+    @EnableCompatChanges({ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL})
+    public void testObserverReRegistered_whenContextGarbageCollected() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL);
+
+        // 1. Initialize with context1 on the main thread to set up the first observers
+        Context[] contextHolder = new Context[]{new ContextWrapper(mContext)};
+        TextKeyListener listener = TextKeyListener.getInstance();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(
+                () -> {
+                    listener.getPrefs(contextHolder[0]);
+                });
+
+        // 2. Force GC to clear context1, making the old observers stale
+        contextHolder[0] = null;
+        GcUtils.runGcAndFinalizersSync();
+
+        // 3. Initialize with context2 and start with physical password visibility disabled
+        Context context2 = new ContextWrapper(mContext);
+        Settings.Secure.putInt(mResolver, Settings.Secure.TEXT_SHOW_PASSWORD_PHYSICAL, 0);
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(
+                () -> {
+                    int prefs = listener.getPrefs(context2);
+                    assertEquals(0, prefs & TextKeyListener.SHOW_PASSWORD_PHYSICAL);
+                });
+
+        // 4. Verify that changing TEXT_SHOW_PASSWORD_PHYSICAL propagates to the new observer
+        // on context2
+        Settings.Secure.putInt(mResolver, Settings.Secure.TEXT_SHOW_PASSWORD_PHYSICAL, 1);
+        PollingCheck.waitFor(
+                POLLING_TIMEOUT_MS,
+                () -> {
+                    final int[] prefsHolder = new int[1];
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync(
+                            () -> {
+                                prefsHolder[0] = listener.getPrefs(context2);
+                            });
+                    return (prefsHolder[0] & TextKeyListener.SHOW_PASSWORD_PHYSICAL) != 0;
+                });
+    }
 }
