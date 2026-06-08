@@ -81,7 +81,7 @@ import com.android.compose.animation.Easings
 import com.android.compose.grid.VerticalGrid
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags.composeFocusRingsOnLockScreen
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.BouncerColors.pinActionBg
 import com.android.systemui.bouncer.ui.BouncerColors.pinDigitBg
@@ -117,7 +117,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
     }
 
     val legacyFocusRequester = remember { FocusRequester() }
-    if (!focusAnythingOnBouncer()) {
+    if (!focusAnythingOnBouncer2()) {
         // Set the focus, so adb can send the key events for testing and the user can type the pin
         // using a phyiscal keyboard.
         LegacyRequestFocus(focusRequester = legacyFocusRequester, viewModel = viewModel)
@@ -134,7 +134,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
         placeRelative = false,
         modifier =
             modifier
-                .thenIf(!focusAnythingOnBouncer()) {
+                .thenIf(!focusAnythingOnBouncer2()) {
                     Modifier.onFocusChanged { viewModel.onLegacyFocusChanged(it.isFocused) }
                         .focusRequester(legacyFocusRequester)
                 }
@@ -162,7 +162,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
                 onPointerDown = viewModel::onDigitButtonDown,
                 backgroundColor = Color(context.pinDigitBg()),
                 modifier =
-                    if (focusAnythingOnBouncer())
+                    if (focusAnythingOnBouncer2())
                         Modifier.onFocusChanged {
                             viewModel.onButtonFocusChanged(
                                 PinBouncerButton.Digit(index + 1),
@@ -221,7 +221,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             elementId = "delete_button",
             backgroundColor = Color(context.pinActionBg()),
             modifier =
-                if (focusAnythingOnBouncer())
+                if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
                         viewModel.onButtonFocusChanged(PinBouncerButton.Backspace(), it.isFocused)
                     }
@@ -245,7 +245,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             onPointerDown = viewModel::onDigitButtonDown,
             backgroundColor = Color(context.pinDigitBg()),
             modifier =
-                if (focusAnythingOnBouncer())
+                if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
                         viewModel.onButtonFocusChanged(PinBouncerButton.Digit(0), it.isFocused)
                     }
@@ -267,7 +267,7 @@ fun PinPad(viewModel: PinBouncerViewModel, verticalSpacing: Dp, modifier: Modifi
             elementId = "key_enter",
             backgroundColor = Color(context.pinActionBg()),
             modifier =
-                if (focusAnythingOnBouncer())
+                if (focusAnythingOnBouncer2())
                     Modifier.onFocusChanged {
                         viewModel.onButtonFocusChanged(PinBouncerButton.Confirm(), it.isFocused)
                     }
@@ -446,7 +446,7 @@ private fun PinPadButton(
         modifier =
             modifier
                 .thenIf(!lockscreenTimeoutDeactivatePinPad() || isEnabled) {
-                    if (focusAnythingOnBouncer()) {
+                    if (focusAnythingOnBouncer2()) {
                         Modifier.focusable(interactionSource = interactionSource)
                     } else {
                         Modifier.focusRequester(FocusRequester.Default).focusable()
@@ -628,7 +628,7 @@ private fun Modifier.pinPadButtonInput(
  * (Re)requests focus as needed. Done as a separate `@Composable` function to make sure that the
  * caller doesn't need to recompose every time the state in the view-model is changed.
  *
- * This is unused if com.android.systemui.Flags.focusAnythingOnBouncer is enabled.
+ * This is unused if com.android.systemui.Flags.focusAnythingOnBouncer2 is enabled.
  */
 @Composable
 private fun LegacyRequestFocus(focusRequester: FocusRequester, viewModel: PinBouncerViewModel) {

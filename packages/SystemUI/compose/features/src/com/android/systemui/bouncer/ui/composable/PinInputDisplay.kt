@@ -92,7 +92,7 @@ import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.thenIf
 import com.android.keyguard.PinShapeAdapter
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.viewmodel.EntryToken.Digit
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
@@ -110,7 +110,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modifier = Modifier) {
 
-    if (focusAnythingOnBouncer()) {
+    if (focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.onPinInputFocusChanged(false) } }
     }
 
@@ -141,7 +141,7 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
                 isEditable = false
                 password()
             }
-            .thenIf(focusAnythingOnBouncer()) {
+            .thenIf(focusAnythingOnBouncer2()) {
                 Modifier.focusRequester(focusRequester)
                     .onFocusChanged { viewModel.onPinInputFocusChanged(it.isFocused) }
                     .focusable(interactionSource = interactionSource)
@@ -149,7 +149,7 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
 
     // Set the focus, so adb can send the key events for testing and the user can type the pin using
     // a phyiscal keyboard.
-    if (focusAnythingOnBouncer()) {
+    if (focusAnythingOnBouncer2()) {
         RequestFocus(focusRequester = focusRequester, viewModel = viewModel)
     }
 
