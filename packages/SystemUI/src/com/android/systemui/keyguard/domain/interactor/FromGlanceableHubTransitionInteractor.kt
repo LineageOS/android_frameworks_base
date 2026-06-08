@@ -108,6 +108,7 @@ constructor(
     }
 
     private fun listenForHubToAlternateBouncer() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch("$TAG#listenForHubToAlternateBouncer") {
             keyguardInteractor.alternateBouncerShowing
                 .filterRelevantKeyguardStateAnd { alternateBouncerShowing ->

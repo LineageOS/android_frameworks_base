@@ -161,6 +161,7 @@ constructor(
     }
 
     private fun listenForOccludedToAlternateBouncer() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch {
             keyguardInteractor.alternateBouncerShowing
                 .filterRelevantKeyguardStateAnd { isAlternateBouncerShowing ->
