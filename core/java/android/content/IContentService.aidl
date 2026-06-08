@@ -38,8 +38,8 @@ interface IContentService {
      * Register a content observer tied to a specific user's view of the provider.
      * @param userHandle the user whose view of the provider is to be observed.  May be
      *     the calling user without requiring any permission, otherwise the caller needs to
-     *     hold the INTERACT_ACROSS_USERS_FULL permission.  Pseudousers USER_ALL and
-     *     USER_CURRENT are properly handled.
+     *     hold INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
+     *     Pseudousers USER_ALL and USER_CURRENT are properly handled.
      */
     void registerContentObserver(in Uri uri, boolean notifyForDescendants,
             IContentObserver observer, int userHandle, int targetSdkVersion);
@@ -48,8 +48,8 @@ interface IContentService {
      * Notify observers of a particular user's view of the provider.
      * @param userHandle the user whose view of the provider is to be notified.  May be
      *     the calling user without requiring any permission, otherwise the caller needs to
-     *     hold the INTERACT_ACROSS_USERS_FULL permission.  Pseudousers USER_ALL
-     *     USER_CURRENT are properly interpreted.
+     *     hold INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
+     *     Pseudousers USER_ALL USER_CURRENT are properly interpreted.
      */
     void notifyChange(in Uri[] uris, IContentObserver observer,
             boolean observerWantsSelfNotifications, int flags,
