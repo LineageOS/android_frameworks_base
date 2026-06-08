@@ -365,9 +365,7 @@ public abstract class Drawable {
      * device with fewer than 8-bits per color component.
      *
      * @see android.graphics.Paint#setDither(boolean)
-     * @deprecated This property is ignored.
      */
-    @Deprecated
     public void setDither(boolean dither) {}
 
     /**
