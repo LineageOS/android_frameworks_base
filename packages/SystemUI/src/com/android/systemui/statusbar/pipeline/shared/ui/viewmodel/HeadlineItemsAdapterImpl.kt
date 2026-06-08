@@ -146,6 +146,10 @@ constructor(
                 is ChipIcon.StatusBarNotificationIcon -> {
                     HeadlineItemContent.ImageViewItem(notificationKey, contentDescription)
                 }
+
+                is ChipIcon.AppIcon -> {
+                    HeadlineItemContent.DrawableItem(drawable, contentDescription)
+                }
             }
         }
 

@@ -26,6 +26,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,6 +110,7 @@ import com.android.compose.gesture.effect.OffsetOverscrollEffectFactory
 import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionSource
 import com.android.systemui.common.ui.compose.Icon
@@ -699,6 +701,15 @@ fun HeadlineItemContents(
                         isFirst = i == 0,
                         isLast = i == contents.lastIndex,
                     )
+                }
+
+                is HeadlineItemContent.DrawableItem -> {
+                    key(i) {
+                        Image(
+                            painter = rememberDrawablePainter(content.drawable),
+                            contentDescription = content.contentDescription.load(),
+                        )
+                    }
                 }
             }
         }

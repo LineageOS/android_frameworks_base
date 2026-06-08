@@ -21,7 +21,6 @@ import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.data.model.ActiveNotificationModel
-import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
 import com.android.systemui.statusbar.chips.StatusBarChipsLog
 import com.android.systemui.statusbar.chips.notification.domain.model.NotificationChipModel
@@ -129,14 +128,12 @@ constructor(
             }
             return null
         }
-        val statusBarChipIconView = this.statusBarChipIconView
         return NotificationChipModel(
             key = key,
             appName = appName,
             packageName = packageName,
             componentName = contentIntent?.intent?.component,
             isScreenShareNotification = this.isScreenShareNotification,
-            statusBarChipIconView = statusBarChipIconView,
             promotedContent = promotedContent,
             creationTime = creationTime,
             isAppVisible = appVisibility.isAppCurrentlyVisible,
@@ -153,7 +150,3 @@ constructor(
         ): SingleNotificationChipInteractor
     }
 }
-
-/** Icon to display in the status bar chip. */
-val ActiveNotificationModel.statusBarChipIconView: StatusBarIconView?
-    get() = statusBarChipIconViewProxy as? StatusBarIconView

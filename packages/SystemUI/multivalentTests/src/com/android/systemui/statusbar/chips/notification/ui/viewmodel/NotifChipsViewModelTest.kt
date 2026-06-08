@@ -48,7 +48,6 @@ import com.android.systemui.notifications.data.repository.ActiveNotificationsSto
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
-import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.notification.domain.model.NotificationChipModel
@@ -2426,7 +2425,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             packageName = packageName,
             componentName = contentIntent?.intent?.component,
             isScreenShareNotification = isScreenShareNotification,
-            statusBarChipIconView = statusBarChipIconViewProxy as? StatusBarIconView,
             promotedContent = promotedContent!!,
             creationTime = 0L,
             isAppVisible = false,

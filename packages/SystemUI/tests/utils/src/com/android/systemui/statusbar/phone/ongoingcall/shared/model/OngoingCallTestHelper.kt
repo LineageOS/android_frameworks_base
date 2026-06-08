@@ -34,7 +34,6 @@ import com.android.systemui.statusbar.notification.promoted.shared.model.Promote
 /** Helper for building [OngoingCallModel.InCall] instances in tests. */
 fun inCallModel(
     startTimeMs: Long,
-    notificationIcon: StatusBarIconView? = null,
     intent: PendingIntent? = null,
     notificationKey: String = "test",
     appName: String = "",
@@ -46,7 +45,6 @@ fun inCallModel(
 ) =
     OngoingCallModel.InCall(
         startTimeMs,
-        notificationIcon,
         intent,
         notificationKey,
         appName,
