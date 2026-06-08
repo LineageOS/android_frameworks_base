@@ -44,6 +44,7 @@ import com.android.server.people.prediction.core.EntityInternal;
 import com.android.server.people.prediction.core.EntityStore;
 import com.android.server.people.prediction.core.RequestContext;
 import com.android.server.people.prediction.utils.CursorUtils;
+import com.android.server.people.prediction.utils.Normalizer;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -74,11 +75,16 @@ public class ContactFetcher implements Fetcher {
     private static final class FetchParams {
         @NonNull final Set<Integer> requiredFeatures;
         @NonNull final Cursor cursor;
+        @NonNull final Normalizer normalizer;
         @Nullable String mimeType = null;
 
-        FetchParams(@NonNull Set<Integer> requiredFeatures, @NonNull Cursor cursor) {
+        FetchParams(
+                @NonNull Set<Integer> requiredFeatures,
+                @NonNull Cursor cursor,
+                @NonNull Normalizer normalizer) {
             this.requiredFeatures = requiredFeatures;
             this.cursor = cursor;
+            this.normalizer = normalizer;
         }
 
         void setMimeType(@Nullable String mimeType) {
@@ -136,7 +142,8 @@ public class ContactFetcher implements Fetcher {
                                         Phone.NUMBER,
                                         Phone.TYPE,
                                         Constants.CONTACT_PHONE_NUMBERS,
-                                        Constants.CONTACT_PHONE_LABELS);
+                                        Constants.CONTACT_PHONE_LABELS,
+                                        params.normalizer::normalizePhoneNumberOrUseRaw);
                             }),
                     new FeatureExtractor(
                             List.of(
@@ -154,7 +161,8 @@ public class ContactFetcher implements Fetcher {
                                         Email.ADDRESS,
                                         Email.TYPE,
                                         Constants.CONTACT_EMAIL_ADDRESSES,
-                                        Constants.CONTACT_EMAIL_LABELS);
+                                        Constants.CONTACT_EMAIL_LABELS,
+                                        params.normalizer::normalizeEmailAddressOrUseRaw);
                             }),
                     new FeatureExtractor(
                             List.of(
@@ -340,7 +348,8 @@ public class ContactFetcher implements Fetcher {
                                         StructuredPostal.FORMATTED_ADDRESS,
                                         StructuredPostal.TYPE,
                                         Constants.CONTACT_POSTAL_ADDRESSES,
-                                        Constants.CONTACT_POSTAL_LABELS);
+                                        Constants.CONTACT_POSTAL_LABELS,
+                                        /* normalizer= */ null);
                             }),
                     new FeatureExtractor(
                             List.of(Constants.CONTACT_RELATIONS, Constants.CONTACT_RELATION_LABELS),
@@ -356,7 +365,8 @@ public class ContactFetcher implements Fetcher {
                                         Relation.NAME,
                                         Relation.TYPE,
                                         Constants.CONTACT_RELATIONS,
-                                        Constants.CONTACT_RELATION_LABELS);
+                                        Constants.CONTACT_RELATION_LABELS,
+                                        /* normalizer= */ null);
                             }));
 
     /* Extractors for features that populate separate Phone entities. */
@@ -525,7 +535,8 @@ public class ContactFetcher implements Fetcher {
                 return new EntityStore.Builder();
             }
 
-            FetchParams fetchParams = new FetchParams(requiredFeatures, dataCursor);
+            Normalizer normalizer = Normalizer.getInstance(mSystemContext);
+            FetchParams fetchParams = new FetchParams(requiredFeatures, dataCursor, normalizer);
             EntityInternal.Builder currentBuilder = null;
 
             while (dataCursor.moveToNext()) {
@@ -557,7 +568,8 @@ public class ContactFetcher implements Fetcher {
                                     storeBuilder,
                                     Phone.NUMBER,
                                     EntityId::phoneNumber,
-                                    activePhoneExtractors);
+                                    activePhoneExtractors,
+                                    fetchParams.normalizer::normalizePhoneNumberOrUseRaw);
                         }
                     }
                     case Email.CONTENT_ITEM_TYPE -> {
@@ -567,7 +579,8 @@ public class ContactFetcher implements Fetcher {
                                     storeBuilder,
                                     Email.ADDRESS,
                                     EntityId::emailAddress,
-                                    activeEmailExtractors);
+                                    activeEmailExtractors,
+                                    fetchParams.normalizer::normalizeEmailAddressOrUseRaw);
                         }
                     }
                 }
@@ -711,9 +724,14 @@ public class ContactFetcher implements Fetcher {
             @NonNull String stringColumn,
             @NonNull String labelColumn,
             int stringFeatureKey,
-            int labelFeatureKey) {
+            int labelFeatureKey,
+            @Nullable Function<String, String> normalizer) {
         String stringValue = CursorUtils.getStringOrNull(params.cursor, stringColumn);
         Integer labelValue = CursorUtils.getIntOrNull(params.cursor, labelColumn);
+
+        if (stringValue != null && normalizer != null) {
+            stringValue = normalizer.apply(stringValue);
+        }
 
         boolean hasString = stringValue != null && !stringValue.isEmpty();
         boolean hasLabel = labelValue != null;
@@ -744,10 +762,14 @@ public class ContactFetcher implements Fetcher {
             @NonNull EntityStore.Builder storeBuilder,
             @NonNull String stringColumn,
             @NonNull Function<String, EntityId> idFactory,
-            @NonNull List<FeatureExtractor> activeExtractors) {
+            @NonNull List<FeatureExtractor> activeExtractors,
+            @Nullable Function<String, String> normalizer) {
 
         String value = CursorUtils.getStringOrNull(params.cursor, stringColumn);
         if (value != null && !value.isEmpty()) {
+            if (normalizer != null) {
+                value = normalizer.apply(value);
+            }
             EntityId entityId = idFactory.apply(value);
             EntityInternal.Builder builder = new EntityInternal.Builder(entityId);
             for (FeatureExtractor extractor : activeExtractors) {
