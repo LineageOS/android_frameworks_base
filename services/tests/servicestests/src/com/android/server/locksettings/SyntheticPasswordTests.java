@@ -69,7 +69,6 @@ import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
 import com.android.server.locksettings.SyntheticPasswordManager.PasswordData;
-import com.android.server.locksettings.SyntheticPasswordManager.SyntheticPassword;
 
 import libcore.util.HexEncoding;
 
@@ -947,7 +946,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     public void testHexEncodingIsUppercase() {
         final byte[] raw = new byte[] { (byte)0xAB, (byte)0xCD, (byte)0xEF };
         final byte[] expected = new byte[] { 'A', 'B', 'C', 'D', 'E', 'F' };
-        assertArrayEquals(expected, SyntheticPasswordManager.bytesToHex(raw));
+        assertArrayEquals(expected, SyntheticPassword.bytesToHex(raw));
     }
 
     @Test

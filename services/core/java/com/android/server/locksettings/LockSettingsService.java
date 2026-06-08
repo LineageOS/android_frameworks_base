@@ -155,7 +155,6 @@ import com.android.server.StorageManagerInternal;
 import com.android.server.SystemService;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
-import com.android.server.locksettings.SyntheticPasswordManager.SyntheticPassword;
 import com.android.server.locksettings.SyntheticPasswordManager.TokenType;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
@@ -4259,8 +4258,7 @@ public class LockSettingsService extends ILockSettings.Stub {
         @Override
         public void onRebootEscrowRestored(byte spVersion, byte[] rawSyntheticPassword,
                 int userId) {
-            SyntheticPasswordManager.SyntheticPassword
-                    sp = new SyntheticPasswordManager.SyntheticPassword(spVersion);
+            SyntheticPassword sp = new SyntheticPassword(spVersion);
             sp.recreateDirectly(rawSyntheticPassword);
             synchronized (mSpManager) {
                 mSpManager.verifyChallenge(getGateKeeperService(), sp, 0L, userId);

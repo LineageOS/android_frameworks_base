@@ -33,7 +33,6 @@ import android.service.gatekeeper.IGateKeeperService;
 
 import com.android.server.ServiceThread;
 import com.android.server.StorageManagerInternal;
-import com.android.server.locksettings.SyntheticPasswordManager.SyntheticPassword;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceInternal;
