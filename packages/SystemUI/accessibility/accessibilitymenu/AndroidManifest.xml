@@ -30,7 +30,7 @@
         <!-- Provide data for searching in the Settings app -->
         <!-- Temporarily disable search until it pass the SystemHealth's review -->
         <provider
-            android:name=".search.SearchIndexablesProvider"
+            android:name=".settings.data.SearchIndexablesProvider"
             android:authorities="${applicationId}"
             android:exported="true"
             android:grantUriPermissions="true"
@@ -46,7 +46,7 @@
         Service based on settingslib ipc to expose PreferenceMetadata and Get/Set functionality.
         -->
         <service
-            android:name=".PreferenceService"
+            android:name=".settings.data.PreferenceService"
             android:exported="true"
             android:permission="android.permission.READ_SYSTEM_PREFERENCES">
             <intent-filter>
@@ -70,7 +70,7 @@
 
         <!-- Accessibility Menu Settings -->
         <activity
-            android:name="com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity"
+            android:name="com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity"
             android:exported="true"
             android:label="@string/accessibility_menu_settings_name"
             android:launchMode="singleTop"

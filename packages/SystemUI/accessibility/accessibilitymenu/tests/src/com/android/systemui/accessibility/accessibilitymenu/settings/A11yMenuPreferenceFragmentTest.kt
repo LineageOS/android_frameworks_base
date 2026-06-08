@@ -23,7 +23,9 @@ import androidx.fragment.app.testing.FragmentScenario
 import androidx.preference.Preference
 import androidx.test.core.app.ApplicationProvider
 import com.android.systemui.accessibility.accessibilitymenu.R
-import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.HelpPreference
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.LargeButtonPreference
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue

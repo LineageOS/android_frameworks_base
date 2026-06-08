@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import com.android.settingslib.metadata.SwitchPreference
 import com.android.systemui.accessibility.accessibilitymenu.R

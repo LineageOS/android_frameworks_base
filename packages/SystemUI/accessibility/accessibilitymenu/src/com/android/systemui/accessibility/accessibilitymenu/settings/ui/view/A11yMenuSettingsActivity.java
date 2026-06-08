@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.activity;
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -27,7 +27,6 @@ import androidx.preference.PreferenceManager;
 import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
 import com.android.settingslib.preference.PreferenceFragment;
 import com.android.systemui.accessibility.accessibilitymenu.R;
-import com.android.systemui.accessibility.accessibilitymenu.settings.TopLevelSettingsScreen;
 
 /**
  * Settings activity for AccessibilityMenu.

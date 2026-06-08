@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.view;
+package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
 import static android.view.View.LAYOUT_DIRECTION_LTR;
 

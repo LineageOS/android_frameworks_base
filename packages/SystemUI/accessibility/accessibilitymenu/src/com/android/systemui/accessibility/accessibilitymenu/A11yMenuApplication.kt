@@ -22,7 +22,7 @@ import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.datastore.SharedPreferencesStorage
 import com.android.settingslib.metadata.FixedArrayMap
 import com.android.settingslib.metadata.PreferenceScreenRegistry
-import com.android.systemui.accessibility.accessibilitymenu.settings.TopLevelSettingsScreen
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.TopLevelSettingsScreen
 
 /** Application class for the Accessibility Menu. */
 class A11yMenuApplication : Application() {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.view;
+package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
 import static android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE;
 import static android.os.UserManager.DISALLOW_ADJUST_VOLUME;
@@ -57,8 +57,8 @@ import androidx.annotation.UiContext;
 
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
-import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
-import com.android.systemui.accessibility.accessibilitymenu.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
 import com.android.systemui.utils.windowmanager.WindowManagerUtils;
 
 import java.util.ArrayList;
@@ -159,6 +159,7 @@ public class A11yMenuOverlayLayout {
         return mLayout;
     }
 
+    /** Clears the overlay layout by removing it from the WindowManager and releasing resources. */
     public void clearLayout() {
         if (mLayout != null) {
             WindowManager windowManager = WindowManagerUtils.getWindowManager(mLayout.getContext());
@@ -391,7 +392,7 @@ public class A11yMenuOverlayLayout {
         }
         mHandler.postDelayed(() -> snackbar.animate().alpha(0f).setDuration(
                 animationDurationMs).setListener(
-                new AnimatorListenerAdapter() {
+                    new AnimatorListenerAdapter() {
                         @Override
                         public void onAnimationEnd(@NonNull Animator animation) {
                             snackbar.setVisibility(View.GONE);
