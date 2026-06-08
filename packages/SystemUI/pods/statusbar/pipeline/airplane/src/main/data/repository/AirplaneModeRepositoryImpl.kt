@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.pipeline.airplane.data.repository.impl
+package com.android.systemui.statusbar.pipeline.airplane.data.repository
 
 import android.net.ConnectivityManager
 import android.os.Handler
@@ -23,7 +23,6 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
-import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.shared.AirplaneTableLog
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SettingObserver

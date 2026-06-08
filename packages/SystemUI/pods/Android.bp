@@ -21,66 +21,6 @@ package {
     default_visibility: ["//visibility:private"],
 }
 
-java_defaults {
-    name: "SystemUI_pod_defaults_api",
-    libs: [
-        "jsr330",
-        "kotlin-stdlib",
-    ],
-    lint: {
-        extra_check_modules: ["SystemUILintChecker"],
-        warning_checks: ["MissingApacheLicenseDetector"],
-    },
-    kotlincflags: [
-        "-Xexplicit-api=strict",
-        "-Xjvm-default=all",
-    ],
-    strict_deps: "error",
-    visibility: ["//visibility:public"],
-    defaults_visibility: [":__subpackages__"],
-}
-
-java_defaults {
-    name: "SystemUI_pod_defaults_impl",
-    libs: [
-        "dagger2",
-        "jsr330",
-        "kotlin-stdlib",
-    ],
-    lint: {
-        extra_check_modules: ["SystemUILintChecker"],
-        warning_checks: ["MissingApacheLicenseDetector"],
-    },
-    kotlincflags: [
-        "-Xexplicit-api=strict",
-        "-Xjvm-default=all",
-    ],
-    plugins: [
-        // Needed so that @Provides methods in Dagger are correctly generated.
-        "dagger2-compiler",
-    ],
-    strict_deps: "error",
-    // TODO(b/423659894): Once SysUI stands up its Dagger graph in its own build target, this
-    // visibility should be updated to just that build target.
-    visibility: ["//frameworks/base/packages/SystemUI:__subpackages__"],
-    defaults_visibility: [":__subpackages__"],
-}
-
-// TODO(b/470271435): Find a better home for this pod.
-java_library {
-    name: "com.android.systemui-api",
-    srcs: [
-        "src/api/**/*.kt",
-    ],
-    static_libs: [
-        "androidx.annotation_annotation",
-        "SystemUILogLib",
-    ],
-    defaults: [
-        "SystemUI_pod_defaults_api",
-    ],
-}
-
 sysui_pod_test_libs = [
     "com.android.systemui.agenticon.ui_testlib",
     "com.android.systemui.agenticon_testlib",
@@ -98,6 +38,7 @@ sysui_pod_test_libs = [
     "com.android.systemui.retail_testlib",
     "com.android.systemui.statusbar.chips.ui_testlib",
     "com.android.systemui.statusbar.commandline_testlib",
+    "com.android.systemui.statusbar.pipeline.airplane_testlib",
     "com.android.systemui.user.domain_testlib",
 ]
 
@@ -131,8 +72,19 @@ filegroup {
         ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
         ":com.android.systemui.qs.panels.data_fixtureFiles",
         ":com.android.systemui.qs.panels.ui_fixtureFiles",
+        ":com.android.systemui.util.policy_fixtureFiles",
         // go/keep-sorted end
     ],
 
     visibility: ["//frameworks/base/packages/SystemUI/tests:__pkg__"],
+}
+
+// TODO(b/470271435): Find a better home for this pod.
+java_library {
+    name: "com.android.systemui_api",
+    defaults: ["sysui_api"],
+    libs: [
+        "androidx.annotation_annotation",
+        "SystemUILogLib",
+    ],
 }

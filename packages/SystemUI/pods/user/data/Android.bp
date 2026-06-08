@@ -18,14 +18,9 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.user.data-api",
-    srcs: [
-        "src/api/**/*.kt",
-    ],
-    defaults: [
-        "SystemUI_pod_defaults_api",
-    ],
-    static_libs: [
+    name: "com.android.systemui.user.data_api",
+    defaults: ["sysui_api"],
+    libs: [
         "kotlinx_coroutines",
     ],
 }

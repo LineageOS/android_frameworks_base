@@ -14,23 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.systemui.statusbar.pipeline.airplane.shared.impl
+package com.android.systemui.util.policy
 
-import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.log.table.TableLogBuffer
-import com.android.systemui.log.table.TableLogBufferFactory
-import com.android.systemui.statusbar.pipeline.airplane.shared.AirplaneTableLog
+import dagger.Binds
 import dagger.Module
-import dagger.Provides
 
 @Module
-public interface AirplaneModeSharedModule {
-    public companion object {
-        @Provides
-        @SysUISingleton
-        @AirplaneTableLog
-        public fun provideAirplaneTableLogBuffer(factory: TableLogBufferFactory): TableLogBuffer {
-            return factory.create("AirplaneTableLog", 30)
-        }
-    }
+public interface PolicyRestrictionModule {
+    @Binds
+    public fun bindUserRestrictionChecker(impl: UserRestrictionCheckerImpl): UserRestrictionChecker
 }

@@ -22,7 +22,7 @@ java_library {
     defaults: ["sysui_api"],
     static_libs: [
         "SystemUILogLib",
-        "com.android.systemui-api",
+        "com.android.systemui_api",
         "kotlinx_coroutines",
     ],
 }
