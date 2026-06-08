@@ -241,13 +241,6 @@ flag {
 }
 
 flag {
-    name: "computer_control_interaction_blocking_api"
-    namespace: "virtual_devices"
-    description: "Add APIs to block computer control agent interaction on a portion of the view"
-    bug: "351021569"
-}
-
-flag {
     name: "support_single_app_mirroring"
     namespace: "virtual_devices"
     description: "Enable single-app mirroring and full-screen redaction alignment in VDM."
