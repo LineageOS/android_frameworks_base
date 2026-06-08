@@ -13,3 +13,9 @@ python_binary_host {
 
     visibility: ["//visibility:public"],
 }
+
+filegroup {
+    name: "ravenwood-update-enablement-policy-script",
+    srcs: ["update-enablement-policy.py"],
+    visibility: [":__subpackages__"],
+}

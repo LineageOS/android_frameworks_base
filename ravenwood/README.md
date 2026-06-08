@@ -72,3 +72,13 @@ Often, a Ravenwood test is a "bivelant" test, meaning the same test is configure
 `android_ravenwood_test`. When a test passes on the device side but not on Ravenwood for some reasons, add
 `@android.platform.test.annotations.DisabledOnRavenwood`, optionally with a reason and/or an associated bug number.
 Make sure the device side test has `static_libs: ["ravenwood-junit"]`, which contains the annotation.
+
+## Important Notes On Tests in `frameworks/base/ravenwood/tests`
+
+`$ANDROID_BUILD_TOP/frameworks/base/ravenwood/tests/` contains Ravenwood tests for the ravenwood runtime code.
+
+All test classes in this directory MUST be in the `com.android.ravenwoodtest` Java package, rather than a "standard"
+runtime such as `android.platform.test.ravenwood`, because `Ravenizer` would skip processing Ravenwood runtime
+package names. This means, even when you're adding a unit test to a Ravenwood runtime feature, you can't expose
+the target method as package-private; instead you'll have to use `public` with
+`@com.android.internal.annotations.VisibleForTesting`.

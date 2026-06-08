@@ -11,3 +11,16 @@ sh_test_host {
         unit_test: true,
     },
 }
+
+python_test_host {
+    name: "update-enablement-policy-test",
+    srcs: [
+        "update-enablement-policy_test.py",
+        ":ravenwood-update-enablement-policy-script",
+    ],
+    main: "update-enablement-policy_test.py",
+    test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
+}
