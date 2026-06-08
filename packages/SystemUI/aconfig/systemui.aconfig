@@ -359,6 +359,16 @@ flag {
 }
 
 flag {
+    name: "disable_status_bar_focus_restoration"
+    namespace: "systemui"
+    description: "Disable default focus restoration for the status bar window."
+    bug: "516390099"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "dismiss_action_does_not_run_cancel_action"
     namespace: "systemui"
     description: "Don't run the cancel action if the dismiss action is successfully run."
