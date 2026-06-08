@@ -327,3 +327,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "computer_control_v6"
+    namespace: "virtual_devices"
+    description: "Add support for the ComputerControl v6 APIs"
+    bug: "514575789"
+}
