@@ -693,6 +693,16 @@ flag {
 }
 
 flag {
+    name: "fix_expandable_color_recomposition"
+    namespace: "systemui"
+    description: "Fixes the recomposition of expandable controller when color is updated."
+    bug: "511037580"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_multi_display_auto_hide"
     namespace: "systemui"
     description: "Fix multiple auto hide issues on multi display enviroments."
