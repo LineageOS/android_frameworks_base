@@ -630,6 +630,18 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksCoreTests_android_content_broadcast",
+    base: "FrameworksCoreTests",
+    test_suites: [
+        "device-tests",
+    ],
+    include_filters: [
+        "android.content.BroadcastReceiverTests",
+        "android.content.RemoteReceiverFinishControllerTest",
+    ],
+}
+
+test_module_config {
     name: "FrameworksCoreTests_android_content_pm_PreSubmit",
     base: "FrameworksCoreTests",
     test_suites: [
