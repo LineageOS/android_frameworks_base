@@ -305,6 +305,8 @@
     <string name="screenshot_copy_label">Copy</string>
     <!-- Content description indicating that tapping the element will allow copying the screenshot to clipboard [CHAR LIMIT=NONE] -->
     <string name="screenshot_copy_description">Copy screenshot to clipboard</string>
+    <!-- Bottom notification text when a screenshot is copied to the clipboard. [CHAR LIMIT=20] -->
+    <string name="screenshot_copied_label">Screenshot copied</string>
     <!-- Label for UI element which allows editing the screenshot [CHAR LIMIT=30] -->
     <string name="screenshot_edit_label">Edit</string>
     <!-- Content description indicating that tapping the element will allow editing the screenshot [CHAR LIMIT=NONE] -->
