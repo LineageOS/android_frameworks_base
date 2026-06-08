@@ -150,6 +150,6 @@ class HidManagerPermissionsTest {
             physicalAddress = "1-1"
             uniqueId = "serial123"
             reportDescriptor = byteArrayOf(0x05, 0x01)
-            hidrawPath = "/dev/hidraw0"
+            hidrawPath = "/dev/does_not_exist"
         }
 }
