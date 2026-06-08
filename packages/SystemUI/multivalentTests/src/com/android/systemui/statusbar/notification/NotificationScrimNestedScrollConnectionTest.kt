@@ -48,12 +48,11 @@ class NotificationScrimNestedScrollConnectionTest : SysuiTestCase() {
         notificationScrimNestedScrollConnection(
             scrimOffset = { scrimOffset },
             snapScrimOffset = { _ -> },
-            animateScrimOffset = { _ -> },
             minScrimOffset = { MIN_SCRIM_OFFSET },
             maxScrimOffset = MAX_SCRIM_OFFSET,
             canOverscrollContent = { contentAllowsOverscroll },
-            onStart = { isStarted = true },
-            onStop = {
+            onStartForTesting = { isStarted = true },
+            onStopForTesting = {
                 wasStarted = true
                 isStarted = false
             },

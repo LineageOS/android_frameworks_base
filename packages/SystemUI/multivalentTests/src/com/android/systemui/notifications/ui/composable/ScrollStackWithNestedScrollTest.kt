@@ -210,7 +210,6 @@ class ScrollStackWithNestedScrollTest : SysuiTestCase() {
             notificationScrimNestedScrollConnection(
                 scrimOffset = { scrimOffset.value },
                 snapScrimOffset = { scrimOffset.value = it },
-                animateScrimOffset = { scrimOffset.value = it },
                 minScrimOffset = { minScrimOffset },
                 maxScrimOffset = maxScrimOffset,
                 canOverscrollContent = { true },
