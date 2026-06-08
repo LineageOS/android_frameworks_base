@@ -17,6 +17,8 @@
 package com.android.systemui.statusbar.chips.ui.compose
 
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -94,5 +96,23 @@ private class NeverDecreaseWidthNode(
         minWidth = maxOf(minWidth, width)
 
         return layout(width, height) { placeable.place(0, 0) }
+    }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int {
+        val width = measurable.minIntrinsicWidth(height)
+        minWidth = maxOf(minWidth, width)
+        return minWidth
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+        measurable: IntrinsicMeasurable,
+        height: Int,
+    ): Int {
+        val width = measurable.maxIntrinsicWidth(height)
+        minWidth = maxOf(minWidth, width)
+        return minWidth
     }
 }
