@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -114,7 +115,8 @@ fun QuickActionPopupChip(
                     onClick = onClick,
                     indication = null,
                     interactionSource = interactionSource,
-                ),
+                )
+                .semantics { isTraversalGroup = true },
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
