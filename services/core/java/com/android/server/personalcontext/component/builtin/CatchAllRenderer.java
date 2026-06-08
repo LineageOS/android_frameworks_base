@@ -16,8 +16,10 @@
 
 package com.android.server.personalcontext.component.builtin;
 
+import android.annotation.Hide;
 import android.service.personalcontext.insight.ContextInsight;
-import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
+import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -31,13 +33,16 @@ import java.util.UUID;
 import java.util.concurrent.ScheduledExecutorService;
 
 /** Catch-all renderer, for when you don't have a better renderer. */
+@Hide
 public class CatchAllRenderer implements Renderer {
+    private static final String TAG = "CatchAllRenderer";
+
     private final ContextComponentManager mComponentManager;
     private final ContextLogger mLogger;
     private final ScheduledExecutorService mExecutor;
     private final UUID mComponentId = UUID.randomUUID();
     private final ContextSurface mSurface =
-            new ContextSurface(mComponentId, LegacyRenderTokenDestinationSpec.INSTANCE);
+            new ContextSurface(mComponentId, CatchAllDestinationSpec.INSTANCE);
 
     public CatchAllRenderer(
             ContextComponentManager componentManager,
@@ -54,18 +59,16 @@ public class CatchAllRenderer implements Renderer {
     }
 
     @Override
-    public boolean isInterestedInInsight(ContextInsight insight) {
-        // Don't want to accidentally loop back on ourselves.
-        return false;
-    }
-
-    @Override
     public UUID getComponentId() {
         return mComponentId;
     }
 
     @Override
     public void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface) {
+        if (!CatchAllDestinationSpec.INSTANCE.validate(insight)) {
+            Log.w(TAG, "Insight does not match expected structure: " + insight);
+        }
+
         // TODO(b/517960687): Move handling from RendererWorkflow to here.
         RendererWorkflow.start(mComponentManager, insight, null, mLogger, mExecutor);
     }

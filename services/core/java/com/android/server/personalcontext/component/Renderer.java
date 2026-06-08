@@ -60,7 +60,9 @@ public interface Renderer extends Component {
 
     /** Gets the insights this renderer is interested in. */
     // TODO(b/517960687): Once CatchAllRenderer handles this, remove this method.
-    boolean isInterestedInInsight(ContextInsight insight);
+    default boolean isInterestedInInsight(ContextInsight insight) {
+        return false;
+    }
 
     /** Renders an insight. */
     void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface);
