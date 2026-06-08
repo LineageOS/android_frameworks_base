@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import static android.Manifest.permission.ACCESS_PRIVATE_DISPLAYS;
 import static android.Manifest.permission.ADD_ALWAYS_UNLOCKED_DISPLAY;
 import static android.Manifest.permission.ADD_TRUSTED_DISPLAY;
 import static android.Manifest.permission.CAPTURE_SECURE_VIDEO_OUTPUT;
@@ -5899,6 +5900,15 @@ public final class DisplayManagerService extends SystemService {
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
+        }
+
+        @Override // Binder call
+        @SuppressLint("AndroidFrameworkRequiresPermission")
+        public boolean canAccessPrivateDisplays(int uid) {
+            // Most of the time this is a second binder call in the chain, we cannot use
+            // Binder.getCallingPid(), which would return the pid of the system server.
+            return mContext.checkPermission(ACCESS_PRIVATE_DISPLAYS, /* pid= */ -1, uid)
+                    == PackageManager.PERMISSION_GRANTED;
         }
 
         /**

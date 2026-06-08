@@ -42,6 +42,7 @@ interface IDisplayManager {
     int[] getDisplayIds(boolean includeDisabled);
 
     boolean isUidPresentOnDisplay(int uid, int displayId);
+    boolean canAccessPrivateDisplays(int uid);
 
     void registerCallback(in IDisplayManagerCallback callback);
     void registerCallbackWithEventMask(in IDisplayManagerCallback callback, long eventsMask);
