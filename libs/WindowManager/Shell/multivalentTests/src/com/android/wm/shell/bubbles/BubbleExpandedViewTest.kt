@@ -241,6 +241,29 @@ class BubbleExpandedViewTest {
         assertThat(taskView.visibility).isEqualTo(View.GONE)
     }
 
+    @Test
+    fun clipping_updatesTaskViewClipBounds() {
+        taskView.layout(0, 0, 100, 100)
+
+        expandedView.setTopClip(10)
+        expandedView.setBottomClip(20)
+
+        val clipBounds = taskView.clipBounds
+        assertThat(clipBounds).isNotNull()
+        assertThat(clipBounds!!.top).isEqualTo(10)
+        assertThat(clipBounds.bottom).isEqualTo(80)
+    }
+
+    @Test
+    fun clipping_reducesContentHeight() {
+        taskView.layout(0, 0, 100, 100)
+
+        expandedView.setTopClip(10)
+        expandedView.setBottomClip(20)
+
+        assertThat(expandedView.contentHeight).isEqualTo(70)
+    }
+
     private fun createPointerView(): View = View(context).apply { id = R.id.pointer_view }
 
     /** Testable subclass of [BubbleExpandedView] to expose protected methods for testing. */
