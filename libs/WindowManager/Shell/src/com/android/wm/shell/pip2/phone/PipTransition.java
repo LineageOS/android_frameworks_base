@@ -262,10 +262,11 @@ public class PipTransition extends PipTransitionController implements
         if (wct == null) {
             return;
         }
-        // For transitions involving a bubble, pass null to use the default flow
-        // TaskviewTransition is expected to handle the bubble part, then this class handles the PiP
+        // For transitions involving a bubble or mixed changes, pass mMixedHandler to ensure
+        // deterministic priority routing and correct abortion delivery.
         Transitions.TransitionHandler handler =
-                com.android.wm.shell.Flags.fixPipWithBubbleTransition() ? null : this;
+                com.android.wm.shell.Flags.fixPipWithBubbleTransition()
+                        ? mMixedHandler : this;
         mBoundsChangeTransition =
                 mTransitions.startTransition(TRANSIT_PIP_BOUNDS_CHANGE, wct, handler);
         mBoundsChangeDuration = duration;
@@ -348,6 +349,11 @@ public class PipTransition extends PipTransitionController implements
                 || mPipTransitionState.getState() == PipTransitionState.SCHEDULED_ENTER_PIP) {
             onTransitionAborted();
         }
+    }
+
+    @Override
+    public boolean isBoundsChangeTransition(@NonNull IBinder transition) {
+        return mBoundsChangeTransition == transition;
     }
 
     @Override

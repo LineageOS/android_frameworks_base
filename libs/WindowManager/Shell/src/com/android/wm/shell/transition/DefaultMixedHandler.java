@@ -1370,6 +1370,11 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         if (mixed != null) {
             mixed.onTransitionConsumed(transition, aborted, finishT);
         }
+        if (com.android.wm.shell.Flags.fixPipWithBubbleTransition()
+                && aborted && mPipHandler != null
+                && mPipHandler.isBoundsChangeTransition(transition)) {
+            mPipHandler.onTransitionConsumed(transition, true, finishT);
+        }
     }
 
     /**
