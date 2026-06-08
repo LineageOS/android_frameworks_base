@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,9 +17,10 @@
 package com.android.server.people.prediction.linkage;
 
 import android.annotation.NonNull;
-import android.database.sqlite.SQLiteDatabase;
+import android.annotation.Nullable;
 import android.provider.BaseColumns;
 import android.text.TextUtils;
+
 import java.util.List;
 
 /**
@@ -57,7 +58,7 @@ import java.util.List;
 
     /** Table schema for contact edges. */
     /* package */ static final class ContactEdge implements BaseColumns {
-        private static final String TABLE_NAME = "contact_edge";
+        /* package */ static final String TABLE_NAME = "contact_edge";
 
         /**
          * The name of the column for the contact ID.
@@ -99,11 +100,13 @@ import java.util.List;
                 List.of(
                         getCreateIndexSql("cedge_contactid_idx", TABLE_NAME, CONTACT_ID),
                         getCreateIndexSql("cedge_fieldid_idx", TABLE_NAME, FIELD_ID));
+
+        private ContactEdge() {}
     }
 
     /** Table schema for shortcut edges. */
     /* package */ static final class ShortcutEdge implements BaseColumns {
-        private static final String TABLE_NAME = "shortcut_edge";
+        /* package */ static final String TABLE_NAME = "shortcut_edge";
 
         /**
          * The name of the column for the app package ID. It is to be joined with {@link
@@ -144,11 +147,13 @@ import java.util.List;
                         getCreateIndexSql(
                                 "sedge_shortcutid_idx", TABLE_NAME, APP_PACKAGE_ID, SHORTCUT_ID),
                         getCreateIndexSql("sedge_fieldid_idx", TABLE_NAME, FIELD_ID));
+
+        private ShortcutEdge() {}
     }
 
     /** Table schema for app package names. */
     /* package */ static final class AppPackage implements BaseColumns {
-        private static final String TABLE_NAME = "app_package";
+        /* package */ static final String TABLE_NAME = "app_package";
 
         /**
          * The name of the column for app package names.
@@ -163,6 +168,64 @@ import java.util.List;
 
         /** The SQL statement to drop the table. */
         /* package */ static final String SQL_DROP_TABLE = getDropTableSql(TABLE_NAME);
+
+        private AppPackage() {}
+    }
+
+    /** Schema of the view joined from the contact edge table and the shortcut edge table. */
+    /* package */ static final record CoupledEdge(
+            @Nullable Long contactId,
+            @Nullable Integer fieldType,
+            @NonNull String fieldId,
+            @Nullable String shortcutId,
+            @Nullable String appPackageName) {
+
+        /**
+         * The SQL statement to query the linkage between contact and shortcut edges,
+         * left-outer-joined on field ID.
+         */
+        /* package */ static final String CONTACT_TO_SHORTCUT_TABLE =
+                joinedView(ContactEdge.TABLE_NAME, ShortcutEdge.TABLE_NAME);
+
+        /**
+         * The SQL statement to query the linkage between shortcut and contact edges,
+         * left-outer-joined on field ID.
+         */
+        /* package */ static final String SHORTCUT_TO_CONTACT_TABLE =
+                joinedView(ShortcutEdge.TABLE_NAME, ContactEdge.TABLE_NAME);
+
+        private static String joinedView(@NonNull String leftTable, @NonNull String rightTable) {
+            return "SELECT "
+                    + String.join(
+                            ",",
+                            alias(ContactEdge.TABLE_NAME, ContactEdge.CONTACT_ID),
+                            alias(ContactEdge.TABLE_NAME, ContactEdge.FIELD_TYPE),
+                            alias(leftTable, FIELD_ID_NAME),
+                            alias(ShortcutEdge.TABLE_NAME, ShortcutEdge.SHORTCUT_ID),
+                            alias(AppPackage.TABLE_NAME, AppPackage.NAME))
+                    + " FROM "
+                    + leftTable
+                    + TextUtils.formatSimple(
+                            " LEFT OUTER JOIN %s ON %s = %s",
+                            rightTable,
+                            qualify(leftTable, FIELD_ID_NAME),
+                            qualify(rightTable, FIELD_ID_NAME))
+                    + TextUtils.formatSimple(
+                            " LEFT OUTER JOIN %s ON %s = %s",
+                            AppPackage.TABLE_NAME,
+                            qualify(ShortcutEdge.TABLE_NAME, ShortcutEdge.APP_PACKAGE_ID),
+                            qualify(AppPackage.TABLE_NAME, AppPackage._ID));
+        }
+    }
+
+    @NonNull
+    private static String qualify(@NonNull String tableName, @NonNull String columnName) {
+        return TextUtils.formatSimple("%s.%s", tableName, columnName);
+    }
+
+    @NonNull
+    private static String alias(@NonNull String tableName, @NonNull String columnName) {
+        return TextUtils.formatSimple("%s.%s AS %s", tableName, columnName, columnName);
     }
 
     private EntityEdgeContract() {}

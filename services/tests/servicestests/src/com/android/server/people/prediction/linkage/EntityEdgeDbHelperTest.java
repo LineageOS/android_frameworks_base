@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -16,9 +16,6 @@
 
 package com.android.server.people.prediction.linkage;
 
-import static com.android.server.people.prediction.linkage.TestDatabase.APP_PACKAGE_TABLE;
-import static com.android.server.people.prediction.linkage.TestDatabase.CONTACT_EDGE_TABLE;
-import static com.android.server.people.prediction.linkage.TestDatabase.SHORTCUT_EDGE_TABLE;
 import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_CONTACT_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.CEDGE_FIELD_ID_IDX;
 import static com.android.server.people.prediction.linkage.TestDatabase.SEDGE_SHORTCUT_ID_IDX;
@@ -92,15 +89,15 @@ public final class EntityEdgeDbHelperTest {
         helper.onCreate(mDb.get());
 
         // Verify tables exist
-        assertThat(mDb.hasTable(APP_PACKAGE_TABLE)).isTrue();
-        assertThat(mDb.hasTable(CONTACT_EDGE_TABLE)).isTrue();
-        assertThat(mDb.hasTable(SHORTCUT_EDGE_TABLE)).isTrue();
+        assertThat(mDb.hasTable(AppPackage.TABLE_NAME)).isTrue();
+        assertThat(mDb.hasTable(ContactEdge.TABLE_NAME)).isTrue();
+        assertThat(mDb.hasTable(ShortcutEdge.TABLE_NAME)).isTrue();
 
         // Verify indices exist
-        assertThat(mDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_CONTACT_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_FIELD_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_SHORTCUT_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_FIELD_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ContactEdge.TABLE_NAME, CEDGE_CONTACT_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ContactEdge.TABLE_NAME, CEDGE_FIELD_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ShortcutEdge.TABLE_NAME, SEDGE_SHORTCUT_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ShortcutEdge.TABLE_NAME, SEDGE_FIELD_ID_IDX)).isTrue();
     }
 
     @Test
@@ -111,42 +108,42 @@ public final class EntityEdgeDbHelperTest {
         // Insert some test data into the tables
         ContentValues appPackageValues = new ContentValues();
         appPackageValues.put(AppPackage.NAME, "com.test.app");
-        long appPackageId = mDb.get().insert(APP_PACKAGE_TABLE, null, appPackageValues);
+        long appPackageId = mDb.get().insert(AppPackage.TABLE_NAME, null, appPackageValues);
         assertThat(appPackageId).isGreaterThan(-1);
 
         ContentValues contactEdgeValues = new ContentValues();
         contactEdgeValues.put(ContactEdge.CONTACT_ID, 123);
         contactEdgeValues.put(ContactEdge.FIELD_TYPE, EntityId.TYPE_PHONE_NUMBER);
         contactEdgeValues.put(ContactEdge.FIELD_ID, "6505551212");
-        long contactEdgeId = mDb.get().insert(CONTACT_EDGE_TABLE, null, contactEdgeValues);
+        long contactEdgeId = mDb.get().insert(ContactEdge.TABLE_NAME, null, contactEdgeValues);
         assertThat(contactEdgeId).isGreaterThan(-1);
 
         ContentValues shortcutEdgeValues = new ContentValues();
         shortcutEdgeValues.put(ShortcutEdge.APP_PACKAGE_ID, (int) appPackageId);
         shortcutEdgeValues.put(ShortcutEdge.SHORTCUT_ID, "shortcut_1");
         shortcutEdgeValues.put(ShortcutEdge.FIELD_ID, "user1@gmail.com");
-        long shortcutEdgeId = mDb.get().insert(SHORTCUT_EDGE_TABLE, null, shortcutEdgeValues);
+        long shortcutEdgeId = mDb.get().insert(ShortcutEdge.TABLE_NAME, null, shortcutEdgeValues);
         assertThat(shortcutEdgeId).isGreaterThan(-1);
 
-        assertThat(mDb.queryAll(APP_PACKAGE_TABLE).getCount()).isEqualTo(1);
-        assertThat(mDb.queryAll(CONTACT_EDGE_TABLE).getCount()).isEqualTo(1);
-        assertThat(mDb.queryAll(SHORTCUT_EDGE_TABLE).getCount()).isEqualTo(1);
+        assertThat(mDb.queryAll(AppPackage.TABLE_NAME).getCount()).isEqualTo(1);
+        assertThat(mDb.queryAll(ContactEdge.TABLE_NAME).getCount()).isEqualTo(1);
+        assertThat(mDb.queryAll(ShortcutEdge.TABLE_NAME).getCount()).isEqualTo(1);
 
         // Upgrade the database
         helper.onUpgrade(mDb.get(), 1, 2);
 
         // Verify tables and indices still exist
-        assertThat(mDb.hasTable(APP_PACKAGE_TABLE)).isTrue();
-        assertThat(mDb.hasTable(CONTACT_EDGE_TABLE)).isTrue();
-        assertThat(mDb.hasTable(SHORTCUT_EDGE_TABLE)).isTrue();
-        assertThat(mDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_CONTACT_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(CONTACT_EDGE_TABLE, CEDGE_FIELD_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_SHORTCUT_ID_IDX)).isTrue();
-        assertThat(mDb.hasIndex(SHORTCUT_EDGE_TABLE, SEDGE_FIELD_ID_IDX)).isTrue();
+        assertThat(mDb.hasTable(AppPackage.TABLE_NAME)).isTrue();
+        assertThat(mDb.hasTable(ContactEdge.TABLE_NAME)).isTrue();
+        assertThat(mDb.hasTable(ShortcutEdge.TABLE_NAME)).isTrue();
+        assertThat(mDb.hasIndex(ContactEdge.TABLE_NAME, CEDGE_CONTACT_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ContactEdge.TABLE_NAME, CEDGE_FIELD_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ShortcutEdge.TABLE_NAME, SEDGE_SHORTCUT_ID_IDX)).isTrue();
+        assertThat(mDb.hasIndex(ShortcutEdge.TABLE_NAME, SEDGE_FIELD_ID_IDX)).isTrue();
 
         // Verify all tables are empty after upgrade (dropped and recreated)
-        assertThat(mDb.queryAll(APP_PACKAGE_TABLE).getCount()).isEqualTo(0);
-        assertThat(mDb.queryAll(CONTACT_EDGE_TABLE).getCount()).isEqualTo(0);
-        assertThat(mDb.queryAll(SHORTCUT_EDGE_TABLE).getCount()).isEqualTo(0);
+        assertThat(mDb.queryAll(AppPackage.TABLE_NAME).getCount()).isEqualTo(0);
+        assertThat(mDb.queryAll(ContactEdge.TABLE_NAME).getCount()).isEqualTo(0);
+        assertThat(mDb.queryAll(ShortcutEdge.TABLE_NAME).getCount()).isEqualTo(0);
     }
 }
