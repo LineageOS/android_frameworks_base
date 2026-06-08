@@ -403,3 +403,11 @@ flag {
     bug: "383067236"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "remove_second_uuid_from_codepath"
+    namespace: "package_manager_service"
+    description: "Remove the second UUID from the code path to decrease fingerprinting risk"
+    bug: "518919028"
+}
+
