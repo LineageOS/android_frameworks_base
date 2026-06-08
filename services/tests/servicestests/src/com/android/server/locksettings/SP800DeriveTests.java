@@ -16,7 +16,7 @@
 
 package com.android.server.locksettings;
 
-import static org.junit.Assert.assertEquals;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.platform.test.annotations.Presubmit;
 
@@ -33,17 +33,19 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class SP800DeriveTests {
 
+    private static final byte[] TEST_KEY =
+            HexDump.hexStringToByteArray(
+                    "e204d6d466aad507ffaf6d6dab0a5b26152c9e21e764370464e360c8fbc765c6");
+    private static final byte[] TEST_LABEL =
+            HexDump.hexStringToByteArray("ed8282442dbfe03aaa1799faa5");
+    private static final byte[] TEST_CONTEXT = HexDump.hexStringToByteArray("6c0b857412ef52");
+
     @Test
-    public void testWithContext() throws Exception {
-        byte[] keyBytes = HexDump.hexStringToByteArray(
-            "e204d6d466aad507ffaf6d6dab0a5b26"
-            + "152c9e21e764370464e360c8fbc765c6");
-        SP800Derive sk = new SP800Derive(keyBytes);
-        byte[] label = HexDump.hexStringToByteArray("ed8282442dbfe03aaa1799faa5");
-        byte[] context = HexDump.hexStringToByteArray("6c0b857412ef52");
-        byte[] res = sk.withContext(label, context);
-        assertEquals((
-                "21658822e750a33d9ed743627697f0ea"
-                + "12543b5edef19cc453f01da949e5e37f").toUpperCase(), HexDump.toHexString(res));
+    public void testHmacSha256Derive() {
+        byte[] expected =
+                HexDump.hexStringToByteArray(
+                        "21658822e750a33d9ed743627697f0ea12543b5edef19cc453f01da949e5e37f");
+        byte[] actual = SP800Derive.hmacSha256Derive(TEST_KEY, TEST_LABEL, TEST_CONTEXT);
+        assertThat(actual).isEqualTo(expected);
     }
 }

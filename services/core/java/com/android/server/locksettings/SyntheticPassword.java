@@ -98,8 +98,8 @@ final class SyntheticPassword {
      */
     private byte[] deriveSubkey(byte[] personalization) {
         if (mVersion == VERSION_3) {
-            return (new SP800Derive(mSyntheticPassword))
-                    .withContext(personalization, PERSONALIZATION_CONTEXT);
+            return SP800Derive.hmacSha256Derive(
+                    mSyntheticPassword, personalization, PERSONALIZATION_CONTEXT);
         } else {
             return SyntheticPasswordCrypto.personalizedHash(personalization, mSyntheticPassword);
         }
