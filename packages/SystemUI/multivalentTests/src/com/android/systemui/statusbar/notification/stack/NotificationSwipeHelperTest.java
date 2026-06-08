@@ -763,4 +763,11 @@ public class NotificationSwipeHelperTest extends SysuiTestCase {
                 capturedValues.capture());
         assertEquals(expectedAlphas, capturedValues.getAllValues());
     }
+
+    @Test
+    public void testOnInterceptTouchEventActionDownResetsMagneticStates() {
+        MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 0f, 0f, 0);
+        mSwipeHelper.onInterceptTouchEvent(event);
+        verify(mCallback, times(1)).resetMagneticStates();
+    }
 }
