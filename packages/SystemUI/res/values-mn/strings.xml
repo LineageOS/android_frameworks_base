@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Саяхны аппуудыг харах"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Саяхны аппуудаар урагш гүйлгэх"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Саяхны аппуудаар арагш гүйлгэх"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Аппуудын жагсаалтыг нээх"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Тохиргоог нээх"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Дижитал туслахыг нээх"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Засах"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Бүдүүвч"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"Медиа тоглуулагч"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"Хавтангийн хүснэгт"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"Гэрэлтүүлгийн гулсуулагч"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Хавтанг байрлуулахын тулд товших"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"Бүрэлдэхүүн хэсэг байрлуулахын тулд товшино уу"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Хавтанг засах"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Энэ медиа хяналтыг <xliff:g id="APP_NAME">%1$s</xliff:g>-д нуух уу?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Одоогийн медиа харилцан үйлдлийг нуух боломжгүй."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Нуух"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"Медиагийн тохиргоо"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g> дээр тоглуулж буй <xliff:g id="ARTIST_NAME">%2$s</xliff:g>-н <xliff:g id="SONG_NAME">%1$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>-н <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> ажиллаж байна"</string>
@@ -1922,25 +1921,18 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"Студийн микрофон"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"Орчны шуугианыг хаах"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"Студийн чанартай микрофон"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"Чиглэлт аудио тусгаарлалт"</string>
     <string name="av_studio_look" msgid="631085505786989852">"Студийн харагдах байдал"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d эффект"</string>
     <string name="av_blur" msgid="405131343487260171">"Бүдгэрүүлэх"</string>
     <string name="av_live_captions" msgid="802763867449401889">"Шууд тайлбар"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"Зарим эффект таны микрофонтой ажиллахгүй байж болзошгүй."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Буцах"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Батарей: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Зүүн: %1$s • Баруун: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Зүүн талын батарей: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Баруун талын батарей: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Сонсголын төхөөрөмжийн хяналт"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Засах"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Зөөх"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Бүгдийг хасах"</string>

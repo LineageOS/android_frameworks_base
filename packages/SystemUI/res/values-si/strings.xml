@@ -1115,6 +1115,7 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"මෑත යෙදුම් බලන්න"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"මෑත යෙදුම් හරහා ඉදිරියට කාලක්‍රම කරන්න"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"මෑත යෙදුම් හරහා ආපස්සට කාලක්‍රම කරන්න"</string>
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"පද්ධති කවුළු අතර අනුක්‍රමයෙන් මාරු වන්න"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"යෙදුම් ලැයිස්තුව විවෘත කරන්න"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"සැකසීම් විවෘත කරන්න"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ඩිජිටල් සහායක විවෘත කරන්න"</string>
@@ -1926,16 +1927,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"සජීවී සිරස්තල"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"සමහර ප්‍රයෝග ඔබේ මයික්‍රොෆෝනය සමග ක්‍රියා නොකරනු ඇත."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"ආපසු"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"බැටරිය %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"වම: %1$s • දකුණ: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"වම් බැටරිය: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"දකුණු බැටරිය: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"ශ්‍රවණ උපාංග පාලනය"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"සංස්කරණය කරන්න"</string>
     <string name="more_options_move" msgid="2226159413422979066">"ගෙන යන්න"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"සියල්ල ඉවත් කරන්න"</string>

@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"צפייה באפליקציות האחרונות"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"דפדוף קדימה באפליקציות האחרונות"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"דפדוף אחורה באפליקציות האחרונות"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"פתיחה של רשימת האפליקציות"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"פתיחת ההגדרות"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"פתיחת העוזר האישי"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"עריכה"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"פריסה"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"נגן מדיה"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"רשת כפתורים"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"פס הזזה לכוונון הבהירות"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"יש להקיש כדי למקם את המשבצת"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"כדי למקם את הרכיב, צריך ללחוץ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"עריכת הכפתורים"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"להסתיר את בקר המדיה הזה לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"לא ניתן להסתיר את סשן המדיה הנוכחי."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"הסתרה"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"הגדרות המדיה"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="SONG_NAME">%1$s</xliff:g> של <xliff:g id="ARTIST_NAME">%2$s</xliff:g> מופעל מ-<xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> מתוך <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> פועלת"</string>
@@ -1922,14 +1921,12 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"מיקרופון מקצועי"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"סינון רעשים"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"מיקרופון ברמה של אולפן"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"בידוד אודיו כיווני"</string>
     <string name="av_studio_look" msgid="631085505786989852">"איכות וידאו משופרת"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"‏‫%d אפקטים"</string>
     <string name="av_blur" msgid="405131343487260171">"טשטוש"</string>
     <string name="av_live_captions" msgid="802763867449401889">"כתוביות מיידיות"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"יכול להיות שחלק מהאפקטים לא יפעלו עם המיקרופון שלך."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"חזרה"</string>
     <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
     <skip />
