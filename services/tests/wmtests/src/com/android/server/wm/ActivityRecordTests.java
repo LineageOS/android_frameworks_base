@@ -1064,6 +1064,51 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertThat(chooserActivity.canLaunchHomeActivity(NOBODY_UID, chooserActivity)).isTrue();
     }
 
+    @Test
+    public void isHomeIntent_withMainActionAndHomeCategory_returnsTrue() {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        assertTrue(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void isHomeIntent_withMainActionAndSecondaryHomeCategory_returnsTrue() {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_SECONDARY_HOME);
+        assertTrue(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void isHomeIntent_withMultipleCategories_returnsFalse() {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        assertFalse(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void isHomeIntent_withData_returnsFalse() {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        intent.setData(Uri.parse("content://test"));
+        assertFalse(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void isHomeIntent_withType_returnsFalse() {
+        final Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        intent.setType("text/plain");
+        assertFalse(ActivityRecord.isHomeIntent(intent));
+    }
+
+    @Test
+    public void isHomeIntent_withWrongAction_returnsFalse() {
+        final Intent intent = new Intent(Intent.ACTION_VIEW);
+        intent.addCategory(Intent.CATEGORY_HOME);
+        assertFalse(ActivityRecord.isHomeIntent(intent));
+    }
+
     /**
      * Verify that an {@link ActivityRecord} reports that it has saved state after creation, and
      * that it is cleared after activity is resumed.
@@ -3438,6 +3483,7 @@ public class ActivityRecordTests extends WindowTestsBase {
 
     @SetupWindows(addWindows = W_ACTIVITY)
     @Test
+    @EnableFlags(Flags.FLAG_SYNC_INVISIBLE_TO_CLIENT_IF_NO_WINDOW)
     public void testSetVisibility_visibleToInvisible() {
         final TestTransitionPlayer player = registerTestTransitionPlayer();
         final ActivityRecord activity = mAppWindow.mActivityRecord;
@@ -3468,6 +3514,13 @@ public class ActivityRecordTests extends WindowTestsBase {
             mAppWindow.setViewVisibility(View.GONE);
             assertFalse(mAppWindow.setReportResizeHints());
         }
+
+        // Verify that an activity without windows becomes client-invisible immediately.
+        final ActivityRecord noWindowApp = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        assertTrue(noWindowApp.isClientVisible());
+        requestTransition(noWindowApp, WindowManager.TRANSIT_CLOSE);
+        noWindowApp.setVisibility(false);
+        assertFalse(noWindowApp.isClientVisible());
     }
 
     @Test

@@ -32,6 +32,16 @@ flag {
 }
 
 flag {
+  name: "sync_invisible_to_client_if_no_window"
+  namespace: "windowing_frontend"
+  description: "Sync invisible state to client immediately if the activity has no windows yet"
+  bug: "520233126"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "release_all_transition_surfaces_on_idle"
   namespace: "windowing_frontend"
   description: "Reduce offscreen layers which rely on GC to release"

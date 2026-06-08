@@ -47,7 +47,9 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.app.WindowConfiguration.isFloating;
 import static android.content.Context.CONTEXT_RESTRICTED;
+import static android.content.Intent.ACTION_ALL_APPS;
 import static android.content.Intent.ACTION_MAIN;
+import static android.content.Intent.ACTION_SHOW_WORK_APPS;
 import static android.content.Intent.CATEGORY_HOME;
 import static android.content.Intent.CATEGORY_LAUNCHER;
 import static android.content.Intent.CATEGORY_SECONDARY_HOME;
@@ -2978,7 +2980,10 @@ final class ActivityRecord extends WindowToken {
     }
 
     static boolean isHomeIntent(Intent intent) {
-        return ACTION_MAIN.equals(intent.getAction())
+        final String action = intent.getAction();
+        return (ACTION_MAIN.equals(action)
+                || ACTION_SHOW_WORK_APPS.equals(action)
+                || ACTION_ALL_APPS.equals(action))
                 && (intent.hasCategory(CATEGORY_HOME)
                 || intent.hasCategory(CATEGORY_SECONDARY_HOME))
                 && intent.getCategories().size() == 1
@@ -5679,8 +5684,16 @@ final class ActivityRecord extends WindowToken {
             // been occluded by next activity. If it has added windows, set client visibility
             // immediately to avoid the client getting RELAYOUT_RES_FIRST_TIME from relayout and
             // drawing an unnecessary frame.
-            if (startingMoved && !firstWindowDrawn && hasChild()) {
-                setClientVisible(false);
+            // Or if no window has been added yet, set client visibility to false immediately so
+            // the client knows it is invisible when adding a window (e.g. behind keyguard).
+            if (com.android.window.flags.Flags.syncInvisibleToClientIfNoWindow()) {
+                if ((startingMoved && !firstWindowDrawn) || !hasChild()) {
+                    setClientVisible(false);
+                }
+            } else {
+                if (startingMoved && !firstWindowDrawn && hasChild()) {
+                    setClientVisible(false);
+                }
             }
         } else {
             startingMoved = false;

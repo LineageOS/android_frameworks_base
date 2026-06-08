@@ -26,7 +26,9 @@ import static android.app.PendingIntent.FLAG_ONE_SHOT;
 import static android.app.admin.DevicePolicyManager.EXTRA_RESTRICTION;
 import static android.app.admin.DevicePolicyManager.POLICY_SUSPEND_PACKAGES;
 import static android.content.Context.KEYGUARD_SERVICE;
+import static android.content.Intent.ACTION_ALL_APPS;
 import static android.content.Intent.ACTION_MAIN;
+import static android.content.Intent.ACTION_SHOW_WORK_APPS;
 import static android.content.Intent.CATEGORY_HOME;
 import static android.content.Intent.CATEGORY_SECONDARY_HOME;
 import static android.content.Intent.EXTRA_INTENT;
@@ -702,7 +704,11 @@ class ActivityStartInterceptor {
         }
 
         boolean intercepted = false;
-        if (!ACTION_MAIN.equals(mIntent.getAction()) || (!mIntent.hasCategory(CATEGORY_HOME)
+        final String action = mIntent.getAction();
+        if ((!ACTION_MAIN.equals(action)
+                && !ACTION_SHOW_WORK_APPS.equals(action)
+                && !ACTION_ALL_APPS.equals(action))
+                || (!mIntent.hasCategory(CATEGORY_HOME)
                 && !mIntent.hasCategory(CATEGORY_SECONDARY_HOME))) {
             // not a home intent
             return false;

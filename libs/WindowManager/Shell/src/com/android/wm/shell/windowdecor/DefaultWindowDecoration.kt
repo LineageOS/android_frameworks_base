@@ -532,7 +532,13 @@ constructor(
             !splitScreenController.isLeftRightSplit &&
                 (splitScreenController.getSplitPosition(targetTaskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
-        val isInsetSource = (isAppHeader && !inFullImmersive) || isPinnedLayer || isBottomSplit
+        val isInsetSource =
+            (isAppHeader && !inFullImmersive) ||
+                isPinnedLayer ||
+                isBottomSplit ||
+                (Flags.enableCustomHeaderInFullscreen() &&
+                    isFullscreenHeader &&
+                    targetTaskInfo.isTransparentCaptionBarAppearance)
         var inputFeatures = 0
         if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
             inputFeatures =
@@ -542,7 +548,13 @@ constructor(
         }
         var insetSourceFlags = 0
         var shouldSetAppBounds = false
-        if (isAppHeader || isPinnedLayer) {
+        if (
+            isAppHeader ||
+                isPinnedLayer ||
+                (Flags.enableCustomHeaderInFullscreen() &&
+                    isFullscreenHeader &&
+                    targetTaskInfo.isTransparentCaptionBarAppearance)
+        ) {
             if (targetTaskInfo.isTransparentCaptionBarAppearance) {
                 // The app is requesting to customize the caption bar, which means input on
                 // customizable/exclusion regions must go to the app instead of to the system.
@@ -819,7 +831,7 @@ constructor(
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode
@@ -876,7 +888,7 @@ constructor(
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
@@ -1352,4 +1364,14 @@ constructor(
 
             CaptionController.CaptionType.NO_CAPTION -> null
         }
+
+    private fun calculateDefaultFullscreenHeaderVisibility(
+        targetTaskInfo: RunningTaskInfo
+    ): Boolean {
+        return if (Flags.enableCustomHeaderInFullscreen()) {
+            true
+        } else {
+            statusBarHoverResolver(targetTaskInfo.displayId)
+        }
+    }
 }

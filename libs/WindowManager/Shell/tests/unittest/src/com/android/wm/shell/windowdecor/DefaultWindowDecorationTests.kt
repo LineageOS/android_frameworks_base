@@ -17,6 +17,7 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityManager.TaskDescription
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.res.Configuration
@@ -32,7 +33,9 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.InsetsState
 import android.view.SurfaceControl
 import android.view.WindowInsets.Type.statusBars
+import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.INPUT_FEATURE_SPY
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
@@ -58,6 +61,7 @@ import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -85,6 +89,7 @@ import org.mockito.kotlin.whenever
  *
  * Build/Install/Run: atest WMShellUnitTests:DefaultWindowDecorationTests
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
@@ -259,6 +264,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_fullscreen_statusBarNotHovered_returnFalse() {
         val task = createFullscreenTask()
         val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
@@ -279,8 +285,77 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_flagOn_fullscreen_statusBarNotHovered_returnFalse() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        testScope.testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        testScope.testScheduler.runCurrent()
+
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_fullscreen_uninitializedCaptionController_returnsTrue() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+
+        // Ensure status bar is NOT visible, so it doesn't fall through to the isStatusBarVisible
+        // check
+        insetsState.addInsetsSource(type = statusBars(), visible = false)
+
+        val decorationWithHoverTrue =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { true },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        assertTrue(
+            (decorationWithHoverTrue.captionController as FullscreenHeaderController)
+                .shouldShowCaption()
+        )
+
+        val decorationWithHoverFalse =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        assertTrue(
+            (decorationWithHoverFalse.captionController as FullscreenHeaderController)
+                .shouldShowCaption()
+        )
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
-    fun shouldShowCaption_fullscreen_uninitializedCaptionController_returnsStatusBarHoverState() {
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun shouldShowCaption_fullscreen_uninitializedCaptionController_flagOff_returnsStatusBarHoverState() {
         val task = createFullscreenTask()
         val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
         val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
@@ -648,6 +723,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
         Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
     )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
     fun shouldShowCaption_fullscreen_onSwipe_returnsTrueWithTimeout() {
         val task = createFullscreenTask().apply { isVisible = true }
         val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
@@ -661,6 +737,54 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                 statusBarHoverResolver = { false },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
+
+        testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+
+        // Swipe from top
+        decoration.onSwipeFromTop()
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS + 50)
+        testScope.testScheduler.runCurrent()
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun shouldShowCaption_flagOn_fullscreen_onSwipe_returnsTrueWithTimeout() {
+        val task = createFullscreenTask().apply { isVisible = true }
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        testScope.testScheduler.runCurrent()
+        testScope.testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
         testScope.testScheduler.runCurrent()
 
         // Initially hidden
@@ -807,6 +931,130 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             desktopConfig = desktopConfig,
             inSyncWithTransition = inSyncWithTransition,
         )
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun getRelayoutParams_fullscreenCustomHeader_isInsetSourceAndInputFeatureSpy() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isInsetSource)
+        assertEquals(INPUT_FEATURE_SPY, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun getRelayoutParams_fullscreenCustomHeader_addAllTasksFlagDisabled_isInsetSourceAndInputFeatureSpy() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isInsetSource)
+        assertEquals(INPUT_FEATURE_SPY, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun getRelayoutParams_fullscreenCustomHeader_flagDisabled_isNotInsetSource() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isInsetSource)
+        assertEquals(0, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun getRelayoutParams_fullscreenHeader_notCustomHeader_isNotInsetSource() {
+        val task = createFullscreenTask()
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isInsetSource)
+        assertEquals(0, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
 
     companion object {
         private const val DEFAULT_DESK_ID = 0
