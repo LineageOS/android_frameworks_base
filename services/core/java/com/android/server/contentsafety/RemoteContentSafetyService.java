@@ -25,6 +25,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.os.Binder;
 import android.provider.Settings;
 import android.service.contentsafety.ContentSafetyService;
 import android.service.contentsafety.IContentSafetyService;
@@ -50,7 +51,7 @@ public class RemoteContentSafetyService extends ServiceConnector.Impl<IContentSa
                 new Intent(ContentSafetyService.SERVICE_INTERFACE).setComponent(serviceName),
                 BIND_FOREGROUND_SERVICE | BIND_INCLUDE_CAPABILITIES,
                 userId,
-                IContentSafetyService.Stub::asInterface);
+                binder -> IContentSafetyService.Stub.asInterface(Binder.allowBlocking(binder)));
 
         PackageManagerInternal packageManagerInternal = LocalServices.getService(
                 PackageManagerInternal.class);
