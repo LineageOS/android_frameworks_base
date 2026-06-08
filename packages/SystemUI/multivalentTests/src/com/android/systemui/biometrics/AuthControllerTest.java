@@ -147,8 +147,8 @@ public class AuthControllerTest extends SysuiTestCase {
     @Mock private PromptFallbackViewModel.Factory mFallbackViewModelFactory;
     @Mock private IBiometricSysuiReceiver mReceiver;
     @Mock private IBiometricContextListener mContextListener;
-    @Mock private AuthContainerView mDialog1;
-    @Mock private AuthContainerView mDialog2;
+    @Mock private AuthControllerUi mDialog1;
+    @Mock private AuthControllerUi mDialog2;
     @Mock private CommandQueue mCommandQueue;
     @Mock private ActivityTaskManager mActivityTaskManager;
     @Mock private WindowManager mWindowManager;
@@ -653,15 +653,15 @@ public class AuthControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void testHideAuthenticationDialog_invokesDismissFromSystemServer() {
+    public void testHideAuthenticationDialog_invokesDismissWithAnimate() {
         showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
 
         mAuthController.hideAuthenticationDialog(REQUEST_ID + 1);
-        verify(mDialog1, never()).dismissFromSystemServer();
+        verify(mDialog1, never()).dismiss(true /* animate */);
         assertThat(mAuthController.mCurrentDialog).isSameInstanceAs(mDialog1);
 
         mAuthController.hideAuthenticationDialog(REQUEST_ID);
-        verify(mDialog1).dismissFromSystemServer();
+        verify(mDialog1).dismiss(true /* animate */);
 
         // In this case, BiometricService sends the error to the client immediately, without
         // doing a round trip to SystemUI.
@@ -704,7 +704,7 @@ public class AuthControllerTest extends SysuiTestCase {
         showDialog(new int[] {1} /* sensorIds */, false /* credentialAllowed */);
 
         // First dialog should be dismissed without animation
-        verify(mDialog1).dismissWithoutCallback(eq(false) /* animate */);
+        verify(mDialog1).dismiss(eq(false) /* animate */);
 
         // Second dialog should be shown without animation
         verify(mDialog2).show(mWindowManager);
@@ -719,7 +719,7 @@ public class AuthControllerTest extends SysuiTestCase {
 
         assertNull(mAuthController.mCurrentDialog);
         assertNull(mAuthController.mReceiver);
-        verify(mDialog1).dismissWithoutCallback(true /* animate */);
+        verify(mDialog1).dismiss(true /* animate */);
         verify(mReceiver)
                 .onDialogDismissed(
                         eq(BiometricPrompt.DISMISSED_REASON_USER_CANCEL),
@@ -737,7 +737,7 @@ public class AuthControllerTest extends SysuiTestCase {
 
         assertNull(mAuthController.mCurrentDialog);
         assertNull(mAuthController.mReceiver);
-        verify(mDialog1).dismissWithoutCallback(true /* animate */);
+        verify(mDialog1).dismiss(true /* animate */);
         verify(mReceiver)
                 .onDialogDismissed(
                         eq(BiometricPrompt.DISMISSED_REASON_USER_CANCEL),
@@ -775,7 +775,7 @@ public class AuthControllerTest extends SysuiTestCase {
 
         assertNull(mAuthController.mCurrentDialog);
         assertNull(mAuthController.mReceiver);
-        verify(mDialog1).dismissWithoutCallback(true /* animate */);
+        verify(mDialog1).dismiss(true /* animate */);
         verify(mReceiver)
                 .onDialogDismissed(
                         eq(BiometricPrompt.DISMISSED_REASON_USER_CANCEL),
@@ -1359,7 +1359,7 @@ public class AuthControllerTest extends SysuiTestCase {
         }
 
         @Override
-        protected AuthContainerView buildDialog(
+        protected AuthControllerUi buildDialog(
                 DelayableExecutor bgExecutor,
                 PromptInfo promptInfo,
                 boolean requireConfirmation,
@@ -1374,7 +1374,7 @@ public class AuthControllerTest extends SysuiTestCase {
                 LockPatternUtils lockPatternUtils,
                 PromptViewModel viewModel) {
 
-            AuthContainerView dialog;
+            AuthControllerUi dialog;
             if (mBuildCount == 0) {
                 dialog = mDialog1;
             } else if (mBuildCount == 1) {

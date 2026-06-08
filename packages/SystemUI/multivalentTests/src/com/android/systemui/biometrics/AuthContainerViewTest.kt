@@ -191,7 +191,7 @@ open class AuthContainerViewTest : SysuiTestCase() {
     @Test
     fun testIgnoresAnimatedInWhenDismissed() {
         val container = initializeFingerprintContainer(addToView = false)
-        container.dismissFromSystemServer()
+        container.dismiss(true /* animate */)
         waitForIdleSync()
 
         verify(callback, never()).onDialogAnimatedIn(anyLong(), anyBoolean())
@@ -212,10 +212,10 @@ open class AuthContainerViewTest : SysuiTestCase() {
         // STATE_ANIMATING_IN = 1
         container?.mContainerState = 1
 
-        container.dismissWithoutCallback(false)
+        container.dismiss(false)
 
         // the first time is triggered by initializeFingerprintContainer()
-        // the second time was triggered by dismissWithoutCallback()
+        // the second time was triggered by dismiss()
         verify(callback, times(2))
             .onDialogAnimatedIn(authContainer?.requestId ?: 0L, true /* startFingerprintNow */)
     }
@@ -719,7 +719,7 @@ open class AuthContainerViewTest : SysuiTestCase() {
         contentViewWithMoreOptionsButton: PromptContentViewWithMoreOptionsButton? = null,
     ) :
         AuthContainerView(
-            Config().apply {
+            AuthControllerUi.Config().apply {
                 mContext = this@AuthContainerViewTest.context
                 mCallback = callback
                 mSensorIds =
