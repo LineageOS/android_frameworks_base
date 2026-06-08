@@ -6677,6 +6677,9 @@
   <java-symbol type="array" name="config_allowlistPersonalContextInsightFiltering" />
   <!-- Component name of the OEM understander component -->
   <java-symbol type="string" name="config_oemPersonalContextUnderstanderComponentName" />
+  <!-- Default value for the per-app personal context mode setting.
+       This is used when the user has not manually set the value for an app. -->
+  <java-symbol type="bool" name="config_personalContextPerAppSettingDefault" />
 
   <!-- PersonalContext TextClassifier configuration -->
   <java-symbol type="integer" name="config_textClassifierPersonalContextTimeoutMillis" />

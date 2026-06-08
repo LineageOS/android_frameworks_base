@@ -810,11 +810,20 @@ public class PersonalContextManagerService extends SystemService {
                     packageName, callingUid, userId);
             if (personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_UNSET) {
                 // Mode is unset for this app, check the default value.
-                return Settings.Secure.getIntForUser(
-                        getContext().getContentResolver(),
-                        Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
-                        PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT_VALUE,
-                        userId) == 1;
+                if (Flags.perAppSettingResourceDefault()) {
+                    return getContext()
+                            .getResources()
+                            .getBoolean(
+                                    com.android.internal.R.bool
+                                            .config_personalContextPerAppSettingDefault);
+                } else {
+                    return Settings.Secure.getIntForUser(
+                                    getContext().getContentResolver(),
+                                    Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
+                                    PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT_VALUE,
+                                    userId)
+                            == 1;
+                }
             } else {
                 return personalContextMode == PackageManager.PERSONAL_CONTEXT_MODE_USER_ON;
             }
