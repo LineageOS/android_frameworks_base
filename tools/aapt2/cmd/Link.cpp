@@ -1914,16 +1914,37 @@ class Linker {
               config_value->value->Accept(&visitor);
             }
             if (config_value->value->HasFlaggedElements()) {
-              if ((context_->GetMinSdkVersion() < MIN_FLAGGED_BAG_ELEMENTS_SDK) &&
-                  (config_value->config.version < MIN_FLAGGED_BAG_ELEMENTS_SDK)) {
-                context_->GetDiagnostics()->Error(
-                    android::DiagMessage(config_value->value->GetSource())
-                    << to_string(type->named_type.type) << " resource '"
-                    << ResourceName(package->name, type->named_type, entry->name)
-                    << "' contains flagged elements, which requires minSdkVersion or resource "
-                    << "config version >= " << MIN_FLAGGED_BAG_ELEMENTS_SDK
-                    << " (current minSdkVersion is " << context_->GetMinSdkVersion()
-                    << " and resource config version is " << config_value->config.version << ")");
+              // The feature requires the resource config to be at least X.Y (where X is
+              // MIN_FLAGGED_BAG_ELEMENTS_SDK and Y is MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION).
+              // For the app's minSdkVersion, since it only supports major versions:
+              // - If the required minor version Y is 0, then minSdkVersion >= X is sufficient.
+              // - If the required minor version Y > 0, then minSdkVersion >= X + 1 is required,
+              //   because an app with minSdkVersion = X can run on X.0 which does not
+              //   support the feature.
+              const bool min_sdk_sufficient =
+                  (context_->GetMinSdkVersion() > MIN_FLAGGED_BAG_ELEMENTS_SDK) ||
+                  (context_->GetMinSdkVersion() == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
+                   MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION == 0);
+              const bool config_sufficient =
+                  (config_value->config.sdkVersion > MIN_FLAGGED_BAG_ELEMENTS_SDK) ||
+                  (config_value->config.sdkVersion == MIN_FLAGGED_BAG_ELEMENTS_SDK &&
+                   config_value->config.minorVersion >= MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION);
+
+              if (!min_sdk_sufficient && !config_sufficient) {
+                auto diag_message = android::DiagMessage(config_value->value->GetSource());
+                diag_message << to_string(type->named_type.type) << " resource '"
+                             << ResourceName(package->name, type->named_type, entry->name)
+                             << "' contains flagged elements, which requires minSdkVersion "
+                             << "or resource config version >= "
+                             << MIN_FLAGGED_BAG_ELEMENTS_SDK;
+                if (MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION > 0) {
+                  diag_message << "." << MIN_FLAGGED_BAG_ELEMENTS_MINOR_VERSION;
+                }
+                diag_message << " (current minSdkVersion is " << context_->GetMinSdkVersion()
+                             << " and resource config version is "
+                             << config_value->config.sdkVersion << "."
+                             << config_value->config.minorVersion << ")";
+                context_->GetDiagnostics()->Error(diag_message);
                 return false;
               }
             }
