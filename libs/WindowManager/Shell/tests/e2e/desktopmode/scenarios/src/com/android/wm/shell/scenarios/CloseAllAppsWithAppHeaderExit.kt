@@ -71,6 +71,8 @@ abstract class CloseAllAppsWithAppHeaderExit(val rotation: Rotation = Rotation.R
 
     @After
     fun teardown() {
-        testApp.exit(wmHelper)
+        nonResizeableApp.exit()
+        mailApp.exit()
+        testApp.exit()
     }
 }
