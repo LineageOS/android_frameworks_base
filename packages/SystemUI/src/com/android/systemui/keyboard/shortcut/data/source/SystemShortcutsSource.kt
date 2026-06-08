@@ -182,10 +182,16 @@ constructor(
         )
         // Cycle focus between sysui windows:
         //  - Meta + Back
+        //  - Meta + Shift + Back
         if (enableGlobalKeyboardWindowNavigation()) {
             add(
                 shortcutInfo(resources.getString(R.string.group_system_cycle_sysui_focus)) {
                     command(META_META_ON, KEYCODE_BACK)
+                }
+            )
+            add(
+                shortcutInfo(resources.getString(R.string.group_system_cycle_sysui_focus_reverse)) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_BACK)
                 }
             )
         }

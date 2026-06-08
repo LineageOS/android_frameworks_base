@@ -472,6 +472,13 @@ final class InputGestureManager {
                             KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
                             /* allowCaptureByFocusedWindow = */ true
                     ));
+            systemShortcuts.add(
+                    createKeyGesture(
+                            KeyEvent.KEYCODE_BACK,
+                            KeyEvent.META_META_ON | KeyEvent.META_SHIFT_ON,
+                            KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE,
+                            /* allowCaptureByFocusedWindow = */ true
+                    ));
         }
         synchronized (mGestureLock) {
             for (InputGestureData systemShortcut : systemShortcuts) {
