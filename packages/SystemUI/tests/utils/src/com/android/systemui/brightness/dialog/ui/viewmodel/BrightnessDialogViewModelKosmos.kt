@@ -16,7 +16,6 @@
 
 package com.android.systemui.brightness.dialog.ui.viewmodel
 
-import android.content.applicationContext
 import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
 import com.android.systemui.brightness.dialog.domain.interactor.brightnessDialogVisibilityInteractor
 import com.android.systemui.kosmos.Kosmos
@@ -29,7 +28,6 @@ val Kosmos.brightnessDialogViewModelFactory by Fixture {
             return BrightnessDialogViewModel(
                 brightnessDialogVisibilityInteractor = brightnessDialogVisibilityInteractor,
                 nightDisplayButtonInteractor = nightDisplayButtonInteractor,
-                context = applicationContext,
             )
         }
     }

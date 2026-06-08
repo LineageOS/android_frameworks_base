@@ -16,14 +16,18 @@
 
 package com.android.systemui.accessibility.domain.interactor
 
+import android.content.applicationContext
 import com.android.systemui.accessibility.data.repository.nightDisplayRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.statusbar.policy.domain.interactor.userSetupInteractor
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 
 val Kosmos.nightDisplayButtonInteractor by Fixture {
     NightDisplayButtonInteractor(
         nightDisplayRepository = nightDisplayRepository,
         selectedUserInteractor = selectedUserInteractor,
+        userSetupInteractor = userSetupInteractor,
+        context = applicationContext,
     )
 }

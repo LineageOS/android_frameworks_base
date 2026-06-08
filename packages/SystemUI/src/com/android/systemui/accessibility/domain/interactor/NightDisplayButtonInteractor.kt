@@ -16,14 +16,20 @@
 
 package com.android.systemui.accessibility.domain.interactor
 
+import android.content.Context
+import android.hardware.display.ColorDisplayManager
 import android.os.UserHandle
 import com.android.systemui.accessibility.data.model.NightDisplayState
 import com.android.systemui.accessibility.data.repository.NightDisplayRepository
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 class NightDisplayButtonInteractor
@@ -31,6 +37,8 @@ class NightDisplayButtonInteractor
 constructor(
     private val nightDisplayRepository: NightDisplayRepository,
     private val selectedUserInteractor: SelectedUserInteractor,
+    private val userSetupInteractor: UserSetupInteractor,
+    @Application private val context: Context,
 ) {
     /** Emits the [NightDisplayState] for the currently selected user. */
     val nightDisplayState: Flow<NightDisplayState> =
@@ -38,11 +46,23 @@ constructor(
             nightDisplayRepository.nightDisplayState(UserHandle.of(userId))
         }
 
+    val isNightLightButtonVisible: Flow<Boolean> =
+        userSetupInteractor.isUserSetUp.map { isUserSetUp ->
+            isUserSetUp &&
+                context.resources.getBoolean(
+                    R.bool.config_qsShowNightLightButtonNextToBrightnessSlider
+                ) &&
+                ColorDisplayManager.isNightDisplayAvailable(context)
+        }
+
     fun nightDisplayState(user: UserHandle): Flow<NightDisplayState> =
         nightDisplayRepository.nightDisplayState(user)
 
     suspend fun setNightDisplayActivated(activated: Boolean) {
-        setNightDisplayActivated(activated, UserHandle.of(selectedUserInteractor.getSelectedUserId()))
+        setNightDisplayActivated(
+            activated,
+            UserHandle.of(selectedUserInteractor.getSelectedUserId()),
+        )
     }
 
     suspend fun setNightDisplayActivated(activated: Boolean, user: UserHandle) {
