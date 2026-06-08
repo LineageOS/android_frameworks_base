@@ -20,7 +20,7 @@ import android.view.Display
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
-import com.android.systemui.util.kotlin.mapDirectFlagGuarded
+import com.android.systemui.util.kotlin.mapDirect
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -55,7 +55,7 @@ constructor(
             displayRepository.displayChangeEvent
                 .onStart { emit(id) }
                 .filter { it == id }
-                .mapDirectFlagGuarded { displayRepository.getDisplay(id) }
+                .mapDirect { displayRepository.getDisplay(id) }
         }
 
     override val displayType: StateFlow<Int>

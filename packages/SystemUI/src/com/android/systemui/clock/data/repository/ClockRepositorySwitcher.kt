@@ -21,7 +21,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.demomode.domain.interactor.DemoModeInteractor
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
-import com.android.systemui.util.kotlin.mapDirectFlagGuarded
+import com.android.systemui.util.kotlin.mapDirect
 import java.util.Date
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -45,7 +45,7 @@ constructor(
     val activeRepo: StateFlow<ClockRepository> =
         snapshotFlowBuilder
             .snapshotFlow { demoModeInteractor.isInDemoMode }
-            .mapDirectFlagGuarded { demoMode -> if (demoMode) demoClockRepository else clockRepositoryImpl }
+            .mapDirect { demoMode -> if (demoMode) demoClockRepository else clockRepositoryImpl }
             .stateIn(scope, SharingStarted.WhileSubscribed(), clockRepositoryImpl)
 
     override val currentTime: StateFlow<Date> =
