@@ -53,7 +53,7 @@ public final class PublishedContextInsight {
         if (insight.getPublisherComponentId() != null) {
             mInsight = insight;
         } else {
-            mInsight = insight.convertToPublishedInsight(publisherComponentId);
+            mInsight = insight.attachPublisherInfo(publisherComponentId);
         }
     }
 

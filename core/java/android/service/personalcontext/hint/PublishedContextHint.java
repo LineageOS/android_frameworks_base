@@ -213,7 +213,7 @@ public final class PublishedContextHint {
         @NonNull
         public PublishedContextHint build() throws GeneralSecurityException {
             // Build the new instance.
-            return new PublishedContextHint(mHint.convertToPublishedHint(
+            return new PublishedContextHint(mHint.attachPublisherInfo(
                     mOriginatingPackageName,
                     PublishedContextHint.unwrapList(mAttributionHints),
                     mRenderTokens));

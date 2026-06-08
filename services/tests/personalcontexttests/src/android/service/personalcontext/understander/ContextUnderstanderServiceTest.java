@@ -68,7 +68,7 @@ public class ContextUnderstanderServiceTest {
     public void testUnderstandWithLegacyRenderTokens() throws RemoteException {
         final ContextHint hint1 = new BundleHint.Builder().build();
         final ContextHint hint2 = new BundleHint.Builder().build()
-                .convertToPublishedHint("android", Set.of(), Set.of(
+                .attachPublisherInfo("android", Set.of(), Set.of(
                         new RenderToken(UUID.randomUUID(), null)));
 
         final ContextDestination destination = new ContextDestination(

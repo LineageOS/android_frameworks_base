@@ -239,7 +239,7 @@ public final class HintProcessingWorkflow {
                 final ComponentName componentName = source.getComponentName();
                 final String packageName =
                         componentName != null ? componentName.getPackageName() : null;
-                result.add(hint.convertToPublishedHint(packageName, attributionHints, Set.of()));
+                result.add(hint.attachPublisherInfo(packageName, attributionHints, Set.of()));
             }
         }
         return result;

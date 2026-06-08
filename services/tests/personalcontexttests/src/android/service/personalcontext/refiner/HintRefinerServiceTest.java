@@ -81,7 +81,7 @@ public class HintRefinerServiceTest {
         ArrayList<ContextHint> signedHints = new ArrayList<>();
 
         for (ContextHint inHint : inHints) {
-            signedHints.add(inHint.convertToPublishedHint("android", Set.of(), Set.of()));
+            signedHints.add(inHint.attachPublisherInfo("android", Set.of(), Set.of()));
         }
 
         final HintRefinerService service = new HintRefinerService() {

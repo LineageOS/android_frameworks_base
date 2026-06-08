@@ -302,9 +302,10 @@ public abstract class ContextHint {
         return getClass().getSimpleName() + "{" + mId + "}";
     }
 
+    /** Rebuilds the hint with publisher info. */
     @Hide
     @NonNull
-    public ContextHint convertToPublishedHint(
+    public ContextHint attachPublisherInfo(
             @NonNull String publishingPackage,
             Collection<ContextHint> attributionHints,
             Collection<RenderToken> renderTokens) {
