@@ -1719,6 +1719,7 @@ public abstract class PackageManager {
             INSTALL_FORCE_PERMISSION_PROMPT,
             INSTALL_INSTANT_APP,
             INSTALL_DONT_KILL_APP,
+            INSTALL_PERSISTENT_APP,
             INSTALL_FULL_APP,
             INSTALL_ALLOCATE_AGGRESSIVE,
             INSTALL_VIRTUAL_PRELOAD,
@@ -1833,6 +1834,13 @@ public abstract class PackageManager {
      */
     @Hide
     public static final int INSTALL_DONT_KILL_APP = 0x00001000;
+
+    /**
+     * Flag parameter for {@link #installPackage} to allow the persistent app update for
+     * this install on userdebug / eng builds.
+     */
+    @Hide
+    public static final int INSTALL_PERSISTENT_APP = 0x00002000;
 
     /**
      * Flag parameter for {@link #installPackage} to indicate that this package is
