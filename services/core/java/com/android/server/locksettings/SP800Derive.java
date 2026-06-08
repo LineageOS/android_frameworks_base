@@ -63,16 +63,6 @@ class SP800Derive {
     }
 
     /**
-     *  Generate output from a single, fixed input.
-     */
-    public byte[] fixedInput(byte[] fixedInput) {
-        final Mac m = getMac();
-        update32(m, 1); // Hardwired counter value
-        m.update(fixedInput);
-        return doFinal(m);
-    }
-
-    /**
      * Generate output from a label and context. We add a length field at the end of the context to
      * disambiguate it from the length even in the presence of zero bytes.
      */

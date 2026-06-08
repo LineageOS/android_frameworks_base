@@ -32,23 +32,6 @@ import org.junit.runner.RunWith;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SP800DeriveTests {
-    @Test
-    public void testFixedInput() throws Exception {
-        // CAVP: https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/key-derivation
-        byte[] keyBytes = HexDump.hexStringToByteArray(
-            "e204d6d466aad507ffaf6d6dab0a5b26"
-            + "152c9e21e764370464e360c8fbc765c6");
-        SP800Derive sk = new SP800Derive(keyBytes);
-        byte[] fixedInput = HexDump.hexStringToByteArray(
-            "7b03b98d9f94b899e591f3ef264b71b1"
-            + "93fba7043c7e953cde23bc5384bc1a62"
-            + "93580115fae3495fd845dadbd02bd645"
-            + "5cf48d0f62b33e62364a3a80");
-        byte[] res = sk.fixedInput(fixedInput);
-        assertEquals((
-                "770dfab6a6a4a4bee0257ff335213f78"
-                + "d8287b4fd537d5c1fffa956910e7c779").toUpperCase(), HexDump.toHexString(res));
-    }
 
     @Test
     public void testWithContext() throws Exception {
