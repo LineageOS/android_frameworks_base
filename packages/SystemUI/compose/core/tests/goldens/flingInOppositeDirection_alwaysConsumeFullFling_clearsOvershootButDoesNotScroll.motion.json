@@ -108,6 +108,43 @@
       ]
     },
     {
+      "name": "overscrollDirection",
+      "type": "float",
+      "data_points": [
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0
+      ]
+    },
+    {
       "name": "pointer",
       "type": "float",
       "data_points": [
