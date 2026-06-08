@@ -204,6 +204,8 @@ class FullscreenHeaderController(
     private var isLayoutMenuHovered = false
     private var isFullscreenHeaderExitFullscreenButtonHovered = false
 
+    private val isInitialPersistenceActive = MutableStateFlow(true)
+
     private val isStatusBarHovered: MutableStateFlow<Boolean> =
         MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
 
@@ -236,22 +238,29 @@ class FullscreenHeaderController(
             )
 
     private val shouldShowCaptionFlow: StateFlow<Boolean> =
-        combine(isHoveredState, visibleByTransientSwipe) { hovered, swipe ->
-                hovered || (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
+        combine(isHoveredState, visibleByTransientSwipe, isInitialPersistenceActive) {
+                hovered,
+                swipe,
+                initialPersistence ->
+                (Flags.enableCustomHeaderInFullscreen() && initialPersistence) ||
+                    hovered ||
+                    (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
             }
             .distinctUntilChanged()
             .stateIn(
                 scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
-                initialValue =
-                    isHoveredState.value ||
-                        (Flags.enableSwipeDownToShowFullscreenHeader() &&
-                            visibleByTransientSwipe.value),
+                initialValue = calculateInitialVisibility(),
             )
-
-    private var lastShowCaption: Boolean = initialShowCaption
+    private var lastShowCaption: Boolean = calculateInitialLastShowCaption(initialShowCaption)
 
     init {
+        if (Flags.enableCustomHeaderInFullscreen()) {
+            mainControllerScope.launch {
+                delay(INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS)
+                isInitialPersistenceActive.value = false
+            }
+        }
         mainControllerScopeImmediate.launch {
             shouldShowCaptionFlow.collect { showCaption ->
                 if (showCaption != lastShowCaption) {
@@ -300,6 +309,7 @@ class FullscreenHeaderController(
                     finishT,
                     wct,
                 )
+
             handleMenu?.relayout(
                 startT,
                 taskInfo.configuration,
@@ -760,6 +770,19 @@ class FullscreenHeaderController(
         return super.close(wct, t)
     }
 
+    private fun calculateInitialVisibility(): Boolean {
+        // Force-show the caption to allow apps to see the insets and request
+        // customization.
+        // TODO: b/519778856 - remove once insets ignoring visibility are reported.
+        return (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
+            isHoveredState.value ||
+            (Flags.enableSwipeDownToShowFullscreenHeader() && visibleByTransientSwipe.value)
+    }
+
+    private fun calculateInitialLastShowCaption(initialShowCaption: Boolean): Boolean =
+        (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
+            initialShowCaption
+
     companion object {
         private const val TAG = "FullscreenHeaderController"
         private const val CLOSE_LAYOUT_MENU_DELAY_MS = 150L
@@ -768,6 +791,9 @@ class FullscreenHeaderController(
         // MOUSE_GESTURE_DELAY_MS from DisplayPolicy.java
         const val HEADER_GESTURE_DELAY_MS: Long = 500L
         // LINT.ThenChange(//frameworks/base/services/core/java/com/android/server/wm/DisplayPolicy.java)
+
+        @VisibleForTesting
+        const val INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS: Long = HEADER_GESTURE_DELAY_MS
 
         // LINT.IfChange
         // AUTO_HIDE_TIMEOUT_MS from AutoHideControllerImpl.java

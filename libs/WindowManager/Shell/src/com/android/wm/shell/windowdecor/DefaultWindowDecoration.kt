@@ -831,7 +831,7 @@ constructor(
             }
             captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
             }
             isStatusBarVisible -> {
                 // Always show the caption when status bar is visible, regardless of the mode
@@ -888,7 +888,7 @@ constructor(
         } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
             showCaption =
                 (captionController as? FullscreenHeaderController)?.shouldShowCaption()
-                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+                    ?: calculateDefaultFullscreenHeaderVisibility(targetTaskInfo)
         } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
@@ -1364,4 +1364,14 @@ constructor(
 
             CaptionController.CaptionType.NO_CAPTION -> null
         }
+
+    private fun calculateDefaultFullscreenHeaderVisibility(
+        targetTaskInfo: RunningTaskInfo
+    ): Boolean {
+        return if (Flags.enableCustomHeaderInFullscreen()) {
+            true
+        } else {
+            statusBarHoverResolver(targetTaskInfo.displayId)
+        }
+    }
 }
