@@ -55,10 +55,6 @@ java_library {
         "com.android.systemui.retail_main",
         "com.android.systemui.util.settings_api",
         "kairos",
-
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
-        "junit",
         "kotlinx_coroutines",
     ],
 
