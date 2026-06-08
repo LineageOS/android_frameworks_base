@@ -271,9 +271,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
         }
         mStarted = true;
 
-        mBluetoothRouteController.start(
-                UserHandle.SYSTEM,
-                this::rebuildAvailableRoutesAndNotify);
+        UserHandle user = Flags.enableAllUserHandleForBluetoothRouteController()
+                ? UserHandle.ALL : UserHandle.SYSTEM;
+        mBluetoothRouteController.start(user, this::rebuildAvailableRoutesAndNotify);
         mAudioManager.registerAudioDeviceCallback(mAudioDeviceCallbackOnHandler, mHandler);
         mAudioManager.addOnDevicesForAttributesChangedListener(
                 AudioRoutingUtils.ATTRIBUTES_MEDIA,
