@@ -29,7 +29,7 @@ import com.android.systemui.shade.ShadeDisplayAware
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
-import com.android.systemui.util.kotlin.mapDirectFlagGuarded
+import com.android.systemui.util.kotlin.mapDirect
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,11 +50,11 @@ constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val longerDateFormat: Flow<DateFormat> =
-        onTimeFormatChange.mapDirectFlagGuarded { getFormatFromPattern(longerPattern) }
+        onTimeFormatChange.mapDirect { getFormatFromPattern(longerPattern) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val shorterDateFormat: Flow<DateFormat> =
-        onTimeFormatChange.mapDirectFlagGuarded { getFormatFromPattern(shorterPattern) }
+        onTimeFormatChange.mapDirect { getFormatFromPattern(shorterPattern) }
 
     fun launchClockActivity() {
         val nextAlarmIntentValue = clockRepository.nextAlarmIntent.value
