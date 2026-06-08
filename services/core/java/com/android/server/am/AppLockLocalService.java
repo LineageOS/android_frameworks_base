@@ -32,9 +32,12 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Process;
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.security.applock.IPackageLockedStateListener;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -96,6 +99,9 @@ public final class AppLockLocalService implements AppLockInternal,
     @GuardedBy("mLock")
     private final SparseArray<ArrayMap<String, AppLockLockedState>> mAppLockLockedStatesForUser =
             new SparseArray<>();
+
+    private final RemoteCallbackList<IPackageLockedStateListener>
+            mRemotePackageLockedStateListeners = new RemoteCallbackList<>();
 
     @GuardedBy("mLock")
     private final ArrayList<PackageLockedStateListener> mPackageLockedStateListeners =
@@ -213,6 +219,30 @@ public final class AppLockLocalService implements AppLockInternal,
             }
         }
         return appLockEnabledPackages;
+    }
+
+    /**
+     * Registers a remote listener to be notified of changes to the locked state of packages.
+     *
+     * <p>This is intended for listeners that communicate across process boundaries.
+     *
+     * @param listener The listener to register.
+     */
+    public void registerPackageLockedStateListener(
+            @NonNull IPackageLockedStateListener listener) {
+        Objects.requireNonNull(listener);
+        mRemotePackageLockedStateListeners.register(listener);
+    }
+
+    /**
+     * Unregisters a previously registered remote listener.
+     *
+     * @param listener The listener to unregister.
+     */
+    public void unregisterPackageLockedStateListener(
+            @NonNull IPackageLockedStateListener listener) {
+        Objects.requireNonNull(listener);
+        mRemotePackageLockedStateListeners.unregister(listener);
     }
 
     @Override
@@ -559,7 +589,8 @@ public final class AppLockLocalService implements AppLockInternal,
         Objects.requireNonNull(listeners);
         Objects.requireNonNull(packageName);
 
-        if (listeners.isEmpty()) {
+        if (listeners.isEmpty()
+                && mRemotePackageLockedStateListeners.getRegisteredCallbackCount() == 0) {
             if (DEBUG) {
                 Slog.d(TAG, "dispatchPackageLockedStateChanged: no listeners");
             }
@@ -582,6 +613,12 @@ public final class AppLockLocalService implements AppLockInternal,
                         + " onPackageLockedStateChanged for " + packageName + " (user " + userId
                         + ") locked=" + locked);
             }
+
+            // 1. Notify remote listeners.
+            dispatchPackageLockedStateChangedForRemoteListeners(
+                    packageName, userId, locked);
+
+            // 2. Notify local listeners.
             for (int i = 0; i < listeners.size(); i++) {
                 final PackageLockedStateListener listener = listeners.get(i);
                 if (listener != null) {
@@ -589,6 +626,37 @@ public final class AppLockLocalService implements AppLockInternal,
                 }
             }
         });
+    }
+
+    /**
+     * Dispatches a package locked state change to the remote listeners.
+     *
+     * @param packageName The package whose locked state has changed.
+     * @param userId The user for whom the state has changed.
+     * @param locked The new locked state of the package.
+     */
+    private void dispatchPackageLockedStateChangedForRemoteListeners(
+            @NonNull String packageName, int userId, boolean locked) {
+        if (DEBUG) {
+            Slog.d(TAG, "dispatchPackageLockedStateChangedForRemoteListeners: "
+                    + packageName + " user " + userId + " locked=" + locked);
+        }
+        final int remoteListenerCount = mRemotePackageLockedStateListeners.beginBroadcast();
+        try {
+            for (int j = 0; j < remoteListenerCount; j++) {
+                try {
+                    mRemotePackageLockedStateListeners
+                            .getBroadcastItem(j)
+                            .onPackageLockedStateChanged(packageName, userId, locked);
+                } catch (RemoteException e) {
+                    // The RemoteCallbackList will take care of removing the dead listeners.
+                    Slog.i(TAG, "Failed to notify remote listener of package "
+                            + "locked state change", e);
+                }
+            }
+        } finally {
+            mRemotePackageLockedStateListeners.finishBroadcast();
+        }
     }
 
     /**

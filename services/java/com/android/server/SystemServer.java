@@ -266,6 +266,7 @@ import com.android.server.security.AttestationVerificationManagerService;
 import com.android.server.security.FileIntegrityService;
 import com.android.server.security.KeyAttestationApplicationIdProviderService;
 import com.android.server.security.advancedprotection.AdvancedProtectionService;
+import com.android.server.security.applock.AppLockService;
 import com.android.server.security.authenticationpolicy.AuthenticationPolicyService;
 import com.android.server.security.authenticationpolicy.SecureLockDeviceService;
 import com.android.server.security.authenticationpolicy.WatchRangingService;
@@ -1875,6 +1876,15 @@ public final class SystemServer implements Dumpable {
             if (!isWatch && !isTv && !isAutomotive && enableTradeInMode()) {
                 t.traceBegin("StartTradeInModeService");
                 mSystemServiceManager.startService(TradeInModeService.class);
+                t.traceEnd();
+            }
+
+            if (!isWatch && !isTv && !isAutomotive
+                    && android.security.Flags.appLockApis()
+                    && android.security.Flags.appLockCore()
+                    && context.getResources().getBoolean(R.bool.config_enableAppLock)) {
+                t.traceBegin("StartAppLockService");
+                mSystemServiceManager.startService(AppLockService.Lifecycle.class);
                 t.traceEnd();
             }
 

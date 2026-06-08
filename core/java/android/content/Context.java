@@ -4715,6 +4715,7 @@ public abstract class Context {
                 HID_SERVICE,
                 D2D_CONNECTIVITY_SERVICE,
                 // @hide: CLOCK_SERVICE,
+                // @hide: APP_LOCK_SERVICE,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ServiceName {}
@@ -6025,6 +6026,15 @@ public abstract class Context {
      */
     @SystemApi
     public static final String APP_HIBERNATION_SERVICE = "app_hibernation";
+
+    /**
+     * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.security.applock.AppLockManager} for managing App Lock.
+     *
+     * @see #getSystemService(String)
+     */
+    @Hide
+    public static final String APP_LOCK_SERVICE = "app_lock";
 
     /**
      * Use with {@link #getSystemService(String)} to retrieve an
