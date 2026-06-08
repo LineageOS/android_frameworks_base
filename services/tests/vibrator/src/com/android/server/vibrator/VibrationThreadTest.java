@@ -3271,7 +3271,7 @@ public class VibrationThreadTest {
     private void createThreadAndSettings() {
         mVibrationSettings = new VibrationSettings(mContextSpy,
                 new Handler(mTestLooper.getLooper()), mVibrationConfigBuilder.build(),
-                mFallbackEffects);
+                mFallbackEffects, new SparseArray<>());
         mVibrationScaler = new VibrationScaler(mVibrationConfigBuilder.build(), mVibrationSettings);
         PowerManager.WakeLock wakeLock = mContextSpy.getSystemService(
                 PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "*vibrator*");
