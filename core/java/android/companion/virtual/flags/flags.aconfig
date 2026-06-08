@@ -44,14 +44,6 @@ flag {
 
 flag {
     namespace: "virtual_devices"
-    name: "default_device_camera_access_policy"
-    description: "API for default device camera access policy"
-    bug: "371173368"
-    is_exported: true
-}
-
-flag {
-    namespace: "virtual_devices"
     name: "viewconfiguration_apis"
     description: "APIs for setting ViewConfiguration attributes on virtual devices"
     bug: "370720522"

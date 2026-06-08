@@ -371,7 +371,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             VirtualDeviceParams params, String callingPackage) {
         if (CompatChanges.isChangeEnabled(ENABLE_DEFAULT_DEVICE_CAMERA_ACCESS, callingPackage,
                 userHandle)
-                && android.companion.virtualdevice.flags.Flags.defaultDeviceCameraAccessPolicy()
                 && (params.getDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS)
                     == DEVICE_POLICY_DEFAULT)) {
             return null;
