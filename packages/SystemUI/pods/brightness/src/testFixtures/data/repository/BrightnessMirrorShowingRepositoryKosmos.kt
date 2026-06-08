@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.systemui.data.repository
+package com.android.systemui.brightness.data.repository
 
-import com.android.systemui.brightness.data.repository.BrightnessMirrorShowingRepositoryImpl
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.brightnessMirrorShowingRepository by
+val Kosmos.brightnessMirrorShowingRepository: BrightnessMirrorShowingRepository by
     Kosmos.Fixture { BrightnessMirrorShowingRepositoryImpl() }

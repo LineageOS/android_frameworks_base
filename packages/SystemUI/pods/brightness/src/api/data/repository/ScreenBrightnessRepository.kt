@@ -38,7 +38,10 @@ public interface ScreenBrightnessRepository {
     /** Whether the current brightness value is overridden by the application window */
     public val isBrightnessOverriddenByWindow: StateFlow<Boolean>
 
-    /** Whether the current display configuration does not support user adjustments (e.g. clamshell mode) */
+    /**
+     * Whether the current display configuration does not support user adjustments (e.g. clamshell
+     * mode)
+     */
     public val isConnectedDisplayUnsupported: StateFlow<Boolean>
 
     /** Gets the current values for min and max brightness */

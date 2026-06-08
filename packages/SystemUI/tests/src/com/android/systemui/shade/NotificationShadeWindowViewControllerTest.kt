@@ -35,7 +35,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor
 import com.android.systemui.bouncer.ui.binder.BouncerViewBinder
-import com.android.systemui.brightness.data.repository.BrightnessMirrorShowingRepositoryImpl
+import com.android.systemui.brightness.data.repository.brightnessMirrorShowingRepository
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractorPassThrough
 import com.android.systemui.classifier.FalsingCollectorFake
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
@@ -180,9 +180,8 @@ class NotificationShadeWindowViewControllerTest(flags: FlagsParameterization) : 
     private val notificationLaunchAnimationInteractor =
         NotificationLaunchAnimationInteractor(notificationLaunchAnimationRepository)
 
-    private val brightnessMirrorShowingRepository = BrightnessMirrorShowingRepositoryImpl()
     private val brightnessMirrorShowingInteractor =
-        BrightnessMirrorShowingInteractorPassThrough(brightnessMirrorShowingRepository)
+        BrightnessMirrorShowingInteractorPassThrough(kosmos.brightnessMirrorShowingRepository)
 
     private lateinit var falsingCollector: FalsingCollectorFake
     private lateinit var fakeClock: FakeSystemClock

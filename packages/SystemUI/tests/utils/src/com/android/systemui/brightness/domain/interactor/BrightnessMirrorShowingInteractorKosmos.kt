@@ -16,7 +16,7 @@
 
 package com.android.systemui.brightness.domain.interactor
 
-import com.android.systemui.data.repository.brightnessMirrorShowingRepository
+import com.android.systemui.brightness.data.repository.brightnessMirrorShowingRepository
 import com.android.systemui.kosmos.Kosmos
 
 val Kosmos.brightnessMirrorShowingInteractor by

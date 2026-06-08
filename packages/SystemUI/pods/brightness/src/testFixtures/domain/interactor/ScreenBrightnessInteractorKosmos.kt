@@ -21,7 +21,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.log.table.logcatTableLogBuffer
 
-val Kosmos.screenBrightnessInteractor by
+val Kosmos.screenBrightnessInteractor: ScreenBrightnessInteractor by
     Kosmos.Fixture {
         ScreenBrightnessInteractorImpl(
             screenBrightnessRepository,
