@@ -119,4 +119,8 @@ android_library {
         // TODO(b/501045608): Remove this
         disabled_checks: ["MisusingEnforcePermissionAnnotation"],
     },
+
+    // TODO: Enable strict_deps: "error".
+    // This is currently blocked because some test fixtures depend on implementations in _main targets
+    // and those _main targets cannot be made visible to this module.
 }
