@@ -134,6 +134,16 @@ flag {
 }
 
 flag {
+    name: "cleanup_ui_automation_permissions"
+    namespace: "accessibility"
+    description: "Cleanup adopted permissions when UiAutomation disconnects or client dies, and restore them on Instrumentation reconnect."
+    bug: "512603041"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "collection_info_item_counts"
     namespace: "accessibility"
     is_exported: true
