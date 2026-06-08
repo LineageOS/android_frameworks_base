@@ -43,11 +43,11 @@ class TileLockedInteractorTest : SysuiTestCase() {
 
     @DisableFlags(com.android.systemui.Flags.FLAG_SCENE_CONTAINER)
     @Test
-    fun keyguardLocked_tileNotInAllowlist_disallowed() =
+    fun keyguardLocked_tileInBlockedList_disallowed() =
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create("random")
+            val tileSpec = TileSpec.create("bt") // "bt" is in blockedList
             whenever(keyguardStateController.isUnlocked).thenReturn(false)
             val underTest = tileLockedInteractor
 
@@ -60,11 +60,11 @@ class TileLockedInteractorTest : SysuiTestCase() {
 
     @EnableFlags(com.android.systemui.Flags.FLAG_SCENE_CONTAINER)
     @Test
-    fun deviceLocked_tileNotInAllowlist_disallowed() =
+    fun deviceLocked_tileInBlockedList_disallowed() =
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create("random")
+            val tileSpec = TileSpec.create("bt") // "bt" is in blockedList
             fakeDeviceEntryRepository.deviceUnlockStatus.value =
                 DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
             val underTest = tileLockedInteractor
@@ -74,6 +74,41 @@ class TileLockedInteractorTest : SysuiTestCase() {
 
             // Assert
             assertThat(disallowed).isTrue()
+        }
+
+    @DisableFlags(com.android.systemui.Flags.FLAG_SCENE_CONTAINER)
+    @Test
+    fun keyguardLocked_tileNotInBlockedList_allowed() =
+        kosmos.runTest {
+            // Arrange
+            fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
+            val tileSpec = TileSpec.create("random") // "random" is not in blockedList
+            whenever(keyguardStateController.isUnlocked).thenReturn(false)
+            val underTest = tileLockedInteractor
+
+            // Act
+            val disallowed = underTest.isTileClickDisallowed(USER_ID, tileSpec)
+
+            // Assert
+            assertThat(disallowed).isFalse()
+        }
+
+    @EnableFlags(com.android.systemui.Flags.FLAG_SCENE_CONTAINER)
+    @Test
+    fun deviceLocked_tileNotInBlockedList_allowed() =
+        kosmos.runTest {
+            // Arrange
+            fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
+            val tileSpec = TileSpec.create("random") // "random" is not in blockedList
+            fakeDeviceEntryRepository.deviceUnlockStatus.value =
+                DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
+            val underTest = tileLockedInteractor
+
+            // Act
+            val disallowed = underTest.isTileClickDisallowed(USER_ID, tileSpec)
+
+            // Assert
+            assertThat(disallowed).isFalse()
         }
 
     @DisableFlags(com.android.systemui.Flags.FLAG_SCENE_CONTAINER)
