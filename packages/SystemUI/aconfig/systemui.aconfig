@@ -825,6 +825,13 @@ flag {
 }
 
 flag {
+    name: "headline_hun_animation"
+    namespace: "systemui"
+    description: "Replaces the default HUN open and close animation with a seamless shared container animation from/to Headline."
+    bug: "515411162"
+}
+
+flag {
     name: "headline_umo"
     namespace: "systemui"
     description: "Surfaces a chip in the headline associated with the active media session."
