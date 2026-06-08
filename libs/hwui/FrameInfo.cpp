@@ -36,6 +36,7 @@ const std::array FrameInfoNames{"Flags",
                                 "FrameInterval",
                                 "WorkloadTarget",
                                 "AnimationTime",
+                                "AnimationCounter",
                                 "SyncQueued",
                                 "SyncStart",
                                 "IssueDrawCommandsStart",
@@ -50,7 +51,7 @@ const std::array FrameInfoNames{"Flags",
 
 };
 
-static_assert(static_cast<int>(FrameInfoIndex::NumIndexes) == 25,
+static_assert(static_cast<int>(FrameInfoIndex::NumIndexes) == 26,
               "Must update value in FrameMetrics.java#FRAME_STATS_COUNT (and here)");
 
 void FrameInfo::importUiThreadInfo(const int64_t* info) {

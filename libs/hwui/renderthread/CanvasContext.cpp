@@ -774,6 +774,7 @@ void CanvasContext::draw(bool solelyTextureViewUpdates) {
                             mCurrentFrameInfo->get(FrameInfoIndex::IntendedVsync),
                     .dequeueBufferDurationNanos = lastDequeueDuration,
                     .animationTime = mCurrentFrameInfo->get(FrameInfoIndex::AnimationTime),
+                    .animationCounter = mCurrentFrameInfo->get(FrameInfoIndex::AnimationCounter),
             };
             mRenderPipeline->setFrameTimelineInfo(ftl);
         }
