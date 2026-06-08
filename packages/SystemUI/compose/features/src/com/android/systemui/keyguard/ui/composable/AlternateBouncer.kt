@@ -18,6 +18,7 @@ package com.android.systemui.keyguard.ui.composable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -46,6 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.modifiers.height
 import com.android.compose.modifiers.width
+import com.android.systemui.Flags
 import com.android.systemui.deviceentry.shared.model.BiometricMessage
 import com.android.systemui.deviceentry.ui.binder.UdfpsAccessibilityOverlayBinder
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
@@ -102,7 +104,7 @@ fun AlternateBouncer(
     AnimatedVisibility(
         visibleState = visibleState,
         enter = fadeIn(),
-        exit = fadeOut(),
+        exit = if (Flags.alternateBouncerHandlerThread()) ExitTransition.None else fadeOut(),
         modifier = modifier,
     ) {
         Box(

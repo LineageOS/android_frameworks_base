@@ -36,7 +36,6 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /** Drives the showing and hiding of the alternate bouncer window. */
@@ -57,17 +56,32 @@ constructor(
         }
 
         applicationScope.launch {
-            dependencies.viewModel.isVisible
-                .distinctUntilChanged()
-                .filter { it }
-                .collect {
+            var view: View? = null
+            dependencies.viewModel.isVisible.distinctUntilChanged().collect { isVisible ->
+                if (isVisible) {
                     uiHandler.post {
+                        val v = createView()
+                        view = v
                         windowManager.addView(
-                            createView(),
+                            v,
                             AlternateBouncerWindowViewLayoutParams.layoutParams,
                         )
                     }
+                } else if (Flags.alternateBouncerHandlerThread()) {
+                    // This "removes" the flicker by not animating the alternate bouncer
+                    // fadeOut.
+                    // TODO(b/517111816) tracks solving the flicker issue when the animation
+                    // is present.
+                    uiHandler.post {
+                        view?.let { v ->
+                            if (v.isAttachedToWindow) {
+                                windowManager.removeView(v)
+                            }
+                        }
+                        view = null
+                    }
                 }
+            }
         }
     }
 
@@ -79,8 +93,10 @@ constructor(
                     AlternateBouncer(
                         alternateBouncerDependencies = dependencies,
                         onHideAnimationFinished = {
-                            if (root.isAttachedToWindow) {
-                                uiHandler.post { windowManager.removeView(root) }
+                            if (!Flags.alternateBouncerHandlerThread()) {
+                                if (root.isAttachedToWindow) {
+                                    uiHandler.post { windowManager.removeView(root) }
+                                }
                             }
                         },
                         coroutineContext =
