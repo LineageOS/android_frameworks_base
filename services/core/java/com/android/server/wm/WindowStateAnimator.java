@@ -650,7 +650,7 @@ class WindowStateAnimator {
         }
         t.reparent(mSurfaceControl, null);
         final SurfaceControl.Transaction syncTx = mWin.getSyncTransaction();
-        if (t != syncTx) {
+        if (t != syncTx && syncTx == mWin.mSyncTransaction) {
             syncTx.reparent(mSurfaceControl, null);
         }
         mSurfaceControl.release();
