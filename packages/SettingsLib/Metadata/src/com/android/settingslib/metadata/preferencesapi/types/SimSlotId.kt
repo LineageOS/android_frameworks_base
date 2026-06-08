@@ -17,11 +17,15 @@
 package com.android.settingslib.metadata.preferencesapi.types
 
 import android.content.Context
+import android.telephony.SubscriptionManager
+import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.R
-import com.android.settingslib.metadata.preferencesapi.types.EType
+import com.android.settingslib.metadata.preferencesapi.SafetyAnnotated
+import com.android.settingslib.metadata.preferencesapi.safe
+import com.android.settingslib.metadata.preferencesapi.unsafe
 
 /** A valid sim slot ID. */
-class SimSlotId: DirectApiType<String> {
+class SimSlotId : DirectFiniteOptionsType<String> {
 
     override val externalType: EType<String> = EType.String
 
@@ -29,4 +33,19 @@ class SimSlotId: DirectApiType<String> {
         context.getString(R.string.sim_slot_id_type_description)
 
     override fun getKey(): String = "SimSlotId"
+
+    override suspend fun getOptions(
+        context: Context,
+        apiContext: ApiContext,
+    ): List<Pair<SafetyAnnotated<String>, SafetyAnnotated<String>>> {
+        return try {
+            val subscriptionManager = context.getSystemService(SubscriptionManager::class.java)
+            subscriptionManager
+                ?.activeSubscriptionInfoList
+                ?.map { it.simSlotIndex.toString().safe() to it.displayName.toString().unsafe() }
+                ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
 }
