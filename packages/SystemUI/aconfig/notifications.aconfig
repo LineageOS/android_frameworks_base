@@ -93,6 +93,16 @@ flag {
 }
 
 flag {
+    name: "notification_swipe_block_mouse_trackpad"
+    namespace: "notifications"
+    description: "Block swipe to dismiss/snooze notifications via mouse or trackpad."
+    bug: "483830529"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "prevent_clipping_smart_action_buttons"
     namespace: "notifications"
     description: "Avoid clipping GI effects in smart action button by setting clipChildren and clipToPadding to false on their parent/container views."
