@@ -92,6 +92,7 @@ import static com.android.media.audio.Flags.muteNotAliasedPc;
 import static com.android.media.audio.Flags.optimizeBtDeviceSwitch;
 import static com.android.media.audio.Flags.ringMyCar;
 import static com.android.media.audio.Flags.ringerModeAffectsAlarm;
+import static com.android.media.audio.Flags.stickyMuteOnPc;
 import static com.android.media.audio.Flags.streamAssistantNotAliasedToMusic;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_HARDENING_REPORTED__API_TYPE__AUDIO_HARDENING_API_TYPE_PLAYBACK;
 import static com.android.media.audio.metrics.AudioAtomsLog.AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_VOLUME;
@@ -111,7 +112,6 @@ import static com.android.server.utils.EventLogger.Event.ALOGE;
 import static com.android.server.utils.EventLogger.Event.ALOGI;
 import static com.android.server.utils.EventLogger.Event.ALOGW;
 import static com.android.systemui.shared.Flags.notificationSoundEnabledPreference;
-
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
@@ -5877,6 +5877,8 @@ public class AudioService extends IAudioService.Stub
         pw.println("\tcom.android.media.audio.persistModeAssistantVolumeCache - reverted");
         pw.println("\tcom.android.media.audio.muteNotAliasedPc:"
                 + muteNotAliasedPc());
+        pw.println("\tcom.android.media.audio.stickyMuteOnPc:"
+                + stickyMuteOnPc());
         pw.println("\tcom.android.media.audio.ringMyCar:"
                 + ringMyCar());
         pw.println("\tcom.android.media.audio.streamAssistantNotAliasedToMusic:"
@@ -9893,6 +9895,10 @@ public class AudioService extends IAudioService.Stub
         if (DEBUG_VOL) {
             Slog.i(TAG, String.format("onAccessoryPlugMediaUnmute newDevice=%d [%s]",
                     newDevice, AudioSystem.getOutputDeviceName(newDevice)));
+        }
+
+        if (isPlatformPc() && stickyMuteOnPc()) {
+            return;
         }
 
         if (mNm.getZenMode() != Settings.Global.ZEN_MODE_NO_INTERRUPTIONS
