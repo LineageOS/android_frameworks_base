@@ -19,6 +19,7 @@ package android.app;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -628,7 +629,7 @@ public class TaskInfo {
     /**
      * @return The id of the display this task is associated with.
      */
-    @TestApi
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_GET_RUNNING_TASKS_FOR_DISPLAY)
     public int getDisplayId() {
         return displayId;
     }
