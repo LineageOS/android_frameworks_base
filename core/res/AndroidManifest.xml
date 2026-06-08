@@ -10005,24 +10005,6 @@
                 android:protectionLevel="signature"
                 android:permissionFlags="allowedInPrivateComputeCore" />
 
-
-    <!-- @hide Allows internal applications to read and synchronize non-core flags.
-         Apps without this permission can only read a subset of flags specifically intended
-         for use in "core", (i.e. third party apps). Apps with this permission can define their
-         own flags, and federate those values with other system-level apps.
-         <p>Not for use by third-party applications.
-         <p>Protection level: signature
-    -->
-    <permission android:name="android.permission.SYNC_FLAGS"
-        android:protectionLevel="signature" />
-
-    <!-- @hide Allows internal applications to override flags in the FeatureFlags service.
-         <p>Not for use by third-party applications.
-         <p>Protection level: signature
-    -->
-    <permission android:name="android.permission.WRITE_FLAGS"
-        android:protectionLevel="signature" />
-
     <!-- @hide @SystemApi
          @FlaggedApi("android.app.get_binding_uid_importance")
          Allows to get the importance of an UID that has a service

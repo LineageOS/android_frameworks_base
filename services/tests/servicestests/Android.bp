@@ -89,7 +89,6 @@ android_test {
         "services.credentials",
         "services.devicepolicy",
         "services.files",
-        "services.flags",
         "services.net",
         "services.people",
         "services.usage",
