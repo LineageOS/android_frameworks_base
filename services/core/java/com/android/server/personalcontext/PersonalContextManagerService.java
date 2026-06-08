@@ -612,9 +612,12 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         for (Map.Entry<ContextSurface, ContextInsight> insight : insights.entrySet()) {
+            final ContextInsight publishedInsight = insight.getValue()
+                    .convertToPublishedInsight(componentId);
+
             RendererWorkflow.start(
                     componentManager,
-                    insight.getValue(),
+                    publishedInsight,
                     insight.getKey(),
                     mLogger,
                     mExecutor);
@@ -634,7 +637,12 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        RendererWorkflow.start(componentManager, insights, mLogger, mExecutor);
+        final Set<ContextInsight> publishedInsights = new HashSet<>();
+        for (ContextInsight insight : insights) {
+            publishedInsights.add(insight.convertToPublishedInsight(componentId));
+        }
+
+        RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
     }
 
     /** Returns the component manager for the given user, for testing purposes. */

@@ -29,6 +29,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -36,19 +37,23 @@ public class ContextInsightTest {
 
     @Test
     public void testContextInsightWrapperParcelUnparcel() {
+        final UUID publisherId = UUID.randomUUID();
         final int inputValue = 1234;
         final String dataKey = "test-key";
         final BundleHint hint = new BundleHint.Builder().build();
         hint.getDataBundle().putInt(dataKey, inputValue);
 
-        final BundleInsight insight = new BundleInsight.Builder()
-                .build();
+        final BundleInsight insight = (BundleInsight) new BundleInsight.Builder()
+                .build()
+                .convertToPublishedInsight(publisherId);
 
         ContextInsight outputInsight = assertParcelUnparcel(insight);
         assertThat(insight.getInsightId()).isEqualTo(outputInsight.getInsightId());
         assertThat(insight.getCreationTime()).isGreaterThan(Instant.ofEpochMilli(0));
         assertThat(insight.getCreationTime().toEpochMilli())
                 .isEqualTo(outputInsight.getCreationTime().toEpochMilli());
+        assertThat(insight.getPublishedTime().toEpochMilli()).isGreaterThan(0);
+        assertThat(insight.getPublisherComponentId()).isEqualTo(publisherId);
     }
 
     @Test
@@ -66,6 +71,8 @@ public class ContextInsightTest {
         final int outputValue = ((BundleInsight) outputInsight).getDataBundle().getInt(dataKey);
 
         assertThat(outputValue).isEqualTo(inputValue);
+        assertThat(insight.getPublishedTime()).isNull();
+        assertThat(insight.getPublisherComponentId()).isNull();
     }
 
     /**

@@ -39,10 +39,8 @@ import java.util.UUID;
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class PublishedContextInsight {
     private static final String KEY_INSIGHT = "key_insight";
-    private static final String KEY_PUBLISHER_COMPONENT_ID = "key_publisher_component_id";
 
     private final ContextInsight mInsight;
-    private final UUID mPublisherComponentId;
 
     /**
      * Default constructor for {@link PublishedContextInsight}
@@ -52,8 +50,22 @@ public final class PublishedContextInsight {
     @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight,
             @NonNull UUID publisherComponentId) {
+        if (insight.getPublisherComponentId() != null) {
+            mInsight = insight;
+        } else {
+            mInsight = insight.convertToPublishedInsight(publisherComponentId);
+        }
+    }
+
+    /**
+     * Default constructor for {@link PublishedContextInsight}
+     * @param insight the {@link ContextInsight} being published
+     *
+     * @hide
+     */
+    public PublishedContextInsight(@NonNull ContextInsight insight) {
+        assert insight.getPublisherComponentId() != null;
         mInsight = insight;
-        mPublisherComponentId = publisherComponentId;
     }
 
     /**
@@ -77,7 +89,7 @@ public final class PublishedContextInsight {
      * @return the component id of the original publisher
      */
     public @NonNull UUID getPublisherComponentId() {
-        return mPublisherComponentId;
+        return mInsight.getPublisherComponentId();
     }
 
     /**
@@ -97,9 +109,7 @@ public final class PublishedContextInsight {
 
         final ContextInsight insight = ContextInsight.createInsightFromBundle(
                 bundle.getBundle(KEY_INSIGHT));
-        final UUID uuid = UUID.fromString(bundle.getString(KEY_PUBLISHER_COMPONENT_ID));
-
-        return new PublishedContextInsight(insight, uuid);
+        return new PublishedContextInsight(insight);
     }
 
     /**
@@ -109,7 +119,6 @@ public final class PublishedContextInsight {
     @NonNull
     public Bundle toBundle() {
         final Bundle b = new Bundle();
-        b.putString(KEY_PUBLISHER_COMPONENT_ID, mPublisherComponentId.toString());
         b.putBundle(KEY_INSIGHT, mInsight.toBundle());
 
         return b;
