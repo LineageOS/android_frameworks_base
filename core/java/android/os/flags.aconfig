@@ -489,15 +489,6 @@ flag {
 }
 
 flag {
-     namespace: "system_performance"
-     name: "parcel_marshall_bytebuffer"
-     is_exported: true
-     description: "Parcel marshal/unmarshall APIs that use ByteBuffer."
-     is_fixed_read_only: true
-     bug: "401362825"
-}
-
-flag {
     namespace: "system_performance"
     name: "perfetto_sdk_tracing_disable_app_registration_sharding"
     description: "Disables sharding for Perfetto SDK tracing app registration, allowing all apps to register. This flag is intended for local debugging only and will never be enabled in the field."
