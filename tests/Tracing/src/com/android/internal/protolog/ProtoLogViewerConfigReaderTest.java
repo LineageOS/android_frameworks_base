@@ -22,6 +22,9 @@ import static org.junit.Assert.assertNull;
 import android.os.Build;
 import android.platform.test.annotations.Presubmit;
 
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogLevel;
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogViewerConfig;
+
 import com.google.common.truth.Truth;
 
 import org.junit.Assume;
@@ -29,8 +32,6 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
-
-import perfetto.protos.ProtologCommon;
 
 import java.io.File;
 import java.io.IOException;
@@ -47,46 +48,46 @@ public class ProtoLogViewerConfigReaderTest {
     private static final String OTHER_TEST_GROUP_TAG = "OTHER_TEST";
 
     private static final byte[] TEST_VIEWER_CONFIG =
-            perfetto.protos.Protolog.ProtoLogViewerConfig.newBuilder()
+            ProtoLogViewerConfig.newBuilder()
             .addGroups(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                    ProtoLogViewerConfig.Group.newBuilder()
                             .setId(1)
                             .setName(TEST_GROUP_NAME)
                             .setTag(TEST_GROUP_TAG))
             .addGroups(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                    ProtoLogViewerConfig.Group.newBuilder()
                             .setId(2)
                             .setName(OTHER_TEST_GROUP_NAME)
                             .setTag(OTHER_TEST_GROUP_TAG))
             .addMessages(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                    ProtoLogViewerConfig.MessageData.newBuilder()
                             .setMessageId(1)
                             .setMessage("My Test Log Message 1 %b")
-                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                            .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
                             .setGroupId(1))
             .addMessages(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                    ProtoLogViewerConfig.MessageData.newBuilder()
                             .setMessageId(2)
                             .setMessage("My Test Log Message 2 %b")
-                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
+                            .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
                             .setGroupId(1))
             .addMessages(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                    ProtoLogViewerConfig.MessageData.newBuilder()
                             .setMessageId(3)
                             .setMessage("My Test Log Message 3 %b")
-                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WARN)
+                            .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_WARN)
                             .setGroupId(1))
             .addMessages(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                    ProtoLogViewerConfig.MessageData.newBuilder()
                             .setMessageId(4)
                             .setMessage("My Test Log Message 4 %b")
-                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
+                            .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
                             .setGroupId(2))
             .addMessages(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                    ProtoLogViewerConfig.MessageData.newBuilder()
                             .setMessageId(5)
                             .setMessage("My Test Log Message 5 %b")
-                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WTF)
+                            .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_WTF)
                             .setGroupId(2))
             .build().toByteArray();
 
@@ -185,18 +186,18 @@ public class ProtoLogViewerConfigReaderTest {
     private static final int CONCURRENCY_TEST_MESSAGES_PER_GROUP = 10;
 
     private static byte[] buildConcurrencyTestViewerConfig() {
-        perfetto.protos.Protolog.ProtoLogViewerConfig.Builder builder =
-                perfetto.protos.Protolog.ProtoLogViewerConfig.newBuilder();
+        ProtoLogViewerConfig.Builder builder =
+                ProtoLogViewerConfig.newBuilder();
         for (int g = 0; g < CONCURRENCY_TEST_GROUPS; g++) {
             builder.addGroups(
-                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                    ProtoLogViewerConfig.Group.newBuilder()
                             .setId(g)
                             .setName("GROUP_" + g)
                             .setTag("TAG_" + g));
             for (int m = 0; m < CONCURRENCY_TEST_MESSAGES_PER_GROUP; m++) {
                 long hash = g * 1000L + m;
                 builder.addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                        ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(hash)
                                 .setMessage("Message " + hash)
                                 .setGroupId(g));

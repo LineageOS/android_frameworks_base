@@ -33,8 +33,11 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.protolog.common.IProtoLogGroup;
 import com.android.internal.protolog.common.LogLevel;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
 
 import com.google.common.truth.Truth;
+import com.google.protobuf.ExtensionRegistryLite;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -43,7 +46,6 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import perfetto.protos.TraceOuterClass.Trace;
-import perfetto.protos.TracePacketOuterClass.TracePacket;
 
 import java.io.File;
 import java.io.IOException;
@@ -124,11 +126,14 @@ public class UnprocessedPerfettoProtoLogImplTest {
 
         final ResultReader reader = new ResultReader(writer.write());
         final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
-        final var trace = Trace.parseFrom(traceBytes);
+        final ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+        FrameworksNativeWinscope.registerAllExtensions(registry);
+        final var trace = Trace.parseFrom(traceBytes, registry);
 
         final var targetViewerConfigs = trace.getPacketList().stream()
-                .filter(TracePacket::hasProtologViewerConfig)
-                .map(TracePacket::getProtologViewerConfig)
+                .filter(p -> p.hasExtension(
+                        FrameworksNativeWinscopeTracePacket.protologViewerConfig))
+                .map(p -> p.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig))
                 .filter(config ->
                         config.getMessagesList().stream()
                                 .anyMatch(messageConfig ->
@@ -144,9 +149,10 @@ public class UnprocessedPerfettoProtoLogImplTest {
         final var targetMessageId = targetViewerConfig.getMessages(0).getMessageId();
 
         final var targetProtoLogMessagePackets = trace.getPacketList().stream()
-                .filter(TracePacket::hasProtologMessage)
-                .filter(packet -> packet.getProtologMessage().getMessageId()
-                        == targetMessageId)
+                .filter(p -> p.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage))
+                .filter(packet -> packet.getExtension(
+                                FrameworksNativeWinscopeTracePacket.protologMessage)
+                        .getMessageId() == targetMessageId)
                 .toList();
 
         Truth.assertThat(targetProtoLogMessagePackets).hasSize(1);

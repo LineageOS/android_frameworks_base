@@ -36,8 +36,13 @@ import android.tools.traces.io.ResultWriter;
 import android.tools.traces.monitors.PerfettoTraceMonitor;
 
 import com.android.internal.protolog.IProtoLogConfigurationService.RegisterClientArgs;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogLevel;
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogViewerConfig;
 
 import com.google.common.truth.Truth;
+import com.google.protobuf.ExtensionRegistryLite;
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Before;
@@ -49,8 +54,6 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 
-import perfetto.protos.Protolog.ProtoLogViewerConfig;
-import perfetto.protos.ProtologCommon;
 import perfetto.protos.TraceOuterClass.Trace;
 import perfetto.protos.TracePacketOuterClass.TracePacket;
 
@@ -83,13 +86,13 @@ public class ProtoLogConfigurationServiceTest {
                             ProtoLogViewerConfig.MessageData.newBuilder()
                                     .setMessageId(1)
                                     .setMessage("My Test Debug Log Message %b")
-                                    .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                                    .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
                                     .setGroupId(1)
                     ).addMessages(
                             ProtoLogViewerConfig.MessageData.newBuilder()
                                     .setMessageId(2)
                                     .setMessage("My Test Verbose Log Message %b")
-                                    .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
+                                    .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
                                     .setGroupId(1)
                     ).build();
 
@@ -174,16 +177,21 @@ public class ProtoLogConfigurationServiceTest {
         final ResultReader reader = new ResultReader(mWriter.write());
         final byte[] traceData = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
 
-        final Trace trace = Trace.parseFrom(traceData);
+        final ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+        FrameworksNativeWinscope.registerAllExtensions(registry);
+        final Trace trace = Trace.parseFrom(traceData, registry);
 
         final List<TracePacket> configPackets = trace.getPacketList().stream()
-                .filter(it -> it.hasProtologViewerConfig())
+                .filter(it -> it.hasExtension(
+                        FrameworksNativeWinscopeTracePacket.protologViewerConfig))
                 // Exclude viewer configs from regular system tracing
                 .filter(it ->
-                        it.getProtologViewerConfig().getGroups(0).getName().equals(TEST_GROUP))
+                        it.getExtension(FrameworksNativeWinscopeTracePacket.protologViewerConfig)
+                                .getGroups(0).getName().equals(TEST_GROUP))
                 .toList();
         Truth.assertThat(configPackets).hasSize(1);
-        Truth.assertThat(configPackets.get(0).getProtologViewerConfig().toString())
+        Truth.assertThat(configPackets.get(0).getExtension(
+                FrameworksNativeWinscopeTracePacket.protologViewerConfig).toString())
                 .isEqualTo(VIEWER_CONFIG.toString());
     }
 
