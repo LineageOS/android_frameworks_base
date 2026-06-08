@@ -17,6 +17,7 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.ActivityManager.TaskDescription
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.res.Configuration
@@ -32,7 +33,9 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.InsetsState
 import android.view.SurfaceControl
 import android.view.WindowInsets.Type.statusBars
+import android.view.WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.INPUT_FEATURE_SPY
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.testing.wm.util.MockToken
@@ -807,6 +810,130 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             desktopConfig = desktopConfig,
             inSyncWithTransition = inSyncWithTransition,
         )
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun getRelayoutParams_fullscreenCustomHeader_isInsetSourceAndInputFeatureSpy() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isInsetSource)
+        assertEquals(INPUT_FEATURE_SPY, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun getRelayoutParams_fullscreenCustomHeader_addAllTasksFlagDisabled_isInsetSourceAndInputFeatureSpy() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isInsetSource)
+        assertEquals(INPUT_FEATURE_SPY, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+    )
+    @DisableFlags(Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN)
+    fun getRelayoutParams_fullscreenCustomHeader_flagDisabled_isNotInsetSource() {
+        val task =
+            createFullscreenTask().apply {
+                taskDescription =
+                    TaskDescription.Builder().build().apply {
+                        setTopOpaqueSystemBarsAppearance(
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                        )
+                    }
+            }
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isInsetSource)
+        assertEquals(0, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+    )
+    fun getRelayoutParams_fullscreenHeader_notCustomHeader_isNotInsetSource() {
+        val task = createFullscreenTask()
+
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(task.displayId))
+            .thenReturn(displayAreaInfo)
+
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isInsetSource)
+        assertEquals(0, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
+    }
 
     companion object {
         private const val DEFAULT_DESK_ID = 0
