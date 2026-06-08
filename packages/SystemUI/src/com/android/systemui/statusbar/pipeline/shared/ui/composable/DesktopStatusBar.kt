@@ -160,6 +160,11 @@ fun DesktopStatusBar(
         Spacer(
             modifier =
                 Modifier.weight(1f)
+                    // Spacer's clickability is a workaround for visibility control of
+                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
+                    // at HomeStatusBarViewModel#onSpacerClicked().
+                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { viewModel.onSpacerClicked() })
                     }
