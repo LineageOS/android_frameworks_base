@@ -72,6 +72,32 @@ class QSTileAnalyticsTest : SysuiTestCase() {
             )
     }
 
+    @Test
+    fun testGlobalLockBouncerShownIsLogged() {
+        underTest.trackGlobalLockBouncerShown(config)
+
+        verify(uiEventLogger)
+            .logWithInstanceId(
+                eq(QSEvent.QS_GLOBAL_LOCK_BOUNCER_SHOWN),
+                eq(0),
+                eq("test_spec"),
+                eq(InstanceId.fakeInstanceId(0)),
+            )
+    }
+
+    @Test
+    fun testGlobalLockAuthenticatedIsLogged() {
+        underTest.trackGlobalLockAuthenticated(config)
+
+        verify(uiEventLogger)
+            .logWithInstanceId(
+                eq(QSEvent.QS_GLOBAL_LOCK_AUTHENTICATED),
+                eq(0),
+                eq("test_spec"),
+                eq(InstanceId.fakeInstanceId(0)),
+            )
+    }
+
     private companion object {
 
         val config = QSTileConfigTestBuilder.build()

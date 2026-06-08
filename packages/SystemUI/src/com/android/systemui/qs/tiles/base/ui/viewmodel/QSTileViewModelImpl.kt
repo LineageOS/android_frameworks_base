@@ -223,7 +223,9 @@ class QSTileViewModelImpl<DATA_TYPE>(
                     QSGlobalLock.isEnabled &&
                         tileLockedInteractor.isTileClickDisallowed(user.identifier, config.tileSpec)
                 ) {
+                    qsTileAnalytics.trackGlobalLockBouncerShown(config)
                     activityStarter.postQSRunnableDismissingKeyguard {
+                        qsTileAnalytics.trackGlobalLockAuthenticated(config)
                         tileScope.launch(backgroundDispatcher) {
                             userActionInteractor().handleInput(it.input)
                         }
