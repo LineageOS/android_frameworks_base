@@ -18,6 +18,8 @@ package android.hardware.display;
 
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
+import static com.android.server.display.feature.flags.Flags.showLockScreenOnPrivateMirrorDisplays;
+
 import android.annotation.ColorInt;
 import android.app.Dialog;
 import android.app.Presentation;
@@ -172,7 +174,9 @@ public class VirtualDisplayTest extends AndroidTestCase {
 
         Display display = virtualDisplay.getDisplay();
         try {
-            assertDisplayRegistered(display, Display.FLAG_PRESENTATION);
+            int autoMirrorFlag =
+                    showLockScreenOnPrivateMirrorDisplays() ? Display.FLAG_AUTO_MIRROR : 0;
+            assertDisplayRegistered(display, Display.FLAG_PRESENTATION | autoMirrorFlag);
 
             // Mirroring case.
             // Show a window on the default display.  It should be mirrored to the
@@ -219,7 +223,10 @@ public class VirtualDisplayTest extends AndroidTestCase {
 
         Display display = virtualDisplay.getDisplay();
         try {
-            assertDisplayRegistered(display, Display.FLAG_PRESENTATION | Display.FLAG_SECURE);
+            int autoMirrorFlag =
+                    showLockScreenOnPrivateMirrorDisplays() ? Display.FLAG_AUTO_MIRROR : 0;
+            assertDisplayRegistered(display, Display.FLAG_PRESENTATION | Display.FLAG_SECURE
+                    | autoMirrorFlag);
 
             // Mirroring case with secure window (and display is secure).
             // Show a window on the default display.  It should be mirrored to the
@@ -251,6 +258,68 @@ public class VirtualDisplayTest extends AndroidTestCase {
         Display display = virtualDisplay.getDisplay();
         try {
             assertDisplayRegistered(display, Display.FLAG_PRIVATE | Display.FLAG_TRUSTED);
+        } finally {
+            virtualDisplay.release();
+        }
+        assertDisplayUnregistered(display);
+    }
+
+    public void testPublicOwnContentVirtualDisplay() {
+        VirtualDisplay virtualDisplay = mDisplayManager.createVirtualDisplay(NAME, WIDTH, HEIGHT,
+                DENSITY, mSurface, DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+        assertNotNull("virtual display must not be null", virtualDisplay);
+
+        Display display = virtualDisplay.getDisplay();
+        try {
+            assertDisplayRegistered(display, /* flags= */ 0);
+        } finally {
+            virtualDisplay.release();
+        }
+        assertDisplayUnregistered(display);
+    }
+
+    public void testPublicAutoMirrorVirtualDisplay() {
+        VirtualDisplay virtualDisplay = mDisplayManager.createVirtualDisplay(NAME, WIDTH, HEIGHT,
+                DENSITY, mSurface, DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
+                        | DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
+        assertNotNull("virtual display must not be null", virtualDisplay);
+
+        Display display = virtualDisplay.getDisplay();
+        try {
+            int autoMirrorFlag =
+                    showLockScreenOnPrivateMirrorDisplays() ? Display.FLAG_AUTO_MIRROR : 0;
+            assertDisplayRegistered(display, autoMirrorFlag);
+        } finally {
+            virtualDisplay.release();
+        }
+        assertDisplayUnregistered(display);
+    }
+
+    public void testPrivateOwnContentVirtualDisplay() {
+        VirtualDisplay virtualDisplay = mDisplayManager.createVirtualDisplay(NAME, WIDTH, HEIGHT,
+                DENSITY, mSurface, DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY);
+        assertNotNull("virtual display must not be null", virtualDisplay);
+
+        Display display = virtualDisplay.getDisplay();
+        try {
+            assertDisplayRegistered(display, Display.FLAG_PRIVATE);
+        } finally {
+            virtualDisplay.release();
+        }
+        assertDisplayUnregistered(display);
+    }
+
+    public void testPrivateAutoMirrorVirtualDisplay() {
+        VirtualDisplay virtualDisplay = mDisplayManager.createVirtualDisplay(NAME, WIDTH, HEIGHT,
+                DENSITY, mSurface, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR);
+        assertNotNull("virtual display must not be null", virtualDisplay);
+
+        Display display = virtualDisplay.getDisplay();
+        try {
+            int autoMirrorFlag =
+                    showLockScreenOnPrivateMirrorDisplays() ? Display.FLAG_AUTO_MIRROR : 0;
+            assertDisplayRegistered(display, Display.FLAG_PRIVATE | autoMirrorFlag);
         } finally {
             virtualDisplay.release();
         }

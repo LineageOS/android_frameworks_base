@@ -106,6 +106,7 @@ public abstract class SysuiTestCase {
                     com.android.server.notification.Flags.class,
                     com.android.systemui.Flags.class,
                     com.android.window.flags.Flags.class,
+                    com.android.server.display.feature.flags.Flags.class,
                     com.android.hardware.input.Flags.class);
 
     // TODO(b/339471826): Fix Robolectric to execute the @ClassRule correctly
