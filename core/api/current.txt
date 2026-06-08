@@ -4074,6 +4074,80 @@ package android.accounts {
 
 }
 
+package android.agenticon {
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskEvent implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.PendingIntent getClickAction();
+    method @Nullable public android.graphics.drawable.Icon getIcon();
+    method @NonNull public CharSequence getText();
+    method @Nullable public android.graphics.drawable.Icon getTextBackground();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskEvent> CREATOR;
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskEvent.Builder {
+    ctor public AgentTaskEvent.Builder(@NonNull android.agenticon.AgentTaskEvent.Builder);
+    ctor public AgentTaskEvent.Builder(@NonNull CharSequence, @NonNull android.app.PendingIntent);
+    method @NonNull public android.agenticon.AgentTaskEvent build();
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setClickAction(@NonNull android.app.PendingIntent);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setIcon(@Nullable android.graphics.drawable.Icon);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setText(@NonNull CharSequence);
+    method @NonNull public android.agenticon.AgentTaskEvent.Builder setTextBackground(@Nullable android.graphics.drawable.Icon);
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskOutcome implements android.os.Parcelable {
+    method public int describeContents();
+    method public boolean isEventShown();
+    method public boolean isStateChanged();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskOutcome> CREATOR;
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskOutcome.Builder {
+    ctor public AgentTaskOutcome.Builder();
+    method @NonNull public android.agenticon.AgentTaskOutcome build();
+    method @NonNull public android.agenticon.AgentTaskOutcome.Builder setEventShown(boolean);
+    method @NonNull public android.agenticon.AgentTaskOutcome.Builder setStateChanged(boolean);
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskState implements android.os.Parcelable {
+    method public int describeContents();
+    method @NonNull public android.app.PendingIntent getClickAction();
+    method @NonNull public CharSequence getContentDescription();
+    method @NonNull public android.graphics.drawable.Icon getIcon();
+    method public boolean shouldInterruptPreviousAnimation();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskState> CREATOR;
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskState.Builder {
+    ctor public AgentTaskState.Builder(@NonNull android.agenticon.AgentTaskState.Builder);
+    ctor public AgentTaskState.Builder(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence, @NonNull android.app.PendingIntent);
+    method @NonNull public android.agenticon.AgentTaskState build();
+    method @NonNull public android.agenticon.AgentTaskState.Builder setClickAction(@NonNull android.app.PendingIntent);
+    method @NonNull public android.agenticon.AgentTaskState.Builder setIconAndContentDescription(@NonNull android.graphics.drawable.Icon, @NonNull CharSequence);
+    method @NonNull public android.agenticon.AgentTaskState.Builder setShouldInterruptPreviousAnimation(boolean);
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public final class AgentTaskUpdate implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public android.agenticon.AgentTaskEvent getAgentTaskEvent();
+    method @Nullable public android.agenticon.AgentTaskState getAgentTaskState();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.agenticon.AgentTaskUpdate> CREATOR;
+  }
+
+  @FlaggedApi("android.app.status_bar_agent_icon") public static final class AgentTaskUpdate.Builder {
+    ctor public AgentTaskUpdate.Builder();
+    ctor public AgentTaskUpdate.Builder(@NonNull android.agenticon.AgentTaskUpdate.Builder);
+    method @NonNull public android.agenticon.AgentTaskUpdate build();
+    method @NonNull public android.agenticon.AgentTaskUpdate.Builder setAgentTaskEvent(@Nullable android.agenticon.AgentTaskEvent);
+    method @NonNull public android.agenticon.AgentTaskUpdate.Builder setAgentTaskState(@Nullable android.agenticon.AgentTaskState);
+  }
+
+}
+
 package android.animation {
 
   public abstract class Animator implements Cloneable {
@@ -6691,6 +6765,7 @@ package android.app {
     method @FlaggedApi("android.app.api_notification_semantic_style") @NonNull public static android.text.Annotation createSemanticStyleAnnotation(int);
     method public int describeContents();
     method @Nullable public android.util.Pair<android.app.RemoteInput, android.app.Notification.Action> findRemoteInputActionPair(boolean);
+    method @FlaggedApi("android.app.status_bar_agent_icon") public int getAgentInteractionFlags();
     method public boolean getAllowSystemGeneratedContextualActions();
     method public int getBadgeIconType();
     method @FlaggedApi("android.app.bridged_notifications") @Nullable public android.app.Notification.BridgedNotificationMetadata getBridgedNotificationMetadata();
@@ -6799,6 +6874,8 @@ package android.app {
     field public static final String EXTRA_TITLE_BIG = "android.title.big";
     field public static final String EXTRA_VERIFICATION_ICON = "android.verificationIcon";
     field public static final String EXTRA_VERIFICATION_TEXT = "android.verificationText";
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int FLAG_AGENT_TASK_INTERACTION_HIDE_STATUS_BAR_ICON = 1; // 0x1
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final int FLAG_AGENT_TASK_INTERACTION_HIDE_VISUAL_ALERTS = 2; // 0x2
     field public static final int FLAG_AUTO_CANCEL = 16; // 0x10
     field public static final int FLAG_BUBBLE = 4096; // 0x1000
     field public static final int FLAG_FOREGROUND_SERVICE = 64; // 0x40
@@ -7035,6 +7112,7 @@ package android.app {
     method public android.app.Notification.Style getStyle();
     method @NonNull public static android.app.Notification.Builder recoverBuilder(android.content.Context, android.app.Notification);
     method @NonNull public android.app.Notification.Builder setActions(android.app.Notification.Action...);
+    method @FlaggedApi("android.app.status_bar_agent_icon") @NonNull public android.app.Notification.Builder setAgentInteractionFlags(int);
     method @NonNull public android.app.Notification.Builder setAllowSystemGeneratedContextualActions(boolean);
     method @NonNull public android.app.Notification.Builder setAutoCancel(boolean);
     method @NonNull public android.app.Notification.Builder setBadgeIconType(int);
@@ -8042,8 +8120,12 @@ package android.app {
 
   public class StatusBarManager {
     method @RequiresPermission(android.Manifest.permission.LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE) public boolean canLaunchCaptureContentActivityForNote(@NonNull android.app.Activity);
+    method @FlaggedApi("android.app.status_bar_agent_icon") public boolean canSetAgentTask();
+    method @FlaggedApi("android.app.status_bar_agent_icon") public boolean isAgentTaskFeatureSupported();
     method public void requestAddTileService(@NonNull android.content.ComponentName, @NonNull CharSequence, @NonNull android.graphics.drawable.Icon, @NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
+    method @FlaggedApi("android.app.status_bar_agent_icon") public void setAgentTask(@NonNull android.agenticon.AgentTaskUpdate, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.agenticon.AgentTaskOutcome, Throwable>);
     method @FlaggedApi("android.app.statusbar_api_show_power_menu") @RequiresPermission(anyOf={android.Manifest.permission.SHOW_POWER_MENU, android.Manifest.permission.SHOW_POWER_MENU_PRIVILEGED}) public void showPowerMenu(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Integer, Throwable>);
+    field @FlaggedApi("android.app.status_bar_agent_icon") public static final String ACTION_AGENT_TASK_MAIN = "android.app.action.AGENT_TASK_MAIN";
     field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_DISABLED = 1; // 0x1
     field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_SHOWING = 0; // 0x0
     field @FlaggedApi("android.app.statusbar_api_show_power_menu") public static final int SHOW_POWER_MENU_RESULT_UNKNOWN = -1; // 0xffffffff

@@ -20,6 +20,7 @@ flag {
 flag {
     name: "status_bar_agent_icon"
     namespace: "systemui"
+    is_exported: true
     description: "Feature flag for the agent icon feature in the status bar"
     bug: "512445704"
 }
