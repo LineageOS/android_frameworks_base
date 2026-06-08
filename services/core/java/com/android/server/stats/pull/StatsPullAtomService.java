@@ -2678,9 +2678,14 @@ public class StatsPullAtomService extends SystemService {
                         .getMemoryStateForProcesses();
         KernelAllocationStats.ProcessGpuMem[] gpuAllocations =
                 KernelAllocationStats.getGpuAllocations();
-        SparseIntArray gpuMemPerPid = new SparseIntArray(gpuAllocations.length);
-        for (KernelAllocationStats.ProcessGpuMem processGpuMem : gpuAllocations) {
-            gpuMemPerPid.put(processGpuMem.pid, processGpuMem.gpuMemoryKb);
+        SparseIntArray gpuMemPerPid;
+        if (gpuAllocations == null) {
+            gpuMemPerPid = new SparseIntArray(0);
+        } else {
+            gpuMemPerPid = new SparseIntArray(gpuAllocations.length);
+            for (KernelAllocationStats.ProcessGpuMem processGpuMem : gpuAllocations) {
+                gpuMemPerPid.put(processGpuMem.pid, processGpuMem.gpuMemoryKb);
+            }
         }
         for (ProcessMemoryState managedProcess : managedProcessList) {
             final MemorySnapshot snapshot = readMemorySnapshotFromProcfs(managedProcess.pid);

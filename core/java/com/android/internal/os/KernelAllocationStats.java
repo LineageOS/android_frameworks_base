@@ -75,6 +75,7 @@ public final class KernelAllocationStats {
     }
 
     /** Return list of pid to gpu memory size. */
+    @Nullable
     public static native ProcessGpuMem[] getGpuAllocations();
 
     /** Slab cache statistics */

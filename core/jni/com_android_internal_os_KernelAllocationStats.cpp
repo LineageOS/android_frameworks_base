@@ -187,10 +187,23 @@ static jint KernelAllocationStats_getDmabufSizeForProcessKb(JNIEnv* /* env */, j
 
 static jobject KernelAllocationStats_getGpuAllocations(JNIEnv *env) {
     std::unordered_map<uint32_t, uint64_t> out;
-    meminfo::ReadPerProcessGpuMem(&out);
+    if (!meminfo::ReadPerProcessGpuMem(&out)) {
+        return nullptr;
+    }
+
+    constexpr size_t kMaxGpuAllocationsEntries = 10000;
+    if (out.size() > kMaxGpuAllocationsEntries) {
+        ALOGE("Abnormally large GPU allocation entry count: %zu (max %zu). Discarding.",
+              out.size(), kMaxGpuAllocationsEntries);
+        return nullptr;
+    }
+
     jobjectArray result = env->NewObjectArray(out.size(), gProcessGpuMemClazz, nullptr);
-    if (result == NULL) {
-        jniThrowRuntimeException(env, "Cannot create result array");
+    if (result == nullptr) {
+        ALOGE("Failed to allocate GPU allocations array of size %zu", out.size());
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+        }
         return nullptr;
     }
     int idx = 0;
