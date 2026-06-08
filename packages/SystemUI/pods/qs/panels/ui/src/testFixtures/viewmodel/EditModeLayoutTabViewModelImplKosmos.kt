@@ -20,7 +20,7 @@ import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 
-val Kosmos.editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModelImpl.Factory by Fixture {
+val Kosmos.editModeLayoutTabViewModelFactory: EditModeLayoutTabViewModel.Factory by Fixture {
     object : EditModeLayoutTabViewModelImpl.Factory {
         override fun create(isDualShade: Boolean): EditModeLayoutTabViewModelImpl {
             return EditModeLayoutTabViewModelImpl(
