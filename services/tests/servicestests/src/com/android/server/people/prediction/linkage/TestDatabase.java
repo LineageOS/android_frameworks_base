@@ -1,4 +1,4 @@
-/**
+/*
  * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -24,9 +24,6 @@ import java.io.Closeable;
 
 /** Wrapper class for creating an in-memory SQLite database for testing. */
 final class TestDatabase implements Closeable {
-    static final String APP_PACKAGE_TABLE = "app_package";
-    static final String CONTACT_EDGE_TABLE = "contact_edge";
-    static final String SHORTCUT_EDGE_TABLE = "shortcut_edge";
     static final String CEDGE_CONTACT_ID_IDX = "cedge_contactid_idx";
     static final String CEDGE_FIELD_ID_IDX = "cedge_fieldid_idx";
     static final String SEDGE_SHORTCUT_ID_IDX = "sedge_shortcutid_idx";
