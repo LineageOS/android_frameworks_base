@@ -58,3 +58,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "media_projection"
+    name: "screen_recording_as_a_service"
+    description: "Enable screen recording as a service"
+    bug: "515671633"
+}
