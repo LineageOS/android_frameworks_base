@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Správce virtuálních zařízení"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Povolit aplikaci &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; používat automatizaci obrazovky s aplikací &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Aplikace <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> bude moct zobrazit obsah obrazovky této aplikace a interagováním s ní vám pomáhat provádět úkoly i v případě, že tato aplikace bude na pozadí"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Aplikace <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> bude moct zobrazit obsah obrazovky jiných aplikací a interagováním s ním vám pomáhat provádět úkoly i v případě, že tato aplikace bude na pozadí"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Pouze tentokrát"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Nepovolovat"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Vždy povolit"</string>
