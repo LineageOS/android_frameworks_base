@@ -95,7 +95,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
      */
     public static final int TYPE_MAGNIFICATION_OVERLAY = 6;
 
-    // TODO(b/516869655): Update documentation to point to getWindowControl(),
+    // TODO(b/516869655): Update documentation to point to getControllingWindow(),
     // getControlledWindowsCount() and getControlledWindow(int) once they are unflagged.
     /**
      * Window type: A system window that has the function to control an associated window.
@@ -349,7 +349,7 @@ public final class AccessibilityWindowInfo implements Parcelable {
      */
     @Nullable
     @FlaggedApi(Flags.FLAG_A11Y_WINDOW_INFO_ASSOCIATION)
-    public AccessibilityWindowInfo getWindowControl() {
+    public AccessibilityWindowInfo getControllingWindow() {
         if (mConnectionId == UNDEFINED_WINDOW_ID || mWindowControlId == UNDEFINED_WINDOW_ID) {
             return null;
         }
@@ -358,7 +358,8 @@ public final class AccessibilityWindowInfo implements Parcelable {
     }
 
     /**
-     * Sets the window control id.
+     * Sets the ID of the window which has the functionality to control this window. See
+     * {@link AccessibilityWindowInfo#TYPE_WINDOW_CONTROL}.
      *
      * @param windowControlId The window control id.
      */
@@ -373,7 +374,9 @@ public final class AccessibilityWindowInfo implements Parcelable {
      * window is not of type {@link AccessibilityWindowInfo#TYPE_WINDOW_CONTROL} then this will
      * always return 0.
      *
-     * <p>The returned list will not include children of the top level controlled windows.
+     * <p>The returned list will not include children of the top level controlled windows. If the
+     * number of controlled windows changes, clients will receive a
+     * {@link AccessibilityEvent#TYPE_WINDOWS_CHANGED}.
      *
      * @return The count of {@link AccessibilityWindowInfo} controlled by this window,
      * or 0 if this window does not control other windows.
@@ -386,7 +389,9 @@ public final class AccessibilityWindowInfo implements Parcelable {
     /**
      * Gets the controlled window at the given index.
      *
-     * <p> Clients should not depend on the order of the controlled windows.
+     * <p> Clients should not depend on the order of the controlled windows. If the
+     * controlled windows change, clients will receive a
+     * {@link AccessibilityEvent#TYPE_WINDOWS_CHANGED}.
      *
      * @param index The index.
      * @return The {@link AccessibilityWindowInfo} controlled by this window at the

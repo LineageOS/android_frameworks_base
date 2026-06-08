@@ -58211,6 +58211,7 @@ package android.view.accessibility {
     method public int getChildCount();
     method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getControlledWindow(int);
     method @FlaggedApi("android.view.accessibility.a11y_window_info_association") public int getControlledWindowsCount();
+    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getControllingWindow();
     method public int getDisplayId();
     method public int getId();
     method public int getLayer();
@@ -58222,7 +58223,6 @@ package android.view.accessibility {
     method @Nullable public CharSequence getTitle();
     method public long getTransitionTimeMillis();
     method public int getType();
-    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getWindowControl();
     method public boolean isAccessibilityFocused();
     method public boolean isActive();
     method public boolean isFocused();
