@@ -32,6 +32,7 @@ android_test {
     name: "FrameworksMockingServicesTests",
     defaults: [
         "FrameworksMockingServicesTests-jni-defaults",
+        "FrameworksMockingServicesTests_params-defaults",
         "modules-utils-testable-device-config-defaults",
     ],
 
@@ -139,6 +140,13 @@ java_library {
     ],
     libs: [
         "android.test.runner.stubs.system",
+    ],
+}
+
+java_defaults {
+    name: "FrameworksMockingServicesTests_params-defaults",
+    javacflags: [
+        "-parameters",
     ],
 }
 
