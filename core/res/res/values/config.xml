@@ -8229,4 +8229,151 @@
          3 = Bottom -->
     <integer name="config_defaultExternalDisplayPosition">1</integer>
 
+    <!-- Supported formats for primitive fallbacks:
+         * waveform:amplitude,duration
+         * basicPwle:sharpness,intensity,duration
+    -->
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_CLICK -->
+    <string-array name="config_primitiveClickWaveformVibePattern" translatable="false">
+        <item>waveform:255,10</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_TICK -->
+    <string-array name="config_primitiveTickWaveformVibePattern" translatable="false">
+        <item>waveform:90,1</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_LOW_TICK -->
+    <string-array name="config_primitiveLowTickWaveformVibePattern" translatable="false">
+        <item>waveform:30,1</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_QUICK_FALL -->
+    <string-array name="config_primitiveQuickFallWaveformVibePattern" translatable="false">
+        <item>waveform:128,4</item>
+        <item>waveform:154,7</item>
+        <item>waveform:185,7</item>
+        <item>waveform:204,10</item>
+        <item>waveform:171,16</item>
+        <item>waveform:143,14</item>
+        <item>waveform:120,11</item>
+        <item>waveform:101,9</item>
+        <item>waveform:83,8</item>
+        <item>waveform:70,7</item>
+        <item>waveform:59,5</item>
+        <item>waveform:51,2</item>
+    </string-array>
+    <string-array name="config_primitiveQuickFallPwleVibePattern" translatable="false">
+        <item>basicPwle:1,0,0</item>
+        <item>basicPwle:0.9,1,20</item>
+        <item>basicPwle:0.85,1,30</item>
+        <item>basicPwle:0.7,0,50</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_QUICK_RISE -->
+    <string-array name="config_primitiveQuickRiseWaveformVibePattern" translatable="false">
+        <item>waveform:0,18</item>
+        <item>waveform:1,25</item>
+        <item>waveform:2,11</item>
+        <item>waveform:3,8</item>
+        <item>waveform:4,6</item>
+        <item>waveform:5,6</item>
+        <item>waveform:7,4</item>
+        <item>waveform:8,6</item>
+        <item>waveform:10,4</item>
+        <item>waveform:12,6</item>
+        <item>waveform:16,4</item>
+        <item>waveform:20,6</item>
+        <item>waveform:26,4</item>
+        <item>waveform:34,6</item>
+        <item>waveform:46,4</item>
+        <item>waveform:66,6</item>
+        <item>waveform:104,4</item>
+        <item>waveform:162,6</item>
+        <item>waveform:133,6</item>
+        <item>waveform:109,6</item>
+        <item>waveform:89,3</item>
+        <item>waveform:81,1</item>
+    </string-array>
+    <string-array name="config_primitiveQuickRisePwleVibePattern" translatable="false">
+        <item>basicPwle:0.2,0,0</item>
+        <item>basicPwle:0.68,1,130</item>
+        <item>basicPwle:0.68,0,20</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_SLOW_RISE -->
+    <string-array name="config_primitiveSlowRiseWaveformVibePattern" translatable="false">
+        <item>waveform:0,66</item>
+        <item>waveform:1,90</item>
+        <item>waveform:2,42</item>
+        <item>waveform:3,28</item>
+        <item>waveform:4,22</item>
+        <item>waveform:5,17</item>
+        <item>waveform:6,16</item>
+        <item>waveform:7,16</item>
+        <item>waveform:9,15</item>
+        <item>waveform:10,16</item>
+        <item>waveform:12,14</item>
+        <item>waveform:15,15</item>
+        <item>waveform:18,14</item>
+        <item>waveform:21,13</item>
+        <item>waveform:26,13</item>
+        <item>waveform:30,12</item>
+        <item>waveform:37,11</item>
+        <item>waveform:44,11</item>
+        <item>waveform:53,9</item>
+        <item>waveform:63,9</item>
+        <item>waveform:76,8</item>
+        <item>waveform:92,7</item>
+        <item>waveform:112,7</item>
+        <item>waveform:134,6</item>
+        <item>waveform:162,7</item>
+        <item>waveform:133,6</item>
+        <item>waveform:109,6</item>
+        <item>waveform:89,3</item>
+        <item>waveform:81,1</item>
+    </string-array>
+    <string-array name="config_primitiveSlowRisePwleVibePattern" translatable="false">
+        <item>basicPwle:0.2,0,0</item>
+        <item>basicPwle:0.68,1,480</item>
+        <item>basicPwle:0.68,0,20</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_SPIN -->
+    <string-array name="config_primitiveSpinWaveformVibePattern" translatable="false">
+        <item>waveform:25,5</item>
+        <item>waveform:100,20</item>
+        <item>waveform:25,10</item>
+        <item>waveform:0,30</item>
+        <item>waveform:5,10</item>
+        <item>waveform:15,10</item>
+        <item>waveform:30,30</item>
+        <item>waveform:15,10</item>
+        <item>waveform:5,5</item>
+    </string-array>
+    <string-array name="config_primitiveSpinPwleVibePattern" translatable="false">
+        <item>basicPwle:0.7,0,0</item>
+        <item>basicPwle:0,0.5,80</item>
+        <item>basicPwle:0.6,0,50</item>
+    </string-array>
+
+    <!-- Fallback vibration pattern for PrimitiveSegment PRIMITIVE_THUD -->
+    <string-array name="config_primitiveThudWaveformVibePattern" translatable="false">
+        <item>waveform:0,2</item>
+        <item>waveform:43,6</item>
+        <item>waveform:85,4</item>
+        <item>waveform:128,6</item>
+        <item>waveform:170,4</item>
+        <item>waveform:212,6</item>
+        <item>waveform:255,4</item>
+        <item>waveform:191,6</item>
+        <item>waveform:128,4</item>
+        <item>waveform:64,6</item>
+        <item>waveform:0,2</item>
+    </string-array>
+    <string-array name="config_primitiveThudPwleVibePattern" translatable="false">
+        <item>basicPwle:0.3,0,0</item>
+        <item>basicPwle:0.3,1,20</item>
+        <item>basicPwle:0,0,280</item>
+    </string-array>
 </resources>

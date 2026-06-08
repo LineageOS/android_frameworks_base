@@ -938,6 +938,87 @@ public class VibrationSettingsTest {
         assertEquals(rampDownDuration, mVibrationSettings.getRampDownDuration());
     }
 
+    @Test
+    public void createEffectFromStringArray_validWaveform_returnsComposedEffect() {
+        String[] strings = new String[]{"waveform:255, 10", "waveform:0, 20"};
+        VibrationEffect effect = VibrationSettings.createEffectFromStringArray(strings);
+        assertNotNull(effect);
+        assertTrue(effect instanceof VibrationEffect.Composed);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) effect;
+        assertEquals(2, composed.getSegments().size());
+
+        android.os.vibrator.StepSegment step1 =
+                (android.os.vibrator.StepSegment) composed.getSegments().get(0);
+        assertEquals(1.0f, step1.getAmplitude(), 0.01f);
+        assertEquals(10, step1.getDuration());
+
+        android.os.vibrator.StepSegment step2 =
+                (android.os.vibrator.StepSegment) composed.getSegments().get(1);
+        assertEquals(0.0f, step2.getAmplitude(), 0.01f);
+        assertEquals(20, step2.getDuration());
+    }
+
+    @Test
+    public void createEffectFromStringArray_validBasicPwle_returnsComposedEffect() {
+        String[] strings = new String[]{
+                "basicPwle:0.5, 0.0, 0",
+                "basicPwle:1.0, 1.0, 50",
+                "basicPwle:0.0, 0.0, 50"
+        };
+        VibrationEffect effect = VibrationSettings.createEffectFromStringArray(strings);
+        assertNotNull(effect);
+        assertTrue(effect instanceof VibrationEffect.Composed);
+        VibrationEffect.Composed composed = (VibrationEffect.Composed) effect;
+        assertEquals(2, composed.getSegments().size());
+
+        android.os.vibrator.BasicPwleSegment segment1 =
+                (android.os.vibrator.BasicPwleSegment) composed.getSegments().get(0);
+        assertEquals(0.0f, segment1.getStartIntensity(), 0.01f);
+        assertEquals(1.0f, segment1.getEndIntensity(), 0.01f);
+        assertEquals(0.5f, segment1.getStartSharpness(), 0.01f);
+        assertEquals(1.0f, segment1.getEndSharpness(), 0.01f);
+        assertEquals(50, segment1.getDuration());
+
+        android.os.vibrator.BasicPwleSegment segment2 =
+                (android.os.vibrator.BasicPwleSegment) composed.getSegments().get(1);
+        assertEquals(1.0f, segment2.getStartIntensity(), 0.01f);
+        assertEquals(0.0f, segment2.getEndIntensity(), 0.01f);
+        assertEquals(1.0f, segment2.getStartSharpness(), 0.01f);
+        assertEquals(0.0f, segment2.getEndSharpness(), 0.01f);
+        assertEquals(50, segment2.getDuration());
+    }
+
+    @Test
+    public void createEffectFromStringArray_invalidFormat_returnsNull() {
+        String[] strings = new String[]{"invalid"};
+        VibrationEffect effect = VibrationSettings.createEffectFromStringArray(strings);
+        assertNull(effect);
+    }
+
+    @Test
+    public void createEffectFromStringArray_invalidInitialIntensity_returnsNull() {
+        String[] strings = new String[]{"basicPwle:0.5, 0.5, 0"};
+        VibrationEffect effect = VibrationSettings.createEffectFromStringArray(strings);
+        assertNull(effect);
+    }
+
+    @Test
+    public void createEffectFromStringArray_mixedTypes_returnsNull() {
+        String[] strings = new String[]{
+                "waveform:255, 10",
+                "basicPwle:0.5, 0.0, 0"
+        };
+        VibrationEffect effect = VibrationSettings.createEffectFromStringArray(strings);
+        assertNull(effect);
+
+        String[] strings2 = new String[]{
+                "basicPwle:0.5, 0.0, 0",
+                "waveform:255, 10"
+        };
+        VibrationEffect effect2 = VibrationSettings.createEffectFromStringArray(strings2);
+        assertNull(effect2);
+    }
+
     private void assertVibrationIgnoredForUsage(@VibrationAttributes.Usage int usage,
             Status expectedStatus) {
         assertVibrationIgnoredForUsageAndDevice(usage, Context.DEVICE_ID_DEFAULT, expectedStatus);
@@ -1039,4 +1120,5 @@ public class VibrationSettingsTest {
         batteryIntent.putExtra(EXTRA_PLUGGED, extraPluggedValue);
         return batteryIntent;
     }
-}
+
+    }

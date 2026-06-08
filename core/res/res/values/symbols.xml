@@ -6720,4 +6720,19 @@
   <java-symbol type="string" name="universal_clipboard_clip_accessed_by_user_from_remote_devices" />
   <java-symbol type="string" name="universal_clipboard_clip_accessed_by_app_from_remote_devices" />
   <java-symbol type="integer" name="config_defaultExternalDisplayPosition" />
+
+  <!-- Vibration primitives fallback patterns -->
+  <java-symbol type="array" name="config_primitiveClickWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveTickWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveLowTickWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveQuickFallWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveQuickFallPwleVibePattern" />
+  <java-symbol type="array" name="config_primitiveQuickRiseWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveQuickRisePwleVibePattern" />
+  <java-symbol type="array" name="config_primitiveSlowRiseWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveSlowRisePwleVibePattern" />
+  <java-symbol type="array" name="config_primitiveSpinWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveSpinPwleVibePattern" />
+  <java-symbol type="array" name="config_primitiveThudWaveformVibePattern" />
+  <java-symbol type="array" name="config_primitiveThudPwleVibePattern" />
 </resources>
