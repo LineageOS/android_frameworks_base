@@ -666,7 +666,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(desktopScrimController)
-            .handleToggleTaskSize(anyBoolean(), any(), anyBoolean(), any())
+            .handleToggleTaskSize(eq(true), eq(task1), eq(false), eq(STABLE_BOUNDS))
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 resizeTrigger = ResizeTrigger.MAXIMIZE_BUTTON,
@@ -693,8 +693,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             ),
         )
 
-        verify(desktopScrimController)
-            .handleToggleTaskSize(anyBoolean(), any(), anyBoolean(), any())
+        verify(desktopScrimController).handleToggleTaskSize(eq(false), eq(task1), eq(false), any())
         verify(desktopModeEventLogger, times(1))
             .logTaskResizingEnded(
                 eq(ResizeTrigger.MAXIMIZE_BUTTON),
@@ -7814,7 +7813,14 @@ class DesktopTasksControllerTest : ShellTestCase() {
         // Verify callback is passed to transition handler and cleans up indicator on invocation
         val callbackCaptor = argumentCaptor<OnAnimationStartListener>()
         verify(toggleResizeDesktopTaskTransitionHandler)
-            .startTransition(any(), anyOrNull(), anyOrNull(), eq(true), callbackCaptor.capture())
+            .startTransition(
+                any(),
+                any(),
+                anyOrNull(),
+                anyOrNull(),
+                eq(true),
+                callbackCaptor.capture(),
+            )
         val mockTx = mock(SurfaceControl.Transaction::class.java)
         callbackCaptor.firstValue.invoke(task.taskId, mockTx)
         verify(mockIndicatorController).onDragEnd(eq(task.taskId), eq(mockTx))
@@ -7860,7 +7866,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         // Assert that task is NOT updated via WCT
         verify(toggleResizeDesktopTaskTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
         // Assert that task leash is updated via Surface Animations
         verify(mReturnToDragStartAnimator)
             .start(
@@ -8305,7 +8311,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         )
 
         verify(toggleResizeDesktopTaskTransitionHandler)
-            .startTransition(any(), anyOrNull(), anyOrNull(), eq(true), eq(onAnimationStart))
+            .startTransition(any(), any(), anyOrNull(), anyOrNull(), eq(true), eq(onAnimationStart))
     }
 
     @Test
@@ -8349,7 +8355,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         // Assert that task is NOT updated via WCT
         verify(toggleResizeDesktopTaskTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
         verify(mockToast).show()
     }
 
@@ -9866,8 +9872,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
@@ -9919,8 +9924,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
             // Expect other desk is activated because the active desk was removed
             verify(desksOrganizer).removeDesk(any(), eq(oldDeskId), eq(taskRepository.userId))
-            verify(desksOrganizer)
-                .activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
+            verify(desksOrganizer).activateDesk(any(), eq(DEFAULT_DISPLAY), skipReorder = eq(false))
         }
 
     @Test
@@ -11313,6 +11317,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(toggleResizeDesktopTaskTransitionHandler)
             .startTransition(
                 any(),
+                any(),
                 anyOrNull(),
                 anyOrNull(),
                 eq(true), // isUserResize
@@ -11981,7 +11986,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     ): WindowContainerTransaction {
         val arg = argumentCaptor<WindowContainerTransaction>()
         verify(toggleResizeDesktopTaskTransitionHandler, atLeastOnce())
-            .startTransition(arg.capture(), eq(currentBounds), isNull(), any(), anyOrNull())
+            .startTransition(arg.capture(), any(), eq(currentBounds), isNull(), any(), anyOrNull())
         return arg.lastValue
     }
 

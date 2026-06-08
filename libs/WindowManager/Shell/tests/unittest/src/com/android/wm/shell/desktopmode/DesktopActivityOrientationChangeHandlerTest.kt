@@ -205,7 +205,7 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         )
 
         verify(resizeTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -232,7 +232,7 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         )
 
         verify(resizeTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -249,7 +249,7 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         handler.handleActivityOrientationChange(task, newTask)
 
         verify(resizeTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -270,7 +270,7 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         )
 
         verify(resizeTransitionHandler, never())
-            .startTransition(any(), any(), any(), any(), anyOrNull())
+            .startTransition(any(), any(), any(), any(), any(), anyOrNull())
     }
 
     @Test
@@ -423,7 +423,14 @@ class DesktopActivityOrientationChangeHandlerTest : ShellTestCase() {
         val arg: ArgumentCaptor<WindowContainerTransaction> =
             ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
         verify(resizeTransitionHandler, atLeastOnce())
-            .startTransition(capture(arg), eq(currentBounds), isNull(), eq(false), anyOrNull())
+            .startTransition(
+                capture(arg),
+                any(),
+                eq(currentBounds),
+                isNull(),
+                eq(false),
+                anyOrNull(),
+            )
         return arg.value
     }
 
