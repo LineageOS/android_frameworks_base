@@ -31,6 +31,10 @@ public class RavenwoodUnsupportedApiException extends UnsupportedOperationExcept
         mCustomMessage = null;
     }
 
+    public String getCustomMessage() {
+        return mCustomMessage;
+    }
+
     private String getMessagePrefix() {
         return Objects.requireNonNullElseGet(mCustomMessage, () -> "Method " + getReason());
     }

@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.platform.test.annotations.internal.InnerRunner;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.DisabledOnRavenwoodAssumptionException;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.FailureFromDisabledTestAssumptionException;
+import android.platform.test.ravenwood.RavenwoodShellCommandHandler.RavenwoodUnsupportedShellCommandException;
 import android.util.Log;
 
 import com.android.ravenwood.common.RavenwoodInternalUtils;
@@ -164,6 +165,9 @@ public class RavenwoodTestStats {
                 // Keep unwrapping the exception until we found an exception that we know
                 // how to get a helpful result.
                 for (;;) {
+                    if (ex instanceof RavenwoodUnsupportedShellCommandException re) {
+                        return re.getMessage();
+                    }
                     if (ex instanceof RavenwoodUnsupportedApiException re) {
                         // The test hit a Ravenwood unsupported API
                         return re.getReason();
