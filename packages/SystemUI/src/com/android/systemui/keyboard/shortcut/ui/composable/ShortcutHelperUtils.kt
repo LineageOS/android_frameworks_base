@@ -49,12 +49,12 @@ fun getWidth(): Dp {
 
 @Composable
 fun hasExpandedWindowHeight() =
-    LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
-        WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND
-    )
+    LocalConfiguration.current.screenHeightDp >=
+        ShortcutHelperBottomSheet.LargeScreenHeightThresholdDp.value.toInt()
 
 object ShortcutHelperBottomSheet {
     val DefaultWidth = 412.dp
     val LargeScreenWidthPortrait = 704.dp
     val LargeScreenWidthLandscape = 960.dp
+    val LargeScreenHeightThresholdDp = 960.dp
 }
