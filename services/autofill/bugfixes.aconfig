@@ -119,3 +119,13 @@ flag {
       purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "fix_ghost_inline_suggestion_chips"
+  namespace: "autofill"
+  description: "Fix ghost inline suggestion chips that are blank and non-interactive on IME"
+  bug: "519746515"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
