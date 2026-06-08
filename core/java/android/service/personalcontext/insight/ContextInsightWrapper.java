@@ -16,9 +16,11 @@
 
 package android.service.personalcontext.insight;
 
-import android.annotation.Hide;
+import android.annotation.FlaggedApi;
+import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.service.personalcontext.Flags;
 
 import androidx.annotation.NonNull;
 
@@ -26,10 +28,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * This class wraps a {@link ContextInsight} as a {@link Parcelable}.
- */
-@Hide
+/** This class wraps a {@link ContextInsight} as a {@link Parcelable}. */
+@TestApi
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class ContextInsightWrapper implements Parcelable {
     @NonNull
     private final ContextInsight mInsight;

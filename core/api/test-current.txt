@@ -3637,9 +3637,15 @@ package android.service.personalcontext.hint {
     ctor public AutofillInlineRequestHint.Builder(int, int, @NonNull java.time.Instant, @NonNull android.content.ComponentName, @NonNull android.view.autofill.AutofillId, @NonNull android.view.autofill.AutofillValue, @NonNull android.view.inputmethod.InlineSuggestionsRequest, @NonNull android.service.personalcontext.hint.autofill.AugmentedAutofillProxy);
   }
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
-    method @NonNull public static android.service.personalcontext.hint.ContextHint createHintFromBundle(@Nullable android.os.Bundle);
-    method @NonNull public android.os.Bundle toBundle();
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ContextHintWrapper implements android.os.Parcelable {
+    ctor public ContextHintWrapper(@NonNull android.service.personalcontext.hint.ContextHint);
+    method public int describeContents();
+    method @NonNull public android.service.personalcontext.hint.ContextHint getContextHint();
+    method @NonNull public static <T extends java.util.Collection<android.service.personalcontext.hint.ContextHint>> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.hint.ContextHintWrapper>, @NonNull T);
+    method @NonNull public static java.util.List<android.service.personalcontext.hint.ContextHint> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.hint.ContextHintWrapper>);
+    method @NonNull public static java.util.List<android.service.personalcontext.hint.ContextHintWrapper> wrapList(@Nullable java.util.Collection<android.service.personalcontext.hint.ContextHint>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.hint.ContextHintWrapper> CREATOR;
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class HintFilter implements android.os.Parcelable {
@@ -3660,11 +3666,12 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.PublishedContextHint.Builder setOriginatingPackage(@Nullable String);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextHintWrapper implements android.os.Parcelable {
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PublishedContextHintWrapper implements android.os.Parcelable {
     ctor public PublishedContextHintWrapper(@NonNull android.service.personalcontext.hint.PublishedContextHint);
     method public int describeContents();
     method @NonNull public android.service.personalcontext.hint.PublishedContextHint getPublishedContextHint();
     method @NonNull public static <T extends java.util.Collection<android.service.personalcontext.hint.PublishedContextHint>> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.hint.PublishedContextHintWrapper>, @NonNull T);
+    method @NonNull public static java.util.List<android.service.personalcontext.hint.PublishedContextHint> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.hint.PublishedContextHintWrapper>);
     method @NonNull public static java.util.List<android.service.personalcontext.hint.PublishedContextHintWrapper> wrapList(@NonNull java.util.Collection<android.service.personalcontext.hint.PublishedContextHint>);
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.hint.PublishedContextHintWrapper> CREATOR;
@@ -3684,9 +3691,15 @@ package android.service.personalcontext.hint.autofill {
 
 package android.service.personalcontext.insight {
 
-  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
-    method @NonNull public static android.service.personalcontext.insight.ContextInsight createInsightFromBundle(@Nullable android.os.Bundle);
-    method @NonNull public android.os.Bundle toBundle();
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class ContextInsightWrapper implements android.os.Parcelable {
+    ctor public ContextInsightWrapper(@NonNull android.service.personalcontext.insight.ContextInsight);
+    method public int describeContents();
+    method @NonNull public android.service.personalcontext.insight.ContextInsight getContextInsight();
+    method @NonNull public static <T extends java.util.Collection<android.service.personalcontext.insight.ContextInsight>> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>, @NonNull T);
+    method @NonNull public static java.util.List<android.service.personalcontext.insight.ContextInsight> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsightWrapper>);
+    method @NonNull public static java.util.List<android.service.personalcontext.insight.ContextInsightWrapper> wrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.ContextInsight>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.ContextInsightWrapper> CREATOR;
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class HintInvalidationInsight.Builder {
@@ -3698,6 +3711,17 @@ package android.service.personalcontext.insight {
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class PublishedContextInsight {
     method @NonNull public static android.service.personalcontext.insight.PublishedContextInsight createPublishedInsightFromBundle(@Nullable android.os.Bundle);
     method @NonNull public android.os.Bundle toBundle();
+  }
+
+  @FlaggedApi("android.service.personalcontext.public_apis") public final class PublishedContextInsightWrapper implements android.os.Parcelable {
+    ctor public PublishedContextInsightWrapper(@NonNull android.service.personalcontext.insight.PublishedContextInsight);
+    method public int describeContents();
+    method @NonNull public android.service.personalcontext.insight.PublishedContextInsight getPublishedContextInsight();
+    method @NonNull public static <T extends java.util.Collection<android.service.personalcontext.insight.PublishedContextInsight>> T unwrapInto(@NonNull java.util.Collection<android.service.personalcontext.insight.PublishedContextInsightWrapper>, @NonNull T);
+    method @NonNull public static java.util.List<android.service.personalcontext.insight.PublishedContextInsight> unwrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.PublishedContextInsightWrapper>);
+    method @NonNull public static java.util.List<android.service.personalcontext.insight.PublishedContextInsightWrapper> wrapList(@NonNull java.util.Collection<android.service.personalcontext.insight.PublishedContextInsight>);
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.service.personalcontext.insight.PublishedContextInsightWrapper> CREATOR;
   }
 
 }
