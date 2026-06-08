@@ -1203,6 +1203,7 @@ public final class ComputerControlSession implements AutoCloseable {
                 mImageReader = null;
             }
         }
+        mAccessibilityProxy.close();
     }
 
     @Hide

@@ -36,7 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * {@link AccessibilityDisplayProxy} for gathering A11y signals for apps running on a
  * {@link ComputerControlSession}, and inferring when the session can be considered stable.
  */
-final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy {
+final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy
+        implements AutoCloseable {
 
     private final Handler mHandler;
 
@@ -50,6 +51,9 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
 
     @GuardedBy("this")
     private boolean mIsFirstFrameReceived = false;
+
+    @GuardedBy("this")
+    private boolean mClosed = false;
 
     ComputerControlAccessibilityProxy(int displayId, @NonNull Handler handler) {
         super(displayId, handler::post, getAccessibilityServiceInfos());
@@ -124,6 +128,9 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
     void setStabilityListener(long timeoutMillis, @CallbackExecutor @NonNull Executor executor,
             @NonNull ComputerControlSession.StabilityListener listener) {
         synchronized (this) {
+            if (mClosed) {
+                return;
+            }
             if (mStabilitySignalTracker != null) {
                 throw new IllegalStateException("A stability listener is already set.");
             }
@@ -159,11 +166,28 @@ final class ComputerControlAccessibilityProxy extends AccessibilityDisplayProxy 
      */
     void clearStabilityListener() {
         synchronized (this) {
+            if (mClosed) {
+                return;
+            }
             if (mStabilitySignalTracker == null) {
                 throw new IllegalStateException("A stability listener is not set.");
             }
             mStabilitySignalTracker.close();
             mStabilitySignalTracker = null;
+        }
+    }
+
+    @Override
+    public void close() {
+        synchronized (this) {
+            if (mClosed) {
+                return;
+            }
+            mClosed = true;
+            if (mStabilitySignalTracker != null) {
+                mStabilitySignalTracker.close();
+                mStabilitySignalTracker = null;
+            }
         }
     }
 
