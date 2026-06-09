@@ -40,7 +40,9 @@ enum class ShareScreenEvent(private val id: Int) : UiEventEnum {
     @UiEvent(doc = "Closed the share screen UI by performing a back gesture")
     LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION(2770),
     @UiEvent(doc = "Closed the share screen UI when the activity is finishing")
-    LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH(2771);
+    LARGE_SCREEN_SHARING_CANCEL_BY_ACTIVITY_FINISH(2771),
+    @UiEvent(doc = "Closed the share screen UI due to a new session starting")
+    LARGE_SCREEN_SHARING_CANCEL_BY_NEW_SESSION_START(2811);
 
     override fun getId(): Int = id
 }

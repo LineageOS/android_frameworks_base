@@ -60,6 +60,7 @@ import com.android.systemui.screencapture.common.ScreenCaptureComponent
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.sharescreen.ScreenCaptureShareScreenUiComponent
+import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenSessionManager
 import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenUiInteractor
 import com.android.systemui.screencapture.sharescreen.shared.model.ShareScreenEvent
 import javax.inject.Inject
@@ -75,15 +76,20 @@ constructor(
     private val builder: ScreenCaptureComponent.Builder,
     private val mediaProjectionMetricsLogger: MediaProjectionMetricsLogger,
     private val accessibilityManager: AccessibilityManager,
+    private val sessionManager: ShareScreenSessionManager,
 ) : ComponentActivity() {
 
     // Controls the visibility and animation state of the Compose UI.
     private val visibleState = MutableTransitionState(false)
     private var interactor: ShareScreenUiInteractor? = null
     private var hasAnnouncedCancel = false
+    private var sessionId: Long = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        sessionId = sessionManager.createSession()
+
         setupWindow()
         visibleState.targetState = true
 
@@ -150,6 +156,21 @@ constructor(
                         ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_BACK_NAVIGATION
                     )
                 }
+
+                LaunchedEffect(Unit) {
+                    sessionManager.activeSessionId.collect { activeId ->
+                        if (activeId != null && activeId != sessionId) {
+                            Log.d(TAG, "Newer session ($activeId) started. Evicting ($sessionId).")
+                            // Notify interactor to clean up MediaProjection tokens
+                            shareScreenUiInteractor.onClose(
+                                ShareScreenEvent.LARGE_SCREEN_SHARING_CANCEL_BY_NEW_SESSION_START
+                            )
+                            // Trigger exit animation and finish
+                            hide()
+                        }
+                    }
+                }
+
                 LaunchedEffect(shareScreenUiInteractor) {
                     shareScreenUiInteractor.sharingState
                         .onEach { state ->
@@ -219,6 +240,8 @@ constructor(
 
     override fun onDestroy() {
         super.onDestroy()
+
+        sessionManager.endSession(sessionId)
 
         // With windowIsFloating = false in ShareScreenTranslucent, this activity behaves as a
         // standard task and persists in Overview. We only trigger cleanup if the activity is
