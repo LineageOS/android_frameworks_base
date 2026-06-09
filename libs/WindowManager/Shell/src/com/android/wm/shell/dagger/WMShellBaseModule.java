@@ -1364,6 +1364,7 @@ public abstract class WMShellBaseModule {
     @WMSingleton
     @ShellCreateTrigger
     @Provides
+    @SuppressWarnings("UnusedVariable")
     static Object provideIndependentShellComponentsToCreate(
             DisplayController displayController,
             DisplayImeController displayImeController,
