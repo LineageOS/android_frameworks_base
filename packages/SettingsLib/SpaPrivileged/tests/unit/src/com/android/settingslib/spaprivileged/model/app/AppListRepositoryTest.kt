@@ -138,6 +138,26 @@ class AppListRepositoryTest {
     }
 
     @Test
+    fun loadApps_withCustomAppInfoFlags() = runTest {
+        mockInstalledApplications(listOf(NORMAL_APP), ADMIN_USER_ID)
+        val customFlags = 0x100L
+
+        val appList = repository.loadApps(
+            userId = ADMIN_USER_ID,
+            customAppInfoFlags = customFlags,
+        )
+
+        assertThat(appList).containsExactly(NORMAL_APP)
+        val flags =
+            argumentCaptor<ApplicationInfoFlags> {
+                    verify(packageManager)
+                        .getInstalledApplicationsAsUser(capture(), eq(ADMIN_USER_ID))
+                }
+                .firstValue
+        assertThat(flags.value and customFlags).isEqualTo(customFlags)
+    }
+
+    @Test
     fun loadApps_notMatchAnyUserForAdmin_withRegularFlags() = runTest {
         mockInstalledApplications(listOf(NORMAL_APP), ADMIN_USER_ID)
 

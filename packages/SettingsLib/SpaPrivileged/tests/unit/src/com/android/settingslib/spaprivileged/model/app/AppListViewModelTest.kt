@@ -74,6 +74,26 @@ class AppListViewModelTest {
     }
 
     @Test
+    fun appListDataFlow_withCustomFlags() = runTest {
+        val viewModel = AppListViewModelImpl<TestAppRecord>(
+            application = application,
+            appListRepositoryFactory = { FakeAppListRepository },
+            appRepositoryFactory = { FakeAppRepository },
+        )
+        viewModel.appListConfig.setIfAbsent(CONFIG_WITH_FLAGS)
+        viewModel.listModel.setIfAbsent(listModel)
+        viewModel.showSystem.setIfAbsent(false)
+        viewModel.optionFlow.value = 0
+        viewModel.searchQuery.setIfAbsent("")
+        viewModel.reloadApps()
+
+        viewModel.appListDataFlow.first()
+
+        assertThat(FakeAppListRepository.lastCustomAppInfoFlags)
+            .isEqualTo(CUSTOM_APPLICATION_INFO_FLAG)
+    }
+
+    @Test
     fun onFirstLoaded_calledWhenLoaded() = runTest {
         val viewModel = createViewModel()
 
@@ -83,11 +103,17 @@ class AppListViewModelTest {
     }
 
     private object FakeAppListRepository : AppListRepository {
+        var lastCustomAppInfoFlags: Long = 0L
+
         override suspend fun loadApps(
             userId: Int,
             loadInstantApps: Boolean,
             matchAnyUserForAdmin: Boolean,
-        ) = listOf(APP)
+            customAppInfoFlags: Long,
+        ): List<ApplicationInfo> {
+            lastCustomAppInfoFlags = customAppInfoFlags
+            return listOf(APP)
+        }
 
         override fun showSystemPredicate(
             userIdFlow: Flow<Int>,
@@ -114,10 +140,17 @@ class AppListViewModelTest {
         const val USER_ID = 0
         const val PACKAGE_NAME = "package.name"
         const val LABEL = "Label"
+        const val CUSTOM_APPLICATION_INFO_FLAG = 0x200L
         val CONFIG = AppListConfig(
             userIds = listOf(USER_ID),
             showInstantApps = false,
             matchAnyUserForAdmin = false,
+        )
+        val CONFIG_WITH_FLAGS = AppListConfig(
+            userIds = listOf(USER_ID),
+            showInstantApps = false,
+            matchAnyUserForAdmin = false,
+            customAppInfoFlags = CUSTOM_APPLICATION_INFO_FLAG,
         )
         val APP = ApplicationInfo().apply {
             packageName = PACKAGE_NAME

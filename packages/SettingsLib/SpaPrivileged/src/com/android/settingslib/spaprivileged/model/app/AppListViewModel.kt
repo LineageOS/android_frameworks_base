@@ -81,7 +81,12 @@ internal open class AppListViewModelImpl<T : AppRecord>(
 
     private val userSubGraphsFlow = appListConfig.flow.map { config ->
         config.userIds.map { userId ->
-            UserSubGraph(userId, config.showInstantApps, config.matchAnyUserForAdmin)
+            UserSubGraph(
+                userId = userId,
+                showInstantApps = config.showInstantApps,
+                matchAnyUserForAdmin = config.matchAnyUserForAdmin,
+                customAppInfoFlags = config.customAppInfoFlags,
+            )
         }
     }.shareIn(scope = scope, started = SharingStarted.Eagerly, replay = 1)
 
@@ -89,6 +94,7 @@ internal open class AppListViewModelImpl<T : AppRecord>(
         private val userId: Int,
         private val showInstantApps: Boolean,
         private val matchAnyUserForAdmin: Boolean,
+        private val customAppInfoFlags: Long,
     ) {
         private val userIdFlow = flowOf(userId)
 
@@ -114,7 +120,9 @@ internal open class AppListViewModelImpl<T : AppRecord>(
         fun reloadApps() {
             scope.launch {
                 appsStateFlow.value =
-                    appListRepository.loadApps(userId, showInstantApps, matchAnyUserForAdmin)
+                    appListRepository.loadApps(
+                        userId, showInstantApps, matchAnyUserForAdmin, customAppInfoFlags
+                    )
             }
         }
     }

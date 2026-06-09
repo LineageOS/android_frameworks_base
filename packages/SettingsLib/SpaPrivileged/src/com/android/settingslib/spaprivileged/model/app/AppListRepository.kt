@@ -45,6 +45,7 @@ interface AppListRepository {
         userId: Int,
         loadInstantApps: Boolean = false,
         matchAnyUserForAdmin: Boolean = false,
+        customAppInfoFlags: Long = 0L,
     ): List<ApplicationInfo>
 
     /** Gets the flow of predicate that could used to filter system app. */
@@ -82,6 +83,7 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
         userId: Int,
         loadInstantApps: Boolean,
         matchAnyUserForAdmin: Boolean,
+        customAppInfoFlags: Long,
     ): List<ApplicationInfo> =
         try {
             coroutineScope {
@@ -91,7 +93,7 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
                     context.resources.getStringArray(R.array.config_hideWhenDisabled_packageNames)
                 }
                 val installedApplicationsAsUser =
-                    getInstalledApplications(userId, matchAnyUserForAdmin)
+                    getInstalledApplications(userId, matchAnyUserForAdmin, customAppInfoFlags)
 
                 // TODO(b/382016780): to be removed after flag cleanup.
                 val hiddenSystemModules = hiddenSystemModulesDeferred.await()
@@ -108,6 +110,7 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
     private suspend fun getInstalledApplications(
         userId: Int,
         matchAnyUserForAdmin: Boolean,
+        customAppInfoFlags: Long,
     ): List<ApplicationInfo> {
         val disabledComponentsFlag =
             (PackageManager.MATCH_DISABLED_COMPONENTS or
@@ -115,7 +118,9 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
                 .toLong()
         val archivedPackagesFlag: Long =
             if (isArchivingEnabled()) PackageManager.MATCH_ARCHIVED_PACKAGES else 0L
-        val regularFlags = ApplicationInfoFlags.of(disabledComponentsFlag or archivedPackagesFlag)
+        val regularFlags = ApplicationInfoFlags.of(
+            disabledComponentsFlag or archivedPackagesFlag or customAppInfoFlags
+        )
         return if (!matchAnyUserForAdmin || !userManager.getUserInfo(userId).isAdmin) {
             packageManager.getInstalledApplicationsAsUser(regularFlags, userId)
         } else {
@@ -157,7 +162,14 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
     }
 
     suspend fun loadAndFilterApps(userId: Int, isSystemApp: Boolean) = coroutineScope {
-        val loadAppsDeferred = async { loadApps(userId, false, false) }
+        val loadAppsDeferred = async {
+            loadApps(
+                userId = userId,
+                loadInstantApps = false,
+                matchAnyUserForAdmin = false,
+                customAppInfoFlags = 0L,
+            )
+        }
         val homeOrLauncherPackages = loadHomeOrLauncherPackages(userId)
         loadAppsDeferred.await().filter { app ->
             isSystemApp(app, homeOrLauncherPackages) == isSystemApp
@@ -166,7 +178,14 @@ internal class AppListRepositoryImplHelper(private val context: Context) {
 
     suspend fun loadAndMaybeExcludeSystemApps(userId: Int, excludeSystemApp: Boolean) =
         coroutineScope {
-            val loadAppsDeferred = async { loadApps(userId, false, false) }
+            val loadAppsDeferred = async {
+                loadApps(
+                    userId = userId,
+                    loadInstantApps = false,
+                    matchAnyUserForAdmin = false,
+                    customAppInfoFlags = 0L,
+                )
+            }
             if (excludeSystemApp) {
                 val homeOrLauncherPackages = loadHomeOrLauncherPackages(userId)
                 loadAppsDeferred.await().filter { app -> !isSystemApp(app, homeOrLauncherPackages) }
@@ -253,6 +272,7 @@ class AppListRepositoryImpl(context: Context) : AppListRepository {
             val userId: Int,
             val loadInstantApps: Boolean,
             val matchAnyUserForAdmin: Boolean,
+            val customAppInfoFlags: Long,
         )
 
         private val homeOrLauncherPackagesCache = ConcurrentHashMap<Int, Deferred<Set<String>>>()
@@ -270,13 +290,16 @@ class AppListRepositoryImpl(context: Context) : AppListRepository {
         userId: Int,
         loadInstantApps: Boolean,
         matchAnyUserForAdmin: Boolean,
+        customAppInfoFlags: Long,
     ): List<ApplicationInfo> {
         if (!useCaching) {
-            return helper.loadApps(userId, loadInstantApps, matchAnyUserForAdmin)
+            return helper.loadApps(
+                userId, loadInstantApps, matchAnyUserForAdmin, customAppInfoFlags
+            )
         }
-        val key = AppsCacheKey(userId, loadInstantApps, matchAnyUserForAdmin)
+        val key = AppsCacheKey(userId, loadInstantApps, matchAnyUserForAdmin, customAppInfoFlags)
         return getOrAsync(appsCache, key) {
-                helper.loadApps(userId, loadInstantApps, matchAnyUserForAdmin)
+                helper.loadApps(userId, loadInstantApps, matchAnyUserForAdmin, customAppInfoFlags)
             }
             .await()
     }
