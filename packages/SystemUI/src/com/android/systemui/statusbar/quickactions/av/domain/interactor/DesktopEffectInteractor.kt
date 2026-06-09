@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
 import androidx.annotation.VisibleForTesting
+import com.android.systemui.Flags
 import com.android.systemui.accessibility.domain.interactor.CaptioningInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -215,40 +216,41 @@ constructor(
      */
     fun effectsForUser(userId: Int): Flow<DesktopEffectModel> =
         combine(
-            portraitRelightFlowForUser(userId),
-            faceRetouchFlowForUser(userId),
-            studioMicFlowForUser(userId),
-            studioQualityMicFlowForUser(userId),
-            noiseCancellationFlowForUser(userId),
-            directionalAudioIsolationFlowForUser(userId),
-            blurLevelFlowForUser(userId),
-            liveCaptionsFlowForUser(userId),
-            cameraFramingFlowForUser(userId),
-            isDirectionalAudioIsolationSupportedFlow(),
-        ) {
-            portraitRelight: Boolean,
-            faceRetouch: Boolean,
-            studioMic: Boolean,
-            studioQualityMic: Boolean,
-            noiseCancellation: Boolean,
-            directionalAudioIsolation: Boolean,
-            blurLevel: BlurLevel,
-            liveCaptions: Boolean,
-            cameraFraming: Boolean,
-            directionalAudioIsolationSupported: Boolean ->
-            DesktopEffectModel(
-                portraitRelight = portraitRelight,
-                faceRetouch = faceRetouch,
-                studioMic = studioMic,
-                studioQualityMic = studioQualityMic,
-                noiseCancellation = noiseCancellation,
-                directionalAudioIsolation = directionalAudioIsolation,
-                directionalAudioIsolationSupported = directionalAudioIsolationSupported,
-                blurLevel = blurLevel,
-                liveCaptions = liveCaptions,
-                cameraFraming = cameraFraming,
-            )
-        }
+                portraitRelightFlowForUser(userId),
+                faceRetouchFlowForUser(userId),
+                studioMicFlowForUser(userId),
+                studioQualityMicFlowForUser(userId),
+                noiseCancellationFlowForUser(userId),
+                directionalAudioIsolationFlowForUser(userId),
+                blurLevelFlowForUser(userId),
+                liveCaptionsFlowForUser(userId),
+                cameraFramingFlowForUser(userId),
+                isDirectionalAudioIsolationSupportedFlow(),
+            ) {
+                portraitRelight: Boolean,
+                faceRetouch: Boolean,
+                studioMic: Boolean,
+                studioQualityMic: Boolean,
+                noiseCancellation: Boolean,
+                directionalAudioIsolation: Boolean,
+                blurLevel: BlurLevel,
+                liveCaptions: Boolean,
+                cameraFraming: Boolean,
+                directionalAudioIsolationSupported: Boolean ->
+                DesktopEffectModel(
+                    portraitRelight = portraitRelight,
+                    faceRetouch = faceRetouch,
+                    studioMic = studioMic,
+                    studioQualityMic = studioQualityMic,
+                    noiseCancellation = noiseCancellation,
+                    directionalAudioIsolation = directionalAudioIsolation,
+                    directionalAudioIsolationSupported = directionalAudioIsolationSupported,
+                    blurLevel = blurLevel,
+                    liveCaptions = liveCaptions,
+                    cameraFraming = cameraFraming,
+                )
+            }
+            .onStart { migrateStudioMicSettingsIfNeeded(userId) }
 
     private fun isDirectionalAudioIsolationSupportedFlow(): Flow<Boolean> =
         videoChatRepository.capabilities.map { caps ->
@@ -318,6 +320,36 @@ constructor(
             // Emitting the initial default value.
             emit(false)
         }
+
+    private suspend fun migrateStudioMicSettingsIfNeeded(userId: Int) {
+        if (!Flags.desktopAvControlsStudioMicDrillIn()) {
+            return
+        }
+
+        val studioMicEnabled =
+            secureSettingsForUserRepository.getBoolForUser(
+                userId,
+                DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                false,
+            )
+        if (studioMicEnabled) {
+            secureSettingsForUserRepository.setBoolForUser(
+                userId,
+                DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+                true,
+            )
+            secureSettingsForUserRepository.setBoolForUser(
+                userId,
+                DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+                true,
+            )
+            secureSettingsForUserRepository.setBoolForUser(
+                userId,
+                DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                false,
+            )
+        }
+    }
 
     companion object {
         @VisibleForTesting

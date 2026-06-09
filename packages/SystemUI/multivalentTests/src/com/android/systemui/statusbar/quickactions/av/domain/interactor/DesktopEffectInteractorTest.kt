@@ -17,9 +17,12 @@
 package com.android.systemui.statusbar.quickactions.av.domain.interactor
 
 import android.content.pm.UserInfo
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.data.repository.fakeCaptioningRepository
 import com.android.systemui.kosmos.Kosmos
@@ -30,8 +33,10 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_BLUR_LEVEL_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_CAMERA_FRAMING_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_FACE_RETOUCH_KEY
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_PORTRAIT_RELIGHT_KEY
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_STUDIO_MIC_KEY
+import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor.Companion.DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY
 import com.android.systemui.statusbar.quickactions.av.shared.model.BlurLevel
 import com.android.systemui.statusbar.quickactions.av.shared.model.DesktopEffectModel
 import com.android.systemui.testKosmos
@@ -51,7 +56,6 @@ import org.junit.runner.RunWith
 class DesktopEffectInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val Kosmos.underTest by Kosmos.Fixture { desktopEffectInteractor }
-    private val latest by kosmos.collectLastValue(kosmos.underTest.model)
 
     private val FIRST_USER = UserInfo(100, "first user", 0)
     private val SECOND_USER = UserInfo(200, "second user", 0)
@@ -65,6 +69,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun initialValue() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest).isEqualTo(DesktopEffectModel())
             assertThat(latest)
                 .isEqualTo(
@@ -80,6 +85,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receivePortraitRelight() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.portraitRelight).isEqualTo(false)
 
             fakeSettings.putBoolForUser(
@@ -102,6 +108,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receiveFaceRetouch() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.faceRetouch).isEqualTo(false)
 
             fakeSettings.putBoolForUser(
@@ -124,6 +131,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receiveStudioMic() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.studioMic).isEqualTo(false)
 
             fakeSettings.putBoolForUser(
@@ -146,6 +154,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receiveBlurLevel() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.blurLevel).isEqualTo(BlurLevel.OFF)
 
             fakeSettings.putIntForUser(
@@ -176,6 +185,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receiveCameraFraming() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.cameraFraming).isEqualTo(false)
 
             fakeSettings.putBoolForUser(
@@ -198,6 +208,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun receiveLiveCaptions() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             assertThat(latest!!.liveCaptions).isEqualTo(false)
 
             fakeCaptioningRepository.setIsSystemAudioCaptioningEnabled(true)
@@ -212,6 +223,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setPortraitRelight_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setPortraitRelight(true)
 
             assertThat(latest!!.portraitRelight).isEqualTo(true)
@@ -228,6 +240,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setFaceRetouch_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setFaceRetouch(true)
 
             assertThat(latest!!.faceRetouch).isEqualTo(true)
@@ -244,6 +257,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setStudioMic_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setStudioMic(true)
 
             assertThat(latest!!.studioMic).isEqualTo(true)
@@ -260,6 +274,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setLiveCaptions_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setLiveCaptions(true)
 
             assertThat(latest!!.liveCaptions).isEqualTo(true)
@@ -268,6 +283,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setBlurLevel_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setBlurLevel(BlurLevel.LIGHT)
 
             assertThat(latest!!.blurLevel).isEqualTo(BlurLevel.LIGHT)
@@ -284,6 +300,7 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun setCameraFraming_propagatesUpAndBack() =
         kosmos.runTest {
+            val latest by collectLastValue(underTest.model)
             underTest.setCameraFraming(true)
 
             assertThat(latest!!.cameraFraming).isEqualTo(true)
@@ -300,7 +317,8 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
     @Test
     fun switchUser_resetsToInitialValue() =
         kosmos.runTest {
-            assertThat(collectLastValue(underTest.model).invoke()).isEqualTo(DesktopEffectModel())
+            val latest by collectLastValue(underTest.model)
+            assertThat(latest).isEqualTo(DesktopEffectModel())
             val newModel =
                 DesktopEffectModel(
                     portraitRelight = true,
@@ -319,5 +337,136 @@ class DesktopEffectInteractorTest : SysuiTestCase() {
             fakeUserRepository.setSelectedUserInfo(SECOND_USER)
 
             assertThat(latest).isEqualTo(DesktopEffectModel())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun migrateStudioMic_drillInFlagEnabled_studioMicTrue_migratesToTrueAndResetsStudioMic() =
+        kosmos.runTest {
+            // Set old studio mic to true
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                value = true,
+            )
+
+            // Trigger flow collection to run migration
+            val initialModel = collectLastValue(underTest.model).invoke()
+
+            // Verify they are migrated to true
+            assertThat(initialModel!!.studioQualityMic).isTrue()
+            assertThat(initialModel.noiseCancellation).isTrue()
+
+            // Verify they are written in settings
+            assertThat(
+                    fakeSettings.getBoolForUser(
+                        DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+                        false,
+                        FIRST_USER.id,
+                    )
+                )
+                .isTrue()
+            assertThat(
+                    fakeSettings.getBoolForUser(
+                        DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+                        false,
+                        FIRST_USER.id,
+                    )
+                )
+                .isTrue()
+
+            // Verify old setting is turned to false
+            assertThat(
+                    fakeSettings.getBoolForUser(DESKTOP_EFFECTS_STUDIO_MIC_KEY, true, FIRST_USER.id)
+                )
+                .isFalse()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun migrateStudioMic_drillInFlagEnabled_studioMicFalse_doesNotWrite() =
+        kosmos.runTest {
+            // Set old studio mic to false
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                value = false,
+            )
+
+            // Trigger flow collection
+            val initialModel = collectLastValue(underTest.model).invoke()
+
+            // Verify they are false
+            assertThat(initialModel!!.studioQualityMic).isFalse()
+            assertThat(initialModel.noiseCancellation).isFalse()
+
+            // Verify nothing was written to settings (they should return default true if we pass
+            // true, indicating they are still unset in DB)
+            assertThat(
+                    fakeSettings.getBoolForUser(
+                        DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+                        true,
+                        FIRST_USER.id,
+                    )
+                )
+                .isTrue()
+            assertThat(
+                    fakeSettings.getBoolForUser(
+                        DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+                        true,
+                        FIRST_USER.id,
+                    )
+                )
+                .isTrue()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun migrateStudioMic_drillInFlagEnabled_alreadyMigrated_doesNotOverwrite() =
+        kosmos.runTest {
+            // old studio mic is already false (since it was migrated)
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                value = false,
+            )
+            // Pre-set new settings to false (meaning user has already interacted with them)
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_STUDIO_QUALITY_MIC_KEY,
+                value = false,
+            )
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_NOISE_CANCELLATION_KEY,
+                value = false,
+            )
+
+            // Trigger flow collection
+            val initialModel = collectLastValue(underTest.model).invoke()
+
+            // Verify they remain false (not overwritten by studioMic = false)
+            assertThat(initialModel!!.studioQualityMic).isFalse()
+            assertThat(initialModel.noiseCancellation).isFalse()
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN)
+    fun migrateStudioMic_drillInFlagDisabled_doesNotMigrate() =
+        kosmos.runTest {
+            // Set old studio mic to true
+            fakeSettings.putBoolForUser(
+                userHandle = FIRST_USER.id,
+                name = DESKTOP_EFFECTS_STUDIO_MIC_KEY,
+                value = true,
+            )
+
+            // Trigger flow collection
+            val initialModel = collectLastValue(underTest.model).invoke()
+
+            // Verify studioMic is true, but others are false (default)
+            assertThat(initialModel!!.studioMic).isTrue()
+            assertThat(initialModel.studioQualityMic).isFalse()
+            assertThat(initialModel.noiseCancellation).isFalse()
         }
 }
