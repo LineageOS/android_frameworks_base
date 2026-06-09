@@ -52,4 +52,5 @@ interface IWallpaperEngine {
     oneway void applyDimming(float resolvedDimAmount, float persistedDimAmount);
     oneway void setWallpaperFlags(int which);
     @nullable WallpaperDescription onApplyWallpaper(int which);
+    oneway void updateDescription(in WallpaperDescription description);
 }
