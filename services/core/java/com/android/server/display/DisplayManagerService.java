@@ -1554,6 +1554,7 @@ public final class DisplayManagerService extends SystemService {
         }
     }
 
+    @GuardedBy("mSyncRoot")
     private void updateUserDisabledHdrTypesFromSettingsLocked() {
         mAreUserDisabledHdrTypesAllowed = (Settings.Global.getInt(
                 mContext.getContentResolver(),
@@ -1620,29 +1621,38 @@ public final class DisplayManagerService extends SystemService {
     private DisplayInfo getDisplayInfoForOverrides(
             DisplayEventReceiver.FrameRateOverride[] frameRateOverrides,
             DisplayInfo info, int callingUid) {
+        boolean hasPresentationOverride = hasPresentationOverride(info, callingUid);
+        float frameRateOverrideHz = getFrameRateOverrideHz(frameRateOverrides, info, callingUid);
+
+        if (!hasPresentationOverride
+                && frameRateOverrideHz == Display.INVALID_DISPLAY_REFRESH_RATE) {
+            return info;
+        }
+
         final DisplayInfo overriddenInfo = new DisplayInfo();
         overriddenInfo.copyFrom(info);
-        applyFrameRateOverride(frameRateOverrides, overriddenInfo, callingUid);
-        applyPresentationMaskingOverride(overriddenInfo, callingUid);
+
+        if (frameRateOverrideHz != Display.INVALID_DISPLAY_REFRESH_RATE) {
+            applyFrameRateOverride(frameRateOverrideHz, overriddenInfo, callingUid);
+        }
+        if (hasPresentationOverride) {
+            overriddenInfo.flags &= ~Display.FLAG_PRESENTATION;
+        }
+
         return overriddenInfo;
     }
 
-    private void applyPresentationMaskingOverride(DisplayInfo info, int callingUid) {
-        if (info.type != Display.TYPE_INTERNAL
-                || (info.flags & Display.FLAG_PRESENTATION) == 0) {
-            return;
-        }
-
-        if (isApp(callingUid) && CompatChanges.isChangeEnabled(
-                ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS, callingUid)) {
-            info.flags &= ~Display.FLAG_PRESENTATION;
-        }
+    private boolean hasPresentationOverride(DisplayInfo info, int callingUid) {
+        return info.type == Display.TYPE_INTERNAL
+                && (info.flags & Display.FLAG_PRESENTATION) != 0
+                && isApp(callingUid)
+                && CompatChanges.isChangeEnabled(
+                        ActivityInfo.MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS, callingUid);
     }
 
-    private void applyFrameRateOverride(
+    private float getFrameRateOverrideHz(
             DisplayEventReceiver.FrameRateOverride[] frameRateOverrides,
             DisplayInfo info, int callingUid) {
-        // Start with the display frame rate
         float frameRateHz = info.renderFrameRate;
 
         // If the app has a specific override, use that instead
@@ -1653,15 +1663,9 @@ public final class DisplayManagerService extends SystemService {
             }
         }
 
-        if (frameRateHz == 0) {
-            return;
+        if (frameRateHz == Display.INVALID_DISPLAY_REFRESH_RATE) {
+            return Display.INVALID_DISPLAY_REFRESH_RATE;
         }
-
-        // For non-apps users we always return the physical refresh rate from display mode
-        boolean displayModeReturnsPhysicalRefreshRate =
-                callingUid < FIRST_APPLICATION_UID
-                        || CompatChanges.isChangeEnabled(
-                                DISPLAY_MODE_RETURNS_PHYSICAL_REFRESH_RATE, callingUid);
 
         // Override the refresh rate only if it is a divisor of the current
         // vsync rate. This calculation needs to be in sync with the native code
@@ -1671,9 +1675,23 @@ public final class DisplayManagerService extends SystemService {
         float numPeriods = vsyncRate / frameRateHz;
         float numPeriodsRound = Math.round(numPeriods);
         if (Math.abs(numPeriods - numPeriodsRound) > THRESHOLD_FOR_REFRESH_RATES_DIVISORS) {
-            return;
+            return Display.INVALID_DISPLAY_REFRESH_RATE;
         }
         frameRateHz = vsyncRate / numPeriodsRound;
+
+        return frameRateHz;
+    }
+
+    private void applyFrameRateOverride(
+            float frameRateHz,
+            DisplayInfo info, int callingUid) {
+        // For non-apps users we always return the physical refresh rate from display mode
+        boolean displayModeReturnsPhysicalRefreshRate =
+                callingUid < FIRST_APPLICATION_UID
+                        || CompatChanges.isChangeEnabled(
+                                DISPLAY_MODE_RETURNS_PHYSICAL_REFRESH_RATE, callingUid);
+
+        Display.Mode currentMode = info.getMode();
 
         // If there is a mode that matches the override, use that one.
         // On ARR devices, this logic is not needed as the mode doesn't change based
