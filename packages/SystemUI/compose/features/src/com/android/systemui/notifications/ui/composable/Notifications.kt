@@ -106,6 +106,7 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
 import com.android.systemui.Flags
+import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
@@ -242,7 +243,9 @@ fun ContentScope.ScrollingNotificationPanel(
     scrollableContent: @Composable () -> Unit,
     fixedContent: @Composable () -> Unit = {},
 ) {
-    val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
+    val scrollingContentOverscrollEffect =
+        if (enableShortContentOverscrollUnconditionally()) null
+        else rememberOffsetOverscrollEffect()
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
     if (isActivated && isAlwaysComposedContentVisible()) {
@@ -306,7 +309,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     stackTopPadding: Dp,
     stackBottomPadding: () -> Dp,
     contentScrollState: ScrollState,
-    scrollingContentOverscrollEffect: OffsetOverscrollEffect,
+    scrollingContentOverscrollEffect: OffsetOverscrollEffect?,
     shortContentOverscrollEffect: OffsetOverscrollEffect,
     modifier: Modifier = Modifier,
     shouldContentFillMaxSize: Boolean,
@@ -321,6 +324,11 @@ fun ContentScope.NestedScrollingNotificationPanel(
     scrollableContent: @Composable () -> Unit,
     fixedContent: @Composable () -> Unit = {},
 ) {
+    if (enableShortContentOverscrollUnconditionally()) {
+        require(scrollingContentOverscrollEffect == null)
+    } else {
+        requireNotNull(scrollingContentOverscrollEffect)
+    }
     /**
      * Space available for the notification stack on the screen. These bounds don't scroll off the
      * screen, and respect the scrim paddings, scrim clipping.
@@ -518,7 +526,11 @@ fun ContentScope.NestedScrollingNotificationPanel(
                             // SceneContainer transitions
                             Modifier.overscroll(verticalOverscrollEffect)
                         }
-                        .overscroll(scrollingContentOverscrollEffect) // Content scrolling
+                        .thenIf(scrollingContentOverscrollEffect != null) {
+                            // Content scrolling, obsolete once
+                            // `com.android.systemui.short_content_overscroll` is enabled
+                            Modifier.overscroll(scrollingContentOverscrollEffect)
+                        }
                         .overscroll(shortContentOverscrollEffect) // Short/Empty content swipes
                         .overscroll(expansionOverscrollEffect) // Child swipe-to-expand gesture
                 }
@@ -530,9 +542,18 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 ),
         shouldBackgroundFillMaxHeight = shouldScrimBackgroundFillMaxHeight,
         content = {
-            /** Whether the content is tall enough to use [verticalScroll]. */
-            val isScrollable by
-                remember(contentScrollState) { derivedStateOf { contentScrollState.maxValue > 0 } }
+            /**
+             * Whether the is too short use [verticalScroll], in which case the short content
+             * scrollable workaround is enabled. Always enabled with
+             * scrollingContentOverscrollEffect
+             */
+            val enableShortContentScrollable by
+                remember(contentScrollState) {
+                    derivedStateOf {
+                        enableShortContentOverscrollUnconditionally() ||
+                            contentScrollState.maxValue == 0
+                    }
+                }
 
             var layoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
@@ -588,7 +609,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 contentScrollState,
                                 // Disable visuals; The effect applies to the scrim.
                                 overscrollEffect =
-                                    scrollingContentOverscrollEffect.withoutVisualEffect(),
+                                    scrollingContentOverscrollEffect?.withoutVisualEffect(),
                             )
                             // Workaround: Separate scrollable to enable overscroll on short
                             // content that fits in the vertical bounds (b/295810376).
@@ -597,7 +618,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 // This node doesn't apply visuals; No wrapper needed.
                                 overscrollEffect = shortContentOverscrollEffect,
                                 // Active only when the content is non-scrollable.
-                                enabled = !isScrollable,
+                                enabled = enableShortContentScrollable,
                             )
                             .thenIf(NsslTouchDispatchFix.isEnabled) {
                                 Modifier.swipeToExpandNotification(
