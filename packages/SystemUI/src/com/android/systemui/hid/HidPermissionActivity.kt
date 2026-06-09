@@ -84,7 +84,8 @@ class HidPermissionActivity : AlertActivity() {
 
         // Bind header title containing AppName
         val titleView = view.findViewById<TextView>(R.id.hid_device_dialog_title)
-        titleView.text = getString(R.string.hid_permission_dialog_title, appName)
+        titleView?.text = getString(R.string.hid_permission_dialog_title, appName)
+        titleView?.isAccessibilityHeading = true
 
         // Bind sub-title message containing AppName and direct access warnings
         val messageView = view.findViewById<TextView>(R.id.hid_device_dialog_message)

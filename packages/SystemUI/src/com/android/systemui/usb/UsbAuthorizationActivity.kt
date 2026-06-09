@@ -23,6 +23,7 @@ import android.hardware.usb.UsbAuthorizationStatus
 import android.os.Bundle
 import android.util.Log
 import android.view.WindowManager
+import android.widget.TextView
 import com.android.internal.app.AlertActivity
 import com.android.systemui.res.R
 import javax.inject.Inject
@@ -60,6 +61,8 @@ constructor(private val factory: UsbAuthorizationHelper.Factory) :
     override fun updateAlert() {
         helper?.setAlertParams(mAlertParams, this)
         setupAlert()
+        val titleView = findViewById<TextView>(com.android.internal.R.id.alertTitle)
+        titleView?.isAccessibilityHeading = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
