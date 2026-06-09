@@ -11732,9 +11732,13 @@ package android.content {
     method public CharSequence getLabel();
     method public String getMimeType(int);
     method public int getMimeTypeCount();
+    method @FlaggedApi("android.companion.universal_clipboard") @Nullable public String getSourceDeviceName();
     method public long getTimestamp();
     method public boolean hasMimeType(String);
+    method @FlaggedApi("android.companion.universal_clipboard") public boolean isExcludedFromRemoteClipboard();
+    method @FlaggedApi("android.companion.universal_clipboard") public boolean isRemoteClipboard();
     method public boolean isStyledText();
+    method @FlaggedApi("android.companion.universal_clipboard") public void setExcludedFromRemoteClipboard(boolean);
     method public void setExtras(android.os.PersistableBundle);
     method public void writeToParcel(android.os.Parcel, int);
     field public static final int CLASSIFICATION_COMPLETE = 3; // 0x3

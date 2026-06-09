@@ -50,4 +50,12 @@ public interface ClipboardManagerInternal {
      * @param uid The UID for which clipboard access is authorized.
      */
     void notifyUserAuthorizedClipAccess(int uid);
+
+    /**
+     * Sets the primary clip directly from a remote clipboard. This bypasses the security stripping
+     * applied to the public API so that the remote clip properties (like source device name) are
+     * preserved.
+     */
+    void setPrimaryClipFromRemoteClipboard(
+            ClipData clip, String sourcePackage, @UserIdInt int userId, int deviceId);
 }
