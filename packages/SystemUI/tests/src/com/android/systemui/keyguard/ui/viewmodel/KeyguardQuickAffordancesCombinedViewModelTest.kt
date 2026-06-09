@@ -173,6 +173,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
     private lateinit var dockManager: DockManagerFake
     private lateinit var biometricSettingsRepository: FakeBiometricSettingsRepository
     private lateinit var keyguardInteractor: KeyguardInteractor
+    private val testIcon: Icon = Icon.Resource(resId = 0, contentDescription = null)
 
     private val intendedAlphaMutableStateFlow: MutableStateFlow<Float> = MutableStateFlow(1f)
     // the viewModel does a `map { 1 - it }` on this value, which is why it's different
@@ -355,7 +356,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                     isVisible = true,
                     isClickable = true,
                     isActivated = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -376,9 +377,8 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
     @Test
     fun nonTintedIcon_clearsTintFromIcon() =
         testScope.runTest {
-            val icon: Icon.Loaded = mock()
             val drawable: Drawable = mock()
-            whenever(icon.drawable).thenReturn(drawable)
+            val icon = Icon.Loaded(drawable = drawable, contentDescription = null)
 
             underTest.nonTintedIcon(icon)
 
@@ -398,7 +398,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                     isVisible = true,
                     isClickable = true,
                     isActivated = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -429,7 +429,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
             repository.setKeyguardShowing(false)
             val latest = collectLastValue(underTest.startButton)
 
-            val icon: Icon = mock()
+            val icon = testIcon
             val testConfig =
                 TestConfig(
                     isVisible = true,
@@ -489,7 +489,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
             repository.setKeyguardShowing(false)
             val latest = collectLastValue(underTest.startButton)
 
-            val icon: Icon = mock()
+            val icon = testIcon
             val configKey =
                 setUpQuickAffordanceModel(
                     position = KeyguardQuickAffordancePosition.BOTTOM_START,
@@ -532,7 +532,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
             repository.setKeyguardShowing(false)
             val endButton = collectLastValue(underTest.endButton)
 
-            val icon: Icon = mock()
+            val icon = testIcon
             setUpQuickAffordanceModel(
                 position = KeyguardQuickAffordancePosition.BOTTOM_START,
                 testConfig =
@@ -588,7 +588,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = true,
                     isClickable = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent =
                         null, // This will cause it to tell the system that the click was handled.
@@ -638,7 +638,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = true,
                     isClickable = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -670,7 +670,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = true,
                     isClickable = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -707,7 +707,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = true,
                     isClickable = true,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -742,7 +742,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = false,
                     isClickable = false,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),
@@ -772,7 +772,7 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 TestConfig(
                     isVisible = false,
                     isClickable = false,
-                    icon = mock(),
+                    icon = testIcon,
                     canShowWhileLocked = false,
                     intent = Intent("action"),
                     slotId = KeyguardQuickAffordancePosition.BOTTOM_START.toSlotId(),

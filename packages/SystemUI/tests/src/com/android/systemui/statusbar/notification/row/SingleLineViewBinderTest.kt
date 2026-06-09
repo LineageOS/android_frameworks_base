@@ -34,6 +34,7 @@ import com.android.systemui.statusbar.notification.row.NotificationRowContentBin
 import com.android.systemui.statusbar.notification.row.SingleLineViewInflater.inflatePrivateSingleLineView
 import com.android.systemui.statusbar.notification.row.SingleLineViewInflater.inflatePublicSingleLineView
 import com.android.systemui.statusbar.notification.row.ui.viewbinder.SingleLineViewBinder
+import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleIcon
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.SingleLineViewPayload
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -133,7 +134,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_SINGLE_LINE,
@@ -148,7 +149,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE,
@@ -196,7 +197,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_SINGLE_LINE,
@@ -210,7 +211,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE,
@@ -265,7 +266,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_SINGLE_LINE,
@@ -280,7 +281,7 @@ class SingleLineViewBinderTest : SysuiTestCase() {
                 payload =
                     SingleLineViewPayload.ConversationData(
                         conversationSenderName = mock(),
-                        avatar = mock(),
+                        avatar = SingleIcon(iconDrawable = null),
                         summarization = mock(),
                     ),
                 reinflateFlags = FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE,

@@ -347,14 +347,13 @@ class KeyguardQuickAffordanceInteractorSceneContainerTest : SysuiTestCase() {
                 lockScreenState =
                     KeyguardQuickAffordanceConfig.LockScreenState.Visible(
                         icon =
-                            mock<Icon> {
-                                whenever(contentDescription)
-                                    .thenReturn(
-                                        ContentDescription.Resource(
-                                            res = CONTENT_DESCRIPTION_RESOURCE_ID
-                                        )
-                                    )
-                            }
+                            Icon.Resource(
+                                resId = 0,
+                                contentDescription =
+                                    ContentDescription.Resource(
+                                        res = CONTENT_DESCRIPTION_RESOURCE_ID
+                                    ),
+                            )
                     )
             )
             homeControls.onTriggeredResult =
