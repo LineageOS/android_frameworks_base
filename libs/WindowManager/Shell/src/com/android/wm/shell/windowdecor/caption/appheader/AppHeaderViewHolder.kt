@@ -118,7 +118,7 @@ class AppHeaderViewHolder(
     private val captionView: WindowDecorLinearLayout =
         rootView.requireViewById(R.id.desktop_mode_caption)
     private val captionHandle: View = rootView.requireViewById(R.id.caption_handle)
-    private val openMenuButton: View = rootView.requireViewById(R.id.open_menu_button)
+    private val openMenuButton: ViewGroup = rootView.requireViewById(R.id.open_menu_button)
     private val closeWindowButton: ImageButton = rootView.requireViewById(R.id.close_window)
     private val expandMenuButton: ImageButton = rootView.requireViewById(R.id.expand_menu_button)
     private val maximizeButtonView: MaximizeButtonView =
@@ -612,7 +612,8 @@ class AppHeaderViewHolder(
                 isVisible = shouldAddAppName(headerState.type)
             }
             appIconImageView.imageAlpha = foregroundAlpha
-            defaultFocusHighlightEnabled = false
+            defaultFocusHighlightEnabled = true
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         }
         // Minimize button.
         minimizeWindowButton.apply {
