@@ -767,3 +767,11 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "manage_contacts_permission_enabled"
+    namespace: "profile_experiences"
+    description: "Enable MANAGE_CONTACTS, a new Special App Access permission"
+    bug: "511194736"
+    is_exported: true
+}
