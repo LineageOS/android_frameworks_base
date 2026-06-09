@@ -105,6 +105,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         whenever(shellController.currentUserId).thenReturn(TEST_USER_ID)
         whenever(displayController.getDisplay(TEST_DISPLAY_ID)).thenReturn(mockDisplay)
         whenever(mockDisplay.uniqueId).thenReturn(TEST_UNIQUE_DISPLAY_ID)
+        whenever(mockDisplay.canHostTasks()).thenReturn(true)
         whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(TEST_DISPLAY_ID)).thenReturn(tda)
         whenever(shellTaskOrganizer.getRunningTasks(DEFAULT_DISPLAY)).thenReturn(runningTasks)
         addDisplay(DEFAULT_DISPLAY)
@@ -234,6 +235,30 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         handler.preserveTask(visibleTask.taskId, TEST_DISPLAY_ID, TEST_USER_ID, isTop = false)
 
         handler.onDisplayAdded(TEST_DISPLAY_ID)
+
+        verify(transitions, never()).startTransition(anyInt(), any(), any())
+    }
+
+    @Test
+    fun testHandlePotentialReconnect_displayCannotHostTasks_doesNotRestore() {
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
+        handler.preserveTask(
+            taskId = TEST_TASK_ID,
+            displayId = TEST_DISPLAY_ID,
+            userId = TEST_USER_ID,
+            isTop = true,
+        )
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
+        whenever(displayController.allDisplaysByUniqueId).thenReturn(displaysByUniqueId)
+        whenever(mockDisplay.canHostTasks()).thenReturn(false)
+        setupTask(TEST_TASK_ID, isVisible = true)
+
+        handler.onKeyguardVisibilityChanged(
+            visible = false,
+            occluded = false,
+            animatingDismiss = false,
+        )
 
         verify(transitions, never()).startTransition(anyInt(), any(), any())
     }
