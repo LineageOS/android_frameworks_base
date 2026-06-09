@@ -297,9 +297,7 @@ public final class AppStartInfoTracker {
             start.setStartType(ApplicationStartInfo.START_TYPE_UNSET);
             start.addStartupTimestamp(ApplicationStartInfo.START_TIMESTAMP_LAUNCH, timestampNanos);
 
-            if (android.app.Flags.appStartInfoComponent()) {
-                start.setStartComponent(ApplicationStartInfo.START_COMPONENT_ACTIVITY);
-            }
+            start.setStartComponent(ApplicationStartInfo.START_COMPONENT_ACTIVITY);
 
             // TODO: handle possible alarm activity start.
             if (intent != null && intent.getCategories() != null
@@ -434,9 +432,7 @@ public final class AppStartInfoTracker {
                     ApplicationStartInfo.START_TIMESTAMP_LAUNCH, startTimeNs);
             start.setStartType(ApplicationStartInfo.START_TYPE_COLD);
 
-            if (android.app.Flags.appStartInfoComponent()) {
-                start.setStartComponent(ApplicationStartInfo.START_COMPONENT_SERVICE);
-            }
+            start.setStartComponent(ApplicationStartInfo.START_COMPONENT_SERVICE);
 
             // TODO: handle possible alarm service start.
             start.setReason(serviceRecord.permission != null
@@ -467,9 +463,7 @@ public final class AppStartInfoTracker {
             }
             start.setIntent(intent);
 
-            if (android.app.Flags.appStartInfoComponent()) {
-                start.setStartComponent(ApplicationStartInfo.START_COMPONENT_BROADCAST);
-            }
+            start.setStartComponent(ApplicationStartInfo.START_COMPONENT_BROADCAST);
 
             addStartInfoLocked(start);
         }
@@ -486,9 +480,7 @@ public final class AppStartInfoTracker {
             start.setStartType(ApplicationStartInfo.START_TYPE_COLD);
             start.setReason(ApplicationStartInfo.START_REASON_CONTENT_PROVIDER);
 
-            if (android.app.Flags.appStartInfoComponent()) {
-                start.setStartComponent(ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER);
-            }
+            start.setStartComponent(ApplicationStartInfo.START_COMPONENT_CONTENT_PROVIDER);
 
             addStartInfoLocked(start);
         }
@@ -506,9 +498,7 @@ public final class AppStartInfoTracker {
                     : ApplicationStartInfo.START_TYPE_WARM);
             start.setReason(ApplicationStartInfo.START_REASON_BACKUP);
 
-            if (android.app.Flags.appStartInfoComponent()) {
-                start.setStartComponent(ApplicationStartInfo.START_COMPONENT_OTHER);
-            }
+            start.setStartComponent(ApplicationStartInfo.START_COMPONENT_OTHER);
 
             addStartInfoLocked(start);
         }

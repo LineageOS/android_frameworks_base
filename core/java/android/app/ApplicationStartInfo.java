@@ -16,7 +16,6 @@
 
 package android.app;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -211,23 +210,18 @@ public final class ApplicationStartInfo implements Parcelable {
     public static final int START_TIMESTAMP_SURFACEFLINGER_COMPOSITION_COMPLETE = 7;
 
     /** Process was started for an activity component. */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public static final int START_COMPONENT_ACTIVITY = 1;
 
     /** Process was started for a broadcast component. */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public static final int START_COMPONENT_BROADCAST = 2;
 
     /** Process was started for a content provider component. */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public static final int START_COMPONENT_CONTENT_PROVIDER = 3;
 
     /** Process was started for a service component. */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public static final int START_COMPONENT_SERVICE = 4;
 
     /** Process was started not for one of the four standard components. */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public static final int START_COMPONENT_OTHER = 5;
 
     /**
@@ -726,7 +720,6 @@ public final class ApplicationStartInfo implements Parcelable {
      *
      * <p class="note"> Note: field will be set for any {@link #getStartupState} value.</p>
      */
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     public @StartComponent int getStartComponent() {
         return mStartComponent;
     }
@@ -1045,10 +1038,8 @@ public final class ApplicationStartInfo implements Parcelable {
                 .append(" reason=").append(reasonToString(mReason))
                 .append(" startType=").append(startTypeToString(mStartType))
                 .append(" launchMode=").append(mLaunchMode)
-                .append(" wasForceStopped=").append(mWasForceStopped);
-        if (Flags.appStartInfoComponent()) {
-            sb.append(" startComponent=").append(startComponentToString(mStartComponent));
-        }
+                .append(" wasForceStopped=").append(mWasForceStopped)
+                .append(" startComponent=").append(startComponentToString(mStartComponent));
         sb.append('\n');
         if (mStartIntent != null) {
             sb.append(" intent=").append(mStartIntent.toString())
@@ -1093,7 +1084,6 @@ public final class ApplicationStartInfo implements Parcelable {
         };
     }
 
-    @FlaggedApi(Flags.FLAG_APP_START_INFO_COMPONENT)
     private static String startComponentToString(@StartComponent int startComponent) {
         return switch (startComponent) {
             case START_COMPONENT_ACTIVITY -> "ACTIVITY";

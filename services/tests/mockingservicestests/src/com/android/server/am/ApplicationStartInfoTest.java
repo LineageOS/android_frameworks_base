@@ -153,7 +153,6 @@ public class ApplicationStartInfoTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
     public void testApplicationStartInfo() throws Exception {
         testApplicationStartInfoVariant(/*isNativeService=*/ false);
     }
@@ -485,7 +484,6 @@ public class ApplicationStartInfoTest {
      */
     @SuppressWarnings("GuardedBy")
     @Test
-    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
     public void testInProgressRecordsLimit() throws Exception {
         testInProgressRecordsLimitVariant(/*isNativeService=*/ false);
     }
@@ -797,7 +795,6 @@ public class ApplicationStartInfoTest {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
     public void testOldRecordsCleanupNative() throws Exception {
         testOldRecordsCleanupVariant(/*isNativeService=*/ true);
     }
