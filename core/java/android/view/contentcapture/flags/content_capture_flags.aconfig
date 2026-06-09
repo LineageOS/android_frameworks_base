@@ -93,3 +93,11 @@ flag {
     bug: "483309078"
     is_exported: true
 }
+
+flag {
+    name: "enable_content_capture_processing"
+    namespace: "machine_learning"
+    description: "Enables new Content Capture Processing APIs and related internal behavior changes to enable processing."
+    bug: "508133031"
+    is_exported: false
+}
