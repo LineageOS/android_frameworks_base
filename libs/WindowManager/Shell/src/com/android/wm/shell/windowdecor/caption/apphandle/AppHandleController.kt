@@ -56,6 +56,7 @@ import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -125,6 +126,7 @@ class AppHandleController(
     private val lockTaskChangeListener: LockTaskChangeListener,
     private val keyguardVisibleAndOccludedFunction: () -> Boolean,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val appHandleViewHolderFactory: AppHandleViewHolder.Factory =
         AppHandleViewHolder.Factory(),
@@ -477,6 +479,7 @@ class AppHandleController(
                     captionX = captionLayoutResult.captionX,
                     captionY = captionLayoutResult.captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(

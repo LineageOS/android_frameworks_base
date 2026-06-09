@@ -62,6 +62,7 @@ public fun HandleMenu.HandleMenuFactory.verifyHandleMenuCreated(
             captionX = any(),
             captionY = any(),
             decorThemeUtilFactory = any(),
+            bubbleFeatureConfig = any(),
             surfaceControlBuilderSupplier = any(),
             surfaceControlTransactionSupplier = any(),
             surfaceControlViewHostFactory = any(),

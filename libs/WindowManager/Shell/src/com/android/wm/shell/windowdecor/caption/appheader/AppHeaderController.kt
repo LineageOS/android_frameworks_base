@@ -54,6 +54,7 @@ import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
@@ -136,6 +137,7 @@ class AppHeaderController(
         SurfaceControl.Transaction()
     },
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) :
     CaptionController<WindowDecorLinearLayout>(
         taskInfo,
@@ -367,6 +369,7 @@ class AppHeaderController(
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(
@@ -535,6 +538,7 @@ class AppHeaderController(
                     // to the Header in desktop immersive.
                     captionY = captionLayoutResult.captionY + captionLayoutResult.captionTopPadding,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(

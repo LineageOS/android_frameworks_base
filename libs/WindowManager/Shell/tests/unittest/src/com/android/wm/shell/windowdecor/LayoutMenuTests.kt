@@ -29,6 +29,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.LayoutMenu.LayoutMenuView
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
@@ -49,6 +50,7 @@ class LayoutMenuTests : ShellTestCase() {
     private val mockWindowDecorationActions = mock<WindowDecorationActions>()
     private val mockDesktopModeUiEventLogger = mock<DesktopModeUiEventLogger>()
     private val mockSplitScreenController = mock<SplitScreenController>()
+    private val mockBubbleFeatureConfig = mock<BubbleFeatureConfig>()
 
     private val decorThemeUtilFactory = DecorThemeUtil.Factory()
 
@@ -66,6 +68,7 @@ class LayoutMenuTests : ShellTestCase() {
                 showSizeToggleOption = false,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
             )
 
         val container = layoutMenuView.rootView.findViewById<View>(R.id.container)
@@ -89,6 +92,7 @@ class LayoutMenuTests : ShellTestCase() {
                 showSizeToggleOption = true,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
             )
 
         val container = layoutMenuView.rootView.findViewById<View>(R.id.container)
@@ -112,6 +116,7 @@ class LayoutMenuTests : ShellTestCase() {
                 showSizeToggleOption = false,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
             )
 
         val immersiveButton =
@@ -151,6 +156,7 @@ class LayoutMenuTests : ShellTestCase() {
                 showSizeToggleOption = false,
                 splitScreenController = mockSplitScreenController,
                 decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
             )
 
         val taskInfo =

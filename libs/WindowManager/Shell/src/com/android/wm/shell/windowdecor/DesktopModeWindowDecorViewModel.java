@@ -136,6 +136,7 @@ import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
@@ -232,6 +233,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final DesktopConfig mDesktopConfig;
     private final @Nullable PinnedLayerController mPinnedLayerController;
     private final DecorThemeUtil.Factory mDecorThemeUtilFactory;
+    private final BubbleFeatureConfig mBubbleFeatureConfig;
     private final @Nullable PinnedLayerUiState mPinnedLayerUiState;
     private final FluidTaskResizer mFluidTaskResizer;
     private final VeiledTaskResizer mVeiledTaskResizer;
@@ -358,7 +360,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             VeiledTaskResizer veiledTaskResizer,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         this(
                 context,
                 shellExecutor,
@@ -420,7 +423,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 veiledTaskResizer,
                 multiDisplayTaskMover,
                 snapController,
-                decorThemeUtilFactory);
+                decorThemeUtilFactory,
+                bubbleFeatureConfig);
     }
 
     @VisibleForTesting
@@ -485,7 +489,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             VeiledTaskResizer veiledTaskResizer,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         mContext = context;
         mMainExecutor = shellExecutor;
         mMainHandler = mainHandler;
@@ -583,6 +588,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mPinnedLayerController = pinnedLayerController;
         mPinnedLayerUiState = pinnedLayerUiState;
         mDecorThemeUtilFactory = decorThemeUtilFactory;
+        mBubbleFeatureConfig = bubbleFeatureConfig;
         mFluidTaskResizer = fluidTaskResizer;
         mVeiledTaskResizer = veiledTaskResizer;
         mMultiDisplayTaskMover = multiDisplayTaskMover;
@@ -1969,7 +1975,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mLockTaskChangeListener,
                     mPinnedLayerController,
                     mDesktopTasksController,
-                    mDecorThemeUtilFactory);
+                    mDecorThemeUtilFactory,
+                    mBubbleFeatureConfig);
             windowDecoration =
                     mWindowDecoratioWrapperFactory.fromDefaultDecoration(
                             defaultWindowDecoration);
@@ -2011,7 +2018,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                             mFocusTransitionObserver,
                             mPinnedLayerController,
                             mDesktopTasksController,
-                            mDecorThemeUtilFactory);
+                            mDecorThemeUtilFactory,
+                            mBubbleFeatureConfig);
             windowDecoration = mWindowDecoratioWrapperFactory
                     .fromDesktopDecoration(desktopModeWindowDecoration);
         }

@@ -322,6 +322,7 @@ class AppHandleControllerTests : ShellTestCase() {
             pinnedLayerController = mockPinnedLayerController,
             desktopTasksController = mockDesktopTasksController,
             decorThemeUtilFactory = decorThemeUtilFactory,
+            bubbleFeatureConfig = mock(),
             statusBarVisibilityFunction = { isStatusBarVisible },
             lockTaskChangeListener = mockLockTaskChangeListener,
             keyguardVisibleAndOccludedFunction = { isKeyguardVisibleAndOccluded },
