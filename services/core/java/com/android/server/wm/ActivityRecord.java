@@ -4109,6 +4109,9 @@ final class ActivityRecord extends WindowToken {
 
         cleanUp(false /* cleanServices */, false /* setState */);
         setVisibleRequested(false);
+        if (finishing && Flags.transitInvisibleExistenceChangeV2()) {
+            setRemovalRequested(true);
+        }
 
         if (hasProcess()) {
             app.removeActivity(this, true /* keepAssociation */);
