@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.shade.ui.composable.ShadeHeader.Dimensions.ChipMinimumHeight
@@ -132,6 +133,7 @@ fun ShadeHighlightChip(
     content: @Composable RowScope.() -> Unit,
 ) {
     val isHovered by interactionSource.collectIsHoveredAsState()
+    val isWindowFocused = LocalWindowInfo.current.isWindowFocused
 
     // Note: Intentionally assigning here instead of using `by`, which would unwrap the value and
     // cause recomposition.
@@ -167,7 +169,8 @@ fun ShadeHighlightChip(
                             indication =
                                 ripple(
                                     color = rippleColor,
-                                    enableFocusIndication = enableFocusIndication,
+                                    enableFocusIndication =
+                                        enableFocusIndication && isWindowFocused,
                                     focusRingShape = CircleShape,
                                 ),
                         )
