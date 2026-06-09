@@ -24,7 +24,6 @@ import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
-import static com.android.server.display.feature.flags.Flags.FLAG_FRAME_RATE_MAPPING_API;
 import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
 
 import android.Manifest;
@@ -1451,7 +1450,6 @@ public final class Display {
      * @see FrameRateVelocityPoint
      */
     @NonNull
-    @FlaggedApi(FLAG_FRAME_RATE_MAPPING_API)
     public List<FrameRateVelocityPoint> getFrameRateVelocityMapping() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
