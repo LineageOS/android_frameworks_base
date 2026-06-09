@@ -27,8 +27,6 @@ import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_C
 import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX;
 import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY;
 import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY;
-import static android.view.accessibility.Flags.FLAG_A11Y_CHARACTER_IN_WINDOW_API;
-import static android.view.accessibility.Flags.a11yCharacterInWindowApi;
 import static android.view.accessibility.Flags.a11yExtraRenderingInfoColorAdditions;
 import static android.view.accessibility.Flags.a11yTextChangeTypesApi;
 import static android.view.inputmethod.CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION;
@@ -505,13 +503,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     // Stable extra data keys supported by TextView.
     private static final List<String> ACCESSIBILITY_EXTRA_DATA_KEYS = List.of(
-            EXTRA_DATA_RENDERING_INFO_KEY,
-            EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
-    );
-
-    // Flagged and stable extra data keys supported by TextView.
-    @FlaggedApi(FLAG_A11Y_CHARACTER_IN_WINDOW_API)
-    private static final List<String> ACCESSIBILITY_EXTRA_DATA_KEYS_FLAGGED = List.of(
             EXTRA_DATA_RENDERING_INFO_KEY,
             EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY,
             EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY
@@ -14313,11 +14304,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                     | AccessibilityNodeInfo.MOVEMENT_GRANULARITY_PARAGRAPH
                     | AccessibilityNodeInfo.MOVEMENT_GRANULARITY_PAGE);
             info.addAction(AccessibilityNodeInfo.ACTION_SET_SELECTION);
-            if (a11yCharacterInWindowApi()) {
-                info.setAvailableExtraData(ACCESSIBILITY_EXTRA_DATA_KEYS_FLAGGED);
-            } else {
-                info.setAvailableExtraData(ACCESSIBILITY_EXTRA_DATA_KEYS);
-            }
+            info.setAvailableExtraData(ACCESSIBILITY_EXTRA_DATA_KEYS);
             info.setTextSelectable(isTextSelectable() || isTextEditable());
         } else {
             info.setAvailableExtraData(Arrays.asList(
@@ -14385,8 +14372,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         super.addExtraDataToAccessibilityNodeInfo(info, extraDataKey, arguments);
         boolean isCharacterLocationKey = extraDataKey.equals(
                 EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY);
-        boolean isCharacterLocationInWindowKey = (a11yCharacterInWindowApi() && extraDataKey.equals(
-                EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY));
+        boolean isCharacterLocationInWindowKey = extraDataKey.equals(
+                EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY);
         if (arguments != null && (isCharacterLocationKey || isCharacterLocationInWindowKey)) {
             int positionInfoStartIndex = arguments.getInt(
                     EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, -1);
