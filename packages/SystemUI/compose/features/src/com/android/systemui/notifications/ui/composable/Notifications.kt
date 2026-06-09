@@ -474,11 +474,12 @@ fun ContentScope.NestedScrollingNotificationPanel(
     // A NestedScrollConnection that locks scrolling while expanding a notification.
     // It consumes all vertical scroll deltas to prevent the parent Scene Container
     // from scrolling the shade or Quick Settings panel down during the downward swipe.
+    var isExpandingNotification by remember { mutableStateOf(false) }
     val swipeToExpandNotificationScrollLockConnection =
         remember(viewModel) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                    return if (isExpandingNotification) {
                         Offset(x = 0f, y = available.y)
                     } else {
                         Offset.Zero
@@ -490,7 +491,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
-                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                    return if (isExpandingNotification) {
                         Offset(x = 0f, y = available.y)
                     } else {
                         Offset.Zero
@@ -596,14 +597,14 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 Modifier.swipeToExpandNotification(
                                     callback = stackScrollView.getExpandHelperCallback(),
                                     onGestureStarted = {
-                                        viewModel.setCurrentGestureExpandingNotif(true)
+                                        isExpandingNotification = true
                                         jankMonitor.begin(
                                             composeViewRoot,
                                             CUJ_NOTIFICATION_SHADE_ROW_EXPAND,
                                         )
                                     },
                                     onGestureFinished = {
-                                        viewModel.setCurrentGestureExpandingNotif(false)
+                                        isExpandingNotification = false
                                         jankMonitor.end(CUJ_NOTIFICATION_SHADE_ROW_EXPAND)
                                     },
                                     overscrollEffect = expansionOverscrollEffect,

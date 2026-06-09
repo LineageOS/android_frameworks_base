@@ -169,10 +169,6 @@ constructor(
     val isCurrentGestureExpandingNotification: Boolean by
         interactor.isCurrentGestureExpandingNotif.hydratedStateOf()
 
-    fun setCurrentGestureExpandingNotif(isExpanding: Boolean) {
-        interactor.setCurrentGestureExpandingNotif(isExpanding)
-    }
-
     /** DEBUG: whether the placeholder should be made slightly visible for positional debugging. */
     val isVisualDebuggingEnabled: Boolean = Flags.notificationDebugDrawing()
 
