@@ -6085,7 +6085,6 @@ public abstract class Context {
      * The service manages the intrusion detection info on device.
      */
     @Hide
-    @FlaggedApi(android.security.Flags.FLAG_AFL_API)
     public static final String INTRUSION_DETECTION_SERVICE = "intrusion_detection";
 
     /**

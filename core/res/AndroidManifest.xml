@@ -4817,36 +4817,27 @@
     <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
 
     <!-- Allows an application to read the state of the IntrusionDetectionService
-         @FlaggedApi(android.security.Flags.FLAG_AFL_API)
          @SystemApi
          @hide -->
     <permission android:name="android.permission.READ_INTRUSION_DETECTION_STATE"
-        android:featureFlag="android.security.afl_api"
         android:protectionLevel="signature|privileged"
         android:permissionFlags="allowedInPrivateComputeCore" />
-    <uses-permission android:name="android.permission.READ_INTRUSION_DETECTION_STATE"
-        android:featureFlag="android.security.afl_api"/>
+    <uses-permission android:name="android.permission.READ_INTRUSION_DETECTION_STATE"/>
 
     <!-- Allows an application to change the state of the IntrusionDetectionService
-         @FlaggedApi(android.security.Flags.FLAG_AFL_API)
          @SystemApi
          @hide -->
     <permission android:name="android.permission.MANAGE_INTRUSION_DETECTION_STATE"
-        android:featureFlag="android.security.afl_api"
         android:protectionLevel="signature|privileged" />
-    <uses-permission android:name="android.permission.MANAGE_INTRUSION_DETECTION_STATE"
-        android:featureFlag="android.security.afl_api"/>
+    <uses-permission android:name="android.permission.MANAGE_INTRUSION_DETECTION_STATE"/>
 
     <!-- Must be required by any IntrusionDetectionEventTransportService to ensure that
          only the system can bind to it.
-         @FlaggedApi(android.security.Flags.FLAG_AFL_API)
          @SystemApi
          @hide -->
     <permission android:name="android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE"
-        android:featureFlag="android.security.afl_api"
         android:protectionLevel="signature" />
-    <uses-permission android:name="android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE"
-        android:featureFlag="android.security.afl_api"/>
+    <uses-permission android:name="android.permission.BIND_INTRUSION_DETECTION_EVENT_TRANSPORT_SERVICE"/>
 
     <!-- @SystemApi @hide Allows an application to set a device owner on retail demo devices.-->
     <permission android:name="android.permission.PROVISION_DEMO_DEVICE"

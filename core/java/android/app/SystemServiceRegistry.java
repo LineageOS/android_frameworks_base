@@ -2096,10 +2096,6 @@ public final class SystemServiceRegistry {
                     @Override
                     public IntrusionDetectionManager createService(ContextImpl ctx)
                             throws ServiceNotFoundException {
-                        if (!android.security.Flags.aflApi()) {
-                            throw new ServiceNotFoundException(
-                                    "Intrusion Detection is not supported");
-                        }
                         IBinder b = ServiceManager.getServiceOrThrow(
                                 Context.INTRUSION_DETECTION_SERVICE);
                         IIntrusionDetectionService service =
