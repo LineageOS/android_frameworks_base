@@ -73,6 +73,7 @@ import com.android.window.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
 import java.util.concurrent.TimeUnit;
@@ -767,5 +768,49 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         verify(proc).appDied(anyString(), eq(ApplicationExitInfo.REASON_OTHER),
                 eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
+    }
+
+    @Test
+    public void testLockTaskModeTransitionAbortedIfTaskDetached() {
+        final TransitionController controller = new TestTransitionController(mAtm);
+        spyOn(controller);
+        doReturn(true).when(controller).isShellTransitionsEnabled();
+
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        final Task task = activity.getTask();
+
+        task.mLockTaskAuth = LockTaskController.LOCK_TASK_AUTH_LAUNCHABLE;
+
+        final ArgumentCaptor<Transition> transitionCaptor =
+                ArgumentCaptor.forClass(Transition.class);
+        final ArgumentCaptor<TransitionController.OnStartCollect> callbackCaptor =
+                ArgumentCaptor.forClass(TransitionController.OnStartCollect.class);
+
+        doReturn(false).when(controller).startCollectOrQueue(any(), any());
+
+        try {
+            mSupervisor.realStartActivityLocked(activity, activity.app, false /* andResume */,
+                    false /* checkConfig */);
+        } catch (RemoteException e) {
+            // ignore
+        }
+
+        verify(controller).startCollectOrQueue(
+                transitionCaptor.capture(), callbackCaptor.capture());
+
+        Transition transition = transitionCaptor.getValue();
+        TransitionController.OnStartCollect callback = callbackCaptor.getValue();
+
+        assertThat(transition).isNotNull();
+        assertThat(callback).isNotNull();
+
+        spyOn(transition);
+
+        task.removeImmediately();
+        assertThat(task.isAttached()).isFalse();
+
+        callback.onCollectStarted(true /* deferred */);
+
+        verify(transition).abort();
     }
 }
