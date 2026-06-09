@@ -146,6 +146,10 @@ public class QuickStepContract {
     public static final long SYSUI_STATE_DIALOG_STASH_TASKBAR = 1L << 39;
     // The home screen is peeking in desktop mode.
     public static final long SYSUI_STATE_HOME_SCREEN_PEEKING = 1L << 40;
+    // Quick actions overlay is showing
+    // TODO: b/521130622 - Clean up this flag when we have a proper fix for the quick action
+    // dismissal issue.
+    public static final long SYSUI_STATE_QUICK_ACTIONS_SHOWING = 1L << 41;
 
     // Mask for SystemUiStateFlags to isolate SYSUI_STATE_AWAKE and
     // SYSUI_STATE_WAKEFULNESS_TRANSITION, to match WAKEFULNESS_* constants
@@ -201,6 +205,7 @@ public class QuickStepContract {
             SYSUI_STATE_DUAL_SHADE_ENABLED,
             SYSUI_STATE_DIALOG_STASH_TASKBAR,
             SYSUI_STATE_HOME_SCREEN_PEEKING,
+            SYSUI_STATE_QUICK_ACTIONS_SHOWING,
     })
     public @interface SystemUiStateFlags {}
 
@@ -325,6 +330,9 @@ public class QuickStepContract {
         }
         if ((flags & SYSUI_STATE_HOME_SCREEN_PEEKING) != 0) {
             str.add("home_screen_peeking");
+        }
+        if ((flags & SYSUI_STATE_QUICK_ACTIONS_SHOWING) != 0) {
+            str.add("quick_actions_showing");
         }
 
         return str.toString();

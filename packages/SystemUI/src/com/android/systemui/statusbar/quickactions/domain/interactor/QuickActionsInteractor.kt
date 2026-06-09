@@ -16,15 +16,20 @@
 
 package com.android.systemui.statusbar.quickactions.domain.interactor
 
+import com.android.systemui.common.domain.interactor.SysUIStateDisplaysInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.model.StateChange
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
+import com.android.systemui.shared.system.QuickStepContract
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.QuickActionChipsRepository
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
 import com.android.systemui.util.compose.state.SnapshotFlowBuilder
+import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +47,8 @@ constructor(
     @Application private val applicationScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
     @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+    private val sysuiStateInteractor: SysUIStateDisplaysInteractor,
+    private val shadeDisplaysInteractor: Lazy<ShadeDisplaysInteractor>,
 ) {
     // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove this
     // workaround
@@ -114,12 +121,14 @@ constructor(
             overlay = Overlays.QuickActions,
             loggingReason = "QuickActionChipsInteractor.expand",
         )
+        setSysUiStateFlagEnabled(true)
     }
 
     /** Clears the active panel state and hides the overlay. */
     fun close() {
         repository.setActivePanel(null)
         sceneInteractor.hideOverlay(Overlays.QuickActions, "QuickActionChipsInteractor.close")
+        setSysUiStateFlagEnabled(false)
     }
 
     /**
@@ -131,6 +140,13 @@ constructor(
             isTransitioningFromOrTo(Overlays.QuickActions) ||
                 Overlays.QuickActions in currentOverlays
         }
+    }
+
+    private fun setSysUiStateFlagEnabled(enabled: Boolean) {
+        sysuiStateInteractor.setFlags(
+            shadeDisplaysInteractor.get().displayId.value,
+            StateChange().setFlag(QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING, enabled),
+        )
     }
 
     companion object {
