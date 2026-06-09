@@ -43,6 +43,7 @@ import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
@@ -53,6 +54,7 @@ import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.MixedTransitionHandler
+import com.android.wm.shell.transition.OneShotRemoteHandler
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import com.android.wm.shell.windowdecor.extension.isFullscreen
@@ -70,6 +72,7 @@ class DesktopMixedTransitionHandler(
     private val desktopMinimizationTransitionHandler: DesktopMinimizationTransitionHandler,
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val systemModalsTransitionHandler: Optional<SystemModalsTransitionHandler>,
+    private val desktopHomeScreenPeekTransitionHandler: DesktopHomeScreenPeekTransitionHandler,
     private val interactionJankMonitor: InteractionJankMonitor,
     @ShellMainThread private val handler: Handler,
     shellInit: ShellInit,
@@ -295,6 +298,16 @@ class DesktopMixedTransitionHandler(
                     finishTransaction,
                     finishCallback,
                 )
+
+            is PendingMixedTransition.RemoteUnpeekTransition ->
+                handleRemoteUnpeekTransition(
+                    pending,
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
         }
     }
 
@@ -375,26 +388,18 @@ class DesktopMixedTransitionHandler(
             )
         }
 
-        // Keep track of how many animations have been played.
-        var subAnimationCount = 0
-        // Group together hierarchy changes and apply together once the entire transition finishes.
-        var combinedWct: WindowContainerTransaction? = null
-        val finishCb = TransitionFinishCallback { wct ->
-            --subAnimationCount
-            combinedWct.merge(wct)
-            if (subAnimationCount == 0) {
-                finishCallback.onTransitionFinished(combinedWct)
-            }
-        }
+        val closeChanges = closeDesktopTaskTransitionHandler.getCloseChanges(info.changes)
+        val hasLeftovers = info.changes.size > closeChanges.size
+        val syncedFinishCallback =
+            createFinishCallback(animCount = 1 + (if (hasLeftovers) 1 else 0), finishCallback)
 
-        subAnimationCount++
         if (
             !closeDesktopTaskTransitionHandler.startAnimation(
                 transition,
                 info,
                 startTransaction,
                 finishTransaction,
-                finishCb,
+                syncedFinishCallback,
             )
         ) {
             logW("Close handler wasn't able to start the animation")
@@ -402,7 +407,7 @@ class DesktopMixedTransitionHandler(
         }
 
         // There may be other changes to process; let other handlers process them.
-        info.changes.removeAll(closeDesktopTaskTransitionHandler.getCloseChanges(info.changes))
+        info.changes.removeAll(closeChanges)
         if (info.changes.isEmpty()) {
             logV("No changes remaining after closing the desktop task")
             return true
@@ -413,7 +418,7 @@ class DesktopMixedTransitionHandler(
             info,
             startTransaction,
             finishTransaction,
-            finishCb,
+            syncedFinishCallback,
         )
     }
 
@@ -588,28 +593,19 @@ class DesktopMixedTransitionHandler(
             return false
         }
 
-        var subAnimationCount = -1
-        var combinedWct: WindowContainerTransaction? = null
-        val finishCb = TransitionFinishCallback { wct ->
-            --subAnimationCount
-            combinedWct = combinedWct.merge(wct)
-            if (subAnimationCount > 0) return@TransitionFinishCallback
-            finishCallback.onTransitionFinished(combinedWct)
-        }
-
         logV(
             "Animating mixed client enter fullscreen transition task#%d",
             fromDesktopChange.taskInfo!!.taskId,
         )
 
-        subAnimationCount = 1
+        val syncedFinishCallback = createFinishCallback(animCount = 1, finishCallback)
         desktopFullscreenRequestHandler.startEnterFullscreenFromDesktopAnimation(
             taskId = pending.fromDesktopTask,
             transition = transition,
             info = info,
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
-            finishCallback = finishCb,
+            finishCallback = syncedFinishCallback,
         )
         return true
     }
@@ -632,15 +628,11 @@ class DesktopMixedTransitionHandler(
             return false
         }
 
-        var topTransparentAnimationCount = 0
-        var subAnimationCount = -1
-        var combinedWct: WindowContainerTransaction? = null
-        val finishCb = TransitionFinishCallback { wct ->
-            --subAnimationCount
-            combinedWct = combinedWct.merge(wct)
-            if (subAnimationCount > 0) return@TransitionFinishCallback
-            finishCallback.onTransitionFinished(combinedWct)
-        }
+        val hasSystemModal =
+            closeTopTransparentFullscreenTaskChange != null &&
+                systemModalsTransitionHandler.isPresent
+        val syncedFinishCallback =
+            createFinishCallback(animCount = 1 + (if (hasSystemModal) 1 else 0), finishCallback)
 
         logV(
             "Animating mixed client exit fullscreen transition task#%d, " +
@@ -654,27 +646,25 @@ class DesktopMixedTransitionHandler(
                     "Animating system modal close: taskId=%d",
                     closeTopTransparentFullscreenTaskChange.taskInfo?.taskId,
                 )
-                topTransparentAnimationCount = 1
                 // Animate the modal closure separately.
                 info.changes.remove(closeTopTransparentFullscreenTaskChange)
                 handler.animateSystemModal(
                     closeTopTransparentFullscreenTaskChange.leash,
                     startTransaction,
                     finishTransaction,
-                    finishCb,
+                    syncedFinishCallback,
                     /* toShow= */ false,
                 )
             }
         }
 
-        subAnimationCount = 1 + topTransparentAnimationCount
         desktopFullscreenRequestHandler.startExitFullscreenToDesktopAnimation(
             taskId = pending.toDesktopTask,
             transition = transition,
             info = info,
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
-            finishCallback = finishCb,
+            finishCallback = syncedFinishCallback,
         )
         return true
     }
@@ -754,6 +744,80 @@ class DesktopMixedTransitionHandler(
             finishTransaction,
             finishCallback,
         )
+    }
+
+    private fun handleRemoteUnpeekTransition(
+        pending: PendingMixedTransition.RemoteUnpeekTransition,
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        val unpeekChanges = desktopHomeScreenPeekTransitionHandler.getHandledChanges(info)
+        if (unpeekChanges.isEmpty()) {
+            logW("No unpeek changes found for RemoteUnpeekTransition")
+            return pending.remoteHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+        }
+
+        val syncedFinishCallback = createFinishCallback(animCount = 2, finishCallback)
+        val displayIds = unpeekChanges.mapNotNull { it.taskInfo?.displayId }.toSet()
+        desktopHomeScreenPeekTransitionHandler.markTransition(
+            transition,
+            isPeek = false,
+            displayIds,
+        )
+        // Unpeek-related changes are removed from info in peek transition handler startAnimation.
+        val remoteFinishCallback =
+            if (
+                desktopHomeScreenPeekTransitionHandler.startPeekAnimation(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    syncedFinishCallback,
+                    dispatchRemaining = false,
+                )
+            ) {
+                syncedFinishCallback
+            } else {
+                logW("Peek handler wasn't able to start the animation")
+                // If peek handler did not run, remote handler should not use the synced callback.
+                finishCallback
+            }
+        return pending.remoteHandler.startAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            remoteFinishCallback,
+        )
+    }
+
+    /**
+     * Creates a synchronized finish callback that aggregates multiple sub-animations. The parent
+     * finish callback is only invoked once all expected sub-animations have finished executing,
+     * merging their window container transactions together.
+     */
+    private fun createFinishCallback(
+        animCount: Int,
+        finishCallback: TransitionFinishCallback,
+    ): TransitionFinishCallback {
+        var subAnimationCount = animCount
+        var combinedWct: WindowContainerTransaction? = null
+        return TransitionFinishCallback { wct ->
+            --subAnimationCount
+            combinedWct = combinedWct.merge(wct)
+            if (subAnimationCount == 0) {
+                finishCallback.onTransitionFinished(combinedWct)
+            }
+        }
     }
 
     private fun animateLaunchWithSlideInToDeskIfNeeded(
@@ -1008,6 +1072,12 @@ class DesktopMixedTransitionHandler(
         /** A transition to slide in a fullscreen task onto the desk place. */
         data class SlideFromDeskToFullscreen(override val transition: IBinder) :
             PendingMixedTransition()
+
+        /** A remote transition with unpeeking the desktop. */
+        data class RemoteUnpeekTransition(
+            override val transition: IBinder,
+            val remoteHandler: OneShotRemoteHandler,
+        ) : PendingMixedTransition()
     }
 
     // TODO(b/478792808): Remove suppression

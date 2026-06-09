@@ -114,6 +114,27 @@ class DesktopHomeScreenPeekTransitionHandler(
         startTransaction: SurfaceControl.Transaction,
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: Transitions.TransitionFinishCallback,
+    ): Boolean =
+        startPeekAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            finishCallback,
+            dispatchRemaining = true,
+        )
+
+    /**
+     * Animates the transition, handling layering, dispatching to other handlers if necessary, and
+     * starting the local animator for desktop tasks.
+     */
+    fun startPeekAnimation(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: Transitions.TransitionFinishCallback,
+        dispatchRemaining: Boolean,
     ): Boolean {
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: startAnimation", TAG)
         val transitionData = activeTransitions[transition] ?: return false
@@ -150,7 +171,7 @@ class DesktopHomeScreenPeekTransitionHandler(
         }
         val finishCb =
             info.changes
-                .takeIf { it.isNotEmpty() }
+                .takeIf { it.isNotEmpty() && dispatchRemaining }
                 ?.let {
                     val syncedFinishCb = createSyncedFinishCallback(finishCallback, transition)
                     transitions.dispatchTransition(
@@ -191,6 +212,16 @@ class DesktopHomeScreenPeekTransitionHandler(
     ) {
         resetTransition(transition)
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: peek transition consumed", TAG)
+    }
+
+    /** Returns the list of changes that are handled by this handler. */
+    fun getHandledChanges(info: TransitionInfo): List<TransitionInfo.Change> {
+        val desktopChanges = getDesktopChanges(info)
+        if (desktopChanges.isEmpty()) return emptyList()
+        val displayIds = desktopChanges.mapNotNull { it.taskInfo?.displayId }.toSet()
+        val homeChanges = displayIds.mapNotNull { getHomeChange(info, it) }
+        val wallpaperChanges = displayIds.mapNotNull { getDesktopWallpaperActivityChange(info, it) }
+        return desktopChanges + homeChanges + wallpaperChanges
     }
 
     /**
