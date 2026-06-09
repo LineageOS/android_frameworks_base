@@ -108,7 +108,7 @@ import javax.inject.Provider;
  */
 @Deprecated
 public class AuthContainerView extends LinearLayout
-        implements WakefulnessLifecycle.Observer, CredentialView.Host {
+        implements WakefulnessLifecycle.Observer, CredentialView.Host, AuthControllerUi {
 
     private static final String TAG = "AuthContainerView";
 
@@ -173,23 +173,6 @@ public class AuthContainerView extends LinearLayout
     @Nullable @BiometricPrompt.DismissedReason private Integer mPendingCallbackReason;
     // HAT received from LockSettingsService when credential is verified.
     @Nullable private byte[] mCredentialAttestation;
-
-    // TODO(b/313469218): remove when legacy prompt is replaced
-    @Deprecated
-    static class Config {
-        Context mContext;
-        AuthDialogCallback mCallback;
-        PromptInfo mPromptInfo;
-        boolean mRequireConfirmation;
-        int mUserId;
-        String mOpPackageName;
-        int[] mSensorIds;
-        boolean mSkipIntro;
-        long mOperationId;
-        long mRequestId = -1;
-        boolean mSkipAnimation = false;
-        ScaleFactorProvider mScaleProvider;
-    }
 
     @VisibleForTesting
     final class BiometricCallback implements Spaghetti.Callback {
@@ -429,6 +412,7 @@ public class AuthContainerView extends LinearLayout
                 BiometricConstants.BIOMETRIC_SYSTEM_EVENT_EARLY_USER_CANCEL, getRequestId());
     }
 
+    @Override
     public boolean isAllowDeviceCredentials() {
         return Utils.isDeviceCredentialAllowed(mConfig.mPromptInfo);
     }
@@ -590,6 +574,7 @@ public class AuthContainerView extends LinearLayout
         animateAway(BiometricPrompt.DISMISSED_REASON_USER_CANCEL);
     }
 
+    @Override
     public void show(WindowManager wm) {
         wm.addView(this, getLayoutParams(mWindowToken, mConfig.mPromptInfo.getTitle(),
                 mPromptViewModel.getPromptKind().getValue().isCredential()));
@@ -608,7 +593,8 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
-    public void dismissWithoutCallback(boolean animate) {
+    @Override
+    public void dismiss(boolean animate) {
         if (animate) {
             animateAway(false /* sendReason */, 0 /* reason */);
         } else {
@@ -617,10 +603,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
-    public void dismissFromSystemServer() {
-        animateAway(false /* sendReason */, 0 /* reason */);
-    }
-
+    @Override
     public void onAuthenticationSucceeded(@Modality int modality) {
         if (mBiometricView != null) {
             mBiometricView.onAuthenticationSucceeded(modality);
@@ -629,6 +612,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public void onAuthenticationFailed(@Modality int modality, String failureReason) {
         if (mBiometricView != null) {
             mFailedModalities.add(modality);
@@ -638,6 +622,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public void onHelp(@Modality int modality, String help) {
         if (mBiometricView != null) {
             mBiometricView.onHelp(modality, help);
@@ -646,6 +631,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public void onError(@Modality int modality, String error) {
         if (mBiometricView != null) {
             mBiometricView.onError(modality, error);
@@ -654,6 +640,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public void onPointerDown() {
         if (mBiometricView != null) {
             if (mFailedModalities.contains(TYPE_FACE)) {
@@ -666,18 +653,22 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public String getOpPackageName() {
         return mConfig.mOpPackageName;
     }
 
+    @Override
     public String getClassNameIfItIsConfirmDeviceCredentialActivity() {
         return  mConfig.mPromptInfo.getClassNameIfItIsConfirmDeviceCredentialActivity();
     }
 
+    @Override
     public long getRequestId() {
         return mConfig.mRequestId;
     }
 
+    @Override
     public void animateToCredentialUI(boolean isError) {
         if (mBiometricView != null) {
             mBiometricView.startTransitionToCredentialUI(isError);
@@ -794,6 +785,7 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
+    @Override
     public PromptViewModel getViewModel() {
         return mPromptViewModel;
     }
@@ -823,6 +815,7 @@ public class AuthContainerView extends LinearLayout
         return lp;
     }
 
+    @Override
     public void dump(@NonNull PrintWriter pw, @NonNull String[] args) {
         pw.println("    isAttachedToWindow=" + isAttachedToWindow());
         pw.println("    containerState=" + mContainerState);
