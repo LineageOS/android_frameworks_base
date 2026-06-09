@@ -70,18 +70,35 @@ public class VisualizerRegistry {
     private final PackageMonitor mMonitor = new PackageMonitor() {
         @Override
         public void onPackageAdded(String packageName, int uid) {
-            registerVisualizers(packageName, mOnVisualizerDiedCallback);
+            if (Flags.visualizerExecutorBugfix()) {
+                mInjector.queueAction(() ->
+                        registerVisualizers(packageName, mOnVisualizerDiedCallback));
+            } else {
+                registerVisualizers(packageName, mOnVisualizerDiedCallback);
+            }
         }
 
         @Override
         public void onPackageRemoved(String packageName, int uid) {
-            unregisterVisualizers(packageName);
+            if (Flags.visualizerExecutorBugfix()) {
+                mInjector.queueAction(() ->
+                        unregisterVisualizers(packageName));
+            } else {
+                unregisterVisualizers(packageName);
+            }
         }
 
         @Override
         public boolean onPackageChanged(String packageName, int uid, String[] components) {
-            unregisterVisualizers(packageName);
-            registerVisualizers(packageName, mOnVisualizerDiedCallback);
+            if (Flags.visualizerExecutorBugfix()) {
+                mInjector.queueAction(() -> {
+                    unregisterVisualizers(packageName);
+                    registerVisualizers(packageName, mOnVisualizerDiedCallback);
+                });
+            } else {
+                unregisterVisualizers(packageName);
+                registerVisualizers(packageName, mOnVisualizerDiedCallback);
+            }
             return false;
         }
     };
