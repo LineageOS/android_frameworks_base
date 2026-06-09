@@ -983,3 +983,11 @@ flag {
   description: "Enable the reporting for multi user management mode. When enable, this would also shift DO/COPE/BYOD to use the new flow."
   bug: "489599556"
 }
+
+flag {
+  name: "use_admin_record"
+  is_exported: false
+  namespace: "enterprise"
+  description: "Use the AdminRecord instead of the ActiveAdmin."
+  bug: "390162247"
+}

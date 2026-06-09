@@ -26,6 +26,7 @@ import static com.android.server.devicepolicy.DevicePolicyManagerService.POLICIE
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.admin.DeviceAdminInfo;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
@@ -33,6 +34,11 @@ import android.content.pm.ApplicationInfo;
 import android.os.IpcDataCache;
 import android.os.Parcel;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
 import android.util.Xml;
 
@@ -45,6 +51,7 @@ import com.android.server.SystemService;
 import com.google.common.io.Files;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -74,9 +81,14 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 @RunWith(JUnit4.class)
 public class PolicyVersionUpgraderTest extends DpmTestBase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     // NOTE: Only change this value if the corresponding CL also adds a test to test the upgrade
     // to the new version.
-    private static final int LATEST_TESTED_VERSION = 6;
+    private static final int LATEST_TESTED_VERSION = 7;
     public static final String PERMISSIONS_TAG = "admin-can-grant-sensors-permissions";
     public static final String DEVICE_OWNER_XML = "device_owner_2.xml";
     private ComponentName mFakeAdmin;
@@ -430,8 +442,54 @@ public class PolicyVersionUpgraderTest extends DpmTestBase {
         assertThat(keepProfilesRunning).isNull();
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_USE_ADMIN_RECORD})
+    public void testUpgrade6To7MigratesAdminRecord() throws Exception {
+        final int userId = UserHandle.USER_SYSTEM;
+        mProvider.mUsers = new int[]{userId};
+        writeVersionToXml(6);
+        preparePoliciesFile(userId, "device_policies_admin_record.xml");
+        addFakeAdmin("com.android.frameworks.servicestests2",
+                "com.android.server.devicepolicy.DummyDeviceAdmins$Admin2");
+        addFakeAdmin("com.android.frameworks.servicestests3",
+                "com.android.server.devicepolicy.DummyDeviceAdmins$Admin3");
+
+        mUpgrader.upgradePolicy(7);
+
+        assertThat(readVersionFromXml()).isAtLeast(7);
+        Document policiesDoc = readPolicies(userId);
+        Element policies = policiesDoc.getDocumentElement();
+        assertThat(policies.getTagName()).isEqualTo("policies");
+        NodeList adminRecordList = policies.getElementsByTagName("admin-record");
+        assertThat(adminRecordList.getLength()).isEqualTo(2);
+        assertAdminRecord((Element) adminRecordList.item(0),
+                "com.android.frameworks.servicestests", "testOrgId", "testEsId");
+        assertAdminRecord((Element) adminRecordList.item(1),
+                "com.android.frameworks.servicestests3", "testOrgId3", null);
+    }
 
     @Test
+    @EnableFlags({Flags.FLAG_USE_ADMIN_RECORD})
+    public void testUpgrade6To7DoesNotOverwriteExistingAdminRecord() throws Exception {
+        final int userId = UserHandle.USER_SYSTEM;
+        mProvider.mUsers = new int[]{userId};
+        writeVersionToXml(6);
+        preparePoliciesFile(userId, "device_policies_existing_admin_record.xml");
+
+        mUpgrader.upgradePolicy(7);
+
+        assertThat(readVersionFromXml()).isAtLeast(7);
+        Document policiesDoc = readPolicies(userId);
+        Element policies = policiesDoc.getDocumentElement();
+        assertThat(policies.getTagName()).isEqualTo("policies");
+        NodeList adminRecordList = policies.getElementsByTagName("admin-record");
+        assertThat(adminRecordList.getLength()).isEqualTo(1);
+        assertAdminRecord((Element) adminRecordList.item(0),
+                mFakeAdmin.getPackageName(), "existingOrgId", "existingEsId");
+    }
+
+    @Test
+    @RequiresFlagsEnabled({Flags.FLAG_USE_ADMIN_RECORD})
     public void isLatestVersionTested() {
         assertThat(DevicePolicyManagerService.DPMS_VERSION).isEqualTo(LATEST_TESTED_VERSION);
     }
@@ -567,5 +625,29 @@ public class PolicyVersionUpgraderTest extends DpmTestBase {
         parcel.setDataPosition(0);
 
         return DeviceAdminInfo.CREATOR.createFromParcel(parcel);
+    }
+
+    private void addFakeAdmin(String packageName, String className) {
+        ComponentName admin = new ComponentName(packageName, className);
+        ActivityInfo activityInfo = createActivityInfo(admin);
+        DeviceAdminInfo dai = createDeviceAdminInfo(activityInfo);
+        mProvider.mComponentToDeviceAdminInfo.put(admin, dai);
+    }
+
+    private void assertAdminRecord(
+            Element adminRecord, String packageName, String orgId, String esId) {
+        assertThat(adminRecord.getAttribute("package-name")).isEqualTo(packageName);
+        assertElementText(adminRecord, "organization-id", orgId);
+        assertElementText(adminRecord, "enrollment-specific-id", esId);
+    }
+
+    private void assertElementText(Element parent, String tagName, String expectedText) {
+        Element element = (Element) parent.getElementsByTagName(tagName).item(0);
+        if (expectedText == null) {
+            assertThat(element).isNull();
+        } else {
+            assertThat(element).isNotNull();
+            assertThat(element.getTextContent()).isEqualTo(expectedText);
+        }
     }
 }

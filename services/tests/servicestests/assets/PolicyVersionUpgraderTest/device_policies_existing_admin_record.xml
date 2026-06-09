@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<policies setup-complete="true" provisioning-state="3">
+    <admin name="com.android.frameworks.servicestests/com.android.server.devicepolicy.DummyDeviceAdmins$Admin1">
+        <organization-id>testOrgId</organization-id>
+        <enrollment-specific-id>testEsId</enrollment-specific-id>
+    </admin>
+    <admin-record package-name="com.android.frameworks.servicestests">
+        <organization-id>existingOrgId</organization-id>
+        <enrollment-specific-id>existingEsId</enrollment-specific-id>
+    </admin-record>
+</policies>

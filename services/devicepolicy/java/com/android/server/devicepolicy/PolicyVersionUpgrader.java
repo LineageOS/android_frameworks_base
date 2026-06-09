@@ -17,11 +17,12 @@
 package com.android.server.devicepolicy;
 
 import android.annotation.Nullable;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.os.UserHandle;
+import android.text.TextUtils;
 import android.util.Slog;
 import android.util.SparseArray;
-import android.text.TextUtils;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.JournaledFile;
@@ -131,7 +132,53 @@ public class PolicyVersionUpgrader {
             currentVersion = 6;
         }
 
+        if (currentVersion == 6 && Flags.useAdminRecord()) {
+            Slog.i(LOG_TAG, TextUtils.formatSimple("Upgrading from version %d", currentVersion));
+            upgradeAdminRecords(allUsers, allUsersData);
+            currentVersion = 7;
+        }
+
         writePoliciesAndVersion(allUsers, allUsersData, ownersData, currentVersion);
+    }
+
+    /**
+     * This upgrade step migrates organizationId and enrollmentSpecificId from ActiveAdmin
+     * to AdminRecord.
+     */
+    private void upgradeAdminRecords(
+            int[] allUsers, SparseArray<DevicePolicyData> allUsersData) {
+        for (int userId : allUsers) {
+            DevicePolicyData userData = allUsersData.get(userId);
+            if (userData == null) {
+                continue;
+            }
+            for (ActiveAdmin admin : userData.mAdminList) {
+                if (TextUtils.isEmpty(admin.mOrganizationId)
+                        && TextUtils.isEmpty(admin.mEnrollmentSpecificId)) {
+                   continue;
+                }
+                String packageName = admin.info.getPackageName();
+                AdminRecord adminRecord = userData.mAdminRecordMap.get(packageName);
+                if (adminRecord == null) {
+                    adminRecord = new AdminRecord(userId, packageName);
+                    userData.mAdminRecordMap.put(packageName, adminRecord);
+                } else {
+                    Slog.w(LOG_TAG, TextUtils.formatSimple(
+                            "AdminRecord already exists for %s in user %d, skipping upgrade.",
+                            packageName, userId));
+                    continue;
+                }
+
+                if (!TextUtils.isEmpty(admin.mOrganizationId)) {
+                    adminRecord.mOrganizationId = admin.mOrganizationId;
+                }
+                if (!TextUtils.isEmpty(admin.mEnrollmentSpecificId)) {
+                    adminRecord.mEnrollmentSpecificId = admin.mEnrollmentSpecificId;
+                }
+                Slog.i(LOG_TAG, TextUtils.formatSimple(
+                        "Migrated AdminRecord for %s in user %d", packageName, userId));
+            }
+        }
     }
 
     /**

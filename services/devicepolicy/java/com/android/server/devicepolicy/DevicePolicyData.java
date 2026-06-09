@@ -510,7 +510,7 @@ class DevicePolicyData {
                     }
                 } else if ("admin-record".equals(tag)) {
                     String pkgName = parser.getAttributeValue(null, ATTR_PACKAGE_NAME);
-                    AdminRecord ar = new AdminRecord(pkgName);
+                    AdminRecord ar = new AdminRecord(policy.mUserId, pkgName);
                     ar.readFromXml(parser);
                     policy.mAdminRecordMap.put(ar.mPackageName, ar);
                 } else if ("delegation".equals(tag)) {
