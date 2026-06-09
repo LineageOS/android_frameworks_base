@@ -160,6 +160,12 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                AdvancedSecurityOverrides.VERIFY_APPS,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 DeviceConnectivityManagement.PHYSICAL_SIM,
                 builder -> {
                     return builder.get()
@@ -230,12 +236,6 @@ public class PolicyDefinitionFactory {
                 });
         addFactory(
                 PolicyIdentifier.USER_CONFIGURED_VPN,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.VERIFY_APPS,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;

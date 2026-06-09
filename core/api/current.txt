@@ -9354,6 +9354,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNTRUSTED_APPS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> VERIFY_APPS;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_USER_CHOICE = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public class DateTime {

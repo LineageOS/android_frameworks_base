@@ -1185,8 +1185,8 @@ public class UserManager {
      *
      * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS)) {
      * <p>Note: This restriction shares internal state with the policy
-     * {@link android.app.admin.PolicyIdentifier#VERIFY_APPS}. Using both simultaneously will
-     * cause undefined behavior.
+     * {@link android.app.admin.policy.AdvancedSecurityOverrides#VERIFY_APPS}.
+     * Using both simultaneously will cause undefined behavior.
      * }}
      *
      * <p>Key for user restrictions.

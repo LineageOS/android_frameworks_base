@@ -885,8 +885,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "VERIFY_APPS"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -896,13 +896,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.VerifyAppsValue"
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.VerifyAppsValue"
       documentation: "Possible values {@link #VERIFY_APPS}\n\n@hide"
       values {
         field_name {
           field_name: "VERIFY_APPS_ENFORCED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Application verification is enforced and the user can not turn it off."
@@ -910,8 +910,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "VERIFY_APPS_USER_CHOICE"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Application verification is not enforced and the user can choose whether to enable it."
