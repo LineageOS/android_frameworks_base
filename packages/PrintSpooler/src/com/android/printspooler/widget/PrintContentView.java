@@ -17,6 +17,7 @@
 package com.android.printspooler.widget;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.support.v4.widget.ViewDragHelper;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
@@ -74,6 +75,7 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
     private int mOldDraggableHeight;
 
     private float mDragProgress;
+    private boolean mOptionsInitialized = false;
 
     public interface OptionsStateChangeListener {
         public void onOptionsOpened();
@@ -107,6 +109,11 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
 
     public boolean isOptionsOpened() {
         return mCurrentOptionsOffsetY == 0;
+    }
+
+    public boolean shouldExpandOptionsByDefault() {
+        return Flags.expandOptionsByDefault()
+                && getContext().getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
     }
 
     private boolean isOptionsClosed() {
@@ -158,12 +165,20 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
         mExpandCollapseHandle.setOnClickListener(this);
         mSummaryContent.setOnClickListener(this);
 
-        // Make sure we start in a closed options state.
-        onDragProgress(1.0f);
+        // Make sure we start in correct options state based on flag.
+        initOptions(shouldExpandOptionsByDefault());
 
         // The framework gives focus to the frist focusable and we
         // do not want that, hence we will take focus instead.
         setFocusableInTouchMode(true);
+    }
+
+    private void initOptions(boolean expand) {
+        float targetProgress = expand ? 0.0f : 1.0f;
+        // Initialize to a value different from the target progress to ensure the first
+        // call to onDragProgress is not skipped.
+        mDragProgress = 1.0f - targetProgress;
+        onDragProgress(targetProgress);
     }
 
     @Override
@@ -250,7 +265,7 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
                 - mDraggableContent.getMeasuredHeight();
 
         if (mCurrentOptionsOffsetY == Integer.MIN_VALUE) {
-            mCurrentOptionsOffsetY = mClosedOptionsOffsetY;
+            mCurrentOptionsOffsetY = shouldExpandOptionsByDefault() ? 0 : mClosedOptionsOffsetY;
         }
 
         final int heightSize = MeasureSpec.getSize(heightMeasureSpec);
@@ -382,7 +397,11 @@ public final class PrintContentView extends ViewGroup implements View.OnClickLis
             mExpandCollapseHandle.setContentDescription(
                     mContext.getString(R.string.collapse_handle));
             announceForAccessibility(mContext.getString(R.string.print_options_expanded));
-            mSummaryContent.setVisibility(View.GONE);
+            if (shouldExpandOptionsByDefault()) {
+                mSummaryContent.setVisibility(View.INVISIBLE);
+            } else {
+                mSummaryContent.setVisibility(View.GONE);
+            }
             mEmbeddedContentScrim.setOnClickListener(this);
             mExpandCollapseIcon.setBackgroundResource(R.drawable.ic_expand_less);
         } else {
