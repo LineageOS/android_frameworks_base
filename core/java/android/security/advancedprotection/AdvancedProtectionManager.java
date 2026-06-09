@@ -140,6 +140,16 @@ public final class AdvancedProtectionManager {
     public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7;
 
     /**
+     * Feature identifier for disabling ADB's capability to change AAPM.
+     *
+     * <p>When this feature is provisioned, commands changing AAPM state, such as {@code adb shell
+     * cmd advanced_protection set-protection-enabled}, will be disabled.
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_AAPM_ENTERPRISE_INTEGRATION)
+    public static final int FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB = 8;
+
+    /**
      * Defines the set of integer identifiers for Advanced Protection features.
      *
      * <p>When adding a new feature, its identifier must also be added to {@link
@@ -161,6 +171,7 @@ public final class AdvancedProtectionManager {
                 FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN,
                 FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES,
                 FEATURE_ID_DISALLOW_DEBUGGING_FEATURES,
+                FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface FeatureId {}
@@ -188,6 +199,7 @@ public final class AdvancedProtectionManager {
         if (Flags.aapmFeatureDisableDebuggingFeatures()) {
             map.put(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, "DISALLOW_DEBUGGING_FEATURES");
         }
+        map.put(FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB, "DISALLOW_STATE_CHANGE_VIA_ADB");
         return map;
     }
 

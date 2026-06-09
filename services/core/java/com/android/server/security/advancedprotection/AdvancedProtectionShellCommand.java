@@ -38,6 +38,8 @@ class AdvancedProtectionShellCommand extends ShellCommand {
             return handleDefaultCommands(cmd);
         }
         final PrintWriter pw = getOutPrintWriter();
+        final PrintWriter errPw = getErrPrintWriter();
+
         try {
             switch (cmd) {
                 case "help":
@@ -58,8 +60,10 @@ class AdvancedProtectionShellCommand extends ShellCommand {
                 case "remove-feature-provisioning":
                     return removeFeatureProvisioning();
             }
+        } catch (SecurityException e) {
+            errPw.println(e.getMessage());
         } catch (RemoteException e) {
-            pw.println("Remote exception: " + e);
+            errPw.println("Remote exception: " + e);
         }
         return -1;
     }
