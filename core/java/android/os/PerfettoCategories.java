@@ -73,6 +73,14 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category FREEZER_CATEGORY =
             new PerfettoTrace.Category("freezer");
 
+    @NonNull public static final String PROC_LIFECYCLE_TRACK_NAME = "proc_lifecycle";
+
+    @NonNull public static final String PROC_STATE_TRACK_NAME = "proc_state";
+
+    @NonNull public static final String BROADCAST_TRACK_NAME = "broadcast";
+
+    @NonNull public static final String FREEZER_TRACK_NAME = "freezer";
+
     @NonNull
     public static final PerfettoTrace.Category ANR_CATEGORY =
             new PerfettoTrace.Category("debug.anr");

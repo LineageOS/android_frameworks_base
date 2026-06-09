@@ -85,6 +85,7 @@ import static android.os.IServiceManager.DUMP_FLAG_PROTO;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 import static android.os.PerfettoCategories.BIG_LOCKS_CATEGORY;
 import static android.os.PerfettoCategories.PROC_LIFECYCLE_CATEGORY;
+import static android.os.PerfettoCategories.PROC_LIFECYCLE_TRACK_NAME;
 import static android.os.PowerExemptionManager.REASON_ACTIVITY_VISIBILITY_GRACE_PERIOD;
 import static android.os.PowerExemptionManager.REASON_BACKGROUND_ACTIVITY_PERMISSION;
 import static android.os.PowerExemptionManager.REASON_BOOT_COMPLETED;
@@ -4261,6 +4262,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (android.os.Flags.perfettoSdkTracingV3()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .instant(PROC_LIFECYCLE_CATEGORY, "binder_died")
+                    .usingProcessNamedTrack(
+                            PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
                     .beginProto()
                     .beginNested(BINDER_DIED_EVENT)
                     .addField(AndroidBinderDiedEvent.UID, uid)
@@ -5579,6 +5582,8 @@ public class ActivityManagerService extends IActivityManager.Stub
         if (android.os.Flags.perfettoSdkTracingV3()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .instant(PROC_LIFECYCLE_CATEGORY, "process_bound")
+                    .usingProcessNamedTrack(
+                            PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
                     .beginProto()
                     .beginNested(PROCESS_START_EVENT)
                     .addField(UID, app.info.uid)
@@ -5980,6 +5985,8 @@ public class ActivityManagerService extends IActivityManager.Stub
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 com.android.internal.dev.perfetto.sdk.PerfettoTrace
                         .instant(PROC_LIFECYCLE_CATEGORY, "process_start")
+                        .usingProcessNamedTrack(
+                                PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
                         .beginProto()
                         .beginNested(PROCESS_START_EVENT)
                         .addField(UID, app.info.uid)

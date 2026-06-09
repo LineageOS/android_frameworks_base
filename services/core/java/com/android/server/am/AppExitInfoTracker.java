@@ -20,6 +20,7 @@ import static android.app.ActivityManager.RunningAppProcessInfo.procStateToImpor
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
 import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.os.PerfettoCategories.PROC_LIFECYCLE_CATEGORY;
+import static android.os.PerfettoCategories.PROC_LIFECYCLE_TRACK_NAME;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.HAS_FOREGROUND_SERVICES;
@@ -1083,7 +1084,10 @@ public final class AppExitInfoTracker {
         info.setLoggedInStatsd(true);
         if (android.os.Flags.perfettoSdkTracingV3()) {
             PerfettoTrackEventBuilder builder =
-                    PerfettoTrace.instant(PROC_LIFECYCLE_CATEGORY, "process_died").beginProto()
+                    PerfettoTrace.instant(PROC_LIFECYCLE_CATEGORY, "process_died")
+                            .usingProcessNamedTrack(
+                                    PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
+                            .beginProto()
                             .beginNested(PROCESS_DIED_EVENT);
 
             if (info.getRss() != 0) {

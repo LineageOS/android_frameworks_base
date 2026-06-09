@@ -18,9 +18,10 @@ package com.android.server.am;
 
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_FINISH_RECEIVER;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_START_RECEIVER;
+import static android.os.PerfettoCategories.BROADCAST_CATEGORY;
+import static android.os.PerfettoCategories.BROADCAST_TRACK_NAME;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_EMPTY;
 import static android.os.Process.ZYGOTE_POLICY_FLAG_LATENCY_SENSITIVE;
-import static android.os.PerfettoCategories.BROADCAST_CATEGORY;
 
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBroadcastEvent.ACTION_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBroadcastEvent.BROADCAST_TYPE;
@@ -2447,10 +2448,12 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
                     receiverProcessName, senderProcessName, isSelfBroadcast);
             if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrackEventBuilder builder = PerfettoTrace
-                        .instant(BROADCAST_CATEGORY, "broadcast_delivered")
-                        .beginProto()
-                        .beginNested(BROADCAST_EVENT);
+                PerfettoTrackEventBuilder builder =
+                        PerfettoTrace.instant(BROADCAST_CATEGORY, "broadcast_delivered")
+                                .usingProcessNamedTrack(
+                                        BROADCAST_TRACK_NAME.hashCode(), BROADCAST_TRACK_NAME)
+                                .beginProto()
+                                .beginNested(BROADCAST_EVENT);
 
                 // Receiver Info
                 if (app != null) {
