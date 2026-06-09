@@ -21,6 +21,7 @@ import android.annotation.Nullable;
 import android.os.CancellationSignal;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
+import android.security.trusttoken.TrustTokenUnavailableException;
 import android.util.Pair;
 import android.util.Slog;
 
@@ -37,6 +38,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
 import java.security.PrivateKey;
+import java.security.ProviderException;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
@@ -391,6 +393,12 @@ final class TrustTokenMasterKey {
                                 .build());
                 keyPairGenerator.generateKeyPair();
                 return (KeyStore.PrivateKeyEntry) getEntry(alias);
+            } catch (ProviderException e) {
+                // The attestation can fail, e.g. when RKP is not ready.
+                throw new TrustTokenUnavailableException(
+                        TrustTokenUnavailableException.ERROR_ATTESTATION,
+                        "failed to generate the attestation key",
+                        e);
             } catch (NoSuchAlgorithmException
                     | NoSuchProviderException
                     | InvalidAlgorithmParameterException impossible) {
