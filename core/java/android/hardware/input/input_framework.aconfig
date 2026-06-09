@@ -280,3 +280,9 @@ flag {
     bug: "493080525"
 }
 
+flag {
+    name: "enable_detachable_keyboard_settings_merge"
+    namespace: "input"
+    description: "Removes duplicate entries in settings for detachable keyboards"
+    bug: "520372068"
+}
