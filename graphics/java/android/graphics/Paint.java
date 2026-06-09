@@ -16,7 +16,6 @@
 
 package android.graphics;
 
-import static com.android.text.flags.Flags.FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API;
 import static com.android.text.flags.Flags.FLAG_FIX_LINE_HEIGHT_FOR_LOCALE;
 import static com.android.text.flags.Flags.FLAG_LETTER_SPACING_JUSTIFICATION;
 import static com.android.text.flags.Flags.FLAG_TYPEFACE_REDESIGN_READONLY;
@@ -48,7 +47,6 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.text.flags.Flags;
 
 import dalvik.annotation.optimization.CriticalNative;
 import dalvik.annotation.optimization.FastNative;
@@ -1873,7 +1871,6 @@ public class Paint {
      * fonts designed with corresponding vertical metrics.
      */
     @Deprecated
-    @FlaggedApi(FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API)
     public boolean isElegantTextHeight() {
         return nGetElegantTextHeight(mNativePaint) != ELEGANT_TEXT_HEIGHT_DISABLED;
     }
@@ -1901,13 +1898,9 @@ public class Paint {
      * vertical metrics.
      */
     @Deprecated
-    @FlaggedApi(FLAG_DEPRECATE_ELEGANT_TEXT_HEIGHT_API)
     public void setElegantTextHeight(boolean elegant) {
-        if (Flags.deprecateElegantTextHeightApi() && !elegant
-                && CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT_ENFORCE)) {
-            if (!elegant) {
-                Log.w(TAG, "The elegant text height cannot be turned off.");
-            }
+        if (!elegant && CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT_ENFORCE)) {
+            Log.w(TAG, "The elegant text height cannot be turned off.");
             return;
         }
         nSetElegantTextHeight(mNativePaint,
