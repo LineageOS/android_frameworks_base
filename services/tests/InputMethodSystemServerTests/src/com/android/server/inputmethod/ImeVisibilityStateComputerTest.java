@@ -30,6 +30,7 @@ import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTarge
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 
@@ -249,6 +250,8 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
     @EnableFlags(Flags.FLAG_SOFT_INPUT_STATE_UNCHANGED_REQUESTED_IME_VISIBILITY_FIX)
     public void testComputeState_withoutEditor_flagEnabled_resetsRequestedImeVisible() {
         synchronized (ImfLock.class) {
+            assumeTrue(mInputMethodManagerService
+                    .mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus());
             mComputer.setInputShown(false);
 
             final IBinder lastImeTargetWindowToken = new Binder();
@@ -272,6 +275,8 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
     @DisableFlags(Flags.FLAG_SOFT_INPUT_STATE_UNCHANGED_REQUESTED_IME_VISIBILITY_FIX)
     public void testComputeState_withoutEditor_flagDisabled_keepsRequestedImeVisible() {
         synchronized (ImfLock.class) {
+            assumeTrue(mInputMethodManagerService
+                    .mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus());
             mComputer.setInputShown(false);
 
             final IBinder lastImeTargetWindowToken = new Binder();

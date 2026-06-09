@@ -394,6 +394,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     final PackageManagerInternal mPackageManagerInternal;
     final InputManagerInternal mInputManagerInternal;
     final ImePlatformCompatUtils mImePlatformCompatUtils;
+    @SharedByAllUsersField
+    final InputMethodDeviceConfigs mInputMethodDeviceConfigs;
 
     final UserManagerInternal mUserManagerInternal;
 
@@ -1275,6 +1277,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             mPackageManagerInternal = LocalServices.getService(PackageManagerInternal.class);
             mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
             mImePlatformCompatUtils = new ImePlatformCompatUtils();
+            mInputMethodDeviceConfigs = new InputMethodDeviceConfigs();
             mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
             mSlotIme = mContext.getString(com.android.internal.R.string.status_bar_ime);
 
