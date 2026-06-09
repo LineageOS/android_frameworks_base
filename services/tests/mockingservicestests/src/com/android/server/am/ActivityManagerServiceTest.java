@@ -2613,7 +2613,6 @@ public class ActivityManagerServiceTest {
 
     // Tests the start/stop foreground service delegate System Apis exposed to mainline modules.
     @Test
-    @RequiresFlagsEnabled(com.android.server.am.Flags.FLAG_FGS_DELEGATE_SYSTEM_API)
     public void testStartForegroundServiceDelegateSystemApis() throws Exception {
         testForegroundServiceDelegate(false, false);
     }

@@ -205,7 +205,6 @@ import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.am.AppProfiler.TAG_PSS;
 import static com.android.server.am.CachedAppOptimizer.getUnfreezeReasonCodeFromOomAdjReason;
-import static com.android.server.am.Flags.FLAG_FGS_DELEGATE_SYSTEM_API;
 import static com.android.server.am.Flags.FLAG_GET_PACKAGE_NAMES_FOR_PID_API;
 import static com.android.server.am.LogcatFetcher.LOGCAT_TIMEOUT_SEC;
 import static com.android.server.am.LogcatFetcher.RESERVED_BYTES_PER_LOGCAT_LINE;
@@ -19431,7 +19430,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        @FlaggedApi(FLAG_FGS_DELEGATE_SYSTEM_API)
         public boolean startForegroundServiceDelegate(
                 @NonNull ForegroundServiceDelegationParams params,
                 @Nullable ServiceConnection connection) {
@@ -19454,7 +19452,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
-        @FlaggedApi(FLAG_FGS_DELEGATE_SYSTEM_API)
         public void stopForegroundServiceDelegate(
                 @NonNull ForegroundServiceDelegationParams params) {
             synchronized (mGlobalLock) {

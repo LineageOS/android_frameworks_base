@@ -45,13 +45,13 @@ package com.android.server.am {
     method public boolean canStartForegroundService(int, int, @NonNull String);
     method @FlaggedApi("com.android.server.am.get_package_names_for_pid_api") @NonNull public String[] getPackageNamesForPid(int, int);
     method public void killSdkSandboxClientAppProcess(@NonNull android.os.IBinder);
-    method @FlaggedApi("com.android.server.am.fgs_delegate_system_api") public boolean startForegroundServiceDelegate(@NonNull com.android.server.am.ForegroundServiceDelegationParams, @Nullable android.content.ServiceConnection);
+    method public boolean startForegroundServiceDelegate(@NonNull com.android.server.am.ForegroundServiceDelegationParams, @Nullable android.content.ServiceConnection);
     method @Nullable public android.content.ComponentName startSdkSandboxService(@NonNull android.content.Intent, int, @NonNull String, @NonNull String) throws android.os.RemoteException;
-    method @FlaggedApi("com.android.server.am.fgs_delegate_system_api") public void stopForegroundServiceDelegate(@NonNull com.android.server.am.ForegroundServiceDelegationParams);
+    method public void stopForegroundServiceDelegate(@NonNull com.android.server.am.ForegroundServiceDelegationParams);
     method public boolean stopSdkSandboxService(@NonNull android.content.Intent, int, @NonNull String, @NonNull String);
   }
 
-  @FlaggedApi("com.android.server.am.fgs_delegate_system_api") public final class ForegroundServiceDelegationParams {
+  public final class ForegroundServiceDelegationParams {
     ctor public ForegroundServiceDelegationParams(int, int, @NonNull String, boolean, @NonNull String, int, int);
     field public static final int DELEGATION_REASON_VOIP = 1; // 0x1
   }
