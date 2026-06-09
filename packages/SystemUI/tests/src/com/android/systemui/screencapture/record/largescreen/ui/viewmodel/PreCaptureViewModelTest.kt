@@ -682,6 +682,19 @@ class PreCaptureViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun dismissByEsc_logsEventAndDismissesWindow() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.dismissByEsc()
+
+            assertUiClosed()
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_CLOSE_UI_BY_ESC.id)
+        }
+
+    @Test
     fun beginCapture_forFullScreenRecording_logFullscreenRecordingIsTaken() =
         kosmos.runTest {
             setupViewModel(
