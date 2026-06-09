@@ -77,6 +77,7 @@ import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
+import com.android.server.personalcontext.util.TestExecutorUtil;
 
 import org.junit.Before;
 import org.junit.Ignore;
@@ -179,6 +180,7 @@ public class PersonalContextManagerServiceTest {
                 spy(
                         new PersonalContextManagerService(
                                 mContext,
+                                TestExecutorUtil.buildInlineExecutor(),
                                 (userContext,
                                         mOperatingModeProvider,
                                         mAccessController,

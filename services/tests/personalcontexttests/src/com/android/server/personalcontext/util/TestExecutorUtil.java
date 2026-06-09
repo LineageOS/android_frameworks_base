@@ -21,6 +21,8 @@ import static org.mockito.Mockito.mock;
 
 import org.mockito.Mockito;
 
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
 
 /** Util to create an ACE-friend executor. */
@@ -28,16 +30,28 @@ public class TestExecutorUtil {
     /** Creates an executor that executes tasks in-line, and never executes scheduled tasks. */
     public static ScheduledExecutorService buildInlineExecutor() {
         final ScheduledExecutorService mockExecutor = mock(ScheduledExecutorService.class);
+
+        // Mock out submit() by setting executor flag, running inline, then clearing executor flag.
         Mockito.doAnswer(invocation -> {
-            final Runnable cmd = invocation.getArgument(0, Runnable.class);
+            final Callable<?> cmd = invocation.getArgument(0, Callable.class);
             ExecutorUtils.markCurrentThreadAsExecutorThread(true);
             try {
-                cmd.run();
+                return CompletableFuture.completedFuture(cmd.call());
             } finally {
                 ExecutorUtils.markCurrentThreadAsExecutorThread(false);
             }
-            return null;
-        }).when(mockExecutor).execute(any());
+
+        })
+        .when(mockExecutor).submit(any(Callable.class));
+
+        // Mock out execute() by forwarding to submit().
+        Mockito.doAnswer(invocation ->
+                mockExecutor.submit(() -> {
+                    invocation.getArgument(0, Runnable.class).run();
+                    return null;
+                }).get()
+        ).when(mockExecutor).execute(any());
+
         return mockExecutor;
     }
 }
