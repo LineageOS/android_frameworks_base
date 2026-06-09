@@ -356,6 +356,9 @@ public class BubbleTransitions {
     /** Starts a transition that converts a floating expanded bubble to a bar bubble. */
     public BubbleTransition startFloatingToBarConversion(Bubble bubble,
             BubblePositioner positioner) {
+        if (BubbleFlagHelper.isBubbleTransitionPlannerEnabled()) {
+            return new FloatingToBarPlanner(this, bubble, positioner);
+        }
         return new FloatingToBarConversion(bubble, positioner);
     }
 
@@ -466,7 +469,8 @@ public class BubbleTransitions {
         }
         /** Whether this transition is for converting a floating bubble to a bubble bar bubble. */
         default boolean isConvertingBubbleToBar() {
-            return (this instanceof FloatingToBarConversion);
+            return (this instanceof FloatingToBarConversion)
+                    || (this instanceof FloatingToBarPlanner);
         }
         default boolean isConvertingBubbleToFloating() {
             return (this instanceof BarToFloatingConversion);
@@ -2634,7 +2638,7 @@ public class BubbleTransitions {
         }
     }
 
-    interface TransactionProvider {
+    public interface TransactionProvider {
         SurfaceControl.Transaction get();
     }
 }
