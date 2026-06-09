@@ -700,7 +700,12 @@ private fun ContentScope.Clock(
                             }
                             .also { it.setShouldApplyPadding(false) }
                     },
-                    update = { view -> textColor?.let { view.setTextColor(it.toArgb()) } },
+                    update = { view ->
+                        // Access clockText to force Compose to remeasure the AndroidView when the
+                        // time changes.
+                        val _clockText = viewModel.clockViewModel.clockText
+                        textColor?.let { view.setTextColor(it.toArgb()) }
+                    },
                     modifier = clockModifier,
                 )
             } else {
