@@ -716,8 +716,8 @@ static jintArray android_hardware_HubEndpoint_enableHostSink(
 }
 
 static jint android_hardware_HubEndpoint_sourcePush(JNIEnv* env, jobject /*thiz*/, jlong handle,
-                                                    jint regionId, jbyteArray data,
-                                                    jboolean allOrNothing) {
+                                                    jint regionId, jbyteArray data, jint offset,
+                                                    jint length, jboolean allOrNothing) {
     HubEndpointResource* resource = reinterpret_cast<HubEndpointResource*>(handle);
     RETURN_ON_FALSE(resource != nullptr, 0, "Invalid handle");
 
@@ -729,8 +729,8 @@ static jint android_hardware_HubEndpoint_sourcePush(JNIEnv* env, jobject /*thiz*
     jbyte* dataPtr = env->GetByteArrayElements(data, nullptr);
     RETURN_ON_FALSE(dataPtr != nullptr, 0, "Failed to get byte array elements");
 
-    pw::ConstByteSpan byteSpan(reinterpret_cast<const std::byte*>(dataPtr),
-                               env->GetArrayLength(data));
+    pw::ConstByteSpan byteSpan(reinterpret_cast<const std::byte*>(dataPtr) + offset,
+                               static_cast<size_t>(length));
     size_t numElementsPushed = 0;
     if (producer.index() == 0) {
         pw::Result<size_t> pushResult =
@@ -1148,7 +1148,7 @@ static const JNINativeMethod method_table[] = {
         {"native_activateDataFlow", "(JII)Z", (void*)android_hardware_HubEndpoint_activateDataFlow},
         {"native_enableHostSink", "(JIJIIJIJIJIIIIIJJ)[I",
          (void*)android_hardware_HubEndpoint_enableHostSink},
-        {"native_sourcePush", "(JI[BZ)I", (void*)android_hardware_HubEndpoint_sourcePush},
+        {"native_sourcePush", "(JI[BIIZ)I", (void*)android_hardware_HubEndpoint_sourcePush},
         {"native_sourceFull", "(JI)Z", (void*)android_hardware_HubEndpoint_sourceFull},
         {"native_sourceSize", "(JIZ)I", (void*)android_hardware_HubEndpoint_sourceSize},
         {"native_sinkRequestData", "(JJII)[B", (void*)android_hardware_HubEndpoint_sinkRequestData},
