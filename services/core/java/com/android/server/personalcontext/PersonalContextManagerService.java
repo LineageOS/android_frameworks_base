@@ -88,6 +88,7 @@ import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
+import com.android.server.personalcontext.component.builtin.HaloRenderer;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstander;
 import com.android.server.personalcontext.component.builtin.HintInvalidationUnderstanderLegacy;
 import com.android.server.personalcontext.embedded.EmbeddedInsightRenderer;
@@ -202,6 +203,7 @@ public class PersonalContextManagerService extends SystemService {
             @Nullable TextClassificationActionRenderer textClassificationActionRenderer,
             @NonNull CatchAllRenderer catchAllRenderer,
             @Nullable AugmentedAutofillRenderer augmentedAutofillRenderer,
+            @Nullable HaloRenderer haloRenderer,
             @NonNull SettingObserver observer,
             @NonNull AccessController accessController) {
         /** Unregisters the monitor and setting observer, cleaning up the user state. */
@@ -385,6 +387,13 @@ public class PersonalContextManagerService extends SystemService {
                             Executors.newSingleThreadExecutor());
             final CatchAllRenderer catchAllRenderer = new CatchAllRenderer(
                     componentManager, mLogger, mExecutor);
+            final ServiceInfo haloServiceInfo = Flags.enableHaloAceRendering()
+                    ? HaloRenderer.findHaloBridgeService(userContext, user.getUserHandle())
+                    : null;
+            final HaloRenderer haloRenderer = haloServiceInfo != null
+                    ? new HaloRenderer(userContext, accessController, UUID.randomUUID(),
+                            haloServiceInfo, user.getUserHandle(), operatingModeProvider)
+                    : null;
 
             final AugmentedAutofillRenderer augmentedAutofillRenderer;
             if (Flags.enableAugmentedAutofillDestination()) {
@@ -435,6 +444,7 @@ public class PersonalContextManagerService extends SystemService {
                             textClassificationActionRenderer,
                             catchAllRenderer,
                             augmentedAutofillRenderer,
+                            haloRenderer,
                             observer,
                             accessController));
         }
@@ -556,6 +566,10 @@ public class PersonalContextManagerService extends SystemService {
             }
             if (userState.augmentedAutofillRenderer() != null) {
                 componentManager.register(userState.augmentedAutofillRenderer());
+            }
+
+            if (userState.haloRenderer() != null) {
+                componentManager.register(userState.haloRenderer());
             }
 
             userState.embeddedInsightRenderer().onRegistered();
@@ -680,6 +694,9 @@ public class PersonalContextManagerService extends SystemService {
         if (allSurfaces.isEmpty()) {
             allSurfaces.add(userState.catchAllRenderer().getSurface());
             allSurfaces.add(userState.catchAllRenderer().getLegacySurface());
+            if (userState.haloRenderer() != null) {
+                allSurfaces.add(userState.haloRenderer().mintWhisperSurface());
+            }
         }
 
         HintProcessingWorkflow.start(
