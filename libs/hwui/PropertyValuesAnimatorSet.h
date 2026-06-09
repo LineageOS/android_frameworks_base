@@ -58,6 +58,7 @@ public:
                              Interpolator* interpolators, int64_t startDelays, nsecs_t durations,
                              int repeatCount, RepeatMode repeatMode);
     virtual uint32_t dirtyMask();
+    virtual void pushStaging(AnimationContext& context) override;
     bool isInfinite() { return mIsInfinite; }
     void setVectorDrawable(VectorDrawableRoot* vd) { mVectorDrawable = vd; }
     VectorDrawableRoot* getVectorDrawable() const { return mVectorDrawable.get(); }
@@ -75,6 +76,8 @@ private:
     void onFinished(BaseRenderNodeAnimator* animator);
     // Listener set from outside
     sp<AnimationListener> mOneShotListener;
+    sp<AnimationListener> mStagingOneShotListener;
+    bool mPendingListenerPush = false;
     std::vector<std::unique_ptr<PropertyAnimator> > mAnimators;
     float mLastFraction = 0.0f;
     bool mInitialized = false;

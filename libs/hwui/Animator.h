@@ -77,7 +77,7 @@ public:
     void attach(RenderNode* target);
     virtual void onAttached() {}
     void detach() { mTarget = nullptr; }
-    void pushStaging(AnimationContext& context);
+    virtual void pushStaging(AnimationContext& context);
     bool animate(AnimationContext& context);
 
     // Returns the remaining time in ms for the animation. Note this should only be called during
