@@ -305,7 +305,6 @@ public class RuntimeShader extends Shader {
      *                   destination colorspace.
      * @throws IllegalArgumentException If the colorspace is not RGB
      */
-    @FlaggedApi(Flags.FLAG_SHADER_COLOR_SPACE)
     public void setWorkingColorSpace(@Nullable ColorSpace colorSpace) {
         if (colorSpace != null && colorSpace.getModel() != ColorSpace.Model.RGB) {
             throw new IllegalArgumentException("ColorSpace must be RGB, given " + colorSpace);
