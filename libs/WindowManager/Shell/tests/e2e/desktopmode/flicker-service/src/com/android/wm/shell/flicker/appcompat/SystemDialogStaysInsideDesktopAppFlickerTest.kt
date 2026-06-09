@@ -59,7 +59,7 @@ class SystemDialogStaysInsideDesktopAppFlickerTest(flicker: FlickerTest) :
     @JvmField
     val testSetupRule = Utils.testSetupRule(NavBar.MODE_3BUTTON, flicker.scenario.startRotation)
     val scenario = SystemDialogStaysInsideDesktopAppScenario()
-    private val browserApp = scenario.browserDesktopAppHelper
+    private val testApp = scenario.notificationDesktopAppHelper
     private val systemDialogMatcher: IComponentNameMatcher =
         ComponentNameMatcher.PERMISSION_DIALOG_ACTIVITY
 
@@ -70,17 +70,17 @@ class SystemDialogStaysInsideDesktopAppFlickerTest(flicker: FlickerTest) :
             teardown { scenario.teardown() }
         }
 
-    @Test fun appWindowKeepVisible() = flicker.appWindowKeepVisible(browserApp)
+    @Test fun appWindowKeepVisible() = flicker.appWindowKeepVisible(testApp)
 
     @Test
     fun appWindowCoversLeftHalfScreenAtEnd() =
-        flicker.appWindowCoversHalfScreenAtEnd(browserApp, isLeftHalf = true)
+        flicker.appWindowCoversHalfScreenAtEnd(testApp, isLeftHalf = true)
 
     @Test fun systemDialogWindowOnTopAtEnd() = flicker.appWindowOnTopAtEnd(systemDialogMatcher)
 
     @Test
     fun appContainsSystemDialogAtEnd() =
-        flicker.layerContainsAnotherAtEnd(browserApp, systemDialogMatcher)
+        flicker.layerContainsAnotherAtEnd(testApp, systemDialogMatcher)
 
     companion object {
         @Parameterized.Parameters(name = "{0}")

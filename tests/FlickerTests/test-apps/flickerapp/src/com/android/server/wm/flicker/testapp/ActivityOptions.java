@@ -207,6 +207,12 @@ public class ActivityOptions {
                 FLICKER_APP_PACKAGE + ".NotificationActivity");
     }
 
+    public static class Share {
+        public static final String LABEL = "ShareActivity";
+        public static final ComponentName COMPONENT = new ComponentName(FLICKER_APP_PACKAGE,
+                FLICKER_APP_PACKAGE + ".ShareActivity");
+    }
+
     public static class Mail {
         public static final String LABEL = "MailActivity";
         public static final ComponentName COMPONENT = new ComponentName(FLICKER_APP_PACKAGE,
