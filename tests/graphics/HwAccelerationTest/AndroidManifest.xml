@@ -1215,6 +1215,14 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="com.android.test.hwui.TEST"/>
         </intent-filter>
-    </activity>
+        </activity>
+        <activity android:name="RippleDrawableActivity"
+             android:label="Draw/RippleDrawable"
+             android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="com.android.test.hwui.TEST"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
