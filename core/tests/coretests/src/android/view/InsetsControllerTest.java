@@ -24,6 +24,7 @@ import static android.view.InsetsController.ANIMATION_TYPE_SHOW;
 import static android.view.InsetsController.ANIMATION_TYPE_USER;
 import static android.view.InsetsSource.FLAG_ANIMATE_RESIZING;
 import static android.view.InsetsSource.ID_IME;
+import static android.view.ViewRootImplTestUtils.createTestViewRootImplWithView;
 import static android.view.WindowInsets.Type.all;
 import static android.view.WindowInsets.Type.defaultVisible;
 import static android.view.WindowInsets.Type.ime;
@@ -66,8 +67,6 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.OnControllableInsetsChangedListener;
-import android.view.WindowManager.BadTokenException;
-import android.view.WindowManager.LayoutParams;
 import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.ImeTracker;
 import android.widget.TextView;
@@ -129,13 +128,7 @@ public class InsetsControllerTest {
                 .build();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-            // cannot mock ViewRootImpl since it's final.
-            mViewRoot = new ViewRootImpl(context, context.getDisplayNoVerify());
-            try {
-                mViewRoot.setView(new TextView(context), new LayoutParams(), null);
-            } catch (BadTokenException e) {
-                // activity isn't running, we will ignore BadTokenException.
-            }
+            mViewRoot = createTestViewRootImplWithView(context, new TextView(context));
             mTestClock = new OffsettableClock();
             mTestHandler = new TestHandler(null, mTestClock);
             mTestHost = spy(new TestHost(mViewRoot));
