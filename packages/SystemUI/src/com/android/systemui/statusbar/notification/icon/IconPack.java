@@ -16,11 +16,17 @@
 
 package com.android.systemui.statusbar.notification.icon;
 
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.systemui.statusbar.StatusBarIconView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Data class for storing icons associated with a notification
@@ -35,6 +41,8 @@ public final class IconPack {
 
     @Nullable private StatusBarIcon mSmallIconDescriptor;
     @Nullable private StatusBarIcon mPeopleAvatarDescriptor;
+
+    private final List<PreloadedIconEntry> mPreloadedIcons = new ArrayList<>();
 
     private boolean mIsImportantConversation;
 
@@ -72,6 +80,9 @@ public final class IconPack {
         mAodIcon = aodIcon;
         if (source != null) {
             mIsImportantConversation = source.mIsImportantConversation;
+            mPreloadedIcons.addAll(source.mPreloadedIcons);
+            mSmallIconDescriptor = source.mSmallIconDescriptor;
+            mPeopleAvatarDescriptor = source.mPeopleAvatarDescriptor;
         }
     }
 
@@ -136,5 +147,19 @@ public final class IconPack {
 
     public boolean getAreIconsAvailable() {
         return mAreIconsAvailable;
+    }
+
+    public List<PreloadedIconEntry> getPreloadedIcons() {
+        return mPreloadedIcons;
+    }
+
+    public static class PreloadedIconEntry {
+        public final Icon icon;
+        @Nullable public final Drawable drawable;
+
+        public PreloadedIconEntry(Icon icon, @Nullable Drawable drawable) {
+            this.icon = icon;
+            this.drawable = drawable;
+        }
     }
 }
