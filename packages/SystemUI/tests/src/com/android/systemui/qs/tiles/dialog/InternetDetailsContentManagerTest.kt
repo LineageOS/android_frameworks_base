@@ -63,7 +63,9 @@ import com.google.common.truth.Expect
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +82,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.mockito.quality.Strictness
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -119,7 +122,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
     private var seeAll: LinearLayout? = null
     private var wifiScanNotify: LinearLayout? = null
     private var airplaneModeSummaryText: TextView? = null
-    private var mockitoSession: MockitoSession? = null
     private var sharedWifiButton: View? = null
     private var addNetworkButton: View? = null
     private lateinit var contentView: View
@@ -160,10 +162,6 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         whenever(internetDetailsContentController.isWifiEnabled).thenReturn(true)
         whenever(internetDetailsContentController.activeAutoSwitchNonDdsSubId)
             .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID)
-        mockitoSession =
-            ExtendedMockito.mockitoSession()
-                .spyStatic(WifiEnterpriseRestrictionUtils::class.java)
-                .startMocking()
         whenever(WifiEnterpriseRestrictionUtils.isChangeWifiStateAllowed(mContext)).thenReturn(true)
         whenever(troubleshootingViewModel.uiState)
             .thenReturn(MutableStateFlow(TroubleshootingState()))
@@ -220,8 +218,9 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
 
     @After
     fun tearDown() {
-        internetDetailsContentManager.unBind()
-        mockitoSession!!.finishMocking()
+        if (::internetDetailsContentManager.isInitialized) {
+            internetDetailsContentManager.unBind()
+        }
     }
 
     @Test
@@ -1302,6 +1301,27 @@ class InternetDetailsContentManagerTest(private val isInDialog: Boolean) : Sysui
         private const val MOBILE_NETWORK_SUMMARY = "Mobile Summary"
         private const val WIFI_TITLE = "Connected Wi-Fi Title"
         private const val WIFI_SUMMARY = "Connected Wi-Fi Summary"
+
+        private var mockitoSession: MockitoSession? = null
+
+        @JvmStatic
+        @BeforeClass
+        fun setUpClass() {
+            if (mockitoSession == null) {
+                mockitoSession =
+                    ExtendedMockito.mockitoSession()
+                        .spyStatic(WifiEnterpriseRestrictionUtils::class.java)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking()
+            }
+        }
+
+        @JvmStatic
+        @AfterClass
+        fun tearDownClass() {
+            mockitoSession?.finishMocking()
+            mockitoSession = null
+        }
 
         @JvmStatic
         @Parameters(name = "isInDialog={0}")
