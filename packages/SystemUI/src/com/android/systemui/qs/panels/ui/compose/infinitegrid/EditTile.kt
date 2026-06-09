@@ -44,8 +44,6 @@ import androidx.compose.foundation.clipScrollableContainer
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.rememberScrollableState
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -172,6 +170,7 @@ import androidx.compose.ui.zIndex
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.height
+import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
@@ -615,7 +614,7 @@ private fun NavBarInsetScrollZone(modifier: Modifier = Modifier, content: @Compo
                 .zIndex(2f)
                 .fillMaxWidth()
                 .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                .scrollable(rememberScrollableState { 0f }, orientation = Orientation.Vertical)
+                .noOpScrollable(orientation = Orientation.Vertical)
         )
     }
 }
