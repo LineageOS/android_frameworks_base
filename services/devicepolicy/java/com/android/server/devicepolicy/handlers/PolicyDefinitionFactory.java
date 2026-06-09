@@ -44,6 +44,7 @@ import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Reporting;
 import android.util.Pair;
@@ -186,6 +187,18 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                DataLeakPrevention.ASSIST_CONTENT,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                DataLeakPrevention.SCREEN_CAPTURE,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 DeviceConnectivityManagement.PHYSICAL_SIM,
                 builder -> {
                     return builder.get()
@@ -200,12 +213,6 @@ public class PolicyDefinitionFactory {
                 });
         addFactory(
                 DeviceConnectivityManagement.USB_FILE_TRANSFER,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.ASSIST_CONTENT,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
@@ -238,12 +245,6 @@ public class PolicyDefinitionFactory {
                 });
         addFactory(
                 PolicyIdentifier.SAFE_BOOT,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.SCREEN_CAPTURE,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;

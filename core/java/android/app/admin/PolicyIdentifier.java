@@ -17,15 +17,12 @@
 package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_VPN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_WIFI;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
@@ -55,6 +52,7 @@ import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.DataLeakPrevention;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -130,60 +128,6 @@ public final class PolicyIdentifier<T> {
     }
 
     // LINT.IfChange
-
-    /**
-     * Screen capture is disallowed. See {@link android.view.Display#FLAG_SECURE} for more details
-     * on how blocking works.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    public static final int SCREEN_CAPTURE_DISALLOWED = 1;
-
-    /** Screen capture is allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    public static final int SCREEN_CAPTURE_ALLOWED = 2;
-
-    /** Possible values {@link SCREEN_CAPTURE} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"SCREEN_CAPTURE_"},
-            value = {
-                SCREEN_CAPTURE_DISALLOWED,
-                SCREEN_CAPTURE_ALLOWED,
-            })
-    public @interface ScreenCaptureValue {}
-
-    /**
-     * Policy that controls whether the screen capture is allowed or disallowed. Disallowing screen
-     * capture also prevents the content from being shown on display devices that do not have a
-     * secure video output. See {@link android.view.Display#FLAG_SECURE} for more details about
-     * secure surfaces and secure displays. Throws SecurityException if the caller is not permitted
-     * to control screen capture policy. If the scope is set to {@link
-     * DevicePolicyManager#POLICY_SCOPE_DEVICE} and the caller is not a profile owner of an
-     * organization-owned managed profile or a device owner, a security exception will be thrown.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_SCREEN_CAPTURE,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = ScreenCaptureValue.class,
-            defaultValue = SCREEN_CAPTURE_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
-            new PolicyIdentifier<>("SCREEN_CAPTURE");
 
     /** Specifies that the user is allowed to transfer managed eSIMs from the device. */
     @FlaggedApi(Flags.FLAG_MANAGED_ESIM_OUTGOING_TRANSFER_POLICY)
@@ -467,113 +411,6 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<Integer> BLUETOOTH_SHARING =
             new PolicyIdentifier<>("BLUETOOTH_SHARING");
 
-    /** Universal Clipboard is disallowed, preventing clip data being shared user's other devices */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1;
-
-    /**
-     * Universal Clipboard is allowed, allowing user to opt in clip data sharing among other user
-     * owned devices.
-     */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2;
-
-    /** Possible values {@link UNIVERSAL_CLIPBOARD} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"UNIVERSAL_CLIPBOARD_"},
-            value = {
-                UNIVERSAL_CLIPBOARD_DISALLOWED,
-                UNIVERSAL_CLIPBOARD_ALLOWED,
-            })
-    public @interface UniversalClipboardValue {}
-
-    /**
-     * Policy that controls whether the Universal Clipboard feature is allowed or disallowed.
-     * Universal Clipboard is the feature that allows users to share clip data among their own
-     * devices automatically. When disallowed, users cannot enable the feature. When allowed, users
-     * can choose to enabled or disable the feature.
-     */
-    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = UniversalClipboardValue.class,
-            defaultValue = UNIVERSAL_CLIPBOARD_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {
-                                UNIVERSAL_CLIPBOARD_DISALLOWED,
-                                UNIVERSAL_CLIPBOARD_ALLOWED
-                            }))
-    public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
-            new PolicyIdentifier<>("UNIVERSAL_CLIPBOARD");
-
-    /** Assist content is disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    public static final int ASSIST_CONTENT_DISALLOWED = 1;
-
-    /** Assist content is allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    public static final int ASSIST_CONTENT_ALLOWED = 2;
-
-    /** Possible values for {@link #ASSIST_CONTENT}. */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"ASSIST_CONTENT_"},
-            value = {
-                ASSIST_CONTENT_DISALLOWED,
-                ASSIST_CONTENT_ALLOWED,
-            })
-    public @interface AssistContentValue {}
-
-    /**
-     * Policy that controls whether assist content is allowed or disallowed. Disallowing assist
-     * content prevents screenshots and information about an app from being sent to a privileged app
-     * such as the Assistant app.
-     *
-     * <p>Note: This policy shares internal state with {@link
-     * android.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause
-     * undefined behavior.
-     */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER, POLICY_SCOPE_DEVICE},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_ASSIST_CONTENT,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = AssistContentValue.class,
-            defaultValue = ASSIST_CONTENT_ALLOWED,
-            resolutionMechanism =
-                    @EnumResolutionMechanism(
-                            mostRestrictive = {ASSIST_CONTENT_DISALLOWED, ASSIST_CONTENT_ALLOWED}))
-    public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
-            new PolicyIdentifier<>("ASSIST_CONTENT");
-
     /** Safe boot is disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
     public static final int SAFE_BOOT_DISALLOWED = 1;
@@ -689,6 +526,30 @@ public final class PolicyIdentifier<T> {
     // LINT.ThenChange(/tools/policymetadata/policies.textproto)
 
     /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
+    public static final int SCREEN_CAPTURE_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
+    public static final int SCREEN_CAPTURE_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"SCREEN_CAPTURE_"},
+            value = {
+                SCREEN_CAPTURE_DISALLOWED,
+                SCREEN_CAPTURE_ALLOWED,
+            })
+    public @interface ScreenCaptureValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SCREEN_CAPTURE_API)
+    @NonNull
+    public static final PolicyIdentifier<Integer> SCREEN_CAPTURE =
+            DataLeakPrevention.SCREEN_CAPTURE;
+
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
     public static final int VERIFY_APPS_ENFORCED = 1;
 
@@ -768,4 +629,54 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
             ApplicationManagement.CONTENT_SAFETY_APPS;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    public static final int ASSIST_CONTENT_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    public static final int ASSIST_CONTENT_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"ASSIST_CONTENT_"},
+            value = {
+                ASSIST_CONTENT_DISALLOWED,
+                ASSIST_CONTENT_ALLOWED,
+            })
+    public @interface AssistContentValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_ASSIST_CONTENT)
+    @NonNull
+    public static final PolicyIdentifier<Integer> ASSIST_CONTENT =
+            DataLeakPrevention.ASSIST_CONTENT;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"UNIVERSAL_CLIPBOARD_"},
+            value = {
+                UNIVERSAL_CLIPBOARD_DISALLOWED,
+                UNIVERSAL_CLIPBOARD_ALLOWED,
+            })
+    public @interface UniversalClipboardValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(android.companion.Flags.FLAG_UNIVERSAL_CLIPBOARD)
+    @NonNull
+    public static final PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD =
+            DataLeakPrevention.UNIVERSAL_CLIPBOARD;
 }

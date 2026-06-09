@@ -22,12 +22,12 @@ import android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE
 import android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER
 import android.app.admin.DevicePolicyManager.RESOURCE_PER_USER
 import android.app.admin.PolicyIdentifier
-import android.app.admin.PolicyIdentifier.SCREEN_CAPTURE
-import android.app.admin.PolicyIdentifier.SCREEN_CAPTURE_ALLOWED
-import android.app.admin.PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED
 import android.app.admin.metadata.EnumPolicyMetadata
 import android.app.admin.metadata.GeneratedPolicyMetadata
 import android.app.admin.metadata.IntegerPolicyMetadata
+import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE
+import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_ALLOWED
+import android.app.admin.policy.DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage

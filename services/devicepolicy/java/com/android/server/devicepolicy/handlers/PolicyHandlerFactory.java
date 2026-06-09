@@ -19,6 +19,7 @@ package com.android.server.devicepolicy.handlers;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.os.UserManager;
 
@@ -69,6 +70,19 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ ApplicationManagement.APP_UNINSTALL_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DataLeakPrevention.ASSIST_CONTENT,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_ASSIST_CONTENT),
+                        /* trueValue= */ DataLeakPrevention.ASSIST_CONTENT_DISALLOWED,
+                        /* falseValue= */ DataLeakPrevention.ASSIST_CONTENT_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        DataLeakPrevention.SCREEN_CAPTURE,
+                        PolicyDefinition.SCREEN_CAPTURE_DISABLED,
+                        /* trueValue= */ DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED,
+                        /* falseValue= */ DataLeakPrevention.SCREEN_CAPTURE_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         DeviceConnectivityManagement.USB_DATA_SIGNALING,
                         PolicyDefinition.USB_DATA_SIGNALING,
                         /* trueValue= */ DeviceConnectivityManagement.USB_DATA_SIGNALING_ALLOWED,
@@ -81,13 +95,6 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_USB_FILE_TRANSFER),
                         /* trueValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_DISALLOWED,
                         /* falseValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.ASSIST_CONTENT,
-                        delegate.getPolicyDefinitionForUserRestriction(
-                                UserManager.DISALLOW_ASSIST_CONTENT),
-                        /* trueValue= */ PolicyIdentifier.ASSIST_CONTENT_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.ASSIST_CONTENT_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.BLUETOOTH_SHARING,
@@ -115,12 +122,6 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_SAFE_BOOT),
                         /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.SCREEN_CAPTURE,
-                        PolicyDefinition.SCREEN_CAPTURE_DISABLED,
-                        /* trueValue= */ PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.SCREEN_CAPTURE_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.USER_CONFIGURED_VPN,

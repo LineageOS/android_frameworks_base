@@ -378,7 +378,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
-import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -8391,12 +8391,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             CallerIdentity caller = getCallerIdentity(who, callerPackage);
             boolean deviceScope = parent || mDeviceAdmins.isDefaultDeviceOwner(caller);
             int scope = deviceScope ? POLICY_SCOPE_DEVICE : POLICY_SCOPE_USER;
-            setEnumPolicyStoredAsBoolean(caller, PolicyIdentifier.SCREEN_CAPTURE, scope,
+            setEnumPolicyStoredAsBoolean(
+                    caller,
+                    DataLeakPrevention.SCREEN_CAPTURE,
+                    scope,
                     /* booleanValue= */ disabled,
-                    /* trueValue= */ PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+                    /* trueValue= */ DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED);
             return;
         }
-
         CallerIdentity caller = getCallerIdentity(who, callerPackage);
         int callerUserId = Binder.getCallingUserHandle().getIdentifier();
         int targetUserId = parent ? getProfileParentId(callerUserId) : callerUserId;
