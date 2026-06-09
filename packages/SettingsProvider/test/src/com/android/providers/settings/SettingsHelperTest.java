@@ -17,8 +17,11 @@
 package com.android.providers.settings;
 
 import static com.android.settings.testutils.DeviceStateAutoRotateSettingTestUtils.setDeviceStateRotationLockEnabled;
+
 import static com.google.common.truth.Truth.assertThat;
+
 import static junit.framework.Assert.assertEquals;
+
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
@@ -271,7 +274,6 @@ public class SettingsHelperTest {
     }
 
     @Test
-    @EnableFlags(com.android.server.accessibility.Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void restoreValue_colorInversionEnabledInSuw_suwNotCompleted_mapsValueToOn() {
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard))
@@ -293,7 +295,6 @@ public class SettingsHelperTest {
     }
 
     @Test
-    @EnableFlags(com.android.server.accessibility.Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void restoreValue_colorInversionEnabledInSuw_suwNotCompleted_mapsValueToOff() {
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard))
@@ -315,7 +316,6 @@ public class SettingsHelperTest {
     }
 
     @Test
-    @EnableFlags(com.android.server.accessibility.Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void restoreValue_colorInversionDisabledInSuwByConfig_suwNotCompleted_doesNotMapValue() {
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard))
@@ -334,28 +334,8 @@ public class SettingsHelperTest {
                 Settings.Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, 0)).isEqualTo(1);
     }
 
-    @Test
-    @DisableFlags(com.android.server.accessibility.Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
-    public void restoreValue_colorInversionDisabledInSuwByFlag_suwNotCompleted_doesNotMapValue() {
-        when(mResources.getBoolean(
-                com.android.internal.R.bool.config_enableColorInversionInSetupWizard))
-                .thenReturn(true);
-        Settings.Secure.putInt(mContentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0);
-
-        mSettingsHelper.restoreValue(
-                mContext,
-                mContentResolver,
-                new ContentValues(),
-                Settings.Secure.CONTENT_URI,
-                Settings.Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED,
-                "1",
-                /* restoredFromSdkInt */ 0);
-        assertThat(Settings.Secure.getInt(mContentResolver,
-                Settings.Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED, 0)).isEqualTo(1);
-    }
 
     @Test
-    @EnableFlags(com.android.server.accessibility.Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void restoreValue_colorInversionEnabledInSuw_suwCompleted_doesNotMapValue() {
         when(mResources.getBoolean(
                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard))

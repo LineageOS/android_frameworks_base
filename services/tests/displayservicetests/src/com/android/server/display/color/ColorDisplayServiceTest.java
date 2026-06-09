@@ -44,16 +44,15 @@ import android.os.Handler;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.provider.Settings.Secure;
 import android.provider.Settings.System;
 import android.test.mock.MockContentResolver;
 import android.view.Display;
-import android.view.accessibility.AccessibilityManager;
-import android.view.accessibility.AccessibilityManager;
+
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -65,7 +64,6 @@ import com.android.server.accessibility.Flags;
 import com.android.server.twilight.TwilightListener;
 import com.android.server.twilight.TwilightManager;
 import com.android.server.twilight.TwilightState;
-import org.mockito.MockedStatic;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1259,7 +1257,6 @@ public class ColorDisplayServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void onUserChanged_whenUserNotSetupAndInversionEnabledInSuw_registersObserver() {
         Secure.putIntForUser(mContext.getContentResolver(), Secure.USER_SETUP_COMPLETE, 0,
                 mUserId);
@@ -1273,7 +1270,6 @@ public class ColorDisplayServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
     public void
         onUserChanged_whenUserNotSetupAndInversionDisabledInSuwByConfig_doesNotRegisterObserver() {
         Secure.putIntForUser(mContext.getContentResolver(), Secure.USER_SETUP_COMPLETE, 0,
@@ -1287,20 +1283,6 @@ public class ColorDisplayServiceTest {
                 mUserId, Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED);
     }
 
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_COLOR_INVERSION_IN_SUW)
-    public void
-        onUserChanged_whenUserNotSetupAndInversionDisabledInSuwByFlag_doesNotRegisterObserver() {
-        Secure.putIntForUser(mContext.getContentResolver(), Secure.USER_SETUP_COMPLETE, 0,
-                mUserId);
-        doReturn(true).when(mResourcesSpy).getBoolean(
-                R.bool.config_enableColorInversionInSetupWizard);
-
-        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(mUserId), 1000);
-
-        assertAccessibilityObserverNotRegistered(
-                mUserId, Secure.ACCESSIBILITY_DISPLAY_INVERSION_ENABLED);
-    }
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_COLOR_DALTONIZER_IN_SUW)

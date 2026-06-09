@@ -404,8 +404,7 @@ public class SettingsHelper {
 
     private static boolean isColorInversionInSetupWizardEnabled(Context context) {
         return context.getResources().getBoolean(
-                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard)
-                 && com.android.server.accessibility.Flags.enableColorInversionInSuw();
+                 com.android.internal.R.bool.config_enableColorInversionInSetupWizard);
     }
 
     private static boolean isColorDaltonizerInSetupWizardEnabled(Context context) {
