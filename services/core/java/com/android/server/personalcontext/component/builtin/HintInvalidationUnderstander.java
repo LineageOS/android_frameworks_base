@@ -16,7 +16,6 @@
 
 package com.android.server.personalcontext.component.builtin;
 
-import android.os.Bundle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.HintFilter;
 import android.service.personalcontext.hint.HintInvalidationHint;
@@ -24,7 +23,6 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.HintInvalidationInsight;
 import android.service.personalcontext.insight.InsightCollection;
-import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 
@@ -94,11 +92,6 @@ public class HintInvalidationUnderstander implements Understander {
 
     @Override
     public void handleEvent(@NonNull String packageName, @NonNull InsightEvent event) {
-        // Do nothing.
-    }
-
-    @Override
-    public void handleFeedback(@NonNull PublishedContextInsight insight, Bundle feedback) {
         // Do nothing.
     }
 
