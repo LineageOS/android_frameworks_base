@@ -49,18 +49,25 @@ java_library {
     ],
 }
 
-java_library {
+android_library {
     name: "com.android.systemui.graphics_testlib",
     defaults: ["sysui_testlib"],
+    package_name: "com.android.systemui.tests",
+    resource_dirs: [],
+
     static_libs: [
         // go/keep-sorted start
+        "SystemUI-res",
+        "SystemUI-tests-base",
+        "androidx.test.rules-nodeps",
         "com.android.systemui.graphics_api",
         "com.android.systemui.graphics_main",
+        "kotlinx_coroutines",
         // go/keep-sorted end
     ],
-    // TODO: This transitive export is a temporary compatibility bridge.
-    // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
-    // ImageLoaderImpl. Ideally, those monolithic tests should be refactored to use
-    // FakeImageLoader from testFixtures so we can stop exporting this private implementation.
-    exported_static_libs: ["com.android.systemui.graphics_main"],
+}
+
+filegroup {
+    name: "com.android.systemui.graphics_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
 }
