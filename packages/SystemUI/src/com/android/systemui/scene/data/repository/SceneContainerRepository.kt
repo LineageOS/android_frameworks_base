@@ -91,7 +91,7 @@ constructor(
      * The [TransitionState.Idle] scene that's currently being composed by the UI or `null`, if none
      * is being composed or if not currently `Idle`.
      */
-    var composedIdleScene: SceneKey? by mutableStateOf<SceneKey?>(null)
+    var composedIdleScene: SceneKey? by mutableStateOf(null)
 
     /**
      * Whether the device is provisioned (setup wizard finished). Note: this is _not_ the

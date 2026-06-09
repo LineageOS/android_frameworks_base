@@ -55,8 +55,8 @@ constructor(
     }
 
     /**
-     * Called when the lockscreen or shade no longer can be interactecd with so that SysUI can
-     * notify external services.
+     * Called when the lockscreen or shade no longer can be interacted with so that SysUI can notify
+     * external services.
      */
     fun onLockscreenOrShadeNotInteractive() {
         executeServiceCallOnUiBg { statusBarService.onPanelHidden() }
@@ -66,7 +66,7 @@ constructor(
         uiBgExecutor.execute {
             try {
                 runnable.invoke()
-            } catch (ex: RemoteException) {
+            } catch (_: RemoteException) {
                 // Won't fail unless the world has ended
             }
         }
