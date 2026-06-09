@@ -11991,7 +11991,7 @@ package android.net.wifi {
 
 package android.net.wifi.nl80211 {
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class DeviceWiphyCapabilities implements android.os.Parcelable {
+  @Deprecated public final class DeviceWiphyCapabilities implements android.os.Parcelable {
     ctor @Deprecated public DeviceWiphyCapabilities();
     method @Deprecated public int describeContents();
     method @Deprecated public int getMaxNumberAkms();
@@ -12004,7 +12004,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.DeviceWiphyCapabilities> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class NativeScanResult implements android.os.Parcelable {
+  @Deprecated public final class NativeScanResult implements android.os.Parcelable {
     ctor @Deprecated public NativeScanResult();
     method @Deprecated public int describeContents();
     method @Deprecated @Nullable public android.net.MacAddress getBssid();
@@ -12038,7 +12038,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.NativeScanResult> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class NativeWifiClient implements android.os.Parcelable {
+  @Deprecated public final class NativeWifiClient implements android.os.Parcelable {
     ctor @Deprecated public NativeWifiClient(@Nullable android.net.MacAddress);
     method @Deprecated public int describeContents();
     method @Deprecated @Nullable public android.net.MacAddress getMacAddress();
@@ -12046,7 +12046,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.NativeWifiClient> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class PnoNetwork implements android.os.Parcelable {
+  @Deprecated public final class PnoNetwork implements android.os.Parcelable {
     ctor @Deprecated public PnoNetwork();
     method @Deprecated public int describeContents();
     method @Deprecated @NonNull public int[] getFrequenciesMhz();
@@ -12059,7 +12059,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.PnoNetwork> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class PnoSettings implements android.os.Parcelable {
+  @Deprecated public final class PnoSettings implements android.os.Parcelable {
     ctor @Deprecated public PnoSettings();
     method @Deprecated public int describeContents();
     method @Deprecated public long getIntervalMillis();
@@ -12080,7 +12080,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.PnoSettings> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class RadioChainInfo implements android.os.Parcelable {
+  @Deprecated public final class RadioChainInfo implements android.os.Parcelable {
     ctor @Deprecated public RadioChainInfo(int, int);
     method @Deprecated public int describeContents();
     method @Deprecated public int getChainId();
@@ -12089,7 +12089,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.RadioChainInfo> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public class WifiNl80211Manager {
+  @Deprecated public class WifiNl80211Manager {
     ctor @Deprecated public WifiNl80211Manager(@NonNull android.content.Context, @NonNull android.os.IBinder);
     method @Deprecated public void abortScan(@NonNull String);
     method @Deprecated public void enableVerboseLogging(boolean);
@@ -12127,11 +12127,11 @@ package android.net.wifi.nl80211 {
     field @Deprecated public static final int SEND_MGMT_FRAME_ERROR_UNKNOWN = 1; // 0x1
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.CountryCodeChangedListener {
+  @Deprecated public static interface WifiNl80211Manager.CountryCodeChangedListener {
     method @Deprecated public void onCountryCodeChanged(@NonNull String);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.OemSecurityType {
+  @Deprecated public static class WifiNl80211Manager.OemSecurityType {
     ctor @Deprecated public WifiNl80211Manager.OemSecurityType(int, @NonNull java.util.List<Integer>, @NonNull java.util.List<Integer>, int);
     field @Deprecated public final int groupCipher;
     field @Deprecated @NonNull public final java.util.List<Integer> keyManagement;
@@ -12139,36 +12139,36 @@ package android.net.wifi.nl80211 {
     field @Deprecated public final int protocol;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.PnoScanRequestCallback {
+  @Deprecated public static interface WifiNl80211Manager.PnoScanRequestCallback {
     method @Deprecated public void onPnoRequestFailed();
     method @Deprecated public void onPnoRequestSucceeded();
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.ScanEventCallback {
+  @Deprecated public static interface WifiNl80211Manager.ScanEventCallback {
     method @Deprecated public void onScanFailed();
     method @Deprecated public default void onScanFailed(int);
     method @Deprecated public void onScanResultReady();
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.SendMgmtFrameCallback {
+  @Deprecated public static interface WifiNl80211Manager.SendMgmtFrameCallback {
     method @Deprecated public void onAck(int);
     method @Deprecated public void onFailure(int);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.SignalPollResult {
+  @Deprecated public static class WifiNl80211Manager.SignalPollResult {
     field @Deprecated public final int associationFrequencyMHz;
     field @Deprecated public final int currentRssiDbm;
     field @Deprecated public final int rxBitrateMbps;
     field @Deprecated public final int txBitrateMbps;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.SoftApCallback {
+  @Deprecated public static interface WifiNl80211Manager.SoftApCallback {
     method @Deprecated public void onConnectedClientsChanged(@NonNull android.net.wifi.nl80211.NativeWifiClient, boolean);
     method @Deprecated public void onFailure();
     method @Deprecated public void onSoftApChannelSwitched(int, int);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.TxPacketCounters {
+  @Deprecated public static class WifiNl80211Manager.TxPacketCounters {
     field @Deprecated public final int txPacketFailed;
     field @Deprecated public final int txPacketSucceeded;
   }
