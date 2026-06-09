@@ -20,50 +20,50 @@ import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.appfunctions.AppFunctionActivityState;
-import android.app.appfunctions.AppFunctionAidlSearchSpec;
 import android.app.appfunctions.AppFunctionName;
-import android.app.appfunctions.AppFunctionSearchSpec;
-import android.app.appfunctions.flags.Flags;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.os.Binder;
+import android.os.Process;
 import android.util.ArraySet;
+
+import com.android.internal.infra.AndroidFuture;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 
-public final class VisibilityHelperImpl implements VisibilityHelper {
-
-    @NonNull private final Context mContext;
-
-    @NonNull private final PackageManagerInternal mPmInternal;
+public final class VisibilityHelperImpl extends VisibilityHelper {
 
     public VisibilityHelperImpl(
             @NonNull Context context, @NonNull PackageManagerInternal packageManagerInternal) {
-        mContext = Objects.requireNonNull(context);
-        mPmInternal = Objects.requireNonNull(packageManagerInternal);
+        super(context, packageManagerInternal);
     }
 
     @Override
-    public boolean isPackageVisible(
+    public CompletableFuture<Boolean> isPackageVisible(
             @NonNull String targetPackage,
             @NonNull String callingPackage,
             int callingUid,
             int callingPid) {
+        if (callingUid == Process.SHELL_UID || callingUid == Process.ROOT_UID) {
+            return AndroidFuture.completedFuture(true);
+        }
+
         if (callingPackage.equals(targetPackage)) {
-            return true;
+            return AndroidFuture.completedFuture(true);
         }
 
         final long token = Binder.clearCallingIdentity();
         try {
             if (!hasPermissionsToQueryRuntimeMetadata(callingUid, callingPid)) {
-                return false;
+                return AndroidFuture.completedFuture(false);
             }
-            return mPmInternal.canQueryPackage(callingUid, targetPackage);
+            return AndroidFuture.completedFuture(
+                    mPmInternal.canQueryPackage(callingUid, targetPackage));
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -71,7 +71,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
 
     @NonNull
     @Override
-    public Set<String> filterVisiblePackages(
+    public CompletableFuture<Set<String>> filterVisiblePackages(
             @NonNull Set<String> packagesToFilter, @NonNull CallerIdentity callerIdentity) {
         Objects.requireNonNull(callerIdentity);
         Objects.requireNonNull(packagesToFilter);
@@ -85,7 +85,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                                 callerIdentity.getCallingPid(),
                                 callerIdentity.getCallingUid())
                         == PackageManager.PERMISSION_GRANTED) {
-                    return new ArraySet<>(packagesToFilter);
+                    return AndroidFuture.completedFuture(new ArraySet<>(packagesToFilter));
                 } else {
                     Set<String> allVisiblePackages = getVisiblePackages(callerIdentity);
                     Set<String> filteredPackages = new ArraySet<>();
@@ -94,13 +94,14 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                             filteredPackages.add(pkg);
                         }
                     }
-                    return filteredPackages;
+                    return AndroidFuture.completedFuture(filteredPackages);
                 }
             }
             if (packagesToFilter.contains(callerIdentity.getCallingPackageName())) {
-                return Set.of(callerIdentity.getCallingPackageName());
+                return AndroidFuture.completedFuture(
+                        Set.of(callerIdentity.getCallingPackageName()));
             }
-            return Set.of();
+            return AndroidFuture.completedFuture(Set.of());
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -108,7 +109,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
 
     @NonNull
     @Override
-    public Set<AppFunctionName> filterVisibleAppFunctions(
+    public CompletableFuture<Set<AppFunctionName>> filterVisibleAppFunctions(
             @NonNull Set<AppFunctionName> functionNames, @NonNull CallerIdentity callerIdentity) {
         Objects.requireNonNull(functionNames);
         Objects.requireNonNull(callerIdentity);
@@ -122,7 +123,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                                 callerIdentity.getCallingPid(),
                                 callerIdentity.getCallingUid())
                         == PackageManager.PERMISSION_GRANTED) {
-                    return new ArraySet<>(functionNames);
+                    return AndroidFuture.completedFuture(new ArraySet<>(functionNames));
                 } else {
                     Set<String> allVisiblePackages = getVisiblePackages(callerIdentity);
                     Set<AppFunctionName> filteredFunctions = new ArraySet<>();
@@ -131,7 +132,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                             filteredFunctions.add(functionName);
                         }
                     }
-                    return filteredFunctions;
+                    return AndroidFuture.completedFuture(filteredFunctions);
                 }
             }
 
@@ -141,7 +142,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                     selfFunctionNames.add(functionName);
                 }
             }
-            return selfFunctionNames;
+            return AndroidFuture.completedFuture(selfFunctionNames);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -149,7 +150,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
 
     @Override
     @NonNull
-    public List<AppFunctionActivityState> filterVisibleAppFunctionActivityStates(
+    public CompletableFuture<List<AppFunctionActivityState>> filterVisibleAppFunctionActivityStates(
             @NonNull List<AppFunctionActivityState> appFunctionActivityStates,
             @NonNull String callingPackageName,
             int callingUid,
@@ -158,7 +159,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
         Objects.requireNonNull(callingPackageName);
 
         if (hasPermissionsToQueryRuntimeMetadata(callingUid, callingPid)) {
-            return appFunctionActivityStates;
+            return AndroidFuture.completedFuture(appFunctionActivityStates);
         }
         // Otherwise, only return the function names from the calling package, if any.
         List<AppFunctionActivityState> visibleAppFunctionActivityStates = new ArrayList<>();
@@ -175,44 +176,7 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
                 visibleAppFunctionActivityStates.add(appFunctionActivityState);
             }
         }
-        return visibleAppFunctionActivityStates;
-    }
-
-    private boolean hasPermissionsToQueryRuntimeMetadata(int callingUid, int callingPid) {
-        if (Flags.enableAppFunctionPermissionV2()
-                && mContext.checkPermission(
-                                Manifest.permission.DISCOVER_APP_FUNCTIONS, callingPid, callingUid)
-                        == PackageManager.PERMISSION_GRANTED) {
-            return true;
-        }
-        if (Flags.enableAppFunctionPermissionV2()
-                && mContext.checkPermission(
-                                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                                callingPid,
-                                callingUid)
-                        == PackageManager.PERMISSION_GRANTED) {
-            return true;
-        }
-        return mContext.checkPermission(
-                        Manifest.permission.EXECUTE_APP_FUNCTIONS, callingPid, callingUid)
-                == PackageManager.PERMISSION_GRANTED;
-    }
-
-    @NonNull
-    private Set<String> getFilteredPackages(
-            @NonNull Set<String> visiblePackages, @Nullable Set<String> originalPackages) {
-        ArraySet<String> updatedPackages = new ArraySet<>();
-        if (originalPackages == null) {
-            // Missing package means search all packages, therefore use all visible packages here
-            updatedPackages.addAll(visiblePackages);
-        } else {
-            for (String originalPackage : originalPackages) {
-                if (visiblePackages.contains(originalPackage)) {
-                    updatedPackages.add(originalPackage);
-                }
-            }
-        }
-        return updatedPackages;
+        return AndroidFuture.completedFuture(visibleAppFunctionActivityStates);
     }
 
     @Nullable
@@ -229,28 +193,6 @@ public final class VisibilityHelperImpl implements VisibilityHelper {
             }
         }
         return updatedFunctionNames;
-    }
-
-    @NonNull
-    private Set<String> getVisiblePackages(@NonNull CallerIdentity callerIdentity) {
-        return getVisiblePackages(
-                callerIdentity.getCallingUid(), callerIdentity.getUserHandle().getIdentifier());
-    }
-
-    @NonNull
-    private Set<String> getVisiblePackages(int callingUid, int userId) {
-        final long token = Binder.clearCallingIdentity();
-        try {
-            ArraySet<String> visiblePackages = new ArraySet<>();
-            List<ApplicationInfo> allApps =
-                    mPmInternal.getInstalledApplications(/* flags= */ 0, userId, callingUid);
-            for (ApplicationInfo appInfo : allApps) {
-                visiblePackages.add(appInfo.packageName);
-            }
-            return visiblePackages;
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
     }
 
     /**

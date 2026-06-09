@@ -87,3 +87,13 @@ flag {
     description: "Enable restricting function callers."
     bug: "517921814"
 }
+
+flag {
+    name: "enable_allowlist_in_get_state_api"
+    namespace: "app_function"
+    description: "Enable allowlist in get state api."
+    bug: "500285390"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

@@ -211,7 +211,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                 dynamicAppFunctionRegistry,
                 appFunctionMetadataReader,
                 appInteractionService,
-                new VisibilityHelperImpl(context, packageManagerInternal),
+                createVisibilityHelper(context, packageManagerInternal, allowlistReader),
                 activityTaskManagerInternal,
                 allowlistReader);
     }
@@ -255,6 +255,27 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         mVisibilityHelper = Objects.requireNonNull(visibilityHelper);
         mActivityTaskManagerInternal = Objects.requireNonNull(activityTaskManagerInternal);
         mAllowlistReader = allowlistReader;
+    }
+
+    private static VisibilityHelper createVisibilityHelper(
+            @NonNull Context context,
+            @NonNull PackageManagerInternal packageManagerInternal,
+            @Nullable AppFunctionAllowlistReader allowlistReader) {
+        if (android.app.appfunctions.flags.Flags.enableAllowlistInGetStateApi()
+                && allowlistReader != null) {
+            return new VisibilityHelperWithAllowlistImpl(
+                    context, packageManagerInternal, allowlistReader);
+        } else {
+            return new VisibilityHelperImpl(context, packageManagerInternal);
+        }
+    }
+
+    /** Called when the system services are ready. */
+    public void onSystemServicesReady() {
+        if (mAllowlistReader != null
+                && android.app.appfunctions.flags.Flags.enableAllowlistInGetStateApi()) {
+            mAllowlistReader.startObservingAllowlistChanges(mAppFunctionMetadataObserver);
+        }
     }
 
     /** Called when the user is unlocked. */
@@ -783,25 +804,32 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
 
         THREAD_POOL_EXECUTOR.execute(
                 () -> {
-                    Set<AppFunctionName> visibleAppFunctionNames =
-                            mVisibilityHelper.filterVisibleAppFunctions(
-                                    Set.copyOf(appFunctionNames),
-                                    new CallerIdentity(
-                                            callingPackageName,
-                                            targetUser,
-                                            callingUid,
-                                            callingPid));
-
                     FutureGlobalSearchSession futureGlobalSearchSession =
                             new FutureGlobalSearchSession(
                                     perUserAppSearchManager, THREAD_POOL_EXECUTOR);
 
                     var unused =
-                            mAppFunctionMetadataReader
-                                    .getAppFunctionStates(
-                                            futureGlobalSearchSession,
-                                            visibleAppFunctionNames,
-                                            targetUserId)
+                            mVisibilityHelper
+                                    .filterVisibleAppFunctions(
+                                            Set.copyOf(appFunctionNames),
+                                            new CallerIdentity(
+                                                    callingPackageName,
+                                                    targetUser,
+                                                    callingUid,
+                                                    callingPid))
+                                    .thenCompose(
+                                            visibleAppFunctionNames -> {
+                                                final long identity = Binder.clearCallingIdentity();
+                                                try {
+                                                    return mAppFunctionMetadataReader
+                                                            .getAppFunctionStates(
+                                                                    futureGlobalSearchSession,
+                                                                    visibleAppFunctionNames,
+                                                                    targetUserId);
+                                                } finally {
+                                                    Binder.restoreCallingIdentity(identity);
+                                                }
+                                            })
                                     .whenCompleteAsync(
                                             (states, exception) -> {
                                                 try {
@@ -856,7 +884,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                     var unused =
                             mAppFunctionMetadataReader
                                     .getAppFunctionActivityStates(activityIds, targetUserId)
-                                    .thenApplyAsync(
+                                    .thenComposeAsync(
                                             states ->
                                                     mVisibilityHelper
                                                             .filterVisibleAppFunctionActivityStates(
@@ -953,32 +981,16 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
 
-        if (Binder.getCallingUid() != Process.SHELL_UID
-                && Binder.getCallingUid() != Process.ROOT_UID) {
+        if (callingUid != Process.SHELL_UID && callingUid != Process.ROOT_UID) {
             try {
-                // The calling package name will be used to determine the visible packages.
                 mCallerValidator.validateCallingPackage(callingPackage);
                 mCallerValidator.verifyUserInteraction(
-                        /* targetUserId= */ userHandle.getIdentifier(),
-                        /* callingUid= */ callingUid,
-                        /* callingPid= */ callingPid,
-                        /* callingPackageName= */ callingPackage);
+                        userHandle.getIdentifier(), callingUid, callingPid, callingPackage);
             } catch (SecurityException e) {
                 try {
                     callback.onError(new ParcelableException(e));
                 } catch (RemoteException ex) {
-                    Slog.e(TAG, "Failed to execute callback#onError.", e);
-                }
-                return;
-            }
-            if (!mVisibilityHelper.isPackageVisible(
-                    targetPackage, callingPackage, callingUid, callingPid)) {
-                try {
-                    callback.onError(
-                            new ParcelableException(
-                                    new AppFunctionNotFoundException("App Function not found")));
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "Failed to execute callback#onError.", re);
+                    Slog.e(TAG, "Failed to execute callback#onError.", ex);
                 }
                 return;
             }
@@ -991,34 +1003,45 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
                     "AppSearchManager not found for user:" + targetUser.getIdentifier());
         }
 
-        final long token = Binder.clearCallingIdentity();
-        try {
-            isAppFunctionEnabledInternal(
-                            functionIdentifier,
-                            targetPackage,
-                            perUserAppSearchManager,
-                            THREAD_POOL_EXECUTOR,
-                            targetUser.getIdentifier())
-                    .thenAccept(
-                            isEnabled -> {
-                                try {
-                                    callback.onSuccess(isEnabled);
-                                } catch (RemoteException re) {
-                                    Slog.e(TAG, "Failed to execute callback#onSuccess.", re);
-                                }
-                            })
-                    .exceptionally(
-                            exception -> {
-                                try {
-                                    callback.onError(new ParcelableException(exception.getCause()));
-                                } catch (RemoteException re) {
-                                    Slog.e(TAG, "Failed to execute callback#onError.", re);
-                                }
-                                return null;
-                            });
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
+        var unused =
+                mVisibilityHelper
+                        .isPackageVisible(targetPackage, callingPackage, callingUid, callingPid)
+                        .thenCompose(
+                                isVisible -> {
+                                    if (!isVisible) {
+                                        return CompletableFuture.failedFuture(
+                                                new AppFunctionNotFoundException(
+                                                        "App Function not found"));
+                                    }
+                                    final long token = Binder.clearCallingIdentity();
+                                    try {
+                                        return isAppFunctionEnabledInternal(
+                                                functionIdentifier,
+                                                targetPackage,
+                                                perUserAppSearchManager,
+                                                THREAD_POOL_EXECUTOR,
+                                                targetUser.getIdentifier());
+                                    } finally {
+                                        Binder.restoreCallingIdentity(token);
+                                    }
+                                })
+                        .whenComplete(
+                                (isEnabled, exception) -> {
+                                    try {
+                                        if (exception != null) {
+                                            Throwable cause =
+                                                    (exception instanceof CompletionException
+                                                                    && exception.getCause() != null)
+                                                            ? exception.getCause()
+                                                            : exception;
+                                            callback.onError(new ParcelableException(cause));
+                                        } else {
+                                            callback.onSuccess(isEnabled);
+                                        }
+                                    } catch (RemoteException re) {
+                                        Slog.e(TAG, "Failed to execute callback", re);
+                                    }
+                                });
     }
 
     private CompletableFuture<Boolean> isAppFunctionEnabledInternal(

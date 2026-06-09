@@ -39,7 +39,6 @@ import android.util.Slog;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
-import com.android.internal.os.BackgroundThread;
 import com.android.server.appfunctions.CallerIdentity;
 import com.android.server.appfunctions.FutureGlobalSearchSession;
 import com.android.server.appfunctions.NamedThreadFactory;
@@ -306,18 +305,11 @@ class InternalObserverCallbackRouter {
                                 return;
                             }
                         }
-                        try {
-                            Set<String> packagesToNotify =
-                                    filterPackagesToNotify(
-                                            changedPackageNames,
-                                            Objects.requireNonNull(callerIdentity));
-
-                            if (!packagesToNotify.isEmpty()) {
-                                callback.onPackagesChanged(new ArrayList<>(packagesToNotify));
-                            }
-                        } catch (RemoteException e) {
-                            Slog.e(TAG, "Failed to execute callback#onPackagesChanged.", e);
-                        }
+                        filterAndNotifyPackages(
+                                changedPackageNames,
+                                Objects.requireNonNull(callerIdentity),
+                                callback,
+                                "onPackageLevelChange");
                     }
                 });
     }
@@ -335,22 +327,34 @@ class InternalObserverCallbackRouter {
                                 return;
                             }
                         }
-                        try {
-                            Set<AppFunctionName> functionsToNotify =
-                                    filterFunctionsToNotify(
-                                            changedFunctionNames,
-                                            Objects.requireNonNull(callerIdentity));
-
-                            if (!functionsToNotify.isEmpty()) {
-                                callback.onAppFunctionStatesChanged(
-                                        new ArrayList<>(functionsToNotify));
-                            }
-                        } catch (RemoteException e) {
-                            Slog.e(
-                                    TAG,
-                                    "Failed to execute callback#onAppFunctionStatesChanged.",
-                                    e);
-                        }
+                        var unused =
+                                filterFunctionsToNotify(
+                                                changedFunctionNames,
+                                                Objects.requireNonNull(callerIdentity))
+                                        .whenComplete(
+                                                (functionsToNotify, exception) -> {
+                                                    if (exception != null) {
+                                                        Slog.e(
+                                                                TAG,
+                                                                "Failed to filter functions to"
+                                                                        + " notify",
+                                                                exception);
+                                                        return;
+                                                    }
+                                                    if (!functionsToNotify.isEmpty()) {
+                                                        try {
+                                                            callback.onAppFunctionStatesChanged(
+                                                                    new ArrayList<>(
+                                                                            functionsToNotify));
+                                                        } catch (RemoteException e) {
+                                                            Slog.e(
+                                                                    TAG,
+                                                                    "onAppFunctionStatesChanged"
+                                                                            + " failed.",
+                                                                    e);
+                                                        }
+                                                    }
+                                                });
                     }
                 });
     }
@@ -392,51 +396,109 @@ class InternalObserverCallbackRouter {
         maybeCleanupVisibilityCache(callerIdentity);
     }
 
-    private Set<String> filterPackagesToNotify(
+    private void filterAndNotifyPackages(
+            @NonNull Set<String> packagesToFilter,
+            @NonNull CallerIdentity callerIdentity,
+            @NonNull IObserveAppFunctionChangesCallback callback,
+            @NonNull String debugContext) {
+        var unused =
+                filterPackagesToNotify(packagesToFilter, callerIdentity)
+                        .whenComplete(
+                                (packagesToNotify, exception) -> {
+                                    if (exception != null) {
+                                        Slog.e(
+                                                TAG,
+                                                "Failed to filter packages for " + debugContext,
+                                                exception);
+                                        return;
+                                    }
+                                    if (!packagesToNotify.isEmpty()) {
+                                        if (DEBUG) {
+                                            Slog.d(
+                                                    TAG,
+                                                    "Notifying "
+                                                            + callerIdentity
+                                                            + " with packages for "
+                                                            + debugContext
+                                                            + ": "
+                                                            + packagesToNotify);
+                                        }
+                                        try {
+                                            callback.onPackagesChanged(
+                                                    new ArrayList<>(packagesToNotify));
+                                        } catch (RemoteException e) {
+                                            Slog.e(
+                                                    TAG,
+                                                    "Failed to execute callback#onPackagesChanged"
+                                                            + " for "
+                                                            + debugContext,
+                                                    e);
+                                        }
+                                    }
+                                });
+    }
+
+    private AndroidFuture<Set<String>> filterPackagesToNotify(
             @NonNull Set<String> changedPackageNames, @NonNull CallerIdentity callerIdentity) {
         Objects.requireNonNull(changedPackageNames);
         Objects.requireNonNull(callerIdentity);
-        Set<String> visibleChangedPackages =
-                mVisibilityHelper.filterVisiblePackages(changedPackageNames, callerIdentity);
-
-        synchronized (mVisibilityCacheLock) {
-            Set<String> visiblePackagesHistory =
-                    mIdentityToVisiblePackages.computeIfAbsent(
-                            callerIdentity, callerIdentity1 -> new ArraySet<>());
-            // Incrementally update the cache with newly visible packages.
-            // We intentionally do not remove packages that have become invisible since visibility
-            // loss implies uninstallation, and we require these cache entries to successfully
-            // notify all relevant observers of the uninstallation.
-            visiblePackagesHistory.addAll(visibleChangedPackages);
-
-            Set<String> packagesToNotify = new ArraySet<>(changedPackageNames);
-            packagesToNotify.retainAll(visiblePackagesHistory);
-            return packagesToNotify;
-        }
+        AndroidFuture<Set<String>> result = new AndroidFuture<>();
+        mVisibilityHelper
+                .filterVisiblePackages(changedPackageNames, callerIdentity)
+                .thenAccept(
+                        visibleChangedPackages -> {
+                            synchronized (mVisibilityCacheLock) {
+                                Set<String> visiblePackagesHistory =
+                                        mIdentityToVisiblePackages.computeIfAbsent(
+                                                callerIdentity,
+                                                callerIdentity1 -> new ArraySet<>());
+                                visiblePackagesHistory.addAll(visibleChangedPackages);
+                                Set<String> packagesToNotify = new ArraySet<>(changedPackageNames);
+                                packagesToNotify.retainAll(visiblePackagesHistory);
+                                result.complete(packagesToNotify);
+                            }
+                        })
+                .exceptionally(
+                        ex -> {
+                            result.completeExceptionally(ex);
+                            return null;
+                        });
+        return result;
     }
 
-    private Set<AppFunctionName> filterFunctionsToNotify(
+    private AndroidFuture<Set<AppFunctionName>> filterFunctionsToNotify(
             @NonNull Set<AppFunctionName> changedFunctionNames,
             @NonNull CallerIdentity callerIdentity) {
         Objects.requireNonNull(changedFunctionNames);
         Objects.requireNonNull(callerIdentity);
-
-        Set<AppFunctionName> visibleChangedFunctions =
-                mVisibilityHelper.filterVisibleAppFunctions(changedFunctionNames, callerIdentity);
-
-        synchronized (mVisibilityCacheLock) {
-            Set<String> visiblePackagesHistory =
-                    mIdentityToVisiblePackages.computeIfAbsent(
-                            callerIdentity, callerIdentity1 -> new ArraySet<>());
-            for (AppFunctionName functionName : visibleChangedFunctions) {
-                visiblePackagesHistory.add(functionName.getPackageName());
-            }
-
-            Set<AppFunctionName> functionsToNotify = new ArraySet<>(changedFunctionNames);
-            functionsToNotify.removeIf(
-                    function -> !visiblePackagesHistory.contains(function.getPackageName()));
-            return functionsToNotify;
-        }
+        AndroidFuture<Set<AppFunctionName>> result = new AndroidFuture<>();
+        mVisibilityHelper
+                .filterVisibleAppFunctions(changedFunctionNames, callerIdentity)
+                .thenAccept(
+                        visibleChangedFunctions -> {
+                            synchronized (mVisibilityCacheLock) {
+                                Set<String> visiblePackagesHistory =
+                                        mIdentityToVisiblePackages.computeIfAbsent(
+                                                callerIdentity,
+                                                callerIdentity1 -> new ArraySet<>());
+                                for (AppFunctionName functionName : visibleChangedFunctions) {
+                                    visiblePackagesHistory.add(functionName.getPackageName());
+                                }
+                                Set<AppFunctionName> functionsToNotify =
+                                        new ArraySet<>(changedFunctionNames);
+                                functionsToNotify.removeIf(
+                                        function ->
+                                                !visiblePackagesHistory.contains(
+                                                        function.getPackageName()));
+                                result.complete(functionsToNotify);
+                            }
+                        })
+                .exceptionally(
+                        ex -> {
+                            result.completeExceptionally(ex);
+                            return null;
+                        });
+        return result;
     }
 
     /** Removes cached visibility list for the given caller identity, if no longer needed. */
@@ -465,16 +527,8 @@ class InternalObserverCallbackRouter {
         }
     }
 
-    private void notifyUnfrozenObserver(@NonNull IBinder who) {
-        if (DEBUG) {
-            Slog.d(TAG, "notifyUnfrozenObserver#started");
-        }
-        // The number of possible observer is limited since related permissions are all
-        // either privileged or role-based. Therefore, instead of storing the changed package,
-        // we query from AppSearch directly to get all packages to notify the unfrozen observer
-        // to update the snapshot. If the number of possible observers becomes more in the future,
-        // we can consider caching the changed packages instead.
-        mFutureGlobalSearchSession
+    private AndroidFuture<Set<String>> getAppFunctionPackages() {
+        return mFutureGlobalSearchSession
                 .getSchema(
                         AppFunctionStaticMetadataHelper.APP_FUNCTION_INDEXER_PACKAGE,
                         AppFunctionStaticMetadataHelper.APP_FUNCTION_STATIC_METADATA_DB)
@@ -503,7 +557,19 @@ class InternalObserverCallbackRouter {
                             }
                             return AndroidFuture.completedFuture(appFunctionPackages);
                         },
-                        mExecutor)
+                        mExecutor);
+    }
+
+    private void notifyUnfrozenObserver(@NonNull IBinder who) {
+        if (DEBUG) {
+            Slog.d(TAG, "notifyUnfrozenObserver#started");
+        }
+        // The number of possible observer is limited since related permissions are all
+        // either privileged or role-based. Therefore, instead of storing the changed package,
+        // we query from AppSearch directly to get all packages to notify the unfrozen observer
+        // to update the snapshot. If the number of possible observers becomes more in the future,
+        // we can consider caching the changed packages instead.
+        getAppFunctionPackages()
                 .whenComplete(
                         (packages, exception) -> {
                             if (exception != null) {
@@ -525,30 +591,11 @@ class InternalObserverCallbackRouter {
                                                 }
                                                 mFrozenCallbacks.remove(callback.asBinder());
                                             }
-                                            try {
-                                                Set<String> packagesToNotify =
-                                                        filterPackagesToNotify(
-                                                                packages, callerIdentity);
-
-                                                if (!packagesToNotify.isEmpty()) {
-                                                    if (DEBUG) {
-                                                        Slog.d(
-                                                                TAG,
-                                                                "notifyUnfrozenObserver#notifying "
-                                                                        + callerIdentity
-                                                                        + " with packages: "
-                                                                        + packagesToNotify);
-                                                    }
-                                                    callback.onPackagesChanged(
-                                                            new ArrayList<>(packagesToNotify));
-                                                }
-                                            } catch (RemoteException e) {
-                                                Slog.e(
-                                                        TAG,
-                                                        "Failed to execute"
-                                                                + " callback#onPackagesChanged.",
-                                                        e);
-                                            }
+                                            filterAndNotifyPackages(
+                                                    packages,
+                                                    callerIdentity,
+                                                    callback,
+                                                    "notifyUnfrozenObserver");
                                         }
                                     });
                         });
@@ -567,6 +614,37 @@ class InternalObserverCallbackRouter {
         } catch (IndexOutOfBoundsException e) {
             return null;
         }
+    }
+
+    void onAllowlistChanged(@NonNull String callingPackage) {
+        if (!Flags.enableAllowlistInGetStateApi()) {
+            return;
+        }
+        mInternalCallbacks.broadcast(
+                (callback, cookie) -> {
+                    if (cookie instanceof CallerIdentity callerIdentity) {
+                        if (callerIdentity.getCallingPackageName().equals(callingPackage)) {
+                            getAppFunctionPackages()
+                                    .whenComplete(
+                                            (appFunctionPackages, exception) -> {
+                                                if (exception != null) {
+                                                    Slog.e(
+                                                            TAG,
+                                                            "Failed to get app function packages"
+                                                                    + " for notifying allowlist"
+                                                                    + " changes.",
+                                                            exception);
+                                                    return;
+                                                }
+                                                filterAndNotifyPackages(
+                                                        appFunctionPackages,
+                                                        callerIdentity,
+                                                        callback,
+                                                        "onAllowlistChanged");
+                                            });
+                        }
+                    }
+                });
     }
 
     private final class IBinderFrozenStateCallback implements IBinder.FrozenStateChangeCallback {
