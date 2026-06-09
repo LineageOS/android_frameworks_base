@@ -948,6 +948,34 @@ public class DesktopModeLaunchParamsModifierTests extends
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
+    public void testDontInheritTaskBoundsFromAlwaysOnTopTask() {
+        setupDesktopModeLaunchParamsModifier();
+
+        final String packageName = "com.same.package";
+        final DisplayContent dc = createNewDisplay();
+
+        // Setup existing Always-on-Top task
+        final Task existingFreeformTask = createFreeformTask(
+                /* createActivity */ true, packageName);
+        existingFreeformTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
+        existingFreeformTask.setBounds(0, 0, 500, 500);
+        existingFreeformTask.setAlwaysOnTop(true);
+        existingFreeformTask.onDisplayChanged(dc);
+
+        // Set up new task instance
+        final Task launchingTask = createStandardTaskWithActivity(packageName, TEST_USER_ID);
+        launchingTask.getTopMostActivity().launchMode = LAUNCH_SINGLE_INSTANCE;
+        launchingTask.onDisplayChanged(dc);
+
+        new CalculateRequestBuilder().setTask(launchingTask)
+                .setActivity(launchingTask.getTopMostActivity()).calculate();
+
+        // New instance should NOT inherit task bounds of old Always-on-Top instance
+        assertNotEquals(existingFreeformTask.getBounds(), mResult.mBounds);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testRespectOverrideTaskBoundsIfValid() {
         setupDesktopModeLaunchParamsModifier();
 
