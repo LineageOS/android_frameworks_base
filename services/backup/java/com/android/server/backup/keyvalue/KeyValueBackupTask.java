@@ -973,7 +973,7 @@ public class KeyValueBackupTask implements BackupRestoreTask, Runnable {
                                             quota,
                                             callback,
                                             mTransportFlags),
-                            mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis(),
+                            mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis(packageName),
                             "doBackup()");
         } catch (Exception e) {
             getReporter().onCallAgentDoBackupError(packageName, callingAgent, e);

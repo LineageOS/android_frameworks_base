@@ -178,7 +178,8 @@ public class KeyValueAdbBackupEngine {
     // Return true on backup success, false otherwise
     private boolean invokeAgentForAdbBackup(String packageName, IBackupAgent agent) {
         int token = mBackupManagerService.generateRandomIntegerToken();
-        long kvBackupAgentTimeoutMillis = mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis();
+        long kvBackupAgentTimeoutMillis =
+                mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis(packageName);
         try {
             mBackupManagerService.prepareOperationTimeout(token, kvBackupAgentTimeoutMillis, null,
                     OpType.BACKUP_WAIT);
@@ -268,7 +269,9 @@ public class KeyValueAdbBackupEngine {
 
     private void writeBackupData() throws IOException {
         int token = mBackupManagerService.generateRandomIntegerToken();
-        long kvBackupAgentTimeoutMillis = mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis();
+        long kvBackupAgentTimeoutMillis =
+                mAgentTimeoutParameters.getKvBackupAgentTimeoutMillis(
+                        mCurrentPackage.packageName);
 
         ParcelFileDescriptor[] pipes = null;
         try {

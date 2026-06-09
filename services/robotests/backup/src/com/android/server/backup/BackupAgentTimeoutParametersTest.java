@@ -25,10 +25,12 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Process;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -39,6 +41,8 @@ import org.robolectric.shadows.ShadowLooper;
 @RunWith(RobolectricTestRunner.class)
 @Presubmit
 public class BackupAgentTimeoutParametersTest {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private ContentResolver mContentResolver;
     private BackupAgentTimeoutParameters mParameters;
 
@@ -63,7 +67,7 @@ public class BackupAgentTimeoutParametersTest {
     public void testGetParameters_afterConstructorWithStart_returnsDefaultValues() {
         mParameters.start();
 
-        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis();
+        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis(null);
         long fullBackupAgentTimeoutMillis = mParameters.getFullBackupAgentTimeoutMillis();
         long sharedBackupAgentTimeoutMillis = mParameters.getSharedBackupAgentTimeoutMillis();
         long restoreSessionTimeoutMillis = mParameters.getRestoreSessionTimeoutMillis();
@@ -148,7 +152,7 @@ public class BackupAgentTimeoutParametersTest {
         putStringAndNotify(setting);
         mParameters.start();
 
-        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis();
+        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis(null);
 
         assertEquals(testTimeout, kvBackupAgentTimeoutMillis);
     }
@@ -168,7 +172,7 @@ public class BackupAgentTimeoutParametersTest {
         putStringAndNotify(setting);
         ShadowLooper.idleMainLooper();
 
-        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis();
+        long kvBackupAgentTimeoutMillis = mParameters.getKvBackupAgentTimeoutMillis(null);
 
         assertEquals(testTimeout, kvBackupAgentTimeoutMillis);
     }
@@ -185,5 +189,122 @@ public class BackupAgentTimeoutParametersTest {
         // we don't have access to the local observer.
         mContentResolver.notifyChange(
                 Settings.Global.getUriFor(BackupAgentTimeoutParameters.SETTING), /*observer*/ null);
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_customSettings_returnsCustomTimeout() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;com.test.app=60000");
+        mParameters.start();
+
+        assertEquals(60000, mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(60000, mParameters.getKvBackupAgentTimeoutMillis("com.test.app"));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_customSettings_returnsDefaultTimeout() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_BACKUP_AGENT_TIMEOUT_MILLIS + "=45000,"
+                + BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;com.test.app=60000");
+        mParameters.start();
+
+        assertEquals(45000, mParameters.getKvBackupAgentTimeoutMillis("com.other.app"));
+        assertEquals(45000, mParameters.getKvBackupAgentTimeoutMillis(null));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_invalidValues_returnsDefault() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;anotherpkg=notanumber");
+        mParameters.start();
+
+        assertEquals(60000, mParameters.getKvBackupAgentTimeoutMillis("android"));
+        // 'anotherpkg' has invalid value, so it should get default timeout
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("anotherpkg"));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_malformedSetting_failsCompletely() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        // 'malformed_entry' has no '='
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;malformed_entry;com.test.app=60000");
+        mParameters.start();
+
+        // The whole map should be ignored due to syntax error
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("com.test.app"));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_singlePackage_handlesCorrectly() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000");
+        mParameters.start();
+
+        assertEquals(60000, mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("com.other.app"));
+    }
+
+    @Test
+    public void
+            testGetKvBackupAgentTimeoutMillis_customSettingsFlagDisabled_returnsDefaultTimeout() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;com.test.app=60000");
+        mParameters.start();
+
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("com.test.app"));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_flagDisabled_returnsConfiguredTimeout() {
+        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;com.test.app=60000");
+        long testTimeout = BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS * 2;
+        final String setting =
+                BackupAgentTimeoutParameters.SETTING_KV_BACKUP_AGENT_TIMEOUT_MILLIS
+                        + "="
+                        + testTimeout;
+        putStringAndNotify(setting);
+        mParameters.start();
+
+        assertEquals(testTimeout,
+                mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(testTimeout,
+                mParameters.getKvBackupAgentTimeoutMillis("com.test.app"));
+    }
+
+    @Test
+    public void testGetKvBackupAgentTimeoutMillis_multiplePackages_differentTimeouts() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_CUSTOM_KV_BACKUP_AGENT_TIMEOUTS);
+        putStringAndNotify(
+                BackupAgentTimeoutParameters.SETTING_KV_CUSTOM_BACKUP_TIMEOUT_MS_MAP
+                + "=android=60000;com.test.app=120000");
+        mParameters.start();
+
+        assertEquals(60000, mParameters.getKvBackupAgentTimeoutMillis("android"));
+        assertEquals(120000, mParameters.getKvBackupAgentTimeoutMillis("com.test.app"));
+        assertEquals(BackupAgentTimeoutParameters.DEFAULT_KV_BACKUP_AGENT_TIMEOUT_MILLIS,
+                mParameters.getKvBackupAgentTimeoutMillis("com.other.app"));
     }
 }
