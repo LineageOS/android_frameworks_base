@@ -155,14 +155,6 @@ flag {
 }
 
 flag {
-  name: "fix_shift_drawing_amount"
-  namespace: "text"
-  description: "Fixing shift_drawing_offset_for_start_overhang that had an issue."
-  bug: "434885800"
-
-}
-
-flag {
     name: "insert_font_family"
     namespace: "text"
     description: "Feature flag for inserting new font family in front of an existing font family"

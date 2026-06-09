@@ -287,7 +287,7 @@ public abstract class Layout {
 
             // note, omits trailing paragraph char
             float w = measurePara(paint, source, i, next, textDir, bounds);
-            if (com.android.text.flags.Flags.fixShiftDrawingAmount() && useBoundsForWidth) {
+            if (useBoundsForWidth) {
                 left = Math.min(bounds.left, left);
                 right = Math.max(bounds.right, right);
                 w = Math.max(right - left, w);
@@ -506,14 +506,6 @@ public abstract class Layout {
             @Nullable Paint selectionPaint,
             int cursorOffsetVertical) {
         float leftShift = 0;
-        if (!com.android.text.flags.Flags.fixShiftDrawingAmount()
-                && mUseBoundsForWidth && mShiftDrawingOffsetForStartOverhang) {
-            RectF drawingRect = computeDrawingBoundingBox();
-            if (drawingRect.left < 0) {
-                leftShift = -drawingRect.left;
-                canvas.translate(leftShift, 0);
-            }
-        }
 
         final long lineRange = getLineRangeForDraw(canvas);
         int firstLine = TextUtils.unpackRangeStartFromLong(lineRange);
@@ -537,11 +529,7 @@ public abstract class Layout {
                     cursorOffsetVertical, firstLine, lastLine);
         }
 
-        if (!com.android.text.flags.Flags.fixShiftDrawingAmount() && leftShift != 0) {
-            // Manually translate back to the original position because of b/324498002, using
-            // save/restore disappears the toggle switch drawables.
-            canvas.translate(-leftShift, 0);
-        }
+
     }
 
     private static boolean shouldDrawHighlightsOnTop(Canvas canvas) {
@@ -796,8 +784,7 @@ public abstract class Layout {
 
         int leftOverhang = 0;
         int rightOverhang = 0;
-        if (com.android.text.flags.Flags.fixShiftDrawingAmount()
-                && mUseBoundsForWidth && mShiftDrawingOffsetForStartOverhang) {
+        if (mUseBoundsForWidth && mShiftDrawingOffsetForStartOverhang) {
             RectF drawingRect = computeDrawingBoundingBox();
             leftOverhang = (int) Math.ceil(Math.max(-drawingRect.left, 0));
             rightOverhang = (int) Math.ceil(Math.max(drawingRect.right - mWidth, 0));
