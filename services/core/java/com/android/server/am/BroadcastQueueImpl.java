@@ -824,6 +824,18 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     @Override
     public void enqueueBroadcastLocked(@NonNull BroadcastRecord r) {
+        r.applySingletonPolicy(mService);
+        final SparseArray<String> skipReasons = evaluateSkipPolicyAtEnqueueLocked(r);
+
+        if (r.isSelfBroadcast(skipReasons)) {
+            // TODO: b/507484536 - Update this to use Perfetto sdk tracing.
+            traceInstant("Self-Broadcast: uid=" + r.callingUid
+                    + ",processName=" + r.callerApp.processName
+                    + ",procState=" + r.callerProcState
+                    + ",type=0x" + Integer.toHexString(r.calculateTypeForLogging())
+                    + ",intent=" + BroadcastRecord.intentToString(r.intent));
+        }
+
         if (r.callerApp != null) {
             final int numPending = mHistory.getPendingBroadcastCountForSenderProcess(
                     r.callingUid, r.callerApp.processName);
@@ -874,7 +886,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
         if (r.options != null && r.options.getDebugReason() != null) {
             traceInstant("reason: " + r.options.getDebugReason());
         }
-        r.applySingletonPolicy(mService);
 
         applyDeliveryGroupPolicy(r);
 
@@ -897,17 +908,14 @@ class BroadcastQueueImpl extends BroadcastQueue {
 
         for (int i = 0; i < r.receivers.size(); i++) {
             final Object receiver = r.receivers.get(i);
-            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
-                    getReceiverProcessName(receiver), getReceiverUid(receiver));
-
-            // If this receiver is going to be skipped, skip it now itself and don't even enqueue
-            // it.
-            final String skipReason = mSkipPolicy.shouldSkipAtEnqueueMessage(r, receiver);
+            final String skipReason = (skipReasons != null) ? skipReasons.get(i) : null;
             if (skipReason != null) {
                 setDeliveryState(null, null, r, i, receiver, BroadcastRecord.DELIVERY_SKIPPED,
                         "skipped by policy at enqueue: " + skipReason);
                 continue;
             }
+            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
+                    getReceiverProcessName(receiver), getReceiverUid(receiver));
 
             enqueuedBroadcast = true;
             final BroadcastRecord replacedBroadcast = queue.enqueueOrReplaceBroadcast(
@@ -937,6 +945,24 @@ class BroadcastQueueImpl extends BroadcastQueue {
         }
 
         traceEnd(cookie);
+    }
+
+    @GuardedBy("mService")
+    @Nullable
+    @VisibleForTesting
+    SparseArray<String> evaluateSkipPolicyAtEnqueueLocked(@NonNull BroadcastRecord r) {
+        SparseArray<String> skipReasons = null;
+        for (int i = 0; i < r.receivers.size(); i++) {
+            final Object receiver = r.receivers.get(i);
+            final String skipReason = mSkipPolicy.shouldSkipAtEnqueueMessage(r, receiver);
+            if (skipReason != null) {
+                if (skipReasons == null) {
+                    skipReasons = new SparseArray<>();
+                }
+                skipReasons.append(i, skipReason);
+            }
+        }
+        return skipReasons;
     }
 
     /**

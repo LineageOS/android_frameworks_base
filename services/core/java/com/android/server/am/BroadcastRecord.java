@@ -58,10 +58,12 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.IntArray;
 import android.util.PrintWriterPrinter;
+import android.util.SparseArray;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.CollectionUtils;
 import com.android.server.compat.PlatformCompat;
 
 import dalvik.annotation.optimization.NeverCompile;
@@ -687,6 +689,45 @@ final class BroadcastRecord extends Binder {
 
     boolean isForeground() {
         return (intent.getFlags() & Intent.FLAG_RECEIVER_FOREGROUND) != 0;
+    }
+
+    /**
+     * Return true if this broadcast is internal to the sender package. This means that
+     * the sender and all non-skipped receivers belong to the same package.
+     *
+     * @param skippedReceivers Receivers that are skipped at enqueue and should be ignored.
+     */
+    boolean isSelfBroadcast(@Nullable SparseArray<String> skippedReceivers) {
+        // If the broadcast was sent on behalf of another UID (e.g. via PendingIntent),
+        // do not consider it a self-broadcast.
+        if (callingUid != realCallingUid) {
+            return false;
+        }
+        if (callerPackage == null || callerApp == null) {
+            return false;
+        }
+        if (CollectionUtils.isEmpty(receivers)) {
+            return false;
+        }
+        // For explicit broadcasts, check if the target component belongs to the caller package.
+        if (targetComp != null) {
+            return targetComp.getPackageName().equals(callerPackage);
+        }
+        // For implicit broadcasts, check all the non-skipped registered/manifest receivers belong
+        // to the caller package.
+        boolean hasNonSkipped = false;
+        for (int i = 0; i < receivers.size(); i++) {
+            if (skippedReceivers != null && skippedReceivers.contains(i)) {
+                continue;
+            }
+            hasNonSkipped = true;
+            final Object receiver = receivers.get(i);
+            final String packageName = getReceiverPackageName(receiver);
+            if (!callerPackage.equals(packageName)) {
+                return false;
+            }
+        }
+        return hasNonSkipped;
     }
 
     boolean isReplacePending() {
