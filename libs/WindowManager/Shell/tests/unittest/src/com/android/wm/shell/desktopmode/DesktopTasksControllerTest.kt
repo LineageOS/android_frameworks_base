@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.Manifest.permission.MANAGE_ACTIVITY_TASKS
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.app.ActivityManager
 import android.app.ActivityManager.RecentTaskInfo
@@ -142,6 +143,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createHomeTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler.FULLSCREEN_ANIMATION_DURATION
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.desktopmode.api.IDesktopMode
 import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
@@ -406,6 +408,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         spyContext = spy(mContext)
         spyContext.setMockPackageManager(packageManager)
+        spyContext
+            .getTestablePermissions()
+            .setPermission(MANAGE_ACTIVITY_TASKS, PackageManager.PERMISSION_GRANTED)
         shellInit = spy(ShellInit(testExecutor))
         whenever(shellController.currentUserId).thenReturn(DEFAULT_USER_ID)
         whenever(shellController.currentUserProfiles)
@@ -12781,6 +12786,162 @@ class DesktopTasksControllerTest : ShellTestCase() {
             )
 
         assertThat(needCleanup).isTrue()
+    }
+
+    private fun getIDesktopMode(): IDesktopMode {
+        val binder = controller.createExternalInterface().asBinder()
+        return IDesktopMode.Stub.asInterface(binder)
+    }
+
+    @Test
+    fun moveToDesk_taskNotFound_returnsFailureTaskNotFound() {
+        val deskId = 3
+        val taskId = 99
+        val callback = mock<IMoveToDeskCallback>()
+
+        getIDesktopMode().moveToDesk(taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.FAILURE_TASK_NOT_FOUND &&
+                        this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    fun moveToDesk_deskDoesNotExist_returnsFailure() {
+        val targetDeskId = 3 // This desk does not exist
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+
+        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.FAILURE_DESK_NOT_FOUND &&
+                        this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @DisableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagDisabled_returnsFailure() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.FAILURE && this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_overviewNotVisible_returnsFailure() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(false)
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.FAILURE && this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_overviewVisible_hasRemoteTransition_returnsFailure() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+        val remoteTransition = mock<RemoteTransition>()
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, remoteTransition, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.FAILURE && this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_overviewVisible_noRemoteTransition_returnsSuccess() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_backgroundTask_overviewVisible_noRemoteTransition_returnsSuccess() {
+        val deskId = 3
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = deskId)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, background = true)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(DEFAULT_DISPLAY)).thenReturn(true)
+
+        getIDesktopMode().moveToDesk(task.taskId, deskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
+                }
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.launcher3.Flags.FLAG_ENABLE_TASKS_DRAG_AND_DROP_IN_OVERVIEW)
+    fun moveToDesk_FlagEnabled_crossDisplay_overviewVisible_noRemoteTransition_returnsSuccess() {
+        val targetDeskId = 2
+        // Add desk to second display
+        taskRepository.addDesk(SECOND_DISPLAY, deskId = targetDeskId)
+
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val callback = mock<IMoveToDeskCallback>()
+        whenever(shellController.isOverviewVisible(SECOND_DISPLAY)).thenReturn(true)
+
+        getIDesktopMode().moveToDesk(task.taskId, targetDeskId, UNKNOWN, null, callback)
+        shellExecutor.flushAll()
+        verify(callback)
+            .onMoveToDeskResult(
+                argThat {
+                    this.type == MoveToDeskResultType.SUCCESS && this.minimizedTaskIds == null
+                }
+            )
     }
 
     @Test

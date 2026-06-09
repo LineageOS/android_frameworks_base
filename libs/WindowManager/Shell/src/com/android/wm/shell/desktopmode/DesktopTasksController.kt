@@ -7814,6 +7814,59 @@ class DesktopTasksController(
             }
         }
 
+        override fun moveToDesk(
+            taskId: Int,
+            deskId: Int,
+            transitionSource: DesktopModeTransitionSource,
+            remoteTransition: RemoteTransition?,
+            callback: IMoveToDeskCallback?,
+        ) {
+            executeRemoteCallWithTaskPermission(controller, "moveTaskToDesk") { c ->
+                val task =
+                    c.shellTaskOrganizer.getRunningTaskInfo(taskId)
+                        ?: c.recentTasksController?.findTaskInBackground(taskId)
+
+                if (task == null) {
+                    val result =
+                        MoveToDeskResult().apply {
+                            type = MoveToDeskResultType.FAILURE_TASK_NOT_FOUND
+                        }
+                    callback?.onMoveToDeskResult(result)
+                    return@executeRemoteCallWithTaskPermission
+                }
+
+                val userId = task.userId
+                val repository = c.userRepositories.getProfile(userId)
+
+                // Check if desk exists
+                if (!repository.getAllDeskIds().contains(deskId)) {
+                    c.logW("moveToDesk: Desk does not exist")
+                    val result =
+                        MoveToDeskResult().apply {
+                            type = MoveToDeskResultType.FAILURE_DESK_NOT_FOUND
+                        }
+                    callback?.onMoveToDeskResult(result)
+                    return@executeRemoteCallWithTaskPermission
+                }
+
+                val isOverviewVisible =
+                    c.shellController.isOverviewVisible(repository.getDisplayForDesk(deskId))
+                if (
+                    com.android.launcher3.Flags.enableTasksDragAndDropInOverview() &&
+                        remoteTransition == null &&
+                        isOverviewVisible
+                ) {
+                    // TODO(b/469415370): Implement move to desk in overview transition handling.
+                    c.logD("moveTaskToDesk in overview, not implemented yet")
+                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.SUCCESS }
+                    callback?.onMoveToDeskResult(result)
+                } else {
+                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.FAILURE }
+                    callback?.onMoveToDeskResult(result)
+                }
+            }
+        }
+
         override fun removeDefaultDeskInDisplay(
             displayId: Int,
             transitionSource: DesktopModeTransitionSource,
