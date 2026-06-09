@@ -20,6 +20,7 @@ import android.content.applicationContext
 import android.content.pm.ActivityInfo
 import android.platform.test.annotations.DisableFlags
 import android.testing.TestableLooper
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,11 +41,14 @@ import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.media.controls.shared.model.MediaAction
 import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.remedia.data.repository.fakeActiveMediaData
 import com.android.systemui.media.remedia.data.repository.fakePausedMediaDataWithCustomActions
 import com.android.systemui.media.remedia.data.repository.mediaPlayActionButton
+import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.data.repository.setFakeCurrentMediaData
+import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.model.Scenes
@@ -76,6 +80,12 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
         kosmos.applicationContext = composeTestRule.activity
 
         composeTestRule.activity.requestedOrientation = orientation
+        kosmos.usingMediaInComposeFragment = true
+        if (isSplitShade) {
+            kosmos.enableSplitShade()
+        } else {
+            kosmos.enableSingleShade()
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -83,12 +93,6 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
     fun umoInShade() =
         kosmos.runTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData))
-            usingMediaInComposeFragment = true
-            if (isSplitShade) {
-                enableSplitShade()
-            } else {
-                enableSingleShade()
-            }
 
             // Set the shade content.
             composeTestRule.setContent {
@@ -113,13 +117,13 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun multipleMediaInShade() = kosmos.runTest { testMultipleMediaInShade(isSplitShade) }
+    fun multipleMediaInShade() = kosmos.runTest { testMultipleMediaInShade() }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun swipingBackAndForthBetweenMediaInShade() =
         kosmos.runTest {
-            testMultipleMediaInShade(isSplitShade)
+            testMultipleMediaInShade()
 
             // Swipe back to see the first media.
             composeTestRule
@@ -162,12 +166,6 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
         kosmos.runTest {
             // Add a media object to current media list.
             setFakeCurrentMediaData(mutableStateListOf(fakeActiveMediaData))
-            usingMediaInComposeFragment = true
-            if (isSplitShade) {
-                enableSplitShade()
-            } else {
-                enableSingleShade()
-            }
 
             // Set the shade content.
             composeTestRule.setContent {
@@ -211,15 +209,109 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
+    fun playAndPauseUmo() =
+        kosmos.runTest {
+            val pauseIcon =
+                AppCompatResources.getDrawable(context, R.drawable.ic_media_pause_button)
+            val pauseBg =
+                AppCompatResources.getDrawable(context, R.drawable.ic_media_pause_button_container)
+            val playIcon = AppCompatResources.getDrawable(context, R.drawable.ic_media_play_button)
+            val playBg =
+                AppCompatResources.getDrawable(context, R.drawable.ic_media_play_button_container)
+
+            fun updateMediaDataState(isPlaying: Boolean) {
+                val playOrPauseAction =
+                    if (isPlaying) {
+                        // If playing, we show Pause button, clicking it pauses.
+                        MediaAction(
+                            icon = pauseIcon,
+                            action = Runnable { updateMediaDataState(false) },
+                            contentDescription = "Pause",
+                            background = pauseBg,
+                            rebindId = 1,
+                        )
+                    } else {
+                        // If paused, we show Play button, clicking it plays.
+                        MediaAction(
+                            icon = playIcon,
+                            action = Runnable { updateMediaDataState(true) },
+                            contentDescription = "Play",
+                            background = playBg,
+                            rebindId = 1,
+                        )
+                    }
+
+                val mediaData =
+                    fakeActiveMediaData.copy(
+                        isPlaying = isPlaying,
+                        semanticActions = MediaButton(playOrPause = playOrPauseAction),
+                    )
+
+                // Update repository immediately.
+                // We use mediaRepository directly to avoid calling runCurrent from main thread
+                // inside the Runnable.
+                mediaRepository.addCurrentUserMediaEntry(mediaData)
+                mediaInteractor.reorderMedia()
+            }
+
+            // Initial state: Paused (so we expect Play button)
+            updateMediaDataState(false)
+
+            // We need to run current to let the initial data load in repository.
+            runCurrent()
+
+            // Set the shade content.
+            composeTestRule.setContent {
+                ObserveReadsRoot {
+                    PlatformTheme {
+                        WithStatusIconContext(tintedIconManagerFactory) {
+                            with(shadeScene) {
+                                TestContentScope(currentScene = Scenes.Shade) { Content(Modifier) }
+                            }
+                        }
+                    }
+                }
+            }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Verify that the UMO exists.
+            composeTestRule
+                .onNodeWithContentDescription(EXPECTED_UMO_CONTENT_DESC, substring = true)
+                .assertExists()
+
+            // Initial verification: Play button should be displayed.
+            composeTestRule
+                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+
+            composeTestRule
+                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+                .performTouchInput { click() }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            // Should display pause button after clicking.
+            composeTestRule
+                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+
+            composeTestRule
+                .onNodeWithContentDescription(PAUSE_BUTTON_CONTENT_DESC)
+                .performTouchInput { click() }
+            runCurrent()
+            composeTestRule.waitForIdle()
+
+            composeTestRule
+                .onNodeWithContentDescription(PLAY_BUTTON_CONTENT_DESC)
+                .assertIsDisplayed()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
     fun openGutsOnNonDismissibleMedia() =
         kosmos.runTest {
             setFakeCurrentMediaData(listOf(fakeActiveMediaData.copy(isClearable = false)))
-            usingMediaInComposeFragment = true
-            if (isSplitShade) {
-                enableSplitShade()
-            } else {
-                enableSingleShade()
-            }
 
             // Set the shade content.
             composeTestRule.setContent {
@@ -264,12 +356,6 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
     fun openGutsOnDismissibleMedia() =
         kosmos.runTest {
             setFakeCurrentMediaData(listOf(fakePausedMediaDataWithCustomActions))
-            usingMediaInComposeFragment = true
-            if (isSplitShade) {
-                enableSplitShade()
-            } else {
-                enableSingleShade()
-            }
 
             // Set the shade content.
             composeTestRule.setContent {
@@ -301,17 +387,11 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
             composeTestRule.onNodeWithText(HIDE_BUTTON_TEXT).assertIsDisplayed()
         }
 
-    private fun testMultipleMediaInShade(isSplitShade: Boolean = false) {
+    private fun testMultipleMediaInShade() {
         // Add a new media object to current media list.
         kosmos.setFakeCurrentMediaData(
             listOf(kosmos.fakeActiveMediaData, kosmos.fakePausedMediaDataWithCustomActions)
         )
-        kosmos.usingMediaInComposeFragment = true
-        if (isSplitShade) {
-            kosmos.enableSplitShade()
-        } else {
-            kosmos.enableSingleShade()
-        }
 
         // Set the shade content.
         composeTestRule.setContent {
@@ -350,7 +430,6 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
     }
 
     private companion object {
-        const val SPLIT_SHADE_QS_TAG = "element:SplitShadeQuickSettings"
         const val EXPECTED_UMO_CONTENT_DESC = "Fake_Music_Player"
         const val EXPECTED_SECOND_MEDIA_CONTENT_DESC = "Fake_Audio_Player"
         const val PLAY_BUTTON_CONTENT_DESC = "Play"
