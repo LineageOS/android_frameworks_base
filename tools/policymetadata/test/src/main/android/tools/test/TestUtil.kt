@@ -57,7 +57,14 @@ private fun fillInFile(
     includes: List<String> = listOf(),
     staticImports: List<String> = listOf(),
 ): String {
-    var allIncludes = includes + listOf("java.util.ArrayList", "java.util.List", "java.util.Set")
+    var allIncludes =
+        includes +
+            listOf(
+                "android.annotation.Hide",
+                "java.util.ArrayList",
+                "java.util.List",
+                "java.util.Set",
+            )
 
     return trimLines(
         """
@@ -80,9 +87,8 @@ private fun fillInFile(
 
           /**
           * Generated class that contains metadata on all known policies.
-          *
-          * @hide
           */
+          @Hide
           public class Policies {
               /**
               * Generated method that returns a list of all policy metadata
