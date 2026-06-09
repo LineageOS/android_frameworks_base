@@ -355,6 +355,8 @@ public final class ComputerControlSession implements AutoCloseable {
 
                 @Override
                 public void onClosed(@SessionCloseReason int closeReason) {
+                    // We don't unregister the accessibility proxy here because we rely on the
+                    // display removal to automatically unregister it.
                     releaseResources();
                     synchronized (mLifecycle) {
                         mLifecycle.onClosed(closeReason);
@@ -1559,12 +1561,20 @@ public final class ComputerControlSession implements AutoCloseable {
                     new InjectedA11yManager() {
                         @Override
                         public void registerDisplayProxy(AccessibilityDisplayProxy proxy) {
-                            a11yManager.registerDisplayProxy(proxy);
+                            try {
+                                a11yManager.registerDisplayProxy(proxy);
+                            } catch (RuntimeException e) {
+                                Log.e(TAG, "Failed to register accessibility display proxy", e);
+                            }
                         }
 
                         @Override
                         public void unregisterDisplayProxy(AccessibilityDisplayProxy proxy) {
-                            a11yManager.unregisterDisplayProxy(proxy);
+                            try {
+                                a11yManager.unregisterDisplayProxy(proxy);
+                            } catch (RuntimeException e) {
+                                Log.e(TAG, "Failed to unregister accessibility display proxy", e);
+                            }
                         }
                     }, this::onSessionClosed);
             Binder.withCleanCallingIdentity(() ->
