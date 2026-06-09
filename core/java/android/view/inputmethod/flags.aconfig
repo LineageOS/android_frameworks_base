@@ -273,6 +273,16 @@ flag {
 }
 
 flag {
+  name: "request_apply_insets_on_show"
+  namespace: "input_method"
+  description: "Requesting insets when showing SoftInputWindow to avoid missing insets dispatch."
+  bug: "519045075"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "set_self_visibility_only_once"
   namespace: "input_method"
   description: "Fix setMyImeVisibilityLocked calling setImeVisibility on the client twice instead of just once"
