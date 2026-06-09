@@ -9,3 +9,11 @@ flag {
     bug: "316387515"
     is_fixed_read_only: true
 }
+
+flag {
+    name: "wallpaper_observed_insets"
+    is_exported: true
+    namespace: "windowing_frontend"
+    description: "Allow wallpapers to declare observed insets to support live occlusion area routing and handling"
+    bug: "523326619"
+}

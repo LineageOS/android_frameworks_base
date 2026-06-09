@@ -31,6 +31,7 @@ import android.animation.AnimationHandler;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.MainThread;
@@ -56,6 +57,7 @@ import android.content.res.Configuration;
 import android.graphics.BLASTBufferQueue;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
@@ -92,6 +94,7 @@ import android.view.InputChannel;
 import android.view.InputDevice;
 import android.view.InputEvent;
 import android.view.InputEventReceiver;
+import android.view.InsetsSource;
 import android.view.InsetsSourceControl;
 import android.view.InsetsState;
 import android.view.MotionEvent;
@@ -180,6 +183,7 @@ public abstract class WallpaperService extends Service {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private static final int MSG_WINDOW_RESIZED = 10030;
     private static final int MSG_WINDOW_MOVED = 10035;
+    private static final int MSG_INSETS_CHANGED = 10038;
     private static final int MSG_TOUCH_EVENT = 10040;
     private static final int MSG_REQUEST_WALLPAPER_COLORS = 10050;
     private static final int MSG_ZOOM = 10100;
@@ -270,6 +274,7 @@ public abstract class WallpaperService extends Service {
         boolean mReportedVisible;
         boolean mReportedSurfaceCreated;
         boolean mDestroyed;
+        volatile int mObservedInsetsTypes;
         // Set to true after receiving WallpaperManager#COMMAND_FREEZE. It's reset back to false
         // after receiving WallpaperManager#COMMAND_UNFREEZE. COMMAND_FREEZE is fully applied once
         // mScreenshotSurfaceControl isn't null. When this happens, then Engine is notified through
@@ -304,8 +309,13 @@ public abstract class WallpaperService extends Service {
         final Rect mDispatchedContentInsets = new Rect();
         final Rect mDispatchedStableInsets = new Rect();
         DisplayCutout mDispatchedDisplayCutout = DisplayCutout.NO_CUTOUT;
+        final Rect mDispatchedObservedInsets = new Rect();
         final InsetsState mInsetsState = new InsetsState();
         final InsetsSourceControl.Array mTempControls = new InsetsSourceControl.Array();
+        final Rect mTempVisibleRect = new Rect();
+        final Rect mTempContentInsets = new Rect();
+        final Rect mTempStableInsets = new Rect();
+        final Rect mTempObservedInsets = new Rect();
         final MergedConfiguration mMergedConfiguration = new MergedConfiguration();
 
         SurfaceControl mSurfaceControl = new SurfaceControl();
@@ -496,16 +506,14 @@ public abstract class WallpaperService extends Service {
                     boolean dragResizing) {
                 final Message msg;
                 if (mAlwaysSeqId) {
-                    msg = mCaller.obtainMessageIO(MSG_WINDOW_RESIZED, layout.syncSeqId,
-                            layout.mergedConfiguration);
+                    msg = mCaller.obtainMessageIO(MSG_WINDOW_RESIZED, layout.syncSeqId, layout);
                     int latestSeqId = mIWallpaperEngine.mPendingSeqId.get();
                     while (latestSeqId < layout.syncSeqId) {
                         latestSeqId = mIWallpaperEngine.mPendingSeqId.compareAndExchange(
                                 latestSeqId, layout.syncSeqId);
                     }
                 } else {
-                    msg = mCaller.obtainMessageIO(MSG_WINDOW_RESIZED, reportDraw ? 1 : 0,
-                            layout.mergedConfiguration);
+                    msg = mCaller.obtainMessageIO(MSG_WINDOW_RESIZED, reportDraw ? 1 : 0, layout);
                     mIWallpaperEngine.mPendingResizeCount.incrementAndGet();
                 }
                 mCaller.sendMessage(msg);
@@ -525,6 +533,15 @@ public abstract class WallpaperService extends Service {
                     Message msg = mCaller.obtainMessageII(MSG_VISIBILITY_CHANGED,
                             visible ? 1 : 0, seqId);
                     mCaller.sendMessage(msg);
+                }
+            }
+
+            @Override
+            public void insetsControlChanged(InsetsState insetsState,
+                    InsetsSourceControl.Array activeControls) {
+                if (android.view.flags.Flags.wallpaperObservedInsets() && mCreated
+                        && insetsState != null) {
+                    mCaller.sendMessage(mCaller.obtainMessageO(MSG_INSETS_CHANGED, insetsState));
                 }
             }
 
@@ -1417,17 +1434,15 @@ public abstract class WallpaperService extends Service {
 
                     final DisplayCutout rawCutout = mInsetsState.getDisplayCutout();
                     final Rect visibleFrame = new Rect(mWinFrames.frame);
-                    visibleFrame.intersect(mInsetsState.getDisplayFrame());
+                    if (!mInsetsState.getDisplayFrame().isEmpty()) {
+                        visibleFrame.intersect(mInsetsState.getDisplayFrame());
+                    }
                     // A wallpaper usually doesn't have a host window bounds, except when it's shown
                     // as a preview in a freeform window, like in a wallpaper picker.
                     // Host bounds needs to be the accurate value when it has one. The value doesn't
                     // matter when there's no actual host window.
                     final Rect hostBounds = config.windowConfiguration.getBounds();
-                    WindowInsets windowInsets = mInsetsState.calculateInsets(visibleFrame,
-                            hostBounds, null /* ignoringVisibilityState */,
-                            config.isScreenRound(), mLayout.softInputMode, mLayout.flags,
-                            SYSTEM_UI_FLAG_VISIBLE, mLayout.type,
-                            config.windowConfiguration.getActivityType(), null /* idSideMap */);
+                    WindowInsets windowInsets = calculateInsets(visibleFrame, config);
 
                     if (!fixedSize) {
                         final Rect padding = mIWallpaperEngine.mDisplayPadding;
@@ -1453,13 +1468,25 @@ public abstract class WallpaperService extends Service {
                         Log.v(TAG, "Wallpaper size has changed: (" + mCurWidth + ", " + mCurHeight);
                     }
 
-                    final Rect contentInsets = windowInsets.getSystemWindowInsets().toRect();
-                    final Rect stableInsets = windowInsets.getStableInsets().toRect();
+                    final Insets sysInsets = windowInsets.getSystemWindowInsets();
+                    mTempContentInsets.set(
+                            sysInsets.left, sysInsets.top, sysInsets.right, sysInsets.bottom);
+                    final Insets stblInsets = windowInsets.getStableInsets();
+                    mTempStableInsets.set(
+                            stblInsets.left, stblInsets.top, stblInsets.right, stblInsets.bottom);
                     final DisplayCutout displayCutout = windowInsets.getDisplayCutout() != null
                             ? windowInsets.getDisplayCutout() : rawCutout;
-                    insetsChanged |= !mDispatchedContentInsets.equals(contentInsets);
-                    insetsChanged |= !mDispatchedStableInsets.equals(stableInsets);
+                    insetsChanged |= !mDispatchedContentInsets.equals(mTempContentInsets);
+                    insetsChanged |= !mDispatchedStableInsets.equals(mTempStableInsets);
                     insetsChanged |= !mDispatchedDisplayCutout.equals(displayCutout);
+                    if (android.view.flags.Flags.wallpaperObservedInsets()) {
+                        final Insets obsInsets =
+                                windowInsets.getInsets(mObservedInsetsTypes);
+                        mTempObservedInsets.set(
+                                obsInsets.left, obsInsets.top, obsInsets.right, obsInsets.bottom);
+                        insetsChanged |= (mObservedInsetsTypes != 0)
+                                && !mDispatchedObservedInsets.equals(mTempObservedInsets);
+                    }
 
                     mSurfaceHolder.setSurfaceFrameSize(w, h);
                     mSurfaceHolder.mSurfaceLock.unlock();
@@ -1526,15 +1553,10 @@ public abstract class WallpaperService extends Service {
                         }
 
                         if (insetsChanged) {
-                            mDispatchedContentInsets.set(contentInsets);
-                            mDispatchedStableInsets.set(stableInsets);
+                            mDispatchedContentInsets.set(mTempContentInsets);
+                            mDispatchedStableInsets.set(mTempStableInsets);
                             mDispatchedDisplayCutout = displayCutout;
-                            if (DEBUG) {
-                                Log.v(TAG, "dispatching insets=" + windowInsets);
-                            }
-                            Trace.beginSection("WPMS.Engine.onApplyWindowInsets");
-                            onApplyWindowInsets(windowInsets);
-                            Trace.endSection();
+                            applyWindowInsets(mTempObservedInsets, mInsetsState, windowInsets);
                         }
 
                         if (redrawNeeded || sizeChanged) {
@@ -1593,6 +1615,90 @@ public abstract class WallpaperService extends Service {
                     TAG, "Layout: x=" + mLayout.x + " y=" + mLayout.y +
                     " w=" + mLayout.width + " h=" + mLayout.height);
             }
+        }
+
+        private void logUnconsumedInsets(InsetsState state) {
+            int observedTypes = mObservedInsetsTypes | mLayout.getFitInsetsTypes();
+            if (state != null) {
+                for (int i = 0; i < state.sourceSize(); i++) {
+                    InsetsSource source = state.sourceAt(i);
+                    if (source == null) continue;
+                    boolean isObserved = (source.getType() & observedTypes) != 0;
+                    if (!isObserved && source.isVisible() && !source.getFrame().isEmpty()) {
+                        Log.i(TAG, "Unconsumed window inset source detected: " + source
+                                + " (observedTypes=" + observedTypes + ")");
+                    }
+                }
+            }
+        }
+
+        /**
+         * Set the window frame for the wallpaper in tests
+         *
+         * @param frame to set for wallpaper window.
+         */
+        @Hide
+        @VisibleForTesting
+        public void setWindowFrame(Rect frame) {
+            mWinFrames.frame.set(frame);
+        }
+
+        /** Lockless insets push decoupled from raw SurfaceHolder EGL relayouts */
+        @Hide
+        @VisibleForTesting
+        public void handleInsetsChangedDirectly(InsetsState state) {
+            if (!android.view.flags.Flags.wallpaperObservedInsets() || state == null) {
+                return;
+            }
+            mInsetsState.set(state, true /* copySources */);
+            if (mWinFrames == null || mWinFrames.frame.isEmpty()) return;
+            mTempVisibleRect.set(mWinFrames.frame);
+            if (!mInsetsState.getDisplayFrame().isEmpty()) {
+                mTempVisibleRect.intersect(mInsetsState.getDisplayFrame());
+            }
+            WindowInsets insets = calculateInsets(
+                    mTempVisibleRect, mMergedConfiguration.getMergedConfiguration());
+
+            boolean fixedSize = mSurfaceHolder.getRequestedWidth() > 0
+                    || mSurfaceHolder.getRequestedHeight() > 0;
+            if (!fixedSize && mIWallpaperEngine != null) {
+                final Rect padding = mIWallpaperEngine.mDisplayPadding;
+                insets = insets.insetUnchecked(
+                        -padding.left, -padding.top, -padding.right, -padding.bottom);
+            }
+            final Insets obsInsets = insets.getInsets(mObservedInsetsTypes);
+            mTempObservedInsets.set(
+                    obsInsets.left, obsInsets.top, obsInsets.right, obsInsets.bottom);
+
+            if (mObservedInsetsTypes != 0
+                    && !mDispatchedObservedInsets.equals(mTempObservedInsets)) {
+                applyWindowInsets(mTempObservedInsets, mInsetsState, insets);
+            }
+        }
+
+        private WindowInsets calculateInsets(Rect visibleRect, Configuration config) {
+            return  mInsetsState.calculateInsets(visibleRect,
+                    config.windowConfiguration.getBounds(),
+                    null /* ignoringVisibilityState */,
+                    config.isScreenRound(),
+                    mLayout.softInputMode, mLayout.flags, SYSTEM_UI_FLAG_VISIBLE, mLayout.type,
+                    config.windowConfiguration.getActivityType(), null /* idSideMap */);
+        }
+
+        private void applyWindowInsets(
+                Rect observedInsets,
+                InsetsState insetsState,
+                WindowInsets insets) {
+            if (android.view.flags.Flags.wallpaperObservedInsets()
+                    && mObservedInsetsTypes != 0) {
+                mDispatchedObservedInsets.set(observedInsets);
+            }
+            if (DEBUG) {
+                logUnconsumedInsets(insetsState);
+            }
+            Trace.beginSection("WPMS.Engine.onApplyWindowInsets");
+            onApplyWindowInsets(insets);
+            Trace.endSection();
         }
 
         private void initializeSurface() {
@@ -2522,6 +2628,39 @@ public abstract class WallpaperService extends Service {
         public SurfaceControl getRenderingSurfaceControl() {
             return mBbqSurfaceControl;
         }
+
+        /**
+         * Registers real-time observation of the specified {@link WindowInsets.Type}s, triggering
+         * immediate delivery of {@link #onApplyWindowInsets(WindowInsets)} whenever their bounding
+         * rectangles change.
+         *
+         * <p>Because wallpaper windows are configured by default to ignore window fitting
+         * (`setFitInsetsTypes(0)`), changing observed inset types does not resize or shift the
+         * underlying full-screen surface. Instead, opting into observed insets allows the engine
+         * to receive decoupled, real-time boundary updates from the Window Manager without
+         * requiring a heavy surface relayout.
+         *
+         * <p>Subclass engines can use these real-time insets to dynamically adjust or reposition
+         * scene elements out of the way of transient system UI layers and overlays.
+         *
+         * @param types Bitmask of {@link WindowInsets.Type}s observed for real-time delivery to
+         *              {@link #onApplyWindowInsets(WindowInsets)}.
+         */
+        @FlaggedApi(android.view.flags.Flags.FLAG_WALLPAPER_OBSERVED_INSETS)
+        public void setObservedInsetsTypes(@WindowInsets.Type.InsetsType int types) {
+            if (!android.view.flags.Flags.wallpaperObservedInsets()) {
+                return;
+            }
+            synchronized (mLock) {
+                if (mObservedInsetsTypes == types) return;
+                mObservedInsetsTypes = types;
+            }
+            // ensure that newly observed insets are respected if they're already present.
+            if (mCaller != null) {
+                mCaller.sendMessage(mCaller.obtainMessageO(MSG_INSETS_CHANGED,
+                        new InsetsState(mInsetsState, true /* copySources */)));
+            }
+        }
     }
 
     /**
@@ -2860,10 +2999,13 @@ public abstract class WallpaperService extends Service {
                     mEngine.doCommand(cmd);
                 } break;
                 case MSG_WINDOW_RESIZED: {
-                    handleResized((MergedConfiguration) message.obj, message.arg1);
+                    handleResized((WindowRelayoutResult) message.obj, message.arg1);
                 } break;
                 case MSG_WINDOW_MOVED: {
                     // Do nothing. What does it mean for a Wallpaper to move?
+                } break;
+                case MSG_INSETS_CHANGED: {
+                    mEngine.handleInsetsChangedDirectly((InsetsState) message.obj);
                 } break;
                 case MSG_TOUCH_EVENT: {
                     boolean skip = false;
@@ -2921,7 +3063,9 @@ public abstract class WallpaperService extends Service {
          * handled (ignore intermediate states). Note that this procedure cannot be skipped if the
          * configuration is not changed because this is also used to dispatch insets changes.
          */
-        private void handleResized(MergedConfiguration config, int seqId) {
+        private void handleResized(WindowRelayoutResult relayoutResult, int seqId) {
+            MergedConfiguration config = relayoutResult != null
+                    ? relayoutResult.mergedConfiguration : null;
             // The config can be null when retrying for a changed config from relayout, otherwise
             // it is from IWindow#resized which always sends non-null config.
             final boolean fromResized = config != null;
@@ -2950,18 +3094,51 @@ public abstract class WallpaperService extends Service {
                     return;
                 }
             }
+            boolean fastPath = false;
             if (fromResized) {
                 if (DEBUG) {
                     Log.d(TAG, "Update config from resized, bounds="
                             + config.getMergedConfiguration().windowConfiguration.getMaxBounds());
                 }
+                final Configuration oldCfg = mEngine.mMergedConfiguration.getMergedConfiguration();
+                final Configuration newCfg = config.getMergedConfiguration();
+                final boolean boundsEqual = oldCfg.windowConfiguration.getMaxBounds()
+                        .equals(newCfg.windowConfiguration.getMaxBounds());
+                final boolean frameEqual = relayoutResult.frames != null
+                        && relayoutResult.frames.frame.width() == mEngine.mWinFrames.frame.width()
+                        && relayoutResult.frames.frame.height()
+                            == mEngine.mWinFrames.frame.height();
+                fastPath = android.view.flags.Flags.wallpaperObservedInsets()
+                        && mEngine.mCreated && !mReportDraw
+                        && boundsEqual && frameEqual
+                        && oldCfg.densityDpi == newCfg.densityDpi
+                        && oldCfg.orientation == newCfg.orientation
+                        && relayoutResult.insetsState != null;
                 mEngine.mMergedConfiguration.setTo(config);
             }
-            if (mAlwaysSeqId) {
-                mEngine.updateSurface(true /* forceRelayout */, seqId, false /* redrawNeeded */);
+            if (fastPath) {
+                if (DEBUG) {
+                    Log.v(TAG, "Taking fast path for resized insets dispatch, seqId=" + seqId);
+                }
+                mEngine.handleInsetsChangedDirectly(relayoutResult.insetsState);
+                if (mAlwaysSeqId && seqId > mEngine.mSeqId) {
+                    mEngine.mSeqId = seqId;
+                    try {
+                        mEngine.mSession.finishDrawing(
+                                mEngine.mWindow, null /* postDrawTransaction */, seqId);
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "Failed to finish drawing (resized fastpath)", e);
+                    }
+                }
             } else {
-                mEngine.updateSurface(true /* forceRelayout */, -1 /* seqId */, mReportDraw);
-                mReportDraw = false;
+                if (mAlwaysSeqId) {
+                    mEngine.updateSurface(
+                            true /* forceRelayout */, seqId, false /* redrawNeeded */);
+                } else {
+                    mEngine.updateSurface(
+                            true /* forceRelayout */, -1 /* seqId */, mReportDraw);
+                    mReportDraw = false;
+                }
             }
             mEngine.doOffsetsChanged(true);
             mEngine.scaleAndCropScreenshot();
