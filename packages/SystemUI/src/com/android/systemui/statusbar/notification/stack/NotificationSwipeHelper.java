@@ -557,9 +557,6 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
         float getTotalTranslationLength(View animView);
 
         boolean handleSwipeableViewTranslation(SwipeableView view, float translate);
-
-        // Reset any ongoing magnetic interactions
-        void resetMagneticStates();
     }
 
     static class Builder {

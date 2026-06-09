@@ -332,6 +332,7 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
                 mSnappingChild = false;
                 mLongPressSent = false;
                 mCallback.onLongPressSent(null);
+                mCallback.resetMagneticStates();
                 mVelocityTracker.clear();
                 cancelLongPress();
                 mTouchedView = mCallback.getChildAtPosition(ev);
@@ -1099,5 +1100,10 @@ public class SwipeHelper implements Gefingerpoken, Dumpable {
          * for logging.
          */
         default void onSwipeNotDismissed(View v, String reason) {}
+
+        /**
+         * Reset any ongoing magnetic interactions
+         */
+        default void resetMagneticStates() {}
     }
 }
