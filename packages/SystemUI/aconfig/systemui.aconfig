@@ -2104,6 +2104,16 @@ flag {
 }
 
 flag {
+    name: "use_multisensory_manager_feedback"
+    namespace: "systemui"
+    description: "Use the multisensory manager service for multisensory feedback"
+    bug: "522348502"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "use_on_device_entered_flow"
     namespace: "systemui"
     description: "Use the event-based onDeviceEntered flow to e.g. play the unlock sound"
