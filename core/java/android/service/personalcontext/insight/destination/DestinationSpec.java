@@ -51,6 +51,8 @@ public abstract class DestinationSpec {
                     DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL,
                     DESTINATION_SPEC_TYPE_CATCH_ALL,
                     DESTINATION_SPEC_TYPE_NOTIFICATION,
+                    DESTINATION_SPEC_TYPE_HALO_WHISPER,
+                    DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DestinationSpecType {}
@@ -60,6 +62,8 @@ public abstract class DestinationSpec {
     static final int DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL = 2;
     static final int DESTINATION_SPEC_TYPE_CATCH_ALL = 3;
     static final int DESTINATION_SPEC_TYPE_NOTIFICATION = 4;
+    static final int DESTINATION_SPEC_TYPE_HALO_WHISPER = 5;
+    static final int DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL = 6;
 
     private final int mType;
 
@@ -91,9 +95,16 @@ public abstract class DestinationSpec {
         return switch (src.readInt()) {
             case DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN ->
                     LegacyRenderTokenDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL -> LegacyCatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_CATCH_ALL -> CatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_NOTIFICATION -> NotificationDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL ->
+                    LegacyCatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_CATCH_ALL ->
+                    CatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_NOTIFICATION ->
+                    NotificationDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_HALO_WHISPER ->
+                    HaloWhisperDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_REMOTE_AUTOFILL ->
+                    RemoteAutofillDestinationSpec.INSTANCE;
             default -> UnknownDestinationSpec.INSTANCE;
         };
     }

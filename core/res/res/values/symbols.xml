@@ -6633,6 +6633,9 @@
   <!-- The location button render service component name -->
   <java-symbol type="string" name="config_locationButtonRenderService" />
 
+  <!-- The Halo Bridge Service component name -->
+  <java-symbol type="string" name="config_haloBridgeComponent" />
+
   <!-- Whether user information setup is enabled in SuW. -->
   <java-symbol type="bool" name="config_enableUserInfoSetupInSuw" />
 
