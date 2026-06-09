@@ -44,16 +44,15 @@ import android.os.Handler;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.provider.Settings.Secure;
 import android.provider.Settings.System;
 import android.test.mock.MockContentResolver;
 import android.view.Display;
-import android.view.accessibility.AccessibilityManager;
-import android.view.accessibility.AccessibilityManager;
+
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -65,7 +64,6 @@ import com.android.server.accessibility.Flags;
 import com.android.server.twilight.TwilightListener;
 import com.android.server.twilight.TwilightManager;
 import com.android.server.twilight.TwilightState;
-import org.mockito.MockedStatic;
 
 import org.junit.After;
 import org.junit.Before;
@@ -1382,6 +1380,44 @@ public class ColorDisplayServiceTest {
         assertActiveColorMode(
                 mContext.getResources().getInteger(R.integer.config_accessibilityColorMode));
     }
+
+    @Test
+    public void getNightDisplayCustomStartTime_whenUserNull_returnsDefault() {
+        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+
+        final int defaultStartTimeValue = mContext.getResources().getInteger(
+                R.integer.config_defaultNightDisplayCustomStartTime);
+        final LocalTime expectedTime = LocalTime.ofSecondOfDay(defaultStartTimeValue / 1000);
+
+        final Time startTime = mBinderService.getNightDisplayCustomStartTime();
+        assertThat(startTime).isNotNull();
+        assertThat(startTime.getLocalTime()).isEqualTo(expectedTime);
+    }
+
+    @Test
+    public void getNightDisplayCustomEndTime_whenUserNull_returnsDefault() {
+        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+
+        final int defaultEndTimeValue = mContext.getResources().getInteger(
+                R.integer.config_defaultNightDisplayCustomEndTime);
+        final LocalTime expectedTime = LocalTime.ofSecondOfDay(defaultEndTimeValue / 1000);
+
+        final Time endTime = mBinderService.getNightDisplayCustomEndTime();
+        assertThat(endTime).isNotNull();
+        assertThat(endTime.getLocalTime()).isEqualTo(expectedTime);
+    }
+
+    @Test
+    public void getNightDisplayAutoMode_whenUserNull_returnsDefault() {
+        mCds.mHandler.runWithScissors(() -> mCds.onUserChanged(UserHandle.USER_NULL), 1000);
+
+        final int defaultAutoMode = mContext.getResources().getInteger(
+                R.integer.config_defaultNightDisplayAutoMode);
+
+        final int autoMode = mBinderService.getNightDisplayAutoMode();
+        assertThat(autoMode).isEqualTo(defaultAutoMode);
+    }
+
 
     /**
      * Configures Night display to use a custom schedule.

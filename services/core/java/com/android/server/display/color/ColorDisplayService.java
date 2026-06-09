@@ -125,6 +125,7 @@ public final class ColorDisplayService extends SystemService {
     private static final int MSG_APPLY_GLOBAL_SATURATION = 4;
     private static final int MSG_APPLY_DISPLAY_WHITE_BALANCE = 5;
     private static final int MSG_APPLY_REDUCE_BRIGHT_COLORS = 6;
+    private static final int MSG_USER_STOPPING = 7;
 
     /**
      * Return value if a setting has not been set.
@@ -261,11 +262,9 @@ public final class ColorDisplayService extends SystemService {
 
     @Override
     public void onUserStopping(@NonNull TargetUser user) {
-        if (mCurrentUser == user.getUserIdentifier()) {
-            final Message message = mHandler.obtainMessage(MSG_USER_CHANGED);
-            message.arg1 = UserHandle.USER_NULL;
-            mHandler.sendMessage(message);
-        }
+        final Message message = mHandler.obtainMessage(MSG_USER_STOPPING);
+        message.arg1 = user.getUserIdentifier();
+        mHandler.sendMessage(message);
     }
 
     // should be called in handler thread (same thread that started animation)
@@ -326,6 +325,13 @@ public final class ColorDisplayService extends SystemService {
             } else if (mBootCompleted) {
                 setUp();
             }
+        }
+    }
+
+    // should be called in handler thread
+    private void onUserStoppingInternal(int userHandle) {
+        if (mCurrentUser == userHandle) {
+            onUserChanged(UserHandle.USER_NULL);
         }
     }
 
@@ -1129,14 +1135,17 @@ public final class ColorDisplayService extends SystemService {
                         NOT_SET, mCurrentUser);
     }
 
+    private Time getNightDisplayCustomTimeInternal(String settingName, int defaultResId) {
+        final int defaultValue = getContext().getResources().getInteger(defaultResId);
+        final int timeValue = mCurrentUser == UserHandle.USER_NULL ? defaultValue
+                : Secure.getIntForUser(getContext().getContentResolver(),
+                        settingName, defaultValue, mCurrentUser);
+        return new Time(LocalTime.ofSecondOfDay(timeValue / 1000));
+    }
+
     private Time getNightDisplayCustomStartTimeInternal() {
-        int startTimeValue = Secure.getIntForUser(getContext().getContentResolver(),
-                Secure.NIGHT_DISPLAY_CUSTOM_START_TIME, NOT_SET, mCurrentUser);
-        if (startTimeValue == NOT_SET) {
-            startTimeValue = getContext().getResources().getInteger(
-                    R.integer.config_defaultNightDisplayCustomStartTime);
-        }
-        return new Time(LocalTime.ofSecondOfDay(startTimeValue / 1000));
+        return getNightDisplayCustomTimeInternal(Secure.NIGHT_DISPLAY_CUSTOM_START_TIME,
+                R.integer.config_defaultNightDisplayCustomStartTime);
     }
 
     private boolean setNightDisplayCustomStartTimeInternal(Time startTime) {
@@ -1147,18 +1156,14 @@ public final class ColorDisplayService extends SystemService {
     }
 
     private Time getNightDisplayCustomEndTimeInternal() {
-        int endTimeValue = Secure.getIntForUser(getContext().getContentResolver(),
-                Secure.NIGHT_DISPLAY_CUSTOM_END_TIME, NOT_SET, mCurrentUser);
-        if (endTimeValue == NOT_SET) {
-            endTimeValue = getContext().getResources().getInteger(
-                    R.integer.config_defaultNightDisplayCustomEndTime);
-        }
-        return new Time(LocalTime.ofSecondOfDay(endTimeValue / 1000));
+        return getNightDisplayCustomTimeInternal(Secure.NIGHT_DISPLAY_CUSTOM_END_TIME,
+                R.integer.config_defaultNightDisplayCustomEndTime);
     }
 
     private boolean setNightDisplayCustomEndTimeInternal(Time endTime) {
         return Secure.putIntForUser(getContext().getContentResolver(),
-                Secure.NIGHT_DISPLAY_CUSTOM_END_TIME, endTime.getLocalTime().toSecondOfDay() * 1000,
+                Secure.NIGHT_DISPLAY_CUSTOM_END_TIME,
+                endTime.getLocalTime().toSecondOfDay() * 1000,
                 mCurrentUser);
     }
 
@@ -1219,7 +1224,12 @@ public final class ColorDisplayService extends SystemService {
             }
         }
 
-        int colorMode = System.getIntForUser(cr, System.DISPLAY_COLOR_MODE, -1, mCurrentUser);
+        int colorMode;
+        if (mCurrentUser == UserHandle.USER_NULL) {
+            colorMode = -1;
+        } else {
+            colorMode = System.getIntForUser(cr, System.DISPLAY_COLOR_MODE, -1, mCurrentUser);
+        }
         if (colorMode == -1) {
             // There might be a system property controlling color mode that we need to respect; if
             // not, this will set a suitable default.
@@ -1936,6 +1946,9 @@ public final class ColorDisplayService extends SystemService {
             switch (msg.what) {
                 case MSG_USER_CHANGED:
                     onUserChanged(msg.arg1);
+                    break;
+                case MSG_USER_STOPPING:
+                    onUserStoppingInternal(msg.arg1);
                     break;
                 case MSG_SET_UP:
                     setUp();
