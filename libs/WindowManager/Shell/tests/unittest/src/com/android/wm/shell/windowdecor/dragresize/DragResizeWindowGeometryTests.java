@@ -344,6 +344,31 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
         // 21.2 > 18, so it's outside the resize region.
         assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
                 /* isEdgeResizePermitted= */ true, -5, -5)).isEqualTo(CTRL_TYPE_UNDEFINED);
+
+        // Test the edge fallback for points that fail the corner distance check.
+        // Point (-7.9, 1.9).
+        // dist from (10, 10) = Math.hypot(10 - (-7.9), 10 - 1.9) = 19.6.
+        // 19.6 > 18, so it fails the corner check.
+        // This is also ineligible for the fallback edge-resizing because y < 10.
+        assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, -7.9f, 1.9f)).isEqualTo(CTRL_TYPE_UNDEFINED);
+
+        // Test with mTaskCornerRadius = 0 to verify edge fallback.
+        final DragResizeWindowGeometry squareGeometry = new DragResizeWindowGeometry(
+                0 /* taskCornerRadius */, TASK_SIZE, EDGE_RESIZE_HANDLE_OUTSET,
+                EDGE_RESIZE_HANDLE_INSET, FINE_CORNER_SIZE, LARGE_CORNER_SIZE,
+                DragResizeWindowGeometry.DisabledEdge.NONE);
+        // Point (-7.9, 1.9).
+        // dist from (0, 0) = Math.hypot(-7.9, 1.9) = 8.12 > 8. Fails corner check.
+        // Fallback: y is in [0, height] and x is in [-8, 2], so it should be a LEFT edge resize.
+        assertThat(squareGeometry.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, -7.9f, 1.9f)).isEqualTo(CTRL_TYPE_LEFT);
+
+        // Point (-7.9, -7.9).
+        // Fails corner check (dist > 8 for square geometry).
+        // Also fails edge check because x < 0 and y < 0.
+        assertThat(squareGeometry.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, -7.9f, -7.9f)).isEqualTo(CTRL_TYPE_UNDEFINED);
     }
 
     /**
