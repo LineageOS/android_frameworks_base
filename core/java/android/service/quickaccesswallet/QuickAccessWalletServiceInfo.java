@@ -18,8 +18,6 @@ package android.service.quickaccesswallet;
 
 import static android.permission.flags.Flags.walletRoleCrossUserEnabled;
 
-import static com.android.permission.flags.Flags.crossUserRoleEnabled;
-
 import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -129,7 +127,6 @@ class QuickAccessWalletServiceInfo {
             RoleManager roleManager = context.getSystemService(RoleManager.class);
 
             if (walletRoleCrossUserEnabled()
-                    && crossUserRoleEnabled()
                     && context.checkCallingOrSelfPermission(
                     Manifest.permission.INTERACT_ACROSS_USERS_FULL)
                     == PackageManager.PERMISSION_GRANTED) {
