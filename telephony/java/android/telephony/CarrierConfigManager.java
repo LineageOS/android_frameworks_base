@@ -3664,6 +3664,40 @@ public class CarrierConfigManager {
     public static final String KEY_LTE_RSRP_THRESHOLDS_INT_ARRAY = "lte_rsrp_thresholds_int_array";
 
     /**
+     * List of 4 customized LTE reference signal received power (RSRP) thresholds
+     * to be used when a RSRP boost offset is active (e.g. for selective boosting on certain bands).
+     *
+     * <p>
+     * When an LTE RSRP boost is active (configured via
+     * {@link #KEY_LTE_EARFCNS_RSRP_BOOST_INT} and matched by EARFCN range in
+     * {@link #KEY_BOOSTED_LTE_EARFCNS_STRING_ARRAY}), the AP-side signal strength leveling will use
+     * this customized threshold array instead of the standard
+     * {@link #KEY_LTE_RSRP_THRESHOLDS_INT_ARRAY}.
+     *
+     * <p>
+     * Crucially, when these boosted thresholds are applied:
+     * <ul>
+     * <li>The Application Processor (AP) signal level evaluation will use these values directly
+     * as the boosted signal boundaries, matching the virtual RSRP calculation
+     * (measured RSRP + boost).</li>
+     * <li>The Telephony framework will dynamically calculate and register corresponding raw
+     * reporting thresholds with the modem by subtracting the active RSRP boost:
+     * <pre>Modem Registered Threshold = Boosted Threshold - Active RSRP Boost</pre>
+     * This ensures the modem and the AP are perfectly aligned and trigger level transitions at the
+     * exact same physical RF boundaries, preventing signal bar sticking at low signals while
+     * securing the Out-of-Service (OOS) floor.</li>
+     * </ul>
+     *
+     * <p>
+     * 4 threshold integers must be within the boundaries [-140 dBm, -44 dBm] and ordered from
+     * lowest to highest. Default is {@code null} (no dynamic boosted thresholds, uses standard
+     * thresholds even when boost is active).
+     */
+    @Hide
+    public static final String KEY_LTE_RSRP_BOOSTED_THRESHOLDS_INT_ARRAY =
+            "lte_rsrp_boosted_thresholds_int_array";
+
+    /**
      * A list of 4 customized LTE Reference Signal Received Quality (RSRQ) thresholds.
      *
      * Reference: TS 136.133 v12.6.0 section 9.1.7 - RSRQ Measurement Report Mapping.
@@ -12423,6 +12457,7 @@ public class CarrierConfigManager {
                         -108, /* SIGNAL_STRENGTH_GOOD */
                         -98,  /* SIGNAL_STRENGTH_GREAT */
                 });
+        sDefaults.putIntArray(KEY_LTE_RSRP_BOOSTED_THRESHOLDS_INT_ARRAY, null);
         sDefaults.putIntArray(KEY_LTE_RSRQ_THRESHOLDS_INT_ARRAY,
                 // Boundaries: [-34 dB, 3 dB]
                 new int[] {
