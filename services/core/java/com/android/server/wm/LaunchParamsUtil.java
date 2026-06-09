@@ -288,6 +288,12 @@ class LaunchParamsUtil {
         inOutBounds.offset(xOffset, yOffset);
     }
 
+    /**
+     * Resolves the preferred {@link TaskDisplayArea} to launch an activity on.
+     * First attempts to find a candidate display area, re-routes it if device or activity
+     * type constraints require compatibility redirection, and falls back to a default
+     * display area if no preferred display area is found.
+     */
     @NonNull
     static TaskDisplayArea getPreferredLaunchTaskDisplayArea(
             @NonNull ActivityTaskSupervisor supervisor, @Nullable Task task,
@@ -295,110 +301,256 @@ class LaunchParamsUtil {
             @Nullable LaunchParamsController.LaunchParams currentParams,
             @Nullable ActivityRecord activityRecord, @Nullable ActivityStarter.Request request,
             @NonNull Consumer<String> logger) {
-        TaskDisplayArea taskDisplayArea = null;
+        final TaskDisplayArea taskDisplayArea = getPreferredDisplayAreaInner(supervisor, task,
+                options, source, currentParams, logger);
+        if (taskDisplayArea != null) {
+            return reRouteForCompatibilityIfNeeded(supervisor, activityRecord, taskDisplayArea,
+                    logger);
+        }
+        return getFallbackDisplayAreaForActivity(activityRecord, request, supervisor, logger);
+    }
 
-        final WindowContainerToken optionLaunchTaskDisplayAreaToken = options != null
-                ? options.getLaunchTaskDisplayArea() : null;
-        if (optionLaunchTaskDisplayAreaToken != null) {
-            taskDisplayArea = (TaskDisplayArea) WindowContainer.fromBinder(
-                    optionLaunchTaskDisplayAreaToken.asBinder());
+    /**
+     * Tries to resolve a targeted {@link TaskDisplayArea} based on options, source activity,
+     * recycled task, caller and current parameters, without compatibility checks or fallbacks.
+     */
+    @Nullable
+    private static TaskDisplayArea getPreferredDisplayAreaInner(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable Task task,
+            @Nullable ActivityOptions options, @Nullable ActivityRecord source,
+            @Nullable LaunchParamsController.LaunchParams currentParams,
+            @NonNull Consumer<String> logger) {
+        TaskDisplayArea taskDisplayArea = getDisplayAreaFromOption(options);
+        if (taskDisplayArea != null) {
             logger.accept("display-area-token-from-option=" + taskDisplayArea);
+            return taskDisplayArea;
         }
 
-        if (taskDisplayArea == null && options != null) {
-            final int launchTaskDisplayAreaFeatureId = options.getLaunchTaskDisplayAreaFeatureId();
-            if (launchTaskDisplayAreaFeatureId != FEATURE_UNDEFINED) {
-                final int launchDisplayId = options.getLaunchDisplayId() == INVALID_DISPLAY
-                        ? DEFAULT_DISPLAY : options.getLaunchDisplayId();
-                final DisplayContent dc = supervisor.mRootWindowContainer
-                        .getDisplayContent(launchDisplayId);
-                if (dc != null) {
-                    taskDisplayArea = dc.getItemFromTaskDisplayAreas(tda ->
-                            tda.mFeatureId == launchTaskDisplayAreaFeatureId ? tda : null);
-                    logger.accept("display-area-feature-from-option=" + taskDisplayArea);
-                }
-            }
+        taskDisplayArea = getDisplayAreaFeatureFromOption(supervisor, options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-feature-from-option=" + taskDisplayArea);
+            return taskDisplayArea;
         }
 
         // If task display area is not specified in options - try display id
-        if (taskDisplayArea == null) {
-            final int optionLaunchId =
-                    options != null ? options.getLaunchDisplayId() : INVALID_DISPLAY;
-            if (optionLaunchId != INVALID_DISPLAY) {
-                final DisplayContent dc = supervisor.mRootWindowContainer
-                        .getDisplayContent(optionLaunchId);
-                if (dc != null) {
-                    taskDisplayArea = dc.getDefaultTaskDisplayArea();
-                    logger.accept("display-from-option=" + optionLaunchId);
-                }
-            }
+        taskDisplayArea = getDisplayFromOption(supervisor, options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-from-option=" + options.getLaunchDisplayId());
+            return taskDisplayArea;
         }
 
         // If the source activity is a no-display activity, pass on the launch display area token
         // from source activity as currently preferred.
-        if (taskDisplayArea == null && source != null && source.isNoDisplay()) {
-            taskDisplayArea = source.mHandoverTaskDisplayArea;
-            if (taskDisplayArea != null) {
-                logger.accept("display-area-from-no-display-source=" + taskDisplayArea);
-            } else {
-                // Try handover display id
-                final int displayId = source.mHandoverLaunchDisplayId;
-                final DisplayContent dc =
-                        supervisor.mRootWindowContainer.getDisplayContent(displayId);
-                if (dc != null) {
-                    taskDisplayArea = dc.getDefaultTaskDisplayArea();
-                    logger.accept("display-from-no-display-source=" + displayId);
-                }
-            }
+        taskDisplayArea = getDisplayAreaFromNoDisplaySource(source);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-from-no-display-source=" + taskDisplayArea);
+            return taskDisplayArea;
         }
 
-        if (taskDisplayArea == null && source != null) {
-            if (!Flags.prioritizeVisibleTaskDisplayOverSource() || task == null
-                    || !task.isVisibleRequested()) {
-                final TaskDisplayArea sourceDisplayArea = source.getDisplayArea();
-                logger.accept("display-area-from-source=" + sourceDisplayArea);
-                taskDisplayArea = sourceDisplayArea;
-            }
+        // Try handover display id
+        taskDisplayArea = getDisplayFromNoDisplaySource(supervisor, source);
+        if (taskDisplayArea != null) {
+            logger.accept("display-from-no-display-source=" + source.mHandoverLaunchDisplayId);
+            return taskDisplayArea;
         }
 
-        if (taskDisplayArea == null && task != null) {
+        taskDisplayArea = getDisplayAreaFromSource(source, task);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-from-source=" + taskDisplayArea);
+            return taskDisplayArea;
+        }
+
+        taskDisplayArea = getDisplayFromTask(task);
+        if (taskDisplayArea != null) {
             logger.accept("display-from-task=" + task.getDisplayId());
-            taskDisplayArea = task.getDisplayArea();
+            return taskDisplayArea;
         }
 
-        if (taskDisplayArea == null && options != null) {
-            final int callerDisplayId = options.getCallerDisplayId();
-            final DisplayContent dc =
-                    supervisor.mRootWindowContainer.getDisplayContent(callerDisplayId);
+        taskDisplayArea = getDisplayFromCaller(supervisor, options);
+        if (taskDisplayArea != null) {
+            logger.accept("display-from-caller=" + options.getCallerDisplayId());
+            return taskDisplayArea;
+        }
+
+        taskDisplayArea = getDisplayAreaFromCurrentParams(currentParams);
+        if (taskDisplayArea != null) {
+            logger.accept("display-area-from-current-params=" + taskDisplayArea);
+            return taskDisplayArea;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolves the {@link TaskDisplayArea} from the window container token in the launch options.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayAreaFromOption(@Nullable ActivityOptions options) {
+        if (options == null) {
+            return null;
+        }
+        final WindowContainerToken token = options.getLaunchTaskDisplayArea();
+        if (token == null) {
+            return null;
+        }
+        return (TaskDisplayArea) WindowContainer.fromBinder(token.asBinder());
+    }
+
+    /**
+     * Resolves the {@link TaskDisplayArea} by feature ID and target display ID specified in
+     * options.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayAreaFeatureFromOption(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable ActivityOptions options) {
+        if (options == null) {
+            return null;
+        }
+        final int launchTaskDisplayAreaFeatureId = options.getLaunchTaskDisplayAreaFeatureId();
+        if (launchTaskDisplayAreaFeatureId != FEATURE_UNDEFINED) {
+            final int launchDisplayId = options.getLaunchDisplayId() == INVALID_DISPLAY
+                    ? DEFAULT_DISPLAY : options.getLaunchDisplayId();
+            final DisplayContent dc = supervisor.mRootWindowContainer
+                    .getDisplayContent(launchDisplayId);
             if (dc != null) {
-                taskDisplayArea = dc.getDefaultTaskDisplayArea();
-                logger.accept("display-from-caller=" + callerDisplayId);
+                return dc.getItemFromTaskDisplayAreas(tda ->
+                        tda.mFeatureId == launchTaskDisplayAreaFeatureId ? tda : null);
             }
         }
+        return null;
+    }
 
-        if (taskDisplayArea == null && currentParams != null) {
-            taskDisplayArea = currentParams.mPreferredTaskDisplayArea;
-            logger.accept("display-area-from-current-params=" + taskDisplayArea);
+    /**
+     * Resolves the default {@link TaskDisplayArea} on the display ID specified in options.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayFromOption(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable ActivityOptions options) {
+        if (options == null) {
+            return null;
         }
+        final int optionLaunchId = options.getLaunchDisplayId();
+        if (optionLaunchId != INVALID_DISPLAY) {
+            final DisplayContent dc = supervisor.mRootWindowContainer
+                    .getDisplayContent(optionLaunchId);
+            if (dc != null) {
+                return dc.getDefaultTaskDisplayArea();
+            }
+        }
+        return null;
+    }
 
+    /**
+     * Resolves the {@link TaskDisplayArea} of the launching source activity.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayAreaFromSource(@Nullable ActivityRecord source,
+            @Nullable Task task) {
+        if (source == null) {
+            return null;
+        }
+        if (!Flags.prioritizeVisibleTaskDisplayOverSource() || task == null
+                || !task.isVisibleRequested()) {
+            return source.getDisplayArea();
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the {@link TaskDisplayArea} currently used by the activity's task.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayFromTask(@Nullable Task task) {
+        if (task == null) {
+            return null;
+        }
+        return task.getDisplayArea();
+    }
+
+    /**
+     * Resolves the default {@link TaskDisplayArea} on the display ID of the caller.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayFromCaller(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable ActivityOptions options) {
+        if (options == null) {
+            return null;
+        }
+        final int callerDisplayId = options.getCallerDisplayId();
+        final DisplayContent dc =
+                supervisor.mRootWindowContainer.getDisplayContent(callerDisplayId);
+        if (dc != null) {
+            return dc.getDefaultTaskDisplayArea();
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the handover {@link TaskDisplayArea} from a launching no-display source activity.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayAreaFromNoDisplaySource(@Nullable ActivityRecord source) {
+        if (source == null || !source.isNoDisplay()) {
+            return null;
+        }
+        return source.mHandoverTaskDisplayArea;
+    }
+
+    /**
+     * Resolves the handover default {@link TaskDisplayArea} from the display ID of a launching
+     * no-display source activity.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayFromNoDisplaySource(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable ActivityRecord source) {
+        if (source == null || !source.isNoDisplay()) {
+            return null;
+        }
+        final int displayId = source.mHandoverLaunchDisplayId;
+        final DisplayContent dc =
+                supervisor.mRootWindowContainer.getDisplayContent(displayId);
+        if (dc == null) {
+            return null;
+        }
+        return dc.getDefaultTaskDisplayArea();
+    }
+
+    /**
+     * Resolves the preferred {@link TaskDisplayArea} preserved in the current launch parameters.
+     */
+    @Nullable
+    static TaskDisplayArea getDisplayAreaFromCurrentParams(
+            @Nullable LaunchParamsController.LaunchParams currentParams) {
+        if (currentParams == null) {
+            return null;
+        }
+        return currentParams.mPreferredTaskDisplayArea;
+    }
+
+    /**
+     * Re-routes the display area to the default display if the device does not support
+     * multi-display, or if starting a Home activity that cannot run on the targeted display area.
+     */
+    @NonNull
+    private static TaskDisplayArea reRouteForCompatibilityIfNeeded(
+            @NonNull ActivityTaskSupervisor supervisor, @Nullable ActivityRecord activityRecord,
+            @NonNull TaskDisplayArea taskDisplayArea, @NonNull Consumer<String> logger) {
         // Re-route to default display if the device didn't declare support for multi-display
-        if (taskDisplayArea != null && !supervisor.mService.mSupportsMultiDisplay
+        if (!supervisor.mService.mSupportsMultiDisplay
                 && taskDisplayArea.getDisplayId() != DEFAULT_DISPLAY) {
-            taskDisplayArea = supervisor.mRootWindowContainer.getDefaultTaskDisplayArea();
-            logger.accept("display-area-from-no-multidisplay=" + taskDisplayArea);
+            logger.accept("rerouted-to-default-no-multi-display");
+            return supervisor.mRootWindowContainer.getDefaultTaskDisplayArea();
         }
 
         // Re-route to default display if the home activity doesn't support multi-display
-        if (taskDisplayArea != null && activityRecord != null && activityRecord.isActivityTypeHome()
+        if (activityRecord != null && activityRecord.isActivityTypeHome()
                 && !supervisor.mRootWindowContainer.canStartHomeOnDisplayArea(activityRecord.info,
                 taskDisplayArea, false /* allowInstrumenting */)) {
-            taskDisplayArea = supervisor.mRootWindowContainer.getDefaultTaskDisplayArea();
-            logger.accept("display-area-from-home=" + taskDisplayArea);
+            logger.accept("rerouted-to-default-unsupported-home");
+            return supervisor.mRootWindowContainer.getDefaultTaskDisplayArea();
         }
 
-        return (taskDisplayArea != null)
-                ? taskDisplayArea
-                : getFallbackDisplayAreaForActivity(activityRecord, request, supervisor, logger);
+        return taskDisplayArea;
     }
 
     /**
