@@ -395,7 +395,9 @@ public final class ImeVisibilityStateComputer {
                 return SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR;
             }
         }
-        if (!state.hasEditorFocused() && state.isStartInputByWindowGainFocus()) {
+        if (!state.hasEditorFocused()
+                && state.isStartInputByWindowGainFocus()
+                && mService.mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus()) {
             if (Flags.softInputStateUnchangedRequestedImeVisibilityFix()
                     || (mInputShown || imeRequestedVisible)) {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
