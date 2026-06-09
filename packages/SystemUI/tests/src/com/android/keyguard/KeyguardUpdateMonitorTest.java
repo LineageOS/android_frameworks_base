@@ -147,6 +147,7 @@ import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
 import com.android.systemui.deviceentry.data.repository.FaceWakeUpTriggersConfig;
 import com.android.systemui.deviceentry.data.repository.FaceWakeUpTriggersConfigImpl;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor;
 import com.android.systemui.deviceentry.domain.interactor.FaceAuthenticationListener;
 import com.android.systemui.deviceentry.shared.model.ErrorFaceAuthenticationStatus;
@@ -376,6 +377,8 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
     private KeyguardServiceShowLockscreenInteractor mKeyguardServiceShowLockscreenInteractor;
     @Mock
     private DeviceUnlockedInteractor mDeviceUnlockedInteractor;
+    @Mock
+    private DeviceEntryInteractor mDeviceEntryInteractor;
     @Captor
     private ArgumentCaptor<FaceAuthenticationListener> mFaceAuthenticationListener;
 
@@ -2934,7 +2937,7 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
     }
 
     private void keyguardNotGoingAway() {
-        mKeyguardUpdateMonitor.setKeyguardGoingAway(false);
+        mKeyguardUpdateMonitor.setKeyguardGoingAwayInternal(false);
     }
 
     private void deviceIsInteractive() {
@@ -3088,7 +3091,8 @@ public class KeyguardUpdateMonitorTest extends SysuiTestCase {
                     () -> mLegacySceneInteractor,
                     () -> mCommunalSceneInteractor,
                     () -> mKeyguardServiceShowLockscreenInteractor,
-                    () -> mDeviceUnlockedInteractor);
+                    () -> mDeviceUnlockedInteractor,
+                    () -> mDeviceEntryInteractor);
             setAlternateBouncerVisibility(false);
             setPrimaryBouncerVisibility(false);
             setStrongAuthTracker(KeyguardUpdateMonitorTest.this.mStrongAuthTracker);

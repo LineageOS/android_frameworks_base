@@ -112,7 +112,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.android.app.tracing.TraceUtils;
-import kotlin.Unit;
 import com.android.compose.animation.scene.ObservableTransitionState;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
@@ -138,6 +137,7 @@ import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.data.repository.FaceWakeUpTriggersConfig;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor;
 import com.android.systemui.deviceentry.domain.interactor.FaceAuthenticationListener;
 import com.android.systemui.deviceentry.shared.model.AcquiredFaceAuthenticationStatus;
@@ -160,6 +160,7 @@ import com.android.systemui.res.R;
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
+import com.android.systemui.scene.shared.model.Scenes;
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeDisplayAware;
@@ -177,6 +178,8 @@ import com.android.systemui.util.kotlin.JavaAdapter;
 import dalvik.annotation.optimization.NeverCompile;
 
 import com.google.android.collect.Lists;
+
+import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
@@ -303,6 +306,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
     private final Provider<KeyguardServiceShowLockscreenInteractor>
             mKeyguardServiceShowLockscreenInteractor;
     private final Provider<DeviceUnlockedInteractor> mDeviceUnlockedInteractor;
+    private final Provider<DeviceEntryInteractor> mDeviceEntryInteractor;
     private final AuthController mAuthController;
     private final UiEventLogger mUiEventLogger;
     private final Set<String> mAllowFingerprintOnOccludingActivitiesFromPackage;
@@ -794,8 +798,21 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
 
     /**
      * Updates KeyguardUpdateMonitor's internal state to know if keyguard is going away.
+     * @deprecated keyguardGoingAway state is updated internally via setKeyguardGoingAwayInternal
+     * instead
      */
+    @Deprecated
     public void setKeyguardGoingAway(boolean goingAway) {
+        if (!SceneContainerFlag.isEnabled()) {
+            setKeyguardGoingAwayInternal(goingAway);
+        }
+    }
+
+    @VisibleForTesting
+    protected void setKeyguardGoingAwayInternal(boolean goingAway) {
+        if (mKeyguardGoingAway == goingAway) {
+            return;
+        }
         mKeyguardGoingAway = goingAway;
         if (mKeyguardGoingAway) {
             for (int i = 0; i < mCallbacks.size(); i++) {
@@ -804,8 +821,8 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                     cb.onKeyguardGoingAway();
                 }
             }
+            updateFingerprintListeningState(BIOMETRIC_ACTION_STOP);
         }
-        updateFingerprintListeningState(BIOMETRIC_ACTION_UPDATE);
     }
 
     /**
@@ -2279,7 +2296,8 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
             Provider<CommunalSceneInteractor> communalSceneInteractor,
             Provider<KeyguardServiceShowLockscreenInteractor>
                     keyguardServiceShowLockscreenInteractor,
-            Provider<DeviceUnlockedInteractor> deviceUnlockedInteractor) {
+            Provider<DeviceUnlockedInteractor> deviceUnlockedInteractor,
+            Provider<DeviceEntryInteractor> deviceEntryInteractor) {
         mContext = context;
         mSubscriptionManager = subscriptionManager;
         mUserTracker = userTracker;
@@ -2334,6 +2352,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
         mCommunalSceneInteractor = communalSceneInteractor;
         mKeyguardServiceShowLockscreenInteractor = keyguardServiceShowLockscreenInteractor;
         mDeviceUnlockedInteractor = deviceUnlockedInteractor;
+        mDeviceEntryInteractor = deviceEntryInteractor;
 
         mHandler = new Handler(mainLooper) {
             @Override
@@ -2681,6 +2700,9 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
         int primaryBouncerIsOrWillBeShowing =
                   isPrimaryBouncerShowingOrWillBeShowing(transitionState) ? 1 : 0;
         handlePrimaryBouncerChanged(primaryBouncerIsOrWillBeShowing, primaryBouncerFullyShown);
+
+        setKeyguardGoingAwayInternal(transitionState.isTransitioning(null, Scenes.Gone)
+                && !mDeviceEntryInteractor.get().isDeviceEntered().getValue());
     }
 
     void onKeyguardServiceShowLockscreenNowEvents(ShowWhileAwakeReason reason) {
@@ -4177,9 +4199,15 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
      * Sends a message to update the keyguard going away state on the main thread.
      *
      * @param goingAway Whether the keyguard is going away.
+     *
+     * @deprecated keyguardGoingAway state is updated internally via setKeyguardGoingAwayInternal
+     * instead of externally.
      */
+    @Deprecated
     public void dispatchKeyguardGoingAway(boolean goingAway) {
-        mHandler.sendMessage(mHandler.obtainMessage(MSG_KEYGUARD_GOING_AWAY, goingAway));
+        if (!SceneContainerFlag.isEnabled()) {
+            mHandler.sendMessage(mHandler.obtainMessage(MSG_KEYGUARD_GOING_AWAY, goingAway));
+        }
     }
 
     /**
