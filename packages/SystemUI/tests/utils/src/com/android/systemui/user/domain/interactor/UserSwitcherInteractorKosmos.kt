@@ -30,7 +30,6 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.process.processWrapper
 import com.android.systemui.telephony.domain.interactor.telephonyInteractor
-import com.android.systemui.user.data.repository.userIconProvider
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.util.policy.userRestrictionChecker
 
@@ -56,6 +55,5 @@ val Kosmos.userSwitcherInteractor by
             uiEventLogger = uiEventLogger,
             userRestrictionChecker = userRestrictionChecker,
             processWrapper = processWrapper,
-            userIconProvider = userIconProvider,
         )
     }
