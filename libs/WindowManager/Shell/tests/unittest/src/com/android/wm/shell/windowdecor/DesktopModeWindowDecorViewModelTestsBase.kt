@@ -81,8 +81,8 @@ import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState
 import com.android.wm.shell.recents.LayerPropertyTargetHelper
-import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.recents.RecentTasksController
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -206,6 +206,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
         Supplier<SurfaceControl.Transaction> { SurfaceControl.Transaction() }
     private val decorThemeUtilFactory = DecorThemeUtil.Factory()
     protected val windowDecorByTaskIdSpy = spy(SparseArray<WindowDecorationWrapper>())
+    protected val createdTasks: MutableList<RunningTaskInfo> = mutableListOf()
 
     protected lateinit var mockitoSession: StaticMockitoSession
     protected lateinit var shellInit: ShellInit
@@ -389,6 +390,10 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
 
     @After
     fun tearDown() {
+        createdTasks.forEach { task ->
+            desktopModeWindowDecorViewModel.destroyWindowDecoration(task)
+        }
+        createdTasks.clear()
         mockitoSession.finishMocking()
     }
 
@@ -417,6 +422,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 userId = context.userId
                 baseActivity = ComponentName(/* pkg= */ "", /* cls= */ "")
             }
+            .also { createdTasks.add(it) }
     }
 
     protected fun setUpMockDecorationForTask(task: RunningTaskInfo): WindowDecorationWrapper {
