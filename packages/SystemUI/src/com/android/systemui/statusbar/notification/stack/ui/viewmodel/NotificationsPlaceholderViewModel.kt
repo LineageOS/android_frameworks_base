@@ -292,10 +292,10 @@ constructor(
     }
 
     /** Handles the completion of a vertical swipe-up gesture on the pinned HUN. */
-    fun swipeUp() {
+    fun onSwipedUp() {
         val umoHun = umoHunViewModel
         if (umoHun != null) {
-            umoHun.swipeUp()
+            umoHun.onSwipedUp()
         } else {
             headsUpNotificationInteractor.snooze()
         }
