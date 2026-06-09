@@ -140,6 +140,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
                                     desk.rightTiledTaskId,
                                     desk.boundsByTaskId,
                                     desk.boundsBeforeSnapOrMaximizeByTaskId,
+                                    desk.boundsBeforePeekByTaskId,
                                 )
                                 .updateZOrder(desk.freeformTasksInZOrder)
                                 .updateUniqueDisplayId(desk.uniqueDisplayId)
@@ -204,6 +205,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
                             desk.rightTiledTaskId,
                             desk.boundsByTaskId,
                             desk.boundsBeforeSnapOrMaximizeByTaskId,
+                            desk.boundsBeforePeekByTaskId,
                         )
                         .updateZOrder(desk.freeformTasksInZOrder)
                         .updateUniqueDisplayId(desk.uniqueDisplayId)
@@ -381,6 +383,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
             rightTiledTask: Int?,
             boundsByTaskId: MutableMap<Int, Rect> = mutableMapOf(),
             boundsBeforeSnapOrMaximizeByTaskId: MutableMap<Int, Rect> = mutableMapOf(),
+            boundsBeforePeekByTaskId: MutableMap<Int, Rect> = mutableMapOf(),
         ): Desktop.Builder {
             clearTasksByTaskId()
 
@@ -404,6 +407,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
                         bounds = boundsByTaskId[it] ?: Rect(),
                         boundsBeforeSnapOrMaximize =
                             boundsBeforeSnapOrMaximizeByTaskId[it] ?: Rect(),
+                        boundsBeforePeek = boundsBeforePeekByTaskId[it] ?: Rect(),
                     )
                 }
             )
@@ -415,6 +419,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
                         bounds = boundsByTaskId[it] ?: Rect(),
                         boundsBeforeSnapOrMaximize =
                             boundsBeforeSnapOrMaximizeByTaskId[it] ?: Rect(),
+                        boundsBeforePeek = boundsBeforePeekByTaskId[it] ?: Rect(),
                     )
                 }
             )
@@ -455,6 +460,7 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
             tilingState: DesktopTaskTilingState = DesktopTaskTilingState.NONE,
             bounds: Rect,
             boundsBeforeSnapOrMaximize: Rect,
+            boundsBeforePeek: Rect,
         ): DesktopTask {
             val builder =
                 DesktopTask.newBuilder()
@@ -464,6 +470,9 @@ class DesktopPersistentRepository(private val dataStore: DataStore<DesktopPersis
                     .setTaskBounds(bounds.toRectProto())
             if (!boundsBeforeSnapOrMaximize.isEmpty) {
                 builder.setBoundsBeforeSnapOrMaximize(boundsBeforeSnapOrMaximize.toRectProto())
+            }
+            if (!boundsBeforePeek.isEmpty) {
+                builder.setBoundsBeforePeek(boundsBeforePeek.toRectProto())
             }
             return builder.build()
         }

@@ -166,14 +166,12 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         assertFalse(change.focusable)
 
         assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
-        assertEquals(
-            initialBounds,
-            desktopHomeScreenPeekState.getRestoreBoundsForTask(DEFAULT_DESK_ID, desktopTask),
-        )
+
         assertEquals(
             expectedBounds,
             desktopHomeScreenPeekState.getPeekedBoundsForTask(DEFAULT_DESK_ID, TASK_ID),
         )
+        verify(desktopRepository).saveBoundsBeforePeek(eq(TASK_ID), eq(initialBounds))
     }
 
     @Test
@@ -371,10 +369,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DEFAULT_DESK_ID,
             DesktopHomeScreenPeekState.PeekState.PEEKING,
         )
-        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(
-            DEFAULT_DESK_ID,
-            mapOf(TASK_ID to originalBounds),
-        )
+        whenever(desktopRepository.getBoundsBeforePeek(eq(TASK_ID))).thenReturn(originalBounds)
 
         peekController.unpeek(DEFAULT_DISPLAY)
 
@@ -383,6 +378,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         val wct = wctCaptor.firstValue
         val restoredBounds = getWctBoundsForDesktopTask(wct, desktopTask)
         assertEquals(originalBounds, restoredBounds)
+        verify(desktopRepository).removeBoundsBeforePeek(eq(TASK_ID))
 
         // Verify task focusable is restored to true in WCT
         val change = wct.changes[desktopTask.token.asBinder()]
@@ -727,10 +723,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             DEFAULT_DESK_ID,
             DesktopHomeScreenPeekState.PeekState.PEEKING,
         )
-        desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(
-            DEFAULT_DESK_ID,
-            mapOf(TASK_ID to originalBounds),
-        )
+        whenever(desktopRepository.getBoundsBeforePeek(eq(TASK_ID))).thenReturn(originalBounds)
     }
 
     companion object {

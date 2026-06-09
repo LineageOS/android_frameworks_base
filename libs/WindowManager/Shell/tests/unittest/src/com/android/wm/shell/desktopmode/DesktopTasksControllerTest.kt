@@ -11760,6 +11760,43 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun activateDesk_hasNonRunningTaskWithBoundsBeforePeek_startsTaskWithBounds() {
+        val deskId = 0
+        val nonRunningTask =
+            setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = deskId, background = true)
+        val prePeekBounds = Rect(20, 20, 300, 300)
+        taskRepository.saveBoundsBeforePeek(nonRunningTask.taskId, prePeekBounds)
+        val transition = Binder()
+        val deskChange = mock(TransitionInfo.Change::class.java)
+        whenever(transitions.startTransition(eq(TRANSIT_TO_FRONT), any(), anyOrNull()))
+            .thenReturn(transition)
+        whenever(desksOrganizer.isDeskActiveAtEnd(deskChange, deskId)).thenReturn(true)
+        // Make desk inactive by activating another desk.
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 1)
+        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId = 1)
+
+        controller.activateDesk(
+            deskId = deskId,
+            userId = taskRepository.userId,
+            remoteTransition = RemoteTransition(TestRemoteTransition()),
+            enterReason = EnterReason.UNKNOWN_ENTER,
+        )
+
+        val wct = getLatestWct(TRANSIT_TO_FRONT, OneShotRemoteHandler::class.java)
+        assertNotNull(wct)
+        verify(desksOrganizer).addLaunchDeskToActivityOptions(any(), eq(deskId))
+        wct.assertLaunchTask(nonRunningTask.taskId, WINDOWING_MODE_FREEFORM)
+        val hop =
+            wct.hierarchyOps.first {
+                it.type == HIERARCHY_OP_TYPE_LAUNCH_TASK &&
+                    it.launchOptions?.getInt(LAUNCH_KEY_TASK_ID) == nonRunningTask.taskId
+            }
+        val options = ActivityOptions.fromBundle(hop.launchOptions)
+        assertThat(options.launchBounds).isEqualTo(prePeekBounds)
+    }
+
+    @Test
     fun onWallpaperTouch_focusedTaskExists_reordersTask() {
         val task = createFreeformTask(displayId = DEFAULT_DISPLAY)
         whenever(focusTransitionObserver.getFocusedTaskIdOnDisplay(DEFAULT_DISPLAY))

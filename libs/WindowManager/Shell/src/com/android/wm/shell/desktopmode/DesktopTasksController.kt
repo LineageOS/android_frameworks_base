@@ -5997,10 +5997,10 @@ class DesktopTasksController(
             .forEach { taskId ->
                 val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
                 if (runningTaskInfo == null) {
-                    wct.startTask(
-                        taskId,
-                        createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
-                    )
+                    val prePeekBounds = repository.removeBoundsBeforePeek(taskId)
+                    val options =
+                        createActivityOptionsForStartTask(deskId, desksOrganizer, prePeekBounds)
+                    wct.startTask(taskId, options.toBundle())
                 } else {
                     desksOrganizer.reorderTaskToFront(wct, deskId, runningTaskInfo)
                 }
@@ -6227,10 +6227,10 @@ class DesktopTasksController(
                 }
                 is RecentTaskInfo -> {
                     // Task is not running, start it.
-                    wct.startTask(
-                        taskIdToReorderToFront,
-                        createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
-                    )
+                    val prePeekBounds = repository.removeBoundsBeforePeek(taskIdToReorderToFront)
+                    val options =
+                        createActivityOptionsForStartTask(deskId, desksOrganizer, prePeekBounds)
+                    wct.startTask(taskIdToReorderToFront, options.toBundle())
                 }
                 else -> {
                     logW("activateDesk taskIdToReorderToFront=%d not found", taskIdToReorderToFront)

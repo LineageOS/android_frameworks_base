@@ -63,6 +63,8 @@ data class Desk(
     var boundsByTaskId: MutableMap<Int, Rect> = mutableMapOf()
     // Bounds of tasks in this desk before they got snapped or maximized.
     var boundsBeforeSnapOrMaximizeByTaskId: MutableMap<Int, Rect> = mutableMapOf()
+    // Bounds of tasks in this desk before they got peeked.
+    var boundsBeforePeekByTaskId: MutableMap<Int, Rect> = mutableMapOf()
 
     fun deepCopy(): Desk =
         Desk(
@@ -84,6 +86,7 @@ data class Desk(
                 it.boundsByTaskId = boundsByTaskId.toMutableMap()
                 it.boundsBeforeSnapOrMaximizeByTaskId =
                     boundsBeforeSnapOrMaximizeByTaskId.toMutableMap()
+                it.boundsBeforePeekByTaskId = boundsBeforePeekByTaskId.toMutableMap()
             }
 
     // TODO: b/362720497 - remove when multi-desktops is enabled where instances aren't
@@ -101,6 +104,7 @@ data class Desk(
         rightTiledTaskId = null
         boundsByTaskId.clear()
         boundsBeforeSnapOrMaximizeByTaskId.clear()
+        boundsBeforePeekByTaskId.clear()
     }
 }
 

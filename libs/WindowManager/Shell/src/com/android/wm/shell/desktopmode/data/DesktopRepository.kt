@@ -74,6 +74,9 @@ class DesktopRepository(
     /* Tracks previous bounds of the task right before being snapped or maximized. */
     private val boundsBeforeSnapOrMaximizeByTaskId = SparseArray<Rect>()
 
+    /* Tracks previous bounds of the task right before being peeked. */
+    private val boundsBeforePeekByTaskId = SparseArray<Rect>()
+
     /* Tracks last bounds of task before it is minimized. */
     private val boundsBeforeMinimizeByTaskId = SparseArray<Rect>()
 
@@ -952,6 +955,9 @@ class DesktopRepository(
         boundsBeforeSnapOrMaximizeByTaskId.get(taskId)?.let {
             desk.boundsBeforeSnapOrMaximizeByTaskId[taskId] = it
         }
+        if (Flags.enableHomeScreenPeeking()) {
+            boundsBeforePeekByTaskId.get(taskId)?.let { desk.boundsBeforePeekByTaskId[taskId] = it }
+        }
         if (desk.transientDesk) return
         val newCount = getVisibleTaskCountInDesk(deskId)
         if (prevCount != newCount) {
@@ -1194,11 +1200,13 @@ class DesktopRepository(
         //  it between desks. It might be better to allow restoring to the previous bounds as long
         //  as they're valid (probably valid if in the same display).
         boundsBeforeSnapOrMaximizeByTaskId.remove(taskId)
+        boundsBeforePeekByTaskId.remove(taskId)
         boundsBeforeFullImmersiveByTaskId.remove(taskId)
         val desk = desktopData.getDesk(deskId) ?: return
         if (desk.freeformTasksInZOrder.remove(taskId)) {
             desk.boundsByTaskId.remove(taskId)
             desk.boundsBeforeSnapOrMaximizeByTaskId.remove(taskId)
+            desk.boundsBeforePeekByTaskId.remove(taskId)
             logD(
                 "Remaining freeform tasks in desk: %d, tasks: %s",
                 desk.deskId,
@@ -1296,6 +1304,50 @@ class DesktopRepository(
     fun saveBoundsBeforeSnapOrMaximize(taskId: Int, bounds: Rect) {
         if (taskId !in boundsBeforeSnapOrMaximizeByTaskId) {
             boundsBeforeSnapOrMaximizeByTaskId.set(taskId, Rect(bounds))
+        }
+    }
+
+    /** Returns the bounds saved before peeking the given task. */
+    fun getBoundsBeforePeek(taskId: Int): Rect? {
+        if (!Flags.enableHomeScreenPeeking()) {
+            return null
+        }
+        return boundsBeforePeekByTaskId.get(taskId)
+    }
+
+    /** Removes and returns the bounds saved before peeking the given task. */
+    fun removeBoundsBeforePeek(taskId: Int): Rect? {
+        if (!Flags.enableHomeScreenPeeking()) {
+            return null
+        }
+        val bounds = boundsBeforePeekByTaskId.removeReturnOld(taskId) ?: return null
+        getDeskIdForTask(taskId)?.let { deskId ->
+            desktopData.getDesk(deskId)?.let { desk ->
+                desk.boundsBeforePeekByTaskId.remove(taskId)
+                if (!desk.transientDesk) {
+                    updatePersistentRepository(desk.displayId)
+                }
+            }
+        }
+        return bounds
+    }
+
+    /** Saves the bounds of the given task before peeking. */
+    fun saveBoundsBeforePeek(taskId: Int, bounds: Rect) {
+        if (!Flags.enableHomeScreenPeeking()) {
+            return
+        }
+        if (taskId !in boundsBeforePeekByTaskId) {
+            val rect = Rect(bounds)
+            boundsBeforePeekByTaskId.set(taskId, rect)
+            getDeskIdForTask(taskId)?.let { deskId ->
+                desktopData.getDesk(deskId)?.let { desk ->
+                    desk.boundsBeforePeekByTaskId[taskId] = rect
+                    if (!desk.transientDesk) {
+                        updatePersistentRepository(desk.displayId)
+                    }
+                }
+            }
         }
     }
 
