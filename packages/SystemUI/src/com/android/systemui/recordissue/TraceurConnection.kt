@@ -25,6 +25,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.provider.Settings
+import android.tracing.Flags
 import android.util.Log
 import androidx.annotation.WorkerThread
 import com.android.systemui.dagger.SysUISingleton
@@ -40,6 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
 
 private const val TAG = "TraceurConnection"
+private const val SHELL_PACKAGE = "com.android.shell"
 
 class TraceurConnection
 private constructor(userContextProvider: UserContextProvider, private val bgLooper: Looper) :
@@ -125,10 +128,39 @@ private class ShareFilesHandler(
                 winscope?.let { add(it) }
                 screenRecordingUris.forEach { add(it) }
             }
+
+        val context = userContextProvider.userContext
         val fileSharingIntent =
-            FileSender.buildSendIntent(userContextProvider.userContext, uris)
+            FileSender.buildSendIntent(context, uris)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT)
-        userContextProvider.userContext.startActivity(fileSharingIntent)
+
+        val bugReportHandlerEnabled =
+            context.resources.getBoolean(com.android.internal.R.bool.config_bugReportHandlerEnabled)
+        if (!Flags.betterbugSeamlessIntegration() || !bugReportHandlerEnabled) {
+            context.startActivity(fileSharingIntent)
+            return
+        }
+
+        var handlerApp =
+            Settings.Secure.getString(
+                context.contentResolver,
+                Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
+            )
+        if (handlerApp.isNullOrEmpty()) {
+            handlerApp =
+                context.resources.getString(
+                    com.android.internal.R.string.config_defaultBugReportHandlerApp
+                )
+        }
+        if (!handlerApp.isNullOrEmpty() && handlerApp != SHELL_PACKAGE) {
+            val copyIntent = Intent(fileSharingIntent).setPackage(handlerApp)
+            val matches = context.packageManager.queryIntentActivities(copyIntent, /* flags= */ 0)
+            if (matches.isNotEmpty()) {
+                fileSharingIntent.setPackage(handlerApp)
+            }
+        }
+
+        context.startActivity(fileSharingIntent)
     }
 }
 
