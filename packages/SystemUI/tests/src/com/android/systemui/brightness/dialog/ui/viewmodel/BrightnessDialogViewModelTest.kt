@@ -31,6 +31,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.shade.shadeTestUtil
+import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
@@ -126,13 +127,27 @@ class BrightnessDialogViewModelTest : SysuiTestCase() {
                 true,
             )
 
+            underTest.activateIn(testScope)
+            runCurrent()
             assertThat(underTest.isNightLightButtonVisible).isTrue()
+        }
 
-            // Case where feature config flag is turned off
+    @Test
+    fun isNightLightButtonVisible_falseWhenNotUserSetUp() =
+        kosmos.runTest {
+            // Set flag configurations
             kosmos.testableContext.orCreateTestableResources.addOverride(
                 com.android.systemui.res.R.bool.config_qsShowNightLightButtonNextToBrightnessSlider,
-                false,
+                true,
             )
+            kosmos.testableContext.orCreateTestableResources.addOverride(
+                com.android.internal.R.bool.config_nightDisplayAvailable,
+                true,
+            )
+            kosmos.fakeUserSetupRepository.setUserSetUp(false)
+
+            underTest.activateIn(testScope)
+            runCurrent()
             assertThat(underTest.isNightLightButtonVisible).isFalse()
         }
 }
