@@ -16,6 +16,7 @@
 
 package android.service.personalcontext.insight.destination;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.service.personalcontext.insight.ActionableInsight;
 import android.service.personalcontext.insight.ContextInsight;
@@ -32,8 +33,8 @@ import android.service.personalcontext.insight.ListInsight;
  *     <li>{@link ListInsight} which contains a list of {@link DisplayInsight}s and/or
  *         {@link ActionableInsight}s
  * </ul>
- * @hide
  */
+@Hide
 public final class CatchAllDestinationSpec extends DestinationSpec {
     // TODO(b/516534291): Make this public.
 

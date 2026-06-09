@@ -1302,9 +1302,8 @@ public class Process {
 
     /**
      * Set the process group for the given PID and UID.
-     *
-     * @hide
      */
+    @Hide
     public static final native void setProcessGroup(int uid, int pid, int group)
             throws IllegalArgumentException, SecurityException;
 
@@ -1351,9 +1350,8 @@ public class Process {
      * Create a new process group in the cgroup uid/pid hierarchy, specifying the actual UID.
      *
      * @return <0 in case of error
-     *
-     * @hide
      */
+    @Hide
     public static final native int createProcessGroup(int uid, int actualUid, int pid);
 
     /**

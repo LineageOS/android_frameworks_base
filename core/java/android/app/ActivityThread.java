@@ -4388,8 +4388,8 @@ public final class ActivityThread extends ClientTransactionHandler
 
     /**
      * Returns the last process state reported by ActivityManager.
-     * @hide
      */
+    @Hide
     public int getProcessState() {
         return mAppThread.getProcessState();
     }

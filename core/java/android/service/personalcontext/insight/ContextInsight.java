@@ -305,8 +305,8 @@ public abstract class ContextInsight {
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle() {
         return toBundle(/* includeHints= */ true);
@@ -372,8 +372,8 @@ public abstract class ContextInsight {
 
     /**
      * Unbundles an insight into the correct subclass of insight based on the insight type.
-     * @hide
      */
+    @Hide
     @NonNull
     public static ContextInsight createInsightFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

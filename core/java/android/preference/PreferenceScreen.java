@@ -114,7 +114,6 @@ public final class PreferenceScreen extends PreferenceGroup implements AdapterVi
 
     /**
      * Do NOT use this constructor, use {@link PreferenceManager#createPreferenceScreen(Context)}.
-     * @hide-
      */
     @Hide
     @UnsupportedAppUsage

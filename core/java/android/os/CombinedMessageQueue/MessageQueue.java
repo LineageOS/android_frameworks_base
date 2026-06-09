@@ -23,6 +23,7 @@ import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMes
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.RECEIVING_THREAD_NAME;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.MESSAGE_QUEUE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -76,9 +77,8 @@ public final class MessageQueue {
 
     /**
      * Enables concurrent message queue implementation in all applications.
-     *
-     * @hide
      */
+    @Hide
     // Make sure MessageQueue_ravenwood's check matches this definition.
     // LINT.IfChange
     @ChangeId
@@ -182,15 +182,15 @@ public final class MessageQueue {
         return sUseConcurrent;
     }
 
-    /** @hide */
+    @Hide
     public static void setUseDeliQueue(boolean enable) {
         // No-op for ConcurrentMessageQueue.
     }
 
     /**
      * @return human-readable string that identifies the implementation.
-     * @hide
      */
+    @Hide
     public static String getImplName() {
         return "combined:" + getUseConcurrent();
     }
@@ -430,8 +430,8 @@ public final class MessageQueue {
      * <p>This method is safe to call from any thread.
      *
      * @return True if the looper is currently polling for events.
-     * @hide
      */
+    @Hide
     public boolean isPolling() {
         if (sUseConcurrent) {
             return isPollingConcurrent();
@@ -1089,8 +1089,8 @@ public final class MessageQueue {
      * Returns the last message in the queue in execution order.
      *
      * Caller must ensure that this doesn't race 'next' from the Looper thread.
-     * @hide
      */
+    @Hide
     public @Nullable Message peekLastMessageForTest() {
         ActivityThread.throwIfNotInstrumenting();
         if (sUseConcurrent) {
@@ -1139,9 +1139,8 @@ public final class MessageQueue {
 
     /**
      * Resets this queue's state and allows it to continue being used.
-     *
-     * @hide
      */
+    @Hide
     public void resetForTest() {
         ActivityThread.throwIfNotInstrumenting();
         onResetForTestCalled();
@@ -2356,7 +2355,7 @@ public final class MessageQueue {
          */
         public static final int EVENT_ERROR = 1 << 2;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = { "EVENT_" }, value = {
                 EVENT_INPUT,
@@ -3075,9 +3074,7 @@ public final class MessageQueue {
         return foundInStack || foundInQueue;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setLooperDoctor(LooperDoctor d) {
         // This version of MessageQueue does not use LooperDoctor
     }

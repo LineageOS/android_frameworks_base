@@ -1615,9 +1615,7 @@ public class NotificationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void setZenMode(int mode, Uri conditionId, String reason) {
         setZenMode(mode, conditionId, reason, /* fromUser= */ false);

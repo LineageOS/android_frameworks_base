@@ -414,8 +414,8 @@ public final class Display {
      * Display flag: Indicates that the display can mirror another display.
      *
      * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR
-     * @hide
      */
+    @Hide
     public static final int FLAG_AUTO_MIRROR = 1 << 16;
 
     /**

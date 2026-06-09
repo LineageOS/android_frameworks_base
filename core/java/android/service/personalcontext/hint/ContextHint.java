@@ -277,8 +277,8 @@ public abstract class ContextHint {
     /**
      * Return the {@link Bundle} representation of this hint's data for writing to a {@link
      * ContextHintWrapper}.
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle() {
         final Bundle b = new Bundle();
@@ -323,8 +323,8 @@ public abstract class ContextHint {
 
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
-     * @hide
      */
+    @Hide
     @NonNull
     public static ContextHint createHintFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

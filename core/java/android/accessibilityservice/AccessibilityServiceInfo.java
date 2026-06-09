@@ -425,9 +425,8 @@ public class AccessibilityServiceInfo implements Parcelable {
      * {@link AccessibilityService#disableSelf()} when it is done with its task (e.g. after
      * the user dismisses the UI).
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_REQUIRE_SHORTCUT = 1 << 17;
 
     /**

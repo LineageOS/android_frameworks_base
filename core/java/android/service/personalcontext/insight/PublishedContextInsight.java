@@ -60,9 +60,8 @@ public final class PublishedContextInsight {
     /**
      * Default constructor for {@link PublishedContextInsight}
      * @param insight the {@link ContextInsight} being published
-     *
-     * @hide
      */
+    @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight) {
         assert insight.getPublisherComponentId() != null;
         mInsight = insight;
