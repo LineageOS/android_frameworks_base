@@ -73,9 +73,6 @@ java_library {
         "com.android.systemui.dump_main",
         // go/keep-sorted end
     ],
-    // TODO: Temporary transitive export for legacy monolithic tests.
-    // Refactor tests to use Proper Fakes instead of private internals.
-    exported_static_libs: ["com.android.systemui.dump_main"],
 }
 
 filegroup {
