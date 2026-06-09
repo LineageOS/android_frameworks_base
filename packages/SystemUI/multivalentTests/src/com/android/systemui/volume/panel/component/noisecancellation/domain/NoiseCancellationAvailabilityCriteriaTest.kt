@@ -22,6 +22,8 @@ import android.platform.test.flag.junit.SetFlagsRule
 import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLogger
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.Flags.FLAG_DESKTOP_AV_CONTROLS_STUDIO_MIC_DRILL_IN
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
@@ -29,6 +31,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import com.android.systemui.statusbar.quickactions.av.shared.model.DesktopEffectModel
 import com.android.systemui.testKosmosNew
+import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -55,7 +58,10 @@ class NoiseCancellationAvailabilityCriteriaTest : SysuiTestCase() {
     fun setUp() {
         whenever(desktopEffectInteractor.model).thenReturn(effectsFlow)
         underTest =
-            NoiseCancellationAvailabilityCriteria(desktopEffectInteractor = desktopEffectInteractor)
+            NoiseCancellationAvailabilityCriteria(
+                desktopEffectInteractor = desktopEffectInteractor,
+                uiEventLogger = kosmos.uiEventLogger,
+            )
     }
 
     @Test
@@ -66,6 +72,8 @@ class NoiseCancellationAvailabilityCriteriaTest : SysuiTestCase() {
             val isAvailable by collectLastValue(underTest.isAvailable())
 
             assertThat(isAvailable).isTrue()
+            assertThat(kosmos.uiEventLoggerFake.logs.map { it.eventId })
+                .containsExactly(VolumePanelUiEvent.VOLUME_PANEL_NOISE_CANCELLATION_SHOWN.id)
         }
 
     @Test
@@ -76,6 +84,7 @@ class NoiseCancellationAvailabilityCriteriaTest : SysuiTestCase() {
             val isAvailable by collectLastValue(underTest.isAvailable())
 
             assertThat(isAvailable).isFalse()
+            assertThat(kosmos.uiEventLoggerFake.logs).isEmpty()
         }
 
     @Test
@@ -86,6 +95,7 @@ class NoiseCancellationAvailabilityCriteriaTest : SysuiTestCase() {
             val isAvailable by collectLastValue(underTest.isAvailable())
 
             assertThat(isAvailable).isFalse()
+            assertThat(kosmos.uiEventLoggerFake.logs).isEmpty()
         }
 
     @Test
@@ -96,5 +106,6 @@ class NoiseCancellationAvailabilityCriteriaTest : SysuiTestCase() {
             val isAvailable by collectLastValue(underTest.isAvailable())
 
             assertThat(isAvailable).isFalse()
+            assertThat(kosmos.uiEventLoggerFake.logs).isEmpty()
         }
 }

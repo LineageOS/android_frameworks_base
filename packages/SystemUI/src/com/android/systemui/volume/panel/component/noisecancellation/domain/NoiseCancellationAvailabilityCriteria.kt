@@ -16,25 +16,40 @@
 
 package com.android.systemui.volume.panel.component.noisecancellation.domain
 
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Flags
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.DesktopEffectInteractor
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
 import com.android.systemui.volume.panel.domain.ComponentAvailabilityCriteria
+import com.android.systemui.volume.panel.ui.VolumePanelUiEvent
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 @VolumePanelScope
 class NoiseCancellationAvailabilityCriteria
 @Inject
-constructor(private val desktopEffectInteractor: DesktopEffectInteractor) :
-    ComponentAvailabilityCriteria {
+constructor(
+    private val desktopEffectInteractor: DesktopEffectInteractor,
+    private val uiEventLogger: UiEventLogger,
+) : ComponentAvailabilityCriteria {
 
-    override fun isAvailable(): Flow<Boolean> =
+    private val availability =
         if (Flags.desktopAvControlsStudioMicDrillIn()) {
-            desktopEffectInteractor.model.map { it.noiseCancellationSupported }
+            desktopEffectInteractor.model
+                .map { it.noiseCancellationSupported }
+                .distinctUntilChanged()
+                .onEach { visible ->
+                    if (visible) {
+                        uiEventLogger.log(VolumePanelUiEvent.VOLUME_PANEL_NOISE_CANCELLATION_SHOWN)
+                    }
+                }
         } else {
             flowOf(false)
         }
+
+    override fun isAvailable(): Flow<Boolean> = availability
 }

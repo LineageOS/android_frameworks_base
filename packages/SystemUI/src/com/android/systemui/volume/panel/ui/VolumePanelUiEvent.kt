@@ -50,12 +50,26 @@ enum class VolumePanelUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "ANC button is shown") VOLUME_PANEL_ANC_BUTTON_SHOWN(1651),
     @UiEvent(doc = "ANC button is gone") VOLUME_PANEL_ANC_BUTTON_GONE(1652),
     @UiEvent(doc = "ANC popup is shown") VOLUME_PANEL_ANC_POPUP_SHOWN(1653),
-    @UiEvent(doc = "ANC toggle is clicked") VOLUME_PANEL_ANC_TOGGLE_CLICKED(1654);
+    @UiEvent(doc = "ANC toggle is clicked") VOLUME_PANEL_ANC_TOGGLE_CLICKED(1654),
+    @UiEvent(doc = "The directional audio isolation button in volume panel is shown")
+    VOLUME_PANEL_DIRECTIONAL_AUDIO_ISOLATION_SHOWN(2825),
+    @UiEvent(doc = "The directional audio isolation button in volume panel is clicked")
+    VOLUME_PANEL_DIRECTIONAL_AUDIO_ISOLATION_CLICKED(2827),
+    @UiEvent(doc = "The studio quality mic button in volume panel is shown")
+    VOLUME_PANEL_STUDIO_QUALITY_MIC_SHOWN(2828),
+    @UiEvent(doc = "The studio quality mic button in volume panel is clicked")
+    VOLUME_PANEL_STUDIO_QUALITY_MIC_CLICKED(2830),
+    @UiEvent(doc = "The noise cancellation mic button in volume panel is shown")
+    VOLUME_PANEL_NOISE_CANCELLATION_SHOWN(2831),
+    @UiEvent(doc = "The noise cancellation mic button in volume panel is clicked")
+    VOLUME_PANEL_NOISE_CANCELLATION_CLICKED(2833);
 
     override fun getId() = metricId
 
     companion object {
         const val LIVE_CAPTION_TOGGLE_DISABLED = 0
         const val LIVE_CAPTION_TOGGLE_ENABLED = 1
+        const val BUTTON_DISABLED = 0
+        const val BUTTON_ENABLED = 1
     }
 }

@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.directionalaudioisolation
 
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
 import com.android.systemui.volume.panel.component.button.ui.composable.ToggleButtonComponent
@@ -31,4 +32,9 @@ val Kosmos.directionalAudioIsolationComponent by
     }
 
 val Kosmos.directionalAudioIsolationAvailabilityCriteria by
-    Kosmos.Fixture { DirectionalAudioIsolationAvailabilityCriteria(desktopEffectInteractor) }
+    Kosmos.Fixture {
+        DirectionalAudioIsolationAvailabilityCriteria(
+            desktopEffectInteractor = desktopEffectInteractor,
+            uiEventLogger = uiEventLogger,
+        )
+    }

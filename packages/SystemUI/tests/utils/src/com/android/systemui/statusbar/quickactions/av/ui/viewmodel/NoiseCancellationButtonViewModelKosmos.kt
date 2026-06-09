@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.av.ui.viewmodel
 
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
 
@@ -23,7 +24,7 @@ val Kosmos.noiseCancellationButtonViewModelFactory: NoiseCancellationButtonViewM
     Kosmos.Fixture {
         object : NoiseCancellationButtonViewModel.Factory {
             override fun create(): NoiseCancellationButtonViewModel {
-                return NoiseCancellationButtonViewModel(desktopEffectInteractor)
+                return NoiseCancellationButtonViewModel(desktopEffectInteractor, uiEventLogger)
             }
         }
     }

@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.noisecancellation
 
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.quickactions.av.domain.interactor.desktopEffectInteractor
 import com.android.systemui.volume.panel.component.button.ui.composable.ToggleButtonComponent
@@ -31,4 +32,9 @@ val Kosmos.noiseCancellationComponent by
     }
 
 val Kosmos.noiseCancellationAvailabilityCriteria by
-    Kosmos.Fixture { NoiseCancellationAvailabilityCriteria(desktopEffectInteractor) }
+    Kosmos.Fixture {
+        NoiseCancellationAvailabilityCriteria(
+            desktopEffectInteractor = desktopEffectInteractor,
+            uiEventLogger = uiEventLogger,
+        )
+    }
