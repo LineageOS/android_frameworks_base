@@ -126,7 +126,6 @@ import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.common.UserProfileContexts
-import com.android.wm.shell.common.transition.TransitionStateHolder
 import com.android.wm.shell.desktopmode.DesktopImmersiveController.ExitResult
 import com.android.wm.shell.desktopmode.DesktopMixedTransitionHandler.PendingMixedTransition
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
@@ -176,6 +175,7 @@ import com.android.wm.shell.recents.RecentsTransitionHandler
 import com.android.wm.shell.recents.RecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.UNKNOWN
@@ -334,7 +334,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     @Mock private lateinit var surfaceControlTransaction: SurfaceControl.Transaction
     @Mock private lateinit var lockTaskChangeListener: LockTaskChangeListener
     @Mock private lateinit var launcherApps: LauncherApps
-    @Mock private lateinit var transitionStateHolder: TransitionStateHolder
+    @Mock private lateinit var recentsTransitionStateTracker: RecentsTransitionStateTracker
     @Mock private lateinit var fullscreenDisconnectHandler: FullscreenDisconnectHandler
     @Mock private lateinit var pipDisconnectHandler: PipDisplayDisconnectHandler
     @Mock private lateinit var pinnedLayerController: PinnedLayerController
@@ -634,7 +634,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             Optional.of(pipTransitionState),
             lockTaskChangeListener,
             launcherApps,
-            transitionStateHolder,
+            recentsTransitionStateTracker,
             desksController,
             deskExitPolicy,
             desktopTasksTransitionObserver,

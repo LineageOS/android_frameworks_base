@@ -16,7 +16,11 @@
 
 package com.android.wm.shell.recents
 
+import android.util.SparseIntArray
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.dagger.WMSingleton
+import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
+import com.android.wm.shell.recents.RecentsTransitionStateListener.isRunning
 import com.android.wm.shell.sysui.ShellInit
 import javax.inject.Inject
 
@@ -24,37 +28,19 @@ import javax.inject.Inject
 @WMSingleton
 class PerDisplayRecentsTransitionStateListener
 @Inject
-constructor(shellInit: ShellInit, private val recentsTransitionHandler: RecentsTransitionHandler) :
-    RecentsTransitionStateListener {
-    private val animatingDisplays: HashSet<Int> = HashSet()
-
-    init {
-        shellInit.addInitCallback({ onInit() }, this)
-    }
-
-    private fun onInit() {
-        recentsTransitionHandler.addTransitionStateListener(this)
-    }
+constructor(private val displayId: Int) : RecentsTransitionStateListener {
+    @Volatile
+    @RecentsTransitionState
+    private var recentsTransitionState: Int =
+        RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 
     override fun onTransitionStateChanged(state: Int, displayId: Int) {
-        when (state) {
-            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED -> {
-                animatingDisplays.add(displayId)
-                return
-            }
-
-            RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING -> {
-                // No recents transition running - remove from animating displays
-                animatingDisplays.remove(displayId)
-                return
-            }
-
-            else -> {}
+        if (displayId != this.displayId) {
+            return
         }
+        recentsTransitionState = state
     }
 
-    /** Checks if recents animation is active for the given [displayId]. */
-    fun isRecentsAnimationActive(displayId: Int): Boolean {
-        return animatingDisplays.contains(displayId)
-    }
+    /** Returns whether the recents transition is running on the display. */
+    fun isRecentsTransitionRunning(): Boolean = isRunning(recentsTransitionState)
 }

@@ -54,7 +54,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
@@ -119,7 +119,7 @@ class AppHandleController(
     private val decorWindowContext: Context,
     private val onCaptionTouchListener: View.OnTouchListener,
     private val appToWebRepository: AppToWebRepository,
-    private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
+    private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
     private val focusTransitionObserver: FocusTransitionObserver,
     private val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
@@ -164,7 +164,8 @@ class AppHandleController(
 
     private val isRecentsTransitionRunning
         get() =
-            display.let { recentsTransitionStateListener.isRecentsAnimationActive(it.displayId) }
+            recentsTransitionStateTracker
+                .forDisplay(display.displayId)?.isRecentsTransitionRunning() ?: false
 
     private val showInputLayer
         // Don't show the input layer during the recents transition, otherwise it could become

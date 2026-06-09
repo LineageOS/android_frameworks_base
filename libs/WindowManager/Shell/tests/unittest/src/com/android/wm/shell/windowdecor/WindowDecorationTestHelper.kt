@@ -50,7 +50,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.FakeShellDesktopState
 import com.android.wm.shell.desktopmode.ShellDesktopState
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -141,7 +141,7 @@ object WindowDecorationTestHelper {
             AppHeaderViewHolder.DefaultFactory(),
         windowDecorationExclusionTracker: WindowDecorationGestureExclusionTracker = mock(),
         pinnedLayerController: PinnedLayerController = mock(),
-        recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener = mock(),
+        recentsTransitionStateTracker: RecentsTransitionStateTracker = mock(),
         statusBarHoverResolver: (Int) -> Boolean = { false },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): TestWindowDecoration {
@@ -183,7 +183,7 @@ object WindowDecorationTestHelper {
                 appHeaderViewHolderFactory = appHeaderViewHolderFactory,
                 pinnedLayerController = pinnedLayerController,
                 focusTransitionObserver = mock<FocusTransitionObserver>(),
-                recentsTransitionStateListener = recentsTransitionStateListener,
+                recentsTransitionStateTracker = recentsTransitionStateTracker,
                 statusBarHoverResolver = statusBarHoverResolver,
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),

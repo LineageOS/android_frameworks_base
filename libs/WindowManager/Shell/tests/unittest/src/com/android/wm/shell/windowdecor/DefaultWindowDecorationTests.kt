@@ -52,6 +52,8 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -102,8 +104,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         mock<WindowDecorationGestureExclusionTracker>()
     private val mockWindowDecorationActions = mock<WindowDecorationActions>()
     private val mockCaptionVisibilityHelper = mock<CaptionVisibilityHelper>()
-    private val mockRecentsTransitionStateListener =
-        mock<PerDisplayRecentsTransitionStateListener>()
+    private val mockRecentsTransitionStateTracker = mock<RecentsTransitionStateTracker>()
 
     private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
     private val testHandler = TestHandler(Looper.getMainLooper())
@@ -235,8 +236,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
     fun getRelayoutParams_recentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
         val decoration = setUpWindowDecoration(task)
-        whenever(mockRecentsTransitionStateListener.isRecentsAnimationActive(task.displayId))
-            .thenReturn(true)
+        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
 
         val relayoutParams = decoration.getRelayoutParams(task)
 
@@ -913,7 +913,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                     windowDecorationActions = mockWindowDecorationActions,
                     captionVisibilityHelper = mockCaptionVisibilityHelper,
                     windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
-                    recentsTransitionStateListener = mockRecentsTransitionStateListener,
+                    recentsTransitionStateTracker = mockRecentsTransitionStateTracker,
                     statusBarHoverResolver = statusBarHoverResolver,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
                 )
@@ -938,6 +938,20 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         DisplayAreaInfo(MockToken().token(), displayId, 0).apply {
             configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
         }
+
+    private fun setUpRecentsRunningOnDisplay(displayId: Int, isRunning: Boolean) {
+        val perDisplayState = PerDisplayRecentsTransitionStateListener(displayId)
+        whenever(mockRecentsTransitionStateTracker.forDisplay(displayId))
+            .thenReturn(perDisplayState)
+        perDisplayState.onTransitionStateChanged(
+            if (isRunning) {
+                RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED
+            } else {
+                RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
+            },
+            displayId,
+        )
+    }
 
     private fun DefaultWindowDecoration.getRelayoutParams(
         taskInfo: RunningTaskInfo,

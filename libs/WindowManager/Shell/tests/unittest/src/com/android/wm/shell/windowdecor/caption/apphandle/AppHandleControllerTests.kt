@@ -42,7 +42,7 @@ import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -123,10 +123,11 @@ class AppHandleControllerTests : ShellTestCase() {
     private val shellInit = ShellInit(testExecutor)
     private val taskSurface = SurfaceControl()
     private val decorationSurface = SurfaceControl()
-    private val recentsTransitionStateListener =
-        PerDisplayRecentsTransitionStateListener(
+    private val recentsTransitionStateTracker =
+        RecentsTransitionStateTracker(
             shellInit = shellInit,
             recentsTransitionHandler = mock(),
+            displayController = mockDisplayController,
         )
     private val decorThemeUtilFactory = DecorThemeUtil.Factory()
     private var isStatusBarVisible = true
@@ -367,7 +368,7 @@ class AppHandleControllerTests : ShellTestCase() {
             onCaptionTouchListener = mock(),
             appToWebRepository = appToWebRepository,
             handleMenuFactory = mockHandleMenuFactory,
-            recentsTransitionStateListener = recentsTransitionStateListener,
+            recentsTransitionStateTracker = recentsTransitionStateTracker,
             focusTransitionObserver = mockFocusTransitionObserver,
             pinnedLayerController = mockPinnedLayerController,
             desktopTasksController = mockDesktopTasksController,
