@@ -426,6 +426,9 @@ private fun TransitionBuilder.headlineSwipeTransitionAfterRelease() {
     val appearingPillContent = appearingPillContent()
     fractionRange(start = 0.5f) { fade(appearingPillContent) }
 
+    val disappearingPillContent = disappearingPillContent()
+    fractionRange(end = 0.5f) { fade(disappearingPillContent) }
+
     interpolatePillSizeAndOffset(appearingPill())
     interpolatePillSizeAndOffset(disappearingPill())
 }
