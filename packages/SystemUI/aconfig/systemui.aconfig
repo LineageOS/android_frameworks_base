@@ -293,6 +293,16 @@ flag {
 }
 
 flag {
+    name: "deprecate_alternate_bouncer_keyguard_state"
+    namespace: "systemui"
+    description: "Deprecates and removes KeyguardState.ALTERNATE_BOUNCER, replacing usages with AlternateBouncerInteractor.isVisible."
+    bug: "447164604"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "depth_controller_cleanup"
     namespace: "systemui"
     description: "Guards the cleanup of NotificationShadeDepthController and moving its logic to SceneTransitionBlurViewModel"

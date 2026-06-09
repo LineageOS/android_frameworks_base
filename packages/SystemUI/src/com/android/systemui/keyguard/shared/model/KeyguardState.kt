@@ -56,7 +56,7 @@ enum class KeyguardState {
      * (ie: fingerprint). When supported, this may show before showing the primary bouncer.
      */
     @Deprecated(
-        "This state is only valid when the alternate bouncer shows on lockscreen. " +
+        "This state is only valid when the alternate bouncer shows over lockscreen. " +
             "It doesn't apply to the alternate bouncer showing on top of other states, such as " +
             "dreaming or occluded. Do not use this, and use " +
             "[AlternateBouncerInteractor.isVisible] instead.",
