@@ -1221,6 +1221,8 @@ public class PreferencesHelper implements RankingConfig {
                             Notification.AUDIO_ATTRIBUTES_DEFAULT);
                 }
 
+                r.fixedImportance = mPermissionHelper.isPermissionFixed(
+                        pkg, UserHandle.getUserId(uid));
                 channel.setImportanceLockedByCriticalDeviceFunction(
                         r.defaultAppLockedImportance || r.fixedImportance);
 
