@@ -379,6 +379,19 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         mContext.unbindService(mServiceConnection);
     }
 
+    @Override
+    public void release() {
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, this + " service is released");
+        }
+
+        if (Flags.unbindOnUnregister()) {
+            mBindingStarted = false;
+            mClient = null;
+            mContext.unbindService(mServiceConnection);
+        }
+    }
+
     private void cancelPendingUnbind() {
         if (mPendingUnbindRunnable != null) {
             mHandler.removeCallbacks(mPendingUnbindRunnable);
