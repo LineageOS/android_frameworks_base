@@ -22,6 +22,9 @@ import android.content.Context
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -253,6 +256,50 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
 
         rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput { up() }
         rule.waitForIdle() // Wait for any any animation to settle.
+
+        assertThat(isGestureActive).isFalse()
+    }
+
+    @Test
+    fun testGestureCancelled_cleanupCallbackInvoked() {
+        val target = FakeExpandableTarget(context, collapsedHeight = 100, expandedHeight = 300)
+        callback.childAtPosition = target
+
+        var isGestureActive = false
+        var showContent by mutableStateOf(true)
+
+        rule.setContent {
+            Box(
+                modifier =
+                    Modifier.testTag(EXPANDABLE_TAG)
+                        .fillMaxSize()
+                        .then(
+                            if (showContent) {
+                                Modifier.swipeToExpandNotification(
+                                    callback = callback,
+                                    onGestureStarted = { isGestureActive = true },
+                                    onGestureFinished = { isGestureActive = false },
+                                    overscrollEffect = rememberOffsetOverscrollEffect(),
+                                    layoutCoordinatesProvider = { FakeLayoutCoordinates() },
+                                    allowStartGesture = { true },
+                                    velocityThresholdPx = VELOCITY_THRESHOLD,
+                                    distanceThresholdPx = DISTANCE_THRESHOLD,
+                                )
+                            } else Modifier
+                        )
+            )
+        }
+
+        rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 100f)) // Large enough to exceed the slop.
+        }
+
+        assertThat(isGestureActive).isTrue()
+
+        // Force dispose by updating state.
+        rule.runOnIdle { showContent = false }
+        rule.waitForIdle()
 
         assertThat(isGestureActive).isFalse()
     }

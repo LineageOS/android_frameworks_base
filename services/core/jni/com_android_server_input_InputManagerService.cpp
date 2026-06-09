@@ -747,9 +747,8 @@ void NativeInputManager::setDisplayTopology(JNIEnv* env, jobject topologyGraph) 
         return;
     }
 
-    const DisplayTopologyGraph& displayTopology = result.value();
-    mInputManager->getDispatcher().setDisplayTopology(displayTopology);
-    mInputManager->getChoreographer().setDisplayTopology(displayTopology);
+    DisplayTopologyGraph displayTopology = result.value();
+    mInputManager->getReader().onDisplayTopologyChanged(std::move(displayTopology));
 }
 
 base::Result<std::unique_ptr<InputChannel>> NativeInputManager::createInputChannel(

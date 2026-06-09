@@ -19,11 +19,6 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.log-api",
-    srcs: [
-        "src/api/**/*.kt",
-    ],
-    defaults: [
-        "SystemUI_pod_defaults_api",
-    ],
+    name: "com.android.systemui.log_api",
+    defaults: ["sysui_api"],
 }

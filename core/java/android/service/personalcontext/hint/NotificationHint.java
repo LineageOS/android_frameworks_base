@@ -55,10 +55,9 @@ public final class NotificationHint extends ContextHint {
         mNotificationEvent = NotificationEvent.fromBundle(bundle);
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_NOTIFICATION;
     }
 

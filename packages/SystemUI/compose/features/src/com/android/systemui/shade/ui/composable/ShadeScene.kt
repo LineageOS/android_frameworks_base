@@ -81,6 +81,7 @@ import com.android.compose.animation.scene.animateContentFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
+import com.android.compose.gesture.DynamicFlingSpringFlag
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.gesturesDisabled
@@ -361,15 +362,30 @@ private fun ContentScope.SingleShade(
 
         // This lambda is automatically remembered by the compiler, staying stable and preventing
         // unnecessary recompositions while still reacting to overscroll changes.
-        val visualOffsetProvider: Density.() -> Int = {
-            val totalOverscroll =
-                scrollingContentOverscrollEffect.rawDistance.value +
-                    shortContentOverscrollEffect.rawDistance.value +
-                    (((verticalOverscrollEffect as? OffsetOverscrollEffect)?.rawDistance?.value)
-                        ?: 0f)
+        val visualOffsetProvider: Density.() -> Int =
+            if (DynamicFlingSpringFlag.isEnabled) {
+                {
+                    val scrollEffectValue = scrollingContentOverscrollEffect.visualDistance.value
+                    val shortEffectValue = shortContentOverscrollEffect.visualDistance.value
+                    val sceneOffsetValue =
+                        (((verticalOverscrollEffect as? OffsetOverscrollEffect)
+                            ?.visualDistance
+                            ?.value) ?: 0f)
 
-            OffsetOverscrollEffect.computeOffset(density = this, totalOverscroll)
-        }
+                    (scrollEffectValue + shortEffectValue + sceneOffsetValue).toInt()
+                }
+            } else {
+                {
+                    val totalOverscroll =
+                        scrollingContentOverscrollEffect.rawDistance.value +
+                            shortContentOverscrollEffect.rawDistance.value +
+                            (((verticalOverscrollEffect as? OffsetOverscrollEffect)
+                                ?.rawDistance
+                                ?.value) ?: 0f)
+
+                    OffsetOverscrollEffect.computeOffset(density = this, totalOverscroll)
+                }
+            }
 
         ShadePanelScrim(viewModel.isTransparencyEnabled)
         SingleShadeNestedScrollLayout(

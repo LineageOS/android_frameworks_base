@@ -119,7 +119,7 @@ public class DeviceAdapterTest {
         Context context = ApplicationProvider.getApplicationContext();
         mTestLooper = new TestLooper();
         mVibrationSettings = new VibrationSettings(context, new Handler(mTestLooper.getLooper()),
-                new VibrationConfig(context.getResources()), mFallbackEffects);
+                new VibrationConfig(context.getResources()), mFallbackEffects, new SparseArray<>());
 
         SparseArray<HalVibrator> vibrators = new SparseArray<>();
         vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
@@ -417,7 +417,7 @@ public class DeviceAdapterTest {
         configBuilder.setRampDownDurationMs(20);
         VibrationSettings settings = new VibrationSettings(context,
                 new Handler(mTestLooper.getLooper()),
-                configBuilder.build(), mFallbackEffects);
+                configBuilder.build(), mFallbackEffects, new SparseArray<>());
         SparseArray<HalVibrator> vibrators = new SparseArray<>();
         vibrators.put(BASIC_VIBRATOR_ID, createBasicVibrator(BASIC_VIBRATOR_ID));
         DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
@@ -464,7 +464,8 @@ public class DeviceAdapterTest {
                         context,
                         new Handler(mTestLooper.getLooper()),
                         configBuilder.build(),
-                        mFallbackEffects);
+                        mFallbackEffects,
+                        new SparseArray<>());
         DeviceAdapter adapter = new DeviceAdapter(settings, mAdapter.getAvailableVibrators());
 
         // Gap between Step(1f, 10ms) at t=0 and the OFF segment (fallback for THUD) at t=1234ms.

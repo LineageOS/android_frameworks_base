@@ -273,4 +273,5 @@ flag {
     namespace: "location"
     description: "Prevent sandbox escape from private compute core via location controller extra package"
     bug: "514770630"
+    is_exported: true
 }

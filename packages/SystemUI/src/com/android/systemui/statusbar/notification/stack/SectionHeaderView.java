@@ -34,6 +34,7 @@ import androidx.core.view.ViewCompat;
 
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
+import com.android.systemui.statusbar.notification.shared.NotificationSectionClearButtonHoverFix;
 
 /**
  * Header displayed above a notification section in the shade. Currently used for Alerting and
@@ -62,7 +63,12 @@ public class SectionHeaderView extends StackScrollerDecorView {
 
     private void bindContents() {
         mLabelView = requireViewById(R.id.header_label);
-        mClearAllButton = requireViewById(R.id.btn_clear_all);
+
+        mClearAllButton = requireViewById(
+                NotificationSectionClearButtonHoverFix.isEnabled()
+                        ? R.id.btn_clear_all_with_hover_state
+                        : R.id.btn_clear_all);
+
         if (mOnClearClickListener != null) {
             mClearAllButton.setOnClickListener(mOnClearClickListener);
         }

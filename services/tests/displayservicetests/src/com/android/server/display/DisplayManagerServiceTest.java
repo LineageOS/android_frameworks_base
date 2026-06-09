@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import static android.Manifest.permission.ACCESS_PRIVATE_DISPLAYS;
 import static android.Manifest.permission.ADD_ALWAYS_UNLOCKED_DISPLAY;
 import static android.Manifest.permission.ADD_TRUSTED_DISPLAY;
 import static android.Manifest.permission.CAPTURE_VIDEO_OUTPUT;
@@ -744,6 +745,26 @@ public class DisplayManagerServiceTest {
         assertEquals(width, virtualViewport.deviceWidth);
         assertEquals(uniqueIdPrefix + uniqueId, virtualViewport.uniqueId);
         assertEquals(displayId, virtualViewport.displayId);
+    }
+
+    @Test
+    public void testCanAccessPrivateDisplays_permissionGranted() {
+        int testUid = 12345;
+        when(mContext.checkPermission(ACCESS_PRIVATE_DISPLAYS, /* pid= */ -1, testUid)).thenReturn(
+                PackageManager.PERMISSION_GRANTED);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+        assertTrue(bs.canAccessPrivateDisplays(testUid));
+    }
+
+    @Test
+    public void testCanAccessPrivateDisplays_permissionDenied() {
+        int testUid = 12345;
+        when(mContext.checkPermission(ACCESS_PRIVATE_DISPLAYS, /* pid= */ -1, testUid)).thenReturn(
+                PackageManager.PERMISSION_DENIED);
+        mDisplayManager = new DisplayManagerService(mContext, mBasicInjector);
+        DisplayManagerService.BinderService bs = mDisplayManager.new BinderService();
+        assertFalse(bs.canAccessPrivateDisplays(testUid));
     }
 
     @Test

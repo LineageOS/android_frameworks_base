@@ -28,6 +28,14 @@ import static android.os.VibrationAttributes.USAGE_PHYSICAL_EMULATION;
 import static android.os.VibrationAttributes.USAGE_RINGTONE;
 import static android.os.VibrationAttributes.USAGE_TOUCH;
 import static android.os.VibrationAttributes.USAGE_UNKNOWN;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_CLICK;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_FALL;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_RISE;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_SLOW_RISE;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_SPIN;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_THUD;
+import static android.os.VibrationEffect.Composition.PRIMITIVE_TICK;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,6 +65,9 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.Vibrator.VibrationIntensity;
 import android.os.vibrator.VibrationConfig;
+import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.VibrationEffectSegment;
 import android.provider.Settings;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
@@ -174,6 +185,8 @@ final class VibrationSettings {
     @GuardedBy("mLock")
     private final List<OnVibratorSettingsChanged> mListeners = new ArrayList<>();
     private final SparseArray<VibrationEffect> mFallbackEffects;
+    private final SparseArray<VibrationEffect> mPrimitiveWaveformFallbackEffects;
+    private final SparseArray<VibrationEffect> mPrimitivePwleFallbackEffects;
 
     private final VibrationConfig mVibrationConfig;
 
@@ -203,12 +216,24 @@ final class VibrationSettings {
     private boolean mOnWirelessCharger;
 
     VibrationSettings(Context context, Handler handler, VibrationConfig config) {
-        this(context, handler, config, createEffectsFromResource(context.getResources()));
+        this(context, handler, config, createEffectsFromResource(context.getResources()),
+                new SparseArray<VibrationEffect>(), new SparseArray<VibrationEffect>());
+        loadPrimitiveWaveformFallbackEffects(context.getResources());
     }
 
     @VisibleForTesting
     VibrationSettings(Context context, Handler handler, VibrationConfig config,
-            SparseArray<VibrationEffect> fallbackEffects) {
+            SparseArray<VibrationEffect> fallbackEffects,
+            SparseArray<VibrationEffect> primitiveWaveformFallbackEffects) {
+        this(context, handler, config, fallbackEffects, primitiveWaveformFallbackEffects,
+                new SparseArray<VibrationEffect>());
+    }
+
+    @VisibleForTesting
+    VibrationSettings(Context context, Handler handler, VibrationConfig config,
+            SparseArray<VibrationEffect> fallbackEffects,
+            SparseArray<VibrationEffect> primitiveWaveformFallbackEffects,
+            SparseArray<VibrationEffect> primitivePwleFallbackEffects) {
         mContext = context;
         mVibrationConfig = config;
         mSettingObserver = new SettingsContentObserver(handler);
@@ -218,6 +243,8 @@ final class VibrationSettings {
         mUserSwitchObserver = new VibrationUserSwitchObserver();
         mLowPowerModeListener = new VibrationLowPowerModeListener();
         mFallbackEffects = fallbackEffects;
+        mPrimitiveWaveformFallbackEffects = primitiveWaveformFallbackEffects;
+        mPrimitivePwleFallbackEffects = primitivePwleFallbackEffects;
 
         // Update with current values from settings.
         update();
@@ -381,6 +408,16 @@ final class VibrationSettings {
     /** The effects to be used as fallback for given prebaked effect ids. */
     public SparseArray<VibrationEffect> getFallbackEffects() {
         return mFallbackEffects;
+    }
+
+    /** The effects to be used as fallback for given primitive effect ids. */
+    public SparseArray<VibrationEffect> getPrimitiveWaveformFallbackEffects() {
+        return mPrimitiveWaveformFallbackEffects;
+    }
+
+    /** The effects to be used as fallback for given primitive effect ids when PWLE is supported. */
+    public SparseArray<VibrationEffect> getPrimitivePwleFallbackEffects() {
+        return mPrimitivePwleFallbackEffects;
     }
 
     /** Return {@code true} if input devices should vibrate instead of this device. */
@@ -792,6 +829,191 @@ final class VibrationSettings {
                 VibrationEffect.get(VibrationEffect.EFFECT_TICK, false));
 
         return effects;
+    }
+
+    private void loadPrimitiveWaveformFallbackEffects(Resources resources) {
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_CLICK,
+                com.android.internal.R.array.config_primitiveClickWaveformVibePattern, 0);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_TICK,
+                com.android.internal.R.array.config_primitiveTickWaveformVibePattern, 0);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_LOW_TICK,
+                com.android.internal.R.array.config_primitiveLowTickWaveformVibePattern, 0);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_QUICK_FALL,
+                com.android.internal.R.array.config_primitiveQuickFallWaveformVibePattern,
+                com.android.internal.R.array.config_primitiveQuickFallPwleVibePattern);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_QUICK_RISE,
+                com.android.internal.R.array.config_primitiveQuickRiseWaveformVibePattern,
+                com.android.internal.R.array.config_primitiveQuickRisePwleVibePattern);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_SLOW_RISE,
+                com.android.internal.R.array.config_primitiveSlowRiseWaveformVibePattern,
+                com.android.internal.R.array.config_primitiveSlowRisePwleVibePattern);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_SPIN,
+                com.android.internal.R.array.config_primitiveSpinWaveformVibePattern,
+                com.android.internal.R.array.config_primitiveSpinPwleVibePattern);
+        loadPrimitiveFallbackEffect(resources, PRIMITIVE_THUD,
+                com.android.internal.R.array.config_primitiveThudWaveformVibePattern,
+                com.android.internal.R.array.config_primitiveThudPwleVibePattern);
+    }
+
+    private void loadPrimitiveFallbackEffect(Resources resources, int primitiveId,
+            int waveformResId, int pwleResId) {
+        if (waveformResId != 0) {
+            VibrationEffect effect = createEffectFromStringArrayResource(resources, waveformResId);
+            if (effect != null) {
+                mPrimitiveWaveformFallbackEffects.put(primitiveId, effect);
+            }
+        }
+        if (pwleResId != 0) {
+            VibrationEffect effect = createEffectFromStringArrayResource(resources, pwleResId);
+            if (effect != null) {
+                mPrimitivePwleFallbackEffects.put(primitiveId, effect);
+            }
+        }
+    }
+
+    @Nullable
+    private static VibrationEffect createEffectFromStringArrayResource(
+            Resources resources, int resId) {
+        VibrationEffect effect = createEffectFromStringArray(resources.getStringArray(resId));
+        if (effect == null) {
+            Slog.e(TAG, "Failed to create effect from string array resource: "
+                    + resources.getResourceName(resId));
+        }
+        return effect;
+    }
+
+    /**
+     * Creates a {@link VibrationEffect} from an array of strings representing fallback segments.
+     *
+     * <p>Supported formats:
+     *
+     * <ul>
+     *   <li>{@code waveform:amplitude,duration}
+     *   <li>{@code basicPwle:sharpness,intensity,duration}
+     * </ul>
+     *
+     * <p>For {@code basicPwle}, parsing is stateful to maintain continuity. The first segment MUST
+     * have duration=0 and intensity=0 to set the initial state (intensity and sharpness). Initial
+     * intensity defaults to 0.0, and initial sharpness is determined by this setup segment.
+     *
+     * <p>Example: {@code "basicPwle:0.5,0.0,0"} sets the initial sharpness to 0.5 and intensity to
+     * 0.0.
+     *
+     * @param strings The array of strings to parse.
+     * @return The created {@link VibrationEffect}, or {@code null} if parsing fails or array is
+     *     empty.
+     */
+    @VisibleForTesting
+    static VibrationEffect createEffectFromStringArray(String[] strings) {
+        if (strings == null || strings.length == 0) {
+            return null;
+        }
+
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        float lastIntensity = 0f;
+        float lastSharpness = Float.NaN;
+        boolean isFirstBasicPwle = true;
+        String expectedType = null;
+
+        for (String s : strings) {
+            String[] parts = s.split(":", 2);
+            if (parts.length != 2) {
+                Slog.e(TAG, "Unknown vibration string format (missing prefix): " + s);
+                return null;
+            }
+            String prefix = parts[0].trim();
+            String data = parts[1].trim();
+
+            if (!"waveform".equals(prefix) && !"basicPwle".equals(prefix)) {
+                Slog.e(TAG, "Unknown vibration string format: " + s);
+                return null;
+            }
+
+            if (expectedType == null) {
+                expectedType = prefix;
+            } else if (!expectedType.equals(prefix)) {
+                Slog.e(TAG, "Mixed segment types are not allowed in fallback effects. Expected "
+                        + expectedType + " but got " + prefix + " in segment: " + s);
+                return null;
+            }
+
+            if ("waveform".equals(expectedType)) {
+                String[] valParts = data.split(",");
+                if (valParts.length != 2) {
+                    Slog.e(TAG, "Invalid waveform string format: " + s);
+                    return null;
+                }
+                try {
+                    int amplitude = Integer.parseInt(valParts[0].trim());
+                    int duration = Integer.parseInt(valParts[1].trim());
+                    float amp = (amplitude == VibrationEffect.DEFAULT_AMPLITUDE)
+                            ? VibrationEffect.DEFAULT_AMPLITUDE : (float) amplitude / 255.0f;
+                    segments.add(new StepSegment(amp, duration, -1));
+                } catch (NumberFormatException e) {
+                    Slog.e(TAG, "Failed to parse waveform string: " + s, e);
+                    return null;
+                }
+            } else if ("basicPwle".equals(expectedType)) {
+                String[] valParts = data.split(",");
+                if (valParts.length != 3) {
+                    Slog.e(TAG, "Invalid basicPwle string format (expected 3 args): " + s);
+                    return null;
+                }
+                try {
+                    float sharpness = Float.parseFloat(valParts[0].trim());
+                    float intensity = Float.parseFloat(valParts[1].trim());
+                    int duration = Integer.parseInt(valParts[2].trim());
+
+                    if (isFirstBasicPwle) {
+                        if (duration != 0 || intensity != 0f) {
+                            Slog.e(
+                                    TAG,
+                                    "First basicPwle segment must have duration=0 and intensity=0: "
+                                            + s);
+                            return null;
+                        }
+                        isFirstBasicPwle = false;
+                    }
+
+                    if (sharpness < 0f || sharpness > 1f) {
+                        Slog.e(
+                                TAG,
+                                "Invalid sharpness (expected [0, 1]): "
+                                        + sharpness
+                                        + " in segment: "
+                                        + s);
+                        return null;
+                    }
+                    if (intensity < 0f || intensity > 1f) {
+                        Slog.e(
+                                TAG,
+                                "Invalid intensity (expected [0, 1]): "
+                                        + intensity
+                                        + " in segment: "
+                                        + s);
+                        return null;
+                    }
+
+                    if (duration != 0) {
+                        BasicPwleSegment seg = new BasicPwleSegment(lastIntensity, intensity,
+                                lastSharpness, sharpness, duration, -1);
+                        segments.add(seg);
+                    }
+
+                    lastIntensity = intensity;
+                    lastSharpness = sharpness;
+                } catch (NumberFormatException e) {
+                    Slog.e(TAG, "Failed to parse basicPwle string: " + s, e);
+                    return null;
+                }
+            }
+        }
+
+        if (segments.isEmpty()) {
+            return null;
+        }
+
+        return new VibrationEffect.Composed(segments, -1);
     }
 
     /**

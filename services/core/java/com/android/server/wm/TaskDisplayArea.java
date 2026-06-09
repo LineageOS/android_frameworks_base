@@ -457,15 +457,7 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         mRootWindowContainer.invalidateTaskLayers();
 
         if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
-            final Task topRootTask = getTopRootTask();
-            // We use the top leaf task's userId to ensure that container root tasks
-            // (e.g. Split screen) are correctly attributed to the user whose app is
-            // actually visible, rather than defaulting to User 0.
-            if (topRootTask != null && mRootWindowContainer.shouldTrackBgUserVisibleTasks(
-                    topRootTask.getTopLeafTask().mUserId, mDisplayContent.mDisplayId)) {
-                mRootWindowContainer.addBgUserVisibleRootTask(topRootTask.getTopLeafTask().mUserId,
-                        mDisplayContent.mDisplayId, topRootTask.mTaskId);
-            }
+            mRootWindowContainer.trackBgUserVisibleTaskIfNeeded(this);
         }
     }
 

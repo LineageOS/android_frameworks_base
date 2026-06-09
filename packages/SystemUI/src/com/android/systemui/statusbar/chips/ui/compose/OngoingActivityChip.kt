@@ -45,6 +45,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -117,6 +118,7 @@ fun OngoingActivityChip(
             modifier
                 .wrapContentSize()
                 .semantics {
+                    isTraversalGroup = true
                     if (contentDescription != null) {
                         this.contentDescription = contentDescription
                     }

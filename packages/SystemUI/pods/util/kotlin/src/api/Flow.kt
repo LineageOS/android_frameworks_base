@@ -513,28 +513,7 @@ public inline fun <T, R> Flow<T>.mapDirect(noinline transform: (value: T) -> R):
 }
 
 
-/**
- * Standard mapLatest but migrated to mapDirect when the flag is enabled.
- * Aids the transition from `mapLatest` to `mapDirect` with a feature flag.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
-public inline fun <T, R> Flow<T>.mapDirectFlagGuarded(
-    noinline transform: (value: T) -> R
-): Flow<R> {
-    return this.mapDirect(transform)
-}
 
-
-/**
- * Standard mapLatestConflated but migrated to mapDirect when the flag is enabled.
- * Aids the transition from `mapLatestConflated` to `mapDirect` with a feature flag.
- */
-@OptIn(ExperimentalCoroutinesApi::class)
-public inline fun <T, R> Flow<T>.mapLatestConflatedFlagGuarded(
-    noinline transform: (value: T) -> R
-): Flow<R> {
-    return this.mapDirect(transform)
-}
 
 
 private data object NoValue

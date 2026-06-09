@@ -1374,7 +1374,7 @@ class DesktopRepositoryTest : ShellTestCase() {
     }
 
     @Test
-    fun minimizeTask_notTaskRemoval_doesNotMarkAsMinimizedTaskRemoval() {
+    fun shouldTaskIgnoreNextRemoval_setToNotIgnore() {
         val deskId = 6
         val taskId = 10
         repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
@@ -1386,18 +1386,13 @@ class DesktopRepositoryTest : ShellTestCase() {
             taskBounds = TEST_TASK_BOUNDS,
         )
 
-        repo.minimizeTaskInDesk(
-            displayId = DEFAULT_DISPLAY,
-            deskId = deskId,
-            taskId = taskId,
-            isTaskRemoval = false,
-        )
+        repo.setShouldTaskIgnoreNextRemoval(taskId, false)
 
-        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = taskId)).isFalse()
+        assertThat(repo.shouldTaskIgnoreNextRemoval(taskId = taskId)).isFalse()
     }
 
     @Test
-    fun minimizeTask_isTaskRemoval_marksAsMinimizedTaskRemoval() {
+    fun shouldTaskIgnoreNextRemoval_setToIgnore() {
         val deskId = 6
         val taskId = 10
         repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
@@ -1409,18 +1404,13 @@ class DesktopRepositoryTest : ShellTestCase() {
             taskBounds = TEST_TASK_BOUNDS,
         )
 
-        repo.minimizeTaskInDesk(
-            displayId = DEFAULT_DISPLAY,
-            deskId = deskId,
-            taskId = taskId,
-            isTaskRemoval = true,
-        )
+        repo.setShouldTaskIgnoreNextRemoval(taskId, true)
 
-        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = taskId)).isTrue()
+        assertThat(repo.shouldTaskIgnoreNextRemoval(taskId = taskId)).isTrue()
     }
 
     @Test
-    fun unminimizeTask_clearsMinimizedTaskRemovals() {
+    fun unminimizeTask_clearsIgnoredTaskRemovals() {
         val deskId = 6
         val taskId = 10
         repo.addDesk(DEFAULT_DISPLAY, deskId = deskId)
@@ -1431,16 +1421,12 @@ class DesktopRepositoryTest : ShellTestCase() {
             isVisible = true,
             taskBounds = TEST_TASK_BOUNDS,
         )
-        repo.minimizeTaskInDesk(
-            displayId = DEFAULT_DISPLAY,
-            deskId = deskId,
-            taskId = taskId,
-            isTaskRemoval = true,
-        )
+        repo.minimizeTaskInDesk(displayId = DEFAULT_DISPLAY, deskId = deskId, taskId = taskId)
+        repo.setShouldTaskIgnoreNextRemoval(taskId, true)
 
         repo.unminimizeTask(displayId = DEFAULT_DISPLAY, taskId = taskId)
 
-        assertThat(repo.isNonTransitionRemovalMinimizedTask(taskId = 0)).isFalse()
+        assertThat(repo.shouldTaskIgnoreNextRemoval(taskId = 0)).isFalse()
     }
 
     @Test

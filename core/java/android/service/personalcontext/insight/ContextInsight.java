@@ -22,7 +22,6 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Bundle;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.RenderToken;
@@ -50,14 +49,20 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Abstract base class for insights. Subclasses will provide concrete implementations. The context
- * engine flow will produce these insights, which will ultimately make their way to insight
- * renderers, where they will be rendered as UI to the user.
+ * A {@link ContextInsight} is the result of an understander examining one or more
+ * {@link ContextHint}s. It represents something that can be shown to a user, and potentially
+ * acted upon. Insights are forwarded on to renderers, which are responsible for showing them to
+ * the user.
  *
- * <p>Users of this class can use instanceof to determine the type of the insight.
+ * <p>This is an abstract base class for all insights. Only built-in insight classes are supported.
+ * Users of this class can use instanceof to determine the type of the insight.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ * context service and the role that insights play in it.
+ *
+ * @see BundleInsight for a general-purpose insight container.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextInsight {
     private static final String TAG = "ContextInsight";
 
@@ -68,6 +73,8 @@ public abstract class ContextInsight {
     private static final String KEY_INSIGHT_DATA = "key_insight_data";
     private static final String KEY_ATTRIBUTION = "key_attribution";
     private static final String KEY_CREATION_TIME = "key_creation_time";
+    private static final String KEY_PUBLISHING_COMPONENT_ID = "key_publishing_component_id";
+    private static final String KEY_PUBLISHED_TIMESTAMP = "key_published_timestamp";
 
     /**
      * Enumeration of insight types.
@@ -148,6 +155,8 @@ public abstract class ContextInsight {
     private final Set<Token> mTokens;
     private final Instant mCreationTime;
     private final AttributionDetails mAttributionDetails;
+    private final UUID mPublisherComponentId;
+    private final Instant mPublishedTimestamp;
 
     /**
      * Internal constructor for insights. This should be called by subclasses in their public
@@ -160,22 +169,50 @@ public abstract class ContextInsight {
         mTokens = Collections.unmodifiableSet(new HashSet<>(params.mTokens));
         mCreationTime = params.mCreationTime;
         mAttributionDetails = params.mAttributionDetails;
+        mPublisherComponentId = params.mPublisherComponentId;
+        mPublishedTimestamp = params.mPublishedTimestamp;
     }
 
     /**
      * Returns the {@link InsightType} of this hint.
      */
-    @Hide
     @InsightType
-    public abstract int getInsightType();
+    abstract int getInsightType();
 
     /**
      * Gets the type name of the insight. For {@link BundleInsight} this is the type name that was
      * provided in the builder. For all other insights it is the canonical class name.
+     *
+     * @deprecated use {@code instanceof} instead.
      */
+    @Deprecated
+    @SystemApi
     @NonNull
+
     public String getInsightTypeName() {
         return getClass().getCanonicalName();
+    }
+
+    /**
+     * Gets the package name of the package that published this insight. This is null for insights
+     * that have not been published yet.
+     */
+    @Hide
+    @Nullable
+    public UUID getPublisherComponentId() {
+        return mPublisherComponentId;
+    }
+
+    /**
+     * Gets the time when the insight was published. This is null for insights that have not been
+     * published yet.
+     */
+    // TODO(b/516534291): Make this public.
+    @Hide
+    @Nullable
+    public Instant getPublishedTime() {
+        if (mPublishedTimestamp.toEpochMilli() == 0) return null;
+        return mPublishedTimestamp;
     }
 
     /**
@@ -202,12 +239,20 @@ public abstract class ContextInsight {
      * Returns the unique identifier for this insight.
      */
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public final UUID getInsightId() {
         return mId;
     }
 
-    /** Returns the set of {@link ContextHint}s that were used to generate this insight. */
+    /**
+     * Returns the set of {@link ContextHint}s that were used to generate this insight.
+     *
+     * @deprecated origin hints will no longer be supported
+     */
+    @Deprecated
+    @SystemApi
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<PublishedContextHint> getOriginHints() {
         return mOriginHints;
     }
@@ -227,13 +272,21 @@ public abstract class ContextInsight {
         return allRenderTokens;
     }
 
-    /** Returns the set of tokens that were added to this insight. */
+    /**
+     * Returns the set of tokens that were added to this insight.
+     *
+     * @deprecated {@link Token} is no longer used
+     */
+    @Deprecated
+    @SystemApi
     @NonNull
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public Set<Token> getTokens() {
         return mTokens;
     }
 
     /** Gets the time this hint was created. */
+    @SystemApi
     @NonNull
     public final Instant getCreationTime() {
         return mCreationTime;
@@ -252,12 +305,24 @@ public abstract class ContextInsight {
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
+     * @hide
      */
-    @TestApi
     @NonNull
     public Bundle toBundle() {
         return toBundle(/* includeHints= */ true);
     }
+
+    /** Converts this insight into a published insight. */
+    @Hide
+    @NonNull
+    public ContextInsight convertToPublishedInsight(@NonNull UUID publisherComponentId) {
+        final Bundle bundle = toBundle();
+        bundle.putString(KEY_PUBLISHING_COMPONENT_ID, publisherComponentId.toString());
+        bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
+
+        return createInsightFromBundle(bundle);
+    }
+
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
@@ -307,8 +372,8 @@ public abstract class ContextInsight {
 
     /**
      * Unbundles an insight into the correct subclass of insight based on the insight type.
+     * @hide
      */
-    @TestApi
     @NonNull
     public static ContextInsight createInsightFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {
@@ -324,7 +389,10 @@ public abstract class ContextInsight {
                                 KEY_ORIGIN_HINTS, PublishedContextHintWrapper.class)),
                 bundle.getParcelableArrayList(KEY_TOKENS, Token.class),
                 Instant.ofEpochMilli(bundle.getLong(KEY_CREATION_TIME)),
-                bundle.getParcelable(KEY_ATTRIBUTION, AttributionDetails.class));
+                bundle.getParcelable(KEY_ATTRIBUTION, AttributionDetails.class),
+                bundle.containsKey(KEY_PUBLISHING_COMPONENT_ID)
+                        ? UUID.fromString(bundle.getString(KEY_PUBLISHING_COMPONENT_ID)) : null,
+                Instant.ofEpochMilli(bundle.getLong(KEY_PUBLISHED_TIMESTAMP)));
 
         try {
             return switch (type) {
@@ -370,6 +438,8 @@ public abstract class ContextInsight {
         private final Collection<Token> mTokens;
         private final Instant mCreationTime;
         private final AttributionDetails mAttributionDetails;
+        private final UUID mPublisherComponentId;
+        private final Instant mPublishedTimestamp;
 
         private ConstructorParams(
                 Collection<PublishedContextHint> originHints,
@@ -380,7 +450,9 @@ public abstract class ContextInsight {
                     originHints,
                     tokens,
                     Instant.now(),
-                    attributionDetails);
+                    attributionDetails,
+                    null,
+                    Instant.ofEpochMilli(0));
         }
 
         private ConstructorParams(
@@ -388,19 +460,22 @@ public abstract class ContextInsight {
                 Collection<PublishedContextHint> originHints,
                 Collection<Token> tokens,
                 Instant creationTime,
-                AttributionDetails attributionDetails) {
+                AttributionDetails attributionDetails,
+                UUID publisherComponentId,
+                Instant publishedTimestamp) {
             mId = id;
             mOriginHints = originHints;
             mTokens = tokens;
             mCreationTime = creationTime;
             mAttributionDetails = attributionDetails;
+            mPublisherComponentId = publisherComponentId;
+            mPublishedTimestamp = publishedTimestamp;
         }
 
         static final class Builder {
             private final Set<PublishedContextHint> mOriginHints = new HashSet<>();
             private final Set<Token> mTokens = new HashSet<>();
             private AttributionDetails mAttributionDetails;
-            private UUID mOriginatingComponentId;
 
             /**
              * Adds an origin {@link ContextHint} to the resulting {@link ContextInsight}. This hint

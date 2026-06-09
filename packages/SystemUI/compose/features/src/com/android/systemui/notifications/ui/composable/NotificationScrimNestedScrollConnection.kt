@@ -37,13 +37,12 @@ import com.android.compose.nestedscroll.ScrollController
 fun notificationScrimNestedScrollConnection(
     scrimOffset: () -> Float,
     snapScrimOffset: (Float) -> Unit,
-    animateScrimOffset: (Float) -> Unit,
     minScrimOffset: () -> Float,
     maxScrimOffset: Float,
     canOverscrollContent: () -> Boolean,
-    onStart: (Float) -> Unit = {},
-    onStop: (Float) -> Unit = {},
     flingBehavior: FlingBehavior,
+    onStartForTesting: () -> Unit = {},
+    onStopForTesting: () -> Unit = {},
 ): PriorityNestedScrollConnection {
     return PriorityNestedScrollConnection(
         orientation = Orientation.Vertical,
@@ -57,8 +56,8 @@ fun notificationScrimNestedScrollConnection(
         canStartPostScroll = { offsetAvailable, _, _ ->
             offsetAvailable > 0 && (scrimOffset() < maxScrimOffset)
         },
-        onStart = { firstScroll ->
-            onStart(firstScroll)
+        onStart = {
+            onStartForTesting()
             object : ScrollController {
                 override fun onScroll(deltaScroll: Float, source: NestedScrollSource): Float {
                     val currentHeight = scrimOffset()
@@ -75,20 +74,12 @@ fun notificationScrimNestedScrollConnection(
                 }
 
                 override suspend fun OnStopScope.onStop(initialVelocity: Float): Float {
-                    val consumedByScroll = flingToScroll(initialVelocity, flingBehavior)
-                    onStop(initialVelocity - consumedByScroll)
-                    if (scrimOffset() < minScrimOffset()) {
-                        animateScrimOffset(minScrimOffset())
-                    }
-                    // Don't consume the velocity on pre/post fling
-                    return 0f
+                    onStopForTesting()
+                    return flingToScroll(initialVelocity, flingBehavior)
                 }
 
                 override fun onCancel() {
-                    onStop(0f)
-                    if (scrimOffset() < minScrimOffset()) {
-                        animateScrimOffset(minScrimOffset())
-                    }
+                    onStopForTesting()
                 }
 
                 override fun canStopOnPreFling() = false

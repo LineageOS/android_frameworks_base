@@ -207,12 +207,12 @@ class DesktopTaskChangeListener(
             return
         }
         // If the task is being removed through back-navigation, just mark that removal as done, to
-        // allow future non-transition removals to actually remove the task.
+        // allow future removals to actually remove the task.
         if (
             Flags.backnavMinimizeOnClose() &&
-                repository.isNonTransitionRemovalMinimizedTask(taskInfo.taskId)
+                repository.shouldTaskIgnoreNextRemoval(taskInfo.taskId)
         ) {
-            repository.markNonTransitionRemovalDoneForTask(taskInfo.taskId)
+            repository.setShouldTaskIgnoreNextRemoval(taskInfo.taskId, false)
         } else {
             repository.removeClosingTask(taskInfo.taskId)
             repository.removeTask(taskInfo.taskId)
@@ -327,13 +327,23 @@ class DesktopTaskChangeListener(
         )
         if (!isActiveTask) return
 
-        val isMinimized = desktopRepository.isMinimizedTask(taskInfo.taskId)
         // TODO: b/370038902 - Handle Activity#finishAndRemoveTask.
         // A task that is closing might have been minimized previously by
         // [DesktopBackNavTransitionObserver]. If that's the case then do not remove it from
         // the repo.
+
+        // Handle removal of minimized tasks via invisible close transitions, if enabled.
+        val invisibleRemovalEnabled =
+            Flags.transitInvisibleExistenceChangeV2() && Flags.backnavMinimizeOnClose()
+
+        val isMinimizedByBackNav =
+            if (invisibleRemovalEnabled) {
+                desktopRepository.shouldTaskIgnoreNextRemoval(taskInfo.taskId)
+            } else {
+                desktopRepository.isMinimizedTask(taskInfo.taskId)
+            }
         removeTask(desktopRepository, taskInfo.taskId, isClosingTask = true)
-        if (isMinimized) {
+        if (isMinimizedByBackNav) {
             updateTask(
                 desktopRepository,
                 taskInfo.displayId,
@@ -341,6 +351,9 @@ class DesktopTaskChangeListener(
                 isVisible = false,
                 taskInfo.configuration.windowConfiguration.bounds,
             )
+            if (invisibleRemovalEnabled) {
+                desktopRepository.setShouldTaskIgnoreNextRemoval(taskInfo.taskId, false)
+            }
         } else {
             removeTask(desktopRepository, taskInfo.taskId, isClosingTask = false)
         }

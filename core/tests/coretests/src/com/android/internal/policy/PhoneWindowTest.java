@@ -209,6 +209,16 @@ public final class PhoneWindowTest {
         assertTrue(viewRootImpl.isFrameRatePowerSavingsBalanced());
     }
 
+    /**
+     * Ensures that calling getInsetsController() won't cause any exception even before the decor
+     * view is installed.
+     */
+    @Test
+    public void testGetInsetsController() {
+        createPhoneWindowWithTheme(0);
+        mPhoneWindow.getInsetsController();
+    }
+
     private void createPhoneWindowWithTheme(int theme) {
         mPhoneWindow = new PhoneWindow(new ContextThemeWrapper(mContext, theme));
     }

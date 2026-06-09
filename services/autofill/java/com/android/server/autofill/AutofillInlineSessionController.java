@@ -96,6 +96,16 @@ final class AutofillInlineSessionController {
         mSession.onCreateInlineSuggestionsRequestLocked();
     }
 
+    /** Destroys the current session. */
+    @GuardedBy("mLock")
+    @SuppressWarnings("GuardedBy") // GuardedBy is satisfied as the same lock is used
+    Void destroyLocked() {
+        if (mSession != null) {
+            destroyLocked(mSession.getAutofillIdLocked());
+        }
+        return null;
+    }
+
     /**
      * Destroys the current session. May send an empty response to IME to clear the suggestions if
      * the focus didn't change to a different field.

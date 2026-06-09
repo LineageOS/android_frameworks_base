@@ -100,6 +100,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -612,9 +613,12 @@ public class PersonalContextManagerService extends SystemService {
         }
 
         for (Map.Entry<ContextSurface, ContextInsight> insight : insights.entrySet()) {
+            final ContextInsight publishedInsight = insight.getValue()
+                    .convertToPublishedInsight(componentId);
+
             RendererWorkflow.start(
                     componentManager,
-                    insight.getValue(),
+                    publishedInsight,
                     insight.getKey(),
                     mLogger,
                     mExecutor);
@@ -634,7 +638,12 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        RendererWorkflow.start(componentManager, insights, mLogger, mExecutor);
+        final Set<ContextInsight> publishedInsights = new HashSet<>();
+        for (ContextInsight insight : insights) {
+            publishedInsights.add(insight.convertToPublishedInsight(componentId));
+        }
+
+        RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
     }
 
     /** Returns the component manager for the given user, for testing purposes. */
@@ -1012,53 +1021,77 @@ public class PersonalContextManagerService extends SystemService {
 
         private void executeServiceImplementation(
                 PersonalContextManagerMetadata metadata,
+                Runnable permissionCheck,
                 @AccessController.Access int accessFlags,
                 VoidServiceCallImplementation impl) {
             final int callingPid = getCallingPid();
-            executeServiceImplementationForResult(metadata, (callingUid, service) -> {
-                final UserState userState = service.getUserStateSynchronized(metadata.getUserId());
-                if (userState == null) {
-                    Slog.w(TAG, "Personal Context not started for user " + metadata.getUserId());
-                    throw new RuntimeException("User state not available");
-                }
+            executeServiceImplementationForResult(
+                    metadata, permissionCheck, (callingUid, service) -> {
+                        final UserState userState = service.getUserStateSynchronized(
+                                metadata.getUserId());
+                        if (userState == null) {
+                            Slog.w(TAG, "Personal Context not started for user "
+                                    + metadata.getUserId());
+                            throw new RuntimeException("User state not available");
+                        }
 
-                service.enforceAccess(
-                        callingPid,
-                        callingUid,
-                        metadata.getUserId(),
-                        userState,
-                        metadata.getPackageName(),
-                        accessFlags);
+                        service.enforceAccess(
+                                callingPid,
+                                callingUid,
+                                metadata.getUserId(),
+                                userState,
+                                metadata.getPackageName(),
+                                accessFlags);
 
-                impl.execute(callingUid, service);
-                return null;
-            });
+                        impl.execute(callingUid, service);
+                        return null;
+                    });
         }
 
         private void executeServiceImplementation(
                 PersonalContextManagerMetadata metadata,
+                Runnable permissionCheck,
                 VoidServiceCallImplementation impl) {
-            executeServiceImplementationForResult(metadata, (callingUid, service) -> {
-                impl.execute(callingUid, service);
-                return null;
-            });
+            executeServiceImplementationForResult(
+                    metadata, permissionCheck, (callingUid, service) -> {
+                        impl.execute(callingUid, service);
+                        return null;
+                    });
         }
 
         private <T> T executeServiceImplementationForResult(
                 PersonalContextManagerMetadata metadata,
+                Runnable permissionCheck,
                 ServiceCallImplementation<T> impl) {
-            // Verify that the metadata we got was valid.
-            verifyUser(metadata.getUserId());
-            verifyCallerPackageName(metadata.getPackageName(), Binder.getCallingUid());
-
             final PersonalContextManagerService service = getService();
             final int callingUid = getCallingUid();
+
+            // Verify that the metadata we got was valid.
+            verifyUser(metadata.getUserId());
+            verifyCallerPackageName(metadata.getPackageName(), callingUid);
+
+            // Run the permission check if we have one.
+            if (permissionCheck != null) {
+                final boolean enforcePermissions =
+                        service.areOperatingModePropertyFlagsPresentForUser(
+                                metadata.getUserId(),
+                                OperatingModeProvider.OPERATING_PROPERTY_FLAG_ENFORCE_PERMISSIONS);
+                if (enforcePermissions) {
+                    permissionCheck.run();
+                }
+            }
 
             // Execute the implementation on the executor with a clean binder.
             try {
                 return service.mExecutor.submit(() -> Binder.withCleanCallingIdentity(
                         () -> impl.execute(callingUid, service))).get();
-            } catch (Exception e) {
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof RuntimeException uncheckedException) {
+                    throw uncheckedException;
+                } else {
+                    throw new RuntimeException(e.getCause());
+                }
+            } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
         }
@@ -1083,6 +1116,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 return Boolean.TRUE.equals(executeServiceImplementationForResult(
                         metadata,
+                        /* permissionCheck= */ null,
                         (callingUid, service) -> service.isPersonalContextModeEnabled(
                                 packageName, callingUid, metadata.getUserId())));
             } else {
@@ -1106,10 +1140,6 @@ public class PersonalContextManagerService extends SystemService {
                 PersonalContextManagerMetadata metadata,
                 String packageName,
                 boolean enabled) {
-            if (enforcePermissions(metadata.getUserId())) {
-                setPersonalContextModeEnabled_enforcePermission();
-            }
-
             final int mode = enabled
                     ? PackageManager.PERSONAL_CONTEXT_MODE_USER_ON
                     : PackageManager.PERSONAL_CONTEXT_MODE_USER_OFF;
@@ -1117,6 +1147,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        this::setPersonalContextModeEnabled_enforcePermission,
                         (callingUid, service) -> {
                             if (mPackageManagerInternal.setPersonalContextMode(
                                     packageName, callingUid, metadata.getUserId(), mode)) {
@@ -1125,6 +1156,10 @@ public class PersonalContextManagerService extends SystemService {
                             }
                         });
             } else {
+                if (enforcePermissions(metadata.getUserId())) {
+                    setPersonalContextModeEnabled_enforcePermission();
+                }
+
                 final int callingUid = Binder.getCallingUid();
                 Binder.withCleanCallingIdentity(
                         () -> {
@@ -1144,6 +1179,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 return Boolean.TRUE.equals(executeServiceImplementationForResult(
                         metadata,
+                        /* permissionCheck= */ null,
                         (callingUid, service) -> service.isEnabledForUser(metadata.getUserId())));
             } else {
                 verifyMetadata(metadata);
@@ -1160,13 +1196,10 @@ public class PersonalContextManagerService extends SystemService {
         public void setEnabled(
                 PersonalContextManagerMetadata metadata,
                 boolean enabled) {
-            if (enforcePermissions(metadata.getUserId())) {
-                setEnabled_enforcePermission();
-            }
-
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        this::setEnabled_enforcePermission,
                         (callingUid, service) -> {
                             final Context context = getService().getContext();
                             Settings.Secure.putIntForUser(
@@ -1176,6 +1209,10 @@ public class PersonalContextManagerService extends SystemService {
                                     metadata.getUserId());
                         });
             } else {
+                if (enforcePermissions(metadata.getUserId())) {
+                    setEnabled_enforcePermission();
+                }
+
                 verifyMetadata(metadata);
                 Binder.withCleanCallingIdentity(
                         () -> {
@@ -1201,6 +1238,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
                         (callingUid, service) -> service.startHintProcessingWorkflow(
                                 metadata.getUserId(),
@@ -1248,6 +1286,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         AccessController.ACCESS_PUBLISH_INSIGHTS_PERMISSION,
                         (callingUid, service) -> service.startInsightWorkflow(
                                 metadata.getPackageName(),
@@ -1315,6 +1354,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION,
                         (callingUid, service) -> service.registerInsightSurfaceClient(
                                 metadata.getPackageName(),
@@ -1354,6 +1394,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         AccessController.ACCESS_HOST_INSIGHT_SURFACE_PERMISSION,
                         (callingUid, service) -> service.unregisterInsightSurfaceClient(
                                 metadata.getUserId(), id.getUuid()));
@@ -1384,6 +1425,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
                                 | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
                         (callingUid, service) -> service.publishInsightSurfaceHints(
@@ -1424,6 +1466,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         (callingUid, service) -> service.reportEvent(
                                 metadata.getUserId(),
                                 metadata.getPackageName(),
@@ -1469,6 +1512,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         (callingUid, service) -> service.updateOperatingMode(mode));
             } else {
                 Binder.withCleanCallingIdentity(
@@ -1521,6 +1565,7 @@ public class PersonalContextManagerService extends SystemService {
             if (Flags.serviceExecutor()) {
                 executeServiceImplementation(
                         metadata,
+                        /* permissionCheck= */ null,
                         (callingUid, service) -> service.updateEmbeddedClientInfo(
                                 metadata.getUserId(), oldClientInfo, newClientInfo));
             } else {

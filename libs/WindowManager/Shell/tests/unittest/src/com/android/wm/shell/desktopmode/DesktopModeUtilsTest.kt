@@ -71,7 +71,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
     fun calculateMaximizeBounds_nonResizable_maximizedInPlace() {
         val displayLayout = mock(DisplayLayout::class.java)
         val stableBounds = Rect(0, 0, 800, 1000)
-        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+        `when`(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
             val rect = it.arguments[0] as Rect
             rect.set(stableBounds)
             null
@@ -98,7 +98,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
     fun calculateMaximizeBounds_nonResizable_maximizedInCenter() {
         val displayLayout = mock(DisplayLayout::class.java)
         val stableBounds = Rect(0, 0, 800, 1000)
-        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+        `when`(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
             val rect = it.arguments[0] as Rect
             rect.set(stableBounds)
             null
@@ -121,6 +121,35 @@ class DesktopModeUtilsTest : ShellTestCase() {
         // top = 500 - 200 = 300
         // right = 800, bottom = 700
         assertThat(bounds).isEqualTo(Rect(0, 300, 800, 700))
+    }
+
+    @Test
+    fun isTaskMaximized_resizable_boundsEqualStableBoundsForDesktopMode_returnsTrue() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+        val taskInfo =
+            RunningTaskInfo().apply {
+                isResizeable = true
+                configuration.windowConfiguration.bounds.set(stableBounds)
+            }
+        assertThat(isTaskMaximized(taskInfo, displayLayout)).isTrue()
+    }
+
+    @Test
+    fun areTaskBoundsStableBounds_boundsEqualStableBoundsForDesktopMode_returnsTrue() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBoundsForDesktopMode(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+        assertThat(areTaskBoundsStableBounds(stableBounds, displayLayout)).isTrue()
     }
 
     private companion object {

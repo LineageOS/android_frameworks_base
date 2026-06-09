@@ -63,10 +63,9 @@ public final class ListInsight extends ContextInsight {
         mInsights = Collections.unmodifiableList(insights);
     }
 
-    @Hide
     @Override
     @InsightType
-    public int getInsightType() {
+    int getInsightType() {
         return INSIGHT_TYPE_LIST;
     }
 

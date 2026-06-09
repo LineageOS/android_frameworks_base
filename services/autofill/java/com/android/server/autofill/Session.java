@@ -7925,6 +7925,9 @@ final class Session
         mUi.clearCallback(this);
         if (mCurrentViewId != null) {
             mInlineSessionController.destroyLocked(mCurrentViewId);
+        } else if (Flags.fixGhostInlineSuggestionChips()) {
+            @SuppressWarnings("GuardedBy") // GuardedBy is satisfied as the same lock is used
+            Void unused = mInlineSessionController.destroyLocked();
         }
         final RemoteInlineSuggestionRenderService remoteRenderService =
                 mService.getRemoteInlineSuggestionRenderServiceLocked();

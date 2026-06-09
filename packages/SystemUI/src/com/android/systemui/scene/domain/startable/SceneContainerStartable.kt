@@ -19,6 +19,7 @@ package com.android.systemui.scene.domain.startable
 import android.app.DreamManager
 import android.app.StatusBarManager
 import android.os.PowerManager
+import android.util.Log
 import android.view.SurfaceControl
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.snapshotFlow
@@ -440,6 +441,16 @@ constructor(
     private fun handlePowerState() {
         applicationScope.launch {
             powerInteractor.powerButtonLaunchEvents.collect {
+                if (
+                    sceneInteractor.transitionState.currentScene == Scenes.Gone ||
+                        sceneInteractor.transitionState.isTransitioning(to = Scenes.Gone)
+                ) {
+                    // Some other flows have already decided to move to Gone, so never go back to
+                    // Occluded
+                    Log.i(TAG, "Ignoring powerButtonLaunchEvent. Already switching to or in Gone")
+                    return@collect
+                }
+
                 // If we were entered when the gesture started, we can unlock and return to Gone. We
                 // also should do this if we launched while not entered, but can wake directly to
                 // Gone (we should never end up Occluded in this case).

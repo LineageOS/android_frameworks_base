@@ -16,6 +16,7 @@
 
 package com.android.compose.gesture.effect
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationConstants
 import androidx.compose.animation.core.AnimationSpec
@@ -26,6 +27,7 @@ import androidx.compose.animation.core.copy
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -77,6 +79,17 @@ open class BaseContentOverscrollEffect(
         rawDistance.isNonZero || overscrollAnimation.isRunning
     }
 
+    /**
+     * The users intended directional sign of the overscroll.
+     *
+     * Starting with DynamicFlingSpringFlag, this is not simply the sign of the rawDistance, but
+     * captures the direction in which the overscroll was initiated. Thus, a tiny overshoot of the
+     * spring animation does not affect the initial intended direction.
+     */
+    @VisibleForTesting
+    internal val overscrollDirection
+        get() = overscrollAnimation.overscrollDirection
+
     override fun applyToScroll(
         delta: Offset,
         source: NestedScrollSource,
@@ -92,41 +105,49 @@ open class BaseContentOverscrollEffect(
         performScroll: (Offset) -> Offset,
     ): Offset {
         val deltaForAxis = delta.toFloat()
+        val lastRawDistance = rawDistance
 
-        // If we're currently overscrolled, and the user scrolls in the opposite direction, we need
-        // to "relax" the overscroll by consuming some of the scroll delta to bring it back towards
-        // zero.
-        val currentRawDistance = rawDistance
-        val sameDirection = deltaForAxis.sign == currentRawDistance.sign
+        // Pre-Scroll: If we're currently overscrolled, and the user scrolls in the opposite
+        // direction, we need to "relax" the overscroll by consuming some of the scroll delta to
+        // bring it back towards zero.
+        val scrollingInOppositeDirection =
+            deltaForAxis.isNonZero &&
+                lastRawDistance.isNonZero &&
+                deltaForAxis.sign != lastRawDistance.sign
+
+        // NOTE: The deltaForAxis.isNonZero is essential, as Compose does send an initial event with
+        // a delta of zero when interrupting an already ongoing overscroll animation. Since
+        // `snapToRawDistance` will stop an ongoing animation, it is imperative to skip setting the
+        // new overscroll distance.
+
         val consumedByPreScroll =
-            if (currentRawDistance.isNonZero && !sameDirection) {
-                    // The user has scrolled in the opposite direction.
-                    val prevRawDistance = currentRawDistance
-                    val newRawDistance = currentRawDistance + deltaForAxis
-                    if (prevRawDistance.sign != newRawDistance.sign) {
+            if (scrollingInOppositeDirection) {
+                val newRawDistance = lastRawDistance + deltaForAxis
+                if (lastRawDistance.sign != newRawDistance.sign) {
                         // Enough to completely cancel the overscroll. We snap the overscroll value
                         // back to zero and consume the corresponding amount of the scroll delta.
                         overscrollAnimation.snapToRawDistance(RawDistance(0f))
-                        -prevRawDistance.value
+                        -lastRawDistance.value
                     } else {
                         // Not enough to cancel the overscroll. We update the overscroll value
                         // accordingly and consume the entire scroll delta.
                         overscrollAnimation.snapToRawDistance(newRawDistance)
                         deltaForAxis
                     }
-                } else {
-                    0f
-                }
-                .toOffset()
+                    .toOffset()
+            } else {
+                Offset.Zero
+            }
 
-        // After handling any overscroll relaxation, we pass the remaining scroll delta to the
-        // standard scrolling logic.
+        // Scroll: After handling any overscroll relaxation, we pass the remaining scroll delta to
+        // the standard scrolling logic.
         val leftForScroll = delta - consumedByPreScroll
         val consumedByScroll = performScroll(leftForScroll)
         val overscrollDelta = leftForScroll - consumedByScroll
 
-        // If the user is dragging (not flinging), and there's any remaining scroll delta after the
-        // standard scrolling logic has been applied, we add it to the overscroll.
+        // Post-Scroll: if the user is dragging (and this applyToScroll is not a
+        // `NestedScrollSource.SideEffect` of flinging), any remaining scroll delta after the
+        // standard scrolling logic has to be added to the overscroll.
         val overscroll = overscrollDelta.toFloat()
 
         // Do allow for tiny overscroll values (float rounding errors, see tolerance aware
@@ -134,7 +155,7 @@ open class BaseContentOverscrollEffect(
         // running animation, or be considered user-driven overscroll in the [applyToFling].
         val consumedByPostScroll =
             if (overscroll.isNonZero && source == NestedScrollSource.UserInput) {
-                overscrollAnimation.snapToRawDistance(currentRawDistance + overscroll)
+                overscrollAnimation.snapToRawDistance(overscrollAnimation.rawDistance + overscroll)
                 overscroll.toOffset()
             } else {
                 Offset.Zero
@@ -147,6 +168,7 @@ open class BaseContentOverscrollEffect(
         velocity: Velocity,
         performFling: suspend (Velocity) -> Velocity,
     ) {
+
         if (stlFlingDelegateUseTargetContent()) {
             val converter = converterOrNull(velocity.x, velocity.y)
             if (converter != null) {
@@ -209,9 +231,10 @@ open class BaseContentOverscrollEffect(
                             // ... but only if the users gesture is towards zero; whenever the fling
                             // is further into the overscroll, make sure to end at 0. The rationale
                             // for this is that a tiny overshoot must not animate the scrollable
-                            // away from the end state.
-                            val stopAtZero =
-                                rawVelocity.sign != overscrollAnimation.rawDistance.sign
+                            // away from the end state. This must be compared to the
+                            // [overscrollDirection], otherwise the bounciness of the spring
+                            // animation can cause the animation to stop.
+                            val stopAtZero = rawVelocity.sign != overscrollDirection
 
                             overscrollAnimation
                                 .animateDistanceToZero(
@@ -234,6 +257,7 @@ open class BaseContentOverscrollEffect(
                     }
 
                 val remaining = performFlingVelocity - consumed
+
                 overscrollAnimation.animateDistanceToZero(
                     animationSpec.withVisibilityThreshold(1f),
                     // pass the remaining velocity from performFling, *plus* any leftover velocity
@@ -320,6 +344,9 @@ private sealed interface OverscrollAnimation {
     val visualDistance: VisualDistance
     val isRunning: Boolean
 
+    /** The sign of the actual overscroll */
+    val overscrollDirection: Float
+
     fun snapToRawDistance(distance: RawDistance)
 
     /**
@@ -353,6 +380,9 @@ private class LegacyOverscrollAnimation(private val animationScope: CoroutineSco
 
     override val isRunning: Boolean
         get() = animatable.isRunning
+
+    override val overscrollDirection: Float
+        get() = animatable.value.sign
 
     override fun snapToRawDistance(distance: RawDistance) {
         animationScope.launch { animatable.snapTo(distance.value) }
@@ -399,6 +429,9 @@ private class InstantResumableAnimation : OverscrollAnimation {
 
     override val isRunning
         get() = animationState.isRunning
+
+    override val overscrollDirection: Float
+        get() = animationState.value.sign
 
     override fun snapToRawDistance(distance: RawDistance) {
         animationState = AnimationState(distance.value)
@@ -451,6 +484,8 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
 
     // the [animationState] tracks the *visual* distance.
     private var animationState by mutableStateOf(AnimationState(initialValue = 0f))
+    override var overscrollDirection by mutableFloatStateOf(0f)
+        private set
 
     override val rawDistance
         get() = visualDistance.toRaw
@@ -463,6 +498,8 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
 
     override fun snapToRawDistance(distance: RawDistance) {
         animationState = AnimationState(distance.toVisual.value)
+        // snapToRawDistance is called by applyToScroll, hence the overscroll direction is
+        overscrollDirection = distance.sign
     }
 
     override suspend fun animateDistanceToZero(
@@ -479,6 +516,12 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
                 velocity = animationState.velocity + visualVelocity,
             )
 
+        if (animationState.value == 0f) {
+            // the overscroll is at rest, and the overscroll is started with the fling's remaining
+            // velocity; capture that direction as the overscroll direction.
+            overscrollDirection = rawVelocity.sign
+        }
+
         val initialSign = animationState.value.sign
         val thisState = animationState
         var endVelocity = 0f
@@ -489,17 +532,21 @@ private class TransformingOverscrollAnimation(converter: OverscrollDistanceConve
                     // function, but it must not remain in this state, as it's manually carried
                     // forward when needed.
                     endVelocity = animationState.velocity
+                    overscrollDirection = 0f
                     animationState = animationState.copy(value = 0f, velocity = 0f)
                 }
                 if (animationState != thisState) {
                     // when the `animationState` changed underneath, a subsequent
-                    // [snapToRawDistance] or
-                    // [animateVisualDistanceToZero] was called.
+                    // [snapToRawDistance] or [animateVisualDistanceToZero] was called.
 
                     // In this case, abort the animation (no-one is reading the value anymore)
                     cancelAnimation()
                 }
             }
+        }
+        if (animationState === thisState) {
+            // the animation finished regularly, the overscrollDirection can be reset.
+            overscrollDirection = 0f
         }
         return endVelocity
     }

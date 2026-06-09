@@ -65,7 +65,7 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntryB
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
 import com.android.systemui.statusbar.notification.collection.buildSummaryNotificationEntry
-import com.android.systemui.statusbar.notification.collection.coordinator.SummarizationDecorator
+import com.android.systemui.statusbar.notification.collection.coordinator.summarizationDecorator as kosmosSummarizationDecorator
 import com.android.systemui.statusbar.notification.collection.mockNotifCollection
 import com.android.systemui.statusbar.notification.collection.notifcollection.CommonNotifCollection
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
@@ -208,7 +208,7 @@ class ExpandableNotificationRowBuilder(
                 context,
                 Mockito.mock(LauncherApps::class.java, STUB_ONLY),
                 Mockito.mock(ConversationNotificationManager::class.java, STUB_ONLY),
-                decorator = Mockito.mock(SummarizationDecorator::class.java, STUB_ONLY),
+                decorator = kosmos.kosmosSummarizationDecorator,
             )
 
         mContentBinder =
@@ -280,12 +280,13 @@ class ExpandableNotificationRowBuilder(
     ): ExpandableNotificationRow {
         val children = ArrayList<NotificationEntry>()
         for (i in 0..<childCount) {
-            val childEntry = kosmos.buildNotificationEntry {
-                Notification.Builder(context, "channel")
-                    .setSmallIcon(R.drawable.ic_person)
-                    .setGroup("group")
-                channel?.let { setChannel(channel) }
-            }
+            val childEntry =
+                kosmos.buildNotificationEntry {
+                    Notification.Builder(context, "channel")
+                        .setSmallIcon(R.drawable.ic_person)
+                        .setGroup("group")
+                    channel?.let { setChannel(channel) }
+                }
             childEntry.row = createRow(childEntry)
             children.add(childEntry)
         }
@@ -496,6 +497,10 @@ class ExpandableNotificationRowBuilder(
             entry.ranking = rb.build()
         }
 
+        if (!entry.summarization.isNullOrEmpty()) {
+            kosmos.kosmosSummarizationDecorator.decorateSummarization(entry, null)
+        }
+
         val row = initRow(entry, fakePackage)
         entry.row = row
         if (createStatusBarIcons) {
@@ -556,6 +561,15 @@ class ExpandableNotificationRowBuilder(
                 bundleOf(
                     IS_CONVERSATION_FLAG to true,
                     IS_IMPORTANT_CONVERSATION_FLAG to isImportant,
+                )
+            )
+        }
+
+        fun markAsSummarized(builder: Notification.Builder, summaryText: CharSequence) {
+            builder.addExtras(
+                bundleOf(
+                    "android.app.extra.app_summarization" to summaryText,
+                    "android.app.extra.contains_summarization" to true,
                 )
             )
         }

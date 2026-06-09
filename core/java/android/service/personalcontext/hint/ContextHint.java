@@ -24,7 +24,6 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.service.personalcontext.Flags;
@@ -46,15 +45,21 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A piece of input data into the personal context engine.
+ * A {@link ContextHint} holds information about the device or user that may be useful to an
+ * understander. Hints are forwarded to refiners and understanders in the personal context service.
+ * Refiners may emit new hints, based on existing hints. Understanders emit
+ * {@link android.service.personalcontext.insight.ContextInsight}s.
  *
- * <p>Hints may describe some current state of the device or represent an event that may be of use
- * for kicking off an understanding flow.
+ * <p>This is an abstract base class for all hints. Only built-in hints classes are supported.
+ * Users of this class can use instanceof to determine the type of the hint.
  *
- * <p>Users of this class can use instanceof to determine the type of the hint.
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ * context service and the role that hints play in it.
+ *
+ * @see BundleHint for a general-purpose hint container.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public abstract class ContextHint {
     private static final String TAG = "ContextHint";
 
@@ -176,17 +181,15 @@ public abstract class ContextHint {
         mRenderTokens = params.mRenderTokens;
     }
 
-    /**
-     * Returns the {@link HintType} of this hint.
-     */
-    @Hide
+    /** Returns the {@link HintType} of this hint. */
     @HintType
-    public abstract int getHintType();
+    abstract int getHintType();
 
     /**
      * Gets the type name of the hint. For {@link BundleHint} this is the type name that was
      * provided in the builder. For all other hints it is the canonical class name.
      */
+    @SystemApi
     @NonNull
     public String getHintTypeName() {
         return getClass().getCanonicalName();
@@ -202,11 +205,18 @@ public abstract class ContextHint {
     }
 
     /** Returns the unique ID of this hint. */
+    @SystemApi
     public final @NonNull UUID getHintId() {
         return mId;
     }
 
-    /** Returns the set of tokens that were added to this hint. */
+    /**
+     * Returns the set of tokens that were added to this hint.
+     *
+     * @deprecated {@link Token} is no longer used
+     */
+    @Deprecated
+    @SystemApi
     @NonNull
     public final Set<Token> getTokens() {
         return mTokens;
@@ -222,8 +232,6 @@ public abstract class ContextHint {
      * Gets the package name of the package that published this hint. This is null for hints that
      * have not been published yet.
      */
-    @Hide
-    // TODO(b/516534291): Make this public.
     @Nullable
     public String getPublishingPackage() {
         return mPublishingPackage;
@@ -233,8 +241,6 @@ public abstract class ContextHint {
      * Gets the time when the hint was published. This is null for hints that have not been
      * published yet.
      */
-    @Hide
-    // TODO(b/516534291): Make this public.
     @Nullable
     public Instant getPublishedTime() {
         if (mPublishedTimestamp.toEpochMilli() == 0) return null;
@@ -245,8 +251,6 @@ public abstract class ContextHint {
      * Gets the attribution hints used to create this hint. This is empty for hints that have not
      * been published yet.
      */
-    @Hide
-    // TODO(b/516534291): Make this public.
     @NonNull
     public Set<ContextHint> getAttributionHints() {
         return mAttributionHints;
@@ -273,8 +277,8 @@ public abstract class ContextHint {
     /**
      * Return the {@link Bundle} representation of this hint's data for writing to a {@link
      * ContextHintWrapper}.
+     * @hide
      */
-    @TestApi
     @NonNull
     public Bundle toBundle() {
         final Bundle b = new Bundle();
@@ -291,11 +295,6 @@ public abstract class ContextHint {
                 new ArrayList<>(ContextHintWrapper.wrapList(mAttributionHints)));
         b.putParcelableArrayList(KEY_RENDER_TOKENS, new ArrayList<>(mRenderTokens));
         return b;
-    }
-
-    @Hide
-    public static String peekAtHintTypeName(Bundle bundle) {
-        return bundle.getString(KEY_HINT_TYPE_NAME);
     }
 
     @Override
@@ -324,8 +323,8 @@ public abstract class ContextHint {
 
     /**
      * Unbundles a hint into the correct subclass of hint based on the hint type.
+     * @hide
      */
-    @TestApi
     @NonNull
     public static ContextHint createHintFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

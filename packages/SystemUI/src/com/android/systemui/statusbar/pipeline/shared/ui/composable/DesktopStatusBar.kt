@@ -62,6 +62,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -149,7 +150,8 @@ fun DesktopStatusBar(
                     enablePositionAwareHover = WindowFlags.enablePositionAwareStatusBarHover(),
                     viewModel = viewModel,
                     getCoordinates = { statusBarCoordinates },
-                ),
+                )
+                .semantics { isTraversalGroup = true },
     ) {
         StartSide(
             viewModel = viewModel,
@@ -160,6 +162,11 @@ fun DesktopStatusBar(
         Spacer(
             modifier =
                 Modifier.weight(1f)
+                    // Spacer's clickability is a workaround for visibility control of
+                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
+                    // at HomeStatusBarViewModel#onSpacerClicked().
+                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
                     .pointerInput(Unit) {
                         detectTapGestures(onTap = { viewModel.onSpacerClicked() })
                     }
@@ -312,7 +319,8 @@ private fun DateTime(
                         onClick = viewModel::onClockClicked,
                     )
                     .fillMaxHeight()
-                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    .semantics { isTraversalGroup = true },
         ) {
             val clockViewModel =
                 rememberViewModel("HomeStatusBar.Clock") {

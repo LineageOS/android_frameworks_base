@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.statusbar.commandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.quickActionChipsRepository
 
 val Kosmos.quickActionsInteractor by
@@ -25,5 +26,6 @@ val Kosmos.quickActionsInteractor by
         QuickActionsInteractor(
             repository = quickActionChipsRepository,
             sceneInteractor = sceneInteractor,
+            commandQueue = commandQueue,
         )
     }

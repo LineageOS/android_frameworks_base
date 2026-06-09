@@ -18,6 +18,8 @@ package com.android.systemui.volume.dialog.ringer.ui.binder
 
 import android.animation.ArgbEvaluator
 import android.content.res.Configuration
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
@@ -560,21 +562,29 @@ constructor(
     private fun View.updateBackground() {
         if (viewModel.showBlur && background is GradientDrawable) {
             val surfaceEffect = (background as GradientDrawable).mutate()
+            // Clear everything drawn underneath this drawable instead of the
+            // BackgroundBlurDrawable that's bundled. Somehow the BackgroundBlurDrawable
+            // has a slightly bigger bounds which creates an artifact by drawing.
+            // Long term we should consider using BackgroundDrawable alone for
+            // surface color and blur, or figure out why the BackgroundBlurDrawable has
+            // a slight size difference.
+            (surfaceEffect as GradientDrawable).setXfermode(PorterDuffXfermode(PorterDuff.Mode.SRC))
             val blurDrawable =
                 viewRootImpl.createBackgroundBlurDrawable().apply {
                     setCornerRadius(
-                        context.resources.getDimension(
-                            R.dimen.volume_dialog_background_corner_radius
-                        )
+                        context.resources
+                            .getDimensionPixelSize(R.dimen.volume_dialog_background_corner_radius)
+                            .toFloat()
                     )
                     setBlurRadius(
                         context.resources.getDimensionPixelSize(
                             R.dimen.volume_dialog_background_surface_blur_radius
                         )
                     )
+                    setXfermode(null)
                     setVisible(false, false)
                 }
-            setBackgroundDrawable(LayerDrawable(arrayOf<Drawable>(blurDrawable, surfaceEffect)))
+            setBackground(LayerDrawable(arrayOf<Drawable>(blurDrawable, surfaceEffect)))
 
             setIsBlurSupported(windowRootViewBlurInteractor.isBlurCurrentlySupported.value)
         } else {

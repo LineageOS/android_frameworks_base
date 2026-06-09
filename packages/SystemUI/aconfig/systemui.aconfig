@@ -359,6 +359,16 @@ flag {
 }
 
 flag {
+    name: "disable_status_bar_focus_restoration"
+    namespace: "systemui"
+    description: "Disable default focus restoration for the status bar window."
+    bug: "516390099"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "dismiss_action_does_not_run_cancel_action"
     namespace: "systemui"
     description: "Don't run the cancel action if the dismiss action is successfully run."
@@ -825,6 +835,13 @@ flag {
 }
 
 flag {
+    name: "headline_hun_animation"
+    namespace: "systemui"
+    description: "Replaces the default HUN open and close animation with a seamless shared container animation from/to Headline."
+    bug: "515411162"
+}
+
+flag {
     name: "headline_umo"
     namespace: "systemui"
     description: "Surfaces a chip in the headline associated with the active media session."
@@ -1237,6 +1254,16 @@ flag {
         " before we discovered a resources threading issue, which we worked around by applying the"
         " same color as a tint to the background drawable of footer buttons."
     bug: "294830092"
+}
+
+flag {
+    name: "notification_section_clear_button_hover_fix"
+    namespace: "systemui"
+    description: "Fixes the missing hover state on the notification section header clear all button by using a custom circular pill button."
+    bug: "519016381"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

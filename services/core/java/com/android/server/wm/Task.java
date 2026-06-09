@@ -420,6 +420,12 @@ class Task extends TaskFragment {
     @Nullable
     DecorSurfaceContainer mDecorSurfaceContainer;
 
+    // A surface that could intercept touches to avoid cross-Task passthrough. This is applied to
+    // non-organizer-created Task only and created when the first TaskFragment is added to the
+    // children of this Task.
+    @Nullable
+    TaskInputSink mTaskInputSink = null;
+
     static final int LAYER_RANK_INVISIBLE = -1;
     // Ranking (from top) of this task among all visible tasks. (-1 means it's not visible)
     // This number will be assigned when we evaluate OOM scores for all visible tasks.
@@ -1233,20 +1239,14 @@ class Task extends TaskFragment {
             final TaskDisplayArea oldTda = (oldParent != null)
                     ? oldParent.asTaskDisplayArea() : null;
             if (oldTda != null) {
-                // We use the top leaf task's userId to ensure consistent attribution for
-                // container root tasks (e.g. Split screen) that may always have mUserId = 0.
-                final int leafUserId = getTopLeafTask().mUserId;
-                if (mRootWindowContainer.shouldTrackBgUserVisibleTasks(leafUserId,
+                final int topLeafTaskUserId = getTopLeafTask().mUserId;
+                if (mRootWindowContainer.shouldTrackBgUserVisibleTasks(topLeafTaskUserId,
                         oldTda.getDisplayId())) {
-                    final TaskDisplayArea newTda = (newParent != null)
-                            ? newParent.asTaskDisplayArea() : null;
-                    // If it was a root task but is no longer on that display (moved or removed).
-                    // Note: We don't exclude Home/Recents here because if they were added to the
-                    // collection during a user switch, we still need to prune them when they
-                    // are removed.
-                    if (oldTda != newTda && (newTda == null
-                            || oldTda.getDisplayId() != newTda.getDisplayId())) {
-                        mRootWindowContainer.removeBgUserVisibleRootTask(leafUserId,
+                    // Prune the task from tracking if it is detached, no longer a root task
+                    // (e.g. reparented to an organized task), or moved to a different display.
+                    if (newParent == null || !isRootTask()
+                            || oldTda.getDisplayId() != getDisplayId()) {
+                        mRootWindowContainer.removeBgUserVisibleRootTask(topLeafTaskUserId,
                                 oldTda.getDisplayId(), mTaskId);
                     }
                 }
@@ -1647,6 +1647,11 @@ class Task extends TaskFragment {
         // passed from Task constructor.
         final TaskFragment childTaskFrag = child.asTaskFragment();
         if (childTaskFrag != null && childTaskFrag.asTask() == null) {
+            if (!mCreatedByOrganizer && mTaskInputSink == null) {
+                // The TaskInputSink is created for the Task when the first TaskFragment is added
+                // to the Task's children and the Task is not created by an organizer.
+                mTaskInputSink = new TaskInputSink(this);
+            }
             if (childTaskFrag.mTaskFragmentOrganizerProcessName != null
                     && mTaskFragmentHostProcessName == null) {
                 mTaskFragmentHostUid = childTaskFrag.mTaskFragmentOrganizerUid;
@@ -2337,18 +2342,7 @@ class Task extends TaskFragment {
                     mTaskId);
         }
 
-        // 2. Add to current user if it should be tracked.
-        // We track the top visible task for background user sessions to ensure their
-        // visual state is preserved. We use the top leaf task's userId to ensure that
-        // container root tasks (e.g. Split screen) are correctly attributed to the
-        // user whose app is actually visible.
-        final int topLeafTaskUserId = getTopLeafTask().mUserId;
-        if (this == tda.getTopRootTask()
-                && mRootWindowContainer.shouldTrackBgUserVisibleTasks(topLeafTaskUserId,
-                tda.getDisplayId())) {
-            mRootWindowContainer.addBgUserVisibleRootTask(topLeafTaskUserId, tda.getDisplayId(),
-                    mTaskId);
-        }
+
     }
 
     @Override
@@ -3038,6 +3032,9 @@ class Task extends TaskFragment {
         if (mDecorSurfaceContainer != null) {
             mDecorSurfaceContainer.release();
         }
+        if (mTaskInputSink != null) {
+            mTaskInputSink.releaseSurfaceControl();
+        }
 
         super.removeImmediately();
         mDisplayContent = null;
@@ -3477,6 +3474,16 @@ class Task extends TaskFragment {
             }
         }
         t.setVisibility(mSurfaceControl, visible);
+    }
+
+    @Override
+    void prepareSurfaces() {
+        // Input sink surface is not a part of animation, so apply in a steady state
+        // (non-sync) with pending transaction.
+        if (mTaskInputSink != null && isVisible() && mSyncState == SYNC_STATE_NONE) {
+            mTaskInputSink.applyChangesToSurfaceIfChanged(getPendingTransaction());
+        }
+        super.prepareSurfaces();
     }
 
     /**

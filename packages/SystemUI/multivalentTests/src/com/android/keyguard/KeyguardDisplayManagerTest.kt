@@ -16,6 +16,8 @@
 package com.android.keyguard
 
 import android.hardware.display.DisplayManagerGlobal
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import android.view.DisplayAdjustments
@@ -24,6 +26,7 @@ import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.KeyguardDisplayManager.DeviceStateHelper
+import com.android.server.display.feature.flags.Flags.FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.testScope
@@ -75,6 +78,8 @@ class KeyguardDisplayManagerTest : SysuiTestCase() {
     // The default and secondary displays are both in the default group
     private lateinit var defaultDisplay: Display
     private lateinit var secondaryDisplay: Display
+    private lateinit var privateDisplay: Display
+    private lateinit var mirroringDisplay: Display
 
     private val testScope = kosmos.testScope
 
@@ -122,8 +127,30 @@ class KeyguardDisplayManagerTest : SysuiTestCase() {
         alwaysUnlockedDisplay =
             Display(
                 DisplayManagerGlobal.getInstance(),
-                Display.DEFAULT_DISPLAY,
+                Display.DEFAULT_DISPLAY + 2,
                 alwaysUnlockedDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
+            )
+
+        val privateDisplayInfo = DisplayInfo()
+        privateDisplayInfo.displayId = Display.DEFAULT_DISPLAY + 3
+        privateDisplayInfo.flags = Display.FLAG_PRIVATE
+        privateDisplay =
+            Display(
+                DisplayManagerGlobal.getInstance(),
+                Display.DEFAULT_DISPLAY + 3,
+                privateDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
+            )
+
+        val mirroringDisplayInfo = DisplayInfo()
+        mirroringDisplayInfo.displayId = Display.DEFAULT_DISPLAY + 4
+        mirroringDisplayInfo.flags = Display.FLAG_PRIVATE or Display.FLAG_AUTO_MIRROR
+        mirroringDisplay =
+            Display(
+                DisplayManagerGlobal.getInstance(),
+                Display.DEFAULT_DISPLAY + 4,
+                mirroringDisplayInfo,
                 DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
             )
     }
@@ -273,4 +300,30 @@ class KeyguardDisplayManagerTest : SysuiTestCase() {
                 .getNavigationBarView(eq(defaultDisplay.displayId))
             assertThat(rootView.visibility).isEqualTo(View.VISIBLE)
         }
+
+    @Test
+    fun hide_privateDisplay() {
+        displayTracker.allDisplays = arrayOf(privateDisplay)
+
+        manager.show()
+        verify(presentationFactory, never()).create(eq(privateDisplay))
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS)
+    fun show_privateMirroringDisplay() {
+        displayTracker.allDisplays = arrayOf(mirroringDisplay)
+
+        manager.show()
+        verify(presentationFactory).create(eq(mirroringDisplay))
+    }
+
+    @Test
+    @DisableFlags(FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS)
+    fun hide_privateMirroringDisplay() {
+        displayTracker.allDisplays = arrayOf(mirroringDisplay)
+
+        manager.show()
+        verify(presentationFactory, never()).create(eq(mirroringDisplay))
+    }
 }

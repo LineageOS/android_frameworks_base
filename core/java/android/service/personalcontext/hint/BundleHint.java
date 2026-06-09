@@ -31,9 +31,11 @@ import android.service.personalcontext.Token;
 /**
  * A hint that stores arbitrary data in a {@link Bundle}. Should only be used if there is no
  * appropriate hint type already defined.
+ *
+ * @see android.service.personalcontext.PersonalContextManager for a description of the personal
+ * context service and the role that hints play in it.
  */
-@SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+@FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class BundleHint extends ContextHint {
     private static final String KEY_DATA = "data";
     private static final String KEY_TYPE = "type";
@@ -64,10 +66,9 @@ public final class BundleHint extends ContextHint {
         mHintTypeName = typeName;
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_BUNDLE;
     }
 
@@ -109,7 +110,7 @@ public final class BundleHint extends ContextHint {
     /**
      * Builder used to create a {@link BundleHint}.
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
         private final Bundle mBundle = new Bundle();
@@ -138,8 +139,12 @@ public final class BundleHint extends ContextHint {
          * Adds a token to the resulting {@link BundleHint}.
          *
          * @param token the token to add
+         * @deprecated Token class is no longer used
          */
+        @Deprecated
+        @SystemApi
         @NonNull
+        @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
         public Builder addToken(@NonNull Token token) {
             mBaseBuilder.addToken(token);
             return this;

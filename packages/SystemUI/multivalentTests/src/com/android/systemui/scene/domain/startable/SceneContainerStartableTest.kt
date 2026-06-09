@@ -26,6 +26,7 @@ import android.os.PowerManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
+import android.provider.Settings
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.service.dream.dreamManager
 import android.service.dreams.Flags.FLAG_DRIVE_DREAM_STATE_FROM_OCCLUSION
@@ -142,7 +143,9 @@ import com.android.systemui.statusbar.phone.centralSurfaces
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepository
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.util.mockito.mock
+import com.android.systemui.util.settings.fakeSettings
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -838,6 +841,50 @@ class SceneContainerStartableTest(flags: FlagsParameterization) : SysuiTestCase(
             runCurrent()
 
             assertThat(currentSceneKey).isEqualTo(Scenes.Occluded)
+        }
+
+    @Test
+    fun doNotSwitchToOccludedWhenDoubleTapPowerGestureIsTriggeredWhenLockWithTimeout() =
+        kosmos.runTest {
+            val user = fakeUserRepository.asMainUser()
+            fakeAuthenticationRepository.fakePowerButtonInstantlyLocks = false
+            fakeSettings.putIntForUser(
+                Settings.Secure.LOCK_SCREEN_LOCK_AFTER_TIMEOUT,
+                5000,
+                user.id,
+            )
+
+            val currentSceneKey by collectLastValue(sceneInteractor.currentScene)
+            prepareState(
+                authenticationMethod = AuthenticationMethodModel.Pin,
+                isDeviceUnlocked = true,
+                initialSceneKey = Scenes.Gone,
+            )
+            assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
+            underTest.start()
+            runCurrent()
+
+            powerInteractor.setAsleepForTest(
+                sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
+            )
+            runCurrent()
+            assertThat(currentSceneKey).isEqualTo(Scenes.Lockscreen)
+
+            // KeyguardTransitionRepository needs to be going to sleep for the power button gesture
+            // to trigger.
+            fakeKeyguardTransitionRepository.sendTransitionSteps(
+                KeyguardState.LOCKSCREEN,
+                KeyguardState.AOD,
+                testScope,
+            )
+            powerInteractor.setAwakeForTest(
+                reason = PowerManager.WAKE_REASON_POWER_BUTTON,
+                powerButtonGestureTriggered = true,
+            )
+            powerInteractor.onCameraLaunchGestureDetected()
+            runCurrent()
+
+            assertThat(currentSceneKey).isEqualTo(Scenes.Gone)
         }
 
     @Test

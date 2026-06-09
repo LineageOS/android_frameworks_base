@@ -3890,7 +3890,7 @@ public final class ViewRootImpl implements ViewParent,
         } else if (mHandlesWindowInsetsAnimation) {
             mLastInsetsDuringAnimationProgress = null;
         }
-        return mWindowInsetsAnimationCount > 0
+        return mWindowInsetsAnimationCount > 0 && !runningAnimations.isEmpty()
                 ? mView.dispatchWindowInsetsAnimationProgress(insets, runningAnimations)
                 : null;
     }

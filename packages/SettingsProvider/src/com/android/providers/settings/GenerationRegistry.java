@@ -71,18 +71,20 @@ final class GenerationRegistry {
     private static final String DEFAULT_MAP_KEY_FOR_UNSET_SETTINGS = "";
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    // Minimum number of backing stores; supports 7 users
-    static final int MIN_NUM_BACKING_STORE = 16;
+    // Minimum number of backing stores; supports 10 users
+    static final int MIN_NUM_BACKING_STORE = 22;
 
     private final int mMaxNumBackingStore;
 
     GenerationRegistry(int maxRunningUsers) {
-        // Add some buffer to maxRunningUsers to accommodate corner cases when the actual number of
-        // users in the system exceeds the limit
-        maxRunningUsers = maxRunningUsers + 6;
+        // maxRunningUsers is a soft limit, which is why we add a buffer. The actual number of
+        // running users can exceed this limit.
+        // If it is exceeded, apps on the additional users won't benefit from the cache
+        // (but they will still get correct settings values, just with a performance penalty).
+        maxRunningUsers = maxRunningUsers + 10;
         // Number of backing stores needed for N users is (N + N + 1 + 1) = N * 2 + 2
         // N Secure backing stores and N System backing stores, 1 Config and 1 Global for all users
-        // However, we always make sure that at least 7 users are supported.
+        // However, we always make sure that at least 10 users are supported.
         mMaxNumBackingStore = Math.max(maxRunningUsers * 2 + 2, MIN_NUM_BACKING_STORE);
     }
 

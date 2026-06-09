@@ -117,10 +117,9 @@ public final class CallHint extends ContextHint {
         return mParticipants;
     }
 
-    @Hide
     @Override
     @HintType
-    public int getHintType() {
+    int getHintType() {
         return HINT_TYPE_CALL;
     }
 

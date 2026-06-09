@@ -84,10 +84,9 @@ public final class HintInvalidationInsight extends ContextInsight {
                 && mInvalidationHint.getOriginatingPackage().equals(hint.getOriginatingPackage());
     }
 
-    @Hide
     @Override
     @InsightType
-    public int getInsightType() {
+    int getInsightType() {
         return INSIGHT_TYPE_HINT_INVALIDATION;
     }
 

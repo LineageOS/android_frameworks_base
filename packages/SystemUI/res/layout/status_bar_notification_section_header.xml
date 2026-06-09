@@ -63,6 +63,20 @@
             android:visibility="gone"
             android:forceHasOverlappingRendering="false"
         />
+
+        <ImageView
+            android:id="@+id/btn_clear_all_with_hover_state"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/notification_section_clear_button_bg"
+            android:src="@drawable/status_bar_notification_section_header_clear_btn"
+            android:contentDescription="@string/accessibility_notification_section_header_gentle_clear_all"
+            android:focusable="true"
+            android:scaleType="center"
+            android:tintMode="src_in"
+            android:visibility="gone"
+            android:forceHasOverlappingRendering="false"
+        />
     </LinearLayout>
 
 </com.android.systemui.statusbar.notification.stack.SectionHeaderView>

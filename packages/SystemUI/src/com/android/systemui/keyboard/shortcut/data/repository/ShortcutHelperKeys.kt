@@ -22,6 +22,8 @@ import android.view.KeyEvent.KEYCODE_ALT_LEFT
 import android.view.KeyEvent.KEYCODE_ALT_RIGHT
 import android.view.KeyEvent.KEYCODE_BACK
 import android.view.KeyEvent.KEYCODE_BREAK
+import android.view.KeyEvent.KEYCODE_BRIGHTNESS_DOWN
+import android.view.KeyEvent.KEYCODE_BRIGHTNESS_UP
 import android.view.KeyEvent.KEYCODE_BUTTON_A
 import android.view.KeyEvent.KEYCODE_BUTTON_B
 import android.view.KeyEvent.KEYCODE_BUTTON_C
@@ -152,6 +154,14 @@ object ShortcutHelperKeys {
         mapOf(
             KEYCODE_HOME to { context -> context.getString(R.string.keyboard_key_home) },
             KEYCODE_BACK to { context -> context.getString(R.string.keyboard_key_back) },
+            KEYCODE_BRIGHTNESS_DOWN to
+                { context ->
+                    context.getString(R.string.keyboard_key_brightness_down)
+                },
+            KEYCODE_BRIGHTNESS_UP to
+                { context ->
+                    context.getString(R.string.keyboard_key_brightness_up)
+                },
             KEYCODE_RECENT_APPS to { context -> context.getString(R.string.accessibility_recent) },
             KEYCODE_DPAD_UP to { context -> context.getString(R.string.keyboard_key_dpad_up) },
             KEYCODE_DPAD_DOWN to { context -> context.getString(R.string.keyboard_key_dpad_down) },

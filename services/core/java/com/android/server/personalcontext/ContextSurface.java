@@ -38,7 +38,7 @@ public class ContextSurface  {
 
     public ContextSurface(
             UUID componentId,
-            Class<? extends DestinationSpec> destinationSpecClass) {
+            DestinationSpec destinationSpecClass) {
         mComponentId = componentId;
         mDestination = new ContextDestination(destinationSpecClass);
     }
@@ -60,7 +60,7 @@ public class ContextSurface  {
 
         public RenderTokenContextSurface(RenderToken renderToken) {
             // TODO(b/519711854): Make sure this is checked in CTS tests.
-            super(renderToken.getRendererComponentId(), LegacyRenderTokenDestinationSpec.class);
+            super(renderToken.getRendererComponentId(), LegacyRenderTokenDestinationSpec.INSTANCE);
             mRenderToken = renderToken;
         }
 

@@ -41,7 +41,9 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.PublishedContextInsightWrapper;
+import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.ContextDestination;
+import android.service.personalcontext.insight.destination.DestinationSpec;
 import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -96,8 +98,10 @@ import java.util.concurrent.Executor;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class ContextUnderstanderService extends Service {
-    private UUID mComponentId = null;
+    private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs =
+            Set.of(LegacyRenderTokenDestinationSpec.class, CatchAllDestinationSpec.class);
 
+    private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
 
     private void configure(UUID componentId) {
@@ -219,8 +223,7 @@ public abstract class ContextUnderstanderService extends Service {
         // Use resultInsight as the insight for every RenderToken destination.
         Map<ContextDestination, ContextInsight> result = new HashMap<>();
         for (ContextDestination destination : destinations) {
-            if (destination.getDestinationSpecClass().equals(
-                    LegacyRenderTokenDestinationSpec.class)) {
+            if (sLegacyDestinationSpecs.contains(destination.getDestinationSpec().getClass())) {
                 result.put(destination, resultInsight);
             }
         }

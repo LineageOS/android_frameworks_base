@@ -79,6 +79,10 @@ public class HardwareBufferRenderer implements AutoCloseable {
      * HardwareBuffer} as the output of the rendered scene.
      */
     public HardwareBufferRenderer(@NonNull HardwareBuffer buffer) {
+        if ((buffer.getUsage() & HardwareBuffer.USAGE_GPU_COLOR_OUTPUT) == 0) {
+            throw new IllegalArgumentException(
+                    "HardwareBuffer must have USAGE_GPU_COLOR_OUTPUT usage bits");
+        }
         RenderNode rootNode = RenderNode.adopt(nCreateRootRenderNode());
         rootNode.setClipToBounds(false);
         mProxy = nCreateHardwareBufferRenderer(buffer, rootNode.mNativeRenderNode);

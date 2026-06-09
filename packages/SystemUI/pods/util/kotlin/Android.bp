@@ -19,21 +19,13 @@ package {
 }
 
 java_library {
-    name: "com.android.systemui.util.kotlin",
-    srcs: [
-        "src/api/**/*.kt",
-    ],
+    name: "com.android.systemui.util.kotlin_api",
+    defaults: ["sysui_api"],
     libs: [
         "//frameworks/libs/systemui:tracinglib-platform",
-        "com_android_systemui_flags_lib",
-    ],
-    static_libs: [
         "com.android.systemui.util.time_api",
+        "com_android_systemui_flags_lib",
         "kotlin-stdlib",
         "kotlinx_coroutines",
     ],
-    defaults: [
-        "SystemUI_pod_defaults_api",
-    ],
-    kotlincflags: ["-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi"],
 }

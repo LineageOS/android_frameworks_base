@@ -30,7 +30,7 @@ java_library {
     defaults: ["sysui_main"],
     static_libs: [
         "com.android.systemui.user.domain_api",
-        "com.android.systemui.user.data-api",
+        "com.android.systemui.user.data_api",
         "kotlinx_coroutines",
         "androidx.annotation_annotation",
         "SystemUISharedLib",

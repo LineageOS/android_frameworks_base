@@ -17,7 +17,6 @@
 package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
-import android.util.DisplayMetrics
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -198,15 +198,14 @@ constructor(
         val udfpsLocation: SensorLocation? by
             deviceEntryIconViewModel.get().udfpsLocation.collectAsStateWithLifecycle()
 
+        val density = LocalDensity.current
         val bottomPaddingPx =
-            with(LocalDensity.current) {
-                dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx()
-            }
+            with(density) { dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx() }
 
         val windowViewBounds = remember(localConfig) { windowManager.currentWindowMetrics.bounds }
 
         val bounds: IntRect by
-            remember(isUdfpsSupported, udfpsLocation, windowViewBounds) {
+            remember(isUdfpsSupported, udfpsLocation, windowViewBounds, density) {
                 derivedStateOf {
                     var widthPx = windowViewBounds.right.toFloat()
                     if (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE)) {
@@ -230,10 +229,7 @@ constructor(
                             radius = finalUdfpsLocation.radius.toInt(),
                         )
                     } else {
-                        val defaultDensity =
-                            DisplayMetrics.DENSITY_DEVICE_STABLE.toFloat() /
-                                DisplayMetrics.DENSITY_DEFAULT.toFloat()
-                        val lockIconRadiusPx = (defaultDensity * 36).toInt()
+                        val lockIconRadiusPx = with(density) { 36.dp.roundToPx() }
 
                         val scaleFactor = deviceEntryIconViewModel.get().scaleFactor
                         val heightPx = windowViewBounds.bottom.toFloat()

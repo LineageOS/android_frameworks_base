@@ -19,20 +19,21 @@ package com.android.wm.shell.scenarios
 import android.app.ActivityOptions
 import android.app.Instrumentation
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.platform.test.rule.ScreenRecordRule
-import android.platform.uiautomatorhelpers.DeviceHelpers
+import android.platform.uiautomatorhelpers.BetterSwipe
 import android.platform.uiautomatorhelpers.DeviceHelpers.waitForObj
 import android.platform.uiautomatorhelpers.DurationUtils.platformAdjust
+import android.platform.uiautomatorhelpers.PRECISE_GESTURE_INTERPOLATOR
 import android.tools.NavBar
 import android.tools.Rotation
 import android.tools.device.apphelpers.SettingsHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
-import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
@@ -134,11 +135,24 @@ abstract class SettingsConnectedDisplayTestBase(
     /** Finds an object with the given selector, and scroll down if necessary. */
     fun scrollAndFind(selector: BySelector): UiObject2 {
         val maxScrolls = 10
+        val container = waitForObj(By.res(SELECTED_DISPLAY_PREFERENCE_CONTAINER_RES_ID))
+
         val obj =
             (0 until maxScrolls).firstNotNullOfOrNull {
-                DeviceHelpers.waitForNullableObj(selector)
+                container.findObject(selector)
                     ?: run {
-                        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN)
+                        // Scroll with a small offset ([CLICK_OFFSET_PX]) to scrolls the page
+                        // without hitting Settings floating toolbar display selection (which could
+                        // be on top of another preference's center position).
+                        val bounds = container.visibleBounds
+                        val startX = bounds.right - CLICK_OFFSET_PX
+                        val startY = bounds.top + CLICK_OFFSET_PX
+                        val endY = startY - VERTICAL_SCROLL_PX
+                        BetterSwipe.swipe(
+                            Point(startX, startY),
+                            Point(startX, endY),
+                            interpolator = PRECISE_GESTURE_INTERPOLATOR,
+                        )
                         null
                     }
             }
@@ -191,11 +205,14 @@ abstract class SettingsConnectedDisplayTestBase(
     companion object {
         const val BUILTIN_DISPLAY_NAME = "Built-in display"
         const val CLICK_OFFSET_PX = 5
+        const val VERTICAL_SCROLL_PX = 100
         const val CONFIG_SHOW_TOP_LEVEL_DEVICE = "config_show_top_level_device_category"
         const val CONNECTED_DEVICES_TEXT = "Connected devices"
         const val EXTERNAL_DISPLAY_TEXT = "External displays"
         const val DEVICE_TEXT = "Device & accessories"
         const val DISPLAY_TEXT = "Display"
+        const val SELECTED_DISPLAY_PREFERENCE_CONTAINER_RES_ID =
+            "com.android.settings:id/selected_display_preference_container"
         val UIAUTOMATOR_TIMEOUT = Duration.ofSeconds(10).platformAdjust()
     }
 }

@@ -45,7 +45,6 @@ import com.android.wm.shell.transition.Transitions
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito
 import org.mockito.kotlin.any
@@ -155,7 +154,6 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
                 displayId = eq(task.displayId),
                 deskId = eq(deskId),
                 taskId = eq(task.taskId),
-                isTaskRemoval = anyBoolean(),
             )
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
@@ -187,7 +185,6 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
                 displayId = eq(task.displayId),
                 deskId = eq(deskId),
                 taskId = eq(task.taskId),
-                isTaskRemoval = anyBoolean(),
             )
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
@@ -250,12 +247,8 @@ class DesktopBackNavTransitionObserverTest : ShellTestCase() {
         )
 
         verify(taskRepository)
-            .minimizeTaskInDesk(
-                displayId = task.displayId,
-                deskId = deskId,
-                taskId = task.taskId,
-                isTaskRemoval = true,
-            )
+            .minimizeTaskInDesk(displayId = task.displayId, deskId = deskId, taskId = task.taskId)
+        verify(taskRepository).setShouldTaskIgnoreNextRemoval(task.taskId, true)
         val pendingTransition =
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,

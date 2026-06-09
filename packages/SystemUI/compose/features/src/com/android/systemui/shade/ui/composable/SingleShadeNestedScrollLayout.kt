@@ -203,9 +203,6 @@ fun ContentScope.SingleShadeNestedScrollLayout(
                                         updateOffset = {
                                             coroutineScope.launch { scrimOffset.snapTo(it) }
                                         },
-                                        animateOffset = {
-                                            coroutineScope.launch { scrimOffset.animateTo(it) }
-                                        },
                                         collapsibleHeaderHeight = {
                                             overlappableHeaderHeight.intValue.toFloat()
                                         },
@@ -297,7 +294,6 @@ fun ContentScope.SingleShadeNestedScrollLayout(
 private fun scrimNestedScrollConnection(
     currentOffset: () -> Float,
     updateOffset: (Float) -> Unit,
-    animateOffset: (Float) -> Unit,
     collapsibleHeaderHeight: () -> Float,
     canOverscrollContent: () -> Boolean,
     flingBehavior: FlingBehavior,
@@ -305,7 +301,6 @@ private fun scrimNestedScrollConnection(
     return notificationScrimNestedScrollConnection(
         scrimOffset = currentOffset,
         snapScrimOffset = updateOffset,
-        animateScrimOffset = animateOffset,
         minScrimOffset = { -collapsibleHeaderHeight() },
         maxScrimOffset = 0f,
         canOverscrollContent = { canOverscrollContent() },

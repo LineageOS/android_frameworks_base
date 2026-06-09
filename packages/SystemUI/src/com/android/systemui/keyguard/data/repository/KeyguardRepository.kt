@@ -47,7 +47,7 @@ import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.policy.KeyguardStateController
-import com.android.systemui.util.kotlin.mapDirectFlagGuarded
+import com.android.systemui.util.kotlin.mapDirect
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
@@ -521,7 +521,7 @@ constructor(
             }
             .filter { userId -> userId == userTracker.userId }
             .onStart { emit(userTracker.userId) }
-            .mapDirectFlagGuarded { userId -> keyguardUpdateMonitor.isEncryptedOrLockdown(userId) }
+            .mapDirect { userId -> keyguardUpdateMonitor.isEncryptedOrLockdown(userId) }
             // KeyguardUpdateMonitor#registerCallback needs to be called on the main thread.
             .flowOn(mainDispatcher)
 

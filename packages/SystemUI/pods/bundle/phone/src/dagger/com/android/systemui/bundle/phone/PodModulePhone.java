@@ -28,10 +28,9 @@ import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.
 import com.android.systemui.qs.panels.data.PanelsDataModule;
 import com.android.systemui.qs.panels.ui.PanelsUIModule;
 import com.android.systemui.retail.RetailModeModule;
-import com.android.systemui.statusbar.pipeline.airplane.data.repository.impl.AirplaneModeDataLayerModule;
-import com.android.systemui.statusbar.pipeline.airplane.shared.impl.AirplaneModeSharedModule;
+import com.android.systemui.statusbar.pipeline.airplane.AirplaneModeModule;
 import com.android.systemui.user.domain.interactor.SelectedUserInteractorModule;
-import com.android.systemui.util.policy.impl.PolicyRestrictionModule;
+import com.android.systemui.util.policy.PolicyRestrictionModule;
 import com.android.systemui.util.settings.SettingsUtilModule;
 
 import dagger.Module;
@@ -45,8 +44,7 @@ import dagger.Module;
             ActiveNotificationListRepositoryModule.class,
             AgentIconModule.class,
             AgentIconUiModule.class,
-            AirplaneModeDataLayerModule.class,
-            AirplaneModeSharedModule.class,
+            AirplaneModeModule.class,
             BrightnessModule.class,
             EmptyShadeModule.class,
             HeadlineModule.class,

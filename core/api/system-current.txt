@@ -2735,9 +2735,8 @@ package android.app.people {
     field public static final int SHARESHEET_EVENT_ORIGIN_APPS = 39; // 0x27
     field public static final int SHARESHEET_EVENT_TIME_MILLIS = 36; // 0x24
     field public static final int SHARESHEET_EVENT_TYPES = 37; // 0x25
-    field public static final int SHORTCUT_APP_POPULARITY = 30; // 0x1e
     field public static final int SHORTCUT_IS_PINNED = 28; // 0x1c
-    field public static final int SHORTCUT_IS_SHARE_TARGET = 43; // 0x2b
+    field public static final int SHORTCUT_IS_SHARE_TARGET = 30; // 0x1e
     field public static final int SHORTCUT_LABEL = 26; // 0x1a
     field public static final int SHORTCUT_LAST_CHANGE_TIME_MILLIS = 29; // 0x1d
     field public static final int SHORTCUT_RANK = 27; // 0x1b
@@ -15653,16 +15652,8 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.AutofillInlineRequestHint.Builder setFillEventHistory(@Nullable android.service.autofill.FillEventHistory);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class BundleHint extends android.service.personalcontext.hint.ContextHint {
-    method @NonNull public android.os.Bundle getDataBundle();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class BundleHint.Builder {
-    ctor public BundleHint.Builder();
-    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder addToken(@NonNull android.service.personalcontext.Token);
-    method @NonNull public android.service.personalcontext.hint.BundleHint build();
-    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setDataBundle(@NonNull android.os.Bundle);
-    method @NonNull public android.service.personalcontext.hint.BundleHint.Builder setHintTypeName(@Nullable String);
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleHint.Builder {
+    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public android.service.personalcontext.hint.BundleHint.Builder addToken(@NonNull android.service.personalcontext.Token);
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class CallHint extends android.service.personalcontext.hint.ContextHint {
@@ -15776,11 +15767,10 @@ package android.service.personalcontext.hint {
     method @NonNull public android.service.personalcontext.hint.ContentCaptureConversationHint build();
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class ContextHint {
-    method @NonNull public final java.time.Instant getCreationTime();
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextHint {
     method @NonNull public final java.util.UUID getHintId();
     method @NonNull public String getHintTypeName();
-    method @NonNull public final java.util.Set<android.service.personalcontext.Token> getTokens();
+    method @Deprecated @NonNull public final java.util.Set<android.service.personalcontext.Token> getTokens();
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class ConversationData implements android.os.Parcelable {
@@ -15992,26 +15982,17 @@ package android.service.personalcontext.insight {
     method @NonNull public android.service.personalcontext.insight.ActionableInsight build();
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class BundleInsight extends android.service.personalcontext.insight.ContextInsight {
-    method @NonNull public android.os.Bundle getDataBundle();
-  }
-
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public static final class BundleInsight.Builder {
-    ctor public BundleInsight.Builder();
+  @FlaggedApi("android.service.personalcontext.public_apis") public static final class BundleInsight.Builder {
     method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addOriginHint(@NonNull android.service.personalcontext.hint.PublishedContextHint);
-    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addToken(@NonNull android.service.personalcontext.Token);
-    method @NonNull public android.service.personalcontext.insight.BundleInsight build();
-    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setDataBundle(@NonNull android.os.Bundle);
-    method @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setInsightTypeName(@Nullable String);
+    method @Deprecated @NonNull public android.service.personalcontext.insight.BundleInsight.Builder addToken(@NonNull android.service.personalcontext.Token);
+    method @Deprecated @NonNull public android.service.personalcontext.insight.BundleInsight.Builder setInsightTypeName(@Nullable String);
   }
 
-  @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public abstract class ContextInsight {
+  @FlaggedApi("android.service.personalcontext.public_apis") public abstract class ContextInsight {
     method @NonNull public final java.time.Instant getCreationTime();
-    method @NonNull public final java.util.UUID getInsightId();
-    method @NonNull public String getInsightTypeName();
-    method @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getOriginHints();
-    method @NonNull public java.util.Set<android.service.personalcontext.Token> getTokens();
-    method public boolean hasAttribution();
+    method @Deprecated @NonNull public String getInsightTypeName();
+    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.util.Set<android.service.personalcontext.hint.PublishedContextHint> getOriginHints();
+    method @Deprecated @FlaggedApi("android.service.personalcontext.public_apis") @NonNull public java.util.Set<android.service.personalcontext.Token> getTokens();
   }
 
   @FlaggedApi("android.service.personalcontext.enable_personal_context_service") public final class DisplayInsight extends android.service.personalcontext.insight.ContextInsight {

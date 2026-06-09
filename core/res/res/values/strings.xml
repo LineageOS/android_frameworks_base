@@ -5981,15 +5981,53 @@
     <string name="app_lock_edu_dialog_enable_app_lock_title">
         Add app lock to <xliff:g id="app_name" example="Gmail">%1$s</xliff:g>?
     </string>
-    <!-- Description for the App Lock user education dialog, with placeholders for biometric and credential types. [CHAR LIMIT=NONE] -->
-    <string name="app_lock_edu_dialog_description_template">
-        For your security, only you can access this app with %1$s or your %2$s
+    <!-- Description for the App Lock user education dialog when only PIN is available. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_pin">
+        For your security, only you can access this app with your PIN
     </string>
-    <!-- Description for the App Lock user education dialog, shown when the user has a screen lock
-         (e.g., PIN, pattern) but no biometrics enrolled. The %1$s placeholder will be replaced with
-         the type of screen lock (e.g., "PIN"). [CHAR LIMIT=NONE] -->
-    <string name="app_lock_edu_dialog_description_template_no_biometrics">
-        For your security, only you can access this app with your %1$s
+    <!-- Description for the App Lock user education dialog when only Pattern is available. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_pattern">
+        For your security, only you can access this app with your pattern
+    </string>
+    <!-- Description for the App Lock user education dialog when only Password is available. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_password">
+        For your security, only you can access this app with your password
+    </string>
+    <!-- Description for the App Lock user education dialog when only Fingerprint Unlock is enrolled with PIN. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_pin">
+        For your security, only you can access this app with Fingerprint Unlock or your PIN
+    </string>
+    <!-- Description for the App Lock user education dialog when only Fingerprint Unlock is enrolled with Pattern. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_pattern">
+        For your security, only you can access this app with Fingerprint Unlock or your pattern
+    </string>
+    <!-- Description for the App Lock user education dialog when only Fingerprint Unlock is enrolled with Password. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_password">
+        For your security, only you can access this app with Fingerprint Unlock or your password
+    </string>
+    <!-- Description for the App Lock user education dialog when only Face Unlock is enrolled with PIN. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_face_pin">
+        For your security, only you can access this app with Face Unlock or your PIN
+    </string>
+    <!-- Description for the App Lock user education dialog when only Face Unlock is enrolled with Pattern. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_face_pattern">
+        For your security, only you can access this app with Face Unlock or your pattern
+    </string>
+    <!-- Description for the App Lock user education dialog when only Face Unlock is enrolled with Password. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_face_password">
+        For your security, only you can access this app with Face Unlock or your password
+    </string>
+    <!-- Description for the App Lock user education dialog when both Fingerprint and Face Unlock are enrolled with PIN. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_face_pin">
+        For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your PIN
+    </string>
+    <!-- Description for the App Lock user education dialog when both Fingerprint and Face Unlock are enrolled with Pattern. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_face_pattern">
+        For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your pattern
+    </string>
+    <!-- Description for the App Lock user education dialog when both Fingerprint and Face Unlock are enrolled with Password. [CHAR LIMIT=NONE] -->
+    <string name="app_lock_edu_dialog_description_fp_face_password">
+        For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your password
     </string>
     <!-- Header for the section in the main App Lock user education dialog that explains the consequences of locking an app. [CHAR LIMIT=40] -->
     <string name="app_lock_edu_dialog_info_header">
@@ -6010,38 +6048,6 @@
     <!-- Text for the primary action button in the main App Lock user education dialog to confirm locking the app. [CHAR LIMIT=20] -->
     <string name="app_lock_edu_dialog_button_lock">
         Add app lock
-    </string>
-    <!-- The name for the Face Unlock feature. Used when only face is available. [CHAR LIMIT=20] -->
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default">
-        Face Unlock
-    </string>
-    <!-- The name for the Face Unlock feature. Used when only face is available. [CHAR LIMIT=20] -->
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop">
-        Unlock with face
-    </string>
-    <!-- The name for the Fingerprint Unlock feature. Used when only fingerprint is available. [CHAR LIMIT=40] -->
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint">
-        Fingerprint Unlock
-    </string>
-    <!-- A string that combines the names for both Fingerprint and Face Unlock. Used when both are available. [CHAR LIMIT=40] -->
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default">
-        Fingerprint Unlock, Face Unlock
-    </string>
-    <!-- A string that combines the names for both Fingerprint and Face Unlock. Used when both are available. [CHAR LIMIT=40] -->
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop">
-        Fingerprint Unlock, Unlock with face
-    </string>
-    <!-- Credential type name for a password-based screen lock, shown in the App Lock education dialog. [CHAR LIMIT=20] -->
-    <string name="app_lock_edu_dialog_lockscreen_password_name">
-        password
-    </string>
-    <!-- Credential type name for a pattern-based screen lock, shown in the App Lock education dialog. [CHAR LIMIT=20] -->
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name">
-        pattern
-    </string>
-    <!-- Credential type name for a PIN-based screen lock, shown in the App Lock education dialog. [CHAR LIMIT=20] -->
-    <string name="app_lock_edu_dialog_lockscreen_pin_name">
-        PIN
     </string>
     <!-- Title of the dialog warning the user that locking the current app doesn't prevent other apps from seeing their photos. [CHAR LIMIT=60] -->
     <string name="app_lock_permission_review_dialog_title_photos">

@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import com.android.internal.statusbar.StatusBarIcon
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon as IconModel
@@ -66,7 +68,7 @@ fun SystemStatusIcons(
         ) {
             EllipsizingRow(
                 spacing = dimensionResource(R.dimen.status_bar_composable_icon_spacing),
-                modifier = modifier.sysuiResTag("statusIcons"),
+                modifier = modifier.sysuiResTag("statusIcons").semantics { isTraversalGroup = true },
             ) {
                 visibleIcons.forEach { iconViewModel ->
                     item(key = iconViewModel.slotName) {

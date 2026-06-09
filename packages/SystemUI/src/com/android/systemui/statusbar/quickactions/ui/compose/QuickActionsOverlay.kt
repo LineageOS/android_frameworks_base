@@ -30,6 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -97,6 +102,7 @@ constructor(private val viewModelFactory: QuickActionOverlayViewModel.Factory) :
                 popupViewModel,
                 activeChip.anchorBounds,
                 viewModel::onShadeOverlayBoundsChanged,
+                onClose = viewModel::close,
             )
         }
     }
@@ -108,6 +114,7 @@ fun ContentScope.QuickActionsPanel(
     anchorBounds: RectF?,
     onBoundsChanged: (androidx.compose.ui.geometry.Rect) -> Unit,
     modifier: Modifier = Modifier,
+    onClose: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val edgePaddingPx = with(density) { QuickActions.Dimensions.EdgePadding.roundToPx() }
@@ -156,6 +163,16 @@ fun ContentScope.QuickActionsPanel(
             .element(QuickActions.Elements.Panel)
             .focusRequester(focusRequester)
             .focusable()
+            // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove
+            // this workaround
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                    onClose()
+                    true
+                } else {
+                    false
+                }
+            }
 
     val viewRootImpl = LocalView.current.viewRootImpl
     val lifecycle = LocalLifecycleOwner.current.lifecycle

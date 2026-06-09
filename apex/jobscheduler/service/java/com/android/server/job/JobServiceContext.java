@@ -563,72 +563,9 @@ public final class JobServiceContext implements ServiceConnection {
                 procState = mActivityManagerInternal.getUidProcessState(job.getUid());
             }
 
-            FrameworkStatsLog.write(FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED,
-                    job.isProxyJob() ? new int[]{sourceUid, job.getUid()} : new int[]{sourceUid},
-                    // Given that the source tag is set by the calling app, it should be connected
-                    // to the calling app in the attribution for a proxied job.
-                    job.isProxyJob()
-                            ? new String[]{null, job.getSourceTag()}
-                            : new String[]{job.getSourceTag()},
-                    job.getBatteryName(),
-                    FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__STARTED,
-                    JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN,
-                    job.getStandbyBucket(),
-                    job.getLoggingJobId(),
-                    job.hasChargingConstraint(),
-                    job.hasBatteryNotLowConstraint(),
-                    job.hasStorageNotLowConstraint(),
-                    job.hasTimingDelayConstraint(),
-                    job.hasDeadlineConstraint(),
-                    job.hasIdleConstraint(),
-                    job.hasConnectivityConstraint(),
-                    job.hasContentTriggerConstraint(),
-                    job.isRequestedExpeditedJob(),
-                    job.shouldTreatAsExpeditedJob(),
-                    JobProtoEnums.STOP_REASON_UNDEFINED,
-                    job.getJob().isPrefetch(),
-                    job.getJob().getPriority(),
-                    job.getEffectivePriority(),
-                    job.getNumPreviousAttempts(),
-                    job.getJob().getMaxExecutionDelayMillis(),
-                    isDeadlineExpired,
-                    job.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_CHARGING),
-                    job.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_BATTERY_NOT_LOW),
-                    job.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_STORAGE_NOT_LOW),
-                    job.isConstraintSatisfied(JobStatus.CONSTRAINT_TIMING_DELAY),
-                    job.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_DEVICE_IDLE),
-                    job.isConstraintSatisfied(JobStatus.CONSTRAINT_CONNECTIVITY),
-                    job.isConstraintSatisfied(JobStatus.CONSTRAINT_CONTENT_TRIGGER),
-                    mExecutionStartTimeElapsed - job.enqueueTime,
-                    job.getJob().isUserInitiated(),
-                    job.shouldTreatAsUserInitiatedJob(),
-                    job.getJob().isPeriodic(),
-                    job.getJob().getMinLatencyMillis(),
-                    job.getEstimatedNetworkDownloadBytes(),
-                    job.getEstimatedNetworkUploadBytes(),
-                    job.getWorkCount(),
-                    ActivityManager.processStateAmToProto(procState),
-                    job.getNamespaceHash(),
-                    /* system_measured_source_download_bytes */ 0,
-                    /* system_measured_source_upload_bytes */ 0,
-                    /* system_measured_calling_download_bytes */ 0,
-                    /* system_measured_calling_upload_bytes */ 0,
-                    job.getJob().getIntervalMillis(),
-                    job.getJob().getFlexMillis(),
-                    job.hasFlexibilityConstraint(),
-                    job.isConstraintSatisfied(JobStatus.CONSTRAINT_FLEXIBLE),
-                    job.canApplyTransportAffinities(),
-                    job.getNumAppliedFlexibleConstraints(),
-                    job.getNumDroppedFlexibleConstraints(),
-                    job.getFilteredTraceTag(),
-                    job.getFilteredDebugTags(),
-                    job.getNumAbandonedFailures(),
-                    /* 0 is reserved for UNKNOWN_POLICY */
-                    job.getJob().getBackoffPolicy() + 1,
-                    mService.shouldUseAggressiveBackoff(
-                            job.getNumAbandonedFailures(), job.getSourceUid()));
+            final long jobStateFlags = JobStatus.packStatesToBits(job, isDeadlineExpired);
             sEnqueuedJwiAtJobStart.logSampleWithUid(job.getUid(), job.getWorkCount());
-            traceJobStarted(job, procState);
+            logAndTraceJobStarted(job, procState, jobStateFlags);
             final String sourcePackage = job.getSourcePackageName();
             if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
                 // Use the context's ID to distinguish traces since there'll only be one job
@@ -1718,76 +1655,10 @@ public final class JobServiceContext implements ServiceConnection {
             // for the proc states worse than TRANSIENT_BACKGROUND.
             procState = mActivityManagerInternal.getUidProcessState(completedJob.getUid());
         }
-        FrameworkStatsLog.write(FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED,
-                completedJob.isProxyJob()
-                        ? new int[]{sourceUid, completedJob.getUid()} : new int[]{sourceUid},
-                // Given that the source tag is set by the calling app, it should be connected
-                // to the calling app in the attribution for a proxied job.
-                completedJob.isProxyJob()
-                        ? new String[]{null, completedJob.getSourceTag()}
-                        : new String[]{completedJob.getSourceTag()},
-                completedJob.getBatteryName(),
-                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED,
-                loggingInternalStopReason, completedJob.getStandbyBucket(),
-                completedJob.getLoggingJobId(),
-                completedJob.hasChargingConstraint(),
-                completedJob.hasBatteryNotLowConstraint(),
-                completedJob.hasStorageNotLowConstraint(),
-                completedJob.hasTimingDelayConstraint(),
-                completedJob.hasDeadlineConstraint(),
-                completedJob.hasIdleConstraint(),
-                completedJob.hasConnectivityConstraint(),
-                completedJob.hasContentTriggerConstraint(),
-                completedJob.isRequestedExpeditedJob(),
-                completedJob.startedAsExpeditedJob,
-                loggingStopReason,
-                completedJob.getJob().isPrefetch(),
-                completedJob.getJob().getPriority(),
-                completedJob.getEffectivePriority(),
-                completedJob.getNumPreviousAttempts(),
-                completedJob.getJob().getMaxExecutionDelayMillis(),
-                mParams.isOverrideDeadlineExpired(),
-                completedJob.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_CHARGING),
-                completedJob.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_BATTERY_NOT_LOW),
-                completedJob.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_STORAGE_NOT_LOW),
-                completedJob.isConstraintSatisfied(JobStatus.CONSTRAINT_TIMING_DELAY),
-                completedJob.isConstraintSatisfied(JobInfo.CONSTRAINT_FLAG_DEVICE_IDLE),
-                completedJob.isConstraintSatisfied(JobStatus.CONSTRAINT_CONNECTIVITY),
-                completedJob.isConstraintSatisfied(JobStatus.CONSTRAINT_CONTENT_TRIGGER),
-                mExecutionStartTimeElapsed - completedJob.enqueueTime,
-                completedJob.getJob().isUserInitiated(),
-                completedJob.startedAsUserInitiatedJob,
-                completedJob.getJob().isPeriodic(),
-                completedJob.getJob().getMinLatencyMillis(),
-                completedJob.getEstimatedNetworkDownloadBytes(),
-                completedJob.getEstimatedNetworkUploadBytes(),
-                completedJob.getWorkCount(),
-                ActivityManager
-                        .processStateAmToProto(procState),
-                completedJob.getNamespaceHash(),
-                TrafficStats.getUidRxBytes(completedJob.getSourceUid())
-                        - mInitialDownloadedBytesFromSource,
-                TrafficStats.getUidTxBytes(completedJob.getSourceUid())
-                        - mInitialUploadedBytesFromSource,
-                TrafficStats.getUidRxBytes(completedJob.getUid())
-                        - mInitialDownloadedBytesFromCalling,
-                TrafficStats.getUidTxBytes(completedJob.getUid())
-                        - mInitialUploadedBytesFromCalling,
-                completedJob.getJob().getIntervalMillis(),
-                completedJob.getJob().getFlexMillis(),
-                completedJob.hasFlexibilityConstraint(),
-                completedJob.isConstraintSatisfied(JobStatus.CONSTRAINT_FLEXIBLE),
-                completedJob.canApplyTransportAffinities(),
-                completedJob.getNumAppliedFlexibleConstraints(),
-                completedJob.getNumDroppedFlexibleConstraints(),
-                completedJob.getFilteredTraceTag(),
-                completedJob.getFilteredDebugTags(),
-                completedJob.getNumAbandonedFailures(),
-                /* 0 is reserved for UNKNOWN_POLICY */
-                completedJob.getJob().getBackoffPolicy() + 1,
-                mService.shouldUseAggressiveBackoff(
-                        completedJob.getNumAbandonedFailures(), completedJob.getSourceUid()));
-        traceJobFinished(completedJob, procState, loggingInternalStopReason, loggingStopReason);
+        final long jobStateFlags = JobStatus.packStatesToBits(completedJob,
+                mParams.isOverrideDeadlineExpired());
+        logAndTraceJobFinished(completedJob, procState, loggingInternalStopReason,
+                loggingStopReason, jobStateFlags);
         if (Trace.isTagEnabled(Trace.TRACE_TAG_SYSTEM_SERVER)) {
             Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_SYSTEM_SERVER,
                     JobSchedulerService.TRACE_TRACK_NAME, getId());
@@ -1836,7 +1707,22 @@ public final class JobServiceContext implements ServiceConnection {
                 reschedulingStopReason, reschedulingInternalStopReason, reschedule);
     }
 
-    private void traceJobStarted(JobStatus job, @ProcessState int procState) {
+    private void logAndTraceJobStarted(JobStatus job, @ProcessState int procState,
+            long jobStateFlags) {
+        job.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__STARTED,
+                JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN,
+                JobProtoEnums.STOP_REASON_UNDEFINED,
+                jobStateFlags,
+                mExecutionStartTimeElapsed - job.enqueueTime,
+                procState,
+                mService.shouldUseAggressiveBackoff(
+                        job.getNumAbandonedFailures(), job.getSourceUid()),
+                /* systemMeasuredSourceDownloadBytes */ 0,
+                /* systemMeasuredSourceUploadBytes */ 0,
+                /* systemMeasuredCallingDownloadBytes */ 0,
+                /* systemMeasuredCallingUploadBytes */ 0);
+
         if (!mPerfettoTracer.isTraceEnabled()) {
             return;
         }
@@ -1848,14 +1734,32 @@ public final class JobServiceContext implements ServiceConnection {
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
                 .addField(STATE, startedState);
 
-        addCommonTraceFields(tracer, job, procState)
+        addCommonTraceFields(tracer, job, procState, jobStateFlags)
                 .addField(INTERNAL_STOP_REASON, JobProtoEnums.INTERNAL_STOP_REASON_UNKNOWN)
                 .addField(PUBLIC_STOP_REASON, JobProtoEnums.STOP_REASON_UNDEFINED)
                 .emit();
     }
 
-    private void traceJobFinished(JobStatus completedJob, @ProcessState int procState,
-            int loggingInternalStopReason, int loggingStopReason) {
+    private void logAndTraceJobFinished(JobStatus completedJob, @ProcessState int procState,
+            int loggingInternalStopReason, int loggingStopReason, long jobStateFlags) {
+        completedJob.logJobStateChanged(
+                FrameworkStatsLog.SCHEDULED_JOB_STATE_CHANGED__STATE__FINISHED,
+                loggingInternalStopReason,
+                loggingStopReason,
+                jobStateFlags,
+                mExecutionStartTimeElapsed - completedJob.enqueueTime,
+                procState,
+                mService.shouldUseAggressiveBackoff(
+                        completedJob.getNumAbandonedFailures(), completedJob.getSourceUid()),
+                TrafficStats.getUidRxBytes(completedJob.getSourceUid())
+                        - mInitialDownloadedBytesFromSource,
+                TrafficStats.getUidTxBytes(completedJob.getSourceUid())
+                        - mInitialUploadedBytesFromSource,
+                TrafficStats.getUidRxBytes(completedJob.getUid())
+                        - mInitialDownloadedBytesFromCalling,
+                TrafficStats.getUidTxBytes(completedJob.getUid())
+                        - mInitialUploadedBytesFromCalling);
+
         if (!mPerfettoTracer.isTraceEnabled()) {
             return;
         }
@@ -1868,14 +1772,14 @@ public final class JobServiceContext implements ServiceConnection {
         JobPerfettoTracer tracer = mPerfettoTracer.startEvent(eventName)
                 .addField(STATE, finishedState);
 
-        addCommonTraceFields(tracer, completedJob, procState)
+        addCommonTraceFields(tracer, completedJob, procState, jobStateFlags)
                 .addField(INTERNAL_STOP_REASON, loggingInternalStopReason)
                 .addField(PUBLIC_STOP_REASON, loggingStopReason)
                 .emit();
     }
 
     private JobPerfettoTracer addCommonTraceFields(JobPerfettoTracer tracer, JobStatus job,
-            @ProcessState int procState) {
+            @ProcessState int procState, long jobStateFlags) {
         tracer = tracer.addField(JOB_ID, job.getLoggingJobId())
                 .addField(SOURCE_UID, job.getSourceUid())
                 .addField(PROXY_UID, job.isProxyJob() ? job.getUid() : -1)
@@ -1892,7 +1796,7 @@ public final class JobServiceContext implements ServiceConnection {
                 .addField(PERIODIC_JOB_FLEX_INTERVAL_MS, job.getJob().getFlexMillis())
                 .addField(NUM_RESCHEDULES_DUE_TO_ABANDONMENT, job.getNumAbandonedFailures())
                 .addField(BACK_OFF_POLICY_TYPE, job.getJob().getBackoffPolicy() + 1)
-                .addField(JOB_STATE_FLAGS, JobStatus.packStatesToBits(job));
+                .addField(JOB_STATE_FLAGS, jobStateFlags);
         if (Flags.internJobNamesInPerfetto()) {
             tracer = tracer.addFieldWithInterning(JOB_NAME_IID, job.getBatteryName(),
                     ANDROID_JOB_NAME);

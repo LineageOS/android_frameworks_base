@@ -33,7 +33,9 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.suppliers.TransactionSupplier
+import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.shared.animation.MinimizeAnimator
 import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -56,6 +58,7 @@ constructor(
     @ShellAnimationThread private val animHandler: Handler,
     private val transactionSupplier: TransactionSupplier,
     private val desktopModeAnimationConfig: DesktopModeAnimationConfig,
+    @param:DynamicOverride private val desksOrganizer: DesksOrganizer,
 ) {
 
     /**
@@ -69,7 +72,9 @@ constructor(
     private fun getFadingChanges(info: TransitionInfo): List<TransitionInfo.Change>? {
         val freeformToBackChanges =
             info.changes.filter { change ->
-                change.mode == WindowManager.TRANSIT_TO_BACK && change.taskInfo?.isFreeform == true
+                change.mode == WindowManager.TRANSIT_TO_BACK &&
+                    change.taskInfo?.isFreeform == true &&
+                    !desksOrganizer.isDeskChange(change)
             }
 
         val homeToFrontChange =

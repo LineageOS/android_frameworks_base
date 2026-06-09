@@ -24,6 +24,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.anyInt;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
+import static com.android.server.display.feature.flags.Flags.FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -31,6 +32,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.when;
 
 import android.app.WindowConfiguration;
 import android.content.Context;
@@ -38,7 +40,11 @@ import android.content.res.Resources;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManagerGlobal;
+import android.os.Process;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.DisplayMetrics;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -49,6 +55,7 @@ import com.android.dx.mockito.inline.extended.StaticMockitoSession;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
@@ -68,6 +75,8 @@ import org.mockito.quality.Strictness;
 @SmallTest
 @Presubmit
 public class DisplayTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final int APP_WIDTH = 272;
     private static final int APP_HEIGHT = 700;
@@ -109,6 +118,7 @@ public class DisplayTest {
 
         mDisplayManagerGlobal = mock(DisplayManagerGlobal.class);
         doReturn(mDisplayInfo).when(mDisplayManagerGlobal).getDisplayInfo(anyInt());
+        doReturn(mDisplayManagerGlobal).when(DisplayManagerGlobal::getInstance);
     }
 
     @After
@@ -504,6 +514,82 @@ public class DisplayTest {
         mDisplayInfo.type = Display.TYPE_EXTERNAL;
         assertEquals(Display.TYPE_EXTERNAL, display.getType());
         assertFalse(display.isInternal());
+    }
+
+    @Test
+    public void testHasAccess_PublicDisplay_ReturnsTrue() {
+        mDisplayInfo.flags = 0; // Public display
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(/* uid= */ 12345));
+    }
+
+    @Test
+    public void testHasAccess_PrivateDisplay_OwnerHasAccess() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 12345;
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(/* uid= */ 12345));
+    }
+
+    @Test
+    public void testHasAccess_PrivateDisplay_NonOwnerDoesNotHaveAccess() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertFalse(display.hasAccess(/* uid= */ 12345));
+    }
+
+    @Test
+    public void testHasAccess_PrivateDisplay_SystemUidHasAccess() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(Process.SYSTEM_UID));
+    }
+
+    @Test
+    public void testHasAccess_PrivateDisplay_RootUidHasAccess() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(/* uid= */ 0));
+    }
+
+    @Test
+    public void testHasAccess_PrivateDisplay_UidPresentOnDisplayHasAccess() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        when(mDisplayManagerGlobal.isUidPresentOnDisplay(12345, DEFAULT_DISPLAY)).thenReturn(true);
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(/* uid= */ 12345));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS)
+    public void testHasAccess_PrivateDisplay_PermissionFlagEnabled_HasPermission() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        when(mDisplayManagerGlobal.canAccessPrivateDisplays(12345)).thenReturn(true);
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertTrue(display.hasAccess(/* uid= */ 12345));
+    }
+
+    @Test
+    @DisableFlags(FLAG_SHOW_LOCK_SCREEN_ON_PRIVATE_MIRROR_DISPLAYS)
+    public void testHasAccess_PrivateDisplay_PermissionFlagDisabled_HasPermission_ReturnsFalse() {
+        mDisplayInfo.flags = Display.FLAG_PRIVATE;
+        mDisplayInfo.ownerUid = 54321;
+        when(mDisplayManagerGlobal.canAccessPrivateDisplays(12345)).thenReturn(true);
+        final Display display = new Display(mDisplayManagerGlobal, DEFAULT_DISPLAY, mDisplayInfo,
+                DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS);
+        assertFalse(display.hasAccess(/* uid= */ 12345));
     }
 
     // Given rotated display dimensions, calculate the letterboxed app bounds.

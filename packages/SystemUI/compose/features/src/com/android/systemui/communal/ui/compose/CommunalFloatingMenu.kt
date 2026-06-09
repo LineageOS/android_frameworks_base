@@ -26,6 +26,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,14 +44,16 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -128,6 +131,7 @@ fun CommunalFloatingMenu(
                     color = menuBackgroundColor,
                     shape = RoundedCornerShape(CommunalFloatingMenuDimens.CornerRadius),
                 )
+                .pointerInput(Unit) { detectTapGestures() }
                 .padding(
                     horizontal = CommunalFloatingMenuDimens.HorizontalPadding,
                     vertical = CommunalFloatingMenuDimens.VerticalPadding,
@@ -150,22 +154,22 @@ fun CommunalFloatingMenu(
                         targetOffsetX = { it * animationTowardsEndOfMenuMultiplier }
                     ),
         ) {
-            IconButton(
+            val prevButtonShape =
+                RoundedCornerShape(
+                    topStart = CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
+                    topEnd = prevButtonEndCorner,
+                    bottomStart = CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
+                    bottomEnd = prevButtonEndCorner,
+                )
+            FilledIconButton(
                 onClick = onPrevClick,
-                modifier =
-                    Modifier.background(
-                            color = buttonBackgroundColor,
-                            shape =
-                                RoundedCornerShape(
-                                    topStart =
-                                        CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
-                                    topEnd = prevButtonEndCorner,
-                                    bottomStart =
-                                        CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
-                                    bottomEnd = prevButtonEndCorner,
-                                ),
-                        )
-                        .size(CommunalFloatingMenuDimens.ButtonSize),
+                modifier = Modifier.size(CommunalFloatingMenuDimens.ButtonSize),
+                shape = prevButtonShape,
+                colors =
+                    IconButtonDefaults.filledIconButtonColors(
+                        containerColor = buttonBackgroundColor,
+                        contentColor = iconAndTextColor,
+                    ),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -198,22 +202,22 @@ fun CommunalFloatingMenu(
                         targetOffsetX = { it * animationTowardsStartOfMenuMultiplier }
                     ),
         ) {
-            IconButton(
+            val nextButtonShape =
+                RoundedCornerShape(
+                    topStart = nextButtonStartCorner,
+                    topEnd = CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
+                    bottomStart = nextButtonStartCorner,
+                    bottomEnd = CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
+                )
+            FilledIconButton(
                 onClick = onNextClick,
-                modifier =
-                    Modifier.background(
-                            color = buttonBackgroundColor,
-                            shape =
-                                RoundedCornerShape(
-                                    topStart = nextButtonStartCorner,
-                                    topEnd =
-                                        CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
-                                    bottomStart = nextButtonStartCorner,
-                                    bottomEnd =
-                                        CommunalFloatingMenuDimens.DirectionalButtonCornerOutside,
-                                ),
-                        )
-                        .size(CommunalFloatingMenuDimens.ButtonSize),
+                modifier = Modifier.size(CommunalFloatingMenuDimens.ButtonSize),
+                shape = nextButtonShape,
+                colors =
+                    IconButtonDefaults.filledIconButtonColors(
+                        containerColor = buttonBackgroundColor,
+                        contentColor = iconAndTextColor,
+                    ),
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
