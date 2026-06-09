@@ -314,6 +314,102 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         verify(mockCallback, never()).invoke(any(), any())
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun isTransitioning_returnsTrueDuringTransition_andFalseAfter() {
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
+        val startBounds = Rect(0, 0, 100, 100)
+        val endBounds = Rect(0, 0, 200, 200)
+        val taskChange = createTaskChange(startBounds, endBounds)
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+        val taskId = taskChange.taskInfo!!.taskId
+        val finishCallback = mock<Transitions.TransitionFinishCallback>()
+
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+
+        // 1. Start transition
+        transitionHandler.startTransition(mock(), taskId)
+        assertThat(transitionHandler.isTransitioning(taskId)).isTrue()
+
+        // 2. Start animation
+        transitionHandler.startAnimation(
+            transition,
+            info,
+            transaction,
+            transaction,
+            finishCallback,
+        )
+        assertThat(transitionHandler.isTransitioning(taskId)).isTrue()
+
+        // 3. Advance animation to middle
+        animatorTestRule.advanceTimeBy(DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS / 2L)
+        assertThat(transitionHandler.isTransitioning(taskId)).isTrue()
+
+        // 4. Advance animation to end
+        animatorTestRule.advanceTimeBy(100000L)
+        TestableLooper.get(this).processAllMessages()
+
+        // 5. Verify it is no longer transitioning
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun isTransitioning_returnsFalseAfterTransitionConsumed() {
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
+        val taskId = 1
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+
+        // 1. Start transition
+        transitionHandler.startTransition(mock(), taskId)
+        assertThat(transitionHandler.isTransitioning(taskId)).isTrue()
+
+        // 2. Consume transition
+        transitionHandler.onTransitionConsumed(transition, aborted = true, finishTransaction = null)
+
+        // 3. Verify it is no longer transitioning
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun isTransitioning_returnsFalseIfFlagDisabled() {
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
+        val taskId = 1
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+
+        // 1. Start transition
+        transitionHandler.startTransition(mock(), taskId)
+
+        // 2. Verify it is still false because flag is disabled
+        assertThat(transitionHandler.isTransitioning(taskId)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun onTransitionConsumed_notifiesListener() {
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
+        val taskId = 1
+
+        // 1. Start transition
+        transitionHandler.startTransition(mock(), taskId)
+
+        // 2. Consume transition
+        transitionHandler.onTransitionConsumed(transition, aborted = true, finishTransaction = null)
+
+        // 3. Verify listener was notified
+        verify(onTaskResizeAnimationListener).onTransitionConsumed(taskId)
+    }
+
     private fun startAnimation(info: TransitionInfo): Boolean {
         val transition = mock<IBinder>()
         info.changes

@@ -65,6 +65,16 @@ flag {
 }
 
 flag {
+    name: "defer_window_decor_relayout_during_toggle_resize"
+    namespace: "lse_desktop_experience"
+    description: "Defer relayout of window decorations during toggle-resize transitions to prevent flickering."
+    bug: "521700486"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "delegate_request_fullscreen_handling_to_shell"
     namespace: "lse_desktop_experience"
     description: "Fully migrates handling of client-requested fullscreen mode to Shell"

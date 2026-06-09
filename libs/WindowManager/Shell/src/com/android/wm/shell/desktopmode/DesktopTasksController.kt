@@ -3692,6 +3692,10 @@ class DesktopTasksController(
         )
     }
 
+    /** Returns whether the task is currently quick-resizing (maximizing/restoring/snapping). */
+    fun isToggleResizing(taskId: Int): Boolean =
+        toggleResizeDesktopTaskTransitionHandler.isTransitioning(taskId)
+
     private fun dragToMaximizeDesktopTask(
         taskInfo: RunningTaskInfo,
         taskSurface: SurfaceControl,
