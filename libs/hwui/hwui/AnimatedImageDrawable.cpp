@@ -51,7 +51,7 @@ bool AnimatedImageDrawable::start() {
     mRunning = true;
     mLastFrameDurationMs = -1;  // Reset to force hint on first frame
 
-    if (hwui_flags::animated_image_frame_rate_hint() && mFrameRateHintListener) {
+    if (mFrameRateHintListener) {
         float fps = 1000.0f / currentFrameDuration();
         mFrameRateHintListener->onFrameRateHint(fps);
         ATRACE_FORMAT("AnimatedImageDrawable::start fps=%.2f", fps);
@@ -64,7 +64,7 @@ bool AnimatedImageDrawable::stop() {
     bool wasRunning = mRunning;
     mRunning = false;
 
-    if (hwui_flags::animated_image_frame_rate_hint() && mFrameRateHintListener) {
+    if (mFrameRateHintListener) {
         mFrameRateHintListener->onFrameRateHint(0.0f);
         ATRACE_FORMAT("AnimatedImageDrawable::stop fps=%.2f", 0.0f);
     }
@@ -78,9 +78,7 @@ bool AnimatedImageDrawable::isRunning() {
 
 void AnimatedImageDrawable::setOnFrameRateHintListener(
         std::unique_ptr<OnFrameRateHintListener> listener) {
-    if (hwui_flags::animated_image_frame_rate_hint()) {
-        mFrameRateHintListener = std::move(listener);
-    }
+    mFrameRateHintListener = std::move(listener);
 }
 
 bool AnimatedImageDrawable::nextSnapshotReady() const {
@@ -138,7 +136,7 @@ AnimatedImageDrawable::Snapshot AnimatedImageDrawable::decodeNextFrame() {
         currentDurationMs = snap.mDurationMS;
     }
 
-    if (hwui_flags::animated_image_frame_rate_hint() && mFrameRateHintListener) {
+    if (mFrameRateHintListener) {
         if (currentDurationMs > 0 && std::abs(currentDurationMs - mLastFrameDurationMs) > 0.1f) {
             float fps = 1000.0f / currentDurationMs;
             ATRACE_FORMAT("AnimatedImageDrawable::decodeNextFrame fps changed fps=%.2f", fps);
@@ -161,7 +159,7 @@ AnimatedImageDrawable::Snapshot AnimatedImageDrawable::reset() {
         currentDurationMs = snap.mDurationMS;
     }
 
-    if (hwui_flags::animated_image_frame_rate_hint() && mFrameRateHintListener) {
+    if (mFrameRateHintListener) {
         if (currentDurationMs > 0 && std::abs(currentDurationMs - mLastFrameDurationMs) > 0.1f) {
             float fps = 1000.0f / currentDurationMs;
             ATRACE_FORMAT("AnimatedImageDrawable::reset fps changed fps=%.2f", fps);

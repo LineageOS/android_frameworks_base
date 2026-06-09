@@ -71,7 +71,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
 
 import com.android.frameworks.coretests.R;
-import com.android.graphics.hwui.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -1348,7 +1347,6 @@ public class ViewFrameRateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ANIMATED_IMAGE_FRAME_RATE_HINT)
     public void frameRateHintListenerRegistered() throws Throwable {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         // Load a real animated image
@@ -1369,7 +1367,6 @@ public class ViewFrameRateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ANIMATED_IMAGE_FRAME_RATE_HINT)
     public void frameRateHintListenerUnregistered() throws Throwable {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         // Load a real animated image
@@ -1399,7 +1396,6 @@ public class ViewFrameRateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ANIMATED_IMAGE_FRAME_RATE_HINT)
     public void frameRateHintListenerCalledOnStop() {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         // Load a real animated image
@@ -1422,7 +1418,6 @@ public class ViewFrameRateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ANIMATED_IMAGE_FRAME_RATE_HINT)
     public void imageViewSetsFrameRateHint() throws Throwable {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         ImageView imageView = spy(new ImageView(mActivity));
@@ -1445,7 +1440,6 @@ public class ViewFrameRateTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ANIMATED_IMAGE_FRAME_RATE_HINT)
     public void imageViewListenerClearedOnDrawableChange() throws Throwable {
         final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         ImageView imageView = spy(new ImageView(mActivity));

@@ -1748,8 +1748,7 @@ public class ImageView extends View {
         // a complex background drawable also happened to be animated. By placing this
         // logic in ImageView and not View, we ensure the class that owns the content
         // is the one that processes the hint.
-        if (com.android.graphics.hwui.flags.Flags.animatedImageFrameRateHint()
-                && source == getDrawable()) {
+        if (source == getDrawable()) {
             setRequestedFrameRate(fps);
         }
     }

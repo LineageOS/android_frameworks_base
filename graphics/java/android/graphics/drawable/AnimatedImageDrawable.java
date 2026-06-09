@@ -464,7 +464,7 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
             throw new IllegalStateException("called start on empty AnimatedImageDrawable");
         }
 
-        if (Flags.animatedImageFrameRateHint() && Looper.myLooper() != null) {
+        if (Looper.myLooper() != null) {
             nSetOnFrameRateHintListener(mState.mNativePtr, new WeakReference<>(this));
         }
 
@@ -488,7 +488,7 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
         if (nStop(mState.mNativePtr)) {
             postOnAnimationEnd();
         }
-        if (Flags.animatedImageFrameRateHint() && Looper.myLooper() != null) {
+        if (Looper.myLooper() != null) {
             nSetOnFrameRateHintListener(mState.mNativePtr, null);
         }
     }
@@ -621,9 +621,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
     private static void callOnFrameRateHint(WeakReference<AnimatedImageDrawable> weakDrawable,
             float fps) {
 
-        if (!Flags.animatedImageFrameRateHint()) {
-            return;
-        }
         AnimatedImageDrawable drawable = weakDrawable.get();
         if (drawable != null) {
             final Callback cb = drawable.getCallback();
