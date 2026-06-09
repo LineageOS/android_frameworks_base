@@ -214,7 +214,8 @@ class DesktopTilingWindowDecoration(
             }
         }
         updateDesktopRepository(taskInfo.taskId, snapPosition = position)
-        logD(
+        ProtoLog.d(
+            WM_SHELL_DESKTOP_MODE,
             "Snapping taskId=%d on deskId=%d to the %s on display %d",
             taskInfo.taskId,
             deskId,
@@ -228,17 +229,21 @@ class DesktopTilingWindowDecoration(
                 try {
                     desksOrganizer.moveTaskToDesk(wct, deskId, taskInfo)
                 } catch (e: IllegalStateException) {
-                    logW(
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
                         "Task reparent cannot find Desk token for deskId=%d, falling back to TDA",
                         deskId,
                     )
-                    rootTdaOrganizer.getDisplayAreaInfo(displayId)?.let { displayAreaInfo ->
+                    val displayAreaInfo = rootTdaOrganizer.getDisplayAreaInfo(displayId)
+                    if (displayAreaInfo != null) {
                         wct.reparent(taskInfo.token, displayAreaInfo.token, /* onTop= */ true)
-                    }
-                        ?: logW(
+                    } else {
+                        ProtoLog.w(
+                            WM_SHELL_DESKTOP_MODE,
                             "Task reparent cannot find DisplayAreaInfo for displayId=%d",
                             displayId,
                         )
+                    }
                 }
                 // Ensure the task (and its new parent Desk) is brought to the front of the display.
                 wct.reorder(taskInfo.token, /* onTop= */ true, /* includingParents= */ true)
@@ -319,8 +324,10 @@ class DesktopTilingWindowDecoration(
             if (!isTilingManagerInitialised) {
                 desktopTilingDividerWindowManager = initTilingManagerForDisplay(displayId, config)
                 if (desktopTilingDividerWindowManager == null) {
-                    logE(
-                        "Could not initialise the tiling divider window manager, abandoning tiling session"
+                    ProtoLog.e(
+                        WM_SHELL_DESKTOP_MODE,
+                        "Could not initialise the tiling divider window manager, " +
+                            "abandoning tiling session",
                     )
                     abandonTilingSession()
                     return
@@ -359,7 +366,7 @@ class DesktopTilingWindowDecoration(
         rootTdaOrganizer.attachToDisplayArea(displayId, builder)
         val leash = builder.setName(TILING_DIVIDER_TAG).setContainerLayer().build()
         val displayContext = displayController.getDisplayContext(displayId) ?: return null
-        logD("initialising tiling manager for display=%d", displayId)
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "initialising tiling manager for display=%d", displayId)
         val tilingManager =
             displayLayout?.let {
                 dividerBounds = inflateDividerBounds(it)
@@ -419,8 +426,11 @@ class DesktopTilingWindowDecoration(
             // transactions.
             // TODO(b/518944878): Remove this check once we migrate to using window decor's resize
             // veil.
-            logW(
-                "onDividerHandleMoved: Task surface is invalid. Left valid: %b, Right valid: %b",
+            ProtoLog.w(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: onDividerHandleMoved: Task surface is invalid. " +
+                    "Left valid: %b, Right valid: %b",
+                TAG,
                 leftTiledTask.windowDecoration.taskSurface.isValid,
                 rightTiledTask.windowDecoration.taskSurface.isValid,
             )
@@ -611,7 +621,7 @@ class DesktopTilingWindowDecoration(
         }
 
         if (leftTaskBroughtToFront && rightTaskBroughtToFront) {
-            logD("Tiled tasks brought to front")
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Tiled tasks brought to front")
             showDividerBar(hiddenByOverviewAnimation)
             hiddenByOverviewAnimation = false
         }
@@ -783,8 +793,8 @@ class DesktopTilingWindowDecoration(
         val taskRepository = desktopUserRepositories.current
 
         if (taskId == leftTaskResizingHelper?.taskInfo?.taskId) {
-            logD("Removing left tiled task with id=%d", taskId)
-            logV("Stack: %s", Log.getStackTraceString(Throwable()))
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Removing left tiled task with id=%d", taskId)
+            ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Stack: %s", Log.getStackTraceString(Throwable()))
             removeLeftTiledTaskFromDesk()
             removeTask(leftTaskResizingHelper, taskVanished, shouldDelayUpdate)
             leftTaskResizingHelper = null
@@ -802,7 +812,7 @@ class DesktopTilingWindowDecoration(
         }
 
         if (taskId == rightTaskResizingHelper?.taskInfo?.taskId) {
-            logD("Removing right tiled task with id=%d", taskId)
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Removing right tiled task with id=%d", taskId)
             removeRightTiledTaskFromDesk()
             removeTask(rightTaskResizingHelper, taskVanished, shouldDelayUpdate)
             rightTaskResizingHelper = null
@@ -852,7 +862,7 @@ class DesktopTilingWindowDecoration(
     }
 
     fun resetTilingSession(shouldPersistTilingData: Boolean = false) {
-        logD("Resetting tiling session.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Resetting tiling session.")
         if (leftTaskResizingHelper != null) {
             if (!shouldPersistTilingData) removeLeftTiledTaskFromDesk()
             removeTask(leftTaskResizingHelper, taskVanished = false, shouldDelayUpdate = true)
@@ -937,7 +947,10 @@ class DesktopTilingWindowDecoration(
         val uiMode =
             config?.uiMode
                 ?: run {
-                    logW("Unexpected null UI mode when running tiling check.")
+                    ProtoLog.w(
+                        WM_SHELL_DESKTOP_MODE,
+                        "Unexpected null UI mode when running tiling check.",
+                    )
                     return
                 }
         val isDeviceInDarkMode = isInDarkMode(uiMode)
@@ -979,7 +992,7 @@ class DesktopTilingWindowDecoration(
         if (!isFocusedOnDisplay) return false
 
         // If a task that isn't tiled is being focused, let the generic handler do the work.
-        logD("Moving tiled pair to front.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Moving tiled pair to front.")
         val leftTiledTask = leftTaskResizingHelper ?: return false
         val rightTiledTask = rightTaskResizingHelper ?: return false
         if (!allTiledTasksVisible()) return false
@@ -1125,33 +1138,5 @@ class DesktopTilingWindowDecoration(
         desktopTilingDividerWindowManager?.release()
         desktopTilingDividerWindowManager = null
         notifyScrimController(isVisible = false)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logW(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 }

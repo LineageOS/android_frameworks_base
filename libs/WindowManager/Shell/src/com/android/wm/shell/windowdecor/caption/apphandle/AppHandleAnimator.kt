@@ -151,13 +151,21 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
 
         private fun animate(target: Target) {
             val inProgress = currentTarget
-            logD("animate from=%s to=%s", inProgress?.name, target.name)
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "animate from=%s to=%s",
+                inProgress?.name,
+                target.name,
+            )
 
             when {
                 inProgress == null -> {
                     // Not animating, animate from start if needed.
                     if (targetView.visibility == target.viewVisibility) {
-                        logD("skipping animation, already at target")
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "skipping animation, already at target",
+                        )
                         return
                     } else {
                         targetView.visibility = View.VISIBLE
@@ -165,12 +173,15 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                         doOnEnd.target = target
                         currentTarget = target
 
-                        logD("animating from start")
+                        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "animating from start")
                         currentAnimator = newAnimator(target).apply { start() }
                     }
                 }
                 target == inProgress -> {
-                    logD("skipping animation, already animating to target")
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "skipping animation, already animating to target",
+                    )
                     return
                 }
                 else -> {
@@ -188,7 +199,10 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                         return
                     }
 
-                    logD("was animating to opposite target, reversing")
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "was animating to opposite target, reversing",
+                    )
                     animator.reverse()
                 }
             }
@@ -201,7 +215,8 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                 interpolator = APP_HANDLE_FADE_ANIMATION_INTERPOLATOR
                 if (DEBUG_ANIMATOR_STEPS) {
                     addUpdateListener { animator ->
-                        logD(
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
                             "update: animator=ObjectAnimator@%s f=%f alpha=%s",
                             animator.hashCode().toHexString(),
                             animator.animatedFraction,
@@ -222,19 +237,12 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
 
             override fun invoke(animator: Animator) {
                 if (DEBUG_ANIMATOR_STEPS) {
-                    logD("end: target=%s", target)
+                    ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "end: target=%s", target)
                 }
                 target?.let { targetView.visibility = it.viewVisibility }
                 target = null
                 reset()
             }
-        }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logD(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
         }
 
         companion object {
@@ -251,12 +259,18 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
             val inProgress = currentTarget
             when {
                 color == inProgress -> {
-                    logD("skipping animation, already animating to target")
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "skipping animation, already animating to target",
+                    )
                     return
                 }
                 else -> {
                     if (inProgress != null) {
-                        logD("was animating to other target, cancelling first")
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "was animating to other target, cancelling first",
+                        )
                         currentAnimator?.apply {
                             removeAllListeners()
                             cancel()
@@ -265,15 +279,26 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                     }
                     val fromColor = getCurrentColor()
                     if (fromColor == color) {
-                        logD("skipping animation, already at target")
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "skipping animation, already at target",
+                        )
                         return
                     }
                     if (fromColor == null) {
-                        logD("skipping animation, no current color to animate from")
+                        ProtoLog.d(
+                            WM_SHELL_WINDOW_DECORATION,
+                            "skipping animation, no current color to animate from",
+                        )
                         targetView.imageTintList = ColorStateList.valueOf(color)
                         return
                     }
-                    logD("animate from=%s to=%s", fromColor.toArgbString(), color.toArgbString())
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
+                        "animate from=%s to=%s",
+                        fromColor.toArgbString(),
+                        color.toArgbString(),
+                    )
                     currentAnimator = newAnimator(fromColor, color).apply { start() }
                 }
             }
@@ -303,7 +328,8 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                         targetView.imageTintList =
                             ColorStateList.valueOf(animator.animatedValue as Int)
                         if (DEBUG_ANIMATOR_STEPS) {
-                            logD(
+                            ProtoLog.d(
+                                WM_SHELL_WINDOW_DECORATION,
                                 "update: animator=ValueAnimator@%s f=%f color=%s",
                                 animator.hashCode().toHexString(),
                                 animator.animatedFraction,
@@ -313,7 +339,8 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                     }
                     doOnEnd { animator ->
                         if (DEBUG_ANIMATOR_STEPS) {
-                            logD(
+                            ProtoLog.d(
+                                WM_SHELL_WINDOW_DECORATION,
                                 "end: animator=ValueAnimator@%s",
                                 animator.hashCode().toHexString(),
                             )
@@ -321,13 +348,6 @@ class AppHandleAnimator(appHandleView: View, private val captionHandle: ImageBut
                         reset()
                     }
                 }
-
-        // TODO(b/478792808): Remove suppression
-        @SuppressWarnings("ProtoLogNonConstantFormat")
-        private fun logD(msg: String, vararg arguments: Any?) {
-            // protolog:skip-transform
-            ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
-        }
 
         private fun @receiver:ColorInt Int.toArgbString() =
             String.format(

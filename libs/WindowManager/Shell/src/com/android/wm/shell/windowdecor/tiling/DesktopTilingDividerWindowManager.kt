@@ -142,7 +142,7 @@ class DesktopTilingDividerWindowManager(
      * @param relativeLeash the task leash that the TilingDividerView should be shown on top of.
      */
     fun generateViewHost(relativeLeash: SurfaceControl) {
-        logV("Generating tiling view host.")
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "Generating tiling view host.")
         if (this::viewHost.isInitialized) {
             viewHost.release()
         }
@@ -213,7 +213,7 @@ class DesktopTilingDividerWindowManager(
         if (!dividerShown) {
             return
         }
-        logD("Hiding tiling divider bar.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Hiding tiling divider bar.")
         cancelAnimation()
         val t = transactionSupplier.get()
         t.hide(leash)
@@ -230,7 +230,7 @@ class DesktopTilingDividerWindowManager(
     /** Shows the divider bar. */
     fun showDividerBar(isTilingVisibleAfterRecents: Boolean) {
         if (dividerShown || runningAnimator != null) return
-        logD("Showing tiling divider bar.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Showing tiling divider bar.")
         val dividerAnimatorT = transactionSupplier.get()
         val dividerAnimDuration =
             if (isTilingVisibleAfterRecents) {
@@ -270,7 +270,7 @@ class DesktopTilingDividerWindowManager(
     }
 
     override fun onDividerMoveStart(pos: Int, motionEvent: MotionEvent) {
-        logD("Tiling divider move start.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Tiling divider move start.")
         setSlippery(false)
         beginJankMonitoring()
         transitionHandler.onDividerHandleDragStart(motionEvent)
@@ -280,8 +280,10 @@ class DesktopTilingDividerWindowManager(
         val dividerView =
             tilingDividerView
                 ?: run {
-                    logE(
-                        "Attempting to monitor tiling jank without a tiling divider is not possible."
+                    ProtoLog.e(
+                        WM_SHELL_DESKTOP_MODE,
+                        "Attempting to monitor tiling jank without a tiling divider " +
+                            "is not possible.",
                     )
                     return
                 }
@@ -315,7 +317,7 @@ class DesktopTilingDividerWindowManager(
      * WindowContainerTransactions if the sizes of the tiled tasks changed.
      */
     override fun onDividerMovedEnd(pos: Int, motionEvent: MotionEvent) {
-        logD("Tiling divider move end.")
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "Tiling divider move end.")
         setSlippery(true)
         endJankMonitoring()
         val t = transactionSupplier.get()
@@ -404,26 +406,5 @@ class DesktopTilingDividerWindowManager(
         // timing out in the middle of a resize or drag action.
         private val LONG_CUJ_TIMEOUT_MS = TimeUnit.SECONDS.toMillis(10L)
         private val TAG = DesktopTilingDividerWindowManager::class.java.simpleName
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logV(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logE(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 }

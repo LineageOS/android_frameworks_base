@@ -207,15 +207,17 @@ abstract class CaptionController<T>(
                     localCaptionBounds = localCaptionBounds,
                 )
 
-            logD(
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
                 "relayout with taskBounds=%s captionSize=%dx%d captionTopPadding=%d " +
-                    "captionX=%d captionY=$captionY elements=%s customizableCaptionRegion=%s " +
+                    "captionX=%d captionY=%d elements=%s customizableCaptionRegion=%s " +
                     "touchableRegion=%s",
                 taskBounds,
                 captionHeight,
                 captionWidth,
                 captionTopPadding,
                 captionX,
+                captionY,
                 elements,
                 customizableCaptionRegion.toReadableString(),
                 touchableRegion,
@@ -289,7 +291,8 @@ abstract class CaptionController<T>(
             name = "CaptionController#updateViewHierarchy",
         ) {
             val taskId = taskInfo.taskId
-            logD(
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
                 "updateViewHierarchy of taskId=%d size=%dx%d touchableRegion=%s " +
                     "view=%s viewParent=%s viewHost=%s",
                 taskId,
@@ -521,7 +524,11 @@ abstract class CaptionController<T>(
             return currentViewHolder
         }
         val viewHolder = createCaptionView()
-        logD("getOrCreateViewHolder() created new caption view: %s", viewHolder)
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "getOrCreateViewHolder() created new caption view: %s",
+            viewHolder,
+        )
         windowDecorationViewHolder = viewHolder
         return viewHolder
     }
@@ -565,7 +572,11 @@ abstract class CaptionController<T>(
                 return currentViewHost
             }
             val viewHost = windowDecorViewHostSupplier.acquire(context, display)
-            logD("getOrCreateViewHost() acquired viewHost: %s", viewHost)
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "getOrCreateViewHost() acquired viewHost: %s",
+                viewHost,
+            )
             captionViewHost = viewHost
             return viewHost
         }
@@ -593,13 +604,6 @@ abstract class CaptionController<T>(
             injectingGestureOfInterest = false
         }
         e.offsetLocation(-left, -top)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
     }
 
     private fun Region.toReadableString(): String {
