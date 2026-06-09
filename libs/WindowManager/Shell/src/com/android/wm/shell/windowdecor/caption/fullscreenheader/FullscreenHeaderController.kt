@@ -351,6 +351,7 @@ class FullscreenHeaderController(
     }
 
     private fun notifyCaptionStateChanged() {
+        if (!this::captionLayoutResult.isInitialized) return
         if (!isVisibleInRecentLayout() || !hasGlobalFocus) {
             notifyNoCaption()
             return

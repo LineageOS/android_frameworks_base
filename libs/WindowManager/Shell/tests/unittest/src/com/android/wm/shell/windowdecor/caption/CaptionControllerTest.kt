@@ -19,6 +19,7 @@ package com.android.wm.shell.windowdecor.caption
 import android.content.Context
 import android.testing.AndroidTestingRunner
 import android.view.Display
+import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.ViewGroup
@@ -42,7 +43,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -283,6 +283,42 @@ class CaptionControllerTest : ShellTestCase() {
             // cancelled
             target.testMainControllerScope.cancel()
             assertFalse(target.testMainControllerScopeImmediate.isActive)
+        }
+
+    @Test
+    fun addCaptionInset_captionLayoutResultNotInitialized_doesNotCrash() =
+        testScope.runTest {
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = createFreeformTask(),
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                )
+            // Verifies that calling addCaptionInset before relayout (when captionLayoutResult
+            // is not initialized) does not throw an UninitializedPropertyAccessException.
+            target.addCaptionInset(WindowContainerTransaction())
+        }
+
+    @Test
+    fun checkTouchEventInCustomizableRegion_captionLayoutResultNotInitialized_returnsFalse() =
+        testScope.runTest {
+            val target =
+                TestCaptionController(
+                    captionType = CaptionController.CaptionType.APP_HEADER,
+                    taskInfo = createFreeformTask(),
+                    windowDecorViewHostSupplier = mockViewHostSupplier,
+                    taskOrganizer = mockTaskOrganizer,
+                    testScope = testScope.backgroundScope,
+                )
+            // Verifies that calling checkTouchEventInCustomizableRegion before relayout
+            // returns false and does not throw an UninitializedPropertyAccessException.
+            assertFalse(
+                target.checkTouchEventInCustomizableRegion(
+                    MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0)
+                )
+            )
         }
 
     private class TestCaptionView(context: Context) : View(context), TaskFocusStateConsumer {

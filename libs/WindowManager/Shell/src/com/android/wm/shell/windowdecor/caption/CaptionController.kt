@@ -425,6 +425,9 @@ abstract class CaptionController<T>(
 
     /** Adds caption inset source to a WCT */
     fun addCaptionInset(wct: WindowContainerTransaction) {
+        if (!this::captionLayoutResult.isInitialized) {
+            return
+        }
         val captionHeight = getCaptionHeight()
         if (captionHeight == 0 || !isVisibleInRecentLayout()) {
             return
@@ -511,8 +514,21 @@ abstract class CaptionController<T>(
     }
 
     /** Checks whether the touch event falls inside the customizable caption region. */
-    fun checkTouchEventInCustomizableRegion(ev: MotionEvent): Boolean =
-        captionLayoutResult.customizableCaptionRegion.contains(ev.rawX.toInt(), ev.rawY.toInt())
+    fun checkTouchEventInCustomizableRegion(ev: MotionEvent): Boolean {
+        if (!this::captionLayoutResult.isInitialized) {
+            ProtoLog.e(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: Unexpected call: checkTouchEventInCustomizableRegion " +
+                    "called before initialization",
+                TAG,
+            )
+            return false
+        }
+        return captionLayoutResult.customizableCaptionRegion.contains(
+            ev.rawX.toInt(),
+            ev.rawY.toInt(),
+        )
+    }
 
     /**
      * Returns caption's view holder if not null. Otherwise, inflates caption view and returns new

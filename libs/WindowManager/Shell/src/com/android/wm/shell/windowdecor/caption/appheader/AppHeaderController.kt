@@ -272,6 +272,7 @@ class AppHeaderController(
     }
 
     private fun notifyCaptionStateChanged() {
+        if (!this::captionLayoutResult.isInitialized) return
         if (!isVisibleInRecentLayout() || !hasGlobalFocus) {
             notifyNoCaption()
             return
