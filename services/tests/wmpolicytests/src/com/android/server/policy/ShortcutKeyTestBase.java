@@ -81,7 +81,7 @@ class ShortcutKeyTestBase {
     @Rule
     public RuleChain rules = RuleChain.outerRule(mSettingsProviderRule).around(mSetFlagsRule);
 
-    private Resources mResources;
+    protected Resources mResources;
     private PackageManager mPackageManager;
     TestPhoneWindowManager mPhoneWindowManager;
     DispatchedKeyHandler mDispatchedKeyHandler;
@@ -112,6 +112,7 @@ class ShortcutKeyTestBase {
         mPackageManager = spy(mContext.getPackageManager());
         doReturn(mContext).when(mContext).createContextAsUser(any(), anyInt());
         doReturn(mResources).when(mContext).getResources();
+        doReturn(mPackageManager).when(mContext).getPackageManager();
         doReturn(mSettingsProviderRule.mockContentResolver(mContext))
                 .when(mContext).getContentResolver();
         mDispatchedKeyHandler = event -> false;
@@ -155,6 +156,11 @@ class ShortcutKeyTestBase {
             boolean supportSettingsUpdate, String supportFeature) {
         mPhoneWindowManager =
                 new TestPhoneWindowManager(mContext, supportSettingsUpdate, supportFeature);
+        // TestPhoneWindowManager constructor calls Mockito.reset(mContext) which
+        // clears these stubs. Re-stub them here so they are available during
+        // test execution.
+        doReturn(mResources).when(mContext).getResources();
+        doReturn(mPackageManager).when(mContext).getPackageManager();
     }
 
     protected final void setDispatchedKeyHandler(DispatchedKeyHandler keyHandler) {

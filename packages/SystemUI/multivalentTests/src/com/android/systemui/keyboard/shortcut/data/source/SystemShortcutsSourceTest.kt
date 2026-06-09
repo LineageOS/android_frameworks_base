@@ -36,6 +36,7 @@ import android.view.KeyEvent.META_META_ON
 import android.view.KeyEvent.META_SHIFT_ON
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.hardware.input.Flags.FLAG_META_QUESTIONS_SHORTCUT
 import com.android.systemui.Flags.FLAG_SHORTCUT_HELPER_KEY_GLYPH
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
@@ -65,6 +66,12 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
     fun setUp() {
         whenever(mockKeyGlyphMap.functionRowKeys).thenReturn(intArrayOf())
         whenever(inputManager.getKeyGlyphMap(TEST_DEVICE_ID)).thenReturn(mockKeyGlyphMap)
+        whenever(
+                kosmos.mainResources.getString(
+                    com.android.internal.R.string.config_defaultHelpPackage
+                )
+            )
+            .thenReturn("com.android.help")
     }
 
     @Test
@@ -202,6 +209,73 @@ class SystemShortcutsSourceTest : SysuiTestCase() {
                         context.getString(R.string.group_system_quick_memo),
                         META_META_ON or META_CTRL_ON,
                         KEYCODE_N,
+                    )
+                )
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_META_QUESTIONS_SHORTCUT)
+    fun shortcutGroups_flagEnabled_containsHelpShortcut() {
+        testScope.runTest {
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+
+            val shortcuts =
+                groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            assertThat(shortcuts)
+                .contains(
+                    Triple(
+                        context.getString(R.string.group_system_access_help),
+                        META_META_ON or META_SHIFT_ON,
+                        KeyEvent.KEYCODE_SLASH,
+                    )
+                )
+        }
+    }
+
+    @Test
+    @DisableFlags(FLAG_META_QUESTIONS_SHORTCUT)
+    fun shortcutGroups_flagDisabled_doesNotContainHelpShortcut() {
+        testScope.runTest {
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+
+            val shortcuts =
+                groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            assertThat(shortcuts)
+                .doesNotContain(
+                    Triple(
+                        context.getString(R.string.group_system_access_help),
+                        META_META_ON or META_SHIFT_ON,
+                        KeyEvent.KEYCODE_SLASH,
+                    )
+                )
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_META_QUESTIONS_SHORTCUT)
+    fun shortcutGroups_flagEnabled_helpPackageUnavailable_doesNotContainHelpShortcut() {
+        testScope.runTest {
+            whenever(
+                    kosmos.mainResources.getString(
+                        com.android.internal.R.string.config_defaultHelpPackage
+                    )
+                )
+                .thenReturn("")
+
+            val groups = source.shortcutGroups(TEST_DEVICE_ID)
+
+            val shortcuts =
+                groups.flatMap { it.items }.map { c -> Triple(c.label, c.modifiers, c.keycode) }
+
+            assertThat(shortcuts)
+                .doesNotContain(
+                    Triple(
+                        context.getString(R.string.group_system_access_help),
+                        META_META_ON or META_SHIFT_ON,
+                        KeyEvent.KEYCODE_SLASH,
                     )
                 )
         }

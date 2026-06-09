@@ -8480,5 +8480,8 @@
     <!-- Default NPU model loading policy.
          Supported values: "status-quo", "turn-taking", "budget" -->
     <string name="config_defaultNpuModelLoadingPolicy" translatable="false">status-quo</string>
+
+    <!-- Package name for the default Help application. -->
+    <string name="config_defaultHelpPackage" translatable="false"></string>
 </resources>
 

@@ -45,6 +45,7 @@ import android.view.KeyboardShortcutInfo
 import android.view.flags.Flags.enableGlobalKeyboardWindowNavigation
 import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
+import com.android.hardware.input.Flags.metaQuestionsShortcut
 import com.android.systemui.Flags.shortcutHelperKeyGlyph
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
@@ -275,6 +276,17 @@ constructor(
             add(
                 shortcutInfo(resources.getString(R.string.group_system_access_contextual_cursor)) {
                     command(META_META_ON, KEYCODE_G)
+                }
+            )
+        }
+        val helpPackage =
+            resources.getString(com.android.internal.R.string.config_defaultHelpPackage)
+        if (metaQuestionsShortcut() && helpPackage.isNotEmpty()) {
+            // Open Help app:
+            // - Meta + Shift + /
+            add(
+                shortcutInfo(resources.getString(R.string.group_system_access_help)) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_SLASH)
                 }
             )
         }
