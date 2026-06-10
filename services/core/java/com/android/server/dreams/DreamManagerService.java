@@ -241,13 +241,7 @@ public final class DreamManagerService extends SystemService {
             if (allowDreamWithChargeLimit()) {
                 updateChargingStatus(batteryChangedIntent);
             } else {
-                boolean isCharging = mBatteryManagerInternal.isPowered(
-                        BatteryManager.BATTERY_PLUGGED_ANY);
-                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
-                        BatteryManager.BATTERY_PLUGGED_WIRELESS);
-                synchronized (mLock) {
-                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
-                }
+                updateBatteryStatus();
             }
         }
     };
@@ -541,13 +535,7 @@ public final class DreamManagerService extends SystemService {
             if (!allowDreamWithChargeLimit()) {
                 // We don't get an initial broadcast for the battery state, so we have to initialize
                 // directly from BatteryManager.
-                boolean isCharging = mBatteryManagerInternal.isPowered(
-                        BatteryManager.BATTERY_PLUGGED_ANY);
-                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
-                        BatteryManager.BATTERY_PLUGGED_WIRELESS);
-                synchronized (mLock) {
-                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
-                }
+                updateBatteryStatus();
             }
 
             updateWhenToDreamSettings();
@@ -641,9 +629,6 @@ public final class DreamManagerService extends SystemService {
     }
 
     private void updateChargingStatus(Intent batteryChangedIntent) {
-        boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
-                BatteryManager.BATTERY_PLUGGED_WIRELESS);
-
         boolean isCharging;
         if (mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY)) {
             isCharging = true;
@@ -666,8 +651,22 @@ public final class DreamManagerService extends SystemService {
 
             isCharging = isChargeLimitEnabled && isChargeLimitActive;
         }
+        updateBatteryStatus(isCharging);
+    }
+
+    private void updateBatteryStatus() {
+        updateBatteryStatus(mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY));
+    }
+
+    private void updateBatteryStatus(boolean isCharging) {
+        boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
+                BatteryManager.BATTERY_PLUGGED_WIRELESS);
+        int batteryHealth = mBatteryManagerInternal.getBatteryHealth();
+        int batteryLevel = mBatteryManagerInternal.getBatteryLevel();
         synchronized (mLock) {
-            mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
+            boolean isDreaming = isDreamingInternalLocked();
+            mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging, batteryLevel,
+                    batteryHealth, isDreaming);
         }
     }
 
@@ -712,9 +711,13 @@ public final class DreamManagerService extends SystemService {
     /** Whether a real dream is occurring. */
     private boolean isDreamingInternal() {
         synchronized (mLock) {
-            return mCurrentDream != null && !mCurrentDream.isPreview
-                    && !mCurrentDream.isWaking;
+            return isDreamingInternalLocked();
         }
+    }
+
+    @GuardedBy("mLock")
+    private boolean isDreamingInternalLocked() {
+        return mCurrentDream != null && !mCurrentDream.isPreview && !mCurrentDream.isWaking;
     }
 
     /** Whether a doze is occurring. */
@@ -1221,6 +1224,9 @@ public final class DreamManagerService extends SystemService {
             mController.startDream(dreamToken, name, isPreviewMode, canDoze, userId, wakeLock,
                     mDreamOverlayServiceName, reason);
         }));
+
+        // Reset the battery level drain when a new dream starts, even if it was already dreaming.
+        mPolicyState.resetDreamsBatteryLevelDrain();
     }
 
     @GuardedBy("mLock")
@@ -1264,6 +1270,9 @@ public final class DreamManagerService extends SystemService {
             mDozeWakeLock.release();
         }
         mCurrentDream = null;
+
+        // Reset the battery level drain when a new dream stops.
+        mPolicyState.resetDreamsBatteryLevelDrain();
     }
 
     private void checkPermission(String permission) {

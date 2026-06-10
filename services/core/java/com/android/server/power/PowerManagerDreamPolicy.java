@@ -34,6 +34,7 @@ import java.io.PrintWriter;
  * a dream is allowed to start when the device goes to sleep, is plugged in or docked. It also
  * covers battery level thresholds that are required to start or keep a dream running.
  */
+// TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
 final class PowerManagerDreamPolicy {
     private static final String TAG = "PowerManagerDreamPolicy";
     private static final boolean DEBUG = false;

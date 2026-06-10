@@ -21,7 +21,7 @@ import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.ArrayList;
+import java.util.StringJoiner;
 
 /**
  * Dream manager policy.
@@ -30,19 +30,76 @@ import java.util.ArrayList;
  * the current system policy use {@link DreamManagerInternal.DreamManagerPolicyListener}.
  *
  * @param shouldRequestOnScreenTimeout True if the dream should be requested on screen timeout.
+ * @param isDreamEnabled Whether dreams are enabled based on user settings and device state, e.g.
+ *     device is charging, battery level is sufficient, etc.
+ * @param dreamRestrictions The restrictions in place for dreams being allowed to start or continue.
+ *
+ * Only for use within the system server.
  */
 @Hide
 public record DreamPolicy(
-    boolean shouldRequestOnScreenTimeout
+    boolean shouldRequestOnScreenTimeout,
+    boolean isDreamEnabled,
+    @Restriction int dreamRestrictions
 ) {
+    /**
+     * Dreams only allowed if ambient display is not being suppressed.
+     */
+    public static final int RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED = 1 << 0;
+
+    /**
+     * Dreams only allowed if the device is being kept awake.
+     *
+     * <p>This restriction is applied when:
+     * <ul>
+     *   <li>The device is charging but still below the min battery level for dreaming.
+     *   <li>The device is dreaming but the battery drain is over the threshold.
+     * </ul>
+     */
+    public static final int RESTRICTION_DEVICE_KEPT_AWAKE = 1 << 1;
+
+    @IntDef(prefix = "RESTRICTION_", flag = true, value = {
+            RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED,
+            RESTRICTION_DEVICE_KEPT_AWAKE,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface Restriction {}
+
+    public static String restrictionToString(@Restriction int restrictions) {
+        if (restrictions == 0) {
+            return "none";
+        }
+        StringJoiner sj = new StringJoiner(",", "[", "]");
+        if ((restrictions & RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED) != 0) {
+            sj.add("ambient_display_not_suppressed");
+        }
+        if ((restrictions & RESTRICTION_DEVICE_KEPT_AWAKE) != 0) {
+            sj.add("device_kept_awake");
+        }
+        return sj.toString();
+    }
+
     public DreamPolicy() {
-        this(/* shouldRequestOnScreenTimeout= */ false);
+        this(false, false, 0);
+    }
+
+    /**
+     * Returns whether a dream is allowed to start or continue given the satisfied restrictions.
+     *
+     * <p>This applies both {@link #isDreamEnabled()} and {@link #dreamRestrictions()} to determine
+     * if a dream can happen given the current state of the device.
+     */
+    public boolean isDreamAllowed(@Restriction int satisfiedRestrictions) {
+        // All restrictions must be satisfied for dreams to be allowed.
+        return isDreamEnabled && ((dreamRestrictions & satisfiedRestrictions) == dreamRestrictions);
     }
 
     @Override
     public String toString() {
         return "DreamPolicy{"
             + "shouldRequestOnScreenTimeout=" + shouldRequestOnScreenTimeout
+            + ", isDreamEnabled=" + isDreamEnabled
+            + ", dreamRestrictions=" + restrictionToString(dreamRestrictions)
             + '}';
     }
 }
