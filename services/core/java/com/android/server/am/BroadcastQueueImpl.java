@@ -854,11 +854,11 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     r.callingUid, r.callerApp.processName);
             // Calculating the recent pending broadcasts count would require iterating through the
             // pending broadcasts. So, only do it if the total pending are more than the limit.
-            if (numPending >= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID) {
+            if (numPending >= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS) {
                 final long sinceTime = SystemClock.uptimeMillis() - DateUtils.HOUR_IN_MILLIS;
                 final int numRecentPending = mHistory.getPendingBroadcastCountForSenderProcessSince(
                         r.callingUid, r.callerApp.processName, sinceTime);
-                if (numRecentPending >= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID) {
+                if (numRecentPending >= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS) {
                     final StringBuilder sb = new StringBuilder();
                     sb.append("Too many enqueued broadcasts from ")
                             .append(r.callerApp.processName)
