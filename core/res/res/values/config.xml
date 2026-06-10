@@ -144,6 +144,9 @@
     <!-- Flag to disable all transition animations -->
     <bool name="config_disableTransitionAnimation">false</bool>
 
+    <!-- Whether to enable custom drop shadows on floating panel containers. -->
+    <bool name="config_enableSurfaceShadow">false</bool>
+
     <!-- Flag to disable synchronized insets animations -->
     <bool name="config_disableSynchronizedInsetsAnimation">false</bool>
 

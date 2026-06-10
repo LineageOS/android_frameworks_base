@@ -16,13 +16,14 @@
 
 package com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel
 
+import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
 
 val Kosmos.calendarPopupViewModelFactory by
     Kosmos.Fixture {
         object : CalendarPopupViewModel.Factory {
             override fun create(): CalendarPopupViewModel {
-                return CalendarPopupViewModel()
+                return CalendarPopupViewModel(applicationContext)
             }
         }
     }
