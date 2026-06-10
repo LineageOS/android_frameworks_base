@@ -986,14 +986,15 @@ public final class ComputerControlSessionProcessor {
             @NonNull String ownerPackageName,
             @UserIdInt int ownerUserId,
             int ownerUid,
+            int deviceId,
             @NonNull ComputerControlSessionParams params,
             int failureReason,
             long timestamp) {
 
         FailedRequest(ComputerControlSessionRequest request, int failureReason) {
             this(request.name(), request.ownerPackageName(), request.ownerUserId(),
-                    request.ownerUid(), request.params(), failureReason,
-                    System.currentTimeMillis());
+                    request.ownerUid(), request.attributionSource().getDeviceId(),
+                    request.params(), failureReason, System.currentTimeMillis());
         }
 
         @Override
@@ -1004,6 +1005,7 @@ public final class ComputerControlSessionProcessor {
                     + ", ownerPackageName='" + ownerPackageName + '\''
                     + ", ownerUserId=" + ownerUserId
                     + ", ownerUid=" + ownerUid
+                    + ", deviceId=" + deviceId
                     + ", params=" + params
                     + "} - reason: " + failureReason;
         }
