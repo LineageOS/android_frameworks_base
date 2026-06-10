@@ -23,11 +23,11 @@ import android.content.pm.PackageManager
 import android.telecom.TelecomManager
 import android.telephony.Annotation
 import android.telephony.TelephonyCallback
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.telephony.TelephonyListenerManager
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -51,8 +51,8 @@ interface TelephonyRepository {
      */
     val isInCall: StateFlow<Boolean>
 
-    /** Whether the device has a radio that can be used for telephony. */
-    val hasTelephonyRadio: Boolean
+    /** Whether the device supports telephony calling. */
+    val hasTelephonyCalling: Boolean
 }
 
 /**
@@ -89,12 +89,8 @@ constructor(
             } else {
                 callState.map { withContext(backgroundDispatcher) { telecomManager.isInCall } }
             }
-            .stateIn(
-                applicationScope,
-                SharingStarted.WhileSubscribed(),
-                initialValue = false,
-            )
+            .stateIn(applicationScope, SharingStarted.WhileSubscribed(), initialValue = false)
 
-    override val hasTelephonyRadio =
-        applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)
+    override val hasTelephonyCalling =
+        applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
 }

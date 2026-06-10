@@ -35,7 +35,7 @@ class FakeTelephonyRepository @Inject constructor() : TelephonyRepository {
     private val _isInCall = MutableStateFlow(false)
     override val isInCall: StateFlow<Boolean> = _isInCall.asStateFlow()
 
-    override var hasTelephonyRadio: Boolean = true
+    override var hasTelephonyCalling: Boolean = true
         private set
 
     fun setCallState(value: Int) {
@@ -46,8 +46,8 @@ class FakeTelephonyRepository @Inject constructor() : TelephonyRepository {
         _isInCall.value = isInCall
     }
 
-    fun setHasTelephonyRadio(hasTelephonyRadio: Boolean) {
-        this.hasTelephonyRadio = hasTelephonyRadio
+    fun setHasTelephonyCalling(hasTelephonyCalling: Boolean) {
+        this.hasTelephonyCalling = hasTelephonyCalling
     }
 }
 

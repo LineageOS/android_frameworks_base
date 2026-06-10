@@ -103,7 +103,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             .thenReturn(needsEmergencyAffordance)
         whenever(telecomManager.isInCall).thenReturn(false)
 
-        kosmos.fakeTelephonyRepository.setHasTelephonyRadio(true)
+        kosmos.fakeTelephonyRepository.setHasTelephonyCalling(true)
 
         kosmos.telecomManager = telecomManager
 
@@ -112,9 +112,9 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun noTelephonyRadio_noButton() =
+    fun noTelephonyCalling_noButton() =
         testScope.runTest {
-            kosmos.fakeTelephonyRepository.setHasTelephonyRadio(false)
+            kosmos.fakeTelephonyRepository.setHasTelephonyCalling(false)
             val underTest = kosmos.bouncerActionButtonInteractor
             val actionButton by collectLastValue(underTest.actionButton)
             assertThat(actionButton).isNull()

@@ -26,15 +26,11 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Hosts business logic related to telephony. */
 @SysUISingleton
-class TelephonyInteractor
-@Inject
-constructor(
-    private val repository: TelephonyRepository,
-) {
+class TelephonyInteractor @Inject constructor(private val repository: TelephonyRepository) {
     @Annotation.CallState val callState: Flow<Int> = repository.callState
 
     val isInCall: StateFlow<Boolean> = repository.isInCall
 
-    val hasTelephonyRadio: Boolean
-        get() = repository.hasTelephonyRadio
+    val hasTelephonyCalling: Boolean
+        get() = repository.hasTelephonyCalling
 }

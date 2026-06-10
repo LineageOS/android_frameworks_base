@@ -118,7 +118,7 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
             fakeMobileConnectionsRepository.isAnySimSecure.value = false
 
             fakeTelephonyRepository.apply {
-                setHasTelephonyRadio(true)
+                setHasTelephonyCalling(true)
                 setCallState(TelephonyManager.CALL_STATE_IDLE)
                 setIsInCall(false)
             }
@@ -484,7 +484,7 @@ class SceneFrameworkIntegrationTest : SysuiTestCase() {
     private fun Kosmos.startPhoneCall() {
         whenever(mockTelecomManager.isInCall).thenReturn(true)
         fakeTelephonyRepository.apply {
-            setHasTelephonyRadio(true)
+            setHasTelephonyCalling(true)
             setIsInCall(true)
             setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
         }
