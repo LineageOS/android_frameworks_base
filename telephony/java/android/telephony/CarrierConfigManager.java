@@ -10061,7 +10061,7 @@ public class CarrierConfigManager {
      * <int-array name=
      *     "telephony_data_setup_ignore_network_suggested_retry_causes_int_array"
      *     num="2">
-     *     <item value="33"/> <!-- DataFailCause.USER_AUTHENTICATION -->
+     *     <item value="29"/> <!-- DataFailCause.USER_AUTHENTICATION -->
      *     <item value="38"/> <!-- DataFailCause.NETWORK_FAILURE -->
      * </int-array>
      * }</pre>
