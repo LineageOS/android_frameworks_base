@@ -125,6 +125,8 @@ import com.android.systemui.statusbar.notification.row.ActivatableNotificationVi
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
+import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
+import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
@@ -172,7 +174,7 @@ import java.util.function.Supplier;
  */
 public class NotificationStackScrollLayout
         extends ViewGroup
-        implements Dumpable, NotificationScrollView {
+        implements Dumpable, NotificationScrollView, ParentAlphaListener {
     public static final float BACKGROUND_ALPHA_DIMMED = 0.7f;
     private static final String TAG = "StackScroller";
     private static final boolean SPEW = Log.isLoggable(TAG, Log.VERBOSE);
@@ -620,6 +622,7 @@ public class NotificationStackScrollLayout
      */
     private HeightSuppressionState mSuppressHeightState = HeightSuppressionState.None;
     private boolean mIsOnLockscreen;
+    private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(this);
 
     /** Pass splitShadeStateController to view and update split shade */
     public void passSplitShadeStateController(SplitShadeStateController splitShadeStateController) {
@@ -1710,6 +1713,12 @@ public class NotificationStackScrollLayout
                     trackGroup(/* groupName= */ "shade", /* trackName= */ "NSSLResultingAlpha"),
                     (int) (alpha * 100));
         }
+        mAlphaPropagationHelper.setSelfAlpha(alpha);
+    }
+
+    @Override
+    public void onParentAlphaChanged(float alpha) {
+        mAlphaPropagationHelper.setParentAlpha(alpha);
     }
 
     private boolean isCurrentlyAnimating() {

@@ -60,6 +60,8 @@ import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeader
 import com.android.systemui.statusbar.notification.row.wrapper.BundleHeaderViewWrapper;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationHeaderViewWrapper;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
+import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
+import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -68,7 +70,7 @@ import java.util.List;
  * A container containing child notifications
  */
 public class NotificationChildrenContainer extends ViewGroup
-        implements NotificationFadeAware, Roundable {
+        implements NotificationFadeAware, Roundable, ParentAlphaListener {
 
     private static final String TAG = "NotificationChildrenContainer";
 
@@ -156,6 +158,8 @@ public class NotificationChildrenContainer extends ViewGroup
 
     private NotificationChildrenContainerLogger mLogger;
     private ArrayMap<String, RectF> mExpandedClipRect = new ArrayMap<>();
+
+    private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(this);
 
     public NotificationChildrenContainer(Context context) {
         this(context, null);
@@ -691,6 +695,17 @@ public class NotificationChildrenContainer extends ViewGroup
         for (ExpandableNotificationRow child : getAttachedChildren()) {
             child.setContentAlpha(alpha);
         }
+    }
+
+    @Override
+    public void setAlpha(float alpha) {
+        super.setAlpha(alpha);
+        mAlphaPropagationHelper.setSelfAlpha(alpha);
+    }
+
+    @Override
+    public void onParentAlphaChanged(float alpha) {
+        mAlphaPropagationHelper.setParentAlpha(alpha);
     }
 
     /**

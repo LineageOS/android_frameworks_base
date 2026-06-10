@@ -48,6 +48,8 @@ import com.android.systemui.statusbar.StatusBarIconView;
 import com.android.systemui.statusbar.notification.PhysicsProperty;
 import com.android.systemui.statusbar.notification.Roundable;
 import com.android.systemui.statusbar.notification.RoundableState;
+import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
+import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.stack.ExpandableViewState;
 import com.android.systemui.statusbar.notification.stack.MagneticRowListener;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout;
@@ -60,7 +62,8 @@ import java.util.List;
 /**
  * An abstract view for expandable views.
  */
-public abstract class ExpandableView extends FrameLayout implements Dumpable, Roundable {
+public abstract class ExpandableView extends FrameLayout implements Dumpable, Roundable,
+        ParentAlphaListener {
     public static final int TAG_ANIMATOR_HEIGHT = R.id.height_animator_tag;
     public static final PhysicsProperty HEIGHT_PROPERTY = new PhysicsProperty(TAG_ANIMATOR_HEIGHT,
             new FloatProperty<>("ActualHeight") {
@@ -79,6 +82,8 @@ public abstract class ExpandableView extends FrameLayout implements Dumpable, Ro
     /** whether the dump() for this class should include verbose details */
     protected static final boolean DUMP_VERBOSE = Compile.IS_DEBUG
             && (Log.isLoggable(TAG, Log.VERBOSE) || notificationColorUpdateLogger());
+
+    private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(this);
 
     private RoundableState mRoundableState = null;
     protected OnHeightChangedListener mOnHeightChangedListener;
@@ -172,6 +177,17 @@ public abstract class ExpandableView extends FrameLayout implements Dumpable, Ro
      */
     public boolean canExpandableViewBeDismissed() {
         return false;
+    }
+
+    @Override
+    public void setAlpha(float alpha) {
+        super.setAlpha(alpha);
+        mAlphaPropagationHelper.setSelfAlpha(alpha);
+    }
+
+    @Override
+    public void onParentAlphaChanged(float alpha) {
+        mAlphaPropagationHelper.setParentAlpha(alpha);
     }
 
     /** Cancel any trailing animations on the translation of the view */
