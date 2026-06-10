@@ -238,7 +238,11 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         }
 
         for (int i = 0; i < mStateListeners.size(); i++) {
-            mStateListeners.get(i).onTransitionStateChanged(TRANSITION_STATE_REQUESTED, displayId);
+            mStateListeners.get(i).onTransitionStateChanged(
+                    isSyntheticRequest
+                            ? RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC
+                            : RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED,
+                    displayId);
         }
         if (isSyntheticRequest) {
             transition = startSyntheticRecentsTransition(listener, displayId);

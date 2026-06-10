@@ -27,6 +27,7 @@ public interface RecentsTransitionStateListener {
     @IntDef(prefix = { "TRANSITION_STATE_" }, value = {
             TRANSITION_STATE_NOT_RUNNING,
             TRANSITION_STATE_REQUESTED,
+            TRANSITION_STATE_REQUESTED_SYNTHETIC,
             TRANSITION_STATE_ANIMATING,
     })
     @Retention(RetentionPolicy.SOURCE)
@@ -34,7 +35,8 @@ public interface RecentsTransitionStateListener {
 
     int TRANSITION_STATE_NOT_RUNNING = 1;
     int TRANSITION_STATE_REQUESTED = 2;
-    int TRANSITION_STATE_ANIMATING = 3;
+    int TRANSITION_STATE_REQUESTED_SYNTHETIC = 3;
+    int TRANSITION_STATE_ANIMATING = 4;
 
     /** Notifies whether the recents transition state changes. */
     default void onTransitionStateChanged(@RecentsTransitionState int state, int displayId) {
@@ -55,6 +57,7 @@ public interface RecentsTransitionStateListener {
         return switch (state) {
             case TRANSITION_STATE_NOT_RUNNING -> "TRANSITION_STATE_NOT_RUNNING";
             case TRANSITION_STATE_REQUESTED -> "TRANSITION_STATE_REQUESTED";
+            case TRANSITION_STATE_REQUESTED_SYNTHETIC -> "TRANSITION_STATE_REQUESTED_SYNTHETIC";
             case TRANSITION_STATE_ANIMATING -> "TRANSITION_STATE_ANIMATING";
             default -> "UNKNOWN";
         };
