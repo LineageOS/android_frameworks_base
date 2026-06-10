@@ -117,6 +117,7 @@ class FlexClockFaceController(
     init {
         layerController.view.layoutParams =
             FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { gravity = Gravity.CENTER }
+        view.isFocusable = true
     }
 
     override val layout: ClockFaceLayout =
