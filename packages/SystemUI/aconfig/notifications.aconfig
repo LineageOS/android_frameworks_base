@@ -2,6 +2,16 @@ package: "com.android.systemui"
 container: "system"
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "enable_short_content_overscroll_unconditionally"
+    namespace: "notifications"
+    description: "Ensures the overscroll effect is also visible when overscrolling short content."
+    bug: "519869803"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "extend_huns_pinned_by_user"
     namespace: "notifications"
     description: "When a promoted notification is opened from the chip, even silent updates from the app will extend the heads up timeout, instead of shortening it."

@@ -92,6 +92,7 @@ import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
+import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
@@ -359,7 +360,10 @@ private fun ContentScope.SingleShade(
             ) {
                 ScrollState(initial = 0)
             }
-        val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
+        val scrollingContentOverscrollEffect =
+            if (enableShortContentOverscrollUnconditionally()) null
+            else rememberOffsetOverscrollEffect()
+
         val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
         // This lambda is automatically remembered by the compiler, staying stable and preventing
@@ -367,7 +371,8 @@ private fun ContentScope.SingleShade(
         val visualOffsetProvider: Density.() -> Int =
             if (DynamicFlingSpringFlag.isEnabled) {
                 {
-                    val scrollEffectValue = scrollingContentOverscrollEffect.visualDistance.value
+                    val scrollEffectValue =
+                        scrollingContentOverscrollEffect?.visualDistance?.value ?: 0f
                     val shortEffectValue = shortContentOverscrollEffect.visualDistance.value
                     val sceneOffsetValue =
                         (((verticalOverscrollEffect as? OffsetOverscrollEffect)
@@ -379,7 +384,7 @@ private fun ContentScope.SingleShade(
             } else {
                 {
                     val totalOverscroll =
-                        scrollingContentOverscrollEffect.rawDistance.value +
+                        (scrollingContentOverscrollEffect?.rawDistance?.value ?: 0f) +
                             shortContentOverscrollEffect.rawDistance.value +
                             (((verticalOverscrollEffect as? OffsetOverscrollEffect)
                                 ?.rawDistance
