@@ -28,6 +28,7 @@ import com.android.systemui.authentication.shared.model.AuthenticationResult
 import com.android.systemui.biometrics.data.repository.FakeFingerprintPropertyRepository
 import com.android.systemui.biometrics.data.repository.fingerprintPropertyRepository
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.coroutines.collectValues
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
@@ -40,6 +41,7 @@ import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
+import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel.Companion.ICON_TYPE_LOCK_DELAY_MS
 import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel.Companion.UNLOCKED_DELAY_MS
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -291,6 +293,54 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
             assertThat(iconType).isEqualTo(DeviceEntryIconView.IconType.NONE)
         }
 
+    @Test
+    @EnableSceneContainer
+    fun iconType_fingerprint_toUnlock() =
+        testScope.runTest {
+            val iconType by collectLastValue(underTest.iconType)
+            setUpState(isUdfpsSupported = true, isUdfpsRunning = true)
+            assertThat(iconType).isEqualTo(DeviceEntryIconView.IconType.FINGERPRINT)
+
+            setUpState(hasTrust = true) // UNLOCKED
+            assertThat(iconType).isEqualTo(DeviceEntryIconView.IconType.UNLOCK)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun iconType_fingerprint_doesNotChangeToLockOnFingerprintUnlock() =
+        testScope.runTest {
+            val iconTypes by collectValues(underTest.iconType)
+            setUpState(isUdfpsSupported = true, isUdfpsRunning = true)
+            assertThat(iconTypes).isEqualTo(listOf(DeviceEntryIconView.IconType.FINGERPRINT))
+
+            // Fingerprint stops running
+            fingerprintAuthRepository.setIsRunning(false)
+            val deviceUnlockStatus by
+                collectLastValue(kosmos.deviceUnlockedInteractor.deviceUnlockStatus)
+
+            // Device becomes unlocked
+            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            )
+            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+
+            // Scene changes to Gone
+            sceneInteractor.changeScene(Scenes.Gone, "reason")
+
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
+            runCurrent()
+
+            // Icon transitions to unlocked but not to LOCK
+            assertThat(iconTypes)
+                .isEqualTo(
+                    listOf(
+                        DeviceEntryIconView.IconType.FINGERPRINT,
+                        DeviceEntryIconView.IconType.UNLOCK,
+                    )
+                )
+        }
+
     fun accessibilityDelegateHint_accessibilityNotEnabled() =
         testScope.runTest {
             val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
@@ -300,69 +350,78 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun accessibilityDelegateHint_accessibilityEnabled_locked() = testScope.runTest {
-        val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
-        kosmos.fakeAccessibilityRepository.isEnabled.value = true
+    fun accessibilityDelegateHint_accessibilityEnabled_locked() =
+        testScope.runTest {
+            val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
+            kosmos.fakeAccessibilityRepository.isEnabled.value = true
 
-        val expectedHint =
-            if (SceneContainerFlag.isEnabled) {
-                DeviceEntryIconView.AccessibilityHintType.ENTER_PIN
-            } else {
-                DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
-            }
+            val expectedHint =
+                if (SceneContainerFlag.isEnabled) {
+                    DeviceEntryIconView.AccessibilityHintType.ENTER_PIN
+                } else {
+                    DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
+                }
 
-        // interactive lock icon
-        setUpState(isUdfpsSupported = true)
+            // interactive lock icon
+            setUpState(isUdfpsSupported = true)
 
-        assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
+            assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
 
-        // udfps running
-        setUpState(isUdfpsSupported = true, isUdfpsRunning = true)
+            // udfps running
+            setUpState(isUdfpsSupported = true, isUdfpsRunning = true)
 
-        assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
+            assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
 
-        // non-interactive lock icon
-        fingerprintPropertyRepository.supportsRearFps()
+            // non-interactive lock icon
+            fingerprintPropertyRepository.supportsRearFps()
 
-        assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
-    }
-
-    @EnableSceneContainer
-    @Test
-    fun accessibilityDelegateHint_accessibilityEnabled_locked_pin() = testScope.runTest {
-        val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
-        kosmos.fakeAccessibilityRepository.isEnabled.value = true
-        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
-
-        assertThat(accessibilityDelegateHint)
-            .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PIN)
-    }
+            assertThat(accessibilityDelegateHint).isEqualTo(expectedHint)
+        }
 
     @EnableSceneContainer
     @Test
-    fun accessibilityDelegateHint_accessibilityEnabled_locked_password() = testScope.runTest {
-        val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
-        kosmos.fakeAccessibilityRepository.isEnabled.value = true
-        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-            AuthenticationMethodModel.Password
-        )
+    fun accessibilityDelegateHint_accessibilityEnabled_locked_pin() =
+        testScope.runTest {
+            val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
+            kosmos.fakeAccessibilityRepository.isEnabled.value = true
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+                AuthenticationMethodModel.Pin
+            )
 
-        assertThat(accessibilityDelegateHint)
-            .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PASSWORD)
-    }
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
+            assertThat(accessibilityDelegateHint)
+                .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PIN)
+        }
 
     @EnableSceneContainer
     @Test
-    fun accessibilityDelegateHint_accessibilityEnabled_locked_pattern() = testScope.runTest {
-        val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
-        kosmos.fakeAccessibilityRepository.isEnabled.value = true
-        kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
-            AuthenticationMethodModel.Pattern
-        )
+    fun accessibilityDelegateHint_accessibilityEnabled_locked_password() =
+        testScope.runTest {
+            val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
+            kosmos.fakeAccessibilityRepository.isEnabled.value = true
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+                AuthenticationMethodModel.Password
+            )
 
-        assertThat(accessibilityDelegateHint)
-            .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PATTERN)
-    }
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
+            assertThat(accessibilityDelegateHint)
+                .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PASSWORD)
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun accessibilityDelegateHint_accessibilityEnabled_locked_pattern() =
+        testScope.runTest {
+            val accessibilityDelegateHint by collectLastValue(underTest.accessibilityDelegateHint)
+            kosmos.fakeAccessibilityRepository.isEnabled.value = true
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
+                AuthenticationMethodModel.Pattern
+            )
+
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
+            assertThat(accessibilityDelegateHint)
+                .isEqualTo(DeviceEntryIconView.AccessibilityHintType.ENTER_PATTERN)
+        }
 
     @Test
     fun accessibilityDelegateHint_accessibilityEnabled_unlocked() =
@@ -402,6 +461,7 @@ class DeviceEntryIconViewModelTest : SysuiTestCase() {
                 keyguardRepository.setHasTrust(false)
             }
         }
+        advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
         runCurrent()
     }
 

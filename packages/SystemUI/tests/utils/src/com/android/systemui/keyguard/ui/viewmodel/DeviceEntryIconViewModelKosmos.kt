@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
+import com.android.keyguard.logging.deviceEntryIconLogger
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
@@ -51,6 +52,7 @@ val Kosmos.deviceEntryIconViewModel by Fixture {
         deviceEntrySourceInteractor = deviceEntrySourceInteractor,
         accessibilityInteractor = accessibilityInteractor,
         scope = testScope.backgroundScope,
+        logger = deviceEntryIconLogger,
         sceneInteractor = { sceneInteractor },
         authenticationInteractor = { authenticationInteractor },
     )
