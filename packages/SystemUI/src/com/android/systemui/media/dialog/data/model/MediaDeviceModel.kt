@@ -34,6 +34,8 @@ data class MediaDeviceModel(
     /** Whether the system is currently muting audio while waiting for this device to connect. */
     val isMutingExpectedDevice: Boolean = false,
 
+    /** Whether the device is currently connected. */
+    val isConnected: Boolean = false,
     /** Whether this device is currently selected for media routing. */
     val isSelected: Boolean,
     /** Whether media output can be moved to this device. */
@@ -61,6 +63,12 @@ data class MediaDeviceModel(
     @NearbyDevice.RangeZone val rangeZone: Int = NearbyDevice.RANGE_UNKNOWN,
     /** Whether the system suggests this device based on proximity or usage. */
     val isSuggestedDevice: Boolean = false,
+    /**
+     * Source of the [isSuggestedDevice] value. UNSPECIFIED when [isSuggestedDevice] is false. See
+     * [MediaDevice.SuggestionProvider] for value definitions.
+     */
+    @MediaDevice.SuggestionProvider
+    val suggestionProvider: Int = MediaDevice.SUGGESTION_PROVIDER_UNSPECIFIED,
 
     /** Current volume of this specific device. */
     val currentVolume: Int = 0,
@@ -77,6 +85,7 @@ fun MediaDevice.toModel(): MediaDeviceModel =
         deviceType = deviceType,
         isInputDevice = isInputDevice,
         isMutingExpectedDevice = isMutingExpectedDevice,
+        isConnected = isConnected,
         isSelected = isSelected,
         isTransferable = isTransferable,
         isSelectable = isSelectable,
@@ -87,6 +96,7 @@ fun MediaDevice.toModel(): MediaDeviceModel =
         isHostForOngoingSession = isHostForOngoingSession,
         rangeZone = rangeZone,
         isSuggestedDevice = isSuggestedDevice,
+        suggestionProvider = suggestionProvider,
         currentVolume = currentVolume,
         maxVolume = maxVolume,
     )

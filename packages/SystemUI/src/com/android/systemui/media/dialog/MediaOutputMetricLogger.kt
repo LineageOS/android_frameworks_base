@@ -36,25 +36,67 @@ import com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_DEVICE_SUGG
 import com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_RLP
 import com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_UNSPECIFIED
 import com.android.systemui.media.dialog.MediaItem.DeviceMediaItem
+import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.shared.system.SysUiStatsLog
 
 /** Metric logger for media output features. */
 class MediaOutputMetricLogger(private val mContext: Context, private val mPackageName: String?) {
-    private var mSourceDevice: MediaDevice? = null
-    private var mTargetDevice: MediaDevice? = null
+    private var mSourceDevice: DeviceLogEntity? = null
+    private var mTargetDevice: DeviceLogEntity? = null
     private var mWiredDeviceCount = 0
     private var mConnectedBluetoothDeviceCount = 0
     private var mRemoteDeviceCount = 0
     private var mAppliedDeviceCountWithinRemoteGroup = 0
 
+    private data class DeviceLogEntity(
+        val deviceType: Int,
+        val isSuggestedDevice: Boolean,
+        val suggestionProvider: Int,
+        val isConnected: Boolean,
+        val hasOngoingSession: Boolean,
+    )
+
+    private fun MediaDevice.toDeviceLogEntity() =
+        DeviceLogEntity(
+            deviceType = this.deviceType,
+            isSuggestedDevice = this.isSuggestedDevice,
+            suggestionProvider = this.suggestionProvider,
+            isConnected = this.isConnected,
+            hasOngoingSession = this.hasOngoingSession(),
+        )
+
+    private fun MediaDeviceModel.toDeviceLogEntity() =
+        DeviceLogEntity(
+            deviceType = this.deviceType,
+            isSuggestedDevice = this.isSuggestedDevice,
+            suggestionProvider = this.suggestionProvider,
+            isConnected = this.isConnected,
+            hasOngoingSession = this.hasOngoingSession,
+        )
+
     /**
      * Update the endpoints of a content switching operation. This method should be called before a
      * switching operation, so the metric logger can track source and target devices.
      *
-     * @param source the current connected media device, might be null is nothing is connected
+     * @param source the current connected media device, might be null if nothing is connected
      * @param target the target media device for content switching to
      */
     fun updateOutputEndPoints(source: MediaDevice?, target: MediaDevice) {
+        updateOutputEndPointsInternal(source?.toDeviceLogEntity(), target.toDeviceLogEntity())
+    }
+
+    /**
+     * Update the endpoints of a content switching operation. This method should be called before a
+     * switching operation, so the metric logger can track source and target devices.
+     *
+     * @param source the current connected media device model, might be null if nothing is connected
+     * @param target the target media device model for content switching to
+     */
+    fun updateOutputEndPoints(source: MediaDeviceModel?, target: MediaDeviceModel) {
+        updateOutputEndPointsInternal(source?.toDeviceLogEntity(), target.toDeviceLogEntity())
+    }
+
+    private fun updateOutputEndPointsInternal(source: DeviceLogEntity?, target: DeviceLogEntity) {
         mSourceDevice = source
         mTargetDevice = target
 
@@ -69,7 +111,33 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
      * @param selectedDeviceType string representation of the target media device
      * @param deviceItemList media item list for device count updating
      */
+    @JvmName("logOutputItemSuccessMediaItem")
     fun logOutputItemSuccess(selectedDeviceType: String, deviceItemList: List<MediaItem>) {
+        val entities =
+            deviceItemList.filterIsInstance<DeviceMediaItem>().map {
+                it.mediaDevice.toDeviceLogEntity()
+            }
+        logOutputItemSuccessInternal(selectedDeviceType, entities)
+    }
+
+    /**
+     * Do the metric logging of content switching success.
+     *
+     * @param selectedDeviceType string representation of the target media device model
+     * @param mediaDeviceModelList device list for device count updating
+     */
+    fun logOutputItemSuccess(
+        selectedDeviceType: String,
+        mediaDeviceModelList: List<MediaDeviceModel>,
+    ) {
+        val entities = mediaDeviceModelList.map { it.toDeviceLogEntity() }
+        logOutputItemSuccessInternal(selectedDeviceType, entities)
+    }
+
+    private fun logOutputItemSuccessInternal(
+        selectedDeviceType: String,
+        deviceLogEntryList: List<DeviceLogEntity>,
+    ) {
         if (DEBUG) {
             Log.d(TAG, "logOutputSuccess - selected device: $selectedDeviceType")
         }
@@ -78,7 +146,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             return
         }
 
-        updateLoggingMediaItemCount(deviceItemList)
+        updateLoggingCountInternal(deviceLogEntryList)
 
         SysUiStatsLog.write(
             SysUiStatsLog.MEDIAOUTPUT_OP_SWITCH_REPORTED,
@@ -92,17 +160,30 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             mRemoteDeviceCount,
             mAppliedDeviceCountWithinRemoteGroup,
             mTargetDevice?.isSuggestedDevice ?: false,
-            mTargetDevice?.hasOngoingSession() ?: false,
-            getLoggingSuggestionProvider(mTargetDevice?.getSuggestionProvider()),
+            mTargetDevice?.hasOngoingSession ?: false,
+            getLoggingSuggestionProvider(mTargetDevice?.suggestionProvider),
         )
     }
 
     /**
      * Do the metric logging of volume adjustment.
      *
-     * @param source the device been adjusted
+     * @param source the device being adjusted
      */
     fun logInteractionAdjustVolume(source: MediaDevice) {
+        logInteractionAdjustVolumeInternal(source.toDeviceLogEntity())
+    }
+
+    /**
+     * Do the metric logging of volume adjustment.
+     *
+     * @param source the device model being adjusted
+     */
+    fun logInteractionAdjustVolume(source: MediaDeviceModel) {
+        logInteractionAdjustVolumeInternal(source.toDeviceLogEntity())
+    }
+
+    private fun logInteractionAdjustVolumeInternal(source: DeviceLogEntity) {
         if (DEBUG) {
             Log.d(TAG, "logInteraction - AdjustVolume")
         }
@@ -118,6 +199,19 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
      * @param target the device being switched to
      */
     fun logInteractionTransferPlayback(target: MediaDevice) {
+        logInteractionTransferPlaybackInternal(target.toDeviceLogEntity())
+    }
+
+    /**
+     * Do the metric logging of transfer playback.
+     *
+     * @param target the device model being switched to
+     */
+    fun logInteractionTransferPlayback(target: MediaDeviceModel) {
+        logInteractionTransferPlaybackInternal(target.toDeviceLogEntity())
+    }
+
+    private fun logInteractionTransferPlaybackInternal(target: DeviceLogEntity) {
         if (DEBUG) Log.d(TAG, "logInteraction - TransferPlayback")
         logInteraction(
             SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__INTERACTION_TYPE__TRANSFER_PLAYBACK,
@@ -189,6 +283,15 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
 
     /** Do the metric logging of device expansion. */
     fun logInteractionExpansion(source: MediaDevice) {
+        logInteractionExpansionInternal(source.toDeviceLogEntity())
+    }
+
+    /** Do the metric logging of device expansion. */
+    fun logInteractionExpansion(source: MediaDeviceModel) {
+        logInteractionExpansionInternal(source.toDeviceLogEntity())
+    }
+
+    private fun logInteractionExpansionInternal(source: DeviceLogEntity) {
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Expansion")
         }
@@ -200,6 +303,15 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
 
     /** Do the metric logging of device contraction. */
     fun logInteractionContraction(source: MediaDevice) {
+        logInteractionContractionInternal(source.toDeviceLogEntity())
+    }
+
+    /** Do the metric logging of device contraction. */
+    fun logInteractionContraction(source: MediaDeviceModel) {
+        logInteractionContractionInternal(source.toDeviceLogEntity())
+    }
+
+    private fun logInteractionContractionInternal(source: DeviceLogEntity) {
         if (DEBUG) {
             Log.d(TAG, "logInteraction - Contraction")
         }
@@ -209,14 +321,14 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         )
     }
 
-    private fun logInteraction(interactionType: Int, device: MediaDevice? = null) {
+    private fun logInteraction(interactionType: Int, device: DeviceLogEntity? = null) {
         SysUiStatsLog.write(
             SysUiStatsLog.MEDIAOUTPUT_OP_INTERACTION_REPORT,
             interactionType,
             getInteractionDeviceType(device),
             getLoggingPackageName(),
             device?.isSuggestedDevice ?: false,
-            getLoggingSuggestionProvider(device?.getSuggestionProvider()),
+            getLoggingSuggestionProvider(device?.suggestionProvider),
         )
     }
 
@@ -226,7 +338,30 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
      * @param deviceItemList media item list for device count updating
      * @param reason the reason of content switching failure
      */
+    @JvmName("logOutputItemFailureMediaItem")
     fun logOutputItemFailure(deviceItemList: List<MediaItem>, reason: Int) {
+        val entities =
+            deviceItemList.filterIsInstance<DeviceMediaItem>().map {
+                it.mediaDevice.toDeviceLogEntity()
+            }
+        logOutputItemFailureInternal(entities, reason)
+    }
+
+    /**
+     * Do the metric logging of content switching failure.
+     *
+     * @param mediaDeviceModelList media device model list for device count updating
+     * @param reason the reason of content switching failure
+     */
+    fun logOutputItemFailure(mediaDeviceModelList: List<MediaDeviceModel>, reason: Int) {
+        val entities = mediaDeviceModelList.map { it.toDeviceLogEntity() }
+        logOutputItemFailureInternal(entities, reason)
+    }
+
+    private fun logOutputItemFailureInternal(
+        deviceLogEntryList: List<DeviceLogEntity>,
+        reason: Int,
+    ) {
         if (DEBUG) {
             Log.e(TAG, "logRequestFailed - $reason")
         }
@@ -235,7 +370,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             return
         }
 
-        updateLoggingMediaItemCount(deviceItemList)
+        updateLoggingCountInternal(deviceLogEntryList)
 
         SysUiStatsLog.write(
             SysUiStatsLog.MEDIAOUTPUT_OP_SWITCH_REPORTED,
@@ -249,24 +384,21 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             mRemoteDeviceCount,
             mAppliedDeviceCountWithinRemoteGroup,
             mTargetDevice?.isSuggestedDevice ?: false,
-            mTargetDevice?.hasOngoingSession() ?: false,
-            getLoggingSuggestionProvider(mTargetDevice?.getSuggestionProvider()),
+            mTargetDevice?.hasOngoingSession ?: false,
+            getLoggingSuggestionProvider(mTargetDevice?.suggestionProvider),
         )
     }
 
-    private fun updateLoggingMediaItemCount(deviceItemList: List<MediaItem>) {
+    private fun updateLoggingCountInternal(deviceLogEntryList: List<DeviceLogEntity>) {
         mRemoteDeviceCount = 0
         mConnectedBluetoothDeviceCount = 0
         mWiredDeviceCount = 0
         mAppliedDeviceCountWithinRemoteGroup = 0
 
-        val connectedDeviceItems =
-            deviceItemList.filterIsInstance<DeviceMediaItem>().filter {
-                it.mediaDevice.isConnected()
-            }
+        val connectedEntities = deviceLogEntryList.filter { it.isConnected }
 
-        for (mediaItem in connectedDeviceItems) {
-            when (mediaItem.mediaDevice.deviceType) {
+        for (item in connectedEntities) {
+            when (item.deviceType) {
                 TYPE_3POINT5_MM_AUDIO_DEVICE,
                 TYPE_USB_C_AUDIO_DEVICE -> mWiredDeviceCount++
                 TYPE_BLUETOOTH_DEVICE -> mConnectedBluetoothDeviceCount++
@@ -286,7 +418,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         }
     }
 
-    private fun getLoggingDeviceType(device: MediaDevice?, isSourceDevice: Boolean): Int {
+    private fun getLoggingDeviceType(device: DeviceLogEntity?, isSourceDevice: Boolean): Int {
         if (device == null) {
             return if (isSourceDevice)
                 SysUiStatsLog.MEDIA_OUTPUT_OP_SWITCH_REPORTED__SOURCE__UNKNOWN_TYPE
@@ -333,7 +465,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
         }
     }
 
-    private fun getInteractionDeviceType(device: MediaDevice?): Int {
+    private fun getInteractionDeviceType(device: DeviceLogEntity?): Int {
         if (device == null) {
             return SysUiStatsLog.MEDIA_OUTPUT_OP_INTERACTION_REPORTED__TARGET__UNKNOWN_TYPE
         }
