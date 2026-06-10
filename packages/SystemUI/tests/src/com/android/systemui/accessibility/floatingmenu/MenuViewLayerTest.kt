@@ -513,6 +513,23 @@ class MenuViewLayerTest : SysuiTestCase() {
             )
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_LAYOUT_UPDATE)
+    fun onAttachedToWindow_menuViewBoundsInParent_matchesPosition() {
+        underTest.onAttachedToWindow()
+        menuAnimationController.skipAnimations()
+
+        val resultBounds: Rect = menuView.boundsInParent
+
+        // Manually update bounds by calling onBoundsInParentChanged.
+        // The bounds should be identical to what they were after the animations were skipped.
+
+        menuView.onBoundsInParentChanged()
+        val manualUpdateBounds: Rect = menuView.boundsInParent
+
+        assertThat(manualUpdateBounds).isEqualTo(resultBounds)
+    }
+
     /** Simplified AccessibilityTarget for testing MenuViewLayer. */
     private class TestAccessibilityTarget(context: Context, uid: Int) :
         AccessibilityTarget(

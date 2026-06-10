@@ -131,6 +131,7 @@ public class MenuAnimationController {
                     /* velocity = */ 0,
                     positionX, /* writeToPosition = */ false);
         } else {
+            cancelAnimation(DynamicAnimation.TRANSLATION_X);
             DynamicAnimation.TRANSLATION_X.setValue(mMenuView, positionX);
         }
         mAnimationEndPosition.x = positionX;
@@ -147,6 +148,7 @@ public class MenuAnimationController {
                     /* velocity = */ 0,
                     positionY, /* writeToPosition = */ false);
         } else {
+            cancelAnimation(DynamicAnimation.TRANSLATION_Y);
             DynamicAnimation.TRANSLATION_Y.setValue(mMenuView, positionY);
         }
         mAnimationEndPosition.y = positionY;
@@ -194,8 +196,8 @@ public class MenuAnimationController {
 
     void moveAndPersistPosition(PointF position) {
         moveToPosition(position);
-        mMenuView.onBoundsInParentChanged((int) position.x, (int) position.y);
         constrainPositionAndUpdate(position, /* writeToPosition = */ true);
+        mMenuView.onBoundsInParentChanged();
     }
 
     void flingMenuThenSpringToEdge(PointF position, float velocityX, float velocityY) {
@@ -365,7 +367,7 @@ public class MenuAnimationController {
 
         // Keep the touch region let users could click extra space to pop up the menu view
         // from the screen edge
-        mMenuView.onBoundsInParentChanged((int) position.x, (int) position.y);
+        mMenuView.onBoundsInParentChanged();
 
         fadeOutIfEnabled();
     }
@@ -464,8 +466,8 @@ public class MenuAnimationController {
     }
 
     private void onSpringAnimationsEnd(PointF position, boolean writeToPosition) {
-        mMenuView.onBoundsInParentChanged((int) position.x, (int) position.y);
         constrainPositionAndUpdate(position, writeToPosition);
+        mMenuView.onBoundsInParentChanged();
 
         if (mSpringAnimationsEndAction != null) {
             mSpringAnimationsEndAction.run();
