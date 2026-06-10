@@ -947,11 +947,12 @@ class MemoryLimiter implements AutoCloseable {
          * The callback from the native code when a limit is exceeded.  The type is one of the
          * LIMIT_TYPE_* constants.  memHigh and swapHigh are the currently-provisioned limits.  The
          * native layer is not holding any locks when this function is called, so it is safe to
-         * call back.
+         * call back.  If the pid is zero then this is an over-limit event for the uid group.
          */
         @UsedByNative
         private void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh) {
-            final String pkg = mInjector.getPackageNameForPid(pid);
+            final String pkg = (pid != 0) ? mInjector.getPackageNameForPid(pid)
+                               : mInjector.getPackageNameForUid(uid);
 
             Slog.i(TAG, formatSimple("onLimitExceeded: pid=%d uid=%d type=%s memHigh=%d"
                             + " swapHigh=%d pkg=%s",
@@ -971,6 +972,7 @@ class MemoryLimiter implements AutoCloseable {
                     default -> 0;
                 };
 
+                // Only one atom is generated even if multiple processes are affected.
                 FrameworkStatsLog.write(FrameworkStatsLog.MEMORY_LIMITER_OVER_LIMIT_EVENT,
                         uid, limitTypeToAtom(type), percent, limit);
             }
@@ -985,34 +987,45 @@ class MemoryLimiter implements AutoCloseable {
             onLimitExceeded(pid, uid, type, memHigh, swapHigh, pkg);
         }
 
+        // Send a message to kill a single pid.  The only known reason is
+        // "MemoryLimiter:AnonSwap".
+        private void killOnePid(int pid, int uid, String reason) {
+            Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid, reason);
+            mQueue.sendMessageDelayed(msg, KILL_DELAY_MS);
+        }
+
         // This method can be overridden by test clients to capture the full over-limit event
         // without profiling or killing the target.
         public void onLimitExceeded(int pid, int uid, int type, long memHigh, long swapHigh,
                 String pkg) {
+            if (type != LIMIT_TYPE_ANON_SWAP) {
+                return;
+            }
 
-            if (type == LIMIT_TYPE_ANON_SWAP) {
-                try {
-                    if (android.os.profiling.Flags.systemTriggeredProfilingNew()
-                            && android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()
-                            && pkg != null) {
+            try {
+                if (android.os.profiling.Flags.systemTriggeredProfilingNew()
+                        && android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()
+                        && pkg != null) {
 
-                        ProfilingServiceHelper helper = ProfilingServiceHelper.getInstance();
-                        helper.onProfilingTriggerOccurred(uid, pkg,
-                                ProfilingTrigger.TRIGGER_TYPE_ANOMALY);
-                    }
-                } catch (IllegalStateException e) {
-                    // Log the exception but otherwise discard it.  A failure to generate a
-                    // profile is not fatal.
-                    Slog.w(TAG, e.getMessage());
+                    ProfilingServiceHelper helper = ProfilingServiceHelper.getInstance();
+                    helper.onProfilingTriggerOccurred(uid, pkg,
+                            ProfilingTrigger.TRIGGER_TYPE_ANOMALY);
                 }
+            } catch (IllegalStateException e) {
+                // Log the exception but otherwise discard it.  A failure to generate a
+                // profile is not fatal.
+                Slog.w(TAG, e.getMessage());
+            }
 
-                // Request that the target be killed.  The delay allows the profiler, if
-                // configured to complete.
-                // TODO: eliminate this when the ProfilingServiceHelper API accepts a "kill when
-                // finsished" flag.
-                Message msg = mQueue.obtainMessage(MESSAGE_KILL, pid, uid,
-                        "MemoryLimiter:AnonSwap");
-                mQueue.sendMessageDelayed(msg, KILL_DELAY_MS);
+            // Request that the target be killed.  The delay allows the profiler, if
+            // configured, to complete.
+            final String reason = "MemoryLimiter:AnonSwap";
+            if (pid == 0) {
+                for (int p : getUidPids(uid)) {
+                    killOnePid(p, uid, reason);
+                }
+            } else {
+                killOnePid(pid, uid, reason);
             }
         }
 
@@ -1575,6 +1588,11 @@ class MemoryLimiter implements AutoCloseable {
      * separated by whitespace.
      */
     private static native @Nullable String getStatistics(long service);
+
+    /**
+     * Return the PIDs managed under the UID.  A service is not required for this method.
+     */
+    private static native @NonNull int[] getUidPids(int uid);
 
     /**
      * This is a test interface to the native code.  The function takes a string that is the name
