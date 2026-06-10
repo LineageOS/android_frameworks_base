@@ -27,6 +27,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -37,6 +38,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import com.android.systemui.Flags
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
@@ -109,8 +111,17 @@ fun rememberExpandableController(
     borderStroke: BorderStroke? = null,
     transitionControllerFactory: ComposableControllerFactory? = null,
 ): ExpandableController {
+
+    val currentColor by rememberUpdatedState(color)
+    val stableColor = remember { { currentColor } }
+
     return rememberExpandableController(
-        color = { color },
+        color =
+            if (Flags.fixExpandableColorRecomposition()) {
+                stableColor
+            } else {
+                { color }
+            },
         shape = shape,
         contentColor = contentColor,
         borderStroke = borderStroke,
