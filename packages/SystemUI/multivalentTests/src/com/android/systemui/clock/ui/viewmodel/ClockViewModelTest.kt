@@ -25,12 +25,13 @@ import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.clock.ClockModernization
 import com.android.systemui.clock.data.repository.ClockRepositoryImpl
 import com.android.systemui.clock.domain.interactor.clockInteractor
+import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.shared.settings.data.repository.secureSettingsRepository
-import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.dateFormatUtil
 import com.android.systemui.util.time.fakeSystemClock
@@ -192,6 +193,7 @@ class ClockViewModelTest : SysuiTestCase() {
                 ClockViewModel(
                     clockInteractor = clockInteractor,
                     dateFormatUtil = dateFormatUtil,
+                    backgroundDispatcher = kosmos.testDispatcher,
                     amPmStyle = AmPmStyle.Gone,
                 )
             viewModel.activateIn(testScope)
@@ -209,6 +211,7 @@ class ClockViewModelTest : SysuiTestCase() {
                 ClockViewModel(
                     clockInteractor = clockInteractor,
                     dateFormatUtil = dateFormatUtil,
+                    backgroundDispatcher = kosmos.testDispatcher,
                     amPmStyle = AmPmStyle.Shown,
                 )
             viewModel.activateIn(testScope)

@@ -27,6 +27,7 @@ import com.android.systemui.battery.BatteryMeterViewController
 import com.android.systemui.clock.domain.interactor.ClockInteractor
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.kairos.KairosNetwork
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -60,9 +61,11 @@ import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -95,6 +98,7 @@ constructor(
     private val dualShadeEducationInteractor: DualShadeEducationInteractor,
     desktopInteractor: DesktopInteractor,
     @ShadeDisplayAware systemBarUtilsState: SystemBarUtilsState,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {
 
@@ -163,12 +167,14 @@ constructor(
         combine(clockInteractor.longerDateFormat, clockInteractor.currentTime) { format, time ->
                 format.format(time)
             }
+            .flowOn(backgroundDispatcher)
             .hydratedStateOf(initialValue = "")
 
     val shorterDateText: String by
         combine(clockInteractor.shorterDateFormat, clockInteractor.currentTime) { format, time ->
                 format.format(time)
             }
+            .flowOn(backgroundDispatcher)
             .hydratedStateOf(initialValue = "")
 
     val inactiveChipHighlight: ChipHighlightModel
