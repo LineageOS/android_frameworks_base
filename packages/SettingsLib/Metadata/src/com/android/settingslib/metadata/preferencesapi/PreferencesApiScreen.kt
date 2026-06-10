@@ -414,13 +414,62 @@ private constructor(
         purpose: Int,
         type: ApiType<InternalType, ExternalType>,
         appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
+        lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit,
+    ) {
+        preference(
+            key = key,
+            purpose = purpose,
+            type = type,
+            appliesTo = appliesTo,
+            delegateKey = null,
+            lambda = lambda,
+        )
+    }
+
+    /**
+     * A factory function to create an instance of [ApiPreference] for a preference that refers to
+     * another preference with other parameters.
+     *
+     * ```
+     * preference(
+     *     key = "OLD_PREFERENCE_KEY",
+     *     purpose = R.string.my_preference_purpose
+     *     type = AnyInt,
+     * ) {
+     *     get { execute { 1234 } }
+     * }
+     *
+     * preference(
+     *     key = "NEW_PREFERENCE_KEY",
+     *     delegateKey = "OLD_PREFERENCE_KEY",
+     *     type = AnyInt,
+     *     purpose = R.string.my_preference_purpose_new,
+     * )
+     * ```
+     */
+    protected fun <InternalType : Any, ExternalType : Any> preference(
+        key: String,
+        purpose: Int = 0,
+        type: ApiType<InternalType, ExternalType>,
+        appliesTo: PreferenceTarget = USER(canManage = OWN_USER),
         delegateKey: String? = null,
         lambda: ApiPreferenceConfigBuilder<InternalType, ExternalType>.() -> Unit = {},
     ) {
+        // Look up the delegate preference if delegateKey is provided (fails fast if not defined in screen)
+        val delegate = delegateKey?.let {
+            preferences.firstOrNull { it.key == delegateKey }
+                ?: throw ApiDslValidationException("delegate preference '$delegateKey' not found for '$key'")
+        }
+
+        // Resolve purpose (explicit takes priority, falls back to delegate preference, throws if both missing)
+        val resolvedPurpose = purpose.takeIf { it != 0 }
+            ?: delegate?.purpose
+            ?: throw ApiDslValidationException("Purpose is required for '$key'")
+
         val builder =
             ApiPreferenceConfigBuilder(
                 key,
-                purpose,
+                resolvedPurpose,
                 type,
                 appliesTo,
                 screenPermissions,
