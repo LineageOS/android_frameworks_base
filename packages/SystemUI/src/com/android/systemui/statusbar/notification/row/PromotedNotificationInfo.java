@@ -35,6 +35,7 @@ import android.widget.TextView;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.BridgedIconProvider;
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
@@ -60,6 +61,7 @@ public class PromotedNotificationInfo extends NotificationInfo {
             PackageManager pm,
             INotificationManager iNotificationManager,
             AppIconProvider appIconProvider,
+            BridgedIconProvider bridgedIconProvider,
             NotificationIconStyleProvider iconStyleProvider,
             OnUserInteractionCallback onUserInteractionCallback,
             ChannelEditorDialogController channelEditorDialogController,
@@ -77,8 +79,8 @@ public class PromotedNotificationInfo extends NotificationInfo {
             boolean isDismissable,
             boolean wasShownHighPriority,
             MetricsLogger metricsLogger, OnClickListener onCloseClick) throws RemoteException {
-        super.bindNotification(pm, iNotificationManager, appIconProvider, iconStyleProvider,
-                onUserInteractionCallback, channelEditorDialogController,
+        super.bindNotification(pm, iNotificationManager, appIconProvider, bridgedIconProvider,
+                iconStyleProvider, onUserInteractionCallback, channelEditorDialogController,
                 packageDemotionInteractor, pkg, ranking, sbn,
                 entryAdapter, onSettingsClick, onAppSettingsClick, feedbackClickListener,
                 uiEventLogger, isDeviceProvisioned, isNonblockable, isDismissable,

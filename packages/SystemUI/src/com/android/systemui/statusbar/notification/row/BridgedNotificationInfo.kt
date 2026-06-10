@@ -25,10 +25,12 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.AttributeSet
 import android.util.Log
+import android.widget.ImageView
 import android.widget.TextView
 import com.android.internal.logging.MetricsLogger
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.content.icon.BridgedIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.collection.EntryAdapter
@@ -57,6 +59,7 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
         pm: PackageManager,
         iNotificationManager: INotificationManager,
         appIconProvider: AppIconProvider,
+        bridgedIconProvider: BridgedIconProvider,
         iconStyleProvider: NotificationIconStyleProvider,
         onUserInteractionCallback: OnUserInteractionCallback,
         channelEditorDialogController: ChannelEditorDialogController,
@@ -80,6 +83,7 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
             pm,
             iNotificationManager,
             appIconProvider,
+            bridgedIconProvider,
             iconStyleProvider,
             onUserInteractionCallback,
             channelEditorDialogController,
@@ -119,14 +123,20 @@ class BridgedNotificationInfo(context: Context?, attrs: AttributeSet?) :
         val deviceName =
             notification?.bridgedNotificationMetadata?.originDeviceName ?: deviceTypeString
         val bridgedLabelTextView = findViewById<TextView>(R.id.bridged_label)
-        bridgedLabelTextView.setText(
-            mContext.getString(R.string.notification_bridged_title, deviceName)
-        )
+        bridgedLabelTextView.setText(mContext.getString(R.string.notification_bridged_title))
 
         val bridgedSummaryTextView = findViewById<TextView>(R.id.bridged_summary)
         bridgedSummaryTextView.setText(
             mContext.getString(R.string.notification_channel_summary_bridged, deviceName)
         )
+
+        val transparentPkgIcon =
+            mAppIconProvider.getOrFetchTransparentAppIcon(
+                packageName = sbn.packageName,
+                userHandle = UserHandle.of(mSbn.getNormalizedUserId()),
+                instanceKey = "BRIDGED_GUTS",
+            )
+        findViewById<ImageView>(R.id.transparent_pkg_icon).setImageDrawable(transparentPkgIcon)
     }
 
     companion object {
