@@ -970,6 +970,7 @@ systemui_tests_common_static_libs = [
     "core-compat-test-rules",
     "dagger2",
     "displaylib",
+    "dynamiccolors-testrule",
     "flag-junit",
     "flag-junit-base",
     "guava",
