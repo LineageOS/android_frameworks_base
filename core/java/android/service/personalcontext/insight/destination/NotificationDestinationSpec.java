@@ -45,26 +45,19 @@ public final class NotificationDestinationSpec extends DestinationSpec {
         super(DESTINATION_SPEC_TYPE_NOTIFICATION);
     }
 
+    private static final InsightRule VALIDATION_RULE = isAnyOf(
+            isClass(DisplayInsight.class),
+            isClass(ActionableInsight.class),
+            isListOfAnyOf(
+                    isClass(DisplayInsight.class),
+                    isClass(ActionableInsight.class)));
+
     /**
      * Validates a {@link ContextInsight}.
      * @return {@code true} if the insight is valid for this kind of destination.
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        if (insight instanceof DisplayInsight || insight instanceof ActionableInsight) return true;
-        if (insight instanceof ListInsight listInsight) {
-            for (ContextInsight child : listInsight.getInsights()) {
-                // Make sure each child is a DisplayInsight or ActionableInsight
-                if (!(child instanceof DisplayInsight || child instanceof ActionableInsight)) {
-                    return false;
-                }
-            }
-
-            // All children are valid.
-            return true;
-        }
-
-        // Some check failed.
-        return false;
+        return VALIDATION_RULE.validate(insight);
     }
 }
