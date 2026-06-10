@@ -200,8 +200,10 @@ public class WindowDecorationTests extends ShellTestCase {
                         R.dimen.test_freeform_decor_caption_height);
         mCaptionMenuWidthId = R.dimen.test_freeform_decor_caption_menu_width;
         if (Flags.enableFreeformBoxShadowsV2()) {
-            mRelayoutParams.mBoxShadowSettingsIds = new int[]{R.style.BoxShadowParamsKeyFocused};
-            mRelayoutParams.mBorderSettingsId = R.style.BorderSettingsFocusedDark;
+            mRelayoutParams.mBoxShadowSettingsIds =
+                    new int[]{com.android.wm.shell.R.style.BoxShadowParamsKeyFocused};
+            mRelayoutParams.mBorderSettingsId =
+                    com.android.wm.shell.R.style.BorderSettingsFocusedDark;
         } else {
             mRelayoutParams.mShadowRadiusId = R.dimen.test_freeform_shadow_radius;
             mRelayoutParams.mCornerRadiusId = R.dimen.test_freeform_corner_radius;
@@ -1453,7 +1455,8 @@ public class WindowDecorationTests extends ShellTestCase {
                     display);
             final String name = "Test Window";
             final AdditionalViewContainer additionalViewContainer =
-                    addWindow(R.layout.desktop_mode_window_decor_handle_menu, name,
+                    addWindow(com.android.wm.shell.R.layout.desktop_mode_window_decor_handle_menu,
+                            name,
                             mMockSurfaceControlAddWindowT, mMockSurfaceSyncGroup, 0 /* x */,
                             0 /* y */, width, height);
             return additionalViewContainer;
