@@ -274,7 +274,8 @@ public class ComputerControlSessionProcessorTest {
         when(mDevicePolicyManagerInternal.isUserOrganizationManaged(CALLING_USER_ID))
                 .thenReturn(false);
 
-        when(mActivityTaskManagerInternal.isUidForeground(anyInt())).thenReturn(true);
+        when(mActivityTaskManagerInternal.isUidForegroundForDevice(anyInt(), anyInt()))
+                .thenReturn(true);
 
         when(mVirtualDeviceFactory.createVirtualDevice(any(), any(), any()))
                 .thenReturn(mVirtualDevice);
@@ -352,21 +353,7 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @EnableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
     public void defaultDevice_keyguardLocked_sessionNotCreated() throws Exception {
-        when(mKeyguardManager.isDeviceLocked(CALLING_USER_ID, Context.DEVICE_ID_DEFAULT))
-                .thenReturn(true);
-
-        mProcessor.processNewSessionRequest(
-                mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
-
-        verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreationFailed(ComputerControlSession.ERROR_DEVICE_LOCKED);
-    }
-
-    @Test
-    @DisableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void defaultDevice_keyguardLocked_sessionNotCreated_flagDisabled() throws Exception {
         when(mKeyguardManager.isDeviceLocked(CALLING_USER_ID, Context.DEVICE_ID_DEFAULT))
                 .thenReturn(true);
 
@@ -382,6 +369,8 @@ public class ComputerControlSessionProcessorTest {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
                 .thenReturn(false);
+        when(mActivityTaskManagerInternal.isUidForegroundForDevice(anyInt(), anyInt()))
+                .thenReturn(false);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE.withDeviceId(NON_DEFAULT_DEVICE_ID), DEFAULT_PARAMS,
@@ -392,8 +381,7 @@ public class ComputerControlSessionProcessorTest {
     }
 
     @Test
-    @DisableFlags(android.companion.Flags.FLAG_SUPPORT_AI_AGENT)
-    public void nonDefaultDevice_uidNotSeenOnDevice_fallbackToDefaultDevice_flagDisabled()
+    public void nonDefaultDevice_invalidDeviceIdAssociation_fallbackToDefaultDevice()
             throws Exception {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                 ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
@@ -435,8 +423,8 @@ public class ComputerControlSessionProcessorTest {
         when(mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         ATTRIBUTION_SOURCE.getUid(), NON_DEFAULT_DEVICE_ID))
                 .thenReturn(true);
-        when(mActivityTaskManagerInternal.isUidForeground(ATTRIBUTION_SOURCE.getUid()))
-                .thenReturn(false);
+        when(mActivityTaskManagerInternal.isUidForegroundForDevice(ATTRIBUTION_SOURCE.getUid(),
+                 NON_DEFAULT_DEVICE_ID)).thenReturn(false);
 
         mProcessor.processNewSessionRequest(
                 mAppThread,
@@ -450,8 +438,8 @@ public class ComputerControlSessionProcessorTest {
 
     @Test
     public void callerWithoutVisibleWindow_defaultDevice_sessionNotCreated() throws Exception {
-        when(mActivityTaskManagerInternal.isUidForeground(ATTRIBUTION_SOURCE.getUid()))
-                .thenReturn(false);
+        when(mActivityTaskManagerInternal.isUidForegroundForDevice(ATTRIBUTION_SOURCE.getUid(),
+                 Context.DEVICE_ID_DEFAULT)).thenReturn(false);
 
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);

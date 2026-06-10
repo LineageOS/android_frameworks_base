@@ -109,9 +109,8 @@ public abstract class VirtualDeviceManagerInternal {
      * <p>A device association is valid when either of the following is true:
      *
      * <ul>
-     *   <li>The UID is "seen" on the virtual device, i.e. there's an activity running on one of
-     *       the device's displays. {@link #getDeviceIdForDisplayId(int)} will contain the device ID
-     *       for that UID.
+     *   <li>The UID is in the foreground on one of the device's displays.
+     *   <li>The UID is the owner of the virtual device.
      *   <li>There exists a service binding or provider use between the UID and the owner of the
      *       virtual device, with the virtual device owner being the client process.
      * </ul>

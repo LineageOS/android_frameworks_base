@@ -41,7 +41,6 @@ import static com.android.server.wm.ActivityRecord.State.STOPPING;
 import static com.android.window.flags.Flags.FLAG_ENABLE_RECENTS_WITH_ALWAYS_ON_TOP_TASKS_BUGFIX;
 import static com.android.window.flags.Flags.FLAG_ENABLE_SYS_DECORS_CALLBACKS_VIA_WM;
 
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
@@ -2240,6 +2239,44 @@ public class ActivityTaskManagerServiceTests extends WindowTestsBase {
         // Intermediary is trusted (System), so propagate App A
         verify(starter).setCallingUid(eq(appAUid));
         verify(starter).setCallingPackage(eq(appAPackage));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_visibleActivity() {
+        spyOn(mSupervisor);
+        final DisplayContent dc = addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final WindowProcessController wpc = mSystemServicesTestRule.addProcess(
+                "pkg", "pkg", 12345 /* pid */, 10000 /* uid */);
+        final Task task = new TaskBuilder(mSupervisor).setDisplay(dc).build();
+        final ActivityRecord activity = new ActivityBuilder(mAtm)
+                .setTask(task)
+                .setUseProcess(wpc)
+                .setUid(10000)
+                .build();
+        activity.setVisibleRequested(true);
+
+        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
+    }
+
+    @Test
+    public void testHasActiveVisibleWindowForDevice_nonAppWindow() {
+        spyOn(mSupervisor);
+        final DisplayContent dc = addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final WindowState window = newWindowBuilder("overlay",
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                .setDisplay(dc)
+                .setOwnerId(10000)
+                .build();
+        spyOn(window);
+        doReturn(true).when(window).isVisible();
+
+        doReturn(123).when(mSupervisor).getDeviceIdForDisplayId(dc.mDisplayId);
+
+        assertTrue(mAtm.hasActiveVisibleWindowForDevice(10000, 123));
+        assertFalse(mAtm.hasActiveVisibleWindowForDevice(10000, 456));
     }
 
     private ActivityStarter setupStartNextMatchingActivityMock(

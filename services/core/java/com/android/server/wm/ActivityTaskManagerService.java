@@ -6350,6 +6350,46 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         return mActiveUids.hasNonAppVisibleWindow(uid);
     }
 
+    @GuardedBy("mGlobalLock")
+    boolean hasActiveVisibleWindowLocked(int uid, @NonNull DisplayContent display) {
+        // Check if there is any visible activity for the uid
+        final boolean hasVisibleActivity = display.getActivity(r -> r.isUid(uid)
+                && (r.isVisible() || r.isVisibleRequested())) != null;
+        if (hasVisibleActivity) {
+            return true;
+        }
+
+        // Check if there is any visible non-app window for the uid
+        return display.getWindow(w -> {
+            if (w.getUid() != uid || !w.isVisible()) {
+                return false;
+            }
+            // Mirror the non-app window inclusion logic from
+            // WindowState#onSurfaceShownChangedLocked
+            return w.mAttrs.type >= WindowManager.LayoutParams.FIRST_SYSTEM_WINDOW
+                    && w.mAttrs.type != WindowManager.LayoutParams.TYPE_TOAST
+                    && w.mAttrs.type != WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION
+                    && !(w.mAttrs.type == WindowManager.LayoutParams.TYPE_PRESENTATION
+                            && w.isOnVirtualDisplay());
+        }) != null;
+    }
+
+    boolean hasActiveVisibleWindowForDevice(int uid, int deviceId) {
+        synchronized (mGlobalLock) {
+            for (int i = mRootWindowContainer.getChildCount() - 1; i >= 0; --i) {
+                final DisplayContent dc = mRootWindowContainer.getChildAt(i);
+                if (dc != null) {
+                    final int displayId = dc.mDisplayId;
+                    if (mTaskSupervisor.getDeviceIdForDisplayId(displayId) == deviceId
+                            && hasActiveVisibleWindowLocked(uid, dc)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** Similar to {@link #hasActiveVisibleWindow(int)}, but only considers non pinned app
      * windows */
     boolean hasActiveVisibleNotPinnedWindow(int uid) {
@@ -7933,7 +7973,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 if (mCurAppTimeTracker != null) {
                     mCurAppTimeTracker.dumpDebug(proto, CURRENT_TRACKER, true);
                 }
-
             }
         }
 
@@ -8228,6 +8267,16 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         }
 
         @Override
+        public boolean isUidForegroundForDevice(int uid, int deviceId) {
+            if (!android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
+                Slog.w(TAG, "computer_control_access flag not enabled, "
+                        + "isUidForegroundForDevice returning false");
+                return false;
+            }
+            return ActivityTaskManagerService.this.hasActiveVisibleWindowForDevice(uid, deviceId);
+        }
+
+        @Override
         public void setDeviceOwnerUid(int uid) {
             synchronized (mGlobalLock) {
                 ActivityTaskManagerService.this.setDeviceOwnerUid(uid);
@@ -8247,7 +8296,6 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                 mCompanionAppUidsMap.put(userId, companionAppUids);
             }
         }
-
 
         @Override
         public boolean isBaseOfLockedTask(String packageName) {
