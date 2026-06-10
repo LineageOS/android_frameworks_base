@@ -3685,6 +3685,7 @@ class DesktopTasksController(
         )
         toggleResizeDesktopTaskTransitionHandler.startTransition(
             wct,
+            taskInfo.taskId,
             interaction.animationStartBounds,
             isUserResize = true,
             onAnimationStartCallback = onAnimationStart,

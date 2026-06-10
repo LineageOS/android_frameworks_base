@@ -118,7 +118,7 @@ class DesktopActivityOrientationChangeHandler(
                 Rect(left, taskBounds.top, right, taskBounds.top + newOrientationBounds.height())
 
             val wct = WindowContainerTransaction().setBounds(task.token, finalBounds)
-            resizeHandler.startTransition(wct)
+            resizeHandler.startTransition(wct, task.taskId)
         }
     }
 }

@@ -250,6 +250,7 @@ class DesktopTilingWindowDecoration(
             }
             toggleResizeDesktopTaskTransitionHandler.startTransition(
                 wct,
+                taskInfo.taskId,
                 currentBounds,
                 callback,
                 isUserResize = true,
