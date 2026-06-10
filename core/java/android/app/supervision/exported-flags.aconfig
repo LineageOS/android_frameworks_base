@@ -1,0 +1,10 @@
+package: "android.app.supervision.flags"
+container: "system"
+
+flag {
+  name: "allow_restricted_approval_methods"
+  is_exported: true
+  namespace: "supervision"
+  description: "Guards the logic to limit displayed supervision approval methods to those from the calling package"
+  bug: "505141978"
+}

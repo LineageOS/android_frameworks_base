@@ -84,14 +84,6 @@ flag {
 }
 
 flag {
-  name: "allow_restricted_approval_methods"
-  is_exported: false
-  namespace: "supervision"
-  description: "Guards the logic to limit displayed supervision approval methods to those from the calling package"
-  bug: "505141978"
-}
-
-flag {
   name: "enable_supervision_pin_ui_updates_bugfix"
   is_exported: false
   namespace: "supervision"
