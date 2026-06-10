@@ -738,15 +738,6 @@ filegroup {
     path: "multivalentTests/src",
 }
 
-filegroup {
-    name: "SystemUI-tests-multivalent-pods",
-    srcs: [
-        "pods/multivalentTests/src/**/*.kt",
-        "pods/multivalentTests/src/**/*.java",
-    ],
-    path: "pods/multivalentTests/src",
-}
-
 java_library {
     name: "SystemUI-tests-concurrency",
     srcs: [
@@ -879,7 +870,6 @@ android_library {
         "tests/src/**/*.java",
         ":ReleaseJavaFiles",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     static_libs: [
         "//frameworks/libs/systemui:SystemUI-compile-constants",
@@ -1145,7 +1135,6 @@ android_robolectric_test {
         "tests/robolectric/src/**/*.kt",
         "tests/robolectric/src/**/*.java",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     defaults: ["systemui-non-platform-apis-defaults"],
     static_libs: [
@@ -1177,7 +1166,6 @@ android_robolectric_test {
         "tests/robolectric/src/**/*.kt",
         "tests/robolectric/src/**/*.java",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
         ":SystemUI-tests-robofiles",
     ],
     exclude_srcs: [
@@ -1236,7 +1224,6 @@ android_ravenwood_test {
     data: ["ravenwood.sysprop"],
     srcs: [
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     static_libs: [
         "SystemUI-application",
