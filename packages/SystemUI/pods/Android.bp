@@ -55,8 +55,6 @@ filegroup {
     name: "SystemUI_pod_fixtureFiles",
 
     srcs: [
-        "testFixtures/**/*.java",
-        "testFixtures/**/*.kt",
         // go/keep-sorted start
         ":com.android.systemui.agenticon.ui_fixtureFiles",
         ":com.android.systemui.agenticon_fixtureFiles",
