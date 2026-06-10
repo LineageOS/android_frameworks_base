@@ -94,12 +94,10 @@ skip() {
 }
 
 runtime_files=(
-    all-modules-system-stubs.jar
     extended-mockito-wrapper.jar
     ext.jar
     framework-minus-apex.ravenwood.jar
-    framework-updatable.ravenwood.jar
-    framework-updatable-stubs-module_libs_api.jar
+    framework-modules.ravenwood.jar
     hoststubgen-runtime-helper.jar
     icu4j-icudata-jarjar.jar
     icu4j-icutzdata-jarjar.jar
@@ -146,7 +144,9 @@ ensure_runtime_files() {
 
 # Reset certain soong settings to the default state.
 run unset SOONG_ONLY
-run unset ALLOW_MISSING_DEPENDENCIES
+# We don't unset ALLOW_MISSING_DEPENDENCIES because some workspaces (e.g. without-vendor)
+# require it to be set to true to build.
+# run unset ALLOW_MISSING_DEPENDENCIES
 
 # Set USE_MAKE=1 to run a script in make mode.
 if (( $USE_MAKE )) ; then
