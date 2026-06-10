@@ -2703,7 +2703,6 @@ public final class CaptureRequest extends CameraMetadata<CaptureRequest.Key<?>>
      */
     @PublicKey
     @NonNull
-    @FlaggedApi(Flags.FLAG_ZOOM_METHOD)
     public static final Key<Integer> CONTROL_ZOOM_METHOD =
             new Key<Integer>("android.control.zoomMethod", int.class);
 
