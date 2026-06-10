@@ -16,10 +16,14 @@
 
 package com.android.server.wm;
 
+import static android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+import static android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
 import android.os.IBinder;
@@ -81,5 +85,63 @@ public final class EmbeddedWindowControllerTest extends WindowTestsBase {
                 mWm.mEmbeddedWindowController.getAttachedWindows(task);
         assertEquals(1, attachedWindows.size());
         assertEquals(embeddedWindow, attachedWindows.get(0));
+    }
+
+    @Test
+    public void testReceiveFocusFromTapOutside_isFocusable_returnsTrue() {
+        mSetFlagsRule.disableFlags(FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+
+        assertTrue(embeddedWindow.receiveFocusFromTapOutside());
+    }
+
+    @Test
+    public void testReceiveFocusFromTapOutside_notFocusable_returnsFalse() {
+        mSetFlagsRule.disableFlags(FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", false /* isFocusable */);
+
+        assertFalse(embeddedWindow.receiveFocusFromTapOutside());
+    }
+
+    @Test
+    public void testReceiveFocusFromTapOutside_hasSkipFocusOnTouchFeature_returnsFalse() {
+        mSetFlagsRule.enableFlags(FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        embeddedWindow.setInputFeatures(INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH);
+
+        assertFalse(embeddedWindow.receiveFocusFromTapOutside());
+    }
+
+    @Test
+    public void testReceiveFocusFromTapOutside_skipFocusFeatureButNoFlag_returnsTrue() {
+        mSetFlagsRule.disableFlags(FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION);
+        final IBinder clientToken = mock(IBinder.class);
+        final EmbeddedWindowController.EmbeddedWindow embeddedWindow =
+                new EmbeddedWindowController.EmbeddedWindow(mock(Session.class), mWm, clientToken,
+                        null /* hostWindow */, 0 /* callingUid */, 0 /* callingPid */,
+                        "" /* callingPackage */, TYPE_APPLICATION_OVERLAY,
+                        mDefaultDisplay.mDisplayId, mock(InputTransferToken.class),
+                        "inputHandleName", true /* isFocusable */);
+        embeddedWindow.setInputFeatures(INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH);
+
+        assertTrue(embeddedWindow.receiveFocusFromTapOutside());
     }
 }

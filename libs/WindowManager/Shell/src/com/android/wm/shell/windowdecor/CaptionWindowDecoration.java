@@ -248,6 +248,11 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
         relayoutParams.mDisplayExclusionRegion.set(globalExclusionRegion);
         relayoutParams.mInSyncWithTransition = inSyncWithTransition;
 
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            relayoutParams.mInputFeatures |=
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+        }
+
         if (TaskInfoKt.isTransparentCaptionBarAppearance(taskInfo)) {
             // If the app is requesting to customize the caption bar, allow input to fall
             // through to the windows below so that the app can respond to input events on

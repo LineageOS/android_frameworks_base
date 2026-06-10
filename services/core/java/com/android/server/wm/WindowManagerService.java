@@ -10226,6 +10226,7 @@ public class WindowManagerService extends IWindowManager.Stub
                             hostWindowState, callingUid, callingPid, callingPackage, sanitizedType,
                             params.displayId, params.inputTransferToken,
                             params.inputHandleName, (params.flags & FLAG_NOT_FOCUSABLE) == 0);
+            win.setInputFeatures(params.inputFeatures);
             win.setAttachedToWindowContainer(params.attachedToToken);
             inputChannel = win.openInputChannel();
             mEmbeddedWindowController.add(inputChannel.getToken(), win);
@@ -10347,6 +10348,7 @@ public class WindowManagerService extends IWindowManager.Stub
             name = win.toString();
             applicationHandle = win.getApplicationHandle();
             win.setIsFocusable((params.flags & FLAG_NOT_FOCUSABLE) == 0);
+            win.setInputFeatures(params.inputFeatures);
             win.setAttachedToWindowContainer(params.attachedToToken);
             WindowState hostWindowState = params.hostInputTransferToken != null
                     ? mInputToWindowMap.get(params.hostInputTransferToken.getToken()) : null;
