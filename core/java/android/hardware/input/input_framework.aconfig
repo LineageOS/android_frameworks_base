@@ -272,3 +272,11 @@ flag {
     description: "Guards the fast follow implementation of peripheral input customization"
     bug: "516469244"
 }
+
+flag {
+    name: "enable_ctrl_w_fallback"
+    namespace: "input"
+    description: "Enables fallback behavior for Ctrl+W shortcut"
+    bug: "493080525"
+}
+
