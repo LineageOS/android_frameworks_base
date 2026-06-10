@@ -411,6 +411,12 @@ constructor(
         )
     }
 
+    /** Closes the UI when Escape is pressed and logs the event. */
+    fun dismissByEsc() {
+        uiEventLogger.log(ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_CLOSE_UI_BY_ESC)
+        closeUi()
+    }
+
     override suspend fun onActivated() {
         coroutineScope {
             combine(captureTypeSource, captureRegionSource) { type, region -> type to region }
