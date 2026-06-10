@@ -1550,6 +1550,16 @@ flag {
 }
 
 flag {
+    name: "remap_mouse_right_click_to_long_press"
+    namespace: "systemui"
+    description: "Remaps mouse right-clicks (secondary clicks) on Quick Settings tiles to long-press actions."
+    bug: "501386417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "remove_nearby_share_tile_animation"
     namespace: "systemui"
     description: "Removing Activity Transition animation for nearby share tile as Activity's view is a bottomsheet"
