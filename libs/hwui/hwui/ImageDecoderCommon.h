@@ -53,9 +53,8 @@ enum class DecodeOptions : uint32_t {
     PreferRamOverQuality = 1 << 2,
     HasPostProcess = 1 << 3,
     P10Supported = 1 << 4,
-    F16HardwareSupported = 1 << 5,
-    MutableRequired = 1 << 6,
-    UnpremultipliedRequired = 1 << 7,
+    MutableRequired = 1 << 5,
+    UnpremultipliedRequired = 1 << 6,
 
     ftl_last = UnpremultipliedRequired
 };

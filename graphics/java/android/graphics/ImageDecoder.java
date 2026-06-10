@@ -1724,9 +1724,8 @@ public final class ImageDecoder implements AutoCloseable {
         public static final int PREFER_RAM_OVER_QUALITY = 1 << 2;
         public static final int HAS_POST_PROCESS = 1 << 3;
         public static final int P10_SUPPORTED = 1 << 4;
-        public static final int F16_HARDWARE_SUPPORTED = 1 << 5;
-        public static final int MUTABLE_REQUIRED = 1 << 6;
-        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 7;
+        public static final int MUTABLE_REQUIRED = 1 << 5;
+        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 6;
     }
 
     @WorkerThread
@@ -1757,9 +1756,6 @@ public final class ImageDecoder implements AutoCloseable {
             if (p010Supported) {
                 flags |= DecodeOptions.P10_SUPPORTED;
             }
-        }
-        if (nIsF16Supported()) {
-            flags |= DecodeOptions.F16_HARDWARE_SUPPORTED;
         }
         if (mMutable) {
             flags |= DecodeOptions.MUTABLE_REQUIRED;
@@ -2362,6 +2358,5 @@ public final class ImageDecoder implements AutoCloseable {
         throws IOException;
     private static native Size nGetSampledSize(long nativePtr,
                                                int sampleSize);
-    private static native boolean nIsF16Supported();
     private static native void nClose(long nativePtr);
 }
