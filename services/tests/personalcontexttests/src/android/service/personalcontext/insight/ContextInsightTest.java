@@ -52,8 +52,8 @@ public class ContextInsightTest {
         assertThat(insight.getCreationTime()).isGreaterThan(Instant.ofEpochMilli(0));
         assertThat(insight.getCreationTime().toEpochMilli())
                 .isEqualTo(outputInsight.getCreationTime().toEpochMilli());
-        assertThat(insight.getPublishedTime().toEpochMilli()).isGreaterThan(0);
-        assertThat(insight.getPublisherComponentId()).isEqualTo(publisherId);
+        assertThat(outputInsight.getPublishedTime().toEpochMilli()).isGreaterThan(0);
+        assertThat(outputInsight.getPublisherComponentId()).isEqualTo(publisherId);
     }
 
     @Test
