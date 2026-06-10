@@ -141,8 +141,9 @@ std::string limToStr(long limit) {
 // margin once swap is full.  This lets a process run even when anon is at the memHigh limit.
 const int64_t mMemHighMargin = 100 * (1024 * 1024); // 100MB
 
-// Hysteresis for memory.high.  If a process is in the red zone (both memory.high and
-// memory.swap.high have fired events), cgroup events are disabled and the process is polled for
+// Hysteresis for memory.high.  If a process is in the red zone (memory.high has
+// fired an event, but the anon+swap limit has not yet been breached), cgroup events are disabled
+// and the process is polled for
 // limit violations.  However, if the process memory drops <hysteresis> below the memory.high
 // limit, polling stops and cgroup events are re-enabled.  The value is 10MB.  There is nothing
 // magical about this value, except that 10MB is small enough to be useful for testing.
@@ -582,10 +583,11 @@ public:
     }
 
     // Return true if the process is in the red zone.  A process is in the red zone if
-    // memory.high and memory.swap.high have both hit their configured limits.  Once in the red
-    // zone, the process is granted a margin of extra memory over the anon limit so that it can
-    // continue to run.  MemoryLimiter cannot rely on cgroup events at this point, and resorts
-    // to a periodic poll to see if any process is is overlimit.
+    // memory.high has hit its configured limit, but the combined anon+swap limit has not yet
+    // been exceeded.  Once in the red zone, the process is granted a margin of extra memory
+    // over its configured limit so that it can continue to run.  MemoryLimiter cannot rely on
+    // cgroup events at this point, and resorts to a periodic poll to see if any process is
+    // overlimit.
     bool isRed() const {
         return mMemWatcher.mTriggered && !mAnonSwapTriggered;
     }
