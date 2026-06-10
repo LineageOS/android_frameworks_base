@@ -3874,8 +3874,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Flag to indicate that this window should not use IPC rendering (OOPR).
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_DISABLE_IPC_RENDERING = 1 << 5;
 
         @Hide
@@ -3926,8 +3926,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Returns whether this window disables IPC rendering (OOPR).
-         * @hide
          */
+        @Hide
         public boolean isIpcRenderingDisabled() {
             return (renderingHints & RENDERING_HINT_DISABLE_IPC_RENDERING) != 0;
         }

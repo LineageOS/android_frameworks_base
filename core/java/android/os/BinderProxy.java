@@ -554,8 +554,8 @@ public final class BinderProxy implements IBinder {
     /**
      *  Checks if the strict mode Thread policy Mask is up to date with the
      *  current Proc States and updates if needed.
-     *  @hide
      */
+    @Hide
     @RavenwoodIgnore
     public void updateStrictModeBinderHintsIfNeeded() {
         final ActivityThread at = ActivityThread.currentActivityThread();

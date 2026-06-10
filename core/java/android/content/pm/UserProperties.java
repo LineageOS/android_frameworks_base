@@ -214,8 +214,8 @@ public final class UserProperties implements Parcelable {
 
     /**
      * Possible values for whether to show this user in the user switcher UI.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "SHOW_IN_USER_SWITCHER_", value = {
             SHOW_IN_USER_SWITCHER_NO,
             SHOW_IN_USER_SWITCHER_YES,
@@ -226,14 +226,14 @@ public final class UserProperties implements Parcelable {
 
     /**
      * Suggests that the user switcher should display this full user.
-     * @hide
      */
+    @Hide
     public static final int SHOW_IN_USER_SWITCHER_NO = 0;
 
     /**
      * Suggests that the user switcher should hide or filter out this full user.
-     * @hide
      */
+    @Hide
     public static final int SHOW_IN_USER_SWITCHER_YES = 1;
 
     /**
@@ -720,15 +720,16 @@ public final class UserProperties implements Parcelable {
      *
      * @return {@link #SHOW_IN_USER_SWITCHER_YES} if this full user should be visible in the user
      * switcher, {@link #SHOW_IN_USER_SWITCHER_NO} otherwise.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_USERS)
     public @ShowInUserSwitcher int getShowInUserSwitcher() {
         if (isPresent(INDEX_SHOW_IN_USER_SWITCHER)) return mShowInUserSwitcher;
         if (mDefaultProperties != null) return mDefaultProperties.mShowInUserSwitcher;
         throw new SecurityException("You don't have permission to query showInUserSwitcher");
     }
-    /** @hide */
+
+    @Hide
     public void setShowInUserSwitcher(@ShowInUserSwitcher int val) {
         this.mShowInUserSwitcher = val;
         setPresent(INDEX_SHOW_IN_USER_SWITCHER);
@@ -1545,7 +1546,7 @@ public final class UserProperties implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         public Builder setShowInUserSwitcher(@ShowInUserSwitcher int showInUserSwitcher) {
             mShowInUserSwitcher = showInUserSwitcher;
             return this;

@@ -1594,7 +1594,7 @@ public class StatusBarManager {
             return mStatusBarExpansion;
         }
 
-        /** * @hide */
+        @Hide
         public void setStatusBarExpansionDisabled(boolean disabled) {
             mStatusBarExpansion = disabled;
         }
@@ -1607,7 +1607,7 @@ public class StatusBarManager {
             return mNavigateHome;
         }
 
-        /** * @hide */
+        @Hide
         public void setNagivationHomeDisabled(boolean disabled) {
             mNavigateHome = disabled;
         }
@@ -1659,7 +1659,7 @@ public class StatusBarManager {
             return mSystemIcons;
         }
 
-        /** * @hide */
+        @Hide
         public void setSystemIconsDisabled(boolean disabled) {
             mSystemIcons = disabled;
         }
@@ -1672,7 +1672,7 @@ public class StatusBarManager {
             return mClock;
         }
 
-        /** * @hide */
+        @Hide
         public void setClockDisabled(boolean disabled) {
             mClock = disabled;
         }
@@ -1685,7 +1685,7 @@ public class StatusBarManager {
             return mNotificationIcons;
         }
 
-        /** * @hide */
+        @Hide
         public void setNotificationIconsDisabled(boolean disabled) {
             mNotificationIcons = disabled;
         }

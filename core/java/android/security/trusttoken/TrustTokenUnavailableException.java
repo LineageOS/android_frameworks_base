@@ -27,7 +27,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @Hide
 public class TrustTokenUnavailableException extends IllegalStateException {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "ERROR_",

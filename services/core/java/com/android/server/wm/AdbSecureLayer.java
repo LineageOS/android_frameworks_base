@@ -16,11 +16,12 @@
 
 package com.android.server.wm;
 
+import android.annotation.Hide;
+
 /**
  * A record of layer info reported by SecureLayerListener
- *
- * @hide
  */
+@Hide
 public class AdbSecureLayer {
     /** The task id that owns the layer */
     public int mTaskId;
