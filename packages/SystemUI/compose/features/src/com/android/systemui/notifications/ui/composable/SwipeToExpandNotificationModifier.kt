@@ -359,6 +359,7 @@ private fun obtainExpandableTarget(
 
     if (!callback.canChildBeExpanded(targetView)) return null
     if (targetView.intrinsicHeight == targetView.maxContentHeight) return null
+    if (targetView.collapsedHeight >= targetView.maxContentHeight) return null
 
     debugLog { "Obtained target ${(targetView as? ExpandableNotificationRow)?.key ?: targetView}" }
 
@@ -377,7 +378,17 @@ private suspend fun finishExpansion(
     distanceThresholdPx: Float,
 ) {
     val totalChange = expandedHeight - collapsedHeight
-    if (totalChange <= 0) return
+    if (totalChange <= 0) {
+        // We expect to hit this branch if a notification does not support
+        // expansion (i.e. collapsedHeight >= expandedHeight). This can occur
+        // if the item changes its intrinsic heights after being selected
+        // as an animation target.
+        // In this case, we skip the fling animation because there is
+        // no height delta to animate, and we immediately finalize
+        // the animation to cleanly reset the swiping state.
+        finalizeAnimation(view, callback, expanded = false)
+        return
+    }
 
     val progress = (currentHeight - collapsedHeight) / totalChange
 
