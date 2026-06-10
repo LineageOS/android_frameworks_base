@@ -43,4 +43,18 @@ public interface AppFunctionAllowlistReader {
 
     /** Dumps the state of this allowlist reader. */
     void dump(@NonNull PrintWriter pw);
+
+    /** Listener to be notified when allowlist changes. */
+    interface AllowlistChangeListener {
+        /** Called when allowlist changes for a agent package. */
+        void onAllowlistChanged(@NonNull String agentPackage);
+    }
+
+    /**
+     * Starts observing allowlist changes.
+     *
+     * <p>Only one observer is supported, subsequent calls will be ignored.
+     */
+    @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
+    void startObservingAllowlistChanges(@NonNull AllowlistChangeListener listener);
 }

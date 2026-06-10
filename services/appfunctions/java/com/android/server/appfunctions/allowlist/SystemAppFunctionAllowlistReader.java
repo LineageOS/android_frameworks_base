@@ -16,15 +16,14 @@
 
 package com.android.server.appfunctions.allowlist;
 
-import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_PROVIDER;
-import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_INVALID_REQUEST;
-
-import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
+import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK;
+import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_PROVIDER;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.app.appfunctions.flags.Flags;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -34,22 +33,23 @@ import android.content.pm.SigningInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.allowlist.AllowlistManager;
+import android.os.allowlist.AllowlistManager.ResponseStatus;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
-import android.os.allowlist.AllowlistManager.ResponseStatus;
 import android.os.allowlist.SignedPackageMultiMap;
+import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.LruCache;
 import android.util.PackageUtils;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
-import com.android.internal.os.BackgroundThread;
+import com.android.server.appfunctions.NamedThreadFactory;
 import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.ServiceConfigImpl;
 
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.io.PrintWriter;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /** Implementation of {@link AppFunctionAllowlistReader} to read allowlist from system service. */
@@ -70,19 +70,21 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     private final Object mCacheLock = new Object();
 
+    // TODO: b/517479980 - Use a LRU cache at least for target packages if it's not removed soon.
     @GuardedBy("mCacheLock")
-    private final LruCache<SignedPackage, ArraySet<String>> mCache;
+    private final ArrayMap<SignedPackage, ArraySet<String>> mCache;
 
     private final Object mListenerLock = new Object();
 
     @GuardedBy("mListenerLock")
     private OnAllowlistChangedListener mOnAllowlistChangedListener = null;
 
+    /** Listener for dispatching allowlist change notifications to clients. */
+    @Nullable private AllowlistChangeListener mAllowlistListener;
+
     private final PackageManager mPackageManager;
 
     private final AllowlistManager mAllowlistManager;
-
-    private final Executor mThreadPoolExecutor;
 
     private final Executor mBackgroundExecutor;
 
@@ -91,12 +93,10 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
             @NonNull PackageManager packageManager,
             @NonNull AllowlistManager allowlistManager,
             @NonNull ServiceConfig serviceConfig,
-            @NonNull Executor threadPoolExecutor,
             @NonNull Executor backgroundExecutor) {
         mPackageManager = Objects.requireNonNull(packageManager);
         mAllowlistManager = Objects.requireNonNull(allowlistManager);
-        mCache = new LruCache<>(serviceConfig.getAppFunctionAllowlistCacheSize());
-        mThreadPoolExecutor = Objects.requireNonNull(threadPoolExecutor);
+        mCache = new ArrayMap<>();
         mBackgroundExecutor = Objects.requireNonNull(backgroundExecutor);
     }
 
@@ -107,7 +107,23 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
      */
     public void purgeCache() {
         synchronized (mCacheLock) {
-            mCache.evictAll();
+            mCache.clear();
+        }
+    }
+
+    @Override
+    @RequiresPermission(android.Manifest.permission.QUERY_ALLOWLIST)
+    public void startObservingAllowlistChanges(@NonNull AllowlistChangeListener listener) {
+        if (!Flags.enableAllowlistInGetStateApi() || mAllowlistListener != null) {
+            return;
+        }
+        mAllowlistListener = Objects.requireNonNull(listener);
+        maybeStartAlowlistListener();
+    }
+
+    private void notifyAllowlistChanged(@NonNull String callingPackage) {
+        if (mAllowlistListener != null) {
+            mAllowlistListener.onAllowlistChanged(callingPackage);
         }
     }
 
@@ -260,6 +276,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                 allowlistTargets.add(getPackageNameOrWildcard(allowlistSignedPackage));
             }
         }
+
         return AndroidFuture.completedFuture(allowlistTargets);
     }
 
@@ -269,7 +286,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         AndroidFuture<AllowlistResponse> future = new AndroidFuture<>();
         mAllowlistManager.queryAllowlist(
                 request,
-                mThreadPoolExecutor,
+                // This just completes the future hence no need to use a multi-threaded executor.
+                Runnable::run,
                 new Consumer<>() {
                     @Override
                     public void accept(@NonNull AllowlistResponse response) {
@@ -296,18 +314,20 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         public void accept(AllowlistRequest request) {
             Set<SignedPackage> cachedAgentPackages;
             synchronized (mCacheLock) {
-                cachedAgentPackages = mCache.snapshot().keySet();
+                cachedAgentPackages = new ArraySet<>(mCache.keySet());
             }
-            if (cachedAgentPackages.isEmpty()) {
+
+            if (!Flags.enableAllowlistInGetStateApi() && cachedAgentPackages.isEmpty()) {
                 return;
             }
+
             AllowlistRequest updatedRequest =
                     buildAllowlistRequest(new ArrayList<>(cachedAgentPackages));
             if (DEBUG) {
                 Slog.d(TAG, "OnAllowlistChangedListener: " + updatedRequest);
             }
             queryAllowlistFuture(updatedRequest)
-                    .thenApply(
+                    .thenApplyAsync(
                             (response) -> {
                                 if (DEBUG) {
                                     Slog.d(TAG, "OnAllowlistChangedListener response: " + response);
@@ -355,12 +375,28 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                                                 getPackageNameOrWildcard(
                                                         allowlistTargetSignedPackage));
                                     }
+                                    ArraySet<String> oldTargets;
                                     synchronized (mCacheLock) {
+                                        oldTargets = mCache.get(signedPackage);
                                         mCache.put(signedPackage, allowlistTargets);
                                     }
+                                    if (Flags.enableAllowlistInGetStateApi()) {
+                                        if (oldTargets == null
+                                                || !oldTargets.equals(allowlistTargets)) {
+                                            notifyAllowlistChanged(signedPackage.getPackageName());
+                                        }
+                                    }
                                 }
+                                if (Flags.enableAllowlistInGetStateApi()) {
+                                    // Notify agents removed from the allowlist.
+                                    for (SignedPackage signedPackage : deletedAgents) {
+                                        notifyAllowlistChanged(signedPackage.getPackageName());
+                                    }
+                                }
+
                                 return true;
-                            })
+                            },
+                            mBackgroundExecutor)
                     .whenComplete(
                             (unused, exception) -> {
                                 if (exception != null) {
@@ -375,15 +411,27 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
     private static String getPackageNameOrWildcard(@NonNull SignedPackage signedPackage) {
         return signedPackage.isWildcardPackageName()
-                ? WILDCARD_PACKAGE_NAME : signedPackage.getPackageName();
+                ? WILDCARD_PACKAGE_NAME
+                : signedPackage.getPackageName();
     }
 
+    /**
+     * Builds an {@link AllowlistRequest} for the given filter agent packages.
+     *
+     * <p>If the filter agent packages list is empty, the request will match all agent packages.
+     *
+     * @param filterAgentPackages The filter agent packages.
+     * @return The {@link AllowlistRequest}.
+     */
     @NonNull
     private AllowlistRequest buildAllowlistRequest(
             @NonNull ArrayList<SignedPackage> filterAgentPackages) {
         Bundle requestData = new Bundle();
-        requestData.putParcelableArrayList(
-                AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
+        // Empty does not mean match all for agent packages.
+        if (!filterAgentPackages.isEmpty()) {
+            requestData.putParcelableArrayList(
+                    AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
+        }
         // Empty filter targets means match all
         requestData.putParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
@@ -438,9 +486,9 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
 
         synchronized (mCacheLock) {
             pw.println("  Cache:");
-            Map<SignedPackage, ArraySet<String>> snapshot = mCache.snapshot();
-            for (Map.Entry<SignedPackage, ArraySet<String>> entry : snapshot.entrySet()) {
-                pw.println("    " + entry.getKey().toString() + ": " + entry.getValue());
+            int size = mCache.size();
+            for (int i = 0; i < size; i++) {
+                pw.println("    " + mCache.keyAt(i).toString() + ": " + mCache.valueAt(i));
             }
         }
     }
@@ -455,8 +503,8 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
                             context.getPackageManager(),
                             context.getSystemService(AllowlistManager.class),
                             new ServiceConfigImpl(),
-                            THREAD_POOL_EXECUTOR,
-                            BackgroundThread.getExecutor());
+                            Executors.newSingleThreadExecutor(
+                                    new NamedThreadFactory("AppFunctionAllowlistReader-Thread")));
         }
         return sInstance;
     }

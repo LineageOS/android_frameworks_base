@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.server.appfunctions.observer;
 
 import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
@@ -40,6 +41,7 @@ import com.android.server.appfunctions.MetadataSyncAdapter;
 import com.android.server.appfunctions.MetadataSyncPerUser;
 import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.VisibilityHelper;
+import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader;
 import com.android.server.appfunctions.reader.AppFunctionMetadataReader;
 
 import java.util.Objects;
@@ -52,7 +54,9 @@ import java.util.Set;
  * for changes in AppSearch. It also maintains an {@link InternalObserverCallbackRouter} to dispatch
  * these changes to client-provided callbacks.
  */
-public class AppFunctionMetadataObserver {
+public class AppFunctionMetadataObserver
+        implements AppFunctionAllowlistReader.AllowlistChangeListener {
+
     private static final String TAG = AppFunctionMetadataObserver.class.getSimpleName();
     private static final String ANDROID_PACKAGE = "android";
 
@@ -199,6 +203,20 @@ public class AppFunctionMetadataObserver {
 
         if (router != null) {
             router.onEnabledStatesChanged(functionNames);
+        }
+    }
+
+    @Override
+    public void onAllowlistChanged(@NonNull String agentPackageName) {
+        if (!Flags.enableAllowlistInGetStateApi()) {
+            return;
+        }
+        requireNonNull(agentPackageName);
+        synchronized (mRoutersLock) {
+            for (int i = 0; i < mInternalCallbackRouters.size(); i++) {
+                InternalObserverCallbackRouter router = mInternalCallbackRouters.valueAt(i);
+                router.onAllowlistChanged(agentPackageName);
+            }
         }
     }
 }

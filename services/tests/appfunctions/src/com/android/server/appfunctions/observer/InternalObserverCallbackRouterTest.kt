@@ -27,14 +27,19 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.UserHandle
 import android.platform.test.annotations.RequiresFlagsEnabled
+import android.app.appsearch.GenericDocument
+import android.app.appsearch.SearchResult
+import com.android.internal.infra.AndroidFuture
 import com.android.server.appfunctions.CallerIdentity
 import com.android.server.appfunctions.FakeScheduledExecutorService
 import com.android.server.appfunctions.FutureGlobalSearchSession
+import com.android.server.appfunctions.FutureSearchResults
 import com.android.server.appfunctions.ServiceConfig
 import com.android.server.appfunctions.VisibilityHelper
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors
 import java.util.concurrent.ScheduledExecutorService
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -42,10 +47,13 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import android.platform.test.flag.junit.CheckFlagsRule
+import android.platform.test.flag.junit.DeviceFlagsValueProvider
 
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 @RunWith(JUnit4::class)
 class InternalObserverCallbackRouterTest {
+    @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
     private val mockFutureAppGlobalSearchSession: FutureGlobalSearchSession = mock()
     private val mockServiceConfig: ServiceConfig = mock()
     private val mockVisibilityHelper: VisibilityHelper = mock()
@@ -65,12 +73,12 @@ class InternalObserverCallbackRouterTest {
         // Return packages without filtering.
         whenever(mockVisibilityHelper.filterVisiblePackages(any(), any())).thenAnswer { invocation
             ->
-            invocation.getArgument<Set<String>>(0)
+            AndroidFuture.completedFuture(invocation.getArgument<Set<String>>(0))
         }
         // Return app functions without filtering.
         whenever(mockVisibilityHelper.filterVisibleAppFunctions(any(), any())).thenAnswer {
             invocation ->
-            invocation.getArgument<Set<AppFunctionName>>(0)
+            AndroidFuture.completedFuture(invocation.getArgument<Set<AppFunctionName>>(0))
         }
 
         return if (debounceExecutor is FakeScheduledExecutorService) {
@@ -566,12 +574,12 @@ class InternalObserverCallbackRouterTest {
         val callerId1 = CallerIdentity("caller1", UserHandle.of(0), 1001, 1001)
         callbacksRouter.addCallback(callback1, callerId1)
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(ALL_PACKAGES), eq(callerId1)))
-            .thenReturn(setOf(PKG_1))
+            .thenReturn(AndroidFuture.completedFuture(setOf(PKG_1)))
 
         val callerId2 = CallerIdentity("caller2", UserHandle.of(0), 1002, 1002)
         callbacksRouter.addCallback(callback2, callerId2)
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(ALL_PACKAGES), eq(callerId2)))
-            .thenReturn(setOf(PKG_2))
+            .thenReturn(AndroidFuture.completedFuture(setOf(PKG_2)))
 
         callbacksRouter.onSchemaChanged(
             SchemaChangeInfo(
@@ -597,16 +605,16 @@ class InternalObserverCallbackRouterTest {
         val callerId1 = CallerIdentity("caller1", UserHandle.of(0), 1001, 1001)
         callbacksRouter.addCallback(callback1, callerId1)
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(setOf(PKG_1)), eq(callerId1)))
-            .thenReturn(setOf(PKG_1))
+            .thenReturn(AndroidFuture.completedFuture(setOf(PKG_1)))
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(setOf(PKG_2)), eq(callerId1)))
-            .thenReturn(emptySet())
+            .thenReturn(AndroidFuture.completedFuture(emptySet()))
 
         val callerId2 = CallerIdentity("caller2", UserHandle.of(0), 1002, 1002)
         callbacksRouter.addCallback(callback2, callerId2)
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(setOf(PKG_1)), eq(callerId2)))
-            .thenReturn(emptySet())
+            .thenReturn(AndroidFuture.completedFuture(emptySet()))
         whenever(mockVisibilityHelper.filterVisiblePackages(eq(setOf(PKG_2)), eq(callerId2)))
-            .thenReturn(setOf(PKG_2))
+            .thenReturn(AndroidFuture.completedFuture(setOf(PKG_2)))
 
         callbacksRouter.onDocumentChanged(
             DocumentChangeInfo(
@@ -657,11 +665,11 @@ class InternalObserverCallbackRouterTest {
         whenever(
                 mockVisibilityHelper.filterVisibleAppFunctions(eq(changedFunctions), eq(callerId1))
             )
-            .thenReturn(setOf(func1))
+            .thenReturn(AndroidFuture.completedFuture(setOf(func1)))
         whenever(
                 mockVisibilityHelper.filterVisibleAppFunctions(eq(changedFunctions), eq(callerId2))
             )
-            .thenReturn(setOf(func2))
+            .thenReturn(AndroidFuture.completedFuture(setOf(func2)))
 
         callbacksRouter.onEnabledStatesChanged(changedFunctions)
         fakeExecutor.fastForwardTime(1L)
@@ -669,6 +677,42 @@ class InternalObserverCallbackRouterTest {
         assertThat(callback1.stateChangedFunctionNames).containsExactly(func1)
         assertThat(callback2.stateChangedFunctionNames).containsExactly(func2)
     }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API)
+    fun onAllowlistChanged_dispatchesOnPackagesChanged() {
+        val fakeExecutor = FakeScheduledExecutorService()
+        val callback1 = TestInternalCallback()
+        val callbacksRouter = createRouter(fakeExecutor, metadataDebounceMs = 0)
+
+        val callerId1 = CallerIdentity("caller1", UserHandle.of(0), 1001, 1001)
+        callbacksRouter.addCallback(callback1, callerId1)
+
+        val mockSchema = mock<android.app.appsearch.AppSearchSchema>()
+        whenever(mockSchema.schemaType).thenReturn("$STATIC_SCHEMA_TYPE-$PKG_1")
+
+        val mockGetSchemaResponse = mock<android.app.appsearch.GetSchemaResponse>()
+        whenever(mockGetSchemaResponse.schemas).thenReturn(setOf(mockSchema))
+
+        val appSearchResult =
+            android.app.appsearch.AppSearchResult.newSuccessfulResult(mockGetSchemaResponse)
+        val getSchemaFuture =
+            AndroidFuture<
+                android.app.appsearch.AppSearchResult<
+                    android.app.appsearch.GetSchemaResponse
+                >
+            >()
+        getSchemaFuture.complete(appSearchResult)
+
+        whenever(mockFutureAppGlobalSearchSession.getSchema(any(), any()))
+            .thenReturn(getSchemaFuture)
+
+        callbacksRouter.onAllowlistChanged("caller1")
+        fakeExecutor.fastForwardTime(1L)
+
+        assertThat(callback1.changedPackageNames).containsExactly(PKG_1)
+    }
+
 
     private fun InternalObserverCallbackRouter.addCallback(
         callback: IObserveAppFunctionChangesCallback

@@ -75,7 +75,6 @@ class SystemAppFunctionAllowlistReaderTest {
                 allowlistManager,
                 serviceConfig,
                 directExecutor,
-                directExecutor,
             )
     }
 
@@ -407,6 +406,148 @@ class SystemAppFunctionAllowlistReaderTest {
         // listener should only be added once.
         verify(allowlistManager, times(1)).addOnAllowlistChangedListener(any(), any(), any())
     }
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
+    fun onAllowlistChanged_notifiesObserver() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to listOf(targetSignedPackage)),
+        )
+        allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor =
+            ArgumentCaptor.forClass(Consumer::class.java)
+                as ArgumentCaptor<Consumer<AllowlistRequest>>
+        verify(allowlistManager)
+            .addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+
+        val listener = mock(AppFunctionAllowlistReader.AllowlistChangeListener::class.java)
+        allowlistReader.startObservingAllowlistChanges(listener)
+
+        // Update allowlist to remove target
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to emptyList()),
+        )
+
+        listenerCaptor.value.accept(mock(AllowlistRequest::class.java))
+
+        verify(listener).onAllowlistChanged(AGENT_PACKAGE)
+    }
+
+    @Test
+    fun onAllowlistChanged_targetsNotChanged_doesNotNotifyObserver() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+
+        // 1. Setup initial allowlist targets
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to listOf(targetSignedPackage)),
+        )
+        // Populate cache
+        allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor =
+            ArgumentCaptor.forClass(Consumer::class.java)
+                as ArgumentCaptor<Consumer<AllowlistRequest>>
+        verify(allowlistManager)
+            .addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+
+        val listener = mock(AppFunctionAllowlistReader.AllowlistChangeListener::class.java)
+        allowlistReader.startObservingAllowlistChanges(listener)
+
+        // 2. Setup the SAME allowlist response (no change)
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to listOf(targetSignedPackage)),
+        )
+
+        // Trigger change listener
+        listenerCaptor.value.accept(mock(AllowlistRequest::class.java))
+
+        // 3. Verify that the observer is NEVER notified!
+        verify(listener, org.mockito.Mockito.never()).onAllowlistChanged(org.mockito.ArgumentMatchers.anyString())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
+    fun onAllowlistChanged_newPackageAdded_notifiesObserver() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to emptyList()),
+        )
+        allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor =
+            ArgumentCaptor.forClass(Consumer::class.java)
+                as ArgumentCaptor<Consumer<AllowlistRequest>>
+        verify(allowlistManager)
+            .addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+
+        val listener = mock(AppFunctionAllowlistReader.AllowlistChangeListener::class.java)
+        allowlistReader.startObservingAllowlistChanges(listener)
+
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to listOf(targetSignedPackage)),
+        )
+
+        listenerCaptor.value.accept(mock(AllowlistRequest::class.java))
+        verify(listener).onAllowlistChanged(AGENT_PACKAGE)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        android.app.appfunctions.flags.Flags.FLAG_ENABLE_ALLOWLIST_IN_GET_STATE_API
+    )
+    fun onAllowlistChanged_existingPackageRemoved_notifiesObserver() {
+        setupPackageInfo(AGENT_PACKAGE, SIGNATURE, 0)
+        val agentSignedPackage = buildSignedPackage(AGENT_PACKAGE, SIGNATURE)
+        val targetSignedPackage = buildSignedPackage(TARGET_PACKAGE)
+
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            mapOf(agentSignedPackage to listOf(targetSignedPackage)),
+        )
+        allowlistReader.isAllowlisted(AGENT_PACKAGE, TARGET_PACKAGE, 0).get()
+
+        @Suppress("UNCHECKED_CAST")
+        val listenerCaptor =
+            ArgumentCaptor.forClass(Consumer::class.java)
+                as ArgumentCaptor<Consumer<AllowlistRequest>>
+        verify(allowlistManager)
+            .addOnAllowlistChangedListener(any(), any(), listenerCaptor.capture())
+
+        val listener = mock(AppFunctionAllowlistReader.AllowlistChangeListener::class.java)
+        allowlistReader.startObservingAllowlistChanges(listener)
+
+        setupAllowlistResponse(
+            AllowlistManager.RESPONSE_STATUS_SUCCESS,
+            emptyMap(),
+        )
+
+        listenerCaptor.value.accept(mock(AllowlistRequest::class.java))
+        verify(listener).onAllowlistChanged(AGENT_PACKAGE)
+    }
+
 
     private fun setupPackageInfo(packageName: String, signature: Signature, userId: Int) {
         val packageInfo = PackageInfo().apply { this.packageName = packageName }

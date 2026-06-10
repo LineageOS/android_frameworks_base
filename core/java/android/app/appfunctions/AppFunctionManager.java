@@ -996,20 +996,23 @@ public final class AppFunctionManager {
                     new IIsAppFunctionEnabledCallback.Stub() {
                         @Override
                         public void onSuccess(boolean isEnabled) {
-                            callback.onResult(isEnabled);
+                            executor.execute(() -> callback.onResult(isEnabled));
                         }
 
                         @Override
                         public void onError(ParcelableException exception) {
-                            Throwable cause =
-                                    (exception.getCause() == null)
-                                            ? exception
-                                            : exception.getCause();
-                            if (cause instanceof AppFunctionNotFoundException) {
-                                callback.onError(new IllegalArgumentException(cause));
-                            } else {
-                                callback.onError(new RuntimeException(cause));
-                            }
+                            executor.execute(
+                                    () -> {
+                                        Throwable cause =
+                                                (exception.getCause() == null)
+                                                        ? exception
+                                                        : exception.getCause();
+                                        if (cause instanceof AppFunctionNotFoundException) {
+                                            callback.onError(new IllegalArgumentException(cause));
+                                        } else {
+                                            callback.onError(new RuntimeException(cause));
+                                        }
+                                    });
                         }
                     });
         } catch (RemoteException re) {
