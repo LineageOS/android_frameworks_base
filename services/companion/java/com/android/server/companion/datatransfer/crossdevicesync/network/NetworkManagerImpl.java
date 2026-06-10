@@ -715,7 +715,7 @@ public class NetworkManagerImpl implements NetworkManager {
                         deliveryState.scanningSession = null;
                     }
                 });
-        if (!record.isLogged()) {
+        if (!record.isLogged() && record.hasDeliveryStates()) {
             if (record.isAllDelivered()) {
                 mFrameworkStatsLogProxy.logSyncEvent(
                         CROSS_DEVICE_SYNC_EVENT__EVENT__EVENT_MESSAGE_QUEUE_FINISHED,

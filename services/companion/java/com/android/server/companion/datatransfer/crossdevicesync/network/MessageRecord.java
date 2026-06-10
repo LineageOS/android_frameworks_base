@@ -175,6 +175,11 @@ class MessageRecord implements Dumpable {
         return mDeliveryStates.get(associationId);
     }
 
+    /** Returns whether we have {@link DeliveryState}s tracked for associations or not. */
+    public boolean hasDeliveryStates() {
+        return !mDeliveryStates.isEmpty();
+    }
+
     @Override
     public String toString() {
         return "MessageRecord{"
