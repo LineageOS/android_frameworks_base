@@ -440,20 +440,44 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
             to(Overlays.QuickActions) { toQuickActionsTransition() }
 
             to(Overlays.QuickActions, key = ClickTriggeredTransition) { toQuickActionsTransition() }
-            to(Overlays.QuickSettingsShade, key = ClickTriggeredTransition) {
+
+            to(
+                Overlays.QuickSettingsShade,
+                key = ClickTriggeredTransition,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
+                cujTag = TAG_EXPAND,
+            ) {
                 toQuickSettingsShadeTransition()
             }
-            to(Overlays.NotificationsShade, key = ClickTriggeredTransition) {
+
+            to(
+                Overlays.NotificationsShade,
+                key = ClickTriggeredTransition,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE,
+                cujTag = TAG_EXPAND,
+            ) {
                 toNotificationsShadeTransition()
             }
 
             from(Overlays.QuickActions, key = ClickTriggeredTransition) {
                 toQuickActionsTransition()
             }
-            from(Overlays.QuickSettingsShade, key = ClickTriggeredTransition) {
+
+            from(
+                Overlays.QuickSettingsShade,
+                key = ClickTriggeredTransition,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_QS_EXPAND_COLLAPSE,
+                cujTag = TAG_COLLAPSE,
+            ) {
                 toQuickSettingsShadeTransition()
             }
-            from(Overlays.NotificationsShade, key = ClickTriggeredTransition) {
+
+            from(
+                Overlays.NotificationsShade,
+                key = ClickTriggeredTransition,
+                cuj = Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE,
+                cujTag = TAG_COLLAPSE,
+            ) {
                 toNotificationsShadeTransition()
             }
 
