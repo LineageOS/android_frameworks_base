@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.R.drawable.ic_sat_mobiledata
@@ -29,6 +30,8 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kairos.util.Either
+import com.android.systemui.kairos.util.eitherValue
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
@@ -40,6 +43,7 @@ import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airpla
 import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
+import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepository.Companion.DEFAULT_NETWORK_NAME
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionsRepository
@@ -116,6 +120,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
         connectionsRepository.activeMobileDataRepository.value = repository
         connectionsRepository.mobileIsDefault.value = true
         connectionsRepository.defaultConnectionIsValidated.value = true
+        connectionsRepository.subscriptions.value = listOf(SUB_1)
 
         airplaneModeInteractor = kosmos.airplaneModeInteractor
         airplaneModeRepository = kosmos.airplaneModeRepository
@@ -270,7 +275,7 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.isInService.value = false
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
         }
 
     @Test
@@ -284,7 +289,13 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(3)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular("Test Network Name", THREE_BARS))
+                .isEqualTo(
+                    expectedCellular(
+                        networkName = "Test Network Name",
+                        networkTypeRes = THREE_G.dataContentDescription,
+                        levelDescriptionRes = THREE_BARS,
+                    )
+                )
         }
 
     @Test
@@ -295,12 +306,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(2)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
             repository.setAllLevels(0)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
         }
 
     @Test
@@ -312,12 +323,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(-1)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
             repository.setAllLevels(100)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
         }
 
     @Test
@@ -329,27 +340,27 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(0)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
             repository.setAllLevels(1)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, ONE_BAR))
+                .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
 
             repository.setAllLevels(2)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
             repository.setAllLevels(3)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, THREE_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
 
             repository.setAllLevels(4)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FULL_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
         }
 
     @Test
@@ -363,12 +374,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(-2)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
 
             repository.setAllLevels(100)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, NO_SIGNAL))
+                .isEqualTo(expectedCellular(levelDescriptionRes = NO_SIGNAL))
         }
 
     @Test
@@ -384,27 +395,27 @@ class MobileIconViewModelTest : SysuiTestCase() {
             repository.setAllLevels(0)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, ONE_BAR))
+                .isEqualTo(expectedCellular(levelDescriptionRes = ONE_BAR))
 
             repository.setAllLevels(1)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, TWO_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS))
 
             repository.setAllLevels(2)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, THREE_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = THREE_BARS))
 
             repository.setAllLevels(3)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FOUR_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = FOUR_BARS))
 
             repository.setAllLevels(4)
 
             assertThat(latest as MobileContentDescription.Cellular)
-                .isEqualTo(MobileContentDescription.Cellular(DEFAULT_NETWORK_NAME, FULL_BARS))
+                .isEqualTo(expectedCellular(levelDescriptionRes = FULL_BARS))
         }
 
     @Test
@@ -422,7 +433,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
                     -1,
                     5 ->
                         assertWithMessage("Level $i is expected to be 'no signal'")
-                            .that((latest as MobileContentDescription.Cellular).levelDescriptionRes)
+                            .that(
+                                (latest as MobileContentDescription.Cellular)
+                                    .elements
+                                    .last()
+                                    .eitherValue
+                            )
                             .isEqualTo(NO_SIGNAL)
 
                     else ->
@@ -447,7 +463,12 @@ class MobileIconViewModelTest : SysuiTestCase() {
                     -2,
                     5 ->
                         assertWithMessage("Level $i is expected to be 'no signal'")
-                            .that((latest as MobileContentDescription.Cellular).levelDescriptionRes)
+                            .that(
+                                (latest as MobileContentDescription.Cellular)
+                                    .elements
+                                    .last()
+                                    .eitherValue
+                            )
                             .isEqualTo(NO_SIGNAL)
 
                     else ->
@@ -456,6 +477,103 @@ class MobileIconViewModelTest : SysuiTestCase() {
                             .isNotNull()
                 }
             }
+        }
+
+    @Test
+    fun contentDescription_roaming_true() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            repository.setAllRoaming(true)
+            repository.setAllLevels(2)
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = true))
+        }
+
+    @Test
+    fun contentDescription_roaming_false() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            repository.setAllRoaming(false)
+            repository.setAllLevels(2)
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, isRoaming = false))
+        }
+
+    @Test
+    fun contentDescription_showNetworkType_true() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            repository.setAllLevels(2)
+            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+            repository.setDataEnabled(true)
+            repository.dataConnectionState.value = DataConnectionState.Connected
+            connectionsRepository.mobileIsDefault.value = true
+
+            yield()
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(
+                    expectedCellular(
+                        levelDescriptionRes = TWO_BARS,
+                        networkTypeRes = THREE_G.dataContentDescription,
+                    )
+                )
+        }
+
+    @Test
+    fun contentDescription_showNetworkType_false() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            repository.setAllLevels(2)
+            repository.setNetworkTypeKey(connectionsRepository.GSM_KEY)
+            repository.setDataEnabled(false)
+            connectionsRepository.mobileIsDefault.value = true
+
+            yield()
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(
+                    expectedCellular(
+                        levelDescriptionRes = TWO_BARS,
+                        networkTypeRes = R.string.accessibility_cellular,
+                    )
+                )
+        }
+
+    @Test
+    fun contentDescription_showCarrier_true() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            connectionsRepository.subscriptions.value = listOf(SUB_1, SUB_2)
+
+            repository.setAllLevels(2)
+
+            yield()
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = true))
+        }
+
+    @Test
+    fun contentDescription_showCarrier_false() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.contentDescription)
+
+            connectionsRepository.subscriptions.value = listOf(SUB_1)
+
+            repository.setAllLevels(2)
+
+            yield()
+
+            assertThat(latest as MobileContentDescription.Cellular)
+                .isEqualTo(expectedCellular(levelDescriptionRes = TWO_BARS, showCarrier = false))
         }
 
     @Test
@@ -1241,6 +1359,29 @@ class MobileIconViewModelTest : SysuiTestCase() {
                 .isTrue()
         }
 
+    private fun expectedCellular(
+        networkName: String = DEFAULT_NETWORK_NAME,
+        levelDescriptionRes: Int,
+        networkTypeRes: Int? = THREE_G.dataContentDescription,
+        isRoaming: Boolean = false,
+        showCarrier: Boolean = false,
+    ): MobileContentDescription.Cellular {
+        val args = buildList {
+            if (showCarrier) {
+                add(Either.First(networkName))
+            }
+            if (networkTypeRes != null) {
+                add(Either.Second(networkTypeRes))
+            }
+            if (isRoaming) {
+                add(Either.Second(R.string.data_connection_roaming))
+            }
+            add(Either.Second(levelDescriptionRes))
+        }
+
+        return MobileContentDescription.Cellular(args)
+    }
+
     private fun createAndSetViewModel() {
         underTest =
             MobileIconViewModel(
@@ -1254,6 +1395,22 @@ class MobileIconViewModelTest : SysuiTestCase() {
 
     companion object {
         private const val SUB_1_ID = 1
+        private const val SUB_2_ID = 2
+
+        private val SUB_1 =
+            SubscriptionModel(
+                subscriptionId = SUB_1_ID,
+                isOpportunistic = false,
+                carrierName = "Carrier 1",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
+        private val SUB_2 =
+            SubscriptionModel(
+                subscriptionId = SUB_2_ID,
+                isOpportunistic = false,
+                carrierName = "Carrier 2",
+                profileClass = PROFILE_CLASS_UNSET,
+            )
 
         // For convenience, just define these as constants
         private val NO_SIGNAL = R.string.accessibility_no_signal
