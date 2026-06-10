@@ -34,7 +34,7 @@ oneway interface IMediaRoute2ProviderService {
     void setRouteVolume(long requestId, String routeId, int volume);
 
     void requestCreateSession(long requestId, String packageName, String routeId,
-            in @nullable Bundle sessionHints);
+            int routingType, in @nullable Bundle sessionHints);
     void selectRoute(long requestId, String sessionId, String routeId);
     void deselectRoute(long requestId, String sessionId, String routeId);
     void transferToRoute(long requestId, String sessionId, String routeId);
