@@ -92,6 +92,7 @@ import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
+import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.padding
@@ -105,6 +106,7 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
+import com.android.systemui.Flags
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
@@ -535,7 +537,11 @@ fun ContentScope.NestedScrollingNotificationPanel(
             val composeViewRoot = LocalView.current
 
             // NotificationPanel content
-            Box {
+            Box(
+                Modifier.thenIf(Flags.notificationPanelAnimateSize() && !shouldContentFillMaxSize) {
+                    Modifier.animateContentSizeNoClip()
+                }
+            ) {
                 Column(
                     modifier =
                         Modifier.then(
