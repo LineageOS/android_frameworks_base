@@ -133,7 +133,9 @@ constructor(
                 when (viewModelState) {
                     is RingerViewModelState.Available ->
                         volumeDialogLogger.onRingerDrawerAvailable(
-                            viewModelState.uiModel.availableButtons.map { it.ringerMode }
+                            viewModelState.uiModel.availableButtons.map { it.ringerMode },
+                            viewModelState.uiModel.drawerState,
+                            viewModelState.uiModel.selectedButton.ringerMode,
                         )
                     is RingerViewModelState.Unavailable ->
                         volumeDialogLogger.onRingerDrawerUnavailable()
