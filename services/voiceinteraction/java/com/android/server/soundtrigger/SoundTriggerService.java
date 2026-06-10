@@ -387,6 +387,10 @@ public class SoundTriggerService extends SystemService {
             if (!Objects.equals(op, AppOpsManager.OPSTR_RECORD_AUDIO)) {
                 return;
             }
+            if (packageName != null
+                    && !Objects.equals(packageName, mOriginatorIdentity.packageName)) {
+                return;
+            }
             final int mode = mAppOpsManager.checkOpNoThrow(
                     AppOpsManager.OPSTR_RECORD_AUDIO, mOriginatorIdentity.uid,
                     mOriginatorIdentity.packageName);
