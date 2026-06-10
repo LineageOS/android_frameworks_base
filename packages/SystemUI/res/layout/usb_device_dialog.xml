@@ -30,7 +30,7 @@
         android:theme="@style/Theme.SystemUI.Dialog"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingVertical="@dimen/usb_device_dialog_space_small4"
+        android:padding="@dimen/usb_device_dialog_space_small4"
         android:orientation="vertical"
         android:gravity="center">
 
@@ -38,7 +38,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/usb_device_dialog_space_small4"
-            android:paddingHorizontal="@dimen/usb_device_dialog_space_small4"
             android:orientation="vertical">
 
             <ImageView
@@ -77,7 +76,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="@dimen/usb_device_dialog_space_small4"
-            android:layout_marginHorizontal="@dimen/usb_device_dialog_space_small4"
             android:paddingVertical="@dimen/usb_device_dialog_always_use_checkbox_padding_vertical"
             android:background="@drawable/usb_device_dialog_round_background">
         </FrameLayout>
@@ -86,46 +84,32 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="@dimen/usb_device_dialog_space_small4">
+            android:orientation="vertical">
 
             <Button
                 android:id="@+id/usb_device_dialog_always_allow_button"
-                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                style="@style/Widget.SettingsLib.DialogButton.Filled"
                 android:visibility="gone"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/usb_device_dialog_button_height"
-                android:layout_marginTop="@dimen/usb_device_dialog_button_margin_vertical"
-                android:layout_marginBottom="@dimen/usb_device_dialog_button_margin_vertical_large"
-                android:paddingHorizontal="@dimen/usb_device_dialog_space_small1"
-                android:paddingVertical="@dimen/usb_device_dialog_button_padding_vertical"
-                android:background="@drawable/usb_device_dialog_button_background_filled"
-                android:textColor="@color/materialColorOnPrimary"
+                android:layout_marginHorizontal="0dp"
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="@dimen/usb_device_dialog_button_margin_bottom"
                 android:text="@string/usb_device_dialog_always_allow_button"/>
 
             <Button
                 android:id="@+id/usb_device_dialog_allow_only_this_time_button"
-                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                style="@style/Widget.SettingsLib.DialogButton.Outline"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/usb_device_dialog_button_height"
-                android:layout_marginTop="@dimen/usb_device_dialog_button_margin_vertical"
-                android:layout_marginBottom="@dimen/usb_device_dialog_button_margin_vertical_large"
-                android:paddingHorizontal="@dimen/usb_device_dialog_space_small1"
-                android:paddingVertical="@dimen/usb_device_dialog_button_padding_vertical"
-                android:background="@drawable/usb_device_dialog_button_background_outline"
-                android:textColor="@color/materialColorPrimary"
+                android:layout_marginHorizontal="0dp"
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="@dimen/usb_device_dialog_button_margin_bottom"
                 android:text="@string/usb_device_dialog_allow_only_this_time_button"/>
 
             <Button
                 android:id="@+id/usb_device_dialog_cancel_button"
-                style="@android:style/Widget.DeviceDefault.Button.Borderless.Colored"
+                style="@style/Widget.SettingsLib.DialogButton"
+                android:layout_margin="0dp"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/usb_device_dialog_button_height"
-                android:layout_marginVertical="@dimen/usb_device_dialog_button_margin_vertical"
-                android:paddingHorizontal="@dimen/usb_device_dialog_space_small1"
-                android:paddingVertical="@dimen/usb_device_dialog_button_padding_vertical"
-                android:background="@android:color/transparent"
-                android:textColor="@color/materialColorPrimary"
                 android:text="@string/usb_device_dialog_cancel_button"/>
 
         </LinearLayout>
