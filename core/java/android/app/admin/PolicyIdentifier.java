@@ -39,8 +39,6 @@ import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_INSTALL;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_APP_UNINSTALL;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_ASSIST_CONTENT;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME;
-import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_FACTORY_RESET;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_EASTER_EGGS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_LOCKSCREEN_MESSAGE;
@@ -59,7 +57,6 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.AdvancedSecurityOverrides;
-import android.app.admin.policy.DateTime;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -811,58 +808,6 @@ public final class PolicyIdentifier<T> {
     // frameworks/base/tools/policymetadata/policies.textproto
     //
     // LINT.ThenChange(/tools/policymetadata/policies.textproto)
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    public static final int AUTO_TIME_USER_CHOICE = DateTime.AUTO_TIME_USER_CHOICE;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    public static final int AUTO_TIME_DISABLED_UNENFORCED = DateTime.AUTO_TIME_DISABLED_UNENFORCED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    public static final int AUTO_TIME_ENABLED_UNENFORCED = DateTime.AUTO_TIME_ENABLED_UNENFORCED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    public static final int AUTO_TIME_DISABLED = DateTime.AUTO_TIME_DISABLED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    public static final int AUTO_TIME_ENABLED = DateTime.AUTO_TIME_ENABLED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME)
-    @NonNull
-    public static final PolicyIdentifier<Integer> AUTO_TIME = DateTime.AUTO_TIME;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_USER_CHOICE = DateTime.AUTO_TIME_ZONE_USER_CHOICE;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED =
-            DateTime.AUTO_TIME_ZONE_DISABLED_UNENFORCED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED =
-            DateTime.AUTO_TIME_ZONE_ENABLED_UNENFORCED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_DISABLED = DateTime.AUTO_TIME_ZONE_DISABLED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    public static final int AUTO_TIME_ZONE_ENABLED = DateTime.AUTO_TIME_ZONE_ENABLED;
-
-    /** Will be removed when callers are updated to use the new location. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_AUTO_TIME_ZONE)
-    @NonNull
-    public static final PolicyIdentifier<Integer> AUTO_TIME_ZONE = DateTime.AUTO_TIME_ZONE;
 
     /** Will be removed when callers are updated to use the new location. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
