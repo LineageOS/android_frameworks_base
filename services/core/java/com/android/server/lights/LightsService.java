@@ -565,6 +565,10 @@ public class LightsService extends SystemService {
             }
 
             void transitionToNextEffect() {
+                if (mEffects.isEmpty()) {
+                    return;
+                }
+
                 // Remove the effect that just ended playback and clear the state.
                 clearEffectConfiguration(mEffects.pop());
 
