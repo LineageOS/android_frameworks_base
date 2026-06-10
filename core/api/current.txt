@@ -9897,7 +9897,6 @@ package android.app.contentsafety {
     method public int describeContents();
     method @NonNull public android.content.LocusId getLocusId();
     method public int getType();
-    method public boolean isAllowed();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.contentsafety.ContentClassificationResult> CREATOR;
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_ALLOWED = 1; // 0x1

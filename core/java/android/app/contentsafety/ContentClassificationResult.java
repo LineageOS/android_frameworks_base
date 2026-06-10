@@ -118,14 +118,6 @@ public final class ContentClassificationResult implements Parcelable {
         return mType;
     }
 
-    /**
-     * Returns whether the content is allowed.
-     *
-     * @return {@code true} if the content is allowed, {@code false} otherwise
-     */
-    public boolean isAllowed() {
-        return mType == TYPE_ALLOWED;
-    }
 
     @NonNull
     public static final Creator<ContentClassificationResult> CREATOR =
