@@ -30,6 +30,7 @@ import com.android.settingslib.notification.modes.TestModeBuilder
 import com.android.settingslib.notification.modes.ZenMode
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Text.Companion.loadText
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.kosmos.runTest
@@ -38,15 +39,23 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.fakeSecureSettingsRepository
+import com.android.systemui.statusbar.notification.NotificationActivityStarter.SettingsIntent
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
+import com.android.systemui.statusbar.notification.mockNotificationActivityStarter
 import com.android.systemui.statusbar.policy.data.repository.zenModeRepository
 import com.android.systemui.testKosmos
+import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
 @SmallTest
@@ -66,10 +75,13 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
                 addOverride(BEDTIME_DRAWABLE_ID, TestStubDrawable("bedtime"))
                 addOverride(THEATER_DRAWABLE_ID, TestStubDrawable("theater"))
             }
+            whenever(fakeSelectedUserInteractor.isCurrentUserHeadlessSystemUser)
+                .thenReturn(MutableStateFlow(false))
         }
 
     /** Backup of the current locales, to be restored at the end of the test if they are changed. */
     private lateinit var originalLocales: LocaleList
+    private lateinit var target: Expandable
     private lateinit var underTest: EmptyShadeViewModelImpl
 
     companion object {
@@ -82,6 +94,7 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
     fun setUp() {
         originalLocales = context.resources.configuration.locales
         updateLocales(LocaleList(Locale.US))
+        target = Expandable.empty()
         underTest =
             kosmos.emptyShadeViewModel.apply {
                 // Activate the ViewModel before mutating its state.
@@ -182,6 +195,10 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
         kosmos.runTest {
             fakeSecureSettingsRepository.setInt(Settings.Secure.NOTIFICATION_HISTORY_ENABLED, 0)
 
+            underTest.onEmptyShadeClicked(target)
+
+            verify(mockNotificationActivityStarter)
+                .startSettingsIntent(any<Expandable>(), any<SettingsIntent>())
             assertThat(underTest.onClick.targetIntent.action)
                 .isEqualTo(Settings.ACTION_NOTIFICATION_SETTINGS)
             assertThat(underTest.onClick.backStack).isEmpty()
@@ -192,6 +209,10 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
         kosmos.runTest {
             fakeSecureSettingsRepository.setInt(Settings.Secure.NOTIFICATION_HISTORY_ENABLED, 1)
 
+            underTest.onEmptyShadeClicked(target)
+
+            verify(mockNotificationActivityStarter)
+                .startSettingsIntent(any<Expandable>(), any<SettingsIntent>())
             assertThat(underTest.onClick.targetIntent.action)
                 .isEqualTo(Settings.ACTION_NOTIFICATION_HISTORY)
             assertThat(underTest.onClick.backStack.map { it.action })
@@ -209,6 +230,10 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
                     .build()
             )
 
+            underTest.onEmptyShadeClicked(target)
+
+            verify(mockNotificationActivityStarter)
+                .startSettingsIntent(any<Expandable>(), any<SettingsIntent>())
             assertThat(underTest.onClick.targetIntent.action)
                 .isEqualTo(Settings.ACTION_AUTOMATIC_ZEN_RULE_SETTINGS)
             assertThat(
@@ -237,9 +262,23 @@ class EmptyShadeViewModelImplTest : SysuiTestCase() {
                     .build()
             )
 
+            underTest.onEmptyShadeClicked(target)
+
+            verify(mockNotificationActivityStarter)
+                .startSettingsIntent(any<Expandable>(), any<SettingsIntent>())
             assertThat(underTest.onClick.targetIntent.action)
                 .isEqualTo(Settings.ACTION_ZEN_MODE_SETTINGS)
             assertThat(underTest.onClick.backStack).isEmpty()
+        }
+
+    @Test
+    fun onClick_whenHeadlessSystemUser_doesNothing() =
+        kosmos.runTest {
+            whenever(fakeSelectedUserInteractor.isCurrentUserHeadlessSystemUser)
+                .thenReturn(MutableStateFlow(true))
+            underTest.onEmptyShadeClicked(target)
+            verify(mockNotificationActivityStarter, never())
+                .startSettingsIntent(any<Expandable>(), any<SettingsIntent>())
         }
 
     private fun updateLocales(locales: LocaleList) {

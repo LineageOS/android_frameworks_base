@@ -21,16 +21,18 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.shared.notifications.domain.interactor.notificationSettingsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
-import com.android.systemui.statusbar.notification.notificationActivityStarter
+import com.android.systemui.statusbar.notification.mockNotificationActivityStarter
 import com.android.systemui.statusbar.policy.domain.interactor.zenModeInteractor
+import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 
 val Kosmos.emptyShadeViewModel by
     Kosmos.Fixture {
         EmptyShadeViewModelImpl(
             zenModeInteractor,
             seenNotificationsInteractor,
-            notificationActivityStarter,
+            mockNotificationActivityStarter,
             notificationSettingsInteractor,
+            fakeSelectedUserInteractor,
             testDispatcher,
             dumpManager,
         )

@@ -35,6 +35,7 @@ import com.android.systemui.statusbar.notification.NotificationActivityStarter.S
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.launchAndDispose
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -55,6 +56,7 @@ constructor(
     private val seenNotificationsInteractor: SeenNotificationsInteractor,
     private val notificationActivityStarter: NotificationActivityStarter,
     private val notificationSettingsInteractor: NotificationSettingsInteractor,
+    private val selectedUserInteractor: SelectedUserInteractor,
     @Background private val bgDispatcher: CoroutineDispatcher,
     private val dumpManager: DumpManager,
 ) : HydratedActivatable(), EmptyShadeViewModel, Dumpable {
@@ -90,6 +92,11 @@ constructor(
             .hydratedStateOf(initialValue = SettingsIntent.forNotificationSettings())
 
     override fun onEmptyShadeClicked(target: Expandable) {
+        if (selectedUserInteractor.isCurrentUserHeadlessSystemUser.value) {
+            // No-op for headless system user since activities are blocked.
+            return
+        }
+
         notificationActivityStarter.startSettingsIntent(target, onClick)
     }
 
