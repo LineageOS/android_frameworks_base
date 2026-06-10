@@ -29,16 +29,12 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** Keeps all [IKeyguardStateCallback]s hydrated with the latest state. */
@@ -64,7 +60,6 @@ constructor(
 
         hydrateKeyguardShowingAndInputRestrictionStates()
         hydrateSimSecureState()
-        notifyWhenKeyguardShowingChanged()
         notifyWhenTrustChanged()
     }
 
@@ -129,19 +124,6 @@ constructor(
                     }
                 }
             }
-        }
-    }
-
-    private fun notifyWhenKeyguardShowingChanged() {
-        applicationScope.launch {
-            // This is equivalent to isDeviceEntered, but it waits for the full transition animation
-            // to finish before emitting a new value and not just for the current scene to be
-            // switched.
-            sceneInteractor.transitionStateFlow
-                .filter { it.isIdle(Scenes.Gone) || it.isIdle(Scenes.Lockscreen) }
-                .map { it.isIdle(Scenes.Lockscreen) }
-                .distinctUntilChanged()
-                .collectLatest { trustInteractor.reportKeyguardShowingChanged() }
         }
     }
 

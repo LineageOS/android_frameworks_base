@@ -16,7 +16,6 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
-import android.app.trust.TrustManager
 import android.os.DeadObjectException
 import android.os.RemoteException
 import com.android.app.tracing.coroutines.launchTraced as launch
@@ -54,7 +53,6 @@ constructor(
     private val simBouncerInteractor: SimBouncerInteractor,
     private val dismissCallbackRegistry: DismissCallbackRegistry,
     private val wmLockscreenVisibilityInteractor: WindowManagerLockscreenVisibilityInteractor,
-    private val trustManager: TrustManager,
 ) : CoreStartable {
     private val callbacks = mutableListOf<IKeyguardStateCallback>()
 
@@ -75,8 +73,6 @@ constructor(
                                 selectedUserInteractor.getSelectedUserId(),
                             )
                             callback.onInputRestrictedStateChanged(visible)
-
-                            trustManager.reportKeyguardShowingChanged()
 
                             if (!visible) {
                                 dismissCallbackRegistry.notifyDismissSucceeded()

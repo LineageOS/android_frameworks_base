@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard
 
 import android.app.IActivityTaskManager
+import android.app.trust.TrustManager
 import android.os.RemoteException
 import android.util.Log
 import com.android.internal.widget.LockPatternUtils
@@ -55,6 +56,7 @@ constructor(
     private val lockPatternUtils: LockPatternUtils,
     private val keyguardShowWhileAwakeInteractor: KeyguardShowWhileAwakeInteractor,
     private val deviceEntryInteractor: dagger.Lazy<DeviceEntryInteractor>,
+    private val trustManager: TrustManager,
 ) {
 
     /**
@@ -362,6 +364,12 @@ constructor(
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Remote exception", e)
                 }
+            }
+            if (SceneContainerFlag.isEnabled) {
+                // Invoking `reportKeyguardShowingChanged` causes TrustManagerService to refresh its
+                // keyguardShowing state from WindowManager. Therefore, call this only after
+                // SystemUI has pushed the latest state to WindowManager.
+                trustManager.reportKeyguardShowingChanged()
             }
         }
     }

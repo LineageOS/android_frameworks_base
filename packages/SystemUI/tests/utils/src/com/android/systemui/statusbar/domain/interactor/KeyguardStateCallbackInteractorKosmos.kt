@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.domain.interactor
 
-import com.android.keyguard.trustManager
 import com.android.systemui.bouncer.domain.interactor.simBouncerInteractor
 import com.android.systemui.keyguard.dismissCallbackRegistry
 import com.android.systemui.keyguard.domain.interactor.KeyguardStateCallbackInteractor
@@ -39,6 +38,5 @@ val Kosmos.keyguardStateCallbackInteractor by
             simBouncerInteractor = simBouncerInteractor,
             dismissCallbackRegistry = dismissCallbackRegistry,
             wmLockscreenVisibilityInteractor = windowManagerLockscreenVisibilityInteractor,
-            trustManager = trustManager,
         )
     }
