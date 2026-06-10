@@ -652,30 +652,33 @@ public final class ContentSafetyManager {
             mRestrictionService.requestClassification(
                     mContext.getUserId(),
                     content,
-                    new IContentSafetyCallback.Stub() {
-                        @Override
-                        public void onResult(ContentClassificationResult result) {
-                            final long token = Binder.clearCallingIdentity();
-                            try {
-                                executor.execute(() -> callback.onResult(result));
-                            } finally {
-                                Binder.restoreCallingIdentity(token);
-                            }
-                        }
-
-                        @Override
-                        public void onError(int error, String message) {
-                            final long token = Binder.clearCallingIdentity();
-                            try {
-                                executor.execute(
-                                        () -> callback.onError(new IllegalStateException(message)));
-                            } finally {
-                                Binder.restoreCallingIdentity(token);
-                            }
-                        }
-                    });
+                    new ContentSafetyCallbackDelegate(executor, callback));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private static class ContentSafetyCallbackDelegate extends IContentSafetyCallback.Stub {
+        private final Executor mExecutor;
+        private final OutcomeReceiver<ContentClassificationResult, Exception> mCallback;
+
+        ContentSafetyCallbackDelegate(@NonNull Executor executor,
+                @NonNull OutcomeReceiver<ContentClassificationResult, Exception> callback) {
+            mExecutor = executor;
+            mCallback = callback;
+        }
+
+        @Override
+        public void onResult(ContentClassificationResult result) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mCallback.onResult(result)));
+        }
+
+        @Override
+        public void onError(int error, String message) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(
+                            () -> mCallback.onError(new IllegalStateException(message))));
         }
     }
 
