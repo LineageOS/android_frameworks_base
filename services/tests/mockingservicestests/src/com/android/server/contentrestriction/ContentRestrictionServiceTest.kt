@@ -18,7 +18,6 @@ package com.android.server.contentrestriction
 
 import android.app.contentsafety.ClassifiableContent
 import android.app.contentsafety.ContentClassificationResult
-import android.app.contentsafety.IContentSafetyAppService
 import android.app.contentsafety.IContentSafetyCallback
 import android.app.role.OnRoleHoldersChangedListener
 import android.app.role.RoleManager
@@ -30,6 +29,7 @@ import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.os.UserHandle
+import android.service.contentsafety.IContentSafetyAppService
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn
