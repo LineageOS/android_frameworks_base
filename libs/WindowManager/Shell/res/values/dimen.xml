@@ -642,8 +642,13 @@
     <!-- The size of the icon shown in the resize veil. -->
     <dimen name="desktop_mode_resize_veil_icon_size">96dp</dimen>
 
-    <!-- The width of the border outside the app task eligible for edge resizing. -->
+    <!-- The width of the border outside the app task eligible for edge resizing.
+         Used when the fix_cursor_resize_hitbox flag is disabled. -->
     <dimen name="freeform_edge_handle_outset">10dp</dimen>
+
+    <!-- The width of the border outside the app task eligible for edge resizing.
+         Used when the fix_cursor_resize_hitbox flag is enabled. -->
+    <dimen name="desktop_mode_edge_handle_outset">8dp</dimen>
 
     <!-- The size of the border inside the app task eligible for edge resizing. -->
     <dimen name="freeform_edge_handle_inset">2dp</dimen>
@@ -652,8 +657,14 @@
          appropriate. -->
     <dimen name="desktop_mode_corner_resize_large">48dp</dimen>
 
-    <!-- The size of the corner region for drag resizing with a cursor or a stylus. -->
+    <!-- The size of the corner region for drag resizing with a cursor or a stylus.
+         Used when the fix_cursor_resize_hitbox flag is disabled. -->
     <dimen name="freeform_resize_corner">44dp</dimen>
+
+    <!-- The size of the corner region for drag resizing with a cursor or a stylus.
+         A value of 0dp disables the corner hit-boxes, relying just on boundary-based detection.
+         Used when the fix_cursor_resize_hitbox flag is enabled. -->
+    <dimen name="desktop_mode_resize_corner">0dp</dimen>
 
     <!-- The thickness in dp for all desktop drag transition regions. -->
     <dimen name="desktop_mode_transition_region_thickness">44dp</dimen>

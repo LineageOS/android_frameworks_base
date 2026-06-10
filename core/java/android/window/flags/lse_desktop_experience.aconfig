@@ -1352,6 +1352,17 @@ flag {
 }
 
 flag {
+    name: "fix_cursor_resize_hitbox"
+    namespace: "lse_desktop_experience"
+    description: "Refines the window resize hitboxes for cursor input to a consistent 10dp \n"
+                 "boundary."
+    bug: "428213762"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_desk_switch_alpha_animation"
     namespace: "lse_desktop_experience"
     description: "Fixes desk switch animation by animating tasks directly."

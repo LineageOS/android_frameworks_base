@@ -28,11 +28,14 @@ import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Point;
 import android.graphics.Region;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 import android.util.Size;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
 
 import org.junit.Test;
@@ -52,15 +55,27 @@ import java.util.List;
 public class DragResizeWindowGeometryTests extends ShellTestCase {
     private static final Size TASK_SIZE = new Size(500, 1000);
     private static final int TASK_CORNER_RADIUS = 10;
-    private static final int EDGE_RESIZE_HANDLE_OUTSET = 12;
-    private static final int EDGE_RESIZE_HANDLE_INSET = 4;
-    private static final int EDGE_RESIZE_THICKNESS =
-            EDGE_RESIZE_HANDLE_OUTSET + EDGE_RESIZE_HANDLE_INSET;
-    private static final int FINE_CORNER_SIZE = EDGE_RESIZE_THICKNESS * 2 + 10;
-    private static final int LARGE_CORNER_SIZE = FINE_CORNER_SIZE + 10;
+
+    private static final int LEGACY_EDGE_RESIZE_HANDLE_OUTSET = 12;
+    private static final int LEGACY_EDGE_RESIZE_HANDLE_INSET = 4;
+    private static final int LEGACY_FINE_CORNER_SIZE = 42;
+    private static final int LEGACY_LARGE_CORNER_SIZE = 52;
+
+    private static final int EDGE_RESIZE_HANDLE_OUTSET = 8;
+    private static final int EDGE_RESIZE_HANDLE_INSET = 2;
+    private static final int FINE_CORNER_SIZE = 0;
+
+    private static final int LARGE_CORNER_SIZE = 48;
+
+    private static final DragResizeWindowGeometry LEGACY_GEOMETRY = new DragResizeWindowGeometry(
+            TASK_CORNER_RADIUS, TASK_SIZE, LEGACY_EDGE_RESIZE_HANDLE_OUTSET,
+            LEGACY_EDGE_RESIZE_HANDLE_INSET, LEGACY_FINE_CORNER_SIZE, LEGACY_LARGE_CORNER_SIZE,
+            DragResizeWindowGeometry.DisabledEdge.NONE);
+
     private static final DragResizeWindowGeometry GEOMETRY = new DragResizeWindowGeometry(
             TASK_CORNER_RADIUS, TASK_SIZE, EDGE_RESIZE_HANDLE_OUTSET, EDGE_RESIZE_HANDLE_INSET,
             FINE_CORNER_SIZE, LARGE_CORNER_SIZE, DragResizeWindowGeometry.DisabledEdge.NONE);
+
     // Points in the edge resize handle. Note that coordinates start from the top left.
     private static final Point TOP_EDGE_POINT = new Point(TASK_SIZE.getWidth() / 2,
             -EDGE_RESIZE_HANDLE_OUTSET / 2);
@@ -86,6 +101,9 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
     private static final Point RIGHT_EDGE_CENTER = centroidOf(RIGHT_EDGE_POINT, RIGHT_INSET_POINT);
     private static final Point BOTTOM_EDGE_CENTER =
             centroidOf(BOTTOM_EDGE_POINT, BOTTOM_INSET_POINT);
+
+    private static final int EDGE_RESIZE_THICKNESS =
+            EDGE_RESIZE_HANDLE_OUTSET + EDGE_RESIZE_HANDLE_INSET;
 
     private static Point centroidOf(Point... points) {
         int x = 0;
@@ -200,15 +218,35 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
     }
 
     @Test
-    public void testCalculateControlType_edgeDragResizeEnabled_edges() {
+    @DisableFlags(Flags.FLAG_FIX_CURSOR_RESIZE_HITBOX)
+    public void testCalculateControlType_Legacy_edges() {
         // The input source (touchscreen or cursor) shouldn't impact the edge resize size.
-        validateCtrlTypeForEdges(/* isTouchscreen= */ false, /* isEdgeResizePermitted= */ false);
-        validateCtrlTypeForEdges(/* isTouchscreen= */ true, /* isEdgeResizePermitted= */ false);
-        validateCtrlTypeForEdges(/* isTouchscreen= */ false, /* isEdgeResizePermitted= */ true);
-        validateCtrlTypeForEdges(/* isTouchscreen= */ true, /* isEdgeResizePermitted= */ true);
+        validateCtrlTypeForEdges(LEGACY_GEOMETRY, /* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ false);
+        validateCtrlTypeForEdges(LEGACY_GEOMETRY, /* isTouchscreen= */ true,
+                /* isEdgeResizePermitted= */ false);
+        validateCtrlTypeForEdges(LEGACY_GEOMETRY, /* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true);
+        validateCtrlTypeForEdges(LEGACY_GEOMETRY, /* isTouchscreen= */ true,
+                /* isEdgeResizePermitted= */ true);
     }
 
-    private void validateCtrlTypeForEdges(boolean isTouchscreen, boolean isEdgeResizePermitted) {
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_CURSOR_RESIZE_HITBOX)
+    public void testCalculateControlType_edges() {
+        // The input source (touchscreen or cursor) shouldn't impact the edge resize size.
+        validateCtrlTypeForEdges(GEOMETRY, /* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ false);
+        validateCtrlTypeForEdges(GEOMETRY, /* isTouchscreen= */ true,
+                /* isEdgeResizePermitted= */ false);
+        validateCtrlTypeForEdges(GEOMETRY, /* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true);
+        validateCtrlTypeForEdges(GEOMETRY, /* isTouchscreen= */ true,
+                /* isEdgeResizePermitted= */ true);
+    }
+
+    private void validateCtrlTypeForEdges(DragResizeWindowGeometry geometry, boolean isTouchscreen,
+            boolean isEdgeResizePermitted) {
         List<Point> points = Arrays.asList(LEFT_EDGE_POINT, TOP_EDGE_POINT, RIGHT_EDGE_POINT,
                 BOTTOM_EDGE_POINT, LEFT_INSET_POINT, TOP_INSET_POINT, RIGHT_INSET_POINT,
                 BOTTOM_INSET_POINT);
@@ -217,37 +255,56 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
                 CTRL_TYPE_BOTTOM);
 
         for (int i = 0; i < points.size(); i++) {
-            assertThat(GEOMETRY.calculateCtrlType(isTouchscreen, isEdgeResizePermitted,
+            assertThat(geometry.calculateCtrlType(isTouchscreen, isEdgeResizePermitted,
                     points.get(i).x, points.get(i).y)).isEqualTo(
                     isEdgeResizePermitted ? expectedCtrlType.get(i) : CTRL_TYPE_UNDEFINED);
         }
     }
 
     @Test
-    public void testCalculateControlType_edgeDragResizeEnabled_corners() {
-        final TestPoints fineTestPoints = new TestPoints(mContext, TASK_SIZE, FINE_CORNER_SIZE / 2);
+    @DisableFlags(Flags.FLAG_FIX_CURSOR_RESIZE_HITBOX)
+    public void testCalculateControlType_Legacy_corners() {
         final TestPoints largeCornerTestPoints =
-                new TestPoints(mContext, TASK_SIZE, LARGE_CORNER_SIZE / 2);
+                new TestPoints(mContext, TASK_SIZE, LEGACY_LARGE_CORNER_SIZE / 2);
+        final TestPoints legacyFineTestPoints =
+                new TestPoints(mContext, TASK_SIZE, LEGACY_FINE_CORNER_SIZE / 2);
 
-        // When the flag is enabled, points within fine corners should pass regardless of touch or
+        // When the flag is disabled, points near the large corners should still pass for touch.
+        largeCornerTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
+                true, /* isEdgeResizePermitted= */ true, true);
+        largeCornerTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
+                true, /* isEdgeResizePermitted= */ true, false);
+        largeCornerTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
+                false, /* isEdgeResizePermitted= */ true, false);
+        largeCornerTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
+                false, /* isEdgeResizePermitted= */ true, false);
+
+        // When the flag is disabled, points within fine corners should pass regardless of touch or
         // not. Points outside fine corners should not pass when using a course input (non-touch).
         // Edge resizing permitted (events from stylus/cursor) should have no impact on corners.
-        fineTestPoints.validateCtrlTypeForInnerPoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 true, /* isEdgeResizePermitted= */ true, true);
-        fineTestPoints.validateCtrlTypeForOutsidePoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 true, /* isEdgeResizePermitted= */ true, true);
-        fineTestPoints.validateCtrlTypeForInnerPoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 true, /* isEdgeResizePermitted= */ false, true);
-        fineTestPoints.validateCtrlTypeForOutsidePoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 true, /* isEdgeResizePermitted= */ false, true);
-        fineTestPoints.validateCtrlTypeForInnerPoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 false, /* isEdgeResizePermitted= */ true, true);
-        fineTestPoints.validateCtrlTypeForOutsidePoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 false, /* isEdgeResizePermitted= */ true, false);
-        fineTestPoints.validateCtrlTypeForInnerPoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForInnerPoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 false, /* isEdgeResizePermitted= */ false, true);
-        fineTestPoints.validateCtrlTypeForOutsidePoints(GEOMETRY, /* isTouchscreen= */
+        legacyFineTestPoints.validateCtrlTypeForOutsidePoints(LEGACY_GEOMETRY, /* isTouchscreen= */
                 false, /* isEdgeResizePermitted= */ false, false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_CURSOR_RESIZE_HITBOX)
+    public void testCalculateControlType_corners() {
+        final TestPoints largeCornerTestPoints =
+                new TestPoints(mContext, TASK_SIZE, LARGE_CORNER_SIZE / 2);
 
         // When the flag is enabled, points near the large corners should only pass when the point
         // is within the corner for large touch inputs.
@@ -259,6 +316,34 @@ public class DragResizeWindowGeometryTests extends ShellTestCase {
                 false, /* isEdgeResizePermitted= */ true, false);
         largeCornerTestPoints.validateCtrlTypeForOutsidePoints(GEOMETRY, /* isTouchscreen= */
                 false, /* isEdgeResizePermitted= */ true, false);
+
+        // Test the new 10dp boundary for non-touch input at the corners.
+        // Task corner radius is 10. Inset 2, Outset 8.
+        // Boundary is between 10-2=8 and 10+8=18 from the corner radius center.
+
+        // Point 1dp inside the task bounding box at corner.
+        // dist from (10, 10) = Math.hypot(10-1, 10-1) = 12.7.
+        // 12.7 is in [10, 18), so it's in the outset region.
+        assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, 1, 1)).isEqualTo(CTRL_TYPE_LEFT | CTRL_TYPE_TOP);
+
+        // Point 3dp inside the task bounding box at corner.
+        // dist from (10, 10) = Math.hypot(10-3, 10-3) = 9.9.
+        // 9.9 is in [8, 10), so it's in the inset region.
+        assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, 3, 3)).isEqualTo(CTRL_TYPE_LEFT | CTRL_TYPE_TOP);
+
+        // Point 5dp inside the task bounding box at corner.
+        // dist from (10, 10) = Math.hypot(10-5, 10-5) = 7.1.
+        // 7.1 < 8, so it's outside the resize region.
+        assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, 5, 5)).isEqualTo(CTRL_TYPE_UNDEFINED);
+
+        // Point 5dp outside the task bounding box at corner.
+        // dist from (10, 10) = Math.hypot(10-(-5), 10-(-5)) = 21.2.
+        // 21.2 > 18, so it's outside the resize region.
+        assertThat(GEOMETRY.calculateCtrlType(/* isTouchscreen= */ false,
+                /* isEdgeResizePermitted= */ true, -5, -5)).isEqualTo(CTRL_TYPE_UNDEFINED);
     }
 
     /**
