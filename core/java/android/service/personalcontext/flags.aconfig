@@ -139,3 +139,13 @@ flag {
     description: "Expose APIs to the public"
     bug: "513263677"
 }
+
+flag {
+    namespace: "personal_context"
+    name: "visualizer_executor_bugfix"
+    description: "Move visualizer package work to the executor"
+    bug: "513263677"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
