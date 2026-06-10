@@ -267,16 +267,28 @@ public class BubbleTaskViewListener implements TaskView.Listener {
         if (mTaskView != null) {
             final TaskViewTaskController tvc = mTaskView.getController();
             final ActivityManager.RunningTaskInfo taskInfo = tvc.getTaskInfo();
-            if (taskInfo != null && taskInfo.isRunning
-                    && mExpandedViewManager.getBubbleHelper().isAppBubbleTask(taskInfo)) {
-                // this task is being removed and this WCT is not applied in a transition, so don't
-                // reparent the task to TDA, keep it in the root task, otherwise it may cause a
-                // flicker
-                final WindowContainerTransaction wct = getExitBubbleTransaction(
-                        mExpandedViewManager.getBubbleHelper(), taskInfo.token,
-                        mTaskView.getCaptionInsetsOwner(), /* resetBounds= */ true,
-                        /* reparentToTda= */ false);
-                tvc.getTaskOrganizer().applyTransaction(wct);
+            if (taskInfo != null) {
+                final int bubbleRootTaskId =
+                        mExpandedViewManager.getBubbleHelper().getAppBubbleRootTaskId();
+                final boolean reparentedToAnotherRoot =
+                        taskInfo.hasParentTask()
+                                && (bubbleRootTaskId == INVALID_TASK_ID
+                                        || taskInfo.parentTaskId != bubbleRootTaskId);
+                if (taskInfo.isRunning
+                        && mExpandedViewManager.getBubbleHelper().isAppBubbleTask(taskInfo)
+                        && !reparentedToAnotherRoot) {
+                    // this task is being removed and this WCT is not applied in a transition,
+                    // so don't reparent the task to TDA, keep it in the root task, otherwise
+                    // it may cause a flicker
+                    final WindowContainerTransaction wct =
+                            getExitBubbleTransaction(
+                                    mExpandedViewManager.getBubbleHelper(),
+                                    taskInfo.token,
+                                    mTaskView.getCaptionInsetsOwner(),
+                                    /* resetBounds= */ true,
+                                    /* reparentToTda= */ false);
+                    tvc.getTaskOrganizer().applyTransaction(wct);
+                }
             }
             mTaskView.release();
             ((ViewGroup) mParentView).removeView(mTaskView);
