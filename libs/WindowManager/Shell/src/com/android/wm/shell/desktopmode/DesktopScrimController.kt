@@ -18,11 +18,15 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.IWallpaperManager
 import android.app.KeyguardManager
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.Context
 import android.graphics.Rect
+import android.os.IBinder
 import android.os.ServiceManager
 import android.os.SystemProperties
 import android.util.ArrayMap
+import android.view.SurfaceControl
+import android.window.TransitionInfo
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
@@ -40,6 +44,7 @@ import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.OverviewVisibilityChangeListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.transition.Transitions
 import java.util.concurrent.Executor
 
 /** Handle enabling and disabling the desktop scrim effect. */
@@ -54,11 +59,13 @@ class DesktopScrimController(
     @ShellMainThread private val mainExecutor: ShellExecutor,
     private val shellInit: ShellInit,
     private val desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+    private val transitions: Transitions,
 ) :
     KeyguardManager.KeyguardLockedStateListener,
     OverviewVisibilityChangeListener,
     DesktopHomeScreenPeekState.OnPeekStateChangeListener,
-    DisplayController.OnDisplaysChangedListener {
+    DisplayController.OnDisplaysChangedListener,
+    Transitions.TransitionObserver {
     private val mDesktopScrimListeners = ArrayMap<DesktopScrimListener, Executor>()
 
     private val wallpaperService: IWallpaperManager =
@@ -75,6 +82,8 @@ class DesktopScrimController(
     /** Set of task IDs currently undergoing an animation to maximize. */
     private val maximizingTasks = mutableSetOf<Int>()
 
+    private val pipExitTransitions = mutableSetOf<IBinder>()
+
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
             keyguardManager.addKeyguardLockedStateListener(mainExecutor, this)
@@ -87,6 +96,9 @@ class DesktopScrimController(
         }
         if (Flags.desktopScrimStableBoundsListenerBugfix()) {
             displayController.addDisplayWindowListener(this)
+        }
+        if (Flags.desktopScrimTransitionObserverBugfix()) {
+            transitions.registerObserver(this)
         }
     }
 
@@ -620,6 +632,38 @@ class DesktopScrimController(
 
         val displayLayout = displayController.getDisplayLayout(taskInfo.displayId) ?: return true
         return isMaximizedToStableBoundsEdges(displayLayout, destinationBounds)
+    }
+
+    override fun onTransitionReady(
+        transition: IBinder,
+        info: TransitionInfo,
+        startT: SurfaceControl.Transaction,
+        finishT: SurfaceControl.Transaction,
+    ) {
+        val isPipModeRestore =
+            info.type == Transitions.TRANSIT_EXIT_PIP &&
+                info.changes.any { change ->
+                    change.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
+                }
+        if (isPipModeRestore) {
+            pipExitTransitions.add(transition)
+        }
+    }
+
+    override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
+        if (pipExitTransitions.contains(merged)) {
+            pipExitTransitions.add(playing)
+            pipExitTransitions.remove(merged)
+        }
+    }
+
+    override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
+        if (pipExitTransitions.remove(transition) && !aborted) {
+            logD("onTransitionFinished - PiP restore")
+            for (displayId in rootTaskDisplayAreaOrganizer.displayIds) {
+                updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
+            }
+        }
     }
 
     // TODO(b/478792808): Remove suppression
