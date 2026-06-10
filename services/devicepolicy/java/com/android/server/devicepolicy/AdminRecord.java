@@ -39,18 +39,20 @@ class AdminRecord {
     private static final String TAG_ENROLLMENT_SPECIFIC_ID = "enrollment-specific-id";
     private static final String LOG_TAG = DevicePolicyManagerService.LOG_TAG;
 
+    final int mUserId;
     final String mPackageName;
 
     String mOrganizationId;
     String mEnrollmentSpecificId;
 
-    AdminRecord(String packageName) {
+    AdminRecord(int userId, String packageName) {
+        mUserId = userId;
         mPackageName = packageName;
     }
 
     void dump(IndentingPrintWriter pw) {
         pw.println();
-        pw.println("AdminRecord (package: " + mPackageName + "):");
+        pw.println("AdminRecord (user id: " + mUserId + ", package: " + mPackageName + "):");
         pw.increaseIndent();
         pw.print("mOrganizationId=");
         pw.println(mOrganizationId);

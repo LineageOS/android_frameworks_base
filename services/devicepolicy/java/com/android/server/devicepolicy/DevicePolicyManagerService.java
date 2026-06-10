@@ -713,7 +713,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     // to decide whether an existing policy in the {@link #DEVICE_POLICIES_XML} needs to
     // be upgraded. See {@link PolicyVersionUpgrader} on instructions how to add an upgrade
     // step.
-    static final int DPMS_VERSION = 6;
+    static final int DPMS_VERSION;
 
     static {
         SECURE_SETTINGS_ALLOWLIST = new ArraySet<>();
@@ -749,6 +749,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_BRIGHTNESS);
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_BRIGHTNESS_MODE);
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_OFF_TIMEOUT);
+
+        if (Flags.useAdminRecord()) {
+            DPMS_VERSION = 7;
+        } else {
+            DPMS_VERSION = 6;
+        }
     }
 
     /**
@@ -9629,9 +9635,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 + "MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE to call "
                 + "clearMultiuserDeviceManagement");
 
-        ComponentName adminReceiver = findDeviceAdminComponent(deviceControllerPackageName);
-        Objects.requireNonNull(
-                adminReceiver, "Admin receiver not found for " + deviceControllerPackageName);
+        ComponentName adminReceiver;
+        if (Flags.useAdminRecord()) {
+            adminReceiver = null;
+        } else {
+            adminReceiver = findDeviceAdminComponent(deviceControllerPackageName);
+            Objects.requireNonNull(
+                    adminReceiver,
+                    String.format("Admin receiver not found for %s", deviceControllerPackageName));
+        }
 
         Preconditions.checkCallAuthorization(
                 isPackageTestOnly(deviceControllerPackageName, UserHandle.USER_SYSTEM),
@@ -9641,13 +9653,21 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
             mDeviceAdmins.getOwners().setDeviceControllerPackageName(null);
+
+            if (Flags.useAdminRecord()) {
+                DevicePolicyData policy = mDeviceAdmins.getUserData(UserHandle.USER_SYSTEM);
+                policy.mAdminRecordMap.remove(deviceControllerPackageName);
+                saveSettingsLocked(UserHandle.USER_SYSTEM);
+            }
             if (Flags.managedDeviceDefinitionExtended()) {
                 invalidateBinderCaches();
             }
         }
-        mInjector.binderWithCleanCallingIdentity(() -> {
-            forceRemoveActiveAdminUnchecked(adminReceiver, UserHandle.USER_SYSTEM);
-        });
+        if (!Flags.useAdminRecord()) {
+            mInjector.binderWithCleanCallingIdentity(() -> {
+                forceRemoveActiveAdminUnchecked(adminReceiver, UserHandle.USER_SYSTEM);
+            });
+        }
     }
 
     private boolean isPackage(CallerIdentity caller, String packageName) {
@@ -21354,11 +21374,17 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         final CallerIdentity caller = getCallerIdentity(callerPackage);
 
         mPermissions.enforce(MANAGE_DEVICE_POLICY_CERTIFICATES, caller);
-        ActiveAdmin requiredAdmin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
-        if (Flags.multiUserManagementDeviceProvisioning() && requiredAdmin == null) {
-            // STOPSHIP(b/488989968): Update logic after fully migrating to AdminRecord.
-            requiredAdmin = mDeviceAdmins.getActiveAdminUnchecked(caller);
+
+        if (Flags.useAdminRecord()) {
+            AdminRecord adminRecord =
+                    mDeviceAdmins.getOrCreateAdminRecord(callerPackage, caller.getUserId());
+            return adminRecord.mEnrollmentSpecificId != null
+                    ? adminRecord.mEnrollmentSpecificId
+                    : "";
         }
+
+        final ActiveAdmin requiredAdmin =
+                        mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
         final String esid = requiredAdmin != null ? requiredAdmin.mEnrollmentSpecificId : null;
         return esid != null ? esid : "";
     }
@@ -21366,7 +21392,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setOrganizationIdForUser(
             @NonNull String callerPackage, @NonNull String organizationId, int userId) {
-        if (!mHasFeature) {
+        if (!mHasFeature && !Flags.multiUserManagementDeviceProvisioning()) {
             return;
         }
         Objects.requireNonNull(callerPackage);
@@ -21401,38 +21427,47 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
 
-        final String ownerPackage;
+        final String adminPackage;
         synchronized (getLockObject()) {
-            ActiveAdmin owner = null;
-            if (Flags.multiUserManagementDeviceProvisioning()) {
-                owner = mDeviceAdmins.getActiveAdminUnchecked(caller);
+            if (Flags.useAdminRecord()) {
+                final AdminRecord adminRecord =
+                        mDeviceAdmins.getOrCreateAdminRecord(callerPackage, userId);
+                Preconditions.checkState(
+                        TextUtils.isEmpty(adminRecord.mOrganizationId)
+                                || adminRecord.mOrganizationId.equals(organizationId),
+                        "The organization ID has been previously set to a different value and"
+                            + " cannot be changed");
+                adminPackage = adminRecord.mPackageName;
+                adminRecord.mOrganizationId = organizationId;
+                adminRecord.mEnrollmentSpecificId =
+                        mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
+                saveSettingsLocked(userId);
             } else {
-                owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                final ActiveAdmin owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                // As the caller is the system, it must specify the component name of the profile
+                // owner as a safety check.
+                Preconditions.checkCallAuthorization(
+                        owner != null && owner.getUserHandle().getIdentifier() == userId,
+                        String.format(
+                                "The Profile Owner or Device Owner may only set the Organization ID"
+                                    + " on its own user, called on user %d but owner user is %d",
+                                userId, owner.getUserHandle().getIdentifier()));
+                Preconditions.checkState(
+                        TextUtils.isEmpty(owner.mOrganizationId)
+                                || owner.mOrganizationId.equals(organizationId),
+                        "The organization ID has been previously set to a different value and"
+                            + " cannot be changed");
+                adminPackage = owner.info.getPackageName();
+                owner.mOrganizationId = organizationId;
+                owner.mEnrollmentSpecificId =
+                        mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
+                saveSettingsLocked(userId);
             }
-            // As the caller is the system, it must specify the component name of the profile owner
-            // as a safety check.
-            Preconditions.checkCallAuthorization(
-                    owner != null && owner.getUserHandle().getIdentifier() == userId,
-                    String.format("The Profile Owner or Device Owner may only set the Organization"
-                            + " ID on its own user, called on user %d but owner user is %d", userId,
-                            owner.getUserHandle().getIdentifier()));
-            ownerPackage = owner.info.getPackageName();
-            Preconditions.checkState(
-                    TextUtils.isEmpty(owner.mOrganizationId) || owner.mOrganizationId.equals(
-                            organizationId),
-                    "The organization ID has been previously set to a different value and cannot "
-                            + "be changed");
-            final String dpcPackage = owner.info.getPackageName();
-            final String esid = mEsidCalculator.calculateEnterpriseId(dpcPackage,
-                    organizationId);
-            owner.mOrganizationId = organizationId;
-            owner.mEnrollmentSpecificId = esid;
-            saveSettingsLocked(userId);
         }
 
         DevicePolicyEventLogger
                 .createEvent(DevicePolicyEnums.SET_ORGANIZATION_ID)
-                .setAdmin(ownerPackage)
+                .setAdmin(adminPackage)
                 .setBoolean(isManagedProfile(userId))
                 .write();
     }
@@ -22276,6 +22311,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void onProvisionFullyManagedDeviceCompleted(
             FullyManagedDeviceProvisioningParams provisioningParams) {}
 
+    // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
     private @Nullable ComponentName findDeviceAdminComponent(String deviceControllerPackageName) {
         final PackageInfo packageInfo = mInjector.binderWithCleanCallingIdentity(() -> {
             try {
@@ -22334,24 +22370,26 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "Provided device controller package %s is not installed",
                 provisioningParams.deviceControllerPackageName);
 
-        // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
-        ComponentName deviceAdmin =
-                findDeviceAdminComponent(provisioningParams.deviceControllerPackageName);
-        Objects.requireNonNull(
-                deviceAdmin,
-                "device admin component not found for deviceControllerPackageName package");
-
+        final String dcPackageName = provisioningParams.deviceControllerPackageName;
+        ComponentName deviceAdmin;
+        if (!Flags.useAdminRecord()) {
+            deviceAdmin = findDeviceAdminComponent(dcPackageName);
+            Objects.requireNonNull(
+                    deviceAdmin,
+                    "device admin component not found for deviceControllerPackageName package");
+        } else {
+            deviceAdmin = null;
+        }
         final CallerIdentity caller = getCallerIdentity(callerPackage);
         Preconditions.checkCallAuthorization(
                 hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            int result = checkMultiuserManagedDeviceProvisioningPreCondition(
-                    provisioningParams.deviceControllerPackageName);
+            int result = checkMultiuserManagedDeviceProvisioningPreCondition(dcPackageName);
             if (result != STATUS_OK) {
                 Slogf.d(LOG_TAG, "provisionMultiuserManagedDevice("
-                        + provisioningParams.deviceControllerPackageName
+                        + dcPackageName
                         + ") pre-conditions failed: "
                         + computeProvisioningErrorString(result, UserHandle.USER_SYSTEM));
                 try {
@@ -22371,10 +22409,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             // continueProvisionMultiuserManagedDevice().
             // This allows us to be sure if the role assignment fails, then we fail gracefully
             // without additional changes to the system.
-            Slogf.d(
-                    LOG_TAG,
-                    "setDeviceControllerRole(packageName=%s)",
-                    provisioningParams.deviceControllerPackageName);
+            Slogf.d(LOG_TAG, "setDeviceControllerRole(packageName=%s)", dcPackageName);
             Consumer<Boolean> addRoleCallback =
                     successful -> {
                         try {
@@ -22383,10 +22418,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                                         provisioningParams, deviceAdmin);
                                 deviceProvisioningCallback.onSuccess();
                             } else {
-                                Slogf.e(
-                                        LOG_TAG,
-                                        "Role assignment failed for %s",
-                                        provisioningParams.deviceControllerPackageName);
+                                Slogf.e(LOG_TAG, "Role assignment failed for %s", dcPackageName);
                                 deviceProvisioningCallback.onFailure(
                                         ProvisioningException.ERROR_SET_DEVICE_CONTROLLER_FAILED);
                             }
@@ -22404,7 +22436,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     };
             mInjector.roleManagerAddRoleHolderAsUser(
                     RoleManager.ROLE_DEVICE_CONTROLLER,
-                    provisioningParams.deviceControllerPackageName,
+                    dcPackageName,
                     /* grantFlags= */ 0,
                     UserHandle.of(UserHandle.USER_SYSTEM),
                     AsyncTask.THREAD_POOL_EXECUTOR,
@@ -22422,8 +22454,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void continueProvisionMultiuserManagedDevice(
             MultiuserManagedDeviceProvisioningParamsTransport provisioningParams,
             ComponentName deviceAdmin) {
-        // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
-        enableAndSetActiveAdmin(UserHandle.USER_SYSTEM, UserHandle.USER_SYSTEM, deviceAdmin);
+        if (!Flags.useAdminRecord()) {
+            // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
+            enableAndSetActiveAdmin(UserHandle.USER_SYSTEM, UserHandle.USER_SYSTEM, deviceAdmin);
+        }
 
         synchronized (getLockObject()) {
             mDeviceAdmins.getOwners().setDeviceManaged(true);

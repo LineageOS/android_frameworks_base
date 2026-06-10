@@ -43,13 +43,13 @@ class DevicePolicyDataTest {
         try {
             val originalData = DevicePolicyData(0)
             originalData.mAdminRecordMap["com.android.test1"] =
-                AdminRecord("com.android.test1").apply {
+                AdminRecord(0, "com.android.test1").apply {
                     mOrganizationId = "org-id-1"
                     mEnrollmentSpecificId = "enrollment-id-1"
                 }
             originalData.mAdminRecordMap["com.android.test2"] =
-                AdminRecord("com.android.test2").apply { mOrganizationId = "org-id-2" }
-            originalData.mAdminRecordMap["com.android.test3"] = AdminRecord("com.android.test3")
+                AdminRecord(0, "com.android.test2").apply { mOrganizationId = "org-id-2" }
+            originalData.mAdminRecordMap["com.android.test3"] = AdminRecord(0, "com.android.test3")
 
             DevicePolicyData.store(originalData, journaledFile)
             val loadedData = DevicePolicyData(0)
@@ -74,12 +74,12 @@ class DevicePolicyDataTest {
     @Test
     fun testDump_dumpsAdminRecords() {
         val data = DevicePolicyData(10)
-        val record1 = AdminRecord("com.android.test1")
+        val record1 = AdminRecord(10, "com.android.test1")
         data.mAdminRecordMap[record1.mPackageName] = record1
-        val record2 = AdminRecord("com.android.test2").apply { mOrganizationId = "org-id-2" }
+        val record2 = AdminRecord(10, "com.android.test2").apply { mOrganizationId = "org-id-2" }
         data.mAdminRecordMap[record2.mPackageName] = record2
         val record3 =
-            AdminRecord("com.android.test3").apply {
+            AdminRecord(10, "com.android.test3").apply {
                 mOrganizationId = "org-id-3"
                 mEnrollmentSpecificId = "enrollment-id-3"
             }
@@ -91,14 +91,15 @@ class DevicePolicyDataTest {
 
         val output = stringWriter.toString()
         assertThat(output).contains("Enabled Device Admins (User 10, provisioningState: 0):")
-        assertThat(output).contains("AdminRecord (package: com.android.test1):")
+        assertThat(output).contains("AdminRecord (user id: 10, package: com.android.test1):")
         assertThat(output)
             .contains(
-                "AdminRecord (package: com.android.test2):\n" + "    mOrganizationId=org-id-2\n"
+                "AdminRecord (user id: 10, package: com.android.test2):\n" +
+                    "    mOrganizationId=org-id-2\n"
             )
         assertThat(output)
             .contains(
-                "AdminRecord (package: com.android.test3):\n" +
+                "AdminRecord (user id: 10, package: com.android.test3):\n" +
                     "    mOrganizationId=org-id-3\n" +
                     "    mEnrollmentSpecificId=enrollment-id-3\n"
             )

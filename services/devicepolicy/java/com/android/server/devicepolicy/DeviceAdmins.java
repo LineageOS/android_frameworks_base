@@ -23,8 +23,6 @@ import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
 import static android.app.admin.DevicePolicyManager.FINANCED_DEVICE_OWNER;
 import static android.app.admin.DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE;
 import static android.app.admin.DevicePolicyManager.MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE;
-import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED;
-import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED;
 import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.app.admin.DevicePolicyManager.NOT_A_DPC;
 import static android.app.admin.DevicePolicyManager.PROFILE_OWNER_ON_USER_0;
@@ -48,9 +46,12 @@ import android.util.ArraySet;
 import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.SparseArray;
+
 import androidx.annotation.VisibleForTesting;
+
 import com.android.internal.util.Preconditions;
 import com.android.server.utils.Slogf;
+
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -389,6 +390,29 @@ class DeviceAdmins {
                         }
                         return null;
                     });
+        }
+    }
+
+    /**
+     * Find the admin record for the specified package name and user id.
+     *
+     * <p>If the admin record does not exist, it will be created and returned. It is caller's
+     * responsibility to persist the data to disk by calling {@link
+     * DevicePolicyManagerService#saveSettingsLocked(int)}.
+     *
+     * @param packageName the package name
+     * @param userId the user id
+     * @return the existing or newly created admin record
+     */
+    AdminRecord getOrCreateAdminRecord(String packageName, int userId) {
+        Preconditions.checkArgument(packageName != null);
+        Preconditions.checkArgument(userId >= 0);
+        synchronized (mLock.getLockObject()) {
+            DevicePolicyData policy = getUserData(userId);
+            if (!policy.mAdminRecordMap.containsKey(packageName)) {
+                policy.mAdminRecordMap.put(packageName, new AdminRecord(userId, packageName));
+            }
+            return policy.mAdminRecordMap.get(packageName);
         }
     }
 
