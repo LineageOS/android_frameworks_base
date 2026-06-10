@@ -2018,6 +2018,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
         }
         finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
         finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
+        finishT.setCrop(mMainStage.mDimLayer, null);
+        finishT.setCrop(mSideStage.mDimLayer, null);
 
         updateSurfaceBounds(mSplitLayout, finishT, false /* applyResizingOffset */);
         finishT.show(mRootTaskLeash);
@@ -4258,6 +4260,8 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             // original roots.
             finishT.reparent(mMainStage.mDimLayer, mMainStage.mRootLeash);
             finishT.reparent(mSideStage.mDimLayer, mSideStage.mRootLeash);
+            finishT.setCrop(mMainStage.mDimLayer, null);
+            finishT.setCrop(mSideStage.mDimLayer, null);
             finishT.setLayer(mMainStage.mDimLayer, RESTING_DIM_LAYER);
             finishT.setLayer(mSideStage.mDimLayer, RESTING_DIM_LAYER);
             updateSurfaceBounds(mSplitLayout, finishT,

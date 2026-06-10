@@ -454,6 +454,14 @@ public class StageCoordinatorTests extends ShellTestCase {
     }
 
     @Test
+    public void finishEnterSplitScreen_clearsDimLayerCrop() {
+        mStageCoordinator.finishEnterSplitScreen(mTransaction);
+
+        verify(mTransaction).setCrop(eq(mMainStage.mDimLayer), eq(null));
+        verify(mTransaction).setCrop(eq(mSideStage.mDimLayer), eq(null));
+    }
+
+    @Test
     public void testAddActivityOptions_addsBackgroundActivitiesFlags() {
         Bundle bundle = mStageCoordinator.resolveStartStage(STAGE_TYPE_MAIN,
                 SPLIT_POSITION_UNDEFINED, null /* options */, null /* wct */);
@@ -1448,6 +1456,14 @@ public class StageCoordinatorTests extends ShellTestCase {
         mStageCoordinator.onRecentsInSplitAnimationFinishing(false, mWct, mTransaction, info);
 
         verify(mSplitLayout, never()).setRecentsAnimating(anyBoolean());
+    }
+
+    @Test
+    public void testOnRecentsInSplitAnimationFinishing_clearsDimLayerCrop() {
+        mStageCoordinator.onRecentsInSplitAnimationFinishing(true, mWct, mTransaction);
+
+        verify(mTransaction).setCrop(eq(mMainStage.mDimLayer), eq(null));
+        verify(mTransaction).setCrop(eq(mSideStage.mDimLayer), eq(null));
     }
 
     private static int getLaunchWindowingMode(Bundle options) {
