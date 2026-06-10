@@ -817,7 +817,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         // computeConnectionsLSP and ProcStateController update. It also needs to be before
         // postUpdateOomAdjInnerLSP because updated capabilities are read there.
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController.fullUpdate(SystemNode.getInstance());
+            mCapabilityController.fullUpdate(SystemNode.getInstance(), oomAdjReason);
         }
 
         applyLruAdjust(mProcessList.getLruProcessesLOSP());
@@ -915,7 +915,7 @@ public class OomAdjusterImpl extends OomAdjuster {
         //                     switch to use the procState from ProcStateController. Then the
         //                     computation can be moved before computeConnectionsLSP.
         if (ProcessGraph.isEnabled()) {
-            partialUpdateProcessGraphLSP(targets, reachables, topApp, now);
+            partialUpdateProcessGraphLSP(targets, reachables, topApp, now, oomAdjReason);
         }
 
         // If all processes have an assigned adj, no need to calculate and assign cached adjs.
@@ -949,7 +949,7 @@ public class OomAdjusterImpl extends OomAdjuster {
     @GuardedBy({"mServiceLock", "mProcLock"})
     private void partialUpdateProcessGraphLSP(ArraySet<ProcessRecordInternal> targets,
             ArrayList<ProcessRecordInternal> reachables, final ProcessRecordInternal topApp,
-            final long now) {
+            final long now, @OomAdjReason int oomAdjReason) {
         if (!mEdgesToUpdate.isEmpty()) {
             Slog.e(TAG, "mEdgesToUpdate is not empty at the beginning of a partial update");
             mEdgesToUpdate.clear();
@@ -978,7 +978,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             mProcStateController.partialUpdate(mEdgesToUpdate, mReachableNodes);
         }
         if (Flags.enableCapabilityControllerComputation()) {
-            mCapabilityController.partialUpdate(mEdgesToUpdate, mReachableNodes);
+            mCapabilityController.partialUpdate(mEdgesToUpdate, mReachableNodes, oomAdjReason);
         }
         mEdgesToUpdate.clear();
         mReachableNodes.clear();

@@ -20,6 +20,7 @@ import static android.app.ActivityManager.PROCESS_CAPABILITY_ALL;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 
+import static com.android.server.am.psc.Constants.OomAdjust;
 import static com.android.server.am.psc.OomAdjuster.CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_NONE;
 import static com.android.server.am.psc.OomAdjuster.IMPLICIT_CPU_TIME_REASON_OTHER;
@@ -551,6 +552,14 @@ final class ProcessGraph {
             mProcState = procState;
         }
 
+        final int getPid() {
+            return mProc.getPid();
+        }
+
+        final @OomAdjust int getCurAdj() {
+            return mProc.getCurAdj();
+        }
+
         int getMaxAdj() {
             return mProc.getMaxAdj();
         }
@@ -693,6 +702,18 @@ final class ProcessGraph {
 
         @ProcessState int getCurProcState() {
             return mProc.getCurProcState();
+        }
+
+        final @ProcessCapability int getOomAdjusterCapability() {
+            return mProc.getCurCapability();
+        }
+
+        final @CpuTimeReasons int getOomAdjusterCpuTimeReasons() {
+            return mProc.getCurCpuTimeReasons();
+        }
+
+        final @ImplicitCpuTimeReasons int getOomAdjusterImplicitCpuTimeReasons() {
+            return mProc.getCurImplicitCpuTimeReasons();
         }
 
         private ServiceRecordInternal getRunningServiceAt(int index) {
