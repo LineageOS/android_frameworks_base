@@ -17,6 +17,7 @@
 package com.android.systemui.accessibility.accessibilitymenu.settings
 
 import com.android.systemui.accessibility.accessibilitymenu.R
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.LargeButtonPreference
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test

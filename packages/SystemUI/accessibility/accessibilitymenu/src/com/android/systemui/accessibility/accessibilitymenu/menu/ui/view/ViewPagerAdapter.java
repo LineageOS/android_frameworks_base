@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.view;
+package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,7 +26,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
-import com.android.systemui.accessibility.accessibilitymenu.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
 
 import java.util.List;
 

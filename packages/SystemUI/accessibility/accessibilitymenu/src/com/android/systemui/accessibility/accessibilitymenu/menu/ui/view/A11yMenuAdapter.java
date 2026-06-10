@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.view;
+package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
 import android.content.res.Resources;
 import android.graphics.Rect;
@@ -35,8 +35,8 @@ import androidx.annotation.NonNull;
 
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
-import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
-import com.android.systemui.accessibility.accessibilitymenu.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
 
 import java.util.List;
 

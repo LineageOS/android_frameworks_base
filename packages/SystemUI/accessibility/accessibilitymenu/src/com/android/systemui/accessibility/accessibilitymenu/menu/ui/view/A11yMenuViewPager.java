@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.view;
+package com.android.systemui.accessibility.accessibilitymenu.menu.ui.view;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -33,9 +33,9 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.android.systemui.accessibility.accessibilitymenu.AccessibilityMenuService;
 import com.android.systemui.accessibility.accessibilitymenu.R;
-import com.android.systemui.accessibility.accessibilitymenu.activity.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
-import com.android.systemui.accessibility.accessibilitymenu.model.A11yMenuShortcut;
-import com.android.systemui.accessibility.accessibilitymenu.view.A11yMenuFooter.A11yMenuFooterCallBack;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut;
+import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMenuFooter.A11yMenuFooterCallBack;
+import com.android.systemui.accessibility.accessibilitymenu.settings.ui.view.A11yMenuSettingsActivity.A11yMenuPreferenceFragment;
 import com.android.systemui.utils.windowmanager.WindowManagerUtils;
 
 import java.util.ArrayList;

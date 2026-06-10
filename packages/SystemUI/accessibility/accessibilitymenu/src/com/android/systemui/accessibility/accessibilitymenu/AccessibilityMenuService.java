@@ -46,8 +46,8 @@ import android.view.accessibility.AccessibilityEvent;
 import androidx.preference.PreferenceManager;
 
 import com.android.settingslib.display.BrightnessUtils;
-import com.android.systemui.accessibility.accessibilitymenu.model.A11yMenuShortcut.ShortcutId;
-import com.android.systemui.accessibility.accessibilitymenu.view.A11yMenuOverlayLayout;
+import com.android.systemui.accessibility.accessibilitymenu.menu.data.model.A11yMenuShortcut.ShortcutId;
+import com.android.systemui.accessibility.accessibilitymenu.menu.ui.view.A11yMenuOverlayLayout;
 
 import java.util.List;
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.settings
+package com.android.systemui.accessibility.accessibilitymenu.settings.ui.view
 
 import android.content.Context
 import android.content.Intent
@@ -22,9 +22,9 @@ import android.provider.Browser
 import android.provider.Settings
 import androidx.core.net.toUri
 import com.android.settingslib.metadata.PreferenceAvailabilityProvider
-import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.settingslib.metadata.PreferenceMetadata
 import com.android.settingslib.metadata.UI_ONLY_PREFERENCE
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
 import com.android.systemui.accessibility.accessibilitymenu.R
 
 /** Preference for displaying help information. */
@@ -49,7 +49,8 @@ class HelpPreference : PreferenceMetadata, PreferenceAvailabilityProvider {
         }
     }
 
-    override val availabilityDescription = "Must not be during setup. The intent must resolve to an activity."
+    override val availabilityDescription =
+        "Must not be during setup. The intent must resolve to an activity."
 
     override fun getAvailabilityStability() = PreconditionStability.UNSTABLE
 

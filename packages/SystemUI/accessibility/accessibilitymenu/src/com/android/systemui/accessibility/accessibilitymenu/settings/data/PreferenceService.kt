@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu
+package com.android.systemui.accessibility.accessibilitymenu.settings.data
 
 import com.android.settingslib.ipc.ApiPermissionChecker
 import com.android.settingslib.service.PreferenceService as SettingsLibPreferenceService

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.accessibility.accessibilitymenu.search
+package com.android.systemui.accessibility.accessibilitymenu.settings.data
 
 import android.database.Cursor
 import android.database.MatrixCursor
