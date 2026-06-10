@@ -3594,7 +3594,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CaptureRequest#SCALER_CROP_REGION
      * @see CaptureRequest#CONTROL_ZOOM_METHOD
      */
-    @FlaggedApi(Flags.FLAG_ZOOM_METHOD)
     public static final int CONTROL_ZOOM_METHOD_AUTO = 0;
 
     /**
@@ -3604,7 +3603,6 @@ public abstract class CameraMetadata<TKey> {
      * @see CaptureRequest#CONTROL_ZOOM_RATIO
      * @see CaptureRequest#CONTROL_ZOOM_METHOD
      */
-    @FlaggedApi(Flags.FLAG_ZOOM_METHOD)
     public static final int CONTROL_ZOOM_METHOD_ZOOM_RATIO = 1;
 
     //
