@@ -3364,7 +3364,7 @@
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- Required by apps wanting to query for and/or access Human Interface Device (HID)
-        nodes using {@link android.hardware.input.HidManager}.
+        nodes using {@link android.hardware.hid.HidManager}.
         <p>Protection level: internal|appop
         @FlaggedApi(com.android.hardware.input.Flags.FLAG_HID_API) -->
     <permission
