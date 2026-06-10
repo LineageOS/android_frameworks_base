@@ -20,6 +20,14 @@ flag {
 }
 
 flag {
+    name: "aapm_enterprise_integration"
+    namespace: "responsible_apis"
+    description: "Allow Enterprise to enforce AAPM on managed devices."
+    is_exported: true
+    bug: "514130817"
+}
+
+flag {
     name: "aapm_feature_disable_debugging_features"
     namespace: "responsible_apis"
     description: "Android Advanced Protection Mode Feature: Disable Debugging Features"

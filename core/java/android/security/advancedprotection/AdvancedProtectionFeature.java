@@ -180,7 +180,7 @@ public final class AdvancedProtectionFeature implements Parcelable {
      */
     @FlaggedApi(android.security.Flags.FLAG_AAPM_API_V2)
     public boolean isProvisioned() {
-        return mProvisioningMode < PROVISIONING_MODE_DEPROVISIONED_BY_DEFAULT;
+        return isFeatureProvisioned(mProvisioningMode);
     }
 
     /**
@@ -193,6 +193,12 @@ public final class AdvancedProtectionFeature implements Parcelable {
     @ProvisioningMode
     public int getProvisioningMode() {
         return mProvisioningMode;
+    }
+
+    /** Helper method to determine if a feature's provisioning mode is in the provisioned range. */
+    @Hide
+    public static boolean isFeatureProvisioned(@ProvisioningMode int featureProvisioningMode) {
+        return featureProvisioningMode < PROVISIONING_MODE_DEPROVISIONED_BY_DEFAULT;
     }
 
     @Override

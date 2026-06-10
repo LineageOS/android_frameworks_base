@@ -14293,6 +14293,7 @@ package android.security.advancedprotection {
     field @FlaggedApi("android.security.aapm_feature_disable_debugging_features") public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7; // 0x7
     field @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin") public static final int FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN = 5; // 0x5
     field public static final int FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES = 1; // 0x1
+    field @FlaggedApi("android.security.aapm_enterprise_integration") public static final int FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB = 8; // 0x8
     field public static final int FEATURE_ID_DISALLOW_USB = 2; // 0x2
     field public static final int FEATURE_ID_DISALLOW_WEP = 3; // 0x3
     field public static final int FEATURE_ID_ENABLE_MTE = 4; // 0x4
