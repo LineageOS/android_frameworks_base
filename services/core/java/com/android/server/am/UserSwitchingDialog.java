@@ -25,6 +25,7 @@ import android.annotation.UserIdInt;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.UserInfo;
+import android.content.pm.ActivityInfo;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -136,6 +137,11 @@ class UserSwitchingDialog extends Dialog {
                 WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS;
         attrs.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        if (mShowWallpaper) {
+            // The wallpaper background is determined when the dialog is created. Postpone rotations
+            // until after the dialog is dismissed.
+            attrs.screenOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED;
+        }
         window.setAttributes(attrs);
         window.setBackgroundDrawableResource(android.R.color.transparent);
         window.setType(WindowManager.LayoutParams.TYPE_SYSTEM_ERROR);
