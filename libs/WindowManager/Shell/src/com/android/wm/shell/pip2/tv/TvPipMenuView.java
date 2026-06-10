@@ -68,7 +68,7 @@ import java.util.List;
  * the TvPipActionsProvider as well as the buttons for manually moving the PiP.
  */
 public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.Listener,
-        TvPipMenuEduTextDrawer.Listener {
+        TvPipMenuEduTextLayer.Listener {
     private static final String TAG = "TvPip2MenuView";
 
     private final TvPipMenuView.Listener mListener;
@@ -80,17 +80,14 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
     private final RecyclerViewAdapter mRecyclerViewAdapter;
 
     private final View mPipFrameView;
-    private final View mMenuFrameView;
-    private final View mPipView;
 
     private final View mPipBackground;
     private final View mDimLayer;
 
-    private final TvPipMenuEduTextDrawer mEduTextDrawer;
+    private final TvPipMenuEduTextLayer mEduTextLayer;
     private final ViewGroup mEduTextContainer;
 
     private final int mPipMenuOuterSpace;
-    private final int mPipMenuBorderWidth;
 
     private final int mButtonStartEndOffset;
 
@@ -115,7 +112,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
     public TvPipMenuView(@NonNull Context context, @NonNull Handler mainHandler,
             @NonNull Listener listener, TvPipActionsProvider tvPipActionsProvider) {
         super(context, null, 0, 0);
-        inflate(context, R.layout.tv_pip_menu, this);
+        inflate(context, R.layout.tv_pip2_menu, this);
 
         mMainHandler = mainHandler;
         mListener = listener;
@@ -132,9 +129,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
 
         tvPipActionsProvider.addListener(this);
 
-        mMenuFrameView = findViewById(R.id.tv_pip_menu_frame);
         mPipFrameView = findViewById(R.id.tv_pip_border);
-        mPipView = findViewById(R.id.tv_pip);
 
         mPipBackground = findViewById(R.id.tv_pip_menu_background);
         mDimLayer = findViewById(R.id.tv_pip_menu_dim_layer);
@@ -150,15 +145,14 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         mPipMenuFadeAnimationDuration =
                 res.getInteger(R.integer.tv_window_menu_fade_animation_duration);
         mPipMenuOuterSpace = res.getDimensionPixelSize(R.dimen.pip_menu_outer_space);
-        mPipMenuBorderWidth = res.getDimensionPixelSize(R.dimen.pip_menu_border_width);
         mArrowElevation = res.getDimensionPixelSize(R.dimen.pip_menu_arrow_elevation);
         mButtonStartEndOffset = res.getDimensionPixelSize(R.dimen.pip_menu_button_start_end_offset);
 
         initMoveArrows();
 
-        mEduTextDrawer = new TvPipMenuEduTextDrawer(mContext, mainHandler, this);
+        mEduTextLayer = new TvPipMenuEduTextLayer(mContext, mainHandler, this);
         mEduTextContainer = (ViewGroup) findViewById(R.id.tv_pip_menu_edu_text_container);
-        mEduTextContainer.addView(mEduTextDrawer);
+        mEduTextContainer.addView(mEduTextLayer);
     }
 
     private void initMoveArrows() {
@@ -220,6 +214,17 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         }
     }
 
+    /**
+     * Sets the visibility of the edu text components.
+     */
+    public void setEduTextVisibility(boolean showEduText) {
+        if (showEduText) {
+            mEduTextContainer.setVisibility(VISIBLE);
+        } else {
+            mEduTextContainer.setVisibility(GONE);
+        }
+    }
+
     void onPipTransitionToTargetBoundsStarted(Rect targetBounds) {
         if (targetBounds == null) {
             return;
@@ -276,7 +281,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
                 .start();
 
         if (enterTransition) {
-            mEduTextDrawer.init();
+            mEduTextLayer.init();
         }
 
         boolean vertical = mCurrentPipBounds.height() > mCurrentPipBounds.width();
@@ -302,36 +307,15 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         if (updatedPipBounds.equals(mCurrentPipBounds)) return;
 
         mCurrentPipBounds.set(updatedPipBounds);
-        updatePipFrameBounds();
+        keepFocusedButtonInView();
     }
 
     /**
-     * Update mPipFrameView's bounds according to the new pip window bounds. We can't
-     * make mPipFrameView match_parent, because the pip menu might contain other content around
-     * the pip window (e.g. edu text).
-     * TvPipMenuView needs to account for this so that it can draw a white border around the whole
-     * pip menu when it gains focus.
+     * Keeps the focused button within the visible area of the RecyclerView while the PiP
+     * is changing size. This prevents the button from losing focus during transitions,
+     * which would otherwise require the user to scroll and re-focus.
      */
-    private void updatePipFrameBounds() {
-        if (mPipFrameView.getVisibility() == VISIBLE) {
-            final ViewGroup.LayoutParams pipFrameParams = mPipFrameView.getLayoutParams();
-            if (pipFrameParams != null) {
-                pipFrameParams.width = mCurrentPipBounds.width() + 2 * mPipMenuBorderWidth;
-                pipFrameParams.height = mCurrentPipBounds.height() + 2 * mPipMenuBorderWidth;
-                mPipFrameView.setLayoutParams(pipFrameParams);
-            }
-        }
-
-        final ViewGroup.LayoutParams pipViewParams = mPipView.getLayoutParams();
-        if (pipViewParams != null) {
-            pipViewParams.width = mCurrentPipBounds.width();
-            pipViewParams.height = mCurrentPipBounds.height();
-            mPipView.setLayoutParams(pipViewParams);
-        }
-
-        // Keep focused button within the visible area while the PiP is changing size. Otherwise,
-        // the button would lose focus which would cause a need for scrolling and re-focusing after
-        // the animation finishes, which does not look good.
+    private void keepFocusedButtonInView() {
         View focusedChild = mActionButtonsRecyclerView.getFocusedChild();
         if (focusedChild != null) {
             mActionButtonsRecyclerView.scrollToPosition(
@@ -342,7 +326,6 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
     Rect getPipMenuContainerBounds(Rect pipBounds) {
         final Rect menuUiBounds = new Rect(pipBounds);
         menuUiBounds.inset(-mPipMenuOuterSpace, -mPipMenuOuterSpace);
-        menuUiBounds.bottom += mEduTextDrawer.getEduTextDrawerHeight();
         return menuUiBounds;
     }
 
@@ -377,7 +360,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
 
         animateAlphaTo(mA11yManager.isEnabled() ? 1f : 0f, mDimLayer);
 
-        mEduTextDrawer.closeIfNeeded();
+        mEduTextLayer.closeIfNeeded();
     }
 
     void resetMenu() {
@@ -394,7 +377,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
         hideMovementHints();
         setFrameHighlighted(true);
         animateAlphaTo(1f, mDimLayer);
-        mEduTextDrawer.closeIfNeeded();
+        mEduTextLayer.closeIfNeeded();
 
         if (mCurrentMenuMode == MODE_MOVE_MENU) {
             refocusButton(mTvPipActionsProvider.getFirstIndexOfAction(ACTION_MOVE));
@@ -480,20 +463,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
     }
 
     @Override
-    public void onCloseEduTextAnimationStart() {
-        mListener.onCloseEduText();
-    }
-
-    @Override
-    public void onCloseEduTextAnimationUpdate() {
-        mListener.onCloseEduTextMenuBoundsChange();
-    }
-
-    @Override
     public void onCloseEduTextAnimationEnd() {
-        mListener.onCloseEduTextMenuBoundsChange();
-        mEduTextDrawer.setVisibility(GONE);
-        mPipFrameView.setVisibility(GONE);
         mEduTextContainer.setVisibility(GONE);
     }
 
@@ -597,7 +567,7 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
     }
 
     private void setFrameHighlighted(boolean highlighted) {
-        mMenuFrameView.setActivated(highlighted);
+        mPipFrameView.setActivated(highlighted);
     }
 
     private class RecyclerViewAdapter extends
@@ -663,15 +633,5 @@ public class TvPipMenuView extends FrameLayout implements TvPipActionsProvider.L
          */
         void onPipMovement(int keycode);
 
-        /**
-         *  The edu text closing impacts the size of the Picture-in-Picture window and influences
-         *  how it is positioned on the screen.
-         */
-        void onCloseEduText();
-
-        /**
-         * Called when the edu text drawer animation updates the menu bounds.
-         */
-        void onCloseEduTextMenuBoundsChange();
     }
 }

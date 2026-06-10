@@ -26,4 +26,15 @@
         <item name="android:textColor">@color/tv_pip_edu_text</item>
     </style>
 
+    <style name="TvPip2EduText">
+        <item name="android:fontFamily">@string/font_display_medium</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:letterSpacing">0.0556</item>
+        <item name="android:lineSpacingExtra">4sp</item>
+        <item name="android:lineHeight">10sp</item>
+        <item name="android:textColor">@color/tv_pip2_edu_text</item>
+    </style>
+
 </resources>
