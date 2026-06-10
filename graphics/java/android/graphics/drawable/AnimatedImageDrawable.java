@@ -536,10 +536,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
 
     @Override
     public void setFilterBitmap(boolean filterBitmap) {
-        if (!Flags.animatedImageDrawableFilterBitmap()) {
-            super.setFilterBitmap(filterBitmap);
-            return;
-        }
         if (mState.mNativePtr == 0) {
             throw new IllegalStateException(
               "called setFilterBitmap on empty AnimatedImageDrawable"
@@ -552,9 +548,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
 
     @Override
     public boolean isFilterBitmap() {
-        if (!Flags.animatedImageDrawableFilterBitmap()) {
-            return super.isFilterBitmap();
-        }
         if (mState.mNativePtr == 0) {
             throw new IllegalStateException(
                 "called isFilterBitmap on empty AnimatedImageDrawable"
