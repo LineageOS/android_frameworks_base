@@ -67,7 +67,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
@@ -78,6 +80,7 @@ import java.util.stream.Collectors;
 public class TrustTokenManagerService extends SystemService {
     private static final String TAG = "TrustTokenManagerService";
     private static final int MAX_TOKEN_NUM_PER_TYPE = 20000;
+    private static final int MASTER_KEY_INCARNATION_BYTES = 8;
 
     @VisibleForTesting
     static final long SYSTEM_UP_TO_DATE_THRESHOLD_MILLIS = Duration.ofDays(183).toMillis();
@@ -145,8 +148,9 @@ public class TrustTokenManagerService extends SystemService {
         return mInternal;
     }
 
+    @VisibleForTesting
     @NonNull
-    private Impl impl() {
+    Impl impl() {
         if (mInitialized.get()) {
             return mImpl;
         }
@@ -155,7 +159,7 @@ public class TrustTokenManagerService extends SystemService {
                     TrustTokenUnavailableException.ERROR_BOOT_NOT_COMPLETE,
                     "TrustTokenManager is not available until the boot is complete");
         }
-        long uid = Binder.clearCallingIdentity();
+        final long uid = Binder.clearCallingIdentity();
         try {
             // Short-circuit if there's no provider.
             var provider = TrustTokenProvider.getServiceProvider(mContext);
@@ -188,7 +192,9 @@ public class TrustTokenManagerService extends SystemService {
         private final Clock mClock;
         private final TrustTokenRefreshService.Scheduler mRefreshScheduler;
         private final TrustTokenCleanUpService.Scheduler mCleanUpScheduler;
-        private final TrustTokenMasterKey mMasterKey;
+        private TrustTokenMasterKey mMasterKey;
+        private final ReadWriteLock mMasterKeyLock = new ReentrantReadWriteLock();
+        private final Lock mMasterKeyReadLock = mMasterKeyLock.readLock();
         private TrustAnchor mTrustAnchor;
         private final ReadWriteLock mTrustAnchorLock = new ReentrantReadWriteLock();
         private final Lock mTrustAnchorReadLock = mTrustAnchorLock.readLock();
@@ -198,7 +204,7 @@ public class TrustTokenManagerService extends SystemService {
         Impl(Context context) {
             this(
                     context,
-                    TrustTokenMasterKey.fromKeyStore(MASTER_KEY_PREFIX),
+                    /* masterKey= */ null,
                     TrustTokenSqliteDatabase.create(
                             context, context.getDatabasePath(DATABASE_NAME), Clock.SYSTEM_CLOCK),
                     Clock.SYSTEM_CLOCK);
@@ -211,7 +217,19 @@ public class TrustTokenManagerService extends SystemService {
                 Clock clock) {
             mDatabase = database;
             if (masterKey == null) {
-                masterKey = TrustTokenMasterKey.generateMasterKey(MASTER_KEY_PREFIX);
+                byte[] incarnation = mDatabase.getMasterKeyIncarnation();
+                if (incarnation == null) {
+                    incarnation = newIncarnation();
+                    // Update the incarnation in the database before generating the key to avoid
+                    // leaked keys.
+                    database.updateMasterKeyIncarnation(incarnation);
+                    masterKey = TrustTokenMasterKey.generateMasterKey(masterKeyPrefix(incarnation));
+                } else {
+                    masterKey = TrustTokenMasterKey.fromKeyStore(masterKeyPrefix(incarnation));
+                    if (masterKey == null) {
+                        scheduleRepair(context);
+                    }
+                }
             }
             mMasterKey = masterKey;
             mClock = clock;
@@ -281,7 +299,18 @@ public class TrustTokenManagerService extends SystemService {
                 } finally {
                     mTrustAnchorReadLock.unlock();
                 }
-                byte[] challengeResponse = mMasterKey.sign(setWithKey.getKey(), challenge);
+                byte[] challengeResponse;
+                mMasterKeyReadLock.lock();
+                try {
+                    challengeResponse = getMasterKey().sign(setWithKey.getKey(), challenge);
+                } catch (TrustTokenUnavailableException e) {
+                    if (e.getErrorCode() == TrustTokenUnavailableException.ERROR_MASTER_KEY) {
+                        scheduleRepair(mContext);
+                    }
+                    throw e;
+                } finally {
+                    mMasterKeyReadLock.unlock();
+                }
                 logger.setOutcome(MetricsLogger.AcquireTokenCalled.OUTCOME_SUCCESS).log();
                 return new TrustTokenWithChallenge(
                         setWithKey.getTokenSet().asVerifiedDeviceToken(), challengeResponse);
@@ -387,9 +416,11 @@ public class TrustTokenManagerService extends SystemService {
                         "generatePerTokenKeys",
                         traceCookie);
                 Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> keysAndAttestation;
+                mMasterKeyReadLock.lock();
                 try {
-                    keysAndAttestation = mMasterKey.generatePerTokenKeys(num, cancellation);
+                    keysAndAttestation = getMasterKey().generatePerTokenKeys(num, cancellation);
                 } finally {
+                    mMasterKeyReadLock.unlock();
                     Trace.asyncTraceForTrackEnd(
                             Trace.TRACE_TAG_SYSTEM_SERVER, "TrustToken", traceCookie);
                 }
@@ -409,6 +440,9 @@ public class TrustTokenManagerService extends SystemService {
                 return;
             } catch (TrustTokenUnavailableException e) {
                 Slog.i(TAG, "Unavailable: " + e);
+                if (e.getErrorCode() == TrustTokenUnavailableException.ERROR_MASTER_KEY) {
+                    scheduleRepair(mContext);
+                }
                 wrappedCallback.onError(e);
                 return;
             }
@@ -464,6 +498,25 @@ public class TrustTokenManagerService extends SystemService {
             }
         }
 
+        void repair() {
+            mMasterKeyLock.writeLock().lock();
+            try {
+                byte[] incarnation = mDatabase.getMasterKeyIncarnation();
+                if (incarnation != null) {
+                    TrustTokenMasterKey.removeFromKeyStore(masterKeyPrefix(incarnation));
+                }
+                // Creates a new master key.
+                incarnation = newIncarnation();
+                mDatabase.updateMasterKeyIncarnation(incarnation);
+                mMasterKey = TrustTokenMasterKey.generateMasterKey(masterKeyPrefix(incarnation));
+            } finally {
+                mMasterKeyLock.writeLock().unlock();
+            }
+            // Deletes all tokens.
+            mDatabase.cleanUpTrustTokenSets(
+                    TrustTokenSet.TYPE_VERIFIED_DEVICE, 0, (token) -> false);
+        }
+
         MetricsLogger.TrustTokenState pullState() {
             return new MetricsLogger.TrustTokenState()
                     .setHasProvider(true)
@@ -475,6 +528,9 @@ public class TrustTokenManagerService extends SystemService {
         }
 
         void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout, @Nullable String[] args) {
+            fout.println(
+                    "incarnation: "
+                            + HexFormat.of().formatHex(mDatabase.getMasterKeyIncarnation()));
             fout.println("hasTrustAnchor: " + (mTrustAnchor != null));
             fout.println("authorityFallback: " + mAuthorityFallback);
             fout.println("numRootKey: " + mNumRootKey);
@@ -540,6 +596,16 @@ public class TrustTokenManagerService extends SystemService {
             return mTrustAnchor;
         }
 
+        @NonNull
+        @GuardedBy("mMasterKeyReadLock")
+        private TrustTokenMasterKey getMasterKey() throws TrustTokenUnavailableException {
+            if (mMasterKey == null) {
+                throw new TrustTokenUnavailableException(
+                        TrustTokenUnavailableException.ERROR_MASTER_KEY, "missing master key");
+            }
+            return mMasterKey;
+        }
+
         private boolean isOnDeviceKeyUpToDate(TrustConfiguration configuration) {
             int keyTimestamp =
                     mContext.getResources()
@@ -599,6 +665,25 @@ public class TrustTokenManagerService extends SystemService {
                 validTokens.add(new TrustTokenSetWithKey(key, token));
             }
             mDatabase.addTrustTokenSets(validTokens);
+        }
+
+        private static void scheduleRepair(Context context) {
+            final long uid = Binder.clearCallingIdentity();
+            try {
+                new TrustTokenRepairService.Scheduler(context).scheduleRepair();
+            } finally {
+                Binder.restoreCallingIdentity(uid);
+            }
+        }
+
+        private static byte[] newIncarnation() {
+            var incarnation = new byte[MASTER_KEY_INCARNATION_BYTES];
+            ThreadLocalRandom.current().nextBytes(incarnation);
+            return incarnation;
+        }
+
+        private static String masterKeyPrefix(byte[] incarnation) {
+            return MASTER_KEY_PREFIX + HexFormat.of().formatHex(incarnation);
         }
     }
 
@@ -704,6 +789,11 @@ public class TrustTokenManagerService extends SystemService {
                 @Override
                 public void cleanUpDatabase() {
                     impl().cleanUpDatabase();
+                }
+
+                @Override
+                public void repair() {
+                    impl().repair();
                 }
             };
 

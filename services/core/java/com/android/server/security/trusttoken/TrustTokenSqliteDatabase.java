@@ -143,13 +143,38 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     @Nullable
     TrustConfiguration getTrustConfiguration() {
         DatabaseHelper db = getWritableDatabase();
-        return db.getTrustConfiguration();
+        byte[] serializedConfig = db.getMetadata(TRUST_CONFIGURATION);
+        if (serializedConfig == null) {
+            return null;
+        }
+        try {
+            return TrustConfiguration.deserialize(serializedConfig);
+        } catch (IOException e) {
+            throw new IllegalStateException("failed to deserialize TrustConfiguration", e);
+        }
     }
 
     @Override
     void updateTrustConfiguration(@NonNull TrustConfiguration configuration) {
         DatabaseHelper db = getWritableDatabase();
-        db.updateTrustConfiguration(configuration);
+        try {
+            db.updateMetadata(TRUST_CONFIGURATION, configuration.serialize());
+        } catch (IOException e) {
+            throw new IllegalArgumentException("failed to serialize TrustConfiguration", e);
+        }
+    }
+
+    @Override
+    @NonNull
+    byte[] getMasterKeyIncarnation() {
+        DatabaseHelper db = getWritableDatabase();
+        return db.getMetadata(MASTER_KEY_INCARNATION);
+    }
+
+    @Override
+    void updateMasterKeyIncarnation(@NonNull byte[] incarnation) {
+        DatabaseHelper db = getWritableDatabase();
+        db.updateMetadata(MASTER_KEY_INCARNATION, incarnation);
     }
 
     @Override
@@ -189,6 +214,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     }
 
     private static final String TRUST_CONFIGURATION = "trust_configuration";
+    private static final String MASTER_KEY_INCARNATION = "master_key_incarnation";
 
     private DatabaseHelper getWritableDatabase() {
         return new DatabaseHelper(mOpenHelper.getWritableDatabase());
@@ -391,14 +417,15 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                     new String[] {String.valueOf(type), String.valueOf(maxRowId)});
         }
 
-        TrustConfiguration getTrustConfiguration() {
+        @Nullable
+        byte[] getMetadata(String name) {
             Cursor cursor =
                     mDatabase.query(
                             /* distinct= */ false,
                             /* table= */ Schema.Metadata.name(),
                             /* columns= */ new String[] {Schema.Metadata.VALUE},
                             /* selection= */ Schema.Metadata.NAME + " = ?",
-                            /* selectionArgs= */ new String[] {TRUST_CONFIGURATION},
+                            /* selectionArgs= */ new String[] {name},
                             /* groupBy= */ null,
                             /* having= */ null,
                             /* orderBy= */ null,
@@ -407,26 +434,16 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                 if (!cursor.moveToNext()) {
                     return null;
                 }
-                byte[] configBlob =
-                        cursor.getBlob(cursor.getColumnIndexOrThrow(Schema.Metadata.VALUE));
-                try {
-                    return TrustConfiguration.deserialize(configBlob);
-                } catch (IOException e) {
-                    throw new IllegalStateException("failed to deserialize TrustConfiguration", e);
-                }
+                return cursor.getBlob(cursor.getColumnIndexOrThrow(Schema.Metadata.VALUE));
             } finally {
                 cursor.close();
             }
         }
 
-        void updateTrustConfiguration(TrustConfiguration configuration) {
+        void updateMetadata(String name, byte[] value) {
             ContentValues values = new ContentValues();
-            values.put(Schema.Metadata.NAME, TRUST_CONFIGURATION);
-            try {
-                values.put(Schema.Metadata.VALUE, configuration.serialize());
-            } catch (IOException e) {
-                throw new IllegalArgumentException("failed to serialize TrustConfiguration", e);
-            }
+            values.put(Schema.Metadata.NAME, name);
+            values.put(Schema.Metadata.VALUE, value);
             mDatabase.replaceOrThrow(Schema.Metadata.name(), /* nullColumnHack= */ null, values);
         }
     }
