@@ -87,6 +87,18 @@ public class SystemUIDialogManager implements Dumpable {
                 });
     }
 
+    /** Dismisses all tracked dialogs across all displays. */
+    public void dismissAllDialogs() {
+        Set<Dialog> dialogsToDismiss = new HashSet<>(mDialogsShowing);
+        for (Dialog dialog : dialogsToDismiss) {
+            if (dialog instanceof SystemUIDialog systemUIDialog) {
+                systemUIDialog.dismissWithoutAnimation();
+            } else {
+                dialog.dismiss();
+            }
+        }
+    }
+
     /**
      * Register a listener to receive callbacks.
      */
