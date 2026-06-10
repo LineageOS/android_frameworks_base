@@ -19,6 +19,7 @@ package com.android.server.appfunctions.allowlist;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_INVALID_REQUEST;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_NETWORK;
 import static android.os.allowlist.AllowlistManager.RESPONSE_STATUS_ERROR_PROVIDER;
+import static com.android.server.appfunctions.AppFunctionExecutors.THREAD_POOL_EXECUTOR;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -286,8 +287,7 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
         AndroidFuture<AllowlistResponse> future = new AndroidFuture<>();
         mAllowlistManager.queryAllowlist(
                 request,
-                // This just completes the future hence no need to use a multi-threaded executor.
-                Runnable::run,
+                THREAD_POOL_EXECUTOR,
                 new Consumer<>() {
                     @Override
                     public void accept(@NonNull AllowlistResponse response) {
