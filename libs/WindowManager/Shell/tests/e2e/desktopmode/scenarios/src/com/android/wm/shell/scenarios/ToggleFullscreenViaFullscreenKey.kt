@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.scenarios
 
+import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
@@ -24,7 +25,6 @@ import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
 import com.android.server.wm.flicker.helpers.KeyEventHelper
-import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.After
 import org.junit.Before
@@ -37,13 +37,15 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
     private val device = UiDevice.getInstance(getInstrumentation())
     private val immersiveAppHelper = ImmersiveAppHelper(getInstrumentation())
     private val immersiveApp = DesktopModeAppHelper(immersiveAppHelper)
-    private val simpleApp = DesktopModeAppHelper(SimpleAppHelper(getInstrumentation()))
+    // Explicitly use app with different package than immersiveApp to avoid multiple instance
+    // from same package being grouped together in "Manage Windows" when opening from taskbar
+    private val clockApp = DesktopModeAppHelper(ClockAppHelper(getInstrumentation()))
     private val keyEventHelper = KeyEventHelper(getInstrumentation())
 
     @Before
     fun setup() {
         immersiveApp.enterDesktopMode(wmHelper, device, isImmersiveApp = true)
-        simpleApp.enterDesktopMode(wmHelper, device, isImmersiveApp = false)
+        clockApp.enterDesktopMode(wmHelper, device)
 
         tapl.launcherProcessInfo.showTaskbarIfHidden()
     }
@@ -73,11 +75,11 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
     @Test
     open fun moveSplitScreenToFullscreen() {
         // Enter split screen mode.
-        simpleApp.exitDesktopModeToSplitScreenWithDesktopLayoutMenu(wmHelper, device)
+        clockApp.exitDesktopModeToSplitScreenWithDesktopLayoutMenu(wmHelper, device)
         tapl.launchedAppState.taskbar
             .getAppIcon(immersiveAppHelper.appName)
             .launch(immersiveApp.packageName)
-        SplitScreenUtils.waitForSplitComplete(wmHelper, simpleApp, immersiveApp)
+        SplitScreenUtils.waitForSplitComplete(wmHelper, clockApp, immersiveApp)
 
         // Ensure that the immersive app is in focus.
         immersiveApp.bringToFront(wmHelper, device)
@@ -90,6 +92,6 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
     @After
     fun teardown() {
         immersiveApp.exit(wmHelper)
-        simpleApp.exit(wmHelper)
+        clockApp.exit(wmHelper)
     }
 }
