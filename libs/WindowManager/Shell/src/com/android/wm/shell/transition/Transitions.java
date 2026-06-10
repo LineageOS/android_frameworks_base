@@ -960,11 +960,11 @@ public class Transitions implements RemoteCallable<Transitions>,
             }
             if (!change.hasFlags(FLAG_IS_OCCLUDED)) {
                 allOccluded = false;
-            } else if (change.hasAllFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)
+            }
+            if (change.hasAllFlags(TransitionInfo.FLAGS_IS_OCCLUDED_NO_ANIMATION)
                     || change.hasAllFlags(TransitionInfo.FLAG_INVISIBLE)) {
                 // Remove the change because it should be invisible in the animation.
                 info.getChanges().remove(i);
-                continue;
             }
         }
         // There does not need animation when:
