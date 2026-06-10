@@ -689,38 +689,9 @@ fun ContentScope.NestedScrollingNotificationPanel(
     )
 }
 
-/** Contents of the NotificationShade that are not scrollable. */
-@Composable
-internal fun ContentScope.NonScrollingNotificationShadeContent(
-    tag: String,
-    viewModel: NotificationsPlaceholderViewModel,
-    stackScrollView: NotificationScrollView,
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
-    stackTopPadding: Dp,
-    modifier: Modifier = Modifier,
-    shouldIncludeHeadsUpSpace: Boolean = true,
-) {
-    Box(modifier) {
-        if (shouldIncludeHeadsUpSpace) {
-            HeadsUpNotificationPlaceholder(
-                tag = tag,
-                stackScrollView = stackScrollView,
-                viewModel = viewModel,
-                modifier = Modifier.padding(top = stackTopPadding),
-            )
-        }
-        if (NotificationRulesUi.isEnabled) {
-            NotificationRulesEntryPoint(
-                notificationRulesParentViewModel = notificationRulesParentViewModel,
-                modifier = Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
-            )
-        }
-    }
-}
-
 /** Composable showing an entry point into the notification rules page. */
 @Composable
-private fun NotificationRulesEntryPoint(
+internal fun NotificationRulesEntryPoint(
     notificationRulesParentViewModel: NotificationRulesParentViewModel?,
     modifier: Modifier = Modifier,
 ) {
