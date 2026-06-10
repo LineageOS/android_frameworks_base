@@ -56,13 +56,15 @@ constructor(
                     return@callbackFlow
                 }
 
+                fun isTargetMediaNotification(entry: NotificationEntry): Boolean {
+                    return entry.sbn.packageName == packageName &&
+                        entry.sbn.user == userHandle &&
+                        entry.sbn.notification.isMediaNotification
+                }
+
                 fun sendCurrentIcons() {
                     val mediaEntry =
-                        notifCollection.allNotifs.firstOrNull { entry ->
-                            entry.sbn.packageName == packageName &&
-                                entry.sbn.user == userHandle &&
-                                entry.sbn.notification.isMediaNotification
-                        }
+                        notifCollection.allNotifs.firstOrNull { isTargetMediaNotification(it) }
 
                     val notification = mediaEntry?.sbn?.notification
                     val smallIcon: Icon? = notification?.getSmallIcon()
@@ -76,29 +78,19 @@ constructor(
                 val listener =
                     object : NotifCollectionListener {
                         override fun onEntryAdded(entry: NotificationEntry) {
-                            if (
-                                entry.sbn.packageName == packageName &&
-                                    entry.sbn.user == userHandle &&
-                                    entry.sbn.notification.isMediaNotification
-                            ) {
+                            if (isTargetMediaNotification(entry)) {
                                 sendCurrentIcons()
                             }
                         }
 
                         override fun onEntryUpdated(entry: NotificationEntry) {
-                            if (
-                                entry.sbn.packageName == packageName &&
-                                    entry.sbn.user == userHandle &&
-                                    entry.sbn.notification.isMediaNotification
-                            ) {
+                            if (isTargetMediaNotification(entry)) {
                                 sendCurrentIcons()
                             }
                         }
 
                         override fun onEntryRemoved(entry: NotificationEntry, reason: Int) {
-                            if (
-                                entry.sbn.packageName == packageName && entry.sbn.user == userHandle
-                            ) {
+                            if (isTargetMediaNotification(entry)) {
                                 sendCurrentIcons()
                             }
                         }
