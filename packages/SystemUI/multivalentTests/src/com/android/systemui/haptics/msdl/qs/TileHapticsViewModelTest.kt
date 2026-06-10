@@ -124,8 +124,8 @@ class TileHapticsViewModelTest : SysuiTestCase() {
             underTest.setTileInteractionState(
                 TileHapticsViewModel.TileInteractionState.LONG_CLICKED
             )
-            // WHEN an activityis launched as a consequence
-            underTest.onActivityLaunchTransitionStart()
+            // WHEN an activity launch intent starts as a consequence
+            underTest.onActivityLaunchIntentStarted(true)
 
             runCurrent()
 
@@ -153,8 +153,8 @@ class TileHapticsViewModelTest : SysuiTestCase() {
         testScope.runTest {
             // WHEN the tile is clicked and its action state changes accordingly
             underTest.setTileInteractionState(TileHapticsViewModel.TileInteractionState.CLICKED)
-            // WHEN an activity transition starts (from clicking)
-            underTest.onActivityLaunchTransitionStart()
+            // WHEN an activity transition intent starts (from clicking)
+            underTest.onActivityLaunchIntentStarted(true)
             runCurrent()
 
             // THEN no haptics play

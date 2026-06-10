@@ -53,6 +53,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
     private var dialogDrawingStarted = false
     private var dialogDrawingEnded = false
+    private var activityLaunchIntentStartedCalled = false
     private var activityLaunchStarted = false
     private var activityLaunchEnded = false
 
@@ -64,6 +65,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
         baseExpandable = Expandable.empty()
         dialogDrawingStarted = false
         dialogDrawingEnded = false
+        activityLaunchIntentStartedCalled = false
         activityLaunchStarted = false
         activityLaunchEnded = false
     }
@@ -72,6 +74,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
         return baseExpandable.withStateAwareness(
             onDialogDrawingStart = { dialogDrawingStarted = true },
             onDialogDrawingEnd = { dialogDrawingEnded = true },
+            onActivityLaunchIntentStarted = { _ -> activityLaunchIntentStartedCalled = true },
             onActivityLaunchTransitionStart = { activityLaunchStarted = true },
             onActivityLaunchTransitionEnd = { activityLaunchEnded = true },
         )
@@ -101,7 +104,10 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         assertThat(controller).isNotNull()
 
-        controller!!.onTransitionAnimationStart(true)
+        controller!!.onIntentStarted(true)
+        assertThat(activityLaunchIntentStartedCalled).isTrue()
+
+        controller.onTransitionAnimationStart(true)
         assertThat(activityLaunchStarted).isTrue()
 
         controller.onTransitionAnimationEnd(true)
@@ -118,7 +124,10 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         assertThat(controller).isNotNull()
 
-        controller!!.onTransitionAnimationStart(true)
+        controller!!.onIntentStarted(true)
+        assertThat(activityLaunchIntentStartedCalled).isTrue()
+
+        controller.onTransitionAnimationStart(true)
         assertThat(activityLaunchStarted).isTrue()
 
         controller.onTransitionAnimationEnd(true)

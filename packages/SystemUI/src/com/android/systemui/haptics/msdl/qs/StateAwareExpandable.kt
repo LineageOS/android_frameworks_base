@@ -24,6 +24,7 @@ import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
 
 private fun ActivityTransitionAnimator.Controller.withStateAwareness(
+    onActivityLaunchIntentStarted: (Boolean) -> Unit,
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): ActivityTransitionAnimator.Controller {
@@ -42,6 +43,11 @@ private fun ActivityTransitionAnimator.Controller.withStateAwareness(
         override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
             onActivityLaunchTransitionEnd()
             delegate.onTransitionAnimationEnd(isExpandingFullyAbove)
+        }
+
+        override fun onIntentStarted(willAnimate: Boolean) {
+            onActivityLaunchIntentStarted(willAnimate)
+            delegate.onIntentStarted(willAnimate)
         }
     }
 }
@@ -68,6 +74,7 @@ private fun DialogTransitionAnimator.Controller.withStateAwareness(
 fun Expandable.withStateAwareness(
     onDialogDrawingStart: () -> Unit,
     onDialogDrawingEnd: () -> Unit,
+    onActivityLaunchIntentStarted: (Boolean) -> Unit,
     onActivityLaunchTransitionStart: () -> Unit,
     onActivityLaunchTransitionEnd: () -> Unit,
 ): Expandable {
@@ -79,7 +86,11 @@ fun Expandable.withStateAwareness(
         ): ActivityTransitionAnimator.Controller? {
             return delegateExpandable
                 .activityTransitionController(launchCujType)
-                ?.withStateAwareness(onActivityLaunchTransitionStart, onActivityLaunchTransitionEnd)
+                ?.withStateAwareness(
+                    onActivityLaunchIntentStarted,
+                    onActivityLaunchTransitionStart,
+                    onActivityLaunchTransitionEnd,
+                )
         }
 
         override fun activityTransitionController(
@@ -97,7 +108,11 @@ fun Expandable.withStateAwareness(
                     returnCujType,
                     isEphemeral,
                 )
-                ?.withStateAwareness(onActivityLaunchTransitionStart, onActivityLaunchTransitionEnd)
+                ?.withStateAwareness(
+                    onActivityLaunchIntentStarted,
+                    onActivityLaunchTransitionStart,
+                    onActivityLaunchTransitionEnd,
+                )
         }
 
         override fun dialogTransitionController(
