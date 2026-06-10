@@ -153,13 +153,22 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             }, true /* traverseTopToBottom */);
 
             final List<InputTarget> targets = new ArrayList<>();
+            EmbeddedWindowController.EmbeddedWindow captionBar = null;
+
             if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
             if (taskBar[0] != null) targets.add(taskBar[0]);
-            if (statusBar[0] != null) targets.add(statusBar[0]);
+
+            if (statusBar[0] != null) {
+                boolean statusBarObscured = notificationShade[0] != null
+                        && notificationShade[0].getBounds().contains(statusBar[0].getBounds());
+                if (!statusBarObscured) {
+                    targets.add(statusBar[0]);
+                }
+            }
+
             if (notificationShade[0] != null) targets.add(notificationShade[0]);
 
             WindowState appTarget = lastFocusedAppFound[0] ? mLastFocusedAppWindow : topApp[0];
-            EmbeddedWindowController.EmbeddedWindow captionBar = null;
             if (appTarget != null) {
                 targets.add(appTarget);
                 Task task = appTarget.getTask();
