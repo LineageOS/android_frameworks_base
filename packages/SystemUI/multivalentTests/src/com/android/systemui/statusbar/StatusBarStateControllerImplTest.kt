@@ -296,6 +296,7 @@ class StatusBarStateControllerImplTest(flags: FlagsParameterization) : SysuiTest
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             assertThat(deviceUnlockStatus!!.isUnlocked).isTrue()
 
@@ -392,6 +393,7 @@ class StatusBarStateControllerImplTest(flags: FlagsParameterization) : SysuiTest
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             assertThat(deviceUnlockStatus!!.isUnlocked).isTrue()
@@ -438,6 +440,7 @@ class StatusBarStateControllerImplTest(flags: FlagsParameterization) : SysuiTest
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             assertThat(deviceUnlockStatus!!.isUnlocked).isTrue()
@@ -568,6 +571,7 @@ class StatusBarStateControllerImplTest(flags: FlagsParameterization) : SysuiTest
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             assertThat(deviceUnlockStatus!!.isUnlocked).isTrue()
 

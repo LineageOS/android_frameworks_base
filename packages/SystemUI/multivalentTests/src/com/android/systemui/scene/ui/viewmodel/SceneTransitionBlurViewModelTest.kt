@@ -305,7 +305,7 @@ class SceneTransitionBlurViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
             fakeDeviceEntryRepository.deviceUnlockStatus.value =
-                DeviceUnlockStatus(true, deviceUnlockSource = DeviceUnlockSource.Fingerprint)
+                DeviceUnlockStatus(true, deviceUnlockSource = DeviceUnlockSource.Fingerprint(0))
             sceneInteractor.snapToScene(Scenes.Gone, loggingReason = "for test")
             runCurrent()
             assertThat(deviceEntryInteractor.isDeviceEntered.value).isTrue()

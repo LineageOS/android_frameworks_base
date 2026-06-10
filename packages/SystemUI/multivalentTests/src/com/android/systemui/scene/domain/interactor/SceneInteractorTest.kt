@@ -183,6 +183,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.changeScene(Scenes.Gone, "reason")
@@ -306,6 +307,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.snapToScene(Scenes.Gone, loggingReason = "reason")
@@ -856,6 +858,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             underTest.changeScene(toScene = Scenes.Gone, loggingReason = "")
             assertThat(currentScene).isEqualTo(Scenes.Gone)
@@ -923,6 +926,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.snapToScene(Scenes.Lockscreen, loggingReason = "reason")
@@ -945,6 +949,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.snapToScene(Scenes.Lockscreen, loggingReason = "reason")
@@ -972,6 +977,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.snapToScene(Scenes.Lockscreen, loggingReason = "reason")
@@ -995,6 +1001,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.snapToScene(Scenes.Lockscreen, loggingReason = "reason")
@@ -1014,6 +1021,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             underTest.snapToScene(Scenes.Gone, "gone to make isVisible be false")
             underTest.onIdleSceneEnteredComposition(Scenes.Gone)
@@ -1037,6 +1045,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             underTest.snapToScene(Scenes.Gone, "gone to make isVisible be false")
             underTest.onIdleSceneEnteredComposition(Scenes.Gone)
@@ -1096,6 +1105,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             underTest.changeScene(Scenes.Gone, "gone to unlock device and make isVisible be false")
             underTest.onIdleSceneEnteredComposition(Scenes.Gone)
@@ -1123,6 +1133,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             underTest.changeScene(Scenes.Gone, "gone to start off not visible")
             underTest.onIdleSceneEnteredComposition(Scenes.Gone)
@@ -1147,6 +1158,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             // GIVEN that SceneContainer is supposed to be on the Gone scene but it has not composed
@@ -1185,6 +1197,7 @@ class SceneInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             // GIVEN that SceneContainer is supposed to be on the Gone scene but it has not composed
