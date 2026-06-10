@@ -20,6 +20,16 @@ flag {
 }
 
 flag {
+    name: "aapm_device_config_bootloader_override_mte_fix"
+    namespace: "responsible_apis"
+    description: "MTE is listed as unavailable if the device has bootloader override set to force_off"
+    bug: "410070472"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "aapm_enterprise_integration"
     namespace: "responsible_apis"
     description: "Allow Enterprise to enforce AAPM on managed devices."
