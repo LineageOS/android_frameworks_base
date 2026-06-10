@@ -17,14 +17,16 @@ mkdir -p $BASE_DIR
 for i in $(seq 1 $NUM_CLASSES); do
   CLASS_NAME="GeneratedClass${i}"
   FILE_PATH="$BASE_DIR/${CLASS_NAME}.java"
-  echo "package ${PACKAGE_NAME};" > $FILE_PATH
-  echo "public class ${CLASS_NAME} {" >> $FILE_PATH
-  for j in $(seq 1 $NUM_METHODS); do
-    echo "    public int generatedMethod${j}(int x) {" >> $FILE_PATH
-    echo "        return x + ${i} * ${j};" >> $FILE_PATH
-    echo "    }" >> $FILE_PATH
-  done
-  echo "}" >> $FILE_PATH
+  {
+    echo "package ${PACKAGE_NAME};"
+    echo "public class ${CLASS_NAME} {"
+    for j in $(seq 1 $NUM_METHODS); do
+      echo "    public int generatedMethod${j}(int x) {"
+      echo "        return x + ${i} * ${j};"
+      echo "    }"
+    done
+    echo "}"
+  } > $FILE_PATH
 done
 
 (cd $TEMP_DIR && zip -r temp.zip .)
