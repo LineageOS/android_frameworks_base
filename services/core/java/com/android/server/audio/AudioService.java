@@ -7581,8 +7581,8 @@ public class AudioService extends IAudioService.Stub
 
     /** @see AudioManager#setMode(int) */
     public void setMode(int mode, IBinder cb, String callingPackage) {
-        int pid = Binder.getCallingPid();
-        int uid = Binder.getCallingUid();
+        int pid = getCallingPidForTest();
+        int uid = getCallingUidForTest();
         logDiscouragedApiUsage(AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_MODE,
                 uid, mode, false);
         if (DEBUG_MODE) {
@@ -7748,6 +7748,12 @@ public class AudioService extends IAudioService.Stub
             final long identity = Binder.clearCallingIdentity();
             try {
                 status = mAudioSystem.setPhoneState(mode, uid);
+                if (status != AudioSystem.AUDIO_STATUS_OK
+                        && mode == AudioSystem.MODE_ASSISTANT_CONVERSATION) {
+                    Slog.i(TAG, "MODE_ASSISTANT_CONVERSATION not supported in native, status: "
+                            + status);
+                    status = mAudioSystem.setPhoneState(AudioSystem.MODE_NORMAL, uid);
+                }
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -17710,5 +17716,15 @@ public class AudioService extends IAudioService.Stub
             return address;
         }
         return "XX:XX:XX:XX" + address.substring("XX:XX:XX:XX".length());
+    }
+
+    @VisibleForTesting
+    public int getCallingPidForTest() {
+        return Binder.getCallingPid();
+    }
+
+    @VisibleForTesting
+    public int getCallingUidForTest() {
+        return Binder.getCallingUid();
     }
 }
