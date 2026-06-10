@@ -1420,6 +1420,13 @@ flag {
 }
 
 flag {
+    name: "hide_3button_nav_on_external_display"
+    namespace: "lse_desktop_experience"
+    description: "Hide 3-button navigation on external displays when a trackpad is connected."
+    bug: "515378779"
+}
+
+flag {
    name: "home_package_windowing_exemptions_bug_fix"
     namespace: "lse_desktop_experience"
     description: "Fixes issue with retrieving the home package during the windowing exemptions \n"
