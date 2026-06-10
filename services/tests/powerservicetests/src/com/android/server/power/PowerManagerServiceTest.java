@@ -676,12 +676,23 @@ public class PowerManagerServiceTest {
 
     private void setDreamPolicyAllowedAlways() {
         mDreamPolicyListener.onDreamPolicyChanged(
-                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true));
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true,
+                        /* isDreamEnabled= */ true,
+                        /* dreamRestrictions= */ 0));
     }
 
     private void setDreamPolicyAllowedNever() {
         mDreamPolicyListener.onDreamPolicyChanged(
-                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ false));
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ false,
+                        /* isDreamEnabled= */ false,
+                        /* dreamRestrictions= */ 0));
+    }
+
+    private void setDreamPolicyAllowedWithRestrictions(int restrictions) {
+        mDreamPolicyListener.onDreamPolicyChanged(
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true,
+                        /* isDreamEnabled= */ true,
+                        restrictions));
     }
 
     @Test
@@ -1869,6 +1880,22 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testWakefulnessDream_dreamPolicyAwakeRestrictionAndStayAwake_goesToDreaming() {
+        Settings.Global.putInt(mContextSpy.getContentResolver(),
+                Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+        createService();
+        startSystem();
+        setPluggedIn(true); // activates stay awake while plugged in
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        setDreamPolicyAllowedWithRestrictions(DreamPolicy.RESTRICTION_DEVICE_KEPT_AWAKE);
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
     @Test
     @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
     public void testWakefulnessDoze_goToSleep_withAdjacentAndNonAdjacentGroups() {
@@ -2112,10 +2139,8 @@ public class PowerManagerServiceTest {
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testDreamAfterScreenTimeout_dreamPolicyAllows_goesToDreaming() {
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -2127,16 +2152,47 @@ public class PowerManagerServiceTest {
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testDreamAfterScreenTimeout_dreamPolicyForbids_goesToDozing() {
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
         setDreamPolicyAllowedNever();
         advanceTime(15000);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamAfterScreenTimeout_dreamPolicyAwakeRestriction_goesToDozing() {
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        setDreamPolicyAllowedWithRestrictions(DreamPolicy.RESTRICTION_DEVICE_KEPT_AWAKE);
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamAfterScreenTimeout_proximityPositive_staysAwake() {
+        AtomicReference<DisplayManagerInternal.DisplayPowerCallbacks> callback =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            callback.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).initPowerManagement(any(), any(), any());
+        createService();
+        startSystem();
+        setDreamPolicyAllowedAlways();
+        callback.get().onProximityPositive();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
     @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
@@ -2475,11 +2531,9 @@ public class PowerManagerServiceTest {
     @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_POLICY_ENABLED})
     @Test
     public void testDreamStateChange_handlesDreamStartedAndStopped() {
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setAttentiveTimeout(20000);
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
         setDreamPolicyAllowedAlways();
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
@@ -2682,13 +2736,11 @@ public class PowerManagerServiceTest {
     @Test
     @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
     public void testAmbientSuppression_afterDreamStarted_wakesDevice() {
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
-        setDreamsDisabledByAmbientModeSuppressionConfig(true);
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
-        setDreamPolicyAllowedAlways();
+        setDreamPolicyAllowedWithRestrictions(
+                DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED);
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
 
@@ -2812,17 +2864,11 @@ public class PowerManagerServiceTest {
     private void verifySuppressionBehaviorOnDreaming(
             @PowerManager.FlagAmbientSuppression int suppressionFlags,
             int expectedWakefulnessDuringSuppression) {
-        // Remove once policy fully integrated
-        setDreamsDisabledByAmbientModeSuppressionConfig(true);
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
-                BatteryManager.BATTERY_PLUGGED_WIRELESS);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-        setDreamsActivateOnSleep(true);
         createService();
         startSystem();
-        setDreamPolicyAllowedAlways();
+        setPluggedIn(true); // Required for the service check to enter dream when unsuppressed.
+        setDreamPolicyAllowedWithRestrictions(
+                DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED);
 
         final String suppressionTag = "test";
 
@@ -2832,7 +2878,7 @@ public class PowerManagerServiceTest {
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
-        // Assert enter dozing instead of dream
+        // Assert enter expected state
         advanceTime(15000);
         assertThat(mService.getGlobalWakefulnessLocked())
                 .isEqualTo(expectedWakefulnessDuringSuppression);
@@ -2841,7 +2887,7 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().suppressAmbientDisplayBehavior(suppressionTag,
                 FLAG_AMBIENT_SUPPRESSION_NONE);
 
-        // Assert enter dream from dozing
+        // Assert enter dream from previous state
         advanceTime(10);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
@@ -2869,13 +2915,11 @@ public class PowerManagerServiceTest {
     @DisableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppression_afterDreamStartedLowLightBehaviourDisabled_wakesDevice() {
-        setDreamsDisabledByAmbientModeSuppressionConfig(true); // Remove once policy integrated
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
-        setDreamPolicyAllowedAlways();
-        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedWithRestrictions(
+                DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED);
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
 
@@ -2908,13 +2952,10 @@ public class PowerManagerServiceTest {
     @Test
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppression_suppressionDisabled_shouldNotWakeDevice() {
-        setDreamsDisabledByAmbientModeSuppressionConfig(false); // Remove once policy integrated
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
-        setDreamPolicyAllowedAlways();
-        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedAlways(); // Suppression does not affect dreams.
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
 
@@ -2947,14 +2988,12 @@ public class PowerManagerServiceTest {
     @Test
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppression_doesNotAffectDreamForcing() {
-        setDreamsDisabledByAmbientModeSuppressionConfig(true); // Remove once policy integrated
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
-        setDreamPolicyAllowedAlways();
+        setDreamPolicyAllowedWithRestrictions(
+                DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED);
         mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
-        setPluggedIn(true); // Remove once policy fully integrated
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
 
@@ -3222,7 +3261,6 @@ public class PowerManagerServiceTest {
         createService();
         startSystem();
         setDreamPolicyAllowedAlways();
-        setPluggedIn(true); // Remove once policy fully integrated
         advanceTime(50);
         verify(mInattentiveSleepWarningControllerMock, atLeastOnce()).show();
         when(mInattentiveSleepWarningControllerMock.isShown()).thenReturn(true);
@@ -3392,7 +3430,6 @@ public class PowerManagerServiceTest {
         setAttentiveTimeout(20000);
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
         setDreamPolicyAllowedAlways();
         forceAwake();
         forceDream();
@@ -4129,11 +4166,9 @@ public class PowerManagerServiceTest {
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
         final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
         setMockDisplays(mDefaultDisplayInfo, info);
-        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(5);
         createService();
         startSystem();
-        setPluggedIn(true); // Remove once policy fully integrated
         setDreamPolicyAllowedAlways();
 
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
