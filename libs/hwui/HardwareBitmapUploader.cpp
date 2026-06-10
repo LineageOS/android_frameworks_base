@@ -296,8 +296,7 @@ static bool checkSupport(AHardwareBuffer_Format format) {
             .usage = AHARDWAREBUFFER_USAGE_CPU_READ_NEVER | AHARDWAREBUFFER_USAGE_CPU_WRITE_NEVER |
                      AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE,
     };
-    UniqueAHardwareBuffer buffer = allocateAHardwareBuffer(desc);
-    return buffer != nullptr;
+    return AHardwareBuffer_isSupported(&desc);
 }
 
 bool HardwareBitmapUploader::hasFP16Support() {
