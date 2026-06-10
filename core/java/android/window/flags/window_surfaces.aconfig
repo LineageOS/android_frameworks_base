@@ -143,7 +143,7 @@ flag {
 
 flag {
     name: "verified_transparent_region_for_tpl"
-    namespace: "window_surface"
+    namespace: "window_surfaces"
     description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
     bug: "443209946"
 }
