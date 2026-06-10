@@ -36694,10 +36694,10 @@ package android.os {
     method public android.os.MessageQueue getMessageQueue();
     method public boolean hasMessages(android.os.Handler, Object, int);
     method public boolean hasMessages(android.os.Handler, Object, Runnable);
-    method @FlaggedApi("android.os.message_queue_testability") public boolean isBlockedOnSyncBarrier();
+    method public boolean isBlockedOnSyncBarrier();
     method public android.os.Message next();
-    method @FlaggedApi("android.os.message_queue_testability") @Nullable public Long peekWhen();
-    method @FlaggedApi("android.os.message_queue_testability") @Nullable public android.os.Message poll();
+    method @Nullable public Long peekWhen();
+    method @Nullable public android.os.Message poll();
     method public void recycle(android.os.Message);
     method public void release();
   }
