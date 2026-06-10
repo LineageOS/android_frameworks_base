@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.notification.stack.domain
 
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.runTest
@@ -26,6 +28,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
+import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationContainerInteractor
@@ -140,6 +143,24 @@ class NotificationContainerInteractorTest : SysuiTestCase() {
 
             // WHEN the shade COLLAPSES
             collapseShade()
+
+            // THEN unpinned is NOT called
+            assertThat(headsUpNotificationRepository.orderedHeadsUpRows.value[0].pinnedStatus.value)
+                .isEqualTo(PinnedStatus.PinnedByUser)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DUAL_SHADE)
+    fun activate_dualShade_qsExpanded_noUnpin() =
+        kosmos.runTest {
+            // GIVEN Dual Shade mode and one pinned notif in COLLAPSED shade
+            kosmos.enableDualShade()
+            pinNotif()
+            collapseShade()
+            underTest.activateIn(testScope)
+
+            // WHEN the QS overlayshade EXPANDS fully
+            shadeTestUtil.setQsExpansion(1f)
 
             // THEN unpinned is NOT called
             assertThat(headsUpNotificationRepository.orderedHeadsUpRows.value[0].pinnedStatus.value)
