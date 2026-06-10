@@ -19359,14 +19359,12 @@ public class TelephonyManager {
      * The emergency type of domain selection is for emergency call.
      */
     @Hide
-    @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     public static final int DOMAIN_SELECTION_EMERGENCY_TYPE_CALL = 1;
 
     /**
      * The emergency type of domain selection is for emergency SMS.
      */
     @Hide
-    @FlaggedApi(Flags.FLAG_DOMAIN_SELECTION_EMERGENCY_MODE_NOTIFICATION)
     public static final int DOMAIN_SELECTION_EMERGENCY_TYPE_SMS = 2;
 
     /**
