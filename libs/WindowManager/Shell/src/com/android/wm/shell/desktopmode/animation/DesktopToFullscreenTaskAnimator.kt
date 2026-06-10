@@ -79,6 +79,9 @@ class DesktopToFullscreenTaskAnimator(
                     BOUNDS_PROPERTY,
                     Keyframe.ofObject(0f, startBounds),
                     Keyframe.ofObject(1f, endBounds).apply {
+                        // Note: Keyframe interpolators are compounded with the base animator
+                        // interpolator. The base animator must be set to LINEAR for this to
+                        // behave as pure desktopToFullscreenTaskAnimatorInterpolator.
                         interpolator = desktopToFullscreenTaskAnimatorInterpolator
                     },
                 )
@@ -87,6 +90,9 @@ class DesktopToFullscreenTaskAnimator(
             if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
             else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
         ValueAnimator.ofPropertyValuesHolder(*holders).apply {
+            // Use a linear interpolator as the base so that keyframe-level interpolators do not
+            // get compounded with the default AccelerateDecelerateInterpolator of ValueAnimator.
+            interpolator = Interpolators.LINEAR
             duration = animationConfig.getToFullscreenDuration(task.displayId)
             addUpdateListener { animation ->
                 val rect = animation.getAnimatedValue(BOUNDS_PROPERTY) as Rect
