@@ -628,9 +628,7 @@ public final class OutputConfiguration implements Parcelable {
         mTimestampBase = TIMESTAMP_BASE_DEFAULT;
         mMirrorMode = MIRROR_MODE_AUTO;
         mMirrorModeForSurfaces = new IntArray();
-        if (Flags.mirrorModeSharedSurfaces()) {
-            mMirrorModeForSurfaces.add(mMirrorMode);
-        }
+        mMirrorModeForSurfaces.add(mMirrorMode);
         mReadoutTimestampEnabled = false;
         mIsReadoutSensorTimestampBase = false;
         if (Flags.seamlessTransitions()) {
@@ -1341,9 +1339,7 @@ public final class OutputConfiguration implements Parcelable {
         }
 
         mSurfaces.add(surface);
-        if (Flags.mirrorModeSharedSurfaces()) {
-            mMirrorModeForSurfaces.add(mMirrorMode);
-        }
+        mMirrorModeForSurfaces.add(mMirrorMode);
         if (Flags.seamlessTransitions()) {
             mIsDeferredConfig = false;
         }
@@ -1381,9 +1377,7 @@ public final class OutputConfiguration implements Parcelable {
         }
 
         mSurfaces.remove(surfaceIndex);
-        if (Flags.mirrorModeSharedSurfaces()) {
-            mMirrorModeForSurfaces.remove(surfaceIndex);
-        }
+        mMirrorModeForSurfaces.remove(surfaceIndex);
     }
 
     /**
@@ -1575,7 +1569,6 @@ public final class OutputConfiguration implements Parcelable {
      *                                  OutputConfiguration, or the {@code mirrorMode} value is
      *                                  not valid.
      */
-    @FlaggedApi(Flags.FLAG_MIRROR_MODE_SHARED_SURFACES)
     public void setMirrorMode(@NonNull Surface surface, @MirrorMode int mirrorMode) {
         checkNotNull(surface, "Surface must not be null");
         // Verify that the value is in range
@@ -1605,7 +1598,6 @@ public final class OutputConfiguration implements Parcelable {
      *
      * @return The mirroring mode for the specified output surface
      */
-    @FlaggedApi(Flags.FLAG_MIRROR_MODE_SHARED_SURFACES)
     public @MirrorMode int getMirrorMode(@NonNull Surface surface) {
         checkNotNull(surface, "Surface must not be null");
 
@@ -2062,14 +2054,12 @@ public final class OutputConfiguration implements Parcelable {
                     return false;
                 }
             }
-            if (Flags.mirrorModeSharedSurfaces()) {
-                if (mMirrorModeForSurfaces.size() != other.mMirrorModeForSurfaces.size()) {
+            if (mMirrorModeForSurfaces.size() != other.mMirrorModeForSurfaces.size()) {
+                return false;
+            }
+            for (int j = 0; j < mMirrorModeForSurfaces.size(); j++) {
+                if (mMirrorModeForSurfaces.get(j) != other.mMirrorModeForSurfaces.get(j)) {
                     return false;
-                }
-                for (int j = 0; j < mMirrorModeForSurfaces.size(); j++) {
-                    if (mMirrorModeForSurfaces.get(j) != other.mMirrorModeForSurfaces.get(j)) {
-                        return false;
-                    }
                 }
             }
             int minLen = Math.min(mSurfaces.size(), other.mSurfaces.size());

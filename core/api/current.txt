@@ -21744,7 +21744,7 @@ package android.hardware.camera2.params {
     method public long getDynamicRangeProfile();
     method public int getMaxSharedSurfaceCount();
     method public int getMirrorMode();
-    method @FlaggedApi("com.android.internal.camera.flags.mirror_mode_shared_surfaces") public int getMirrorMode(@NonNull android.view.Surface);
+    method public int getMirrorMode(@NonNull android.view.Surface);
     method @FlaggedApi("com.android.internal.camera.flags.output_configuration_get_physical_camera_id") @Nullable public String getPhysicalCameraId();
     method public long getStreamUseCase();
     method @Nullable public android.view.Surface getSurface();
@@ -21757,7 +21757,7 @@ package android.hardware.camera2.params {
     method public void removeSensorPixelModeUsed(int);
     method public void removeSurface(@NonNull android.view.Surface);
     method public void setDynamicRangeProfile(long);
-    method @FlaggedApi("com.android.internal.camera.flags.mirror_mode_shared_surfaces") public void setMirrorMode(@NonNull android.view.Surface, int);
+    method public void setMirrorMode(@NonNull android.view.Surface, int);
     method public void setMirrorMode(int);
     method public void setPhysicalCameraId(@Nullable String);
     method public void setReadoutTimestampEnabled(boolean);
