@@ -45,9 +45,6 @@ import android.content.res.Resources;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.SystemClock;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArrayMap;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -76,9 +73,6 @@ public class ServiceRestartDeferralTest {
     private static final int TEST_UID = 10001;
     private static final int TEST_USER_ID = 0;
     private static final String TEST_SERVICE = "TestService";
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private MockitoSession mMockingSession;
     private ActivityManagerService mAms;
@@ -214,7 +208,6 @@ public class ServiceRestartDeferralTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
     public void testPerformServiceRestartLocked_defersWithFrozenClient() throws Exception {
         final ServiceRecord r = createMockServiceRecord();
         doCallRealMethod().when(r).getNeededReasonsLocked(anyBoolean(), anyBoolean());
@@ -240,38 +233,6 @@ public class ServiceRestartDeferralTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
-    public void testPerformServiceRestartLocked_doesNotDeferWithFrozenClient_flagDisabled()
-            throws Exception {
-        final ServiceRecord r = createMockServiceRecord();
-        doCallRealMethod().when(r).getNeededReasonsLocked(anyBoolean(), anyBoolean());
-        doCallRealMethod().when(r).isNeededLocked(anyBoolean(), anyBoolean());
-        doCallRealMethod().when(r).isStartRequested();
-
-        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
-        restartingServices.add(r);
-        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
-                restartingServices);
-
-        // Needed by only auto-create connection
-        doReturn(false).when(r).isStartRequested();
-        doReturn(true).when(r).hasAutoCreateConnections();
-        // Client is frozen
-        doReturn(false).when(r).hasNonFrozenAutoCreateConnections();
-
-        // We need to mock bringUpServiceLocked
-        doReturn(null).when(mActiveServices).bringUpServiceLocked(any(), anyInt(), anyBoolean(),
-                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt());
-
-        mActiveServices.performServiceRestartLocked(r);
-
-        // verify bringUpServiceLocked was called because the flag is disabled
-        verify(mActiveServices).bringUpServiceLocked(any(), anyInt(), anyBoolean(),
-                anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyInt());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
     public void testPerformServiceRestartLocked_doesNotDeferWithUnFrozenClient() throws Exception {
         final ServiceRecord r = createMockServiceRecord();
         doCallRealMethod().when(r).getNeededReasonsLocked(anyBoolean(), anyBoolean());
@@ -302,7 +263,6 @@ public class ServiceRestartDeferralTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
     public void testPerformServiceRestartLocked_doesNotDeferWhenStarted() throws Exception {
         final ServiceRecord r = createMockServiceRecord();
         doCallRealMethod().when(r).getNeededReasonsLocked(anyBoolean(), anyBoolean());
@@ -331,7 +291,6 @@ public class ServiceRestartDeferralTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
     public void testOnProcessUnfrozenLocked() {
         final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
         setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
@@ -356,26 +315,6 @@ public class ServiceRestartDeferralTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
-    public void testOnProcessUnfrozenLocked_flagDisabled() {
-        final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
-        setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
-                restartingServices);
-
-        final ServiceRecord sr = createMockServiceRecord();
-        final ConnectionRecord cr = initMockConnectionRecord(sr);
-        restartingServices.add(sr);
-
-        final ProcessServiceRecord psr = initMockProcessServiceRecord(cr);
-
-        mActiveServices.onProcessUnfrozenLocked(psr);
-
-        // Should return early and not call performServiceRestartLocked
-        verify(mActiveServices, never()).performServiceRestartLocked(any());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_DEFER_SERVICE_RESTART_WHEN_FROZEN)
     public void testOnProcessUnfrozenLocked_respectsNextRestartTime() {
         final ArrayList<ServiceRecord> restartingServices = new ArrayList<>();
         setFieldValue(ActiveServices.class, mActiveServices, "mRestartingServices",
