@@ -43,6 +43,7 @@ import android.app.admin.metadata.PolicyMetadata;
 import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.ApplicationManagement;
 import android.app.admin.policy.DeviceConnectivityManagement;
 import android.app.admin.policy.Reporting;
 import android.util.Pair;
@@ -167,23 +168,29 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                ApplicationManagement.APP_INSTALL,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                ApplicationManagement.APP_UNINSTALL,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
+                ApplicationManagement.CONTENT_SAFETY_APPS,
+                builder -> {
+                    // This policy is stored as a list of package names inside DPE.
+                    return null;
+                });
+        addFactory(
                 DeviceConnectivityManagement.PHYSICAL_SIM,
                 builder -> {
                     return builder.get()
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setPhysicalSimPolicy)
                             .build();
-                });
-        addFactory(
-                PolicyIdentifier.APP_INSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.APP_UNINSTALL,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
                 });
         addFactory(
                 PolicyIdentifier.ASSIST_CONTENT,
@@ -195,12 +202,6 @@ public class PolicyDefinitionFactory {
                 PolicyIdentifier.BLUETOOTH_SHARING,
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
-                });
-        addFactory(
-                PolicyIdentifier.CONTENT_SAFETY_APPS,
-                builder -> {
-                    // This policy is stored as a list of package names inside DPE.
                     return null;
                 });
         addFactory(

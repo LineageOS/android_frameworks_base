@@ -17,11 +17,8 @@
 package android.app.admin;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_BLUETOOTH;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_FUN;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE;
@@ -57,12 +54,11 @@ import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.ApplicationManagement;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
 import android.processor.devicepolicy.EnumResolutionMechanism;
-import android.processor.devicepolicy.ListOfPackagePolicyDefinition;
-import android.processor.devicepolicy.ListResolutionMechanism;
 import android.processor.devicepolicy.PolicyDefinition;
 import android.processor.devicepolicy.StringPolicyDefinition;
 import android.processor.devicepolicy.StringResolutionMechanism;
@@ -276,35 +272,6 @@ public final class PolicyIdentifier<T> {
     public static final PolicyIdentifier<String> LOCKSCREEN_MESSAGE =
             new PolicyIdentifier<>("LOCKSCREEN_MESSAGE");
 
-    /**
-     * Policy that sets the list of packages as the holders of the {@link
-     * android.app.role.RoleManager#ROLE_CONTENT_SAFETY} role.
-     *
-     * <p>When a package is removed from this list, the role will be removed from the package as
-     * well.
-     */
-    @SystemApi
-    @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
-    @NonNull
-    @ListOfPackagePolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = DISALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice =
-                                                    DISALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
-                                            fullUserProfileOwner = DISALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            resolutionMechanism = @ListResolutionMechanism(union = true))
-    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
-            new PolicyIdentifier<>("CONTENT_SAFETY_APPS");
-
     /** The device can connect to any Wi-Fi network. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_WIFI_NETWORK_SELECTION)
     public static final int WIFI_NETWORK_SELECTION_NO_RESTRICTION = 1;
@@ -363,94 +330,6 @@ public final class PolicyIdentifier<T> {
                             }))
     public static final PolicyIdentifier<Integer> WIFI_NETWORK_SELECTION =
             new PolicyIdentifier<>("WIFI_NETWORK_SELECTION");
-
-    /** Installing Apps is allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    public static final int APP_INSTALL_ALLOWED = 1;
-
-    /** Installing Apps is disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    public static final int APP_INSTALL_DISALLOWED = 2;
-
-    /** Possible values {@link APP_INSTALL} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"APP_INSTALL_"},
-            value = {
-                APP_INSTALL_ALLOWED,
-                APP_INSTALL_DISALLOWED,
-            })
-    public @interface AppInstallValue {}
-
-    /** Policy that controls whether app installation is allowed or disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_APPS_CONTROL,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            financedDeviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = AppInstallValue.class,
-            defaultValue = APP_INSTALL_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> APP_INSTALL =
-            new PolicyIdentifier<>("APP_INSTALL");
-
-    /** Uninstalling Apps is allowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    public static final int APP_UNINSTALL_ALLOWED = 1;
-
-    /** Uninstalling Apps is disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    public static final int APP_UNINSTALL_DISALLOWED = 2;
-
-    /** Possible values {@link APP_UNINSTALL} */
-    @Hide
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef(
-            prefix = {"APP_UNINSTALL_"},
-            value = {
-                APP_UNINSTALL_ALLOWED,
-                APP_UNINSTALL_DISALLOWED,
-            })
-    public @interface AppUninstallValue {}
-
-    /** Policy that controls whether app uninstallation is allowed or disallowed. */
-    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
-    @NonNull
-    @EnumPolicyDefinition(
-            base =
-                    @PolicyDefinition(
-                            allowedScopes = {POLICY_SCOPE_USER},
-                            affectedResource = RESOURCE_PER_USER,
-                            requiredPermission = MANAGE_DEVICE_POLICY_APPS_CONTROL,
-                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
-                            allowedDpcTypes =
-                                    @AllowedDpcTypes(
-                                            deviceOwner = ALLOWED,
-                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
-                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
-                                            fullUserProfileOwner = ALLOWED,
-                                            financedDeviceOwner = ALLOWED,
-                                            profileOwnerOnUser0 = ALLOWED),
-                            allowedRoles = @AllowedRoles(deviceController = DISALLOWED)),
-            intDef = AppUninstallValue.class,
-            defaultValue = APP_UNINSTALL_ALLOWED,
-            resolutionMechanism = @EnumResolutionMechanism(custom = true))
-    public static final PolicyIdentifier<Integer> APP_UNINSTALL =
-            new PolicyIdentifier<>("APP_UNINSTALL");
 
     /** Easter eggs are disallowed. */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_EASTER_EGGS)
@@ -833,4 +712,60 @@ public final class PolicyIdentifier<T> {
     @NonNull
     public static final PolicyIdentifier<Integer> VERIFY_APPS =
             AdvancedSecurityOverrides.VERIFY_APPS;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
+    public static final int APP_INSTALL_ALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
+    public static final int APP_INSTALL_DISALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"APP_INSTALL_"},
+            value = {
+                APP_INSTALL_ALLOWED,
+                APP_INSTALL_DISALLOWED,
+            })
+    public @interface AppInstallValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_INSTALL)
+    @NonNull
+    public static final PolicyIdentifier<Integer> APP_INSTALL = ApplicationManagement.APP_INSTALL;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
+    public static final int APP_UNINSTALL_ALLOWED = 1;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
+    public static final int APP_UNINSTALL_DISALLOWED = 2;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"APP_UNINSTALL_"},
+            value = {
+                APP_UNINSTALL_ALLOWED,
+                APP_UNINSTALL_DISALLOWED,
+            })
+    public @interface AppUninstallValue {}
+
+    /** Will be removed when callers are updated to use the new location. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_APP_UNINSTALL)
+    @NonNull
+    public static final PolicyIdentifier<Integer> APP_UNINSTALL =
+            ApplicationManagement.APP_UNINSTALL;
+
+    /** Will be removed when callers are updated to use the new location. */
+    @SystemApi
+    @FlaggedApi(android.app.contentsafety.flags.Flags.FLAG_CONTENT_RESTRICTION_API)
+    @NonNull
+    public static final PolicyIdentifier<List<PackageIdentifier>> CONTENT_SAFETY_APPS =
+            ApplicationManagement.CONTENT_SAFETY_APPS;
 }

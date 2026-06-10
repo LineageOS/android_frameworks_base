@@ -9349,6 +9349,15 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_USER_CHOICE = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public class ApplicationManagement {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> APP_INSTALL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public static final int APP_INSTALL_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public static final int APP_INSTALL_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> APP_UNINSTALL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_DISALLOWED = 2; // 0x2
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public class DateTime {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED = 3; // 0x3
