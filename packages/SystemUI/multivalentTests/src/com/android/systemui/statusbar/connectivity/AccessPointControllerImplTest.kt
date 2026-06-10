@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.connectivity
 
 import android.content.Context
+import android.content.pm.UserInfo
 import android.os.UserHandle
 import android.os.UserManager
 import android.testing.TestableLooper.RunWithLooper
@@ -52,6 +53,7 @@ class AccessPointControllerImplTest : SysuiTestCase() {
 
     @Mock private lateinit var userManager: UserManager
     @Mock private lateinit var userTracker: UserTracker
+    @Mock private lateinit var userInfo: UserInfo
     @Mock private lateinit var wifiPickerTrackerFactory: WifiPickerTrackerFactory
     @Mock private lateinit var wifiPickerTracker: WifiPickerTracker
     @Mock private lateinit var callback: AccessPointController.AccessPointCallback
@@ -66,6 +68,9 @@ class AccessPointControllerImplTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
+        `when`(userTracker.userInfo).thenReturn(userInfo)
+        `when`(userInfo.isAdmin).thenReturn(true)
+
         `when`(wifiPickerTrackerFactory.create(any(), any(), any(), any()))
             .thenReturn(wifiPickerTracker)
 
@@ -78,6 +83,7 @@ class AccessPointControllerImplTest : SysuiTestCase() {
                 mContext,
                 userManager,
                 userTracker,
+                instantExecutor,
                 instantExecutor,
                 wifiPickerTrackerFactory,
             )
@@ -185,6 +191,7 @@ class AccessPointControllerImplTest : SysuiTestCase() {
                 mContext,
                 userManager,
                 userTracker,
+                instantExecutor,
                 instantExecutor,
                 wifiPickerTrackerFactory,
             )

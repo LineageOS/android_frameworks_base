@@ -26,6 +26,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LifecycleRegistry;
@@ -59,6 +60,10 @@ public class AccessPointControllerImpl implements AccessPointController,
     private final UserManager mUserManager;
     private final UserTracker mUserTracker;
     private final Executor mMainExecutor;
+    private final Executor mBgExecutor;
+
+    private boolean mCanConfigWifi = false;
+    private boolean mCanConfigMobileData = false;
 
     private @Nullable WifiPickerTracker mWifiPickerTracker;
     private WifiPickerTrackerFactory mWifiPickerTrackerFactory;
@@ -73,6 +78,7 @@ public class AccessPointControllerImpl implements AccessPointController,
             UserManager userManager,
             UserTracker userTracker,
             Executor mainExecutor,
+            Executor bgExecutor,
             WifiPickerTrackerFactory wifiPickerTrackerFactory
     ) {
         mContext = context;
@@ -80,8 +86,10 @@ public class AccessPointControllerImpl implements AccessPointController,
         mUserTracker = userTracker;
         mCurrentUser = userTracker.getUserId();
         mMainExecutor = mainExecutor;
+        mBgExecutor = bgExecutor;
         mWifiPickerTrackerFactory = wifiPickerTrackerFactory;
         mMainExecutor.execute(() -> mLifecycle.setCurrentState(Lifecycle.State.CREATED));
+        updateUserRestrictions(mCurrentUser);
     }
 
     /**
@@ -111,21 +119,48 @@ public class AccessPointControllerImpl implements AccessPointController,
         super.finalize();
     }
 
-    public boolean canConfigWifi() {
-        if (!mWifiPickerTrackerFactory.isSupported()) return false;
-        return !mUserManager.hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI,
-                new UserHandle(mCurrentUser));
+    private void updateUserRestrictions(int userId) {
+        mBgExecutor.execute(() -> {
+            boolean canConfigWifi = canConfigWifiInternal(userId);
+            boolean canConfigMobileData = canConfigMobileDataInternal(userId);
+            mMainExecutor.execute(() -> {
+                if (userId == mCurrentUser) {
+                    mCanConfigWifi = canConfigWifi;
+                    mCanConfigMobileData = canConfigMobileData;
+                }
+            });
+        });
     }
 
-    public boolean canConfigMobileData() {
+    @WorkerThread
+    private boolean canConfigWifiInternal(int userId) {
+        if (!mWifiPickerTrackerFactory.isSupported()) return false;
+        return !mUserManager.hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI,
+                new UserHandle(userId));
+    }
+
+    @WorkerThread
+    private boolean canConfigMobileDataInternal(int userId) {
         return !mUserManager.hasUserRestriction(UserManager.DISALLOW_CONFIG_MOBILE_NETWORKS,
-                UserHandle.of(mCurrentUser)) && mUserTracker.getUserInfo().isAdmin();
+                UserHandle.of(userId)) && mUserTracker.getUserInfo().isAdmin();
+    }
+
+    @Override
+    public boolean canConfigWifi() {
+        return mCanConfigWifi;
+    }
+
+    @Override
+    public boolean canConfigMobileData() {
+        return mCanConfigMobileData;
     }
 
     void onUserSwitched(int newUserId) {
         mCurrentUser = newUserId;
-        if (mWifiPickerTracker != null) {
-            mWifiPickerTracker.close();
+        updateUserRestrictions(newUserId);
+        final WifiPickerTracker oldTracker = mWifiPickerTracker;
+        if (oldTracker != null) {
+            oldTracker.close();
         }
         Context context = mContext.createContextAsUser(UserHandle.of(newUserId), /* flags= */ 0);
         mWifiPickerTracker = mWifiPickerTrackerFactory.create(context, mLifecycle, this, TAG);
@@ -137,6 +172,7 @@ public class AccessPointControllerImpl implements AccessPointController,
         if (DEBUG) Log.d(TAG, "addCallback " + callback);
         mCallbacks.add(callback);
         if (mCallbacks.size() == 1) {
+            updateUserRestrictions(mCurrentUser);
             if (mWifiPickerTrackerFactory.isSupported()) {
                 mWifiPickerTracker.onStart();
             } else {
