@@ -65,8 +65,7 @@ public final class AgentTaskState implements Parcelable {
      *
      * <p>This icon will be used until the next {@link AgentTaskState} is sent.
      *
-     * TODO(b/517544547): The icon should be a monochrome icon that can be tinted for contrast
-     * purposes.
+     * <p>The icon should be a monochrome icon that will be tinted for contrast purposes.
      *
      * <p>The icon can be an animation. In that case, the animation must be finite in duration. This
      * animation will be played to completion before switching to the next {@link AgentTaskState}.

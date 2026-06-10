@@ -85,10 +85,13 @@ public final class AgentTaskEvent implements Parcelable {
 
     /**
      * Background drawable to use behind the text.
-     * TODO(b/517542471): Improve guidance
      *
-     * <p>This drawable will be re-sized to accommodate the text (or however much can be shown). If
-     * {@code null}, the text background will be chosen by the implementation.
+     * <p>This drawable will be masked to an appropriate shape and size, without changing the
+     * underlying proportions of the drawable. The mask will be centered on the scaled drawable.
+     * It is recommended for the drawable to be "wide", to ensure that top and bottom are not
+     * cropped.
+     *
+     * <p>If {@code null}, the text background will be chosen by the implementation.
      *
      * @return the background to use for the text. If {@code null}, the implementation will decide.
      */
@@ -206,8 +209,13 @@ public final class AgentTaskEvent implements Parcelable {
         /**
          * Sets the text background.
          *
-         * @param background a drawable to use for the background of the text. It might be resized
-         *                   to fit the text.
+         * <p>This drawable will be masked to an appropriate shape and size, without changing the
+         * underlying proportions of the drawable. The mask will be centered on the scaled drawable.
+         * It is recommended for the drawable to be "wide", to ensure that top and bottom are not
+         * cropped.
+         *
+         * <p>If {@code null}, the text background will be chosen by the implementation.
+         * @param background a drawable to use for the background of the text.
          * @return this {@link Builder}
          */
         @NonNull
