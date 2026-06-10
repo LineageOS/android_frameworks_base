@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.util.ArrayMap
 import android.window.DisplayAreaInfo
@@ -62,6 +63,14 @@ class PipDisplayReconnectHandler(
                 handlePotentialReconnect(
                     displayAreaInfo.displayId,
                     shellController.currentUserId,
+                    "display area appeared",
+                )
+            }
+
+            override fun onDisplayAreaInfoChanged(displayAreaInfo: DisplayAreaInfo) {
+                handlePotentialReconnect(
+                    displayAreaInfo.displayId,
+                    shellController.currentUserId,
                     "display area changed",
                 )
             }
@@ -77,9 +86,13 @@ class PipDisplayReconnectHandler(
         shellController.addUserChangeListener(this)
     }
 
+    override fun onDisplayConfigurationChanged(displayId: Int, newConfig: Configuration) {
+        handlePotentialReconnect(displayId, shellController.currentUserId, "display config changed")
+    }
+
     /**
      * Store a pip task for a specific display and user on display disconnect; will be used to
-     * restore a fullscreen task to a reconnected display with the same uniqueId.
+     * restore a pip task to a reconnected display with the same uniqueId.
      */
     fun preserveTask(taskId: Int, displayId: Int, userId: Int, pipBounds: Rect) {
         val uniqueDisplayId = uniqueIdByDisplayId[displayId] ?: return
@@ -113,7 +126,13 @@ class PipDisplayReconnectHandler(
             return
         }
 
-        val uniqueDisplayId = displayController.getDisplay(displayId)?.uniqueId ?: return
+        val display = displayController.getDisplay(displayId) ?: return
+        if (!display.canHostTasks()) {
+            logV("handlePotentialReconnect: Display found but cannot host tasks; aborting.")
+            return
+        }
+
+        val uniqueDisplayId = display.uniqueId ?: return
         // To ensure one-time restoration, remove the preserved display data.
         val preservedDisplay =
             preservedDisplaysByUser[userId]?.preservedDisplaysByUniqueId?.remove(uniqueDisplayId)
