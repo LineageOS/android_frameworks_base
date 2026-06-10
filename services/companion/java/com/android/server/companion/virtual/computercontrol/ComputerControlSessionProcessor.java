@@ -717,6 +717,7 @@ public final class ComputerControlSessionProcessor {
                 && mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         request.ownerUid(), request.attributionSource().getDeviceId())) {
             if (!android.companion.virtualdevice.flags.Flags.computerControlFromVirtualDevices()) {
+                Slog.e(TAG, "Caller from a virtual device is not allowed.");
                 dispatchSessionCreationFailed(
                         request, ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return false;
