@@ -44,6 +44,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Defines common utilities for working with animations.
@@ -470,6 +471,9 @@ public class AnimationUtils {
         // Resync triggering threshold for recent frames, as a multiplier of the frame interval.
         private static final long MAX_RECENT_JANK_FRAMES = 10;
 
+        // Animation ID counter, shared across all Choreographers.
+        private static final AtomicLong sAnimationCounter = new AtomicLong(1);
+
         // Accessed only from Choreographer thread, or while holding Choreographer's mLock.
         private long mLastVsyncNanos;
         private long mLastFrameIntervalNanos;
@@ -578,6 +582,10 @@ public class AnimationUtils {
             mInCallbacks = false;
             if (mAnimating != mVsyncScheduled.get()) {
                 mAnimating = !mAnimating;
+                if (!mAnimating) {
+                    // Increment counter, since next frame will have a new animation.
+                    sAnimationCounter.incrementAndGet();
+                }
                 mJankHistory.clear();
 
                 if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
@@ -655,6 +663,13 @@ public class AnimationUtils {
          */
         public long elapsedSinceAnimationStart() {
             return mAnimationTime;
+        }
+
+        /**
+         * Gets the global animation counter.
+         */
+        public long getAnimationCounter() {
+            return sAnimationCounter.get();
         }
 
         @Hide

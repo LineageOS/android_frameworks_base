@@ -1214,7 +1214,7 @@ public final class Choreographer {
                 mFrameInfo.setVsync(intendedFrameTimeNanos, frameTimeNanos,
                         vsyncEventData.preferredFrameTimeline().vsyncId,
                         vsyncEventData.preferredFrameTimeline().deadline, startNanos,
-                        vsyncEventData.frameInterval, frameTimeNanos);
+                        vsyncEventData.frameInterval, frameTimeNanos, -1);
                 mFrameScheduled = false;
                 mLastFrameTimeNanos = frameTimeNanos;
                 mLastFrameIntervalNanos = frameIntervalNanos;
@@ -1319,7 +1319,8 @@ public final class Choreographer {
 
                 mFrameInfo.setVsync(frameTimeNanos - resyncDelta, frameTimeNanos,
                         timeline.mVsyncId, timeline.mDeadlineNanos, startNanos,
-                        vsyncEventData.frameInterval, mAnimationTime.elapsedSinceAnimationStart());
+                        vsyncEventData.frameInterval, mAnimationTime.elapsedSinceAnimationStart(),
+                        mAnimationTime.getAnimationCounter());
                 mFrameScheduled = false;
                 mLastFrameIntervalNanos = frameIntervalNanos;
                 mLastVsyncEventData.copyFrom(vsyncEventData);

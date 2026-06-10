@@ -460,6 +460,7 @@ void SkiaIpcPipeline::setFrameTimelineInfo(const struct ANativeWindowFrameTimeli
     ftlInfo.vsyncResyncedJitterNanos = info.vsyncResyncedJitterNanos;
     ftlInfo.dequeueBufferDurationNanos = info.dequeueBufferDurationNanos;
     ftlInfo.animationTime = info.animationTime;
+    ftlInfo.animationCounter = info.animationCounter;
     mPendingFrameTimelines.emplace(info.frameNumber, ftlInfo);
 }
 
