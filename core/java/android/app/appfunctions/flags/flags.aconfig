@@ -35,13 +35,6 @@ flag {
 }
 
 flag {
-    name: "enable_request_response_logging"
-    namespace: "app_function"
-    description: "This flag enables logging of app function requests and responses for debugging."
-    bug: "465699882"
-}
-
-flag {
     name: "enable_app_function_search_optimization"
     namespace: "app_function"
     description: "Enable optimization for app function search."

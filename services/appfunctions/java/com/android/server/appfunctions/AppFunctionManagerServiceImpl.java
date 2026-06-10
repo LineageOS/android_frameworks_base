@@ -1886,8 +1886,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull ExecuteAppFunctionAidlRequest request,
             @Nullable ExecuteAppFunctionResponse response,
             @Nullable AppFunctionException exception) {
-        if (!Build.isDebuggable()
-                || !android.app.appfunctions.flags.Flags.enableRequestResponseLogging()) {
+        if (!Build.isDebuggable()) {
             return;
         }
 
