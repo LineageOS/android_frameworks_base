@@ -500,13 +500,6 @@ flag {
 }
 
 flag {
-    name: "enable_dialog_spring_animation"
-    namespace: "systemui"
-    description: "Adding Spring Animation to dialog"
-    bug: "446828194"
-}
-
-flag {
     name: "enable_halo_ace_rendering"
     namespace: "systemui"
     description: "Add a personal context renderer to handle output to halo."
