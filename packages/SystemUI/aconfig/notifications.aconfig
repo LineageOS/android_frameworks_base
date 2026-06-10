@@ -79,6 +79,16 @@ flag {
 }
 
 flag {
+    name: "notification_panel_animate_size"
+    namespace: "notifications"
+    description: "Enables smooth size transitions for the notification panel."
+    bug: "521774711"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "notification_storage_alerts_channel"
     namespace: "notifications"
     description: "Use the high priority ALERTS channel for notification storage alerts."
