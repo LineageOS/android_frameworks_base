@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityOptions;
+import android.app.KeyguardManager;
 import android.app.AppLockInternal;
 import android.app.AppLockInternal.PackageLockedStateListener;
 import android.content.Intent;
@@ -59,8 +60,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>This activity is launched when the user attempts to interact with a package locked by App Lock
  * , such as launching a locked app or attempting to uninstall it. It handles the full
- * authentication lifecycle, including showing the {@link BiometricPrompt}, processing the result,
- * and performing the requested action upon success.
+ * authentication lifecycle, including requiring the Keyguard to be dismissed if active, showing the
+ * {@link BiometricPrompt}, processing the result, and performing the requested action upon success.
  *
  * <p>The activity operates in three primary modes, determined by the launching intent:
  * <ul>
@@ -151,7 +152,7 @@ public final class LockedAppActivity extends Activity {
                     if (DEBUG) {
                         Slog.d(TAG, "Authentication succeeded");
                     }
-                    mIsBiometricPromptShowing = false;
+                    mIsAuthFlowActive = false;
                     if (isClearStorageMode()) {
                         setResult(RESULT_OK);
                         finish();
@@ -173,12 +174,13 @@ public final class LockedAppActivity extends Activity {
                 public void onAuthenticationError(int errorCode, CharSequence errString) {
                     super.onAuthenticationError(errorCode, errString);
                     Slog.w(TAG, "Authentication error: " + errorCode + " " + errString);
-                    mIsBiometricPromptShowing = false;
+                    mIsAuthFlowActive = false;
                     // In uninstall mode, send uninstall aborted status and finish.
                     if (isUninstallMode()) {
                         sendUninstallFailure(PackageInstaller.STATUS_FAILURE_ABORTED,
                                 "App lock user authentication failed");
                         finish();
+                        return;
                     }
 
                     // In intercept and clear storage mode, finish the activity to unblock the UI.
@@ -192,7 +194,12 @@ public final class LockedAppActivity extends Activity {
     private AppLockLockedStateListener mPackageLockedStateListener;
 
     private boolean mIsPackageUnlocked;
-    private boolean mIsBiometricPromptShowing;
+    /**
+     * Tracks whether an authentication flow is currently active. This covers the entire
+     * authentication sequence, including the Keyguard dismissal bouncer (if active) and the
+     * {@link BiometricPrompt}.
+     */
+    private boolean mIsAuthFlowActive;
     /**
      * Tracks whether a request to show the biometric prompt is waiting for window focus. This flag
      * is set by lifecycle events (e.g., onResume) or user interaction (e.g., clicking the
@@ -628,9 +635,9 @@ public final class LockedAppActivity extends Activity {
         }
 
         mIsPromptPending = false;
-        if (mIsBiometricPromptShowing) {
+        if (mIsAuthFlowActive) {
             if (DEBUG) {
-                Slog.d(TAG, "maybeShowBiometricPromptForLockedTask: prompt is already shown,"
+                Slog.d(TAG, "maybeShowBiometricPromptForLockedTask: auth flow is already active,"
                         + " returning");
             }
             return;
@@ -648,6 +655,13 @@ public final class LockedAppActivity extends Activity {
      * <p>The {@link BiometricPrompt} is configured with the application's label and icon.
      */
     private void showBiometricPrompt() {
+        final KeyguardManager km = mInjector.getKeyguardManager(this);
+        if (km != null && km.isKeyguardLocked()) {
+            mIsAuthFlowActive = true;
+            km.requestDismissKeyguard(this, new AppLockKeyguardDismissCallback());
+            return;
+        }
+
         // TODO(b/459376236): Handle coexistence with Identity Check.
         final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(
                         this)
@@ -664,7 +678,25 @@ public final class LockedAppActivity extends Activity {
 
         biometricPrompt.authenticate(mCancellationSignal, getMainExecutor(),
                 mAuthenticationCallback);
-        mIsBiometricPromptShowing = true;
+        mIsAuthFlowActive = true;
+    }
+
+    private void onKeyguardDismissFailed(String errorMsg) {
+        if (DEBUG) {
+            Slog.d(TAG, "Keyguard dismiss failed: " + errorMsg);
+        }
+        mIsAuthFlowActive = false;
+        if (isUninstallMode()) {
+            sendUninstallFailure(PackageInstaller.STATUS_FAILURE_ABORTED, errorMsg);
+            finish();
+            return;
+        }
+        // In intercept and clear storage mode, finish the activity to unblock the UI.
+        // In locked task mode, we do not finish so that the activity remains active as an overlay
+        // blocking access to the task.
+        if (isOneShotAuthMode() || isInterceptMode()) {
+            finish();
+        }
     }
 
     /**
@@ -799,6 +831,36 @@ public final class LockedAppActivity extends Activity {
         return bitmap;
     }
 
+    private class AppLockKeyguardDismissCallback extends KeyguardManager.KeyguardDismissCallback {
+        @Override
+        public void onDismissSucceeded() {
+            if (isFinishing() || isDestroyed()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "Keyguard dismiss succeeded, but the activity is finishing or "
+                            + "destroyed, returning");
+                }
+                return;
+            }
+            if (DEBUG) {
+                Slog.d(TAG, "Keyguard dismiss succeeded, showing biometric prompt");
+            }
+            // Reset mIsAuthFlowActive so that showBiometricPrompt() can proceed to
+            // authenticate and correctly track the active auth flow state.
+            mIsAuthFlowActive = false;
+            showBiometricPrompt();
+        }
+
+        @Override
+        public void onDismissCancelled() {
+            onKeyguardDismissFailed("Keyguard dismiss cancelled");
+        }
+
+        @Override
+        public void onDismissError() {
+            onKeyguardDismissFailed("Keyguard dismiss error");
+        }
+    }
+
     /**
      * An injector class for dependency injection, allowing for easier testing of LockedAppActivity.
      */
@@ -883,6 +945,17 @@ public final class LockedAppActivity extends Activity {
          */
         public PackageManager getPackageManager(Activity activity) {
             return activity.getPackageManager();
+        }
+
+        /**
+         * Returns the {@link KeyguardManager} for the given activity.
+         *
+         * @param activity the activity to get the keyguard manager from.
+         * @return the keyguard manager, or {@code null} if not available.
+         */
+        @Nullable
+        public KeyguardManager getKeyguardManager(Activity activity) {
+            return activity.getSystemService(KeyguardManager.class);
         }
 
         /**

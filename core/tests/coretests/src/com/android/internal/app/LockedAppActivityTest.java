@@ -42,6 +42,7 @@ import static org.mockito.Mockito.when;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.AppLockInternal;
+import android.app.KeyguardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -123,6 +124,8 @@ public class LockedAppActivityTest {
     private PackageInstaller mPackageInstaller;
     @Mock
     private IntentSender mUninstallStatusReceiver;
+    @Mock
+    private KeyguardManager mKeyguardManager;
 
     @Before
     public void setUp() throws Exception {
@@ -143,6 +146,9 @@ public class LockedAppActivityTest {
 
         // Default to the package being locked. Tests that need a different state can override.
         when(mAppLockInternal.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(true);
+
+        // Default to keyguard not locked. Tests that need keyguard locked can override.
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
 
         // Mock the AppLockInternal service to control its behavior in tests.
         LocalServices.removeServiceForTest(AppLockInternal.class);
@@ -205,6 +211,142 @@ public class LockedAppActivityTest {
         assertThat(intent.getIntExtra(Intent.EXTRA_USER_ID, -1)).isEqualTo(TEST_USER_ID);
         assertThat(intent.getParcelableExtra(Intent.EXTRA_INTENT, IntentSender.class)).isNull();
         assertThat(intent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void launchActivity_withKeyguardLocked_requestsDismissKeyguard(
+            @TestParameter ActivityMode activityMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            verify(mKeyguardManager).requestDismissKeyguard(any(), any());
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissSucceeded_showsBiometricPrompt(
+            @TestParameter ActivityMode activityMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+            captor.getValue().onDismissSucceeded();
+
+            verify(mBiometricPrompt).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissSucceeded_whenActivityFinishing_doesNotShowBiometricPrompt(
+            @TestParameter ActivityMode activityMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+            scenario.onActivity(activity -> activity.finish());
+            captor.getValue().onDismissSucceeded();
+
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissSucceeded_whenActivityDestroyed_doesNotShowBiometricPrompt(
+            @TestParameter ActivityMode activityMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+            scenario.moveToState(Lifecycle.State.DESTROYED);
+            captor.getValue().onDismissSucceeded();
+
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissFailed_inInterceptAndClearStorageModes_finishesWithoutShowingPrompt(
+            @TestParameter(value = {"INTERCEPT", "CLEAR_STORAGE"}) ActivityMode activityMode,
+            @TestParameter KeyguardDismissFailureMode failureMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(activityMode);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            triggerKeyguardDismissFailure(captor.getValue(), failureMode);
+
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissFailed_inUninstallMode_sendsAbortAndFinishes(
+            @TestParameter KeyguardDismissFailureMode failureMode) throws Exception {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.UNINSTALL);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            triggerKeyguardDismissFailure(captor.getValue(), failureMode);
+
+            verify(mUninstallStatusReceiver).sendIntent(
+                    /* context= */ any(),
+                    /* code= */ eq(0),
+                    argThat(result -> result.getIntExtra(PackageInstaller.EXTRA_STATUS, 0)
+                            == PackageInstaller.STATUS_FAILURE_ABORTED),
+                    /* onFinished= */ any(),
+                    /* handler= */ any());
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void keyguardDismissFailed_inLockedTaskMode_doesNotFinish(
+            @TestParameter KeyguardDismissFailureMode failureMode) {
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        Intent intent = createTestLockedAppActivityIntent(ActivityMode.LOCKED_TASK);
+
+        try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
+            ArgumentCaptor<KeyguardManager.KeyguardDismissCallback> captor =
+                    ArgumentCaptor.forClass(KeyguardManager.KeyguardDismissCallback.class);
+            verify(mKeyguardManager).requestDismissKeyguard(any(), captor.capture());
+
+            triggerKeyguardDismissFailure(captor.getValue(), failureMode);
+
+            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isFalse());
+        }
     }
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
@@ -1076,6 +1218,20 @@ public class LockedAppActivityTest {
         return intent;
     }
 
+    private void triggerKeyguardDismissFailure(KeyguardManager.KeyguardDismissCallback callback,
+            KeyguardDismissFailureMode failureMode) {
+        switch (failureMode) {
+            case CANCELLED -> callback.onDismissCancelled();
+            case ERROR -> callback.onDismissError();
+            default -> throw new IllegalArgumentException("Unknown failure mode: " + failureMode);
+        }
+    }
+
+    private enum KeyguardDismissFailureMode {
+        CANCELLED,
+        ERROR
+    }
+
     private class TestLockedAppActivityInjector extends LockedAppActivity.Injector {
         private int mTargetIntentSentCount = 0;
         private int mThemeResId = 0;
@@ -1130,6 +1286,11 @@ public class LockedAppActivityTest {
         @Override
         public OnBackInvokedDispatcher getOnBackInvokedDispatcher(Activity activity) {
             return mOnBackInvokedDispatcher;
+        }
+
+        @Override
+        public KeyguardManager getKeyguardManager(Activity activity) {
+            return mKeyguardManager;
         }
 
         @Override
