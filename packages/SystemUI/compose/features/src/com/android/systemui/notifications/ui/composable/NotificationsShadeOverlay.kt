@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -285,13 +286,20 @@ constructor(
                         )
                     },
                     fixedContent = {
-                        NonScrollingNotificationShadeContent(
+                        HeadsUpNotificationPlaceholder(
                             tag = "NotifShadeOverlay",
-                            viewModel = placeholderViewModel,
                             stackScrollView = stackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
+                            viewModel = placeholderViewModel,
+                            modifier = Modifier.padding(top = notificationStackPadding),
                         )
+
+                        if (NotificationRulesUi.isEnabled) {
+                            NotificationRulesEntryPoint(
+                                notificationRulesParentViewModel = notificationRulesParentViewModel,
+                                modifier =
+                                    Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
+                            )
+                        }
                     },
                     isEmptySpaceClickable = false,
                     onEmptySpaceClick = {},

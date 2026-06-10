@@ -105,8 +105,9 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.AnimatedEmptyNotificationShade
+import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
-import com.android.systemui.notifications.ui.composable.NonScrollingNotificationShadeContent
+import com.android.systemui.notifications.ui.composable.NotificationRulesEntryPoint
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
@@ -583,23 +584,33 @@ private fun ContentScope.SingleShade(
                         )
                     },
                     fixedContent = {
-                        // In Single Shade, empty shade is placed in fixed content to overlay
-                        // and center itself in the available space.
-                        if (EmptyShadeInCompose.isEnabled) {
-                            AnimatedEmptyNotificationShade(
-                                viewModel = notificationsPlaceholderViewModel,
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                        }
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // In Single Shade, empty shade is placed in fixed content to overlay
+                            // and center itself in the available space.
+                            if (EmptyShadeInCompose.isEnabled) {
+                                AnimatedEmptyNotificationShade(
+                                    viewModel = notificationsPlaceholderViewModel,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
 
-                        NonScrollingNotificationShadeContent(
-                            modifier = Modifier.fillMaxSize(),
-                            tag = "$tag.Single",
-                            viewModel = notificationsPlaceholderViewModel,
-                            stackScrollView = notificationStackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
-                        )
+                            HeadsUpNotificationPlaceholder(
+                                tag = "$tag.Single",
+                                stackScrollView = notificationStackScrollView,
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.padding(top = notificationStackPadding),
+                            )
+
+                            if (NotificationRulesUi.isEnabled) {
+                                NotificationRulesEntryPoint(
+                                    notificationRulesParentViewModel =
+                                        notificationRulesParentViewModel,
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .align(alignment = Alignment.BottomStart),
+                                )
+                            }
+                        }
                     },
                 )
             },
@@ -880,23 +891,33 @@ private fun ContentScope.SplitShade(
                         )
                     },
                     fixedContent = {
-                        // In Split Shade, empty shade is placed in fixed content to overlay
-                        // and center itself in the available space.
-                        if (EmptyShadeInCompose.isEnabled) {
-                            AnimatedEmptyNotificationShade(
-                                viewModel = notificationsPlaceholderViewModel,
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                        }
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // In Split Shade, empty shade is placed in fixed content to overlay
+                            // and center itself in the available space.
+                            if (EmptyShadeInCompose.isEnabled) {
+                                AnimatedEmptyNotificationShade(
+                                    viewModel = notificationsPlaceholderViewModel,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
 
-                        NonScrollingNotificationShadeContent(
-                            modifier = Modifier.fillMaxSize(),
-                            tag = "$tag.Split",
-                            viewModel = notificationsPlaceholderViewModel,
-                            stackScrollView = notificationStackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
-                        )
+                            HeadsUpNotificationPlaceholder(
+                                tag = "$tag.Split",
+                                stackScrollView = notificationStackScrollView,
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.padding(top = notificationStackPadding),
+                            )
+
+                            if (NotificationRulesUi.isEnabled) {
+                                NotificationRulesEntryPoint(
+                                    notificationRulesParentViewModel =
+                                        notificationRulesParentViewModel,
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .align(alignment = Alignment.BottomStart),
+                                )
+                            }
+                        }
                     },
                 )
             }
