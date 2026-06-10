@@ -46,7 +46,7 @@ public class HintFilterTest {
 
     private static ContextHint makeHint(String hintClass) {
         return new BundleHint.Builder().setHintTypeName(hintClass).build()
-                .convertToPublishedHint("personalcontext.cts", Set.of(), Set.of());
+                .attachPublisherInfo("personalcontext.cts", Set.of(), Set.of());
     }
 
     @Test

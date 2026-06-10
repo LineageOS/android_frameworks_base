@@ -547,14 +547,14 @@ public class PersonalContextManagerService extends SystemService {
         final Set<ContextHint> publishedAttributionHints = new HashSet<>();
         if (attributionHints != null) {
             for (ContextHint hint : attributionHints) {
-                publishedAttributionHints.add(hint.convertToPublishedHint(
+                publishedAttributionHints.add(hint.attachPublisherInfo(
                         originatingPackageName, emptySet(), emptySet()));
             }
         }
 
         final Set<ContextHint> publishedHints = new HashSet<>();
         for (ContextHint hint : hints) {
-            publishedHints.add(hint.convertToPublishedHint(
+            publishedHints.add(hint.attachPublisherInfo(
                     originatingPackageName, publishedAttributionHints, renderTokens));
         }
 
@@ -614,7 +614,7 @@ public class PersonalContextManagerService extends SystemService {
 
         for (Map.Entry<ContextSurface, ContextInsight> insight : insights.entrySet()) {
             final ContextInsight publishedInsight = insight.getValue()
-                    .convertToPublishedInsight(componentId);
+                    .attachPublisherInfo(componentId);
 
             RendererWorkflow.start(
                     componentManager,
@@ -640,7 +640,7 @@ public class PersonalContextManagerService extends SystemService {
 
         final Set<ContextInsight> publishedInsights = new HashSet<>();
         for (ContextInsight insight : insights) {
-            publishedInsights.add(insight.convertToPublishedInsight(componentId));
+            publishedInsights.add(insight.attachPublisherInfo(componentId));
         }
 
         RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);

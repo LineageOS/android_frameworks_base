@@ -513,7 +513,7 @@ public class PersonalContextManagerServiceTest {
         // Source package has per-app setting enabled, publishing hint succeeds.
         ContextHint enabledHint = mock(ContextHint.class);
         when(enabledHint.getSourcePackageName()).thenReturn(enabledPackageName);
-        when(enabledHint.convertToPublishedHint(any(), any(), any())).thenReturn(enabledHint);
+        when(enabledHint.attachPublisherInfo(any(), any(), any())).thenReturn(enabledHint);
         mBinderService.publishTriggeringHint(
                 mMetadataUser1,
                 List.of(new ContextHintWrapper(enabledHint)),
@@ -523,7 +523,7 @@ public class PersonalContextManagerServiceTest {
         // Source package has per-app setting disabled, publishing hint throws an exception.
         ContextHint disabledHint = mock(ContextHint.class);
         when(disabledHint.getSourcePackageName()).thenReturn(disabledPackageName);
-        when(disabledHint.convertToPublishedHint(any(), any(), any())).thenReturn(disabledHint);
+        when(disabledHint.attachPublisherInfo(any(), any(), any())).thenReturn(disabledHint);
         assertThrows(
                 IllegalStateException.class,
                 () ->

@@ -312,10 +312,10 @@ public abstract class ContextInsight {
         return toBundle(/* includeHints= */ true);
     }
 
-    /** Converts this insight into a published insight. */
+    /** Rebuilds the insight with publisher info. */
     @Hide
     @NonNull
-    public ContextInsight convertToPublishedInsight(@NonNull UUID publisherComponentId) {
+    public ContextInsight attachPublisherInfo(@NonNull UUID publisherComponentId) {
         final Bundle bundle = toBundle();
         bundle.putString(KEY_PUBLISHING_COMPONENT_ID, publisherComponentId.toString());
         bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
