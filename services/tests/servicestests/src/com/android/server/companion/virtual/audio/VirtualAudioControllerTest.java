@@ -20,6 +20,7 @@ import static android.media.AudioPlaybackConfiguration.PLAYER_STATE_STARTED;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -28,6 +29,7 @@ import android.companion.virtual.audio.IAudioRoutingCallback;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecordingConfiguration;
 import android.media.MediaRecorder;
@@ -63,11 +65,14 @@ public class VirtualAudioControllerTest {
     private IAudioRoutingCallback mRoutingCallback;
     @Mock
     private IAudioConfigChangedCallback mConfigChangedCallback;
+    @Mock
+    private AudioManager mAudioManager;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mContext = Mockito.spy(new ContextWrapper(InstrumentationRegistry.getTargetContext()));
+        Mockito.doReturn(mAudioManager).when(mContext).getSystemService(Context.AUDIO_SERVICE);
         mVirtualAudioController = new VirtualAudioController(mContext,
                 AttributionSource.myAttributionSource());
     }
@@ -97,6 +102,20 @@ public class VirtualAudioControllerTest {
 
         mVirtualAudioController.onRunningAppsChanged(runningUids);
         verify(mRoutingCallback, never()).onAppsNeedingAudioRoutingChanged(appUids);
+    }
+
+    @Test
+    public void startListening_withConfigCallback_registersPlaybackDetector() {
+        mVirtualAudioController.startListening(mRoutingCallback, mConfigChangedCallback);
+
+        verify(mAudioManager).registerAudioPlaybackCallback(any(), any());
+    }
+
+    @Test
+    public void startListening_nullConfigCallback_registersPlaybackDetector() {
+        mVirtualAudioController.startListening(mRoutingCallback, null);
+
+        verify(mAudioManager).registerAudioPlaybackCallback(any(), any());
     }
 
     @Test
