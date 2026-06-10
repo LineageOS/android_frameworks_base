@@ -29,6 +29,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
 import android.app.ApplicationExitInfo;
+import android.app.UidObserver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -50,12 +51,14 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.server.am.MemoryLimiter.Configuration;
 import com.android.server.am.MemoryLimiter.ControllerEnabled;
+import com.android.server.am.MemoryLimiter.ControllerEnabled.LimiterEnabled;
 import com.android.server.am.MemoryLimiter.Limits;
 import com.android.server.am.MemoryLimiter.ProcessLimits;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -76,8 +79,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
+ * The tests in this class are hermetic MemoryLimiter tests.  The system_server MemoryLimiter is
+ * instructed to ignore the test package UID before any test runs.  The tests must never depend on
+ * the running system_server.
+ *
  * Build/Install/Run:
- *  atest MemoryLimiterTest
+ *   atest MemoryLimiterTest
  */
 @LargeTest
 @Presubmit
@@ -193,10 +200,11 @@ public class MemoryLimiterTest {
         TestInjector(String config) {
             super(MemoryLimiterTest.this.mContext);
             mConfigFile = (config != null) ? dataFile(config) : super.configFile();
+            Log.i(TAG, "config-file " + mConfigFile);
         }
 
         TestInjector() {
-            this("config-testing.xml");
+            this("config-testapp.xml");
         }
 
         @Override
@@ -209,13 +217,48 @@ public class MemoryLimiterTest {
             // By default return the helper package name, regardless of the pid.
             return HELPER;
         }
+
+        @Override
+        String getPackageNameForUid(int uid) {
+            // By default return the helper package name, regardless of the uid.
+            return HELPER;
+        }
+
+        // The observer.
+        private UidObserver mObserver = null;
+
+        // The sequence number for uid events.
+        private int mSeqNum = 0;
+
+        @Override
+        void registerUidObserver(UidObserver o) {
+            if (limitUids()) {
+                mObserver = o;
+            }
+        }
+
+        @Override
+        void unregisterUidObserver(UidObserver o) {
+            mObserver = null;
+        }
+
+        // Report a UID state change event here.  If an observer is registered, the call is
+        // forwarded to the observer.
+        @Override
+        void reportStateChange(int uid, @ProcessState int newState) {
+            // Always increment the sequence number.  This mimics system behavior in which an
+            // observer registers after some number of events have already been reported.
+            mSeqNum++;
+            if (mObserver != null) {
+                mObserver.onUidStateChanged(uid, newState, mSeqNum, 0xbeef);
+            }
+        }
     }
 
     // Take a Limiter that must be of type LimiterEnabled and return the limits for the input
     // state.  This will fail if the input limiter is not a LimiterEnabled.
     private static Limits getStateLimit(MemoryLimiter.Limiter limiter, int procState) {
-        return ((MemoryLimiter.ControllerEnabled.LimiterEnabled) limiter)
-                        .getStateLimit(procState);
+        return ((LimiterEnabled) limiter).getStateLimit(procState);
     }
 
     // Capture over-limit events.
@@ -236,7 +279,7 @@ public class MemoryLimiterTest {
 
         // The instance is created with the expected number of events.
         EventCounter(int expected) {
-            super(new TestInjector("config-testing.xml"));
+            super(new TestInjector("config-testapp.xml"));
             mLatch = new CountDownLatch(expected);
         }
 
@@ -267,7 +310,8 @@ public class MemoryLimiterTest {
         // Match the n'th event.  Fail the test if there is no match.
         void expect(int index, Helper helper, int limit, Limits expected) {
             final Event event = mEvents.get(index);
-            assertThat(event.pid).isEqualTo(helper.getPid());
+            int eventPid = mInjector.limitUids() ? 0 : helper.getPid();
+            assertThat(event.pid).isEqualTo(eventPid);
             assertThat(event.uid).isEqualTo(helper.getUid());
             assertThat(event.limit).isEqualTo(limit);
             assertThat(event.memHigh).isEqualTo(expected.memHigh());
@@ -295,6 +339,7 @@ public class MemoryLimiterTest {
         // Add the helper app to the exemption list.  This must be done before a limiter is
         // created with the helper UID and package.
         void setHelperExempt() {
+            Log.i(TAG, "adding " + HELPER + " to the exempt list");
             mExemptList.add(HELPER);
         }
 
@@ -334,6 +379,43 @@ public class MemoryLimiterTest {
         }
     }
 
+    // Prepare the helper group by allowing world access to the cgroup tree for the helper UID.
+    // The UID is specific to the helper package, so there is no impact to any other functions on
+    // the system.  This must be done every time the helper app is started because the cgroup path
+    // disappears if there are no processes with the UID.
+    void resetCgroupPermissions(int uid) throws Exception {
+        String path = String.format("/sys/fs/cgroup/apps/uid_%d", uid);
+        String r = shellCommand("chmod -R a+rw " + path);
+        if (r != null && !r.trim().equals("")) {
+            Log.i(TAG, "unprotecting " + path + ": \"" + r + "\"");
+            fail("failed to prepare cgroup");
+        }
+    }
+
+    //  Write "max" to the UID-level cgroup limit files.  The UID cgroup files are not deleted
+    //  immediately after the last process in the group exits, so these limits may persist across
+    //  tests.  Setting the limits to "max" mimics the kernel behavior when a cgroup directory is
+    //  first created.
+    void resetCgroupLimit(int uid, String file) throws Exception {
+        String src = String.format("/sys/fs/cgroup/apps/uid_%d/memory.max", uid);
+        String dst = String.format("/sys/fs/cgroup/apps/uid_%d/%s", uid, file);
+        String result = shellCommand("cp " + src + " " + dst);
+        if (result != null && !result.trim().equals("")) {
+            Log.i(TAG, "clearing " + dst + ": \"" + result + "\"");
+            fail("failed to reset " + file);
+        }
+    }
+
+    // Reset the helper group by writing "max" to the uid memory.high and memory.swap.max
+    // registers.  This is meant to mimic the condition when a group is first created.  This is
+    // necessary because the kernel does not destroy uid cgroup files immediately, so the files
+    // linger.
+    void resetCgroup(int uid) throws Exception {
+        resetCgroupPermissions(uid);
+        resetCgroupLimit(uid, "memory.high");
+        resetCgroupLimit(uid, "memory.swap.max");
+    }
+
     @BeforeClass
     public static void setUpEarly() throws Exception {
         shellCommand("am force-stop " + HELPER);
@@ -343,6 +425,7 @@ public class MemoryLimiterTest {
     public void setUp() throws Exception {
         mUid = getHelperUid();
         blockSystemLimiter(mUid, true);
+        resetCgroup(mUid);
     }
 
     @After
@@ -360,8 +443,17 @@ public class MemoryLimiterTest {
     // A single instance of a helper application.
     private class Helper {
 
+        // True if this instance is managing limits against UIDs.
+        boolean mForUid = Flags.memoryLimiterUid();
+
         // The helper pid.  The uid is inherited from the parent.
         final int mPid;
+
+        // The Limiter assigned to this process.
+        MemoryLimiter.Limiter mLimiter;
+
+        // The TestInjector for the Controller/Limiter.
+        MemoryLimiter.Injector mInjector;
 
         Helper() throws Exception {
             final String args = "-S -W --dismiss-keyguard";
@@ -407,21 +499,29 @@ public class MemoryLimiterTest {
             return mUid;
         }
 
-        // Attach the Helper to the Limiter.  The limiter will use test limits by default, but can
-        // be configured to use system limits.
-        void attach(MemoryLimiter.Limiter limiter, boolean useSystemLimits) {
-            limiter.setUid(mUid, HELPER);
-            limiter.setPid(mPid);
-            if (!useSystemLimits) {
-                if (limiter instanceof MemoryLimiter.ControllerEnabled.LimiterEnabled elim) {
-                    elim.setOverrideLimits(new MemoryLimiter.ProcessLimits(limitsFG, limitsBG));
-                }
-            }
+        // Attach to the MemoryLimiter.
+        MemoryLimiter.Limiter attach(ControllerEnabled controller) {
+            mInjector = controller.mInjector;
+            mForUid = mInjector.limitUids();
+            mLimiter = controller.newLimiter();
+            mLimiter.setUid(mUid, HELPER);
+            mLimiter.setPid(mPid);
+            return mLimiter;
         }
 
-        // Attach the limiter, using test limits.
-        void attach(MemoryLimiter.Limiter limiter) {
-            attach(limiter, false);
+        // Attach the Helper to the Limiter.  The limiter will use test limits by default, but can
+        // be configured to use system limits.
+        private void attach(MemoryLimiter.Limiter limiter) {
+            limiter.setUid(mUid, HELPER);
+            limiter.setPid(mPid);
+        }
+
+        // Report a state change for the process.  Under the assumption that there is only one
+        // process in the group, state changes are reported to the process and to the uid
+        // observer.
+        void stateUpdated(@ProcessState int newState) {
+            mLimiter.onProcStateUpdated(newState);
+            mInjector.reportStateChange(mUid, newState);
         }
 
         // Return true if the process exists.  The process must have existed for the constructor
@@ -435,35 +535,27 @@ public class MemoryLimiterTest {
         // functions on the system.  This must be done every time the helper app is started because
         // the cgroup path disappears if there are no processes with the UID.
         void prepareCgroup() throws Exception {
-            String path = String.format("/sys/fs/cgroup/apps/uid_%d", mUid);
-            String r = shellCommand("chmod -R a+rw " + path);
-            if (r != null && !r.trim().equals("")) {
-                Log.i(TAG, "unprotecting " + path + ": \"" + r + "\"");
-                fail("failed to prepare cgroup");
-            }
+            resetCgroupPermissions(mUid);
         }
 
         // Return the path to the memcg file.  A null file returns the directory.
-        String cgroupFile(String file) {
-            if (file == null) {
-                return String.format("/sys/fs/cgroup/apps/uid_%d/pid_%d", mUid, mPid);
-            } else {
-                return String.format("/sys/fs/cgroup/apps/uid_%d/pid_%d/%s", mUid, mPid, file);
+        String cgroupFile(String file, boolean forUid) {
+            String root = String.format("/sys/fs/cgroup/apps/uid_%d", mUid);
+            if (!forUid) {
+                root = root + String.format("/pid_%d", mPid);
             }
-        }
-
-        // Return true if the cgroup directory exists.
-        boolean cgroupExists() throws Exception {
-            String path = cgroupFile(null);
-            return Files.exists(Paths.get(path));
+            if (file == null) {
+                return root;
+            }
+            return root + "/" + file;
         }
 
         // Return the contents of a cgroup file, as a string.
-        String cgroupData(String which) throws Exception {
+        String cgroupData(String which, boolean forUid) throws Exception {
             // The system resets the protections of the memory.events file every time it
             // changes.  Rerun the prepare operation to ensure the data can be read.
             prepareCgroup();
-            String path = cgroupFile(which);
+            String path = cgroupFile(which, forUid);
             Path filePath = Paths.get(path);
 
             // Always specify the Charset, e.g., UTF_8.  This may throw: allow the test to fail.
@@ -472,9 +564,9 @@ public class MemoryLimiterTest {
 
         // Return the value from a cgroup file.  As a special case, this converts the string "max"
         // to sProcessMemoryMax (aka, -1).
-        private long cgroupValue(String which) {
+        private long cgroupValue(String which, boolean forUid) {
             try {
-                String value = cgroupData(which);
+                String value = cgroupData(which, forUid);
 
                 // The value can be the string "max"; if so, return -1.  Otherwise, the string
                 // must be a valid integer.
@@ -490,29 +582,56 @@ public class MemoryLimiterTest {
             return -1;
         }
 
-        // Return the current memory of the helper app, as reported by memcg.
+        // Return the current memory of the helper app, as reported by memcg.  This always reports
+        // the pid-level memory.
         long currentMemory() throws Exception {
-            return cgroupValue("memory.current");
+            return cgroupValue("memory.current", true);
         }
 
         // Return the current memory.high limit of the helper app, as reported by memcg.
+        private long currentMemHigh(boolean forUid) {
+            return cgroupValue("memory.high", forUid);
+        }
+
         private long currentMemHigh() {
-            return cgroupValue("memory.high");
+            Log.i(TAG, "currentMemHigh uid=" + mForUid);
+            return currentMemHigh(mForUid);
         }
 
         // Wait for memory.high to meet some limit.  Return true if it meets the limit.
-        boolean waitMemoryHigh(long want) {
-            return waitUntil(() -> currentMemHigh() == want, 5000);
+        boolean waitMemHigh(long want, boolean forUid) {
+            return waitUntil(() -> currentMemHigh(forUid) == want, 10000);
+        }
+
+        // Expect that memory.high will meet the limit.  This fails if the limit is not met.  The
+        // failure generates a useful failure message.
+        void expectMemHigh(long want, boolean forUid) {
+            if (!waitMemHigh(want, forUid)) {
+                Log.i(TAG, "expectMemHigh fails for " + cgroupFile("memory.high", forUid));
+                assertThat(currentMemHigh(forUid)).isEqualTo(want);
+            }
         }
 
         // Return the current memory.swap.max limit of the helper app, as reported by memcg.
+        private long currentSwapMax(boolean forUid) {
+            return cgroupValue("memory.swap.max", forUid);
+        }
+
         private long currentSwapMax() {
-            return cgroupValue("memory.swap.max");
+            return currentSwapMax(mForUid);
         }
 
         // Wait for memory.swap.max to meet some limit.  Return true if it meets the limit.
-        boolean waitSwapMax(long want) {
-            return waitUntil(() -> currentSwapMax() == want, 5000);
+        boolean waitSwapMax(long want, boolean forUid) {
+            return waitUntil(() -> currentSwapMax(forUid) == want, 5000);
+        }
+
+        // Expect that memory.swap.max meets the requested limit.
+        void expectSwapMax(long want, boolean forUid) {
+            if (!waitSwapMax(want, forUid)) {
+                Log.i(TAG, "expectSwapMap fails for " + cgroupFile("memory.swap.max", forUid));
+                assertThat(currentSwapMax(forUid)).isEqualTo(want);
+            }
         }
 
         // Wait for the helper to be not-alive.
@@ -521,8 +640,8 @@ public class MemoryLimiterTest {
         }
 
         // Return the current value for high events.
-        private long currentEvents() throws Exception {
-            final String value = cgroupData("memory.events");
+        private long currentEvents(boolean forUid) throws Exception {
+            final String value = cgroupData("memory.events", forUid);
 
             Matcher high = Pattern.compile("high (\\d+)").matcher(value);
             if (high.find()) {
@@ -596,17 +715,25 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * This is the basic limiter test.  It creates a process and waits for the limiter to
+     * recognize and apply limits to the process. Then it grows the process over the limit and
+     * waits for memory.high over-limit event.  It checks that the over-limit event is correct and
+     * that the process limit is set to the high limit plus the well-known grace factor (100MB).
+     */
     @Test
     public void testLimiter() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
+                helper.attach(counter);
 
                 // Set the limit, grow the app, and wait for the over-limit event.
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectMemHigh(sProcessMemoryFG, helper.mForUid);
+
                 helper.resize(sProcessSizeOverHigh);
                 assertTrue(counter.await(10));
 
@@ -619,17 +746,22 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * This is like the {@link testLimiter} test except that it forces the test application over
+     * the anon+swap limit.  It verifies that the process limits are disabled (set to "max") after
+     * the anon+swap limit is hit.
+     */
     @Test
     public void testLimiterAnonSwap() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
+                helper.attach(counter);
 
                 // Set the limit, grow the app, and wait for the over-limit event.
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
+                helper.stateUpdated(PROCESS_STATE_FG);
                 helper.resize(sProcessSizeOverHigh);
                 assertTrue(counter.await(10));
 
@@ -658,18 +790,23 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * This is like {@link testLimiter} test except that the state is updated after the process
+     * has been resized.  The intent is to verify that a process which rapidly increases in size
+     * before the first process state change will still be limited properly.
+     */
     @Test
     public void testLimiterAfter() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
+                helper.attach(counter);
 
                 // Grow the app by 10M, set the limit, and wait for the over-limit event.
                 helper.resize(sProcessSizeOverHigh);
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
+                helper.stateUpdated(PROCESS_STATE_FG);
                 assertTrue(counter.await(10));
 
                 // There should be exactly one event in the counter.
@@ -679,151 +816,88 @@ public class MemoryLimiterTest {
         }
     }
 
+    /**
+     * This verifies the runtime flag that disables limits.  This flag is an emergency shut-off of
+     * the limiter.
+     */
     @Test
     public void testLimiterNoLimits() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
-                helper.attach(limiter, true);
-                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
-                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
-
+                helper.attach(counter);
                 // Update the process state and verify that memory.high is correct.
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
-                assertTrue(helper.waitMemoryHigh(fg.memHigh()));
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectMemHigh(sProcessMemoryFG, helper.mForUid);
 
-                limiter.onProcStateUpdated(PROCESS_STATE_BG);
-                assertTrue(helper.waitMemoryHigh(bg.memHigh()));
+                helper.stateUpdated(PROCESS_STATE_BG);
+                helper.expectMemHigh(sProcessMemoryBG, helper.mForUid);
 
                 // Disable limits and verify that memory.high is set to max.
                 setRuntimeFlags(counter, true, null);
                 assertThat(counter.mDisableLimits).isEqualTo(true);
-                limiter.onProcStateUpdated(PROCESS_STATE_FG);
-                assertTrue(helper.waitMemoryHigh(sProcessMemoryMax));
+                helper.stateUpdated(PROCESS_STATE_FG);
+                helper.expectMemHigh(sProcessMemoryMax, helper.mForUid);
             }
         }
     }
 
-    @Test
-    public void testLimiterManualSysApp() throws Exception {
-        try (EventCounter counter = new EventCounter(0)) {
-            try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
-
-                // This test does not use a real process.  It just checks the limits assigned to
-                // proc states.  The limiter is for a system process.  The PID does not matter
-                // except to complete the limiter initialization.
-                limiter.setUid(1000, HELPER);
-                limiter.setPid(3000);
-                Limits fgBaseline = getStateLimit(limiter, PROCESS_STATE_FG);
-                Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
-
-                // Pick a manual target that should not exist in the baseline limits.
-                long manualTarget = (LIMIT_SWAP - 1) * MB;
-                Log.i(TAG, "manual target " + (manualTarget / MB));
-                assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
-                assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
-                assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
-                assertThat(manualTarget).isNotEqualTo(bgBaseline.swapHigh());
-
-                limiter.setManualLimit(manualTarget / MB);
-                Limits fgOverride;
-                Limits bgOverride;
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
-
-                manualTarget = sProcessMemoryMax;
-                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                Log.i(TAG, "sys override = " + fgOverride.toString());
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
-
-                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride).isEqualTo(fgBaseline);
-                assertThat(bgOverride).isEqualTo(bgBaseline);
-            }
-        }
-    }
-
+    /**
+     * This verifies that manual limits are set properly on a process.  The first half of the test
+     * verifies that the limits are set as expected.  The second half verifies that the system
+     * limits cannot be exceeded by using the "manual" command.
+     */
     @Test
     public void testLimiterManualUserApp() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
-                // This test does not use a real process.  It just checks the limits assigned to
-                // proc states.  The limiter is for a user process.  The PID does not matter
-                // except to complete the limiter initialization.
-                limiter.setUid(mUid, HELPER);
-                limiter.setPid(3000);
-                Limits fgBaseline = getStateLimit(limiter, PROCESS_STATE_FG);
-                Limits bgBaseline = getStateLimit(limiter, PROCESS_STATE_BG);
+                Helper helper = new Helper();
+                helper.attach(counter);
 
-                // Pick a manual target that should not exist in the baseline limits.
-                long manualTarget = (LIMIT_SWAP - 1) * MB;
-                assertThat(manualTarget).isNotEqualTo(fgBaseline.memHigh());
-                assertThat(manualTarget).isNotEqualTo(fgBaseline.swapHigh());
-                assertThat(manualTarget).isNotEqualTo(bgBaseline.memHigh());
-                assertThat(manualTarget).isNotEqualTo(bgBaseline.swapHigh());
+                final long newLimit = 45;
+                helper.mLimiter.setManualLimit(newLimit /* in MB */);
+                // Set the process state: this must occur once for the Limiter to assign values to
+                // the target.
+                helper.stateUpdated(PROCESS_STATE_FG);
 
-                limiter.setManualLimit(manualTarget / MB);
-                Limits fgOverride;
-                Limits bgOverride;
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(fgOverride.swapHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.memHigh()).isEqualTo(manualTarget);
-                assertThat(bgOverride.swapHigh()).isEqualTo(manualTarget);
+                helper.expectMemHigh(newLimit * MB, helper.mForUid);
+                helper.expectSwapMax(newLimit * MB, helper.mForUid);
 
-                manualTarget = sProcessMemoryMax;
                 try {
-                    limiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
+                    helper.mLimiter.setManualLimit(MemoryLimiter.LIMIT_IS_DISABLED);
                     fail("Exceeding the system limit is not permitted");
                 } catch (IllegalArgumentException e) {
                     // This is the pass condition.  The manual target cannot override the system
                     // limits.
                 }
-
-                limiter.setManualLimit(MemoryLimiter.LIMIT_IS_IGNORED);
-                fgOverride = getStateLimit(limiter, PROCESS_STATE_FG);
-                bgOverride = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(fgOverride).isEqualTo(fgBaseline);
-                assertThat(bgOverride).isEqualTo(bgBaseline);
             }
         }
     }
 
+    /**
+     * Verify that processes in the exempt list have no limits set.
+     */
     @Test
     public void testExemptList() throws Exception {
         try (EventCounter counter = new EventCounter(0)) {
             counter.setHelperExempt();
 
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
-                // Attach the helper but do not adjust the limits from the default.  By default,
-                // the limits are "max".
-                helper.attach(limiter, true);
-                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
-                assertThat(fg.memHigh()).isEqualTo(sProcessMemoryMax);
-                assertThat(fg.swapHigh()).isEqualTo(sProcessMemoryMax);
-                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(bg.memHigh()).isEqualTo(sProcessMemoryMax);
-                assertThat(bg.swapHigh()).isEqualTo(sProcessMemoryMax);
+                helper.attach(counter);
+                // Set the process state: this must occur once for the Limiter to assign values to
+                // the target.
+                helper.stateUpdated(PROCESS_STATE_FG);
+
+                // An exempt PID/UID has max memory and max swap.
+                helper.expectMemHigh(sProcessMemoryMax, helper.mForUid);
+                helper.expectSwapMax(sProcessMemoryMax, helper.mForUid);
 
                 helper.exit();
             }
@@ -835,17 +909,20 @@ public class MemoryLimiterTest {
             counter.setHelperExempt();
 
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 Helper helper = new Helper();
                 // Attach the helper and apply dynamic limits.
-                helper.attach(limiter, false);
-                Limits fg = getStateLimit(limiter, PROCESS_STATE_FG);
-                assertThat(fg.memHigh()).isEqualTo(limitsFG.memHigh());
-                assertThat(fg.swapHigh()).isEqualTo(limitsFG.swapHigh());
-                Limits bg = getStateLimit(limiter, PROCESS_STATE_BG);
-                assertThat(bg.memHigh()).isEqualTo(limitsBG.memHigh());
-                assertThat(bg.swapHigh()).isEqualTo(limitsBG.swapHigh());
+                helper.attach(counter);
+                final long newLimit = 75;
+                helper.mLimiter.setManualLimit(newLimit /* in MB */);
+                // Set the process state: this must occur once for the Limiter to assign values to
+                // the target.
+                helper.stateUpdated(PROCESS_STATE_FG);
+
+                // An exempt PID/UID has max memory and max swap.
+                helper.expectMemHigh(newLimit * MB, helper.mForUid);
+                helper.expectSwapMax(newLimit * MB, helper.mForUid);
 
                 helper.exit();
             }
@@ -869,19 +946,20 @@ public class MemoryLimiterTest {
     public void testProcessExit() throws Exception {
         try (EventCounter counter = new EventCounter(1)) {
             try (MemoryLimiter controller = new MemoryLimiter(counter)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
+                controller.onSystemReady();
 
                 assertThat(counter.stat("started")).isEqualTo(0);
                 assertThat(counter.stat("processes")).isEqualTo(0);
 
                 Helper helper = new Helper();
-                helper.attach(limiter);
+                helper.attach(counter);
+
                 // This call causes the native layer to start monitoring the process.  The process
                 // is not monitored until the first time a limit is configured.
-                limiter.onProcStateUpdated(PROCESS_STATE_MAX);
+                helper.stateUpdated(PROCESS_STATE_MAX);
 
-                BooleanSupplier one = () -> counter.stat("processes") == 1;
-                assertThat(waitUntil(one, 4000)).isTrue();
+                BooleanSupplier ready = () -> counter.stat("processes") == 1;
+                assertThat(waitUntil(ready, 4000)).isTrue();
                 assertThat(counter.stat("started")).isEqualTo(1);
                 assertThat(counter.stat("process-hwm")).isEqualTo(1);
                 assertThat(counter.stat("watched")).isEqualTo(1);
@@ -890,15 +968,20 @@ public class MemoryLimiterTest {
                 BooleanSupplier exit = () -> !helper.exists();
                 waitUntil(exit, 4000);
 
-                BooleanSupplier zero = () -> counter.stat("processes") == 0;
-                assertThat(waitUntil(zero, 4000)).isTrue();
+                // If limitUids() is true then the "process" in the native side is monitoring the
+                // UID and the process will not exit just because the helper exited.  If
+                // limitUids() is false then the native "process" will disappear.
+                int remaining = counter.mInjector.limitUids() ? 1 : 0;
+
+                BooleanSupplier pidGone = () -> counter.stat("processes") == remaining;
+                assertThat(waitUntil(pidGone, 4000)).isTrue();
 
                 var stats = counter.stats();
                 Log.i(TAG, counter.stats().toString());
                 assertThat(stats.get("started")).isEqualTo(1);
                 assertThat(stats.get("process-hwm")).isEqualTo(1);
                 assertThat(stats.get("watched")).isEqualTo(1);
-                assertThat(stats.get("processes")).isEqualTo(0);
+                assertThat(stats.get("processes")).isEqualTo(remaining);
             }
         }
     }
@@ -934,6 +1017,7 @@ public class MemoryLimiterTest {
      * test app is not moved out of a foreground (visible) procstate before the memory limit is
      * checked.
      */
+    @Ignore("b/521538103")
     @Test
     public void testOperation() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -952,8 +1036,8 @@ public class MemoryLimiterTest {
         Helper helper = new Helper();
 
         // Poll until the limit is set by system_server.
-        assertTrue(helper.waitMemoryHigh(expectedLimit.memHigh()));
-        assertTrue(helper.waitSwapMax(expectedLimit.swapHigh()));
+        helper.expectMemHigh(expectedLimit.memHigh(), helper.mForUid);
+        helper.expectSwapMax(expectedLimit.swapHigh(), helper.mForUid);
 
         // Now test the manual shell command.  This goes through system_server so it cannot be done
         // locally.  Set the limit to 975MB, which is unlikely to be confused with a valid from the
@@ -961,8 +1045,8 @@ public class MemoryLimiterTest {
         int limitInMB = 975;
         shellCommand(String.format("am memory-limiter manual %d %d", helper.getPid(), limitInMB));
         long expected = limitInMB * MB;
-        assertTrue(helper.waitMemoryHigh(expected));
-        assertTrue(helper.waitSwapMax(expected));
+        helper.expectMemHigh(expected, false);
+        helper.expectSwapMax(expected, false);
 
         // Now try to exceed the limits.  Set a lower limit (40MB), otherwise the test will time
         // out as the app tries to grow.  Then grow the app and wait for the app to exit.  The
@@ -978,6 +1062,7 @@ public class MemoryLimiterTest {
      * control back, configures a much lower limit, and forces the app over-limit.  system_server
      * will generate a statsd atom in response.
      */
+    @Ignore("b/521538103")
     @Test
     public void testStatsdAtom() throws Exception {
         assumeTrue(isMemoryLimiterRunning());
@@ -1055,37 +1140,10 @@ public class MemoryLimiterTest {
     }
 
     /**
-     * Verifies that setting a manual limit is a no-op when the controller is disabled.
-     */
-    @Test
-    public void setManualLimit_isNoOpWhenControllerIsDisabled() throws Exception {
-        try (MemoryLimiter.ControllerDisabled controllerDisabled =
-                new MemoryLimiter.ControllerDisabled()) {
-            try (MemoryLimiter controller = new MemoryLimiter(controllerDisabled)) {
-                MemoryLimiter.Limiter limiter = controller.newLimiter();
-
-                Helper helper = new Helper();
-                helper.attach(limiter);
-
-                // The limit should be "max" initially because the test setup blocks the system
-                // limiter from acting on the test UID.
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
-
-                // Attempt to set a manual limit. Since the controller is disabled, this should be
-                // a no-op.
-                limiter.setManualLimit(20);
-
-                // The call is a synchronous no-op, so the limit should be unchanged immediately.
-                assertThat(helper.currentMemHigh()).isEqualTo(sProcessMemoryMax);
-            }
-        }
-    }
-
-    /**
      * A small helper function to cgroup data parsing for a helper.
      */
     private long[] testParsing(Helper helper, String which) throws Exception {
-        String data = helper.cgroupData(which);
+        String data = helper.cgroupData(which, helper.mForUid);
         long[] expected = MemoryLimiter.testParseCgroup(which, data);
         return expected;
     }

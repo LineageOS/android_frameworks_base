@@ -124,6 +124,19 @@ static constexpr int64_t LIMIT_IS_IGNORED = -2;
 static_assert(LIMIT_IS_IGNORED < LIMIT_IS_DISABLED, "LIMIT_IS_IGNORED must be the lowest value");
 static_assert(LIMIT_IS_IGNORED < 0 && LIMIT_IS_DISABLED < 0, "Limit specials must be negative");
 
+// Convert the limit to a string, for debug.
+[[maybe_unused]]
+std::string limToStr(long limit) {
+    constexpr long MB = 1024L * 1024;
+    if (limit == LIMIT_IS_DISABLED) {
+        return "max";
+    } else if (limit == LIMIT_IS_IGNORED) {
+        return "ign";
+    } else {
+        return android::base::StringPrintf("%dMB", static_cast<int>(limit / MB));
+    }
+}
+
 // The margin for anonymous memory.  The cgroup memory.high limit is set to memHigh plus the
 // margin once swap is full.  This lets a process run even when anon is at the memHigh limit.
 const int64_t mMemHighMargin = 100 * (1024 * 1024); // 100MB
@@ -683,7 +696,6 @@ private:
     static std::string limitStr(int64_t limit) {
         return (limit == LIMIT_IS_DISABLED) ? "max" : std::to_string(limit);
     }
-
     // Write a limit to a cgroup file.  Any reclaim that is forced by lowering the limit will
     // occur synchronously.
     static bool writeLimit(std::string const& path, int64_t limit) {
