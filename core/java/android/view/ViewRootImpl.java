@@ -5076,11 +5076,7 @@ public final class ViewRootImpl implements ViewParent,
         if (shouldEnableDvrr()) {
             boolean wasPosted;
             synchronized (mThreadedRendererViews) {
-                if (com.android.graphics.hwui.flags.Flags.animatedImageFrameRateHint()) {
-                    wasPosted = mInvalidationIdleMessagePosted || mThreadedRendererViews.size() > 0;
-                } else {
-                    wasPosted = mInvalidationIdleMessagePosted;
-                }
+                wasPosted = mInvalidationIdleMessagePosted || mThreadedRendererViews.size() > 0;
                 mInvalidationIdleMessagePosted = true;
             }
             if (!wasPosted) {
