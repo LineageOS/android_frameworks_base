@@ -83,24 +83,26 @@ public abstract class ContentSafetyAppService extends Service {
         @Override
         public void onClassifyContent(ClassifiableContent content,
                 IContentSafetyCallback callback) {
-            try {
-                ContentClassificationResult result =
-                        ContentSafetyAppService.this.onClassifyContent(content);
-                if (result == null) {
-                    callback.onResult(new ContentClassificationResult(
-                            content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
-                } else {
-                    callback.onResult(result);
-                }
-            } catch (Exception e) {
-                Slog.e(TAG, "Implementation of onClassifyContent crashed.", e);
+            mHandler.post(() -> {
                 try {
-                    callback.onResult(new ContentClassificationResult(
-                            content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
-                } catch (RemoteException re) {
-                    Slog.e(TAG, "System service died", re);
+                    ContentClassificationResult result =
+                            ContentSafetyAppService.this.onClassifyContent(content);
+                    if (result == null) {
+                        callback.onResult(new ContentClassificationResult(
+                                content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
+                    } else {
+                        callback.onResult(result);
+                    }
+                } catch (Exception e) {
+                    Slog.e(TAG, "Implementation of onClassifyContent crashed.", e);
+                    try {
+                        callback.onResult(new ContentClassificationResult(
+                                content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
+                    } catch (RemoteException re) {
+                        Slog.e(TAG, "System service died", re);
+                    }
                 }
-            }
+            });
         }
     };
 
@@ -138,7 +140,7 @@ public abstract class ContentSafetyAppService extends Service {
     /**
      * Called when content needs to be classified.
      *
-     * <p>This is called on a background thread.
+     * <p>This is called on the main thread.
      *
      * @param content the content to be classified
      * @return the content classification result
