@@ -33,6 +33,7 @@ import com.android.keyguard.PinShapeAdapter
 import com.android.keyguard.domain.interactor.KeyguardKeyboardInteractor
 import com.android.systemui.Flags
 import com.android.systemui.Flags.focusAnythingOnBouncer2
+import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
@@ -61,6 +62,7 @@ constructor(
     interactor: BouncerInteractor,
     private val simBouncerInteractor: SimBouncerInteractor,
     keyguardKeyboardInteractor: KeyguardKeyboardInteractor,
+    a11yInteractor: AccessibilityInteractor,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
     @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
@@ -72,6 +74,8 @@ constructor(
         traceName = "PinBouncerViewModel",
         bouncerHapticPlayer = bouncerHapticPlayer,
     ) {
+    val isTouchExplorationEnabled by a11yInteractor.isTouchExplorationEnabled.hydratedStateOf(false)
+
     /**
      * Whether the sim-related UI in the pin view is showing.
      *
@@ -115,11 +119,24 @@ constructor(
     /** If `true`, the [PinInputDisplay] should be re-focused. */
     private var refocusPinInput: Boolean by mutableStateOf(false)
 
+    private var pinInputGainedFocusAtLeastOnce: Boolean by mutableStateOf(false)
+
+    /** Whether explicitly focusing the PinInputDisplay is allowed. */
+    private val allowExplicitPinInputFocus: Boolean
+        get() =
+            focusAnythingOnBouncer2() &&
+                isInputEnabled() &&
+                // Explicitly changing focus causes an announcement when touch exploration is
+                // enabled, so only do it once in that case.
+                // Note that this has the drawback of losing keyboard focus after mouse presses (if
+                // touch exploration is enabled) due to b/460186780.
+                (!isTouchExplorationEnabled || !pinInputGainedFocusAtLeastOnce)
+
     /** Whether the PinBouncer UI should request keyboard focus. */
     val isPinInputFocusRequested: Boolean
         get() =
             focusAnythingOnBouncer2() &&
-                isInputEnabled() &&
+                allowExplicitPinInputFocus &&
                 (!bouncerContentHasFocus || (!pinInputIsFocused && refocusPinInput)) &&
                 !wasSuccessfullyAuthenticated
 
@@ -163,6 +180,7 @@ constructor(
     private val requests = Channel<Request>(Channel.BUFFERED)
 
     override suspend fun onActivated(): Nothing {
+        pinInputGainedFocusAtLeastOnce = false
         coroutineScope {
             launch { super.onActivated() }
                 .invokeOnCompletion { simBouncerInteractor.resetSimPukUserInput() }
@@ -341,7 +359,7 @@ constructor(
             return
         }
 
-        if (!pinInputIsFocused) {
+        if (allowExplicitPinInputFocus && !pinInputIsFocused) {
             refocusPinInput = true
         }
     }
@@ -393,6 +411,9 @@ constructor(
         }
 
         this.bouncerContentHasFocus = hasFocus
+        if (hasFocus) {
+            this.pinInputGainedFocusAtLeastOnce = true
+        }
     }
 
     fun onPinInputFocusChanged(isFocused: Boolean) {
