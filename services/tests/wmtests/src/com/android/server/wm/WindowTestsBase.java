@@ -115,6 +115,7 @@ import android.window.ActivityWindowInfo;
 import android.window.ClientWindowFrames;
 import android.window.ITaskFragmentOrganizer;
 import android.window.ITransitionPlayer;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.StartingWindowInfo;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskCreationParams;
@@ -2368,6 +2369,14 @@ public class WindowTestsBase extends SystemServiceTestsBase {
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
             // Temporary method, do nothing
         }
+
+        @Override
+        public void requestWindowingLayerChange(
+                IBinder transitionToken,
+                android.app.ActivityManager.RunningTaskInfo taskInfo,
+                TransitionRequestInfo.WindowingLayerChange change,
+                IWindowingLayerChangeCallback callback)
+                throws RemoteException {}
 
         void startTransition() {
             mOrganizer.startTransition(mLastTransit.getToken(), null);

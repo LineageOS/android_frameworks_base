@@ -46,6 +46,7 @@ import static com.android.server.wm.BackgroundActivityStartController.BalVerdict
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_OR_RECENT_TASKS;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.AppTask.WindowingLayer;
 import android.app.AppOpsManager;
@@ -68,7 +69,9 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Slog;
 import android.view.SurfaceControl;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.TransitionRequestInfo.WindowingLayerChange;
+import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.window.flags.Flags;
@@ -482,15 +485,50 @@ class AppTaskImpl extends IAppTask.Stub {
                 }
 
                 final TransitionController controller = mService.getTransitionController();
+
+                // If the task is already part of an open transition collection (e.g. app launch),
+                // instead of creating a new transition, we pause the active collection, query Shell
+                // to pre-calculate the custom layout WCT, and merge those changes directly into the
+                // ongoing collecting transition.
+                final Transition collecting = getCollectingOpenTransition(controller, task);
+                if (collecting != null) {
+                    final android.window.ITransitionPlayer player =
+                            controller.getTransitionPlayer();
+                    final Transition.ReadyCondition requestProcessed =
+                            new Transition.ReadyCondition("PinnedLayerRequestProcessed");
+                    collecting.mReadyTracker.add(requestProcessed);
+
+                    try {
+                        player.requestWindowingLayerChange(
+                                collecting.getToken(),
+                                task.getTaskInfo(),
+                                createWindowingLayerChange(collecting, task, layer, callback),
+                                new IWindowingLayerChangeCallback.Stub() {
+                                    @Override
+                                    public void onResult(WindowContainerTransaction wct) {
+                                        if (wct != null) {
+                                            mService.mWindowOrganizerController
+                                                    .applyTransaction(wct);
+                                        }
+                                        requestProcessed.meet();
+                                    }
+                                });
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Error requesting windowing layer change from Shell", e);
+                        requestProcessed.meet();
+                    }
+                    return;
+                }
+
                 final Transition transition = new Transition(TRANSIT_CHANGE, 0, controller,
                         mService.mWindowManager.mSyncEngine);
 
-                // todo(b/444174844): optimize for 1 transition
-                controller.startCollectOrQueue(transition,
+                controller.startCollectOrQueue(
+                        transition,
                         (deferred) -> {
                             if (deferred) {
-                                if (!isWindowingLayerRequestAllowed(layer,
-                                        origCallingPid, origCallingUid, packageName)) {
+                                if (!isWindowingLayerRequestAllowed(
+                                        layer, origCallingPid, origCallingUid, packageName)) {
                                     sendWindowingLayerResult(
                                             TaskWindowingLayerRequestHandler
                                                     .RESULT_FAILED_INSUFFICIENT_PERMISSIONS,
@@ -500,31 +538,10 @@ class AppTaskImpl extends IAppTask.Stub {
                                 }
                             }
 
-                            final int cookieTraceId = transition.getSyncId();
-                            final ObservedRemoteCallback observedCallback =
-                                    new ObservedRemoteCallback(
-                                            callback,
-                                            new UpdateTrustedOverlayOnLayerResult(task, layer)
-                                    );
-                            transition.addTransitionEndedListener(() -> {
-                                if (layer != WINDOWING_LAYER_NORMAL_APP) {
-                                    rejectRequestIfNotHandledAfterTimeout(observedCallback);
-                                } else {
-                                    // Normal layer is always approved (in Core only)
-                                    sendWindowingLayerResult(
-                                            TaskWindowingLayerRequestHandler.RESULT_APPROVED,
-                                            observedCallback);
-                                }
-                                Trace.endAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
-                            });
-                            Trace.beginAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
-                            // No room for rejecting normal layer request by Shell.
-                            final ObservedRemoteCallback propagatedCallback =
-                                    layer == WINDOWING_LAYER_NORMAL_APP
-                                            ? null
-                                            : observedCallback;
-                            controller.requestStartWindowingLayerTransition(transition, task,
-                                    new WindowingLayerChange(layer, propagatedCallback));
+                            controller.requestStartWindowingLayerTransition(
+                                    transition,
+                                    task,
+                                    createWindowingLayerChange(transition, task, layer, callback));
                             transition.setReady(task, true);
                         });
             }
@@ -612,5 +629,43 @@ class AppTaskImpl extends IAppTask.Stub {
                 }
             }
         }
+    }
+
+    private WindowingLayerChange createWindowingLayerChange(
+            Transition transition, Task task, @WindowingLayer int layer, IRemoteCallback callback) {
+        final ObservedRemoteCallback observedCallback =
+                new ObservedRemoteCallback(
+                        callback, new UpdateTrustedOverlayOnLayerResult(task, layer));
+
+        final int cookieTraceId = transition.getSyncId();
+        transition.addTransitionEndedListener(
+                () -> {
+                    if (layer != WINDOWING_LAYER_NORMAL_APP) {
+                        rejectRequestIfNotHandledAfterTimeout(observedCallback);
+                    } else {
+                        sendWindowingLayerResult(
+                                TaskWindowingLayerRequestHandler.RESULT_APPROVED, observedCallback);
+                    }
+                    Trace.endAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
+                });
+        Trace.beginAsyncSection(TRACE_WINDOWING_LAYER_NAME, cookieTraceId);
+
+        final ObservedRemoteCallback propagatedCallback =
+                layer == WINDOWING_LAYER_NORMAL_APP ? null : observedCallback;
+        return new WindowingLayerChange(layer, propagatedCallback);
+    }
+
+    @Nullable
+    private Transition getCollectingOpenTransition(TransitionController controller, Task task) {
+        final Transition collecting = controller.getCollectingTransition();
+        if (collecting == null) {
+            return null;
+        }
+        // Check if the task is going from invisible to visible.
+        final Transition.ChangeInfo change = collecting.mChanges.get(task);
+        if (change != null && !change.mVisible) {
+            return collecting;
+        }
+        return null;
     }
 }

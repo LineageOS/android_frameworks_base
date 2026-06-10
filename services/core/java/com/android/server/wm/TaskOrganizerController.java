@@ -49,6 +49,7 @@ import android.view.SurfaceControl;
 import android.window.ITaskOrganizer;
 import android.window.ITaskOrganizerController;
 import android.window.ITransitionPlayer;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.IWindowlessStartingSurfaceCallback;
 import android.window.SplashScreenView;
 import android.window.StartingWindowInfo;
@@ -1560,6 +1561,14 @@ class TaskOrganizerController extends ITaskOrganizerController.Stub {
                 throws RemoteException {
             mTaskOrganizers.getLast().removeStartingWindow(removalInfo);
         }
+
+        @Override
+        public void requestWindowingLayerChange(
+                IBinder transitionToken,
+                ActivityManager.RunningTaskInfo taskInfo,
+                TransitionRequestInfo.WindowingLayerChange change,
+                IWindowingLayerChangeCallback callback)
+                throws RemoteException {}
 
         @Override
         public IBinder asBinder() {
