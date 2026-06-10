@@ -602,7 +602,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
         assertThat(kosmos.fakeMSDLPlayer.latestPropertiesPlayed).isNull()
     }
 
-    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
     fun isPinInputFocusRequested_focusGained_becomesFalse_withFocusAnythingOnBouncer() =
         kosmos.runTest {
@@ -611,7 +611,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isPinInputFocusRequested).isFalse()
         }
 
-    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
     fun isPinInputFocusRequested_focusLost_becomesTrue_withFocusAnythingOnBouncer() =
         kosmos.runTest {
@@ -622,7 +622,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isPinInputFocusRequested).isTrue()
         }
 
-    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
     fun isPinInputFocusRequested_refocusRequested_becomesTrue_withFocusAnythingOnBouncer() =
         kosmos.runTest {
@@ -645,7 +645,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isPinInputFocusRequested).isFalse()
         }
 
-    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
     fun isPinInputFocusRequested_focusLostWhileLockedOut_staysFalse_withFocusAnythingOnBouncer() =
         kosmos.runTest {
@@ -657,7 +657,7 @@ class PinBouncerViewModelTest : SysuiTestCase() {
             assertThat(underTest.isPinInputFocusRequested).isFalse()
         }
 
-    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER)
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
     @Test
     fun isPinInputFocusRequested_lockoutCountdownEnds_becomesTrue_withFocusAnythingOnBouncer() =
         kosmos.runTest {

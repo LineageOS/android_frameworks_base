@@ -29,7 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.Flags
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.Flags.showLanguageCodeOnBouncer
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
@@ -108,7 +108,7 @@ constructor(
     /**
      * Whether the text field element currently has focus.
      *
-     * This is unused if the [com.android.systemui.Flags.focusAnythingOnBouncer] flag is enabled.
+     * This is unused if the [com.android.systemui.Flags.focusAnythingOnBouncer2] flag is enabled.
      */
     private var isTextFieldFocused: Boolean by mutableStateOf(false)
 
@@ -118,7 +118,7 @@ constructor(
     /** Whether the UI should request focus on the text field element. */
     val isTextFieldFocusRequested: Boolean
         get() =
-            if (focusAnythingOnBouncer())
+            if (focusAnythingOnBouncer2())
                 (isInputEnabled() && !bouncerContentHasFocus && !wasSuccessfullyAuthenticated)
             else (isInputEnabled() && !isTextFieldFocused && !wasSuccessfullyAuthenticated)
 
@@ -286,7 +286,7 @@ constructor(
 
     /** Notifies that the password text field has gained or lost focus. */
     fun onTextFieldFocusChanged(isFocused: Boolean) {
-        if (focusAnythingOnBouncer()) {
+        if (focusAnythingOnBouncer2()) {
             return
         }
 
@@ -304,7 +304,7 @@ constructor(
     }
 
     fun resetTextFieldFocus() {
-        if (focusAnythingOnBouncer()) {
+        if (focusAnythingOnBouncer2()) {
             return
         }
 
@@ -312,7 +312,7 @@ constructor(
     }
 
     override fun onBouncerContentFocusChanged(hasFocus: Boolean) {
-        if (!focusAnythingOnBouncer()) {
+        if (!focusAnythingOnBouncer2()) {
             return
         }
 

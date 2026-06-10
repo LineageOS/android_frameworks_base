@@ -118,7 +118,7 @@ import com.android.compose.animation.scene.transitions
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.Flags
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.viewmodel.BouncerMessageViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.MessageViewModel
@@ -160,7 +160,7 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
-    if (focusAnythingOnBouncer()) {
+    if (focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.onBouncerContentFocusChanged(false) } }
     }
 
@@ -170,7 +170,7 @@ fun ContentScope.BouncerContentLayout(
                 .onKeyEvent(viewModel::onKeyEvent)
                 .semantics { customActions = viewModel.accessibilityActions }
                 .pointerInput(Unit) { detectTapGestures { viewModel.backgroundTap() } }
-                .thenIf(focusAnythingOnBouncer()) {
+                .thenIf(focusAnythingOnBouncer2()) {
                     Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
                 }
     ) {

@@ -66,7 +66,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.viewmodel.PasswordBouncerViewModel
 import com.android.systemui.common.ui.compose.SelectedUserAwareLocalContext
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -106,7 +106,7 @@ internal fun ContentScope.PasswordBouncer(
     val isPasswordRevealed by viewModel.isPasswordRevealed.collectAsStateWithLifecycle()
     val selectedUserId: Int = viewModel.selectedUserId
 
-    if (!focusAnythingOnBouncer()) {
+    if (!focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.resetTextFieldFocus() } }
     }
 
@@ -146,7 +146,7 @@ internal fun ContentScope.PasswordBouncer(
                             // The tag is relevant for tests and some a11y tools.
                             .sysuiResTag("passwordEntry")
                             .focusRequester(focusRequester)
-                            .thenIf(!focusAnythingOnBouncer()) {
+                            .thenIf(!focusAnythingOnBouncer2()) {
                                 Modifier.onFocusChanged {
                                     viewModel.onTextFieldFocusChanged(it.isFocused)
                                 }

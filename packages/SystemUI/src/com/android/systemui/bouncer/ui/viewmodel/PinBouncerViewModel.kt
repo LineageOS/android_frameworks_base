@@ -32,7 +32,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.PinShapeAdapter
 import com.android.keyguard.domain.interactor.KeyguardKeyboardInteractor
 import com.android.systemui.Flags
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
@@ -102,7 +102,7 @@ constructor(
     /**
      * If `true`, some element of PinBouncer currently has keyboard focus.
      *
-     * This is unused if the [com.android.systemui.Flags.focusAnythingOnBouncer] flag is enabled.
+     * This is unused if the [com.android.systemui.Flags.focusAnythingOnBouncer2] flag is enabled.
      */
     private var isLegacyFocused: Boolean by mutableStateOf(false)
 
@@ -118,7 +118,7 @@ constructor(
     /** Whether the PinBouncer UI should request keyboard focus. */
     val isPinInputFocusRequested: Boolean
         get() =
-            focusAnythingOnBouncer() &&
+            focusAnythingOnBouncer2() &&
                 isInputEnabled() &&
                 (!bouncerContentHasFocus || (!pinInputIsFocused && refocusPinInput)) &&
                 !wasSuccessfullyAuthenticated
@@ -126,7 +126,7 @@ constructor(
     /** Whether the PinBouncer UI should request keyboard focus. */
     val isLegacyFocusRequested: Boolean
         get() =
-            !focusAnythingOnBouncer() &&
+            !focusAnythingOnBouncer2() &&
                 isInputEnabled() &&
                 !isLegacyFocused &&
                 !wasSuccessfullyAuthenticated
@@ -292,7 +292,7 @@ constructor(
     override fun onKeyEvent(type: KeyEventType, keyCode: Int): Boolean {
         if (isConfirmKey(keyCode)) {
             if (type == KeyEventType.KeyUp) {
-                if (focusAnythingOnBouncer()) {
+                if (focusAnythingOnBouncer2()) {
                     val focusedDigitButton = focusedButton as? PinBouncerButton.Digit
                     if (focusedDigitButton != null) {
                         onPinButtonClicked(focusedDigitButton.digit)
@@ -337,7 +337,7 @@ constructor(
      * afterwards has the desired effect of confirming the input.
      */
     private fun ensurePinInputIsFocused() {
-        if (!focusAnythingOnBouncer()) {
+        if (!focusAnythingOnBouncer2()) {
             return
         }
 
@@ -374,7 +374,7 @@ constructor(
      * @param isFocused `true` means that that [button] is now focused.
      */
     fun onButtonFocusChanged(button: PinBouncerButton, isFocused: Boolean) {
-        if (!focusAnythingOnBouncer()) {
+        if (!focusAnythingOnBouncer2()) {
             return
         }
 
@@ -388,7 +388,7 @@ constructor(
     }
 
     override fun onBouncerContentFocusChanged(hasFocus: Boolean) {
-        if (!focusAnythingOnBouncer()) {
+        if (!focusAnythingOnBouncer2()) {
             return
         }
 
@@ -396,7 +396,7 @@ constructor(
     }
 
     fun onPinInputFocusChanged(isFocused: Boolean) {
-        if (!focusAnythingOnBouncer()) {
+        if (!focusAnythingOnBouncer2()) {
             return
         }
 
