@@ -117,6 +117,7 @@ constructor(
                 maxWidth = ShortcutHelperBottomSheet.LargeScreenWidthLandscape,
                 shouldStashTaskbar = false,
                 context = displayContext,
+                theme = R.style.Theme_SystemUI_KeyboardShortcutHelper,
             )
             .apply {
                 val window = window ?: return@apply
