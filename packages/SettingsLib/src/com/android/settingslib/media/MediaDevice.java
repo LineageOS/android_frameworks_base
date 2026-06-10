@@ -119,9 +119,13 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
         int SELECTION_BEHAVIOR_GO_TO_APP = 2;
     }
 
+    /** Suggestion provider unspecified. Set when {@link MediaDevice#isSuggestedDevice} is false. */
     public static final int SUGGESTION_PROVIDER_UNSPECIFIED = 0;
+    /** Suggestion is set by {@link RouteListingPreference.Item#FLAG_SUGGESTED}. */
     public static final int SUGGESTION_PROVIDER_RLP = 1;
+    /** Suggestion is set by a media app calling {@link MediaRouter2#setDeviceSuggestions}. */
     public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP = 2;
+    /** Suggestion is set by another source, such as Android system. */
     public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER = 3;
 
     @Retention(RetentionPolicy.SOURCE)
