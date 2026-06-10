@@ -400,6 +400,13 @@ flag {
 }
 
 flag {
+    name: "scudo_purge_all_enabled"
+    namespace: "system_performance"
+    description: "Use mallopt(M_PURGE_ALL) on background transitions to aggressively reclaim memory"
+    bug: "516579118"
+}
+
+flag {
     name: "security_state_service"
     is_exported: true
     namespace: "dynamic_spl"
