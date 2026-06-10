@@ -27,3 +27,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "downgrade_self_broadcasts"
+    namespace: "backstage_power"
+    description: "Bypass system server and downgrade priority for broadcasts sent by an app to itself"
+    bug: "507484536"
+}

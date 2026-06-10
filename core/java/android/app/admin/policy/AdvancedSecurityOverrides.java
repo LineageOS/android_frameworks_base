@@ -20,8 +20,10 @@ import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECU
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
+import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
 
 import android.annotation.FlaggedApi;
@@ -38,7 +40,10 @@ import android.processor.devicepolicy.PolicyDefinition;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/** Policies related to advanced security overrides. */
+/**
+ * Advanced security settings. These policies could make a managed device less secure, so DPCs might
+ * want to consider always setting these policies.
+ */
 @FlaggedApi(FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS)
 public class AdvancedSecurityOverrides {
 
@@ -58,9 +63,7 @@ public class AdvancedSecurityOverrides {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS)
     public static final int UNTRUSTED_APPS_DISALLOWED = 2;
 
-    /**
-     * Possible values for {@link #UNTRUSTED_APPS}.
-     */
+    /** Possible values for {@link #UNTRUSTED_APPS}. */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -102,4 +105,56 @@ public class AdvancedSecurityOverrides {
             resolutionMechanism = @EnumResolutionMechanism(custom = true))
     public static final PolicyIdentifier<Integer> UNTRUSTED_APPS =
             new PolicyIdentifier<>("UNTRUSTED_APPS");
+
+    /** Application verification is enforced and the user can not turn it off. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_ENFORCED = 1;
+
+    /** Application verification is not enforced and the user can choose whether to enable it. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    public static final int VERIFY_APPS_USER_CHOICE = 2;
+
+    /** Possible values {@link #VERIFY_APPS} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"VERIFY_APPS_"},
+            value = {
+                VERIFY_APPS_ENFORCED,
+                VERIFY_APPS_USER_CHOICE,
+            })
+    public @interface VerifyAppsValue {}
+
+    /**
+     * Policy that controls whether application verification is enforced. When enforced, the user
+     * can not turn off application verification.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#ENSURE_VERIFY_APPS}. Using both simultaneously will cause undefined
+     * behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_VERIFY_APPS)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES,
+                            requiredCrossUserPermission =
+                                    MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL,
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED),
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            financedDeviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = ALLOWED,
+                                            fullUserProfileOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED)),
+            intDef = VerifyAppsValue.class,
+            defaultValue = VERIFY_APPS_USER_CHOICE,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> VERIFY_APPS =
+            new PolicyIdentifier<>("VERIFY_APPS");
 }

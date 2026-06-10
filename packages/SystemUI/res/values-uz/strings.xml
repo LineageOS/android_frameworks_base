@@ -1115,6 +1115,7 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Oxirgi ilovalarni koʻrish"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Oxirgi ilovalarni oldinga varaqlash"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Oxirgi ilovalarni orqaga varaqlash"</string>
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Tizim oynalari orasida fokusni almashtirish"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Ilovalar roʻyxatini ochish"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Sozlamalarni ochish"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Raqamli assistentni ochish"</string>
@@ -1926,16 +1927,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"Jonli tagyozuvlar"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Mikrofoningiz bilan ayrim effektlar ishlamasligi mumkin."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Orqaga"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Batareya: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Chap: %1$s • Oʻng: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Chap batareya: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Oʻng batareya: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Eshitish qurilmasini boshqarish"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Tahrirlash"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Boshqa joyga olish"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Hammasini tozalash"</string>

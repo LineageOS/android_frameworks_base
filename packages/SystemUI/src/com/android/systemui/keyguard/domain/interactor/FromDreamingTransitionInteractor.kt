@@ -85,6 +85,7 @@ constructor(
     }
 
     private fun listenForDreamingToAlternateBouncer() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch("$TAG#listenForDreamingToAlternateBouncer") {
             keyguardInteractor.alternateBouncerShowing
                 .filterRelevantKeyguardStateAnd { isAlternateBouncerShowing ->

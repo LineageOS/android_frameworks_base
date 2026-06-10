@@ -21,9 +21,9 @@ import android.app.TaskInfo
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.SparseArray
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logD
-import com.android.wm.shell.pinnedlayer.phone.PinnedLayerLogs.logW
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 
 /**
  * Observes permission changes for pinned tasks and closes them when new permission state does not
@@ -53,7 +53,8 @@ class PinnedLayerPermissionObserver(
             object : AppOpsManager.OnOpChangedListener {
                 override fun onOpChanged(op: String, packageName: String) {
                     if (!isPipAllowed(taskInfo)) {
-                        logD(
+                        ProtoLog.d(
+                            WM_SHELL_WINDOWING_LAYER,
                             "onOpChanged: PiP is not allowed for taskInfo=%s, closing pinned task",
                             taskInfo,
                         )
@@ -94,9 +95,9 @@ class PinnedLayerPermissionObserver(
                 )
             return mode == AppOpsManager.MODE_ALLOWED
         } catch (_: PackageManager.NameNotFoundException) {
-            logW(
-                "isPipAllowed: Failed to find applicationInfo for packageName=%s " +
-                    "and userId=%d",
+            ProtoLog.w(
+                WM_SHELL_WINDOWING_LAYER,
+                "isPipAllowed: Failed to find applicationInfo for packageName=%s and userId=%d",
                 packageName,
                 taskInfo.userId,
             )
@@ -112,7 +113,11 @@ class PinnedLayerPermissionObserver(
                 ?: realActivity?.packageName
                 ?: return null
         if (packageName.isEmpty()) {
-            logW("Failed to find package name for taskInfo=%s", this)
+            ProtoLog.w(
+                WM_SHELL_WINDOWING_LAYER,
+                "Failed to find package name for taskInfo=%s",
+                this,
+            )
         }
         return packageName
     }

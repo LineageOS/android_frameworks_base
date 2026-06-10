@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"ବର୍ତ୍ତମାନର ଆପ୍ସ ଭ୍ୟୁ କରନ୍ତୁ"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"ବର୍ତ୍ତମାନର ଆପ୍ସ ମଧ୍ୟରେ ଆଗକୁ ଯାଆନ୍ତୁ"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"ବର୍ତ୍ତମାନର ଆପ୍ସ ମଧ୍ୟରେ ପଛକୁ ଯାଆନ୍ତୁ"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"ଆପ୍ସ ତାଲିକା ଖୋଲନ୍ତୁ"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ସେଟିଂସ ଖୋଲନ୍ତୁ"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ଡିଜିଟାଲ ଆସିଷ୍ଟାଣ୍ଟ ଖୋଲନ୍ତୁ"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"ଏଡିଟ କରନ୍ତୁ"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"ଲେଆଉଟ"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"ମିଡିଆ ପ୍ଲେୟାର"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"ଟାଇଲ ଗ୍ରିଡ"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"ଉଜ୍ଜ୍ୱଳତା ସ୍ଲାଇଡର"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"ଟାଇଲକୁ ପୋଜିସନ କରିବା ପାଇଁ ଟାପ କରନ୍ତୁ"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"କମ୍ପୋନେଣ୍ଟକୁ ପୋଜିସନ କରିବା ପାଇଁ ଟାପ କରନ୍ତୁ"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"ଟାଇଲଗୁଡ଼ିକୁ ଏଡିଟ କରନ୍ତୁ"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ପାଇଁ ଏହି ମିଡିଆ ନିୟନ୍ତ୍ରଣକୁ ଲୁଚାଇବେ?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"ବର୍ତ୍ତମାନର ମିଡିଆ ସେସନକୁ ଲୁଚାଯାଇପାରିବ ନାହିଁ।"</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"ଲୁଚାନ୍ତୁ"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"ମିଡିଆ ସେଟିଂସ"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="APP_LABEL">%3$s</xliff:g>ରୁ <xliff:g id="ARTIST_NAME">%2$s</xliff:g>ଙ୍କ <xliff:g id="SONG_NAME">%1$s</xliff:g> ଚାଲୁଛି"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>ରୁ <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> ଚାଲୁଛି"</string>
@@ -1922,14 +1921,12 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"ଷ୍ଟୁଡିଓ ମାଇକ"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"ନଏଜ ହ୍ରାସ"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"ଷ୍ଟୁଡିଓ-ଗୁଣବତ୍ତା ମାଇକ"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"ଦିଗାତ୍ମକ ଅଡିଓ ଆଇସୋଲେସନ"</string>
     <string name="av_studio_look" msgid="631085505786989852">"ଷ୍ଟୁଡିଓ ଲୁକ"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d ଇଫେକ୍ଟ"</string>
     <string name="av_blur" msgid="405131343487260171">"ବ୍ଲର କରନ୍ତୁ"</string>
     <string name="av_live_captions" msgid="802763867449401889">"ଲାଇଭ କେପ୍ସନ"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"କିଛି ଇଫେକ୍ଟ ଆପଣଙ୍କ ମାଇକ ସହ କାମ କରିନପାରେ।"</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"ପଛକୁ ଫେରନ୍ତୁ"</string>
     <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
     <skip />

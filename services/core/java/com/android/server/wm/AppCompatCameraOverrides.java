@@ -41,6 +41,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.pm.PackageManager;
 import android.hardware.camera2.CameraManager;
+import android.os.SystemProperties;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.wm.utils.OptPropFactory;
@@ -283,8 +284,9 @@ class AppCompatCameraOverrides {
         return false;
     }
 
-    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut() {
-        if (!Flags.cameraCompatLandscapeCameraSupport()) {
+    boolean shouldApplyCameraSensorSandboxingOptOut() {
+        if (!Flags.cameraCompatLandscapeCameraSupport()
+                || SystemProperties.getBoolean(CameraManager.LANDSCAPE_TO_PORTRAIT_PROP, false)) {
             return false;
         }
 
@@ -294,15 +296,15 @@ class AppCompatCameraOverrides {
                         CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
     }
 
-    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptIn() {
-        if (!Flags.cameraCompatLandscapeCameraSupport()) {
+    boolean shouldApplyCameraSensorSandboxingOptIn() {
+        if (!Flags.cameraCompatLandscapeCameraSupport() || !Flags.cameraCompatLandscapeOptIn()) {
             return false;
         }
 
         return shouldApplyCameraCompatSimReqOrientationOptIn()
                 && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
                 .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
-                        CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
+                        CameraManager.OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY));
     }
 
     boolean isOverrideOrientationOnlyForCameraEnabled() {

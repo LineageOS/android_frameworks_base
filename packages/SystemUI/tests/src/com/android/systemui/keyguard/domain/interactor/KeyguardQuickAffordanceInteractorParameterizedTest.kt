@@ -91,10 +91,11 @@ class KeyguardQuickAffordanceInteractorParameterizedTest : SysuiTestCase() {
     companion object {
         private val INTENT = Intent("some.intent.action")
         private val DRAWABLE =
-            mock<Icon> {
-                whenever(this.contentDescription)
-                    .thenReturn(ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID))
-            }
+            Icon.Resource(
+                resId = 0,
+                contentDescription =
+                    ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID),
+            )
         private const val CONTENT_DESCRIPTION_RESOURCE_ID = 1337
 
         @Parameters(

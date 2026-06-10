@@ -146,6 +146,7 @@ import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.DeviceConfig;
 import android.util.MutableBoolean;
 import android.view.DisplayInfo;
@@ -2047,6 +2048,19 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertEquals(DESTROYED, activity.getState());
         assertEquals(task, activity.getTask());
         assertEquals(1, task.getChildCount());
+    }
+
+    /**
+     * Test that the finishing activity will be slated for removal.
+     */
+    @Test
+    @RequiresFlagsEnabled(FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testDestroyImmediately_finishing_isRemovalRequested() {
+        final ActivityRecord activity = createActivityWithTask();
+        activity.finishing = true;
+        activity.destroyImmediately("test");
+
+        assertTrue(activity.isRemovalRequested());
     }
 
     @Test

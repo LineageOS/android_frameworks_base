@@ -46,13 +46,14 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UNBIND_SERVICE;
 import static android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND;
 import static android.os.PerfettoCategories.FREEZER_CATEGORY;
+import static android.os.PerfettoCategories.FREEZER_TRACK_NAME;
 
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FREEZER_EVENT;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.FROZEN_DUR_MS;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.PID;
-import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFROZEN_DUR_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UID;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFREEZE_REASON;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidFreezerEvent.UNFROZEN_DUR_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.FREEZER_EVENT;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_COMPACTION;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_FREEZER;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_WRITEBACK;
@@ -69,6 +70,7 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal.FrozenProcessListener;
 import android.app.ActivityManagerInternal.OomAdjReason;
 import android.app.ActivityThread;
+import android.app.AlarmManager;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
@@ -143,6 +145,8 @@ public class CachedAppOptimizer {
     @VisibleForTesting static final String KEY_COMPACT_THROTTLE_5 = "compact_throttle_5";
     @VisibleForTesting static final String KEY_COMPACT_THROTTLE_6 = "compact_throttle_6";
     @VisibleForTesting static final String KEY_ZRAM_WRITEBACK_ENABLED = "zram_writeback_enabled";
+    @VisibleForTesting static final String KEY_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER =
+            "zram_writeback_force_disable_alarm_manager";
     @VisibleForTesting static final String KEY_ZRAM_WRITEBACK_WAIT_SECONDS =
             "zram_writeback_wait_seconds";
     @VisibleForTesting static final String KEY_ZRAM_WRITEBACK_OOM_ADJ =
@@ -321,6 +325,8 @@ public class CachedAppOptimizer {
     @VisibleForTesting static final long DEFAULT_COMPACT_THROTTLE_5 = 10 * 60 * 1000;
     @VisibleForTesting static final long DEFAULT_COMPACT_THROTTLE_6 = 10 * 60 * 1000;
     @VisibleForTesting static final boolean DEFAULT_ZRAM_WRITEBACK_ENABLED = false;
+    @VisibleForTesting static final boolean DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER =
+            false;
     @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_WAIT_SECONDS = 10 * 60;
     @VisibleForTesting static final long DEFAULT_ZRAM_WRITEBACK_THRESHOLD_KB = 150 * 1024L;
     @VisibleForTesting static final int DEFAULT_ZRAM_WRITEBACK_GPU_MEM_THRESHOLD_KB = 60;
@@ -531,6 +537,9 @@ public class CachedAppOptimizer {
                                 updateMaxOomAdjThrottle();
                             } else if (KEY_ZRAM_WRITEBACK_ENABLED.equals(name)) {
                                 updateZramWritebackEnabled();
+                            } else if (KEY_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER.equals(
+                                    name)) {
+                                updateZramWritebackForceDisableAlarmManager();
                             } else if (KEY_ZRAM_WRITEBACK_WAIT_SECONDS.equals(name)) {
                                 updateZramWritebackWait();
                             } else if (KEY_ZRAM_WRITEBACK_OOM_ADJ.equals(name)) {
@@ -614,6 +623,9 @@ public class CachedAppOptimizer {
             DEFAULT_COMPACT_THROTTLE_MAX_OOM_ADJ;
     @GuardedBy("mPhenotypeFlagLock")
     @VisibleForTesting volatile boolean mZramWritebackEnabled = DEFAULT_ZRAM_WRITEBACK_ENABLED;
+    @GuardedBy("mPhenotypeFlagLock")
+    @VisibleForTesting volatile boolean mZramWritebackForceDisableAlarmManager =
+            DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER;
     @VisibleForTesting final boolean mZramWritebackPerProcessForceEnabled;
     @GuardedBy("mPhenotypeFlagLock")
     @VisibleForTesting volatile long mZramWritebackWaitSeconds =
@@ -771,6 +783,7 @@ public class CachedAppOptimizer {
             updateMinOomAdjThrottle();
             updateMaxOomAdjThrottle();
             updateZramWritebackEnabled();
+            updateZramWritebackForceDisableAlarmManager();
             updateZramWritebackWait();
             updateZramWritebackOomAdj();
             updateZramWritebackThresholdKb();
@@ -1275,6 +1288,14 @@ public class CachedAppOptimizer {
     private void updateZramWritebackEnabled() {
         mZramWritebackEnabled = DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
                 KEY_ZRAM_WRITEBACK_ENABLED, DEFAULT_ZRAM_WRITEBACK_ENABLED);
+    }
+
+    @GuardedBy("mPhenotypeFlagLock")
+    private void updateZramWritebackForceDisableAlarmManager() {
+        mZramWritebackForceDisableAlarmManager = DeviceConfig.getBoolean(
+                DeviceConfig.NAMESPACE_ACTIVITY_MANAGER,
+                KEY_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER,
+                DEFAULT_ZRAM_WRITEBACK_FORCE_DISABLE_ALARM_MANAGER);
     }
 
     @GuardedBy("mPhenotypeFlagLock")
@@ -2376,8 +2397,23 @@ public class CachedAppOptimizer {
                         final ZramWritebackData data = new ZramWritebackData(proc,
                                 pid, name, packageName, uid, rssAfter[RSS_SWAP_INDEX],
                                 hasActivities);
-                        sendMessageDelayed(obtainMessage(ZRAM_WRITEBACK_MSG, data),
-                                mZramWritebackWaitSeconds * 1000);
+                        AlarmManager alarmManager = Flags.zramWritebackUseAlarmManager()
+                                && !mZramWritebackForceDisableAlarmManager
+                                ? mAm.mContext.getSystemService(AlarmManager.class) : null;
+                        if (alarmManager != null) {
+                            alarmManager.set(AlarmManager.ELAPSED_REALTIME,
+                                    SystemClock.elapsedRealtime()
+                                            + mZramWritebackWaitSeconds * 1000,
+                                    "ZramWriteback",
+                                    () -> maybeWritebackZram(data.app(), data.pid(),
+                                            data.processName(), data.packageName(),
+                                            data.uid(), data.zramUsedDeltaKb(),
+                                            data.hasActivities()),
+                                    this);
+                        } else {
+                            sendMessageDelayed(obtainMessage(ZRAM_WRITEBACK_MSG, data),
+                                    mZramWritebackWaitSeconds * 1000);
+                        }
                         switch (requestedProfile) {
                             case COMPACT_PROFILE_SOME:
                                 mCompactStatsManager.logSomeCompactionPerformed(compactSource,
@@ -2695,6 +2731,8 @@ public class CachedAppOptimizer {
 
                 if (frozen && android.os.Flags.perfettoSdkTracingV3()) {
                     PerfettoTrace.instant(FREEZER_CATEGORY, "freeze")
+                            .usingProcessNamedTrack(
+                                    FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
                             .beginProto()
                             .beginNested(FREEZER_EVENT)
                             .addField(UID, proc.uid)
@@ -2761,6 +2799,7 @@ public class CachedAppOptimizer {
 
             if (android.os.Flags.perfettoSdkTracingV3()) {
                 PerfettoTrace.instant(FREEZER_CATEGORY, "unfreeze")
+                        .usingProcessNamedTrack(FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
                         .beginProto()
                         .beginNested(FREEZER_EVENT)
                         .addField(UID, app.uid)

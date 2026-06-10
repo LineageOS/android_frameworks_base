@@ -482,9 +482,13 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
     }
 
     private boolean shouldOverrideSensorOrientation(@NonNull ActivityRecord activityRecord) {
-        return Flags.cameraCompatLandscapeCameraSupport()
-                && !mCameraDisplayRotationProvider
-                        .isCameraDeviceNaturalOrientationPortrait(activityRecord);
+        boolean sensorSandboxingOptIn = activityRecord.mAppCompatController.getCameraOverrides()
+                .shouldApplyCameraSensorSandboxingOptIn();
+        boolean sensorSandboxingOptOut = activityRecord.mAppCompatController.getCameraOverrides()
+                .shouldApplyCameraSensorSandboxingOptOut();
+        return Flags.cameraCompatLandscapeCameraSupport() && !mCameraDisplayRotationProvider
+                .isCameraDeviceNaturalOrientationPortrait(activityRecord)
+                && (sensorSandboxingOptIn || sensorSandboxingOptOut);
     }
 
     /**
@@ -630,19 +634,13 @@ final class AppCompatCameraSimReqOrientationPolicy implements AppCompatCameraSta
                 .isCameraCompatSimReqOrientationHeuristicEnabled()) {
             return false;
         }
-        return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
-                ? activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationOptOut()
-                : activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut();
+        return activity.mAppCompatController.getCameraOverrides()
+                .shouldApplyCameraCompatSimReqOrientationOptOut();
     }
 
     private boolean isTreatmentAllowedViaOptInConfig(@NonNull ActivityRecord activity) {
-        return mCameraDisplayRotationProvider.isCameraDeviceNaturalOrientationPortrait(activity)
-                ? activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationOptIn()
-                : activity.mAppCompatController.getCameraOverrides()
-                        .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptIn();
+        return activity.mAppCompatController.getCameraOverrides()
+                .shouldApplyCameraCompatSimReqOrientationOptIn();
     }
 
     private boolean isOrientationEligibleForTreatmentUsingHeuristics(

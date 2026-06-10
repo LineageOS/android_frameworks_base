@@ -166,9 +166,6 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
             notifySessionCreated(requestId, mDefaultSessionInfo);
             return;
         }
-
-
-
         synchronized (mRequestLock) {
             // Handle the previous request as a failure if exists.
             if (mPendingSessionCreationOrTransferRequest != null) {
@@ -184,8 +181,6 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
                             transferInitiatorUserHandle,
                             transferInitiatorPackageName);
         }
-
-        // Only unprivileged routers call this method, therefore we use TRANSFER_REASON_APP.
         transferToRoute(
                 requestId,
                 transferInitiatorUserHandle,

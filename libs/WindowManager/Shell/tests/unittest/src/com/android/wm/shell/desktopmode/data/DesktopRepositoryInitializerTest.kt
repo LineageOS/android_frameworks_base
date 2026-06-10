@@ -540,6 +540,39 @@ class DesktopRepositoryInitializerTest : ShellTestCase() {
         }
 
     @Test
+    fun initWithPersistence_boundsBeforePeek_areRestored() =
+        runTest(StandardTestDispatcher()) {
+            desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+            val taskId = 100
+            val boundsBeforePeek =
+                RectProto.newBuilder().setLeft(10).setTop(20).setRight(110).setBottom(120).build()
+            val task =
+                DesktopTask.newBuilder()
+                    .setTaskId(taskId)
+                    .setDesktopTaskState(DesktopTaskState.VISIBLE)
+                    .setBoundsBeforePeek(boundsBeforePeek)
+                    .build()
+            val desktop =
+                Desktop.newBuilder()
+                    .setDesktopId(DESKTOP_ID_1)
+                    .addZOrderedTasks(taskId)
+                    .putTasksByTaskId(taskId, task)
+                    .build()
+            val repositoryState =
+                DesktopRepositoryState.newBuilder().putDesktop(DESKTOP_ID_1, desktop).build()
+            whenever(persistentRepository.getUserDesktopRepositoryMap())
+                .thenReturn(mapOf(USER_ID_1 to repositoryState))
+            whenever(persistentRepository.getDesktopRepositoryState(USER_ID_1))
+                .thenReturn(repositoryState)
+            whenever(persistentRepository.readDesktop(USER_ID_1, DESKTOP_ID_1)).thenReturn(desktop)
+
+            repositoryInitializer.initialize(desktopUserRepositories)
+
+            val repository = desktopUserRepositories.getProfile(USER_ID_1)
+            assertThat(repository.removeBoundsBeforePeek(taskId)).isEqualTo(Rect(10, 20, 110, 120))
+        }
+
+    @Test
     @EnableFlags(FLAG_ENABLE_REMEMBERED_BOUNDS)
     fun initWithPersistence_restoresRememberedBoundsRatio() =
         runTest(StandardTestDispatcher()) {

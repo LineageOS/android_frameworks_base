@@ -1115,6 +1115,8 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"சமீபத்திய ஆப்ஸைக் காட்டுதல்"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"சமீபத்திய ஆப்ஸுக்கு முன்னோக்கிச் செல்லுதல்"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"சமீபத்திய ஆப்ஸுக்குப் பின்னோக்கிச் செல்லுதல்"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"ஆப்ஸ் பட்டியலைத் திறத்தல்"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"அமைப்புகளைத் திறத்தல்"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"டிஜிட்டல் அசிஸ்டண்ட்டைத் திறத்தல்"</string>
@@ -1206,10 +1208,8 @@
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"திருத்து"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"தளவமைப்பு"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"மீடியா பிளேயர்"</string>
-    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
-    <skip />
-    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
-    <skip />
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"டைல்கள் கட்டம்"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"ஒளிர்வு ஸ்லைடர்"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"விரும்பிய இடத்தில் கட்டத்தை வைக்க தட்டவும்"</string>
     <string name="tap_to_position_component" msgid="713673021513203550">"காம்பனென்ட்டை நிலைப்படுத்த தட்டுங்கள்"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"கட்டங்களைத் திருத்துதல்"</string>
@@ -1486,8 +1486,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கான இந்த மீடியா கட்டுப்பாடுகளை மறைக்கவா?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"தற்போதைய மீடியா அமர்வை மறைக்க முடியாது."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"மறை"</string>
-    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
-    <skip />
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"மீடியா அமைப்புகள்"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> இன் <xliff:g id="SONG_NAME">%1$s</xliff:g> பாடல் <xliff:g id="APP_LABEL">%3$s</xliff:g> ஆப்ஸில் பிளேயாகிறது"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> / <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"<xliff:g id="APP_NAME">%1$s</xliff:g> இயங்கிக் கொண்டிருக்கிறது"</string>
@@ -1922,14 +1921,12 @@
     <string name="av_studio_mic" msgid="1815195630183143501">"ஸ்டுடியோ மைக்"</string>
     <string name="av_noise_cancellation" msgid="4893760405892140510">"இரைச்சல் தடுப்பு"</string>
     <string name="av_studio_quality_mic" msgid="3498380026463145924">"ஸ்டுடியோ தரத்திலான மைக்"</string>
-    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
-    <skip />
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"குறிப்பிட்ட திசையிலுள்ள ஆடியோவைப் பிரித்தல்"</string>
     <string name="av_studio_look" msgid="631085505786989852">"ஸ்டுடியோ லுக்"</string>
     <string name="av_studio_look_effects" msgid="4105109585851068415">"%d எஃபெக்ட்டுகள்"</string>
     <string name="av_blur" msgid="405131343487260171">"மங்கலாக்கு"</string>
     <string name="av_live_captions" msgid="802763867449401889">"உடனடி சப்டைட்டில்கள்"</string>
-    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
-    <skip />
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"சில எஃபெக்ட்டுகள் உங்கள் மைக்கில் வேலை செய்யாமல் போகலாம்."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"பின்செல்லும்"</string>
     <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
     <skip />

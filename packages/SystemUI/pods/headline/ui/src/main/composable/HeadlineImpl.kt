@@ -23,8 +23,16 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.OverscrollFactory
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -33,12 +41,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
@@ -52,14 +60,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
@@ -90,7 +100,8 @@ import com.android.compose.animation.scene.SceneTransitionLayoutState
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
-import com.android.compose.modifiers.padding
+import com.android.compose.gesture.effect.OffsetOverscrollEffectFactory
+import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.animation.Expandable
@@ -105,7 +116,9 @@ import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeig
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineChipWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.OVERSCROLL_TILT
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.OverscrollMaxDistance
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.StatusBarIconViewId
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
@@ -142,6 +155,7 @@ fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
     Headline(viewModel, sceneState, modifier)
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun Headline(
     viewModel: HeadlineViewModel,
@@ -165,6 +179,7 @@ fun Headline(
             ) {
                 // Each scene should report their target bounds for the scrim animation
                 val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
+                val overscrollEffectFactory = rememberHeadlineOffsetOverscrollEffectFactory()
 
                 SceneTransitionLayout(
                     state = sceneState.state,
@@ -178,6 +193,7 @@ fun Headline(
                         scene(
                             key = item.key.toSceneKey(),
                             userActions = userActions(previousItem, nextItem),
+                            effectFactory = overscrollEffectFactory,
                         ) {
                             HeadlineItemScene(
                                 item,
@@ -325,7 +341,21 @@ private fun ContentScope.HeadlineItemScene(
     val density = LocalDensity.current
     val dotIndicatorOffsetPx = with(density) { DotIndicatorOffset.toPx() }
 
-    Box(modifier.fillMaxSize()) {
+    // STL won't have overscroll if there's only one scene available, so we add a scrollable
+    // modifier to the chip to still get the effect
+    val isOnlyScene = previousItem == null && nextItem == null
+    val overscrollModifier =
+        if (isOnlyScene) {
+            Modifier.scrollable(
+                state = rememberScrollableState { 0f },
+                orientation = Orientation.Horizontal,
+                overscrollEffect = horizontalOverscrollEffect,
+            )
+        } else {
+            Modifier
+        }
+
+    Box(modifier.fillMaxSize().then(overscrollModifier).overscroll(horizontalOverscrollEffect)) {
         var currentBounds by remember { mutableStateOf<Rect?>(null) }
 
         // We use a LaunchedEffect to re-compute and report the bounds whenever the raw bounds
@@ -421,7 +451,6 @@ private fun ContentScope.DotIndicator(
     val alpha = remember { Animatable(targetValue(isShown)) }
     val scale = remember { Animatable(targetValue(isShown)) }
     val motionScheme = MaterialTheme.motionScheme
-    val outlineColor = MaterialTheme.colorScheme.outline
     LaunchedEffect(isShown) {
         val targetValue = targetValue(isShown)
         launch { alpha.animateTo(targetValue, motionScheme.defaultEffectsSpec()) }
@@ -434,16 +463,14 @@ private fun ContentScope.DotIndicator(
                 Modifier.element(item!!.key.toPillElementKey()).clickable { onClick(item) }
             }
             .size(DotIndicatorSize)
-            .drawBehind {
-                val radius = size.minDimension / 2f * scale.value
-                drawCircle(color = Color.Black, radius = radius, alpha = alpha.value)
-                drawCircle(
-                    color = outlineColor,
-                    radius = radius,
-                    alpha = alpha.value,
-                    style = Stroke(OutlineWidth.toPx()),
-                )
+            .graphicsLayer {
+                this.alpha = alpha.value
+                this.scaleX = scale.value
+                this.scaleY = scale.value
             }
+            .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
+            .clip(CircleShape)
+            .background(color = Color.Black)
     )
 }
 
@@ -799,6 +826,27 @@ private fun ContentScope.TrackBounds(
     )
 }
 
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun rememberHeadlineOffsetOverscrollEffectFactory(
+    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
+): OverscrollFactory {
+    val density = LocalDensity.current
+    val overscrollDistanceConverter =
+        remember(density) {
+            with(density) {
+                TanhOverscrollDistanceConverter(
+                    maxVisualDistance = OverscrollMaxDistance,
+                    tilt = OVERSCROLL_TILT,
+                )
+            }
+        }
+    val animationScope = rememberCoroutineScope()
+    return remember(animationScope, animationSpec, overscrollDistanceConverter) {
+        OffsetOverscrollEffectFactory(animationScope, animationSpec, overscrollDistanceConverter)
+    }
+}
+
 object HeadlineDefaults {
     val HeadlineHeight: Dp = 36.dp
     val MaxHeadlineChipWidth: Dp = 166.dp
@@ -808,5 +856,7 @@ object HeadlineDefaults {
     val DotIndicatorOffset = DotIndicatorSize * 1.5f
     val HeadlineHorizontalPadding: Dp = 8.dp
     val OutlineWidth: Dp = .5.dp
+    val OverscrollMaxDistance: Dp = 4.dp
+    const val OVERSCROLL_TILT: Float = 10f
     @IdRes val StatusBarIconViewId = View.generateViewId()
 }

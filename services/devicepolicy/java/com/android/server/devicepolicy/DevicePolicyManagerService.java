@@ -376,6 +376,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
+import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.DateTime;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -9961,6 +9962,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private void toggleBackupServiceActive(int userId, boolean makeActive) {
+        Slogf.d(LOG_TAG,
+                "toggleBackupServiceActive: userId=%d, makeActive=%b, backupManagerValid=%b",
+                userId, makeActive, mInjector.getIBackupManager() != null);
         long ident = mInjector.binderClearCallingIdentity();
         try {
             if (mInjector.getIBackupManager() != null) {

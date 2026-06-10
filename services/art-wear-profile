@@ -12002,7 +12002,6 @@ PLcom/android/server/media/projection/MediaProjectionTimestampStore;-><init>(Lan
 PLcom/android/server/net/FeatureFlagsImpl;->init()V
 PLcom/android/server/net/Flags;-><clinit>()V
 PLcom/android/server/net/Flags;->neverApplyRulesToCoreUids()Z
-PLcom/android/server/net/Flags;->useDifferentDelaysForBackgroundChain()Z
 PLcom/android/server/net/Flags;->useMeteredFirewallChains()Z
 PLcom/android/server/net/NetworkManagementService$$ExternalSyntheticLambda0;-><init>(IIJZ)V
 PLcom/android/server/net/NetworkManagementService$$ExternalSyntheticLambda0;->sendCallback(Landroid/net/INetworkManagementEventObserver;)V

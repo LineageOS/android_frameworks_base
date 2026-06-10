@@ -27,6 +27,31 @@ import java.io.IOException;
 public class RavenwoodShellCommandHandler {
     private static final String TAG = "RavenwoodShellCommandHandler";
 
+    /**
+     * Exception for unsupported shell commands.
+     */
+    public static class RavenwoodUnsupportedShellCommandException
+            extends RavenwoodUnsupportedApiException {
+        private final String mCommand;
+
+        public RavenwoodUnsupportedShellCommandException(String command) {
+            super("Shell command not supported: " + command);
+            mCommand = command;
+        }
+
+        /**
+         * Actual command line.
+         */
+        public String getCommand() {
+            return mCommand;
+        }
+
+        @Override
+        public String getMessage() {
+            return getCustomMessage();
+        }
+    }
+
     private static final RavenwoodShellCommandHandler sInstance =
             new RavenwoodShellCommandHandler();
 
@@ -48,7 +73,7 @@ public class RavenwoodShellCommandHandler {
         Log.w(TAG, warning);
         RavenwoodErrorHandler.onWarningDetected(warning);
 
-        throw new RavenwoodUnsupportedApiException("executeShellCommand: " + command);
+        throw new RavenwoodUnsupportedShellCommandException(command);
 
         // TODO: Do it only for the shell commands that we know are safe to ignore.
 //        return writeStringToPfd(String.format(

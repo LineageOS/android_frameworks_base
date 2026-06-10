@@ -27,6 +27,7 @@ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import com.android.systemui.statusbar.quickactions.ime.domain.interactor.ImeIndicatorChipInteractor
 import com.android.systemui.statusbar.quickactions.ime.shared.model.ImeIndicatorChipModel
@@ -123,6 +124,31 @@ constructor(
                 // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
                 // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
                 imeIndicatorChipInteractor.toggleInputMethodPicker(displayId)
+
+                // ImeIndicator is a QuickActions LaunchChip (not PopupChip), with no associated
+                // popups. It launches InputMethodPicker (SystemUI Dialog, via InputMethodManager
+                // API) that appears as if it were a StatusBar popup, thus is required to mimic the
+                // behaviour of StatusBar popups. In particular, for mutually exclusive visibility
+                // among StatusBar popups, other popups (Notifications, QuickSettings, QuickActions)
+                // should close upon ImeIndicator clicks. For unknown reasons however, with >=1 app
+                // window open, sometimes they remain open, hence the need to force-close them here.
+                // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+                // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
+                sceneInteractor.currentOverlaysAsState
+                    .filter {
+                        it in
+                            setOf(
+                                Overlays.NotificationsShade,
+                                Overlays.QuickSettingsShade,
+                                Overlays.QuickActions,
+                            )
+                    }
+                    .forEach { overlay ->
+                        sceneInteractor.hideOverlay(
+                            overlay = overlay,
+                            loggingReason = "ImeIndicator onClick",
+                        )
+                    }
             },
             contentDescription =
                 ContentDescription.Resource(

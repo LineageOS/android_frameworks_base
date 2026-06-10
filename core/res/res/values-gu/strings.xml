@@ -1841,6 +1841,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"#<xliff:g id="ID">%1$d</xliff:g> ઓવરલે કરો"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", સુરક્ષિત"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"પૅટર્ન ભૂલી ગયાં"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"ખોટી પૅટર્ન"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"ખોટો પાસવર્ડ"</string>
@@ -2757,7 +2759,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> હાલ પૂરતી કાઢી નાખવામાં આવી હતી"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> હવે ઉપલબ્ધ છે"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ઍપ થોભાવી"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g> માટે, તમે તમારા સ્ક્રીન સમયની મર્યાદાએ પહોંચ્યા છો. ઍપના વપરાશની મર્યાદાઓ દ્વારા આ સમય મર્યાદા મેનેજ કરવામાં આવે છે અને આવતીકાલે તે ફરી શરૂ થશે."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ઍપના વપરાશની મર્યાદાઓ જુઓ"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"અન્ય લોકો સાથે કાસ્ટ કરો"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ખેંચી શકાય તેવું વિભાજક"</string>
@@ -2769,10 +2772,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'ખલેલ પાડશો નહીં\' સુવિધા સિંક કરો"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"ખલેલ પાડશો નહીં"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"તમારા નજીકના ડિવાઇસ પરથી સિંક કરવામાં આવ્યું છે"</string>
-    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
-    <skip />
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"તમારા સિંક કરેલા ડિવાઇસ પર કૉપિ કરવામાં આવી"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"ડેટા <xliff:g id="DEVICE_NAME">%1$s</xliff:g>માંથી પેસ્ટ કરવામાં આવ્યો"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="DEVICE_NAME">%2$s</xliff:g>માંથી કૉપિ કરાયેલો ડેટા <xliff:g id="APP_NAME">%1$s</xliff:g> દ્વારા પેસ્ટ કરવામાં આવ્યો"</string>
 </resources>

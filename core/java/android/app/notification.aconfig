@@ -396,4 +396,11 @@ flag {
   bug: "450159513"
 }
 
+flag {
+  name: "modes_ui_hide_sleeping_mode_on_desktop"
+  namespace: "systemui"
+  description: "Disables visibility of the default system-generated Sleeping mode when running on Desktop form factors."
+  bug: "478972338"
+}
+
 # End: Flags that have been cleaned up in code but need to remain for CTS

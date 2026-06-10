@@ -236,10 +236,12 @@ public class CompanionExemptionProcessor {
     public void removePackage(int userId, String packageName) {
         Slog.i(TAG, "Removing package " + packageName + " from exemption store.");
 
-        try {
-            mPowerExemptionManager.removeFromPermanentAllowList(packageName);
-        } catch (UnsupportedOperationException e) {
-            Slog.w(TAG, "Failed to remove exemption for " + packageName);
+        if (mCompanionExemptionStore.isCdmAllowlisted(userId, packageName)) {
+            try {
+                mPowerExemptionManager.removeFromPermanentAllowList(packageName);
+            } catch (UnsupportedOperationException e) {
+                Slog.w(TAG, "Failed to remove exemption for " + packageName);
+            }
         }
 
         mCompanionExemptionStore.removePackage(userId, packageName);

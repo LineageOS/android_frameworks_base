@@ -42,3 +42,13 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "expand_options_by_default"
+    namespace: "printing"
+    description: "Expand print options by default."
+    bug: "509619974"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}

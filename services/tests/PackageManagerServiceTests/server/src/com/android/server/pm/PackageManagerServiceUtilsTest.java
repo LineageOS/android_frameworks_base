@@ -16,10 +16,17 @@
 
 package com.android.server.pm;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.testng.Assert.assertThrows;
 
+import android.content.pm.Flags;
 import android.content.pm.PackageInfoLite;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -28,6 +35,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.pm.parsing.pkg.PackageImpl;
 import com.android.server.pm.pkg.AndroidPackage;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -38,6 +46,9 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class PackageManagerServiceUtilsTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String PACKAGE_NAME = "com.android.app";
     private static final File CODE_PATH =
@@ -332,6 +343,20 @@ public class PackageManagerServiceUtilsTest {
         after.splitRevisionCodes = afterSplitRevisionCodes;
 
         PackageManagerServiceUtils.checkDowngrade(before, after);
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_REMOVE_SECOND_UUID_FROM_CODEPATH)
+    public void testGetNextCodePath_flagDisabled() {
+        File result = PackageManagerServiceUtils.getNextCodePath(CODE_PATH, PACKAGE_NAME);
+        assertTrue(result.getName().startsWith(PACKAGE_NAME + "-"));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_REMOVE_SECOND_UUID_FROM_CODEPATH)
+    public void testGetNextCodePath_flagEnabled() {
+        File result = PackageManagerServiceUtils.getNextCodePath(CODE_PATH, PACKAGE_NAME);
+        assertEquals(PACKAGE_NAME, result.getName());
     }
 
     private PackageSetting createPackageSetting() {

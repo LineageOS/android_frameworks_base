@@ -923,6 +923,17 @@
         android:protectionLevel="dangerous"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
+    <!--Allows an application to manage user's contacts.
+        Intended to be used by a limited number of apps that need full management capabilities.
+        <p>Protection level: signature|preinstalled|appop
+        @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
+      -->
+    <permission android:name="android.permission.MANAGE_CONTACTS"
+        android:featureFlag="android.permission.flags.manage_contacts_permission_enabled"
+        android:permissionFlags="allowedInPrivateComputeCore"
+        android:protectionLevel="signature|preinstalled|appop" />
+
+
     <!--Allows privileged applications to get details about contact picker sessions,
         including reading and writing sessions.
         <p>This permission is only granted to system apps.

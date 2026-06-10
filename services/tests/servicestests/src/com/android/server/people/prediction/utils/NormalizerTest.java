@@ -37,7 +37,6 @@ import java.util.Locale;
 
 import androidx.test.runner.AndroidJUnit4;
 
-
 @RunWith(AndroidJUnit4.class)
 public class NormalizerTest {
 
@@ -137,16 +136,36 @@ public class NormalizerTest {
 
     @Test
     public void normalizePhoneNumberOrUseRaw_normalizable() {
+        Locale.setDefault(Locale.US);
+        mNormalizer.refreshCountryIso();
         assertEquals("+12025550111", mNormalizer.normalizePhoneNumberOrUseRaw("(202) 555-0111"));
+        assertEquals("+16502530000", mNormalizer.normalizePhoneNumberOrUseRaw("6502530000"));
     }
 
     @Test
     public void normalizePhoneNumberOrUseRaw_unnormalizable() {
+        Locale.setDefault(Locale.US);
+        mNormalizer.refreshCountryIso();
         assertEquals("123", mNormalizer.normalizePhoneNumberOrUseRaw("123"));
     }
 
     @Test
     public void normalizePhoneNumberOrUseRaw_nullInput() {
         assertEquals(null, mNormalizer.normalizePhoneNumberOrUseRaw(null));
+    }
+
+    @Test
+    public void normalizeEmailAddressOrUseRaw_normalizable() {
+        assertEquals("abc@gmail.com", mNormalizer.normalizeEmailAddressOrUseRaw("abc@Gmail.com"));
+    }
+
+    @Test
+    public void normalizeEmailAddressOrUseRaw_unnormalizable() {
+        assertEquals("abc", mNormalizer.normalizeEmailAddressOrUseRaw("abc"));
+    }
+
+    @Test
+    public void normalizeEmailAddressOrUseRaw_nullInput() {
+        assertEquals(null, mNormalizer.normalizeEmailAddressOrUseRaw(null));
     }
 }

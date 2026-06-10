@@ -126,7 +126,6 @@ import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 import static android.view.flags.Flags.toolkitFrameRateDebug;
 import static android.view.flags.Flags.toolkitFrameRateTouchBoost25q1;
 import static android.view.flags.Flags.cleanupInitialTouchBoostOnDetach;
-import static android.view.flags.Flags.toolkitInitialTouchBoost;
 import static android.view.flags.Flags.toolkitMetricsForFrameRateDecision;
 import static android.view.flags.Flags.toolkitSetFrameRateReadOnly;
 import static android.window.DesktopExperienceFlags.DEFER_RESUME_FOCUS_IN_NON_FOCUSED_WINDOW;
@@ -1374,7 +1373,6 @@ public final class ViewRootImpl implements ViewParent,
     private static boolean sToolkitMetricsForFrameRateDecisionFlagValue;
 
     private static final boolean sEnableVrr = ViewProperties.vrr_enabled().orElse(true);
-    private static final boolean sToolkitInitialTouchBoostFlagValue = toolkitInitialTouchBoost();
     private static final boolean sCleanupInitialTouchBoostOnDetachValue =
             cleanupInitialTouchBoostOnDetach();
     private static boolean sToolkitFrameRateDebugFlagValue =  toolkitFrameRateDebug();
@@ -5036,7 +5034,7 @@ public final class ViewRootImpl implements ViewParent,
         // We set the preferred frame rate and frame rate category at the end of performTraversals
         // when the values are applicable.
         if (mDrawnThisFrame) {
-            if (sToolkitInitialTouchBoostFlagValue && mIsTouchBoosting) {
+            if (mIsTouchBoosting) {
                 mTouchAndDrawn = true;
             }
 
@@ -8887,16 +8885,9 @@ public final class ViewRootImpl implements ViewParent,
              */
             if (mIsTouchBoosting && (action == MotionEvent.ACTION_UP
                     || action == MotionEvent.ACTION_CANCEL)) {
-
-                if (sToolkitInitialTouchBoostFlagValue) {
-                    mHandler.removeMessages(MSG_INITIAL_TOUCH_BOOST_TIMEOUT);
-                    mHandler.sendEmptyMessageDelayed(MSG_INITIAL_TOUCH_BOOST_TIMEOUT,
-                            FRAME_RATE_INITIAL_TOUCH_BOOST_TIME);
-                } else {
-                    mHandler.removeMessages(MSG_TOUCH_BOOST_TIMEOUT);
-                    mHandler.sendEmptyMessageDelayed(MSG_TOUCH_BOOST_TIMEOUT,
-                            FRAME_RATE_TOUCH_BOOST_TIME);
-                }
+                mHandler.removeMessages(MSG_INITIAL_TOUCH_BOOST_TIMEOUT);
+                mHandler.sendEmptyMessageDelayed(MSG_INITIAL_TOUCH_BOOST_TIMEOUT,
+                        FRAME_RATE_INITIAL_TOUCH_BOOST_TIME);
             }
             return handled ? FINISH_HANDLED : FORWARD;
         }

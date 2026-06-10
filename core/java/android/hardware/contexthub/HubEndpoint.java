@@ -270,11 +270,18 @@ public class HubEndpoint {
      * @param nativeHandle The native handle created in native_init.
      * @param regionId The ID of the shared data region.
      * @param data The data to push.
+     * @param offset The offset in the data array.
+     * @param length The number of bytes to push.
      * @param allOrNothing If true, all data must be pushed or none.
      * @return The number of elements pushed.
      */
     private native int native_sourcePush(
-            long nativeHandle, int regionId, byte[] data, boolean allOrNothing);
+            long nativeHandle,
+            int regionId,
+            byte[] data,
+            int offset,
+            int length,
+            boolean allOrNothing);
 
     /**
      * @param nativeHandle The native handle created in native_init.
@@ -1506,10 +1513,15 @@ public class HubEndpoint {
             @NonNull SharedDataRegion region, @NonNull DataFlowData data, boolean allOrNothing) {
         List<ByteBuffer> buffers = data.getBuffers();
         byte[] combinedData;
+        int dataOffset = 0;
+        int dataLength = 0;
         if (buffers.size() == 0) {
             throw new IllegalArgumentException("No data to push");
         } else if (buffers.size() == 1) {
-            combinedData = buffers.get(0).array();
+            ByteBuffer buffer = buffers.get(0);
+            combinedData = buffer.array();
+            dataOffset = buffer.arrayOffset() + buffer.position();
+            dataLength = buffer.remaining();
         } else {
             int totalSize = 0;
             for (ByteBuffer buffer : buffers) {
@@ -1521,12 +1533,15 @@ public class HubEndpoint {
                 buffer.get(combinedData, offset, buffer.remaining());
                 offset += buffer.remaining();
             }
+            dataOffset = 0;
+            dataLength = totalSize;
         }
         synchronized (mNativeLock) {
             if (mNativeHandle == 0) {
                 throw new IllegalStateException("Endpoint is not registered.");
             }
-            return native_sourcePush(mNativeHandle, region.id, combinedData, allOrNothing);
+            return native_sourcePush(
+                    mNativeHandle, region.id, combinedData, dataOffset, dataLength, allOrNothing);
         }
     }
 

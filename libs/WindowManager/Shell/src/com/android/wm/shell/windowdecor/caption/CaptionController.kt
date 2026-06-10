@@ -207,15 +207,17 @@ abstract class CaptionController<T>(
                     localCaptionBounds = localCaptionBounds,
                 )
 
-            logD(
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
                 "relayout with taskBounds=%s captionSize=%dx%d captionTopPadding=%d " +
-                    "captionX=%d captionY=$captionY elements=%s customizableCaptionRegion=%s " +
+                    "captionX=%d captionY=%d elements=%s customizableCaptionRegion=%s " +
                     "touchableRegion=%s",
                 taskBounds,
                 captionHeight,
                 captionWidth,
                 captionTopPadding,
                 captionX,
+                captionY,
                 elements,
                 customizableCaptionRegion.toReadableString(),
                 touchableRegion,
@@ -289,7 +291,8 @@ abstract class CaptionController<T>(
             name = "CaptionController#updateViewHierarchy",
         ) {
             val taskId = taskInfo.taskId
-            logD(
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
                 "updateViewHierarchy of taskId=%d size=%dx%d touchableRegion=%s " +
                     "view=%s viewParent=%s viewHost=%s",
                 taskId,
@@ -422,6 +425,9 @@ abstract class CaptionController<T>(
 
     /** Adds caption inset source to a WCT */
     fun addCaptionInset(wct: WindowContainerTransaction) {
+        if (!this::captionLayoutResult.isInitialized) {
+            return
+        }
         val captionHeight = getCaptionHeight()
         if (captionHeight == 0 || !isVisibleInRecentLayout()) {
             return
@@ -508,8 +514,21 @@ abstract class CaptionController<T>(
     }
 
     /** Checks whether the touch event falls inside the customizable caption region. */
-    fun checkTouchEventInCustomizableRegion(ev: MotionEvent): Boolean =
-        captionLayoutResult.customizableCaptionRegion.contains(ev.rawX.toInt(), ev.rawY.toInt())
+    fun checkTouchEventInCustomizableRegion(ev: MotionEvent): Boolean {
+        if (!this::captionLayoutResult.isInitialized) {
+            ProtoLog.e(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: Unexpected call: checkTouchEventInCustomizableRegion " +
+                    "called before initialization",
+                TAG,
+            )
+            return false
+        }
+        return captionLayoutResult.customizableCaptionRegion.contains(
+            ev.rawX.toInt(),
+            ev.rawY.toInt(),
+        )
+    }
 
     /**
      * Returns caption's view holder if not null. Otherwise, inflates caption view and returns new
@@ -521,7 +540,11 @@ abstract class CaptionController<T>(
             return currentViewHolder
         }
         val viewHolder = createCaptionView()
-        logD("getOrCreateViewHolder() created new caption view: %s", viewHolder)
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "getOrCreateViewHolder() created new caption view: %s",
+            viewHolder,
+        )
         windowDecorationViewHolder = viewHolder
         return viewHolder
     }
@@ -565,7 +588,11 @@ abstract class CaptionController<T>(
                 return currentViewHost
             }
             val viewHost = windowDecorViewHostSupplier.acquire(context, display)
-            logD("getOrCreateViewHost() acquired viewHost: %s", viewHost)
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "getOrCreateViewHost() acquired viewHost: %s",
+                viewHost,
+            )
             captionViewHost = viewHost
             return viewHost
         }
@@ -593,13 +620,6 @@ abstract class CaptionController<T>(
             injectingGestureOfInterest = false
         }
         e.offsetLocation(-left, -top)
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
     }
 
     private fun Region.toReadableString(): String {

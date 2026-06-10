@@ -167,7 +167,7 @@ public class AuthController implements
     // TODO: These should just be saved from onSaveState
     private SomeArgs mCurrentDialogArgs;
     @VisibleForTesting
-    AuthContainerView mCurrentDialog;
+    AuthControllerUi mCurrentDialog;
 
     @NonNull private final WindowManager mWindowManager;
     @NonNull private final DisplayManager mDisplayManager;
@@ -233,7 +233,7 @@ public class AuthController implements
     private void closeDialog(@BiometricPrompt.DismissedReason int reason, String reasonString) {
         if (isShowing()) {
             Log.i(TAG, "Close BP, reason :" + reasonString);
-            mCurrentDialog.dismissWithoutCallback(true /* animate */);
+            mCurrentDialog.dismiss(true /* animate */);
             mCurrentDialog = null;
 
             for (Callback cb : mCallbacks) {
@@ -1179,7 +1179,7 @@ public class AuthController implements
             return;
         }
 
-        mCurrentDialog.dismissFromSystemServer();
+        mCurrentDialog.dismiss(true /* animate */);
         for (Callback cb : mCallbacks) {
             cb.onBiometricPromptDismissed(BiometricPrompt.DISMISSED_REASON_SERVER_REQUESTED,
                     getCredentialType());
@@ -1276,7 +1276,7 @@ public class AuthController implements
         cancelSecondaryDisplayToast();
 
         // Create a new dialog but do not replace the current one yet.
-        final AuthContainerView newDialog = buildDialog(
+        final AuthControllerUi newDialog = buildDialog(
                 mBackgroundExecutor,
                 promptInfo,
                 requireConfirmation,
@@ -1307,7 +1307,7 @@ public class AuthController implements
             // away. This can happen if the app cancels and re-starts auth during configuration
             // change. This is ugly because we also have to do things on onConfigurationChanged
             // here.
-            mCurrentDialog.dismissWithoutCallback(false /* animate */);
+            mCurrentDialog.dismiss(false /* animate */);
         }
 
         mReceiver = (IBiometricSysuiReceiver) args.arg2;
@@ -1433,7 +1433,7 @@ public class AuthController implements
         // TODO(b/287311775): consider removing this to retain the UI cleanly vs re-creating
         if (mCurrentDialog != null) {
             final PromptViewModel viewModel = mCurrentDialog.getViewModel();
-            mCurrentDialog.dismissWithoutCallback(false /* animate */);
+            mCurrentDialog.dismiss(false /* animate */);
             mCurrentDialog = null;
             showDialog(mCurrentDialogArgs, true /* skipAnimation */, viewModel);
         }
@@ -1446,14 +1446,14 @@ public class AuthController implements
         }
     }
 
-    protected AuthContainerView buildDialog(@Background DelayableExecutor bgExecutor,
+    protected AuthControllerUi buildDialog(@Background DelayableExecutor bgExecutor,
             PromptInfo promptInfo, boolean requireConfirmation, int userId, int[] sensorIds,
             String opPackageName, boolean skipIntro, long operationId, long requestId,
             @NonNull WakefulnessLifecycle wakefulnessLifecycle,
             @NonNull UserManager userManager,
             @NonNull LockPatternUtils lockPatternUtils,
             @NonNull PromptViewModel viewModel) {
-        final AuthContainerView.Config config = new AuthContainerView.Config();
+        final AuthControllerUi.Config config = new AuthControllerUi.Config();
         config.mContext = mContext;
         config.mCallback = this;
         config.mPromptInfo = promptInfo;
@@ -1474,7 +1474,7 @@ public class AuthController implements
 
     @Override
     public void dump(@NonNull PrintWriter pw, @NonNull String[] args) {
-        final AuthContainerView dialog = mCurrentDialog;
+        final AuthControllerUi dialog = mCurrentDialog;
         pw.println("  mCachedDisplayInfo=" + mCachedDisplayInfo);
         pw.println("  mScaleFactor=" + mScaleFactor);
         pw.println("  fingerprintSensorLocationInNaturalOrientation="

@@ -79,7 +79,7 @@
     <string name="bubbles_app_settings" msgid="3617224938701566416">"<xliff:g id="NOTIFICATION_TITLE">%1$s</xliff:g> aplikazioaren ezarpenak"</string>
     <string name="bubble_dismiss_text" msgid="8816558050659478158">"Baztertu burbuila"</string>
     <string name="bubble_minimize_text" msgid="2352447195893849380">"Minimizatu burbuila"</string>
-    <string name="bubble_fullscreen_text" msgid="1006758103218086231">"Joan pantaila osora"</string>
+    <string name="bubble_fullscreen_text" msgid="1006758103218086231">"Erabili pantaila osoko modua"</string>
     <string name="bubbles_dont_bubble_conversation" msgid="310000317885712693">"Ez erakutsi elkarrizketak burbuila gisa"</string>
     <string name="bubbles_user_education_title" msgid="2112319053732691899">"Txateatu burbuilen bidez"</string>
     <string name="bubbles_user_education_description" msgid="4215862563054175407">"Elkarrizketa berriak ikono gainerakor edo burbuila gisa agertzen dira. Sakatu burbuila irekitzeko. Arrasta ezazu mugitzeko."</string>
@@ -126,8 +126,7 @@
     <string name="desktop_text" msgid="9058641752519570266">"Ordenagailuan leihoak doitzeko modua"</string>
     <string name="split_screen_text" msgid="1396336058129570886">"Pantaila zatitzea"</string>
     <string name="more_button_text" msgid="3655388105592893530">"Gehiago"</string>
-    <!-- no translation found for float_button_text (5621391742015609792) -->
-    <skip />
+    <string name="float_button_text" msgid="5621391742015609792">"Burbuila"</string>
     <string name="select_text" msgid="5139083974039906583">"Hautatu"</string>
     <string name="screenshot_text" msgid="1477704010087786671">"Pantaila-argazkia"</string>
     <string name="open_in_browser_text" msgid="9181692926376072904">"Ireki arakatzailean"</string>

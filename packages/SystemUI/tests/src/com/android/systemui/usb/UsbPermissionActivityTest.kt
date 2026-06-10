@@ -269,11 +269,10 @@ class UsbPermissionActivityTest :
         deviceConfiguration(isUsbDevice = true)
 
         checkOldUiIsNotInitialized()
-
         val dialogView: View = mAlertParams.mView
-
-        assertThat(dialogView.findViewById<TextView>(R.id.usb_device_dialog_title).text.toString())
-            .isEqualTo(getTitle())
+        val titleView = dialogView.findViewById<TextView>(R.id.usb_device_dialog_title)
+        assertThat(titleView.text.toString()).isEqualTo(getTitle())
+        assertThat(titleView.isAccessibilityHeading).isTrue()
 
         // Dialog shouldn't have a message, if it is not an audio device.
         assertThat(dialogView.findViewById<TextView>(R.id.usb_device_dialog_message).visibility)

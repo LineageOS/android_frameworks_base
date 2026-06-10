@@ -26,9 +26,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,6 +91,7 @@ import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.modifiers.animatedBackground
+import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.onUnplaced
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
@@ -474,11 +473,12 @@ fun ContentScope.NestedScrollingNotificationPanel(
     // A NestedScrollConnection that locks scrolling while expanding a notification.
     // It consumes all vertical scroll deltas to prevent the parent Scene Container
     // from scrolling the shade or Quick Settings panel down during the downward swipe.
+    var isExpandingNotification by remember { mutableStateOf(false) }
     val swipeToExpandNotificationScrollLockConnection =
         remember(viewModel) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                    return if (isExpandingNotification) {
                         Offset(x = 0f, y = available.y)
                     } else {
                         Offset.Zero
@@ -490,7 +490,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                     available: Offset,
                     source: NestedScrollSource,
                 ): Offset {
-                    return if (viewModel.isCurrentGestureExpandingNotification) {
+                    return if (isExpandingNotification) {
                         Offset(x = 0f, y = available.y)
                     } else {
                         Offset.Zero
@@ -584,8 +584,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                             )
                             // Workaround: Separate scrollable to enable overscroll on short
                             // content that fits in the vertical bounds (b/295810376).
-                            .scrollable(
-                                rememberScrollableState { 0f },
+                            .noOpScrollable(
                                 orientation = Orientation.Vertical,
                                 // This node doesn't apply visuals; No wrapper needed.
                                 overscrollEffect = shortContentOverscrollEffect,
@@ -596,14 +595,14 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 Modifier.swipeToExpandNotification(
                                     callback = stackScrollView.getExpandHelperCallback(),
                                     onGestureStarted = {
-                                        viewModel.setCurrentGestureExpandingNotif(true)
+                                        isExpandingNotification = true
                                         jankMonitor.begin(
                                             composeViewRoot,
                                             CUJ_NOTIFICATION_SHADE_ROW_EXPAND,
                                         )
                                     },
                                     onGestureFinished = {
-                                        viewModel.setCurrentGestureExpandingNotif(false)
+                                        isExpandingNotification = false
                                         jankMonitor.end(CUJ_NOTIFICATION_SHADE_ROW_EXPAND)
                                     },
                                     overscrollEffect = expansionOverscrollEffect,

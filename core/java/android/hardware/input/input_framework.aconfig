@@ -44,13 +44,6 @@ flag {
 }
 
 flag {
-    name: "enable_color_inversion_key_gestures"
-    namespace: "accessibility"
-    description: "Adds key gestures for color inversion for accessibility needs"
-    bug: "383730505"
-}
-
-flag {
     name: "enable_select_to_speak_key_gestures"
     namespace: "accessibility"
     description: "Adds key gestures for select to speak"

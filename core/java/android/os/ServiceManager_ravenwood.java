@@ -19,8 +19,10 @@ package android.os;
 import static android.platform.test.ravenwood.RavenwoodProxyHelper.newProxy;
 import static android.platform.test.ravenwood.RavenwoodProxyHelper.sNotImplementedHandler;
 
+import android.platform.test.ravenwood.RavenwoodAwareTestRunner;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.util.ArrayMap;
+import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -68,6 +70,7 @@ public class ServiceManager_ravenwood {
         }
     }
 
+    @GuardedBy("sLock")
     private static IBinder createStubBinderService(String name) {
         String descriptor = sDescriptorMap.get(name);
         if (descriptor == null) {
@@ -79,13 +82,16 @@ public class ServiceManager_ravenwood {
                 // Double check that the class implements IInterface
                 var proxy = newProxy((Class<? extends IInterface>) clz, descriptor,
                         sNotImplementedHandler);
-                RavenwoodErrorHandler.onWarningDetected(
-                        "Missing binder service: " + name + " " + descriptor);
+                Log.w(RavenwoodAwareTestRunner.TAG, "Stub binder service generated: " + descriptor);
                 return proxy.asBinder();
             }
         } catch (ClassNotFoundException e) {
-            // Ignore if we cannot find the class using the descriptor, meaning either
-            // the service is not a standard AIDL generated interface, or it was removed.
+            // Someone requested this service, but we don't have the class. This may mean
+            // ravenwood-runtime is missing classes, so let's show a warning.
+            // In some cases, this may be expected. In that case, we'll hardcode the service
+            // names here to avoid false-alarming.
+            RavenwoodErrorHandler.onWarningDetected(
+                    "Failed generating binder service stub: " + name + " " + descriptor);
         }
         return null;
     }

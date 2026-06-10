@@ -1084,6 +1084,8 @@ class TransitionController {
         if (isCollecting()) return null;
 
         if (!Transition.allowsInvisibleExistenceChange(wc) && !wc.isVisibleRequested()) return null;
+        // if container was previously slated for removal, no need to collect again
+        if (Transition.allowsInvisibleExistenceChange(wc) && wc.isRemovalRequested()) return null;
         return requestStartTransition(createTransition(TRANSIT_CLOSE, 0 /* flags */), wc.asTask(),
                 null /* remoteTransition */, null /* displayChange */);
     }

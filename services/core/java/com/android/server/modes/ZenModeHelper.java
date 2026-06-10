@@ -59,6 +59,7 @@ import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.AppOpsManager;
 import android.app.AutomaticZenRule;
+import android.app.Flags;
 import android.app.NotificationManager;
 import android.app.NotificationManager.Policy;
 import android.app.backup.BackupRestoreEventLogger;
@@ -1895,6 +1896,7 @@ public class ZenModeHelper {
      *     <li>Rule instances whose owner is not installed.
      *     <li>Deleted rules that were deleted more than 30 days ago.
      *     <li>Implicit rules that haven't been used in 30 days (and have not been customized).
+     *     <li>Rules that do not apply to the current form factor (e.g., Sleeping mode on desktop).
      * </ul>
      */
     private void cleanUpZenRules() {
@@ -1914,6 +1916,11 @@ public class ZenModeHelper {
             }
 
             deleteUnusedImplicitRules(newConfig.automaticRules);
+
+            if (shouldHideSleepingMode(mContext)) {
+                newConfig.automaticRules.remove(ZenModeConfig.EVERY_NIGHT_DEFAULT_RULE_ID);
+                newConfig.deletedRules.remove(ZenModeConfig.EVERY_NIGHT_DEFAULT_RULE_ID);
+            }
 
             if (!newConfig.equals(mConfig)) {
                 setConfigLocked(newConfig, null, ORIGIN_SYSTEM,
@@ -2351,6 +2358,14 @@ public class ZenModeHelper {
         updateDefaultAutomaticRulePolicies(defaultConfig);
         SystemZenRules.maybeUpgradeRules(context, defaultConfig);
         updateRuleStringsForCurrentLocale(context, defaultConfig);
+        if (shouldHideSleepingMode(context)) {
+            defaultConfig.automaticRules.remove(ZenModeConfig.EVERY_NIGHT_DEFAULT_RULE_ID);
+        }
+    }
+
+    private static boolean shouldHideSleepingMode(Context context) {
+        return Flags.modesUiHideSleepingModeOnDesktop()
+                && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
     }
 
     private static void updateRuleStringsForCurrentLocale(Context context,

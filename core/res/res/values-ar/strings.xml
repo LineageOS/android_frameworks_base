@@ -1845,6 +1845,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"المركب #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"‏<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>، <xliff:g id="DPI">%4$d</xliff:g> نقطة لكل بوصة"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">"آمن"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"نسيت النقش"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"النقش غير صحيح."</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"كلمة مرور خاطئة"</string>
@@ -2761,7 +2763,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"تمت إزالة \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" الآن"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"أصبح \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" متاحًا الآن"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"التطبيق متوقف مؤقتًا"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"لقد بلغت المدة القصوى لمشاهدة الشاشة في \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"، حسب ميزة \"المدة القصوى لاستخدام التطبيقات\". يمكنك غدًا استخدام التطبيق مجددًا."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"عرض المدة القصوى لاستخدام التطبيقات"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"بثّ المحتوى للأجهزة الأخرى"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"الفاصل القابل للسحب"</string>

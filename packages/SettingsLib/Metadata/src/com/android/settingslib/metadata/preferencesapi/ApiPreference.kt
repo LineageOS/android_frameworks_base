@@ -1048,7 +1048,9 @@ class ApiPreferenceConfigBuilder<InternalType : Any, ExternalType : Any>(
     val screenPermissions: Permissions?,
     val screenPreconditions: List<Precondition>,
     val getScreenParameterSchema: () -> KeyParametersSchema?,
-    val getScreenParameters: () -> ValidatedKeyParameters?
+    val getScreenParameters: () -> ValidatedKeyParameters?,
+    val delegateKey: String? = null,
+    val getPreferences: () -> List<ApiPreference<*, *>> = { emptyList() },
 ) {
     private var flagConfig: FlagConfig? = null
     private var sensitivityLevelValue: Int? = null

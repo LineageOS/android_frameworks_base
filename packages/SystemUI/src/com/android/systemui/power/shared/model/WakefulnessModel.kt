@@ -28,7 +28,9 @@ class WakefulnessModel(
     val lastSleepReason: WakeSleepReason = WakeSleepReason.OTHER,
 
     /**
-     * Whether the power button double tap gesture was triggered since the last time went to sleep.
+     * Whether the power button double tap gesture was triggered since the last time the device
+     * went to sleep.
+     *
      * If this value is true while [isAsleep]=true, it means we'll be waking back up shortly. If it
      * is true while [isAwake]=true, it means we're awake because of the button gesture.
      *
@@ -39,7 +41,14 @@ class WakefulnessModel(
      * to a subsequent power gesture.
      */
     val powerButtonLaunchGestureTriggered: Boolean = false,
-    private val asleepOrWakingFromPreviouslyEnteredDevice: Boolean = false,
+
+    /**
+     * Whether we last went to sleep while the device was entered. If the device was not entered, or
+     * if we've subsequently started or finished waking up, this will be false.
+     *
+     * Used internally for power button launch gesture logic.
+     */
+    private val asleepFromPreviouslyEnteredDevice: Boolean = false,
 ) : Diffable<WakefulnessModel> {
 
     fun isAwake() =
@@ -78,18 +87,17 @@ class WakefulnessModel(
     }
 
     /**
-     * Whether we're STARTING_TO_SLEEP, ASLEEP, or STARTING_TO_WAKE, and the device was entered (per
-     * [DeviceEntryInteractor] at the time of the most recent onStartedGoingToSleep call. Null if
-     * value has not yet been set, or if we're fully AWAKE.
+     * Whether we're STARTING_TO_SLEEP or ASLEEP, and the device was entered (per
+     * [DeviceEntryInteractor] at the time of the most recent onStartedGoingToSleep call.
      *
      * This value is not valid if [SceneContainerFlag] is not enabled.
      *
      * See [PowerInteractor.emitPowerButtonLaunchEvent] for a detailed explanation of how this value
      * is used for the unlocked power launch gesture.
      */
-    fun asleepOrWakingFromPreviouslyEnteredDevice(): Boolean {
+    fun asleepFromPreviouslyEnteredDevice(): Boolean {
         SceneContainerFlag.isUnexpectedlyInLegacyMode() // Concept of device "entered" is flexi-only
-        return asleepOrWakingFromPreviouslyEnteredDevice
+        return asleepFromPreviouslyEnteredDevice
     }
 
     override fun logDiffs(prevVal: WakefulnessModel, row: TableRowLogger) {
@@ -102,7 +110,7 @@ class WakefulnessModel(
             "lastWakeReason=$lastWakeReason, " +
             "lastSleepReason=$lastSleepReason, " +
             "powerGesture=$powerButtonLaunchGestureTriggered, " +
-            "asleepOrWakingFromPreviouslyEnteredDevice=$asleepOrWakingFromPreviouslyEnteredDevice" +
+            "asleepFromPreviouslyEnteredDevice=$asleepFromPreviouslyEnteredDevice" +
             ")"
     }
 }

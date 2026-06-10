@@ -65,7 +65,6 @@ import com.google.android.security.trusttoken.TrustTokenPolicy;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.nio.ByteBuffer;
-import java.security.ProviderException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -530,8 +529,8 @@ public class TrustTokenManagerService extends SystemService {
                         Slog.i(TAG, "Refill cancelled");
                         wrappedCallback.onError(e);
                         return;
-                    } catch (ProviderException e) {
-                        Slog.i(TAG, "Attestation is not available: " + e);
+                    } catch (TrustTokenUnavailableException e) {
+                        Slog.i(TAG, "Unavailable: " + e);
                         wrappedCallback.onError(e);
                         return;
                     }

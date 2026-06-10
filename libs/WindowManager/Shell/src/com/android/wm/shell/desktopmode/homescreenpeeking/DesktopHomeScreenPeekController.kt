@@ -192,19 +192,19 @@ class DesktopHomeScreenPeekController(
                 activeDeskId,
                 DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED,
             )
-            val beforePeekBounds = mutableMapOf<Int, Rect>()
             val duringPeekBounds = mutableMapOf<Int, Rect>()
             desktopTasks.forEach desktopTasksForEach@{ task ->
                 val taskBounds =
                     calculatePeekBounds(task, targetDisplayId) ?: return@desktopTasksForEach
+                val originalBounds = Rect(task.configuration.windowConfiguration.bounds)
                 wct.setBounds(task.token, taskBounds)
                 if (Flags.enableHomeFocusWhilePeeking()) {
                     wct.setFocusable(task.token, false)
                 }
-                beforePeekBounds[task.taskId] = Rect(task.configuration.windowConfiguration.bounds)
                 duringPeekBounds[task.taskId] = taskBounds
+                val desktopRepository = userRepositories.getProfile(task.userId)
+                desktopRepository.saveBoundsBeforePeek(task.taskId, originalBounds)
             }
-            desktopHomeScreenPeekState.updateTaskBoundsBeforePeek(activeDeskId, beforePeekBounds)
             desktopHomeScreenPeekState.updateTaskBoundsDuringPeek(activeDeskId, duringPeekBounds)
             hideDesktopWallpaperActivityIfExists(wct, targetDisplayId)
             peekedDisplayIds.add(targetDisplayId)
@@ -263,7 +263,13 @@ class DesktopHomeScreenPeekController(
         targetDisplays.forEach { targetDisplayId ->
             val desktopTasks = canUnpeek(targetDisplayId) ?: return@forEach
             ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: unpeeking on display %d", TAG, targetDisplayId)
+            val activeDeskId = getActiveDeskId(targetDisplayId) ?: return@forEach
+            desktopHomeScreenPeekState.setPeekState(
+                activeDeskId,
+                DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
+            )
             addUnpeekToWctForDisplay(wct, desktopTasks, displayId = targetDisplayId)
+            removeBoundsBeforePeek(desktopTasks)
             unpeekedDisplayIds.add(targetDisplayId)
         }
         if (unpeekedDisplayIds.isNotEmpty()) {
@@ -286,7 +292,14 @@ class DesktopHomeScreenPeekController(
         val targetDisplays = getTargetDisplayIds(displayId)
         targetDisplays.forEach { targetDisplayId ->
             if (!isPeeking(targetDisplayId)) return@forEach
-            addUnpeekToWctForDisplay(wct, displayId = targetDisplayId)
+            val activeDeskId = getActiveDeskId(targetDisplayId) ?: return@forEach
+            val desktopTasks = getVisibleDesktopTasks(targetDisplayId)
+            desktopHomeScreenPeekState.setPeekState(
+                activeDeskId,
+                DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
+            )
+            addUnpeekToWctForDisplay(wct, desktopTasks, displayId = targetDisplayId)
+            removeBoundsBeforePeek(desktopTasks)
             unpeekedDisplayIds.add(targetDisplayId)
         }
         if (unpeekedDisplayIds.isNotEmpty()) {
@@ -302,19 +315,23 @@ class DesktopHomeScreenPeekController(
 
     private fun addUnpeekToWctForDisplay(
         wct: WindowContainerTransaction,
-        desktopTasks: List<ActivityManager.RunningTaskInfo>? = null,
+        desktopTasks: List<ActivityManager.RunningTaskInfo>,
         displayId: Int = DEFAULT_DISPLAY,
     ) {
-        val visibleDesktopTasks = desktopTasks ?: getVisibleDesktopTasks(displayId)
-        val activeDeskId = getActiveDeskId(displayId) ?: return
-        desktopHomeScreenPeekState.setPeekState(
-            activeDeskId,
-            DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED,
-        )
         restoreDesktopWallpaperActivityIfExists(wct, displayId)
-        visibleDesktopTasks.forEach { task ->
+        desktopTasks.forEach { task ->
+            val desktopRepository = userRepositories.getProfile(task.userId)
             val restoreBounds =
-                desktopHomeScreenPeekState.getRestoreBoundsForTask(activeDeskId, task)
+                desktopRepository.getBoundsBeforePeek(task.taskId)
+                    ?: task.lastNonFullscreenBounds.also {
+                        ProtoLog.w(
+                            WM_SHELL_DESKTOP_MODE,
+                            "%s: appBoundsBeforePeek for task ID %d are null." +
+                                "Falling back to lastNonFullscreenBounds",
+                            TAG,
+                            task.taskId,
+                        )
+                    }
             if (restoreBounds == null || restoreBounds.isEmpty) {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
@@ -330,6 +347,14 @@ class DesktopHomeScreenPeekController(
                     wct.setFocusable(task.token, true)
                 }
             }
+        }
+    }
+
+    /** Removes bounds of the tasks before peeking from the repository. */
+    private fun removeBoundsBeforePeek(tasks: List<ActivityManager.RunningTaskInfo>) {
+        tasks.forEach { task ->
+            val desktopRepository = userRepositories.getProfile(task.userId)
+            desktopRepository.removeBoundsBeforePeek(task.taskId)
         }
     }
 

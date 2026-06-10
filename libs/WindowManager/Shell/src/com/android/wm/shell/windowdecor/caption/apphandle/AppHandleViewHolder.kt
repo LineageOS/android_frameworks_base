@@ -347,7 +347,10 @@ class AppHandleViewHolder(
     private fun shouldUseLightCaptionColors(taskInfo: RunningTaskInfo): Boolean {
         val description = taskInfo.taskDescription
         if (description == null) {
-            logD("color calculation: using light color, reason: null description")
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
+                "color calculation: using light color, reason: null description",
+            )
             return false
         }
         if (description.systemBarsAppearance == 0) {
@@ -359,14 +362,16 @@ class AppHandleViewHolder(
                 }
             when (decorThemeUtil.getAppTheme(taskInfo)) {
                 Theme.LIGHT -> {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
                         "color calculation: using light color, reason: light app theme (topOpaqueBgColor=%d)",
                         bgColor,
                     )
                     return false
                 }
                 Theme.DARK -> {
-                    logD(
+                    ProtoLog.d(
+                        WM_SHELL_WINDOW_DECORATION,
                         "color calculation: using dark color, reason: dark app theme (topOpaqueBgColor=%d)",
                         bgColor,
                     )
@@ -376,7 +381,8 @@ class AppHandleViewHolder(
         }
         val hasDarkSystemBarsAppearance =
             description.systemBarsAppearance and APPEARANCE_LIGHT_STATUS_BARS == 0
-        logD(
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
             "color calculation: using %s color, reason: systemBarsAppearance=%s",
             if (hasDarkSystemBarsAppearance) "light" else "dark",
             ViewDebug.flagsToString(
@@ -404,13 +410,6 @@ class AppHandleViewHolder(
 
     override fun close() {
         animator.cancel()
-    }
-
-    // TODO(b/478792808): Remove suppression
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private fun logD(msg: String, vararg arguments: Any?) {
-        // protolog:skip-transform
-        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
     }
 
     @VisibleForTesting fun getAnimator(): ValueAnimator? = animator.getAnimator()

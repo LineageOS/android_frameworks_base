@@ -251,6 +251,10 @@ class DesktopRepositoryInitializerImpl(
                     )
                 }
 
+                if (task.hasBoundsBeforePeek()) {
+                    repository.saveBoundsBeforePeek(task.taskId, task.boundsBeforePeek.toRect())
+                }
+
                 if (isVisible) {
                     visibleTasksCount++
                 } else {

@@ -43,6 +43,7 @@ import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -732,7 +733,18 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
-    fun relayout_withImmediateDispatcher_doesNotCrashOnCacheHit() = runTest {
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagEnabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagDisabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    private suspend fun TestScope.runRelayoutWithImmediateDispatcherTest() {
         val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
         val unconfinedScope = TestScope(unconfinedDispatcher)
         val mockLoader = mock<WindowDecorTaskResourceLoader>()
@@ -807,6 +819,27 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertFalse(onCaptionVisibilityChangedCalled)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun relayout_invokesNotifyCaptionStateChanged() = runTest {
+        val mockRepository = mock<WindowDecorCaptionRepository>()
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                windowDecorCaptionRepository = mockRepository,
+            )
+
+        controller.relayout(taskInfo)
+        testScope.advanceUntilIdle()
+
+        // Note: During initial relayout, createCaptionView() runs inside an initialization
+        // coroutine. Because caption notifications are skipped while initialization is pending,
+        // confirming notifyCaptionChanged() here upon scope completion (advanceUntilIdle)
+        // verifies that the final end-of-relayout block guarantees at least one notification call.
+        verify(mockRepository, atLeastOnce()).notifyCaptionChanged(any())
+    }
+
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
         statusBarHoverResolver: (Int) -> Boolean = { false },
@@ -815,6 +848,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         mainScopeImmediate: CoroutineScope = testScope,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
         initialShowCaption: Boolean = statusBarHoverResolver(taskInfo.displayId),
+        windowDecorCaptionRepository: WindowDecorCaptionRepository = mock(),
     ) =
         FullscreenHeaderController(
             taskInfo = taskInfo,
@@ -850,7 +884,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             decorThemeUtilFactory = DecorThemeUtil.Factory(),
             fullscreenHeaderViewHolderFactory = mockViewHolderFactory,
             rootTaskDisplayAreaOrganizer = mock(),
-            windowDecorCaptionRepository = mock(),
+            windowDecorCaptionRepository = windowDecorCaptionRepository,
             onLongClickListener = mock(),
             onCaptionGenericMotionListener = mock(),
             syncQueue = mock(),

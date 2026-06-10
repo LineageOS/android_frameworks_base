@@ -46,6 +46,13 @@ public class PolicyHandlerFactory {
 
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        AdvancedSecurityOverrides.VERIFY_APPS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.ENSURE_VERIFY_APPS),
+                        /* trueValue= */ AdvancedSecurityOverrides.VERIFY_APPS_ENFORCED,
+                        /* falseValue= */ AdvancedSecurityOverrides.VERIFY_APPS_USER_CHOICE));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.APP_INSTALL,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_INSTALL_APPS),
@@ -105,13 +112,6 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_CONFIG_VPN),
                         /* trueValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_DISALLOWED,
                         /* falseValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_ALLOWED));
-        handlers.add(
-                new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.VERIFY_APPS,
-                        delegate.getPolicyDefinitionForUserRestriction(
-                                UserManager.ENSURE_VERIFY_APPS),
-                        /* trueValue= */ PolicyIdentifier.VERIFY_APPS_ENFORCED,
-                        /* falseValue= */ PolicyIdentifier.VERIFY_APPS_USER_CHOICE));
         handlers.add(
                 new EnumStoredAsGlobalAndLocalBooleanPolicyHandler(
                         AdvancedSecurityOverrides.UNTRUSTED_APPS,

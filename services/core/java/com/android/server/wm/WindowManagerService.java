@@ -9199,7 +9199,7 @@ public class WindowManagerService extends IWindowManager.Stub
             synchronized (mGlobalLock) {
                 if (Flags.resolveEmbeddedWindowDisplay()) {
                     final InputTarget target = getInputTargetFromWindowTokenLocked(windowToken);
-                    if (target != null) {
+                    if (target != null && target.getDisplayContent() != null) {
                         return target.getDisplayContent().getDisplayId();
                     }
                 } else {

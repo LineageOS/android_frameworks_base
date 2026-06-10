@@ -151,14 +151,12 @@ interface PowerRepository {
             } else {
                 wakefulness.value.powerButtonLaunchGestureTriggered
             },
-        asleepOrWakingFromPreviouslyEnteredDevice: Boolean =
+        asleepFromPreviouslyEnteredDevice: Boolean =
             if (SceneContainerFlag.isEnabled) {
                 if (Flags.wakefulnessEventsSharedFlow()) {
-                    wakefulnessEvents.replayCache
-                        .first()
-                        .asleepOrWakingFromPreviouslyEnteredDevice()
+                    wakefulnessEvents.replayCache.first().asleepFromPreviouslyEnteredDevice()
                 } else {
-                    wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice()
+                    wakefulness.value.asleepFromPreviouslyEnteredDevice()
                 }
             } else {
                 false
@@ -250,7 +248,7 @@ constructor(
         lastWakeReason: WakeSleepReason,
         lastSleepReason: WakeSleepReason,
         powerButtonLaunchGestureTriggered: Boolean,
-        asleepOrWakingFromPreviouslyEnteredDevice: Boolean,
+        asleepFromPreviouslyEnteredDevice: Boolean,
     ) {
         if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
             _wakefulnessEvents.tryEmit(
@@ -259,7 +257,7 @@ constructor(
                     lastWakeReason,
                     lastSleepReason,
                     powerButtonLaunchGestureTriggered,
-                    asleepOrWakingFromPreviouslyEnteredDevice,
+                    asleepFromPreviouslyEnteredDevice,
                 )
             )
         } else {
@@ -269,7 +267,7 @@ constructor(
                     lastWakeReason,
                     lastSleepReason,
                     powerButtonLaunchGestureTriggered,
-                    asleepOrWakingFromPreviouslyEnteredDevice,
+                    asleepFromPreviouslyEnteredDevice,
                 )
         }
     }

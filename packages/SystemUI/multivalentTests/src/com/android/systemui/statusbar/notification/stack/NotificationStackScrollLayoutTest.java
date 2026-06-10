@@ -2470,4 +2470,52 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         // THEN: the group row's children container's transient views are cleared
         assertEquals(0, childrenContainer.getTransientViewCount());
     }
+
+    @Test
+    @EnableSceneContainer
+    public void testFocusSearchForward_wrapsToFirstFocusableChild() {
+        View child1 = spy(new View(mContext));
+        child1.setFocusable(true);
+        child1.setVisibility(View.VISIBLE);
+
+        View child2 = spy(new View(mContext));
+        child2.setFocusable(true);
+        child2.setVisibility(View.VISIBLE);
+
+        View child3 = spy(new View(mContext));
+        child3.setFocusable(true);
+        child3.setVisibility(View.VISIBLE);
+
+        mStackScroller.addView(child1);
+        mStackScroller.addView(child2);
+        mStackScroller.addView(child3);
+
+        View result = mStackScroller.focusSearch(child3, View.FOCUS_FORWARD);
+
+        assertThat(result).isEqualTo(child1);
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void testFocusSearchBackward_wrapsToLastFocusableChild() {
+        View child1 = spy(new View(mContext));
+        child1.setFocusable(true);
+        child1.setVisibility(View.VISIBLE);
+
+        View child2 = spy(new View(mContext));
+        child2.setFocusable(true);
+        child2.setVisibility(View.VISIBLE);
+
+        View child3 = spy(new View(mContext));
+        child3.setFocusable(true);
+        child3.setVisibility(View.VISIBLE);
+
+        mStackScroller.addView(child1);
+        mStackScroller.addView(child2);
+        mStackScroller.addView(child3);
+
+        View result = mStackScroller.focusSearch(child1, View.FOCUS_BACKWARD);
+
+        assertThat(result).isEqualTo(child3);
+    }
 }

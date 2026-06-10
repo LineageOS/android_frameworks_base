@@ -19,7 +19,6 @@ package com.android.systemui.qs.ui.viewmodel
 import android.content.Context
 import android.content.res.Resources
 import android.graphics.Rect
-import android.hardware.display.ColorDisplayManager
 import android.media.AudioManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -154,9 +153,8 @@ constructor(
             .map { it.isActivated }
             .hydratedStateOf(initialValue = false)
 
-    val isNightLightButtonVisible: Boolean
-        get() = resources.getBoolean(R.bool.config_qsShowNightLightButtonNextToBrightnessSlider) &&
-            ColorDisplayManager.isNightDisplayAvailable(context)
+    val isNightLightButtonVisible by
+        nightDisplayButtonInteractor.isNightLightButtonVisible.hydratedStateOf(initialValue = false)
 
     fun toggleNightLight() {
         enqueueOnActivatedScope {

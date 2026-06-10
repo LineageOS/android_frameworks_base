@@ -224,6 +224,59 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP, Flags.FLAG_DUAL_SHADE)
+    fun chip_onClick_hidesNotificationsPopup() =
+        kosmos.runTest {
+            enableDualShade()
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+
+            sceneInteractor.showOverlay(Overlays.NotificationsShade, LOGGING_REASON)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.NotificationsShade)
+
+            chip.onClick(context)
+            testScope.runCurrent()
+
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .doesNotContain(Overlays.NotificationsShade)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP, Flags.FLAG_DUAL_SHADE)
+    fun chip_onClick_hidesQuickSettingsPopup() =
+        kosmos.runTest {
+            enableDualShade()
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+
+            sceneInteractor.showOverlay(Overlays.QuickSettingsShade, LOGGING_REASON)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickSettingsShade)
+
+            chip.onClick(context)
+            testScope.runCurrent()
+
+            assertThat(sceneInteractor.currentOverlaysAsState)
+                .doesNotContain(Overlays.QuickSettingsShade)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP, Flags.FLAG_DUAL_SHADE)
+    fun chip_onClick_hidesOtherQuickActionsPopups() =
+        kosmos.runTest {
+            enableDualShade()
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+
+            sceneInteractor.showOverlay(Overlays.QuickActions, LOGGING_REASON)
+            assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.QuickActions)
+
+            chip.onClick(context)
+            testScope.runCurrent()
+
+            assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP, Flags.FLAG_DUAL_SHADE)
     fun chip_onNotificationsShadeShown_hidesInputMethodPicker() =
         kosmos.runTest {
             enableDualShade()

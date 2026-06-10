@@ -89,7 +89,6 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.IOException;
-import java.security.ProviderException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -536,9 +535,13 @@ public final class TrustTokenManagerServiceTest {
     @Test
     public void refillTokens_keystoreError() {
         // This may happen when RPK is not available yet.
-        doThrow(new ProviderException()).when(mMasterKey).generatePerTokenKeys(anyInt(), any());
+        doThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_ATTESTATION, ""))
+                .when(mMasterKey)
+                .generatePerTokenKeys(anyInt(), any());
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
-        verify(mCallback).onError(any(ProviderException.class));
+        verify(mCallback).onError(any(TrustTokenUnavailableException.class));
     }
 
     @Test

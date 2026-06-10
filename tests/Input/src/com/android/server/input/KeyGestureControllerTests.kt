@@ -109,7 +109,6 @@ import org.mockito.kotlin.times
 @Presubmit
 @RunWith(JUnitParamsRunner::class)
 @EnableFlags(
-    com.android.hardware.input.Flags.FLAG_ENABLE_COLOR_INVERSION_KEY_GESTURES,
     com.android.hardware.input.Flags.FLAG_ENABLE_SELECT_TO_SPEAK_KEY_GESTURES,
     com.android.hardware.input.Flags.FLAG_ENABLE_NEW_26Q2_KEYCODES,
     com.android.hardware.input.Flags.FLAG_ENABLE_NEW_26Q3_KEYCODES,

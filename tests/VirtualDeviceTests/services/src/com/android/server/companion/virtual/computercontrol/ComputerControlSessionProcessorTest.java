@@ -679,11 +679,13 @@ public class ComputerControlSessionProcessorTest {
         verify(mComputerControlSessionCallback,
                 timeout(CALLBACK_TIMEOUT_MS).times(1))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+        IComputerControlSession session = mSessionArgumentCaptor.getValue();
+        session.initialize(mLifecycleCallback, mSurface);
 
         assertTrue(mProcessor.isComputerControlDisplay(VIRTUAL_DISPLAY_ID));
 
-        mSessionArgumentCaptor.getValue().close();
-        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        session.close();
+        verifySessionClosed();
         assertFalse(mProcessor.isComputerControlDisplay(VIRTUAL_DISPLAY_ID));
     }
 
@@ -735,6 +737,8 @@ public class ComputerControlSessionProcessorTest {
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
                 .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+        IComputerControlSession session = mSessionArgumentCaptor.getValue();
+        session.initialize(mLifecycleCallback, mSurface);
 
         // Assert session with correct device ID is found.
         assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
@@ -742,10 +746,10 @@ public class ComputerControlSessionProcessorTest {
         assertFalse(mProcessor.isComputerControlSession(DEVICE_ID + 1));
 
         // Close the session.
-        mSessionArgumentCaptor.getValue().close();
+        session.close();
 
         // Assert session is no longer found after closing.
-        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        verifySessionClosed();
         assertFalse(mProcessor.isComputerControlSession(DEVICE_ID));
     }
 
@@ -755,7 +759,9 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+        IComputerControlSession session = mSessionArgumentCaptor.getValue();
+        session.initialize(mLifecycleCallback, mSurface);
 
         // Verify session exists before closing.
         assertTrue(mProcessor.isComputerControlSession(DEVICE_ID));
@@ -764,7 +770,7 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.closeSessionByUserIntent(DEVICE_ID);
 
         // Verify the session is closed and removed.
-        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        verifySessionClosed();
         assertFalse(mProcessor.isComputerControlSession(DEVICE_ID));
     }
 
@@ -891,14 +897,16 @@ public class ComputerControlSessionProcessorTest {
         mProcessor.processNewSessionRequest(
                 mAppThread, ATTRIBUTION_SOURCE, DEFAULT_PARAMS, mComputerControlSessionCallback);
         verify(mComputerControlSessionCallback, timeout(CALLBACK_TIMEOUT_MS))
-                .onSessionCreated(anyInt(), any());
+                .onSessionCreated(anyInt(), mSessionArgumentCaptor.capture());
+        IComputerControlSession session = mSessionArgumentCaptor.getValue();
+        session.initialize(mLifecycleCallback, mSurface);
 
         when(mConsentController.getUserConsent(anyInt(), anyString(), anyString()))
                 .thenReturn(ComputerControlConsentManager.NOT_ALLOWED);
         mConsentListenerCaptor.getValue().onConsentRevoked(
                 ATTRIBUTION_SOURCE.getUid(), OWNER_PACKAGE_NAME);
 
-        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        verifySessionClosed();
     }
 
     @Test
@@ -1064,25 +1072,6 @@ public class ComputerControlSessionProcessorTest {
                 .onSessionCreationFailed(ComputerControlSession.ERROR_UNKNOWN);
     }
 
-    private static ComputerControlSessionParams.Builder generateUniqueParamsBuilder(int index) {
-        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName() + index);
-    }
-
-    private static ComputerControlSessionParams.Builder generateDefaultParamsBuilder() {
-        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName());
-    }
-
-    private static ComputerControlSessionParams.Builder generateParamsBuilder(
-            @NonNull String name) {
-        return new ComputerControlSessionParams.Builder()
-                .setName(name)
-                .setTargetPackageNames(List.of(TARGET_PACKAGE))
-                .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
-                .setNotificationParams(NOTIFICATION_PARAMS)
-                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
-                .setPreviewIntent(mock(PendingIntent.class));
-    }
-
     @Test
     public void isPackageTargetableForAutomation_withManageConsentPermission_returnsTrue()
             throws Exception {
@@ -1163,5 +1152,29 @@ public class ComputerControlSessionProcessorTest {
         assertTrue(mProcessor.isPackageTargetableForAutomation(
                 targetPackage, UserHandle.SYSTEM.getIdentifier(), Process.myUid(),
                 OWNER_PACKAGE_NAME));
+    }
+
+    private void verifySessionClosed() throws Exception {
+        verify(mVirtualDevice, timeout(SESSION_CLOSE_TIMEOUT_MS)).close();
+        verify(mLifecycleCallback, timeout(SESSION_CLOSE_TIMEOUT_MS)).onClosed(anyInt());
+    }
+
+    private static ComputerControlSessionParams.Builder generateUniqueParamsBuilder(int index) {
+        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName() + index);
+    }
+
+    private static ComputerControlSessionParams.Builder generateDefaultParamsBuilder() {
+        return generateParamsBuilder(ComputerControlSessionImplTest.class.getSimpleName());
+    }
+
+    private static ComputerControlSessionParams.Builder generateParamsBuilder(
+            @NonNull String name) {
+        return new ComputerControlSessionParams.Builder()
+                .setName(name)
+                .setTargetPackageNames(List.of(TARGET_PACKAGE))
+                .setAppInteractionAttribution(APP_INTERACTION_ATTRIBUTION)
+                .setNotificationParams(NOTIFICATION_PARAMS)
+                .setTargetComputerControlVersion(MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17)
+                .setPreviewIntent(mock(PendingIntent.class));
     }
 }

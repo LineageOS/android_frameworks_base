@@ -46,11 +46,13 @@ import android.window.WindowContainerTransaction
 import androidx.core.content.res.use
 import com.android.app.tracing.traceSection
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.BoxShadowHelper
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
@@ -275,8 +277,8 @@ abstract class WindowDecoration2<T>(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "WindowDecoration2#relayout",
         ) {
-            logD(
-                TAG,
+            ProtoLog.d(
+                WM_SHELL_WINDOW_DECORATION,
                 "relayout(task=%d) startT=%d finishT=%d",
                 taskInfo.taskId,
                 startT.id,
@@ -306,7 +308,11 @@ abstract class WindowDecoration2<T>(
                     finishT.hide(taskSurface)
                 }
                 lastValidDragArea = captionController?.calculateValidDragArea()
-                logD(TAG, "relayout(task=%d) invisible task, skipping", taskInfo.taskId)
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "relayout(task=%d) invisible task, skipping",
+                    taskInfo.taskId,
+                )
                 return null
             }
 
@@ -315,7 +321,11 @@ abstract class WindowDecoration2<T>(
             // If display has not yet appeared, return. Relayout will run again once display is
             // registered
             if (display == null) {
-                logD(TAG, "relayout(task=%d) null display, skipping", taskInfo.taskId)
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "relayout(task=%d) null display, skipping",
+                    taskInfo.taskId,
+                )
                 return null
             }
 
@@ -372,7 +382,11 @@ abstract class WindowDecoration2<T>(
 
             val controller = getOrCreateCaptionController(params.captionType, wct, startT)
             if (controller == null) {
-                logD(TAG, "relayout(task=%d) null caption controller, skipping", taskInfo.taskId)
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "relayout(task=%d) null caption controller, skipping",
+                    taskInfo.taskId,
+                )
                 return null
             }
             val captionResult =
@@ -594,7 +608,11 @@ abstract class WindowDecoration2<T>(
                 "expected non-null decoration container surface"
             }
         }
-        logD(TAG, "Creating new decoration container surface for taskId=%d", taskInfo.taskId)
+        ProtoLog.d(
+            WM_SHELL_WINDOW_DECORATION,
+            "Creating new decoration container surface for taskId=%d",
+            taskInfo.taskId,
+        )
         val builder = surfaceControlBuilderSupplier()
         val containerSurface =
             builder
@@ -623,7 +641,11 @@ abstract class WindowDecoration2<T>(
         ) {
             // If decoration container surface is not needed, destroy it if it exists
             decorationContainerSurface?.let {
-                logD(TAG, "Destroying decoration container surface for taskId=%d", taskInfo.taskId)
+                ProtoLog.d(
+                    WM_SHELL_WINDOW_DECORATION,
+                    "Destroying decoration container surface for taskId=%d",
+                    taskInfo.taskId,
+                )
                 startT.remove(it)
                 decorationContainerSurface = null
             }

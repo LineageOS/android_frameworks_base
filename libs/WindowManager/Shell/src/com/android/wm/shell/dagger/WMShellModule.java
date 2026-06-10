@@ -167,6 +167,7 @@ import com.android.wm.shell.desktopmode.education.data.AppToWebEducationDatastor
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTouchMonitorManager;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy;
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler;
 import com.android.wm.shell.desktopmode.multidesks.DesksController;
@@ -936,6 +937,7 @@ public abstract class WMShellModule {
             DesktopRemoteListener desktopRemoteListener,
             DesktopHomeScreenPeekController desktopHomeScreenPeekController,
             DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            DesktopHomeScreenPeekTransitionHandler desktopHomeScreenPeekTransitionHandler,
             DesktopScrimController desktopScrimController,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
             Optional<PinnedLayerController> pinnedLayerController) {
@@ -1004,6 +1006,7 @@ public abstract class WMShellModule {
                 desktopRemoteListener,
                 desktopHomeScreenPeekController,
                 desktopHomeScreenPeekState,
+                desktopHomeScreenPeekTransitionHandler,
                 desktopScrimController,
                 multiDisplayDragMoveIndicatorController,
                 pinnedLayerController);
@@ -1848,6 +1851,7 @@ public abstract class WMShellModule {
             DesktopMinimizationTransitionHandler desktopMinimizationTransitionHandler,
             DesktopModeDragAndDropTransitionHandler desktopModeDragAndDropTransitionHandler,
             Optional<SystemModalsTransitionHandler> systemModalsTransitionHandler,
+            DesktopHomeScreenPeekTransitionHandler desktopHomeScreenPeekTransitionHandler,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
             ShellInit shellInit,
@@ -1877,6 +1881,7 @@ public abstract class WMShellModule {
                         desktopMinimizationTransitionHandler,
                         desktopModeDragAndDropTransitionHandler,
                         systemModalsTransitionHandler,
+                        desktopHomeScreenPeekTransitionHandler,
                         interactionJankMonitor,
                         handler,
                         shellInit,
@@ -2366,6 +2371,7 @@ public abstract class WMShellModule {
     @WMSingleton
     @ShellCreateTriggerOverride
     @Provides
+    @SuppressWarnings("UnusedVariable")
     static Object provideIndependentShellComponentsToCreate(
             DragAndDropController dragAndDropController,
             @NonNull DelegateLetterboxTransitionObserver letterboxTransitionObserver,

@@ -35,6 +35,7 @@ import android.window.TaskSnapshot
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.policy.SystemBarUtils
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTaskOrganizer
@@ -52,6 +53,7 @@ import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
 import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -238,6 +240,7 @@ class AppHandleController(
     }
 
     private fun notifyCaptionStateChanged() {
+        if (!this::captionLayoutResult.isInitialized) return
         if (!isVisibleInRecentLayout()) {
             notifyNoCaption()
             return
@@ -506,6 +509,14 @@ class AppHandleController(
 
     /** Checks if a [MotionEvent] occurs in caption. */
     fun checkTouchEventInCaption(ev: MotionEvent): Boolean {
+        if (!this::captionLayoutResult.isInitialized) {
+            ProtoLog.e(
+                WM_SHELL_WINDOW_DECORATION,
+                "%s: Unexpected call: checkTouchEventInCaption called before initialization",
+                TAG,
+            )
+            return false
+        }
         val inputPoint = offsetCaptionLocation(ev)
         return inputPoint.x >= captionLayoutResult.captionX &&
             inputPoint.x <= captionLayoutResult.captionX + captionLayoutResult.captionWidth &&
@@ -603,5 +614,9 @@ class AppHandleController(
         viewHolder.close()
         notifyNoCaption()
         return super.close(wct, t)
+    }
+
+    companion object {
+        private const val TAG = "AppHandleController"
     }
 }

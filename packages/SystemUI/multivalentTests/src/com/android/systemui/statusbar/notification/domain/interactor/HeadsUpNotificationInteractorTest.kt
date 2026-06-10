@@ -21,6 +21,10 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
+import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
+import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
@@ -549,4 +553,29 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
 
     private fun fakeHeadsUpRowRepository(key: String, isPinned: Boolean = false) =
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)
+
+    @Test
+    fun headsUpUmo_onSwipeUp_removesNotificationCorrectly() =
+        testScope.runTest {
+            // GIVEN a pinned UMO HUN
+            val session = kosmos.fakeMediaSessionModel
+            val umoAlert = AlertingUmoEntryImpl(session)
+            val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
+            headsUpRepository.setNotifications(row)
+            runCurrent()
+
+            val umoInteractor = underTest.headsUpUmo(row)
+            assertThat(umoInteractor).isNotNull()
+
+            // WHEN onSwipeUp is called
+            umoInteractor!!.onSwipeUp()
+
+            // THEN the correct notification is removed with releaseImmediately = true
+            val fakeRepo = headsUpRepository as FakeHeadsUpNotificationRepository
+            assertThat(fakeRepo.removedNotifications).hasSize(1)
+            val removed = fakeRepo.removedNotifications[0]
+            assertThat(removed.key).isEqualTo(umoAlert.key)
+            assertThat(removed.releaseImmediately).isTrue()
+            assertThat(removed.reason).isEqualTo("media hun swipe up")
+        }
 }

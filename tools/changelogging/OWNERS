@@ -1,0 +1,3 @@
+# ChangeLogging owners
+# Bug component: 1835362
+include platform/development:/tools/winscope/OWNERS

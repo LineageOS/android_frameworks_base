@@ -149,6 +149,7 @@ package android {
     field public static final String LOADER_USAGE_STATS = "android.permission.LOADER_USAGE_STATS";
     field public static final String LOCATION_HARDWARE = "android.permission.LOCATION_HARDWARE";
     field @FlaggedApi("android.security.app_lock_apis") public static final String LOCK_APPS = "android.permission.LOCK_APPS";
+    field @FlaggedApi("android.permission.flags.manage_contacts_permission_enabled") public static final String MANAGE_CONTACTS = "android.permission.MANAGE_CONTACTS";
     field public static final String MANAGE_DEVICE_LOCK_STATE = "android.permission.MANAGE_DEVICE_LOCK_STATE";
     field public static final String MANAGE_DEVICE_POLICY_ACCESSIBILITY = "android.permission.MANAGE_DEVICE_POLICY_ACCESSIBILITY";
     field public static final String MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT = "android.permission.MANAGE_DEVICE_POLICY_ACCOUNT_MANAGEMENT";
@@ -5355,6 +5356,7 @@ package android.app {
     field public static final String OPSTR_COARSE_LOCATION = "android:coarse_location";
     field public static final String OPSTR_FINE_LOCATION = "android:fine_location";
     field public static final String OPSTR_GET_USAGE_STATS = "android:get_usage_stats";
+    field @FlaggedApi("android.permission.flags.manage_contacts_permission_enabled") public static final String OPSTR_MANAGE_CONTACTS = "android:manage_contacts";
     field public static final String OPSTR_MOCK_LOCATION = "android:mock_location";
     field public static final String OPSTR_MONITOR_HIGH_POWER_LOCATION = "android:monitor_location_high_power";
     field public static final String OPSTR_MONITOR_LOCATION = "android:monitor_location";
@@ -9354,6 +9356,9 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNTRUSTED_APPS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> VERIFY_APPS;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_ENFORCED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_USER_CHOICE = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public class DateTime {
@@ -58211,6 +58216,7 @@ package android.view.accessibility {
     method public int getChildCount();
     method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getControlledWindow(int);
     method @FlaggedApi("android.view.accessibility.a11y_window_info_association") public int getControlledWindowsCount();
+    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getControllingWindow();
     method public int getDisplayId();
     method public int getId();
     method public int getLayer();
@@ -58222,7 +58228,6 @@ package android.view.accessibility {
     method @Nullable public CharSequence getTitle();
     method public long getTransitionTimeMillis();
     method public int getType();
-    method @FlaggedApi("android.view.accessibility.a11y_window_info_association") @Nullable public android.view.accessibility.AccessibilityWindowInfo getWindowControl();
     method public boolean isAccessibilityFocused();
     method public boolean isActive();
     method public boolean isFocused();

@@ -45,8 +45,9 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         isHeadsUpAnimatingAway.value = animatingAway
     }
 
+    var snoozeCalled = false
     override fun snooze() {
-        // do nothing
+        snoozeCalled = true
     }
 
     override fun unpinAll(userUnPinned: Boolean, reason: String) {
@@ -61,6 +62,22 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
 
     override fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
         this.isTrackingHeadsUp.value = isTrackingHeadsUp
+    }
+
+    data class RemovedNotification(
+        val key: String,
+        val releaseImmediately: Boolean,
+        val reason: String
+    )
+    val removedNotifications = mutableListOf<RemovedNotification>()
+
+    override fun removeNotification(
+        key: String,
+        releaseImmediately: Boolean,
+        reason: String
+    ): Boolean {
+        removedNotifications.add(RemovedNotification(key, releaseImmediately, reason))
+        return true
     }
 
     fun setNotifications(notifications: List<HeadsUpRowRepository>) {

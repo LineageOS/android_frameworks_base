@@ -21,8 +21,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.rememberScrollableState
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +87,7 @@ import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.height
+import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.internal.jank.InteractionJankMonitor
@@ -448,11 +447,7 @@ private fun ContentScope.SingleShade(
                                 // just long enough to make sure that the user has enough time to
                                 // drag down on the shade scene but not so long that it makes the
                                 // pressed elements feel unresponsive.
-                                Modifier.scrollable(
-                                    state = rememberScrollableState { 0f },
-                                    orientation = Orientation.Vertical,
-                                    enabled = true,
-                                )
+                                Modifier.noOpScrollable(orientation = Orientation.Vertical)
                             ) {
                                 val qqsViewModel =
                                     rememberViewModel(traceName = "shade_scene_qqs") {

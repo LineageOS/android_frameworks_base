@@ -57,9 +57,7 @@ public class Normalizer {
         refreshCountryIso();
     }
 
-    /**
-     * Returns the normalized email address if feasible, or null otherwise.
-     */
+    /** Returns the normalized email address if feasible, or null otherwise. */
     @Nullable
     public String normalizeEmailAddress(@NonNull String emailAddress) {
         if (TextUtils.isEmpty(emailAddress)) {
@@ -79,9 +77,17 @@ public class Normalizer {
         return username + "@" + domain;
     }
 
-    /**
-     * Returns the normalized phone number if feasible, or null otherwise.
-     */
+    /** Returns the normalized email address if feasible, or the raw email address otherwise. */
+    @Nullable
+    public String normalizeEmailAddressOrUseRaw(@Nullable String emailAddress) {
+        if (emailAddress == null) {
+            return null;
+        }
+        String normalized = normalizeEmailAddress(emailAddress);
+        return normalized != null ? normalized : emailAddress;
+    }
+
+    /** Returns the normalized phone number if feasible, or null otherwise. */
     @Nullable
     public String normalizePhoneNumber(@NonNull String phoneNumber) {
         if (TextUtils.isEmpty(phoneNumber)) {

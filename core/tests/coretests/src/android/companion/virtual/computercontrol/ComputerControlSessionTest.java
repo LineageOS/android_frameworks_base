@@ -504,6 +504,29 @@ public class ComputerControlSessionTest {
     }
 
     @Test
+    public void setStabilityListener_afterSessionClosed_isNoOp() throws RemoteException {
+        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
+        // This should not throw any exception or perform any action.
+        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
+    }
+
+    @Test
+    public void clearStabilityListener_afterSessionClosed_isNoOp() throws RemoteException {
+        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
+        // This should not throw any exception or perform any action.
+        mSession.clearStabilityListener();
+    }
+
+    @Test
+    public void close_clearsStabilityListener() throws RemoteException {
+        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
+        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
+
+        // Setting a listener now should be a no-op instead of throwing IllegalStateException
+        mSession.setStabilityListener(Duration.ofMillis(500), mExecutor, mMockStabilityListener);
+    }
+
+    @Test
     public void setStabilityListener_waitsForFirstFrame() throws Exception {
         mSession.setStabilityListener(Duration.ofMillis(0), mExecutor, mMockStabilityListener);
         // Tap to reset the idle state.

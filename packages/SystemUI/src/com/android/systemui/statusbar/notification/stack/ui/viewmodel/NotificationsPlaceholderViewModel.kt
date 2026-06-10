@@ -169,10 +169,6 @@ constructor(
     val isCurrentGestureExpandingNotification: Boolean by
         interactor.isCurrentGestureExpandingNotif.hydratedStateOf()
 
-    fun setCurrentGestureExpandingNotif(isExpanding: Boolean) {
-        interactor.setCurrentGestureExpandingNotif(isExpanding)
-    }
-
     /** DEBUG: whether the placeholder should be made slightly visible for positional debugging. */
     val isVisualDebuggingEnabled: Boolean = Flags.notificationDebugDrawing()
 
@@ -293,8 +289,15 @@ constructor(
         headsUpNotificationInteractor.setTrackingHeadsUp(isTrackingHeadsUp)
     }
 
-    /** Snooze the currently pinned HUN. */
-    fun snoozeHun() = headsUpNotificationInteractor.snooze()
+    /** Handles the completion of a vertical swipe-up gesture on the pinned HUN. */
+    fun swipeUp() {
+        val umoHun = umoHunViewModel
+        if (umoHun != null) {
+            umoHun.swipeUp()
+        } else {
+            headsUpNotificationInteractor.snooze()
+        }
+    }
 
     /** Set a consumer for accessibility events to be handled by the placeholder. */
     fun setAccessibilityScrollEventConsumer(consumer: Consumer<AccessibilityScrollEvent>?) {

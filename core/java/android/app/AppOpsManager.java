@@ -2017,9 +2017,16 @@ public class AppOpsManager {
     public static final int OP_MANAGE_PERIPHERAL_CUSTOMIZATION =
             AppOpEnums.APP_OP_MANAGE_PERIPHERAL_CUSTOMIZATION;
 
+    /**
+     * Allows an application to manage the user's contacts data.
+     */
+    @Hide
+    @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
+    public static final int OP_MANAGE_CONTACTS = AppOpEnums.APP_OP_MANAGE_CONTACTS;
+
     @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public static final int _NUM_OP = 180;
+    public static final int _NUM_OP = 181;
 
     /**
      * All app ops represented as strings.
@@ -2202,6 +2209,7 @@ public class AppOpsManager {
             OPSTR_WRITE_RESTRICTED_MESSAGES,
             OPSTR_ACCESS_HID,
             OPSTR_MANAGE_PERIPHERAL_CUSTOMIZATION,
+            OPSTR_MANAGE_CONTACTS,
     })
     public @interface AppOpString {}
 
@@ -3157,6 +3165,10 @@ public class AppOpsManager {
     @Hide
     public static final String OPSTR_ACCESS_HID = "android:access_hid";
 
+    /** Allows an application to manage the user's contacts data. */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_MANAGE_CONTACTS_PERMISSION_ENABLED)
+    public static final String OPSTR_MANAGE_CONTACTS = "android:manage_contacts";
+
     /** {@link #sAppOpsToNote} not initialized yet for this op */
     private static final byte SHOULD_COLLECT_NOTE_OP_NOT_INITIALIZED = 0;
     /** Should not collect noting of this app-op in {@link #sAppOpsToNote} */
@@ -3293,6 +3305,8 @@ public class AppOpsManager {
             com.android.hardware.input.Flags.hidApi() ? OP_ACCESS_HID : OP_NONE,
             com.android.hardware.input.Flags.enablePoemInputCustomization()
                     ? OP_MANAGE_PERIPHERAL_CUSTOMIZATION : OP_NONE,
+            android.permission.flags.Flags.manageContactsPermissionEnabled() ? OP_MANAGE_CONTACTS
+                    : OP_NONE,
     };
 
     @SuppressWarnings("FlaggedApi")
@@ -3931,6 +3945,11 @@ public class AppOpsManager {
                         com.android.hardware.input.Flags.enablePoemInputCustomization()
                                 ? Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION : null)
                 .build(),
+        //TODO(b/519577153): Align on Private Compute Core (PCC) mode for OP_MANAGE_CONTACTS
+        new AppOpInfo.Builder(OP_MANAGE_CONTACTS, OPSTR_MANAGE_CONTACTS, "MANAGE_CONTACTS",
+                AppOpInfo.PCC_MODE_INHERIT)
+                .setPermission(android.permission.flags.Flags.manageContactsPermissionEnabled()
+                        ? android.Manifest.permission.MANAGE_CONTACTS : null).build(),
     };
 
     // The number of longs needed to form a full bitmask of app ops

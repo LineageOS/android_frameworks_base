@@ -24,6 +24,7 @@ import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_REFR
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_ONLY_FOR_CAMERA;
 import static android.content.pm.ActivityInfo.OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA;
 import static android.hardware.camera2.CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT;
+import static android.hardware.camera2.CameraManager.OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY;
 import static android.view.WindowManager.PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION;
 import static android.view.WindowManager.PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION;
 import static android.view.WindowManager.PROPERTY_CAMERA_COMPAT_ALLOW_REFRESH;
@@ -32,8 +33,9 @@ import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT;
-import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES;
+import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_LANDSCAPE_OPT_IN;
 import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE;
+import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES;
 import static com.android.window.flags.Flags.FLAG_APP_COMPAT_PROPERTIES_CACHING;
 
 import android.compat.testing.PlatformCompatChangeRule;
@@ -312,44 +314,44 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
 
     @Test
     @DisableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testShouldApplyCameraCompatLandscapeTreatment_flagDisabled_returnsFalse() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_flagDisabled_returnsFalse() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(false);
         });
     }
 
     @Test
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testShouldApplyCameraCompatLandscapeTreatment_disabledViaConfig_returnsFalse() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_disabledViaConfig_returnsFalse() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(false);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(false);
         });
     }
 
     @Test
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
     @DisableCompatChanges({OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT})
-    public void testShouldApplyCameraCompatLandscapeTreatment_perAppOverrideDisabled_returnFalse() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_perAppOverrideDisabled_returnFalse() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(false);
         });
     }
 
     @Test
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testShouldApplyCameraCompatLandscapeTreatment_manifestOptOut_returnsFalse() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_manifestOptOut_returnsFalse() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
@@ -358,31 +360,73 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                 robot.prop().disable(PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT);
             });
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(false);
         });
     }
 
     @Test
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testShouldApplyCameraCompatLandscapeTreatment_simReqOrientDisabled_returnsFalse() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_simReqOrientDisabled_returnsFalse() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(false);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(false);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(false);
         });
     }
 
     @Test
     @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
-    public void testShouldApplyCameraCompatLandscapeTreatment_enabled_returnsTrue() {
+    public void testShouldApplyCameraSensorSandboxingOptOut_enabled_returnsTrue() {
         runTestScenario((robot) -> {
             robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
             robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
             robot.activity().createActivityWithComponentInNewTask();
 
-            robot.checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(true);
+            robot.checkShouldApplyCameraSensorSandboxingOptOut(true);
+        });
+    }
+
+    @Test
+    @DisableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_OPT_IN)
+    @EnableFlags(FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT)
+    public void testShouldApplyCameraSensorSandboxingOptIn_flagDisabled_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplyCameraSensorSandboxingOptIn(false);
+        });
+    }
+
+    @Test
+    @EnableFlags({FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT, FLAG_CAMERA_COMPAT_LANDSCAPE_OPT_IN,
+            FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE})
+    @DisableCompatChanges({OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY})
+    public void testShouldApplyCameraSensorSandboxingOptIn_overrideDisabled_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplyCameraSensorSandboxingOptIn(false);
+        });
+    }
+
+    @Test
+    @EnableFlags({FLAG_CAMERA_COMPAT_LANDSCAPE_CAMERA_SUPPORT, FLAG_CAMERA_COMPAT_LANDSCAPE_OPT_IN,
+            FLAG_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION_OVERRIDE})
+    @EnableCompatChanges({OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY,
+            OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION})
+    public void testShouldApplyCameraSensorSandboxingOptIn_enabled_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.conf().enableCameraCompatSimReqOrientationTreatment(true);
+            robot.conf().enableCameraCompatLandscapeToPortraitTreatment(true);
+            robot.activity().createActivityWithComponentInNewTask();
+
+            robot.checkShouldApplyCameraSensorSandboxingOptIn(true);
         });
     }
 
@@ -597,9 +641,15 @@ public class AppCompatCameraOverridesTest extends WindowTestsBase {
                     .shouldApplyCameraCompatSimReqOrientationOptIn(), expected);
         }
 
-        void checkShouldApplySimReqOrientationOptOutForLandscapeCameraCompat(boolean expected) {
+        void checkShouldApplyCameraSensorSandboxingOptOut(boolean expected) {
             Assert.assertEquals(getAppCompatCameraOverrides()
-                    .shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut(),
+                    .shouldApplyCameraSensorSandboxingOptOut(),
+                    expected);
+        }
+
+        void checkShouldApplyCameraSensorSandboxingOptIn(boolean expected) {
+            Assert.assertEquals(getAppCompatCameraOverrides()
+                    .shouldApplyCameraSensorSandboxingOptIn(),
                     expected);
         }
 

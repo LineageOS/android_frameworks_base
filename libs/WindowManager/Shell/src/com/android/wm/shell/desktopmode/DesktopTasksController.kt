@@ -150,6 +150,7 @@ import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
 import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekTransitionHandler
 import com.android.wm.shell.desktopmode.multidesks.DeskExitAction
 import com.android.wm.shell.desktopmode.multidesks.DeskExitPolicy
 import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
@@ -296,6 +297,7 @@ class DesktopTasksController(
     private val desktopRemoteListener: DesktopRemoteListener,
     private val desktopHomeScreenPeekController: DesktopHomeScreenPeekController,
     desktopHomeScreenPeekState: DesktopHomeScreenPeekState,
+    private val desktopHomeScreenPeekTransitionHandler: DesktopHomeScreenPeekTransitionHandler,
     private val desktopScrimController: DesktopScrimController,
     private val indicatorController: MultiDisplayDragMoveIndicatorController,
     private val pinnedLayerController: Optional<PinnedLayerController>,
@@ -5995,10 +5997,10 @@ class DesktopTasksController(
             .forEach { taskId ->
                 val runningTaskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
                 if (runningTaskInfo == null) {
-                    wct.startTask(
-                        taskId,
-                        createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
-                    )
+                    val prePeekBounds = repository.removeBoundsBeforePeek(taskId)
+                    val options =
+                        createActivityOptionsForStartTask(deskId, desksOrganizer, prePeekBounds)
+                    wct.startTask(taskId, options.toBundle())
                 } else {
                     desksOrganizer.reorderTaskToFront(wct, deskId, runningTaskInfo)
                 }
@@ -6225,10 +6227,10 @@ class DesktopTasksController(
                 }
                 is RecentTaskInfo -> {
                     // Task is not running, start it.
-                    wct.startTask(
-                        taskIdToReorderToFront,
-                        createActivityOptionsForStartTask(deskId, desksOrganizer).toBundle(),
-                    )
+                    val prePeekBounds = repository.removeBoundsBeforePeek(taskIdToReorderToFront)
+                    val options =
+                        createActivityOptionsForStartTask(deskId, desksOrganizer, prePeekBounds)
+                    wct.startTask(taskIdToReorderToFront, options.toBundle())
                 }
                 else -> {
                     logW("activateDesk taskIdToReorderToFront=%d not found", taskIdToReorderToFront)
@@ -6251,8 +6253,19 @@ class DesktopTasksController(
                     )
                 }
 
+            val displayId =
+                taskIdToReorderToFront?.let { shellTaskOrganizer.getRunningTaskInfo(it)?.displayId }
+                    ?: focusTransitionObserver.globallyFocusedDisplayId
+            val isPeeking =
+                enableHomeScreenPeeking() && desktopHomeScreenPeekController.isPeeking(displayId)
+            if (isPeeking) {
+                desktopHomeScreenPeekController.addUnpeekToWct(wct, displayId = displayId)
+            }
+
             // No remote handler for activation, use the mixed handler for animation.
-            if (Flags.enableAltTabDeskSwitchAnimationsInShell() && handler == null) {
+            // TODO(b/482303451): Clean up startActivateDeskTransitionWithRemoteHandler once the
+            // flag is removed and handler is guaranteed non-null.
+            if (Flags.enableAltTabDeskSwitchAnimationsInShell() && handler == null && !isPeeking) {
                 startActivateDeskTransition(
                     taskIdToReorderToFront,
                     transitionType,
@@ -6261,9 +6274,14 @@ class DesktopTasksController(
                     runOnTransitStart,
                 )
             } else {
-                val transition = transitions.startTransition(transitionType, wct, handler)
-                handler?.setTransition(transition)
-                runOnTransitStart.invoke(transition)
+                startActivateDeskTransitionWithRemoteHandler(
+                    transitionType,
+                    wct,
+                    handler,
+                    runOnTransitStart,
+                    isPeeking,
+                    displayId,
+                )
             }
 
             // Replaced by |IDesktopTaskListener#onActiveDeskChanged|.
@@ -6310,6 +6328,48 @@ class DesktopTasksController(
                 PendingMixedTransition.SwitchDesk(transition)
             }
         desktopMixedTransitionHandler.addPendingMixedTransition(pendingTransition)
+        runOnTransitStart.invoke(transition)
+    }
+
+    /** Starts the activateDesk transition via remote handlers. */
+    private fun startActivateDeskTransitionWithRemoteHandler(
+        transitionType: Int,
+        wct: WindowContainerTransaction,
+        remoteHandler: OneShotRemoteHandler?,
+        runOnTransitStart: RunOnTransitStart,
+        isPeeking: Boolean,
+        displayId: Int,
+    ) {
+        // Remote transition.
+        if (!isPeeking) {
+            val transition = transitions.startTransition(transitionType, wct, remoteHandler)
+            remoteHandler?.setTransition(transition)
+            runOnTransitStart.invoke(transition)
+            return
+        }
+        // Peeking home screen transition without a remote handler.
+        if (remoteHandler == null) {
+            val transition =
+                transitions.startTransition(
+                    transitionType,
+                    wct,
+                    desktopHomeScreenPeekTransitionHandler,
+                )
+            desktopHomeScreenPeekController.markTransition(
+                transition,
+                isPeek = false,
+                setOf(displayId),
+            )
+            runOnTransitStart.invoke(transition)
+            return
+        }
+        // Peeking home screen transition with a remote handler for the leftover changes.
+        val transition =
+            transitions.startTransition(transitionType, wct, desktopMixedTransitionHandler)
+        desktopMixedTransitionHandler.addPendingMixedTransition(
+            PendingMixedTransition.RemoteUnpeekTransition(transition, remoteHandler)
+        )
+        remoteHandler.setTransition(transition)
         runOnTransitStart.invoke(transition)
     }
 

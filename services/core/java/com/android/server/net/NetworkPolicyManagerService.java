@@ -28,7 +28,6 @@ import static android.Manifest.permission.READ_PHONE_STATE;
 import static android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_POWER_RESTRICTED_NETWORK;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_USER_RESTRICTED_NETWORK;
-import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.app.ActivityManager.isProcStateConsideredInteraction;
 import static android.app.ActivityManager.printCapabilitiesSummary;
@@ -535,12 +534,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
     private boolean mUseMeteredFirewallChains;
 
     /**
-     * Whether or not sensitive process states and non-sensitive process-states have different
-     * delays before network is blocked after transitioning to background.
-     */
-    private boolean mUseDifferentDelaysForBackgroundChain;
-
-    /**
      * Core uids and apps without the internet permission will not have any firewall rules applied
      * to them.
      */
@@ -575,39 +568,9 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
      * {@link NetworkPolicyManager#BACKGROUND_THRESHOLD_STATE} will lose network access.
      * The delay is meant to prevent churn due to quick process-state changes.
      * Note that there is no delay while granting network access.
-     *
-     * This is only used when the flag {@link #mUseDifferentDelaysForBackgroundChain} is disabled.
      */
     @VisibleForTesting
     long mBackgroundRestrictionDelayMs = TimeUnit.SECONDS.toMillis(5);
-
-    /**
-     * Short delay after which a uid going into a process state having priority equal to
-     * {@link NetworkPolicyManager#BACKGROUND_THRESHOLD_STATE} or lower will lose network access.
-     *
-     * This will apply to apps that should be fine with losing network access immediately.
-     * It is only meant as a debounce to prevent churn due to quick process-state changes.
-     * Note that there is no delay while granting network access.
-     *
-     * This is only used when the flag {@link #mUseDifferentDelaysForBackgroundChain} is enabled.
-     */
-    @VisibleForTesting
-    long mBackgroundRestrictionShortDelayMs = TimeUnit.SECONDS.toMillis(2);
-
-    /**
-     * Long delay after which a uid going into a process state having priority equal to
-     * {@link NetworkPolicyManager#BACKGROUND_THRESHOLD_STATE} or lower will lose network access.
-     *
-     * Unlike {@link #mBackgroundRestrictionShortDelayMs}, this is meant to be applied to apps
-     * in sensitive proc-states like {@link ActivityManager#PROCESS_STATE_TOP_SLEEPING} and
-     * {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY}, where the user may switch to this app
-     * before this period and any latency in granting network access before resuming app activities
-     * may degrade experience.
-     *
-     * This is only used when the flag {@link #mUseDifferentDelaysForBackgroundChain} is enabled.
-     */
-    @VisibleForTesting
-    long mBackgroundRestrictionLongDelayMs = TimeUnit.SECONDS.toMillis(20);
 
     @GuardedBy("mUidRulesFirstLock")
     private long mNextProcessBackgroundUidsTime = Long.MAX_VALUE;
@@ -1058,7 +1021,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
             mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
 
             mUseMeteredFirewallChains = Flags.useMeteredFirewallChains();
-            mUseDifferentDelaysForBackgroundChain = Flags.useDifferentDelaysForBackgroundChain();
             mNeverApplyRulesToCoreUids = Flags.neverApplyRulesToCoreUids();
 
             synchronized (mUidRulesFirstLock) {
@@ -1289,14 +1251,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                     != (newProcState >= BACKGROUND_THRESHOLD_STATE)) {
                 // Proc-state change crossed BACKGROUND_THRESHOLD_STATE: The network rules will
                 // need to be re-evaluated for the background chain.
-                return true;
-            }
-            if (mUseDifferentDelaysForBackgroundChain
-                    && newProcState >= BACKGROUND_THRESHOLD_STATE
-                    && getBackgroundTransitioningDelay(newProcState)
-                    < getBackgroundTransitioningDelay(previousProcState)) {
-                // The old and new proc-state both are in the blocked state but the background
-                // transition delay is reduced, so we may have to update the rules sooner.
                 return true;
             }
             final @ProcessCapability int networkCapabilities =
@@ -4318,8 +4272,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                 fout.println("Flags:");
                 fout.println(Flags.FLAG_USE_METERED_FIREWALL_CHAINS + ": "
                         + mUseMeteredFirewallChains);
-                fout.println(Flags.FLAG_USE_DIFFERENT_DELAYS_FOR_BACKGROUND_CHAIN + ": "
-                        + mUseDifferentDelaysForBackgroundChain);
                 fout.println(Flags.FLAG_NEVER_APPLY_RULES_TO_CORE_UIDS + ": "
                         + mNeverApplyRulesToCoreUids);
 
@@ -4468,15 +4420,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                 }
 
                 fout.println();
-                if (mUseDifferentDelaysForBackgroundChain) {
-                    fout.print("Background restrictions short delay: ");
-                    TimeUtils.formatDuration(mBackgroundRestrictionShortDelayMs, fout);
-                    fout.println();
-
-                    fout.print("Background restrictions long delay: ");
-                    TimeUtils.formatDuration(mBackgroundRestrictionLongDelayMs, fout);
-                    fout.println();
-                }
 
                 size = mBackgroundTransitioningUids.size();
                 if (size > 0) {
@@ -4628,14 +4571,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                 || isProcStateAllowedNetworkWhileBackground(mUidState.get(uid));
     }
 
-    private long getBackgroundTransitioningDelay(@ProcessState int procState) {
-        if (mUseDifferentDelaysForBackgroundChain) {
-            return procState <= PROCESS_STATE_LAST_ACTIVITY ? mBackgroundRestrictionLongDelayMs
-                    : mBackgroundRestrictionShortDelayMs;
-        } else {
-            return mBackgroundRestrictionDelayMs;
-        }
-    }
 
     /**
      * Process state of UID changed; if needed, will trigger
@@ -4689,7 +4624,7 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                 } else if (!isAllowed) {
                     final int transitionIdx = mBackgroundTransitioningUids.indexOfKey(uid);
                     final long completionTimeMs = SystemClock.uptimeMillis()
-                            + getBackgroundTransitioningDelay(procState);
+                            + mBackgroundRestrictionDelayMs;
                     boolean completionTimeUpdated = false;
                     if (wasAllowed) {
                         // Rules need to transition from allowed to blocked after the respective
@@ -4698,17 +4633,6 @@ public class NetworkPolicyManagerService extends INetworkPolicyManager.Stub {
                             // This is just a defensive check in case the upstream code ever
                             // makes multiple calls for the same process state change.
                             mBackgroundTransitioningUids.put(uid, completionTimeMs);
-                            completionTimeUpdated = true;
-                        }
-                    } else if (mUseDifferentDelaysForBackgroundChain) {
-                        // wasAllowed was false, but the transition delay may have reduced.
-                        // Currently, this can happen when the uid transitions from
-                        // LAST_ACTIVITY to CACHED_ACTIVITY, for example.
-                        if (transitionIdx >= 0
-                                && completionTimeMs < mBackgroundTransitioningUids.valueAt(
-                                transitionIdx)) {
-                            mBackgroundTransitioningUids.setValueAt(transitionIdx,
-                                    completionTimeMs);
                             completionTimeUpdated = true;
                         }
                     }

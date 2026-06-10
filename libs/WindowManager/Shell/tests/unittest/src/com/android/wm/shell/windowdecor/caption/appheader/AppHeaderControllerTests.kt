@@ -24,6 +24,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.res.CompatibilityInfo
 import android.os.Looper
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
@@ -43,6 +44,7 @@ import com.android.wm.shell.apptoweb.AssistContentRequester
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
@@ -400,10 +402,56 @@ class AppHeaderControllerTests : ShellTestCase() {
         )
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagEnabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun relayout_withImmediateDispatcher_flagDisabled_doesNotCrashOnCacheHit() = runTest {
+        runRelayoutWithImmediateDispatcherTest()
+    }
+
+    private suspend fun TestScope.runRelayoutWithImmediateDispatcherTest() {
+        val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unconfinedScope = TestScope(unconfinedDispatcher)
+        val testTaskInfo = createOpaqueAppHeaderTask()
+        val controller =
+            createAppHeaderController(
+                taskInfo = testTaskInfo,
+                mainScope = unconfinedScope,
+                bgScope = unconfinedScope,
+            )
+        // This should not crash
+        controller.relayout(testTaskInfo)
+    }
+
+    @Test
+    fun relayout_invokesNotifyCaptionStateChanged() = runTest {
+        val mockRepository = mock<WindowDecorCaptionRepository>()
+        val taskInfo = createOpaqueAppHeaderTask()
+        val controller =
+            createAppHeaderController(taskInfo, windowDecorCaptionRepository = mockRepository)
+
+        controller.relayout(taskInfo)
+        testScope.advanceUntilIdle()
+
+        // Note: During initial relayout, createCaptionView() runs inside an initialization
+        // coroutine. Because caption notifications are skipped while initialization is pending,
+        // confirming notifyCaptionChanged() here upon scope completion (advanceUntilIdle)
+        // verifies that the final end-of-relayout block guarantees at least one notification call.
+        verify(mockRepository, atLeastOnce()).notifyCaptionChanged(any())
+    }
+
     private fun createAppHeaderController(
         taskInfo: RunningTaskInfo,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
+        mainScope: CoroutineScope = testScope,
         mainScopeImmediate: CoroutineScope = testScope,
+        bgScope: CoroutineScope = testScope,
+        windowDecorCaptionRepository: WindowDecorCaptionRepository = mock(),
     ) =
         AppHeaderController(
             taskInfo = taskInfo,
@@ -419,9 +467,9 @@ class AppHeaderControllerTests : ShellTestCase() {
             decorationSurface = decorationSurface,
             mainHandler = testHandler,
             mainDispatcher = mock(),
-            mainScope = testScope,
+            mainScope = mainScope,
             mainScopeImmediate = mainScopeImmediate,
-            bgScope = testScope,
+            bgScope = bgScope,
             windowManagerWrapper = mockWindowManagerWrapper,
             multiInstanceHelper = mockMultiInstanceHelper,
             desktopModeUiEventLogger = mock(),
@@ -433,7 +481,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             handleMenuFactory = mockHandleMenuFactory,
             layoutMenuFactory = mockLayoutMenuFactory,
             rootTaskDisplayAreaOrganizer = mock(),
-            windowDecorCaptionRepository = mock(),
+            windowDecorCaptionRepository = windowDecorCaptionRepository,
             onLongClickListener = mock(),
             onCaptionGenericMotionListener = mock(),
             syncQueue = mock(),

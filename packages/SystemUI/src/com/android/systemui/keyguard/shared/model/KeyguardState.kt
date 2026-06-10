@@ -55,6 +55,18 @@ enum class KeyguardState {
      * The security screen prompt containing UI to prompt the user to use a biometric credential
      * (ie: fingerprint). When supported, this may show before showing the primary bouncer.
      */
+    @Deprecated(
+        "This state is only valid when the alternate bouncer shows on lockscreen. " +
+            "It doesn't apply to the alternate bouncer showing on top of other states, such as " +
+            "dreaming or occluded. Do not use this, and use " +
+            "[AlternateBouncerInteractor.isVisible] instead.",
+        replaceWith =
+            ReplaceWith(
+                expression = "alternateBouncerInteractor.isVisible",
+                imports =
+                    ["com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor"],
+            ),
+    )
     ALTERNATE_BOUNCER,
     /**
      * The security screen prompt UI, containing PIN, Password, Pattern for the user to verify their

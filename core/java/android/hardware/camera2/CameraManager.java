@@ -169,7 +169,25 @@ public final class CameraManager {
 
     /**
      * Force camera output to be rotated to portrait orientation on landscape cameras.
-     * Many apps do not handle this situation and display stretched images otherwise.
+     *
+     * <p>Many apps do not handle landscape camera sensors and display stretched or sideways camera
+     * previews.
+     *
+     * <p>This is a per-app override. See
+     * <a href="https://developer.android.com/about/versions/14/features/manufacturer-per-app-overrides">this documentation</a>
+     * for more details.
+     *
+     * <p>This override is enabled by default, but it needs a
+     * {@link CameraManager#LANDSCAPE_TO_PORTRAIT_PROP} system property to be set to {@code true}. This
+     * approach has no heuristic, and should be used only if the issues are so widespread that an
+     * opt-in approach is not preferable. See {@link
+     * CameraManager#OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY} for an opt-in variant.
+     *
+     * <p>Only one of {@link CameraManager#OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY}
+     * and this override should be used: this override will be checked if {@link
+     * CameraManager#LANDSCAPE_TO_PORTRAIT_PROP} is true.
+     *
+     * <p>Setting this override to false will disable cropping the camera feed to portrait.
      */
     @ChangeId
     @Overridable
@@ -190,11 +208,35 @@ public final class CameraManager {
     public static final long OVERRIDE_CAMERA_LENS_FACING_FRONT = 490021436L;
 
     /**
-     * System property for allowing the above
+     * System property for allowing the {@link CameraManager#OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT}
+     * treatment for cropping landscape feed to portrait.
      */
     @TestApi
     public static final String LANDSCAPE_TO_PORTRAIT_PROP =
             "camera.enable_landscape_to_portrait";
+
+    /**
+     * Force camera output to be rotated to portrait orientation on landscape cameras.
+     *
+     * <p>Many apps do not handle landscape camera sensors and display stretched or sideways camera
+     * previews. As opposed to {@link CameraManager#OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT}, this
+     * override is disabled by default. It does not need {@link
+     * CameraManager#LANDSCAPE_TO_PORTRAIT_PROP} system property in order to work. This approach is
+     * often preferable if the majority of apps of interest handle landscape sensors well.
+     *
+     * <p>This is a per-app override. See
+     * <a href="https://developer.android.com/about/versions/14/features/manufacturer-per-app-overrides">this documentation</a>
+     * for more details.
+     *
+     * <p>Only one of {@link CameraManager#OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT} and this override
+     * should be used: this override will be checked if {@link
+     * CameraManager#LANDSCAPE_TO_PORTRAIT_PROP} is false.
+     */
+    @ChangeId
+    @Overridable
+    @Disabled
+    @Hide
+    public static final long OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY = 495376944L;
 
     /**
      * Enable physical camera availability callbacks when the logical camera is unavailable
@@ -744,7 +786,7 @@ public final class CameraManager {
     public CameraCharacteristics getCameraCharacteristics(@NonNull String cameraId,
             boolean overrideToPortrait) throws CameraAccessException {
         return getCameraCharacteristics(cameraId,
-                getLandscapeToPortraitOverride(overrideToPortrait));
+                getCameraCompatibilityInfo(overrideToPortrait));
     }
 
     @NonNull
@@ -1273,7 +1315,7 @@ public final class CameraManager {
             @NonNull final CameraDevice.StateCallback callback) throws CameraAccessException {
         openCameraImpl(cameraId, callback, CameraDeviceImpl.checkAndWrapHandler(handler),
                          /*oomScoreOffset*/ 0,
-                         getLandscapeToPortraitOverride(overrideToPortrait),
+                getCameraCompatibilityInfo(overrideToPortrait),
                          /*sharedMode*/ false);
     }
 
@@ -1656,12 +1698,13 @@ public final class CameraManager {
                     lensFacingFrontToBackOverride);
         }
 
-        if (!CameraManagerGlobal.sLandscapeToPortrait) {
-            // No override and crop, and no change to sensor orientation.
-            return getCameraCompatibilityInfo(/*shouldOverrideRotation= */false,
-                    lensFacingFrontToBackOverride);
-        }
+        return getStaticLandscapeToPortraitOverride(packageManager,
+                packageName, lensFacingFrontToBackOverride);
+    }
 
+    private static CameraCompatibilityInfo getStaticLandscapeToPortraitOverride(
+            @Nullable PackageManager packageManager, @Nullable String packageName,
+            boolean lensFacingFrontToBackOverride) {
         if (packageManager != null && packageName != null) {
             try {
                 return getCameraCompatibilityInfo(packageManager.getProperty(
@@ -1671,9 +1714,11 @@ public final class CameraManager {
                 // No such property
             }
         }
-        boolean landscapeToPortraitOverride = CompatChanges.isChangeEnabled(
-                OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT);
 
+        boolean landscapeToPortraitOverride = CameraManagerGlobal.sLandscapeToPortrait
+                ? CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT)
+                : (com.android.window.flags.Flags.cameraCompatLandscapeOptIn() && CompatChanges
+                        .isChangeEnabled(OVERRIDE_CAMERA_ALLOW_LANDSCAPE_TO_PORTRAIT_OPT_IN_ONLY));
         return getCameraCompatibilityInfo(landscapeToPortraitOverride,
                 lensFacingFrontToBackOverride);
     }
@@ -1695,7 +1740,7 @@ public final class CameraManager {
         return builder.build();
     }
 
-    private CameraCompatibilityInfo getLandscapeToPortraitOverride(
+    private CameraCompatibilityInfo getCameraCompatibilityInfo(
             boolean shouldOverrideRotation) {
         PackageManager packageManager = null;
         String packageName = null;

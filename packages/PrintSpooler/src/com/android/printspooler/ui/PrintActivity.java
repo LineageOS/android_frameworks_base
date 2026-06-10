@@ -185,6 +185,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     private static final String MIN_COPIES_STRING = String.valueOf(MIN_COPIES);
 
     private boolean mIsOptionsUiBound = false;
+    private boolean mOptionsOpenedByUser = false;
 
     private final PrinterAvailabilityDetector mPrinterAvailabilityDetector =
             new PrinterAvailabilityDetector();
@@ -512,7 +513,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
     private void onBackInvoked() {
         if (mPrintPreviewController != null && mPrintPreviewController.isOptionsOpened()
-                && !hasErrors()) {
+                && mOptionsOpenedByUser && !hasErrors()) {
             mPrintPreviewController.closeOptions();
         } else {
             cancelPrint();
@@ -666,6 +667,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     public void onOptionsOpened() {
         MetricsLogger.action(this, MetricsEvent.PRINT_JOB_OPTIONS);
         updateSelectedPagesFromPreview();
+        mOptionsOpenedByUser = true;
     }
 
     @Override
@@ -1624,6 +1626,11 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
         // The UI is now initialized
         mIsOptionsUiBound = true;
+
+        if (mOptionsContent.shouldExpandOptionsByDefault()) {
+            onOptionsOpened();
+            mOptionsOpenedByUser = false;
+        }
 
         // Special prompt instead of destination spinner for the first time the user printed
         if (!hasUserEverPrinted()) {

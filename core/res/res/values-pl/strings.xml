@@ -1843,6 +1843,8 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Nakładka nr <xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g> x <xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", bezpieczny"</string>
+    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
+    <skip />
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Nie pamiętam wzoru"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Nieprawidłowy wzór"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Nieprawidłowe hasło"</string>
@@ -2759,7 +2761,8 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> została usunięta"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> jest już dostępna"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacja wstrzymana"</string>
-    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Osiągnięto limit czasu korzystania z urządzenia w przypadku aplikacji <xliff:g id="APP_NAME">%1$s</xliff:g>. Zależy on od limitów korzystania z aplikacji i zostanie zresetowany jutro."</string>
+    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
+    <skip />
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Wyświetl limity korzystania z aplikacji"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Przesyłaj do innych"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separator, który można przeciągnąć"</string>
@@ -2771,10 +2774,7 @@
     <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synchronizacja trybu Nie przeszkadzać"</string>
     <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Nie przeszkadzać"</string>
     <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Zsynchronizowano z urządzeniem w pobliżu"</string>
-    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
-    <skip />
-    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
-    <skip />
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Skopiowano na zsynchronizowane urządzenia"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Wklejono z <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> wkleiła dane z urządzenia <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
 </resources>

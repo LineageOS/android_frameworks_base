@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -70,9 +71,13 @@ import kotlin.math.roundToInt
  * This is a simple placeholder that reports its bounds and does not handle any user input. For an
  * interactive version that supports snoozing, see [SnoozableHeadsUpNotificationPlaceholder].
  *
+ * @param tag A debugging and logging tag prefix identifying the specific placeholder instance.
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
  * @param modifier The [Modifier] to be applied to this placeholder.
+ * @param onMediaHunPlaced A callback invoked when the Media HUN (`Media` composable) is placed on
+ *   the screen, providing its exact measured height (in pixels) to dynamically calculate off-screen
+ *   gesture boundaries.
  */
 @Composable
 fun ContentScope.HeadsUpNotificationPlaceholder(
@@ -80,6 +85,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
+    onMediaHunPlaced: ((Float) -> Unit)? = null,
 ) {
     val umoHunVm = viewModel.umoHunViewModel
     if (Flags.umoHeadsUp()) {
@@ -121,6 +127,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                         .onPlaced { coords: LayoutCoordinates ->
                             val rawBounds = coords.rawBoundsInWindow()
                             umoHunVm.setBounds(rawBounds)
+                            onMediaHunPlaced?.invoke(coords.size.height.toFloat())
                         }
                         .onUnplaced { umoHunVm.setBounds(null) },
                 )
@@ -188,13 +195,27 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
 ) {
+    val umoHunVm = viewModel.umoHunViewModel
     val isSnoozable by viewModel.isHeadsUpOrAnimatingAway.collectAsStateWithLifecycle(false)
 
     var scrollOffset by remember { mutableFloatStateOf(0f) }
     val isTracking by viewModel.isTrackingHeadsUp.collectAsStateWithLifecycle(false)
+    var mediaHunPlacedHeight by remember { mutableFloatStateOf(0f) }
 
     val headsUpInset = with(LocalDensity.current) { headsUpTopInset().toPx() }
-    val minScrollOffset = -headsUpInset
+    // Full physical layout height of the HUN currently top of screen.
+    val topHeadsUpHeight: Float = if (umoHunVm != null) {
+        mediaHunPlacedHeight
+    } else {
+        stackScrollView.topHeadsUpHeight.toFloat()
+    }
+
+    // Maximum negative scroll distance required to push the HUN completely off the top of screen.
+    val minScrollOffset: Float = if (umoHunVm != null) {
+        -(headsUpInset + topHeadsUpHeight)
+    } else {
+        -headsUpInset
+    }
     val maxScrollOffset = 0f
 
     val scrollableState = rememberScrollableState { delta ->
@@ -251,7 +272,7 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
         if (!scrollableState.isScrollInProgress) {
             // Only trigger snooze if we actually reached the hidden state
             if (scrollOffset <= minScrollOffset) {
-                viewModel.snoozeHun()
+                viewModel.swipeUp()
             } else if (isTracking) {
                 // snap back to original position.
                 viewModel.setTrackingHeadsUp(false)
@@ -272,16 +293,21 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
                 .offset {
                     IntOffset(
                         x = if (horizontalAlignment == Alignment.End) halfScreenWidth else 0,
-                        y =
+                        y = if (umoHunVm != null) {
+                            // 1:1 linear mapping: card moves upward exactly 1px per 1px swipe
+                            (headsUpInset + scrollOffset).roundToInt()
+                        } else {
                             calculateHeadsUpPlaceholderYOffset(
                                 scrollOffset.roundToInt(),
                                 minScrollOffset.roundToInt(),
                                 stackScrollView.topHeadsUpHeight,
-                            ),
+                            )
+                        },
                     )
                 }
                 .thenIf(isSnoozable) { Modifier.nestedScroll(snoozeScrollConnection) }
                 .scrollable(orientation = Orientation.Vertical, state = scrollableState),
+        onMediaHunPlaced = { height -> mediaHunPlacedHeight = height },
     )
 }
 

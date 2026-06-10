@@ -38,6 +38,8 @@ message DesktopTask {
   optional Rect task_bounds = 4;
   // Bounds of the task before it was snapped or maximized.
   optional Rect bounds_before_snap_or_maximize = 5;
+  // Bounds of the task before it was peeked.
+  optional Rect bounds_before_peek = 6;
 }
 
 message Desktop {
