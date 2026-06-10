@@ -144,6 +144,14 @@ public final class CameraExtensionCharacteristics {
     public static final int EXTENSION_NIGHT = 4;
 
     /**
+     * Device-specific extension implementation for green screen, providing a
+     * real-time selfie camera preview stream with an alpha channel to the application.
+     */
+    @FlaggedApi(Flags.FLAG_EXTENSION_GREEN_SCREEN)
+    @SystemApi
+    public static final int EXTENSION_GREEN_SCREEN = 5;
+
+    /**
      * Start of device-specific extension implementations
      */
     @FlaggedApi(Flags.FLAG_VENDOR_DEFINED_CAMERA_EXTENSIONS)
@@ -156,7 +164,8 @@ public final class CameraExtensionCharacteristics {
                 EXTENSION_FACE_RETOUCH,
                 EXTENSION_BOKEH,
                 EXTENSION_HDR,
-                EXTENSION_NIGHT})
+                EXTENSION_NIGHT,
+                EXTENSION_GREEN_SCREEN})
     public @interface Extension {
     }
 
@@ -575,6 +584,9 @@ public final class CameraExtensionCharacteristics {
             public ExtensionConnectionManager() {
                 IntArray extensionList = new IntArray(EXTENSION_LIST.length);
                 extensionList.addAll(EXTENSION_LIST);
+                if (Flags.extensionGreenScreen()) {
+                    extensionList.add(EXTENSION_GREEN_SCREEN);
+                }
 
                 for (int extensionType : extensionList.toArray()) {
                     mConnections.put(extensionType, new ExtensionConnection());
@@ -811,6 +823,9 @@ public final class CameraExtensionCharacteristics {
         ArrayList<Integer> ret = new ArrayList<>();
         IntArray extensionList = new IntArray(EXTENSION_LIST.length);
         extensionList.addAll(EXTENSION_LIST);
+        if (Flags.extensionGreenScreen()) {
+            extensionList.add(EXTENSION_GREEN_SCREEN);
+        }
         SparseArray<IBinder> tokens = new SparseArray<>();
 
         try {
