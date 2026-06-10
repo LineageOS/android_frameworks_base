@@ -37,7 +37,9 @@ public class TrustTokenUnavailableException extends IllegalStateException {
                 ERROR_TOKEN_EXHAUSTED,
                 ERROR_INVALID_TOKENS,
                 ERROR_ATTESTATION,
-                ERROR_MASTER_KEY
+                ERROR_MASTER_KEY,
+                ERROR_NO_PROVIDER,
+                ERROR_BOOT_NOT_COMPLETE
             })
     public @interface ErrorCode {}
 
@@ -46,6 +48,8 @@ public class TrustTokenUnavailableException extends IllegalStateException {
     public static final int ERROR_INVALID_TOKENS = 3;
     public static final int ERROR_ATTESTATION = 4;
     public static final int ERROR_MASTER_KEY = 5;
+    public static final int ERROR_NO_PROVIDER = 6;
+    public static final int ERROR_BOOT_NOT_COMPLETE = 7;
 
     private final @ErrorCode int mErrorCode;
 

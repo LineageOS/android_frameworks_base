@@ -190,6 +190,7 @@ public class TrustTokenRefreshService extends JobService {
                                     Duration.ofDays(1).toMillis(), Duration.ofHours(4).toMillis())
                             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                             .setRequiresCharging(true)
+                            .setPersisted(true)
                             .setBackoffCriteria(
                                     Duration.ofMinutes(15).toMillis(),
                                     JobInfo.BACKOFF_POLICY_EXPONENTIAL);
