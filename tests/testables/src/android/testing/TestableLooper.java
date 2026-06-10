@@ -625,4 +625,16 @@ public class TestableLooper {
          */
         boolean onMessageHandled(Message m);
     }
+
+    /**
+     * If {@code th} is of {@link LooperException}, extract it's "source". This is only used
+     * by ravenwood runtime.
+     */
+    @NonNull
+    public static Throwable extractLooperExceptionSource(@NonNull Throwable th) {
+        if (th instanceof LooperFrameworkMethod.LooperException e) {
+            return e.getSource();
+        }
+        return th;
+    }
 }
