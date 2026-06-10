@@ -44,6 +44,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer
 import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.desktopmode.multidesks.OnDeskRemovedListener
@@ -67,6 +68,7 @@ class DesktopDisplayEventHandler(
     private val displayController: DisplayController,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val desksOrganizer: DesksOrganizer,
+    private val desksController: DesksController,
     private val desktopRepositoryInitializer: DesktopRepositoryInitializer,
     private val desktopUserRepositories: DesktopUserRepositories,
     private val desktopTasksController: DesktopTasksController,
@@ -405,6 +407,10 @@ class DesktopDisplayEventHandler(
             }
         if (!DesktopExperienceFlags.ENABLE_DISPLAY_RECONNECT_INTERACTION.isTrue) {
             logV("handlePotentialReconnect: Reconnect not supported; aborting.")
+            return false
+        }
+        if (!desksController.canCreateDeskInDisplay(displayId, userRepository.userId)) {
+            logV("handlePotentialReconnect: Cannot create desk in display; aborting.")
             return false
         }
         // To ensure only one restoreDisplay is actually called, remove the preserved display.
