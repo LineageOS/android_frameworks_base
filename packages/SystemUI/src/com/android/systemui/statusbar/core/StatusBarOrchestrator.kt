@@ -22,6 +22,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.demomode.DemoModeController
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
@@ -82,6 +83,7 @@ constructor(
     private val shadeSurface: ShadeSurface,
     private val bubblesOptional: Optional<Bubbles>,
     private val dumpManager: DumpManager,
+    private val desktopInteractor: DesktopInteractor,
     powerInteractor: PowerInteractor,
     keyguardInteractor: KeyguardInteractor,
 ) : Dumpable {
@@ -94,6 +96,8 @@ constructor(
         }
 
     private var startJob: Job? = null
+
+    private var lastStatusBarMode: StatusBarMode? = null
 
     private val phoneStatusBarViewController =
         MutableStateFlow<PhoneStatusBarViewController?>(value = null)
@@ -260,8 +264,17 @@ constructor(
         barTransitions: PhoneStatusBarTransitions,
         barMode: StatusBarMode,
     ) {
+        val isStatusBarForDesktop = desktopInteractor.useDesktopStatusBar.value
+        // TODO(b/521615319): Redesign animation pipeline so that the status bar animation
+        // isn't indiscriminate for all opaque transitions.
+        val shouldAnimate =
+            animate ||
+                (isStatusBarForDesktop &&
+                    (barMode == StatusBarMode.OPAQUE_DARK ||
+                        lastStatusBarMode == StatusBarMode.OPAQUE_DARK))
+        lastStatusBarMode = barMode
         if (!demoModeController.isInDemoMode) {
-            barTransitions.transitionTo(barMode.toTransitionModeInt(), animate)
+            barTransitions.transitionTo(barMode.toTransitionModeInt(), shouldAnimate)
         }
     }
 
