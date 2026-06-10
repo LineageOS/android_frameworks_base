@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.inputmethod.shared.model.ImeSwitcherMenuModel
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.testKosmos
@@ -86,12 +87,21 @@ class ImeSwitcherMenuRepositoryTest : SysuiTestCase() {
             assertThat(underTest.shouldShowSettingsButton(USER_ID)).isFalse()
         }
 
-    /** Verifies that isImeSwitcherMenuVisible() Flow reflects notifyVisibilityChanged() updates. */
+    /**
+     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow reflects notifyVisibilityChanged()
+     * updates for StatusBar chip entry point.
+     */
     @Test
-    fun notifyVisibilityChanged_isImeSwitcherMenuVisible() =
+    fun isStatusBarChipImeSwitcherMenuVisible_statusBarChipEntryPoint() =
         testScope.runTest {
-            val result by collectLastValue(underTest.isImeSwitcherMenuVisible(USER_ID))
-            val result2 by collectLastValue(underTest.isImeSwitcherMenuVisible(USER_ID_2))
+            val model =
+                MODEL.copy(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP)
+            underTest.updateModelInternal(USER_ID, model)
+            underTest.updateModelInternal(USER_ID_2, model)
+
+            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
+            val result2 by
+                collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID_2))
 
             assertThat(result).isEqualTo(false)
             assertThat(result2).isEqualTo(false)
@@ -113,9 +123,55 @@ class ImeSwitcherMenuRepositoryTest : SysuiTestCase() {
             assertThat(result2).isEqualTo(false)
         }
 
+    /**
+     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow does not include
+     * notifyVisibilityChanged() updates for default entry point.
+     */
+    @Test
+    fun isStatusBarChipImeSwitcherMenuVisible_defaultEntryPoint() =
+        testScope.runTest {
+            underTest.updateModelInternal(USER_ID, MODEL)
+
+            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
+            assertThat(result).isEqualTo(false)
+
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
+            assertThat(result).isEqualTo(false)
+        }
+
+    /**
+     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow does not include
+     * notifyVisibilityChanged() updates for QuickSettings entry point.
+     */
+    @Test
+    fun isStatusBarChipImeSwitcherMenuVisible_quickSettingsEntryPoint() =
+        testScope.runTest {
+            underTest.updateModelInternal(
+                USER_ID,
+                MODEL.copy(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS),
+            )
+
+            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
+            assertThat(result).isEqualTo(false)
+
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
+            assertThat(result).isEqualTo(false)
+        }
+
     companion object {
         private const val USER_ID = 100
         private const val USER_ID_2 = 200
         private const val DISPLAY_ID = 1
+
+        private val MODEL =
+            ImeSwitcherMenuModel(
+                items = emptyList(),
+                selectedImeId = null,
+                selectedSubtypeIndex = -1,
+                selectedImeSettingsIntent = null,
+                isScreenLocked = false,
+                entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+                displayId = DISPLAY_ID,
+            )
     }
 }

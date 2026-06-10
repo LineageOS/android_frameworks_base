@@ -108,7 +108,7 @@ constructor(
                         combine(
                             hasMultipleEnabledImesOrSubtypes,
                             inputMethodRepository.selectedInputMethodSubtype(user),
-                            inputMethodRepository.isInputMethodPickerShown(user),
+                            inputMethodRepository.isStatusBarChipInputMethodPickerShown(user),
                         ) { isVisible, subtype, isInputMethodPickerShown ->
                             ImeIndicatorChipModel(
                                 isVisible = isVisible,

@@ -17,6 +17,7 @@
 package com.android.systemui.inputmethod.data.repository
 
 import android.os.UserHandle
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.inputmethod.data.model.InputMethodModel
@@ -35,7 +36,7 @@ class FakeInputMethodRepository : InputMethodRepository {
 
     private var usersToEnabledInputMethods: MutableMap<Int, Flow<InputMethodModel>> = mutableMapOf()
 
-    private val _isInputMethodPickerShown = MutableStateFlow<Boolean>(false)
+    private val _isStatusBarChipInputMethodPickerShown = MutableStateFlow<Boolean>(false)
 
     var selectedInputMethodSubtypes = listOf<InputMethodModel.Subtype>()
 
@@ -85,7 +86,10 @@ class FakeInputMethodRepository : InputMethodRepository {
         // treats InputMethodPicker as global singleton.
         inputMethodPickerShownEntryPoint = entryPoint
         inputMethodPickerShownDisplayId = displayId
-        _isInputMethodPickerShown.update { true }
+
+        if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
+            _isStatusBarChipInputMethodPickerShown.update { true }
+        }
     }
 
     override suspend fun toggleInputMethodPicker(
@@ -107,13 +111,13 @@ class FakeInputMethodRepository : InputMethodRepository {
         // treats InputMethodPicker as global singleton.
         inputMethodPickerShownEntryPoint = null
         inputMethodPickerShownDisplayId = null
-        _isInputMethodPickerShown.update { false }
+        _isStatusBarChipInputMethodPickerShown.update { false }
     }
 
-    override fun isInputMethodPickerShown(user: UserHandle): Flow<Boolean> {
+    override fun isStatusBarChipInputMethodPickerShown(user: UserHandle): Flow<Boolean> {
         // In real impl, InputMethodPicker is per-user singleton. However, FakeInputMethodRepository
         // treats InputMethodPicker as global singleton, so "user" param is ignored here.
-        return _isInputMethodPickerShown.asStateFlow()
+        return _isStatusBarChipInputMethodPickerShown.asStateFlow()
     }
 
     override suspend fun getCurrentImeLanguageSettingsIntent(

@@ -17,6 +17,7 @@
 package com.android.systemui.inputmethod.shared.model
 
 import android.content.Intent
+import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.internal.inputmethod.IImeSwitcherMenu
 
@@ -42,6 +43,12 @@ data class ImeSwitcherMenuModel(
     @param:IMPickerEntryPoint val entryPoint: Int,
     val displayId: Int,
 ) {
+    // Added to support a workaround for IME LaunchChip highlight, to mimic PopupChip behaviour.
+    // TODO: b/518638459 - Migrate IME chip to PopupChip that embeds IME Switcher Menu, once the
+    // latter is embeddable, then dismantle this, unless it's since also been used elsewhere.
+    fun hasStatusBarChipEntryPoint(): Boolean {
+        return entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP
+    }
 
     companion object {
 
