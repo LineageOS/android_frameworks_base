@@ -95,7 +95,6 @@ public class SupervisionAppService extends Service {
      * <p>Used for testing since {@code onBind} is final.
      */
     @TestApi
-    @SuppressWarnings("UnflaggedApi")
     public void onServiceBound(@Nullable Intent intent) {}
 
     /**
