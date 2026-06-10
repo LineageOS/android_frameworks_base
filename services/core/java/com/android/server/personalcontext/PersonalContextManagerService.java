@@ -86,6 +86,7 @@ import com.android.server.personalcontext.notifications.ContextActionResolver;
 import com.android.server.personalcontext.notifications.NotificationActionFactory;
 import com.android.server.personalcontext.notifications.NotificationActionRenderer;
 import com.android.server.personalcontext.textclassifier.TextClassificationActionRenderer;
+import com.android.server.personalcontext.util.ExecutorUtils;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge;
 
 import java.io.FileDescriptor;
@@ -231,9 +232,9 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     // TODO(b/454430085): Inject these fields.
-    private final ScheduledExecutorService mExecutor = Executors.newSingleThreadScheduledExecutor();
+    private final ScheduledExecutorService mExecutor;
     private final SparseArray<UserState> mUserStates = new SparseArray<>();
-    private final ContextLogger mLogger = new ContextLogger(mExecutor);
+    private final ContextLogger mLogger;
     private final RoleManager mRoleManager;
     private final PackageManagerInternal mPackageManager;
     private final ContentCaptureManagerInternal mContentCaptureManagerInternal;
@@ -253,17 +254,25 @@ public class PersonalContextManagerService extends SystemService {
     private final SparseArray<OperatingModeProvider> mOperatingModeProviders = new SparseArray<>();
 
     public PersonalContextManagerService(Context context) {
-        this(context, EmbeddedInsightRenderer::new, AccessController::new,
+        this(
+                context,
+                Flags.serviceExecutor() ? ExecutorUtils.createNewExecutor()
+                        : Executors.newSingleThreadScheduledExecutor(),
+                EmbeddedInsightRenderer::new,
+                AccessController::new,
                 new PackageMonitorProxy(context));
     }
 
     protected PersonalContextManagerService(
             Context context,
+            ScheduledExecutorService executor,
             EmbeddedInsightRendererFactory embeddedInsightRendererFactory,
             AccessControllerFactory accessControllerFactory,
             PackageMonitorProxy packageMonitorProxy) {
         super(context);
 
+        mExecutor = executor;
+        mLogger = new ContextLogger(mExecutor);
         mRoleManager = context.getSystemService(RoleManager.class);
         mPackageManager = getLocalService(PackageManagerInternal.class);
         mContentCaptureManagerInternal = getLocalService(ContentCaptureManagerInternal.class);
@@ -302,6 +311,14 @@ public class PersonalContextManagerService extends SystemService {
 
     @Override
     public void onUserStarting(@NonNull TargetUser user) {
+        if (Flags.serviceExecutor()) {
+            mExecutor.execute(() -> onUserStartingImpl(user));
+        } else {
+            onUserStartingImpl(user);
+        }
+    }
+
+    private void onUserStartingImpl(@NonNull TargetUser user) {
         final int userId = user.getUserIdentifier();
         synchronized (mUserStates) {
             final UserState oldState = mUserStates.get(userId);
@@ -374,6 +391,14 @@ public class PersonalContextManagerService extends SystemService {
 
     @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
+        if (Flags.serviceExecutor()) {
+            mExecutor.execute(() -> onUserUnlockedImpl(user));
+        } else {
+            onUserUnlockedImpl(user);
+        }
+    }
+
+    private void onUserUnlockedImpl(@NonNull TargetUser user) {
         final int userId = user.getUserIdentifier();
         Slog.i(TAG, "Unlocking user " + userId);
 
@@ -404,6 +429,14 @@ public class PersonalContextManagerService extends SystemService {
 
     @Override
     public void onUserStopping(@NonNull TargetUser user) {
+        if (Flags.serviceExecutor()) {
+            mExecutor.execute(() -> onUserStoppingImpl(user));
+        } else {
+            onUserStoppingImpl(user);
+        }
+    }
+
+    private void onUserStoppingImpl(@NonNull TargetUser user) {
         final int userId = user.getUserIdentifier();
         Slog.i(TAG, "Stopping user " + userId);
         synchronized (mUserStates) {
@@ -426,6 +459,14 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     private void registerComponentsForCurrentUser(int userId, String reason) {
+        if (Flags.serviceExecutor()) {
+            mExecutor.execute(() -> registerComponentsForCurrentUserImpl(userId, reason));
+        } else {
+            registerComponentsForCurrentUserImpl(userId, reason);
+        }
+    }
+
+    private void registerComponentsForCurrentUserImpl(int userId, String reason) {
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, "Registering components for user " + userId + ", reason: " + reason);
         }
@@ -466,6 +507,14 @@ public class PersonalContextManagerService extends SystemService {
     }
 
     private void unregisterComponentsForCurrentUser(int userId, String reason) {
+        if (Flags.serviceExecutor()) {
+            mExecutor.execute(() -> unregisterComponentsForCurrentUserImpl(userId, reason));
+        } else {
+            unregisterComponentsForCurrentUserImpl(userId, reason);
+        }
+    }
+
+    private void unregisterComponentsForCurrentUserImpl(int userId, String reason) {
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Slog.d(TAG, "Unregistering all components for user " + userId);
         }
@@ -924,6 +973,13 @@ public class PersonalContextManagerService extends SystemService {
     // way to access mUserStates.
     private UserState getUserStateSynchronized(int userId) {
         // TODO(b/520066113): Check that we're running this on the executor.
+
+        if (Flags.serviceExecutor()) {
+            if (!ExecutorUtils.isOnExecutorThread()) {
+                Log.w(TAG, "getUserStateSynchronized called outside of executor");
+            }
+        }
+
         synchronized (mUserStates) {
             return mUserStates.get(userId);
         }
