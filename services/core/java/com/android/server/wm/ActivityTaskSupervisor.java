@@ -911,6 +911,10 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                             task.mTransitionController, mWindowManager.mSyncEngine);
                     task.mTransitionController.startCollectOrQueue(transition,
                             (deferred) -> {
+                                if (deferred && !task.isAttached()) {
+                                    transition.abort();
+                                    return;
+                                }
                                 final ActionChain chain = mService.mChainTracker.start(
                                         "realStartActivity",
                                         transition);
