@@ -627,3 +627,13 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+  name: "remove_opening_info_type_alpha_case"
+  namespace: "windowing_frontend"
+  description: "Remove opening info type when setting the start alpha state for transition info"
+  bug: "481219379"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
