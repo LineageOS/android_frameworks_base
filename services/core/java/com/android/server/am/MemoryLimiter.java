@@ -588,7 +588,7 @@ class MemoryLimiter implements AutoCloseable {
                                 if (msg.obj != null && !shouldIgnore(uid)) {
                                     Limits limit = (Limits) msg.obj;
                                     configureLimit(service, pid, uid, limit.memHigh,
-                                            limit.swapHigh);
+                                            limit.swapHigh, true);
                                 }
                             }
 
@@ -834,7 +834,8 @@ class MemoryLimiter implements AutoCloseable {
             if (type == LIMIT_TYPE_ANON_SWAP) {
                 // Release all limits.  This call is safe because the native layer is not
                 // holding  any locks.
-                configureLimit(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED);
+                configureLimit(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
+                               false);
             }
 
             onLimitExceeded(pid, uid, type, memHigh, swapHigh, pkg);
@@ -1357,10 +1358,13 @@ class MemoryLimiter implements AutoCloseable {
 
     /**
      * Request that a process's memory.high and memory.swap.high be configured to the respective
-     * limits.  Negative values for the limit mean "maximum memory".
+     * limits.  Negative values for the limit mean "maximum memory".  If watch is true then the
+     * process's memory events are monitored as well.  If watch is false, the native stops
+     * monitoring memory events.
+     * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
      */
     private static native void configureLimit(long service, int pid, int uid, long memHigh,
-            long swapHigh);
+            long swapHigh, boolean watch);
 
     /**
      * Fetch the native statistics.  This returns an null pointer if the service pointer is
