@@ -514,7 +514,6 @@ public class LocationManager {
     /**
      * Returns ADAS packages and their associated attribution tags.
      */
-    @FlaggedApi(Flags.FLAG_CHANGE_GET_ADAS_ALLOWLIST_FROM_HIDDEN_TO_SYSTEM)
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_LOCATION_BYPASS_ALLOWLIST)
     public @NonNull PackageTagsList getAdasAllowlist() {

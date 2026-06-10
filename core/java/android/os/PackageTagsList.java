@@ -16,33 +16,27 @@
 
 package android.os;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
-import android.annotation.TestApi;
-import android.location.flags.Flags;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 
 import com.android.internal.annotations.Immutable;
 
 import java.io.PrintWriter;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * A list of packages and associated attribution tags that supports easy membership checks. Supports
  * "wildcard" attribution tags (ie, matching any attribution tag under a package) in additional to
  * standard checks.
  */
-@FlaggedApi(Flags.FLAG_CHANGE_GET_ADAS_ALLOWLIST_FROM_HIDDEN_TO_SYSTEM)
 @SystemApi
 @Immutable
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -239,7 +233,6 @@ public final class PackageTagsList implements Parcelable {
     /**
      * Builder class for {@link PackageTagsList}.
      */
-    @FlaggedApi(Flags.FLAG_CHANGE_GET_ADAS_ALLOWLIST_FROM_HIDDEN_TO_SYSTEM)
     public static final class Builder {
 
         private final ArrayMap<String, ArraySet<String>> mPackageTags;
