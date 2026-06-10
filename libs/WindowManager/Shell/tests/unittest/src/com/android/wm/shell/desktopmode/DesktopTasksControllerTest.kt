@@ -173,7 +173,6 @@ import com.android.wm.shell.pip2.phone.PipTransitionState
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.recents.RecentsTransitionHandler
-import com.android.wm.shell.recents.RecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC
@@ -5231,13 +5230,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         assertNotNull(result, "should handle request")
         verify(desksOrganizer, never())
-            .moveTaskToDesk(
-                eq(result),
-                any(),
-                eq(fullscreenTaskDefaultDisplay),
-                any(),
-                any(),
-            )
+            .moveTaskToDesk(eq(result), any(), eq(fullscreenTaskDefaultDisplay), any(), any())
     }
 
     @Test
@@ -6164,8 +6157,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.handleRequest(Binder(), createTransition(task, type = TRANSIT_OPEN))
 
         assertNotNull(result, "Should handle request")
-        verify(desksOrganizer, never())
-            .moveTaskToDesk(eq(result), any(), eq(task), any(), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(eq(result), any(), eq(task), any(), any())
     }
 
     @Test
@@ -6179,8 +6171,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.handleRequest(Binder(), createTransition(task, type = TRANSIT_OPEN))
 
         assertNotNull(result, "Should handle request")
-        verify(desksOrganizer, never())
-            .moveTaskToDesk(eq(result), any(), eq(task), any(), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(eq(result), any(), eq(task), any(), any())
     }
 
     @Test
@@ -6294,8 +6285,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val result = controller.handleRequest(Binder(), createTransition(task, type = TRANSIT_OPEN))
 
         assertNotNull(result, "Should handle request")
-        verify(desksOrganizer, never())
-            .moveTaskToDesk(eq(result), any(), eq(task), any(), any())
+        verify(desksOrganizer, never()).moveTaskToDesk(eq(result), any(), eq(task), any(), any())
     }
 
     @Test
@@ -9458,8 +9448,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(secondDisplayLayout.height()).thenReturn(1600)
         whenever(secondDisplayLayout.width()).thenReturn(2560)
         whenever(secondDisplayLayout.densityDpi()).thenReturn(240)
@@ -9467,10 +9456,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             (i.arguments.first() as Rect).set(Rect(0, 0, 2560, 1600))
         }
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9505,8 +9491,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
         val defaultDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayLayout)
         whenever(defaultDisplayLayout.height()).thenReturn(1000)
@@ -9520,10 +9505,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9543,11 +9525,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 secondDisplayTask = secondDisplayTask,
             )
 
-        val initialBounds = controller.getInitialBounds(
-            defaultDisplayLayout,
-            secondDisplayTask,
-            0,
-        )
+        val initialBounds = controller.getInitialBounds(defaultDisplayLayout, secondDisplayTask, 0)
         assertThat(findBoundsChange(wct, secondDisplayTask)).isEqualTo(initialBounds)
         verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
     }
@@ -12740,6 +12718,51 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         verify(desksOrganizer, never()).deactivateDesk(any(), any(), any())
         verify(transitions, never()).startTransition(anyInt(), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_FULLSCREEN_LAUNCH_EXIT_DESKTOP_BUGFIX)
+    fun handleRequest_incompatibleTransparentTask_keepsDeskActive() {
+        val deskId = 5
+        val displayId = DEFAULT_DISPLAY
+        taskRepository.addDesk(displayId = displayId, deskId = deskId)
+        taskRepository.setActiveDesk(displayId = displayId, deskId = deskId)
+        val incompatibleTask = createFullscreenTask(displayId = displayId)
+
+        doReturn(true)
+            .whenever(desktopModeCompatPolicy)
+            .isTopActivityExemptFromDesktopWindowing(incompatibleTask)
+        doReturn(true).whenever(desktopModeCompatPolicy).isTransparentTask(incompatibleTask)
+
+        val wct = controller.handleRequest(Binder(), createTransition(incompatibleTask))
+
+        // Verify that we do not deactivate the desk
+        verify(desksOrganizer, never()).deactivateDesk(any(), eq(deskId), anyBoolean())
+        // Verify that we do not clean up the scrim
+        verify(desktopScrimController, never())
+            .handleExitCleanUp(eq(displayId), anyBoolean(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_FULLSCREEN_LAUNCH_EXIT_DESKTOP_BUGFIX)
+    fun handleRequest_incompatibleOpaqueTask_deactivatesDesk() {
+        val deskId = 5
+        val displayId = DEFAULT_DISPLAY
+        taskRepository.addDesk(displayId = displayId, deskId = deskId)
+        taskRepository.setActiveDesk(displayId = displayId, deskId = deskId)
+        val incompatibleTask = createFullscreenTask(displayId = displayId)
+
+        doReturn(true)
+            .whenever(desktopModeCompatPolicy)
+            .isTopActivityExemptFromDesktopWindowing(incompatibleTask)
+        doReturn(false).whenever(desktopModeCompatPolicy).isTransparentTask(incompatibleTask)
+
+        val wct = controller.handleRequest(Binder(), createTransition(incompatibleTask))
+
+        // Verify that we deactivate the desk
+        verify(desksOrganizer).deactivateDesk(any(), eq(deskId), anyBoolean())
+        // Verify that we clean up the scrim
+        verify(desktopScrimController).handleExitCleanUp(eq(displayId), anyBoolean(), any())
     }
 
     private companion object {

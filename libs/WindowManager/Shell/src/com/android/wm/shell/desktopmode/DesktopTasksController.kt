@@ -168,10 +168,7 @@ import com.android.wm.shell.pip2.phone.PipTransitionState
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.recents.RecentsTransitionHandler
-import com.android.wm.shell.recents.RecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
-import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
-import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.TransitionUtil
@@ -4194,12 +4191,13 @@ class DesktopTasksController(
         }
         val windowingLayerChange = request.windowingLayerChange
         val recentsTransitionState = recentsTransitionStateTracker.forDisplay(triggerTask.displayId)
-        val nonSyntheticRecentsAnimationRunning = if (recentsTransitionState == null) {
-            false
-        } else {
-            recentsTransitionState.isRecentsTransitionAnimating() &&
-                !recentsTransitionState.isSyntheticTransition()
-        }
+        val nonSyntheticRecentsAnimationRunning =
+            if (recentsTransitionState == null) {
+                false
+            } else {
+                recentsTransitionState.isRecentsTransitionAnimating() &&
+                    !recentsTransitionState.isSyntheticTransition()
+            }
         val isDragAndDropFullscreenTransition = taskContainsDragAndDropCookie(triggerTask)
         val shouldHandleRequest =
             when {
@@ -5340,13 +5338,19 @@ class DesktopTasksController(
             logD("handleIncompatibleTaskLaunch forcing task to fullscreen and staying in desktop")
         }
         val wct = WindowContainerTransaction()
+        val forceExitDesktop =
+            if (Flags.transparentFullscreenLaunchExitDesktopBugfix()) {
+                willExitDesktop
+            } else {
+                true
+            }
         val exitAction =
             getDeskExitAction(
                 triggerTaskId = task.taskId,
                 displayId = task.displayId,
                 userId = task.userId,
                 triggerSite = "handleIncompatibleTaskLaunch",
-                forceExitDesktop = true,
+                forceExitDesktop = forceExitDesktop,
             )
         val runOnTransitStart =
             addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
@@ -6773,7 +6777,12 @@ class DesktopTasksController(
     // TODO: b/457313894 - remove this method once IDesktopModeImpl is moved to a separate class.
     /** Creates a new instance of the external interface to pass to another process. */
     public fun createExternalInterface(): ExternalInterfaceBinder =
-        IDesktopModeImpl(shellController, recentsTransitionStateTracker, this, desktopRemoteListener)
+        IDesktopModeImpl(
+            shellController,
+            recentsTransitionStateTracker,
+            this,
+            desktopRemoteListener,
+        )
 
     /**
      * Perform checks required on drag move. Create/release fullscreen indicator as needed.
@@ -7501,13 +7510,11 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(taskInfo.userId)
         val inImmersive = repository.isTaskInFullImmersiveState(taskInfo.taskId)
         val requestingImmersive = taskInfo.requestingImmersive
-        val isRecentsTransitionRunning = recentsTransitionStateTracker
-            .forDisplay(taskInfo.displayId)?.isRecentsTransitionRunning() ?: false
-        if (
-            inImmersive &&
-                !requestingImmersive &&
-                !isRecentsTransitionRunning
-        ) {
+        val isRecentsTransitionRunning =
+            recentsTransitionStateTracker
+                .forDisplay(taskInfo.displayId)
+                ?.isRecentsTransitionRunning() ?: false
+        if (inImmersive && !requestingImmersive && !isRecentsTransitionRunning) {
             logV(
                 "onTaskInfoChanged taskId=%d stopped requesting immersive," +
                     " breaking out of desktop-immersive mode",
