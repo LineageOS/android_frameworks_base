@@ -268,6 +268,8 @@ package android {
     field public static final String MOUNT_UNMOUNT_FILESYSTEMS = "android.permission.MOUNT_UNMOUNT_FILESYSTEMS";
     field public static final String NEARBY_WIFI_DEVICES = "android.permission.NEARBY_WIFI_DEVICES";
     field public static final String NFC = "android.permission.NFC";
+    field @FlaggedApi("com.android.nfc.module.flags.nfc_payment_aid_permissions") public static final String NFC_PAYMENT_AID_CE = "android.permission.NFC_PAYMENT_AID_CE";
+    field @FlaggedApi("com.android.nfc.module.flags.nfc_payment_aid_permissions") public static final String NFC_PAYMENT_AID_READER = "android.permission.NFC_PAYMENT_AID_READER";
     field public static final String NFC_PREFERRED_PAYMENT_INFO = "android.permission.NFC_PREFERRED_PAYMENT_INFO";
     field public static final String NFC_TRANSACTION_EVENT = "android.permission.NFC_TRANSACTION_EVENT";
     field @FlaggedApi("com.android.media.mediasession.flags.override_media_session_owner") public static final String OVERRIDE_MEDIA_SESSION_OWNER = "android.permission.OVERRIDE_MEDIA_SESSION_OWNER";
