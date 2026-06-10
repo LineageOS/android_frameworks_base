@@ -320,7 +320,6 @@ public final class Call {
      * Dialer uses phone account capability to decide whether to enable
      * some options like RTT. This event will be used for such cases.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_PHONE_ACCOUNT_CHANGED)
     public static final String EVENT_PHONE_ACCOUNT_CHANGED =
             "android.telecom.event.PHONE_ACCOUNT_CHANGED";
 
