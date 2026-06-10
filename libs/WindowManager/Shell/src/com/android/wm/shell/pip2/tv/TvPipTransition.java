@@ -421,11 +421,6 @@ public class TvPipTransition extends PipTransitionController implements
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
         TransitionInfo.Change pipChange = getPipChange(info);
         if (pipChange == null) {
-            Log.wtf(TAG, String.format("""
-                        TvPipTransition did not find a PiP change despite waiting for a scheduled
-                        bounds change PiP transition.
-                        callers=%s""", Debug.getCallers(4)));
-            onTransitionAborted();
             return false;
         }
         mFinishCallback = finishCallback;
@@ -539,6 +534,15 @@ public class TvPipTransition extends PipTransitionController implements
             mBoundsChangeTransition = null;
             TransitionInfo.Change pipChange = getPipChange(info);
 
+            if (pipChange == null) {
+                Log.wtf(TAG, String.format("""
+                        PipTransition did not find a PiP change despite waiting for a scheduled
+                        bounds change PiP transition.
+                        callers=%s""", Debug.getCallers(4)));
+                onTransitionAborted();
+                return false;
+            }
+
             Bundle extra = new Bundle();
             extra.putParcelable(PIP_START_TX, startTransaction);
             extra.putParcelable(PIP_FINISH_TX, finishTransaction);
@@ -573,9 +577,30 @@ public class TvPipTransition extends PipTransitionController implements
             return false;
         }
 
-        final int mode = pipChange.getMode();
-        return info.getType() == TRANSIT_REMOVE_PIP || mode == TRANSIT_CLOSE
-                || mode == TRANSIT_TO_BACK;
+        boolean isPipMovedToBack = info.getType() == TRANSIT_TO_BACK
+                && pipChange.getMode() == TRANSIT_TO_BACK;
+        // If PiP is dismissed by user (i.e. via dismiss button in PiP menu)
+        boolean isPipDismissed = info.getType() == TRANSIT_REMOVE_PIP
+                && pipChange.getMode() == TRANSIT_TO_BACK;
+        // PiP is being removed if the pinned task is either moved to back, closed, or dismissed.
+        return isPipMovedToBack || isPipClosing(info) || isPipDismissed;
+    }
+
+    private boolean isPipClosing(@NonNull TransitionInfo info) {
+        if (mPipTransitionState.getPipTaskToken() == null) {
+            return false;
+        }
+        TransitionInfo.Change pipChange = info.getChange(mPipTransitionState.getPipTaskToken());
+        TransitionInfo.Change pipActivityChange = info.getChanges().stream().filter(change ->
+                        change.getTaskInfo() == null && change.getParent() != null
+                                && change.getParent() == mPipTransitionState.getPipTaskToken())
+                .findFirst().orElse(null);
+
+        boolean isPipTaskClosed = pipChange != null
+                && pipChange.getMode() == TRANSIT_CLOSE;
+        boolean isPipActivityClosed = pipActivityChange != null
+                && pipActivityChange.getMode() == TRANSIT_CLOSE;
+        return isPipTaskClosed || isPipActivityClosed;
     }
 
     private void prepareConfigAtEndActivity(@NonNull SurfaceControl.Transaction startTx,
@@ -703,10 +728,25 @@ public class TvPipTransition extends PipTransitionController implements
         int nextState = PipTransitionState.UNDEFINED;
         switch (currentState) {
             case PipTransitionState.SCHEDULED_BOUNDS_CHANGE:
+                ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,
+                        "%s: onTransitionAborted(): state=scheduled_bounds_change", TAG);
+                Rect actualBounds = getActualBounds();
+                // If the actual bounds are not available, fallback to the initial bounds.
+                Rect targetBounds = actualBounds != null
+                        ? actualBounds : mPipBoundsState.getBounds();
+                if (targetBounds != null) {
+                    mPipBoundsState.setBounds(targetBounds);
+                    mTvPipMenuController.movePipMenu(null, targetBounds, ALPHA_NO_CHANGE);
+                }
+
                 nextState = PipTransitionState.CHANGED_PIP_BOUNDS;
                 break;
             case PipTransitionState.SCHEDULED_ENTER_PIP:
+                ProtoLog.d(WM_SHELL_PICTURE_IN_PICTURE,
+                        "%s: onTransitionAborted(): state=scheduled_enter_pip", TAG);
                 if (mPipTransitionState.getPipTaskToken() != null) {
+                    mTvPipMenuController.movePipMenu(null, mPipBoundsState.getBounds(),
+                            ALPHA_NO_CHANGE);
                     nextState = PipTransitionState.ENTERED_PIP;
                 } else {
                     removePipCandidateTaskIfNeeded();
@@ -764,5 +804,15 @@ public class TvPipTransition extends PipTransitionController implements
                         "Unexpected state for " + mPipTransitionState);
                 break;
         }
+    }
+
+    @Nullable
+    private Rect getActualBounds() {
+        if (mPipTransitionState.getPipTaskInfo() == null) {
+            return null;
+        }
+        ActivityManager.RunningTaskInfo taskInfo = mShellTaskOrganizer.getRunningTaskInfo(
+                mPipTransitionState.getPipTaskInfo().taskId);
+        return taskInfo != null ? taskInfo.configuration.windowConfiguration.getBounds() : null;
     }
 }
