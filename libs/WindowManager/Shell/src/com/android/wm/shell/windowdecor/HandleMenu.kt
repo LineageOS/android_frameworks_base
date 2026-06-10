@@ -59,6 +59,7 @@ import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventE
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_BROWSER
 import com.android.wm.shell.gamecontrols.GameControlsHelper
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import com.android.wm.shell.shared.split.SplitScreenConstants
@@ -121,6 +122,7 @@ private constructor(
     private val surfaceControlTransactionSupplier: () -> SurfaceControl.Transaction,
     private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) {
     private val isViewAboveStatusBar: Boolean
         get() = (DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue() && !taskInfo.isFreeform)
@@ -225,6 +227,7 @@ private constructor(
                     appToWebData = appToWebData,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     bind(taskInfo, shouldShowMoreActionsPill)
@@ -586,6 +589,7 @@ private constructor(
         private val appToWebData: AppToWebData?,
         private val splitScreenController: SplitScreenController,
         private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
     ) : OnClickListener {
         val rootView =
             LayoutInflater.from(context)
@@ -704,7 +708,8 @@ private constructor(
                 windowDecorationActions,
                 desktopModeUiEventLogger,
                 shouldShowDesktopModeButton,
-                decorThemeUtilFactory = decorThemeUtilFactory,
+                decorThemeUtilFactory,
+                bubbleFeatureConfig,
                 onPillItemClicked = { onHandleMenuClicked?.invoke() },
             )
             menuButtons.forEach { it.setOnClickListener(this) }
@@ -1016,6 +1021,7 @@ private constructor(
             captionX: Int,
             captionY: Int,
             decorThemeUtilFactory: DecorThemeUtil.Factory,
+            bubbleFeatureConfig: BubbleFeatureConfig,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1058,6 +1064,7 @@ private constructor(
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
                 decorThemeUtilFactory,
+                bubbleFeatureConfig,
             )
 
         @Deprecated("Handle menu should no longer have reference to window decoration")
@@ -1086,6 +1093,7 @@ private constructor(
             captionX: Int,
             captionY: Int,
             decorThemeUtilFactory: DecorThemeUtil.Factory,
+            bubbleFeatureConfig: BubbleFeatureConfig,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1128,6 +1136,7 @@ private constructor(
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
                 decorThemeUtilFactory,
+                bubbleFeatureConfig,
             )
     }
 }

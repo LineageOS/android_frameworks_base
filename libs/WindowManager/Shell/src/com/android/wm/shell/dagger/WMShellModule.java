@@ -1453,7 +1453,8 @@ public abstract class WMShellModule {
             VeiledTaskResizer veiledTaskResizer,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
-            DecorThemeUtil.Factory decorThemeUtilFactory
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            BubbleFeatureConfig bubbleFeatureConfig
     ) {
         if (!shelldesktopState.canEnterDesktopModeOrShowAppHandle()) {
             return Optional.empty();
@@ -1476,7 +1477,7 @@ public abstract class WMShellModule {
                 desksOrganizer, shelldesktopState, desktopConfig, userProfileContexts,
                 lockTaskChangeListener, pinnedLayerController.orElse(null),
                 pinnedLayerUiState.orElse(null), fluidTaskResizer, veiledTaskResizer,
-                multiDisplayTaskMover, snapController, decorThemeUtilFactory));
+                multiDisplayTaskMover, snapController, decorThemeUtilFactory, bubbleFeatureConfig));
     }
 
     @WMSingleton

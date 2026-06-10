@@ -109,6 +109,7 @@ import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
@@ -223,6 +224,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
     private final PinnedLayerController mPinnedLayerController;
     private final DesktopTasksController mDesktopTasksController;
     private final DecorThemeUtil.Factory mDecorThemeUtilFactory;
+    private final BubbleFeatureConfig mBubbleFeatureConfig;
 
     // Hover state for the layout menu and button. The menu will remain open as long as either of
     // these is true. See {@link #onMaximizeHoverStateChanged()}.
@@ -293,7 +295,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             FocusTransitionObserver focusTransitionObserver,
             PinnedLayerController pinnedLayerController,
             DesktopTasksController desktopTasksController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         this (context, userContext, displayController, taskResourceLoader, splitScreenController,
                 desktopUserRepositories, taskOrganizer, taskInfo, taskSurface, handler,
                 mainExecutor, mainDispatcher, mainScope, bgExecutor, transitions,
@@ -310,7 +313,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 desktopModeUiEventLogger, desktopModeCompatPolicy,
                 desktopState, desktopConfig, windowDecorationActions, lockTaskChangeListener,
                 focusTransitionObserver, pinnedLayerController, desktopTasksController,
-                decorThemeUtilFactory);
+                decorThemeUtilFactory, bubbleFeatureConfig);
     }
 
     DesktopModeWindowDecoration(
@@ -357,7 +360,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             FocusTransitionObserver focusTransitionObserver,
             PinnedLayerController pinnedLayerController,
             DesktopTasksController desktopTasksController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         super(context, handler, transitions, userContext, displayController, taskOrganizer,
                 taskInfo, taskSurface, surfaceControlBuilderSupplier,
                 surfaceControlTransactionSupplier, windowContainerTransactionSupplier,
@@ -394,6 +398,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
         mPinnedLayerController = pinnedLayerController;
         mDesktopTasksController = desktopTasksController;
         mDecorThemeUtilFactory = decorThemeUtilFactory;
+        mBubbleFeatureConfig = bubbleFeatureConfig;
     }
 
     /** Returns the last valid drag area of the task or null if the task cannot be dragged. */
@@ -1525,7 +1530,7 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 mDisplayController, mWindowDecorationActions, mTaskInfo, mDecorWindowContext,
                 (width, height) -> calculateLayoutMenuPosition(width, height),
                 mSurfaceControlTransactionSupplier, mDesktopModeUiEventLogger,
-                mSplitScreenController, mDecorThemeUtilFactory);
+                mSplitScreenController, mDecorThemeUtilFactory, mBubbleFeatureConfig);
 
         mLayoutMenu.show(
                 /* isTaskInImmersiveMode= */
@@ -1674,7 +1679,8 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 // actual contents of the caption, ignoring padding. This is currently relevant
                 // to the Header in desktop immersive.
                 mResult.mCaptionY + mResult.mCaptionTopPadding,
-                mDecorThemeUtilFactory
+                mDecorThemeUtilFactory,
+                mBubbleFeatureConfig
         );
         mWindowDecorViewHolder.onHandleMenuOpened();
         mHandleMenu.show(

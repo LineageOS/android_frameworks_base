@@ -41,12 +41,14 @@ import android.window.DesktopExperienceFlags
 import androidx.core.graphics.toPointF
 import androidx.test.filters.SmallTest
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags as WmShellFlags
 import com.android.wm.shell.R
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED
@@ -99,6 +101,7 @@ class HandleMenuTest : ShellTestCase() {
     @Mock private lateinit var mockSurfaceControlViewHostFactory: SurfaceControlViewHostFactory
 
     private val decorThemeUtilFactory = DecorThemeUtil.Factory()
+    private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
     private val handleMenuFactory = HandleMenu.HandleMenuFactory
     private lateinit var handleMenu: HandleMenu
 
@@ -419,6 +422,44 @@ class HandleMenuTest : ShellTestCase() {
         assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
     }
 
+    @Test
+    @DisableFlags(WmShellFlags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    fun bubbleButton_flagOff_isHidden() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val bubbleButton = handleMenuView.windowingPillView.findViewById<View>(R.id.floating_button)
+        assertThat(bubbleButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(WmShellFlags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    fun bubbleButton_flagOn_appBubblesNotSupported_isHidden() = runTest {
+        bubbleFeatureConfig.areAppBubblesSupported = false
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val bubbleButton = handleMenuView.windowingPillView.findViewById<View>(R.id.floating_button)
+        assertThat(bubbleButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(WmShellFlags.FLAG_ENABLE_BUBBLE_TO_FULLSCREEN)
+    fun bubbleButton_flagOn_appBubblesSupported_isVisible() = runTest {
+        bubbleFeatureConfig.areAppBubblesSupported = true
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val bubbleButton = handleMenuView.windowingPillView.findViewById<View>(R.id.floating_button)
+        assertThat(bubbleButton.visibility).isEqualTo(View.VISIBLE)
+    }
+
     private suspend fun createTaskInfo(
         windowingMode: Int,
         splitPosition: Int? = null,
@@ -523,6 +564,7 @@ class HandleMenuTest : ShellTestCase() {
                     captionY = captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             } else {
                 handleMenuFactory.create(
@@ -550,6 +592,7 @@ class HandleMenuTest : ShellTestCase() {
                     captionY = captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             }
         handleMenu.show(

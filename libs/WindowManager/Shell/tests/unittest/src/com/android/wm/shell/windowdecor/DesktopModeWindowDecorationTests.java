@@ -118,6 +118,7 @@ import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.splitscreen.SplitScreenController;
@@ -133,10 +134,16 @@ import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.functions.Function2;
+
+import kotlinx.coroutines.CoroutineScope;
+import kotlinx.coroutines.MainCoroutineDispatcher;
 
 import org.junit.After;
 import org.junit.Before;
@@ -147,12 +154,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import java.util.List;
-import java.util.function.Supplier;
-
-import kotlinx.coroutines.CoroutineScope;
-import kotlinx.coroutines.MainCoroutineDispatcher;
 
 /**
  * Tests for {@link DesktopModeWindowDecoration}.
@@ -280,6 +281,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
     private PinnedLayerController mPinnedLayerController;
     @Mock
     private DesktopTasksController mDesktopTasksController;
+    @Mock
+    private BubbleFeatureConfig mBubbleFeatureConfig;
     private DecorThemeUtil.Factory mDecorThemeUtilFactory = new DecorThemeUtil.Factory();
     private final TestHandler mTestHandler = new TestHandler(Looper.getMainLooper());
     @Captor
@@ -334,7 +337,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
         when(mMockHandleMenuFactory.create(any(), any(), any(), any(), any(), any(), anyInt(),
                 any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), anyBoolean(), any(), any(), any(), anyInt(), anyInt(),
-                anyInt(), anyInt(), any()))
+                anyInt(), anyInt(), any(), any()))
                 .thenReturn(mMockHandleMenu);
         when(mMockMultiInstanceHelper.supportsMultiInstanceSplit(any(), anyInt()))
                 .thenReturn(false);
@@ -1781,7 +1784,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 any(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), anyBoolean(), argThat(appToWebData ->
                         verifyAppToWebData(uri, appToWebData)),
-                any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), any());
+                any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), any(), any());
     }
 
     private boolean verifyAppToWebData(@Nullable Uri uri,
@@ -1895,7 +1898,7 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 mDesktopModeUiEventLogger, mDesktopModeCompatPolicy, mDesktopState,
                 mDesktopConfig, mMockWindowDecorationActions, mLockTaskChangeListener,
                 mFocusTransitionObserver, mPinnedLayerController, mDesktopTasksController,
-                mDecorThemeUtilFactory);
+                mDecorThemeUtilFactory, mBubbleFeatureConfig);
         windowDecor.setCaptionListeners(mMockTouchEventListener,
                 mMockTouchEventListener, mMockTouchEventListener);
         windowDecor.setExclusionRegionListener(mMockExclusionRegionListener);
@@ -2042,7 +2045,8 @@ public class DesktopModeWindowDecorationTests extends ShellTestCase {
                 @NonNull Supplier<SurfaceControl.Transaction> transactionSupplier,
                 @NonNull DesktopModeUiEventLogger desktopModeUiEventLogger,
                 @NonNull SplitScreenController splitScreenController,
-                @NonNull DecorThemeUtil.Factory decorThemeUtilFactory) {
+                @NonNull DecorThemeUtil.Factory decorThemeUtilFactory,
+                @NonNull BubbleFeatureConfig bubbleFeatureConfig) {
             return mLayoutMenu;
         }
     }

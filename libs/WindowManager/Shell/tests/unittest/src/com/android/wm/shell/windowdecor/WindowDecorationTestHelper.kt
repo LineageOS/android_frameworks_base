@@ -90,7 +90,7 @@ object WindowDecorationTestHelper {
                 (taskDescription ?: ActivityManager.TaskDescription()).apply {
                     topOpaqueSystemBarsAppearance =
                         topOpaqueSystemBarsAppearance and
-                                APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND.inv()
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND.inv()
                 }
         }
     }
@@ -102,7 +102,7 @@ object WindowDecorationTestHelper {
                 (taskDescription ?: ActivityManager.TaskDescription()).apply {
                     topOpaqueSystemBarsAppearance =
                         topOpaqueSystemBarsAppearance or
-                                APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
+                            APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND
                 }
         }
     }
@@ -187,6 +187,7 @@ object WindowDecorationTestHelper {
                 statusBarHoverResolver = statusBarHoverResolver,
                 desktopTasksController = mock(),
                 decorThemeUtilFactory = DecorThemeUtil.Factory(),
+                bubbleFeatureConfig = mock(),
             )
         val wrapped = decoration.wrapped()
         val positioner =
@@ -258,11 +259,11 @@ object WindowDecorationTestHelper {
 
         override fun acquire(context: Context, display: Display): WindowDecorViewHost =
             DefaultWindowDecorViewHost(
-                context = context,
-                mainScope = scope,
-                display = display,
-                viewHostAdapter = TestSurfaceControlViewHostAdapter(context, display),
-            )
+                    context = context,
+                    mainScope = scope,
+                    display = display,
+                    viewHostAdapter = TestSurfaceControlViewHostAdapter(context, display),
+                )
                 .also { viewHosts.add(it) }
 
         override fun release(viewHost: WindowDecorViewHost, t: SurfaceControl.Transaction) {

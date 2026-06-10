@@ -318,6 +318,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockMultiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
+                mock(),
             )
         desktopModeWindowDecorViewModel.setSplitScreenController(mockSplitScreenController)
         desktopModeWindowDecorViewModel.setFreeformTaskTransitionStarter(

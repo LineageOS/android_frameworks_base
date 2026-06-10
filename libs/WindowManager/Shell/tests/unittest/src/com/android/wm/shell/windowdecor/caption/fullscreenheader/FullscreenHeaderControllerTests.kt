@@ -238,6 +238,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                     any(),
                     any(),
                     any(),
+                    any(),
                 )
             )
             .thenReturn(mockLayoutMenu)
@@ -632,6 +633,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
                     any(),
                     any(),
                     any(),
+                    any(),
                 )
             )
             .thenAnswer { invocation ->
@@ -691,6 +693,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         val mockLayoutMenu = mock<LayoutMenu>()
         whenever(
                 mockLayoutMenuFactory.create(
+                    any(),
                     any(),
                     any(),
                     any(),
@@ -888,6 +891,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             onLongClickListener = mock(),
             onCaptionGenericMotionListener = mock(),
             syncQueue = mock(),
+            bubbleFeatureConfig = mock(),
         )
 
     private fun FullscreenHeaderController.relayout(taskInfo: RunningTaskInfo) {

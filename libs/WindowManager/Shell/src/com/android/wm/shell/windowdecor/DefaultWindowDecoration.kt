@@ -73,6 +73,7 @@ import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -168,6 +169,7 @@ constructor(
     val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) :
     WindowDecoration2<WindowDecorLinearLayout>(
         initialTaskInfo,
@@ -1256,6 +1258,7 @@ constructor(
                     focusTransitionObserver = focusTransitionObserver,
                     appHeaderViewHolderFactory = appHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             }
 
@@ -1295,6 +1298,7 @@ constructor(
                     lockTaskChangeListener,
                     { isKeyguardVisibleAndOccluded },
                     decorThemeUtilFactory,
+                    bubbleFeatureConfig,
                 )
             }
 
@@ -1359,6 +1363,7 @@ constructor(
                     initialShowCaption = statusBarHoverResolver(taskInfo.displayId),
                     fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             }
 
