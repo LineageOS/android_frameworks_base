@@ -19,9 +19,6 @@ package com.android.systemui.notifications.ui.composable
 
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +26,9 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -114,7 +113,6 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
@@ -239,8 +237,8 @@ fun ContentScope.ScrollingNotificationPanel(
         },
     isEmptySpaceClickable: Boolean = false,
     onEmptySpaceClick: (TransitionState) -> Unit = {},
-    scrollableContent: @Composable () -> Unit,
-    fixedContent: @Composable () -> Unit = {},
+    scrollableContent: @Composable ColumnScope.() -> Unit,
+    fixedContent: @Composable BoxScope.() -> Unit = {},
 ) {
     val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
@@ -318,8 +316,8 @@ fun ContentScope.NestedScrollingNotificationPanel(
     isEmptySpaceClickable: Boolean,
     onEmptySpaceClick: (TransitionState) -> Unit,
     allowSwipeToExpandChildren: () -> Boolean = { contentScrollState.value == 0 },
-    scrollableContent: @Composable () -> Unit,
-    fixedContent: @Composable () -> Unit = {},
+    scrollableContent: @Composable ColumnScope.() -> Unit,
+    fixedContent: @Composable BoxScope.() -> Unit = {},
 ) {
     /**
      * Space available for the notification stack on the screen. These bounds don't scroll off the
@@ -703,23 +701,6 @@ internal fun ContentScope.NonScrollingNotificationShadeContent(
     shouldIncludeHeadsUpSpace: Boolean = true,
 ) {
     Box(modifier) {
-        if (EmptyShadeInCompose.isEnabled) {
-            val isEmptyShadeVisible by
-                viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(initialValue = false)
-            AnimatedVisibility(
-                visible = isEmptyShadeVisible,
-                modifier = Modifier.align(Alignment.Center),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                viewModel.emptyShadeComposer.Content(
-                    viewModelFactory = viewModel.emptyShadeViewModelFactory,
-                    modifier =
-                        Modifier.element(Notifications.Elements.EmptyShadeContent)
-                            .sysuiResTag("empty_shade_content"),
-                )
-            }
-        }
         if (shouldIncludeHeadsUpSpace) {
             HeadsUpNotificationPlaceholder(
                 tag = tag,

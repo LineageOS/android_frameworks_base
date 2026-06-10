@@ -44,6 +44,7 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.ContainerState
 import com.android.compose.ui.graphics.container
@@ -71,6 +72,7 @@ import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import dagger.Lazy
 import javax.inject.Inject
@@ -264,6 +266,16 @@ constructor(
                                 )
                             }
                         }
+
+                        // Empty shade is placed in scrollable content here so that the NSSL
+                        // (which contains the footer) is positioned below it when empty.
+                        if (EmptyShadeInCompose.isEnabled) {
+                            AnimatedEmptyNotificationShade(
+                                viewModel = placeholderViewModel,
+                                modifier = Modifier.fillMaxWidth().animateContentSizeNoClip(),
+                            )
+                        }
+
                         StackPlaceholder(
                             tag = "NotifShadeOverlay",
                             viewModel = placeholderViewModel,

@@ -104,6 +104,7 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
+import com.android.systemui.notifications.ui.composable.AnimatedEmptyNotificationShade
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.NonScrollingNotificationShadeContent
 import com.android.systemui.notifications.ui.composable.Notifications
@@ -135,6 +136,7 @@ import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeI
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeSceneContentViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeUserActionsViewModel
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import dagger.Lazy
@@ -581,6 +583,15 @@ private fun ContentScope.SingleShade(
                         )
                     },
                     fixedContent = {
+                        // In Single Shade, empty shade is placed in fixed content to overlay
+                        // and center itself in the available space.
+                        if (EmptyShadeInCompose.isEnabled) {
+                            AnimatedEmptyNotificationShade(
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
+
                         NonScrollingNotificationShadeContent(
                             modifier = Modifier.fillMaxSize(),
                             tag = "$tag.Single",
@@ -869,6 +880,15 @@ private fun ContentScope.SplitShade(
                         )
                     },
                     fixedContent = {
+                        // In Split Shade, empty shade is placed in fixed content to overlay
+                        // and center itself in the available space.
+                        if (EmptyShadeInCompose.isEnabled) {
+                            AnimatedEmptyNotificationShade(
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        }
+
                         NonScrollingNotificationShadeContent(
                             modifier = Modifier.fillMaxSize(),
                             tag = "$tag.Split",
