@@ -19,16 +19,15 @@ import static com.android.ravenwood.common.RavenwoodInternalUtils.RAVENWOOD_VERB
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.platform.test.annotations.internal.InnerRunner;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.DisabledOnRavenwoodAssumptionException;
 import android.platform.test.ravenwood.RavenwoodEnablementChecker.FailureFromDisabledTestAssumptionException;
 import android.platform.test.ravenwood.RavenwoodShellCommandHandler.RavenwoodUnsupportedShellCommandException;
 import android.util.Log;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
 
 import org.junit.runner.Description;
-import org.junit.runner.RunWith;
 import org.junit.runner.notification.Failure;
 import org.junit.runner.notification.RunListener;
 import org.junit.runner.notification.RunNotifier;
@@ -38,6 +37,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -46,9 +46,11 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -365,14 +367,22 @@ public class RavenwoodTestStats {
         return '"' + s.replace("\"", "\"\"") + '"';
     }
 
-    private static String getAnnotations(@Nullable AnnotatedElement element) {
+    /**
+     * Get annotations on an element as a string.
+     */
+    @VisibleForTesting
+    public static String getAnnotations(@Nullable AnnotatedElement element) {
         if (element == null) {
             return "";
         }
         return annotationsToResult(Arrays.asList(element.getAnnotations()));
     }
 
-    private static String getAnnotations(@Nullable Description description) {
+    /**
+     * Get annotations on a test description as a string.
+     */
+    @VisibleForTesting
+    public static String getAnnotations(@Nullable Description description) {
         if (description == null) {
             return "";
         }
@@ -421,19 +431,95 @@ public class RavenwoodTestStats {
         return name;
     }
 
-    private static void appendAnnotationValue(StringBuilder sb, Annotation annot) {
-        String value = null;
-        if (annot instanceof RunWith a) {
-            value = a.value().getCanonicalName();
-        } else if (annot instanceof InnerRunner a) {
-            value = a.value().getCanonicalName();
-        }
-        if (value == null) {
+    private static void appendAnnotationValue(
+            @NonNull StringBuilder sb, @NonNull Annotation annot) {
+        Class<? extends Annotation> type = annot.annotationType();
+        Method[] methods = type.getDeclaredMethods();
+        if (methods.length == 0) {
             return;
         }
-        sb.append("(");
-        sb.append(value);
-        sb.append(")");
+
+        // Sort methods by name for deterministic output
+        Arrays.sort(methods, Comparator.comparing(Method::getName));
+
+        // Special case: if there's only one method named "value", we can omit "value ="
+        if (methods.length == 1 && "value".equals(methods[0].getName())) {
+            try {
+                methods[0].setAccessible(true);
+                Object value = methods[0].invoke(annot);
+                sb.append("(").append(formatAnnotationValue(value)).append(")");
+            } catch (Exception e) {
+                // Ignore
+            }
+            return;
+        }
+
+        StringBuilder paramsSb = new StringBuilder();
+        var sep = "";
+        for (Method m : methods) {
+            try {
+                m.setAccessible(true);
+                Object value = m.invoke(annot);
+                Object defaultValue = m.getDefaultValue();
+                if (Objects.deepEquals(value, defaultValue)) {
+                    continue; // Skip default values
+                }
+
+                paramsSb.append(sep);
+                paramsSb.append(m.getName());
+                paramsSb.append(" = ");
+                paramsSb.append(formatAnnotationValue(value));
+                sep = ", ";
+            } catch (Exception e) {
+                // Ignore
+            }
+        }
+
+        if (paramsSb.length() > 0) {
+            sb.append("(");
+            sb.append(paramsSb);
+            sb.append(")");
+        }
+    }
+
+    private static String formatAnnotationValue(@Nullable Object value) {
+        if (value == null) {
+            return "null";
+        }
+        Class<?> clazz = value.getClass();
+        if (clazz == String.class) {
+            return "\"" + escapeString((String) value) + "\"";
+        }
+        if (clazz == Class.class) {
+            return ((Class<?>) value).getCanonicalName() + ".class";
+        }
+        if (clazz.isEnum()) {
+            return clazz.getCanonicalName() + "." + ((Enum<?>) value).name();
+        }
+        if (clazz.isArray()) {
+            StringBuilder sb = new StringBuilder();
+            sb.append("{");
+            int length = java.lang.reflect.Array.getLength(value);
+            for (int i = 0; i < length; i++) {
+                if (i > 0) {
+                    sb.append(", ");
+                }
+                sb.append(formatAnnotationValue(java.lang.reflect.Array.get(value, i)));
+            }
+            sb.append("}");
+            return sb.toString();
+        }
+        return value.toString();
+    }
+
+    private static String escapeString(String s) {
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\t", "\\t")
+                .replace("\b", "\\b")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\f", "\\f");
     }
 
     /**

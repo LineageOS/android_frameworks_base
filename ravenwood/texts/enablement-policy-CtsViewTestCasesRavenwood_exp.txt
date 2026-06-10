@@ -11,6 +11,17 @@ android.view.cts.TextureViewStressTest never
 android.view.cts.TextureViewTest never
 android.view.cts.KeyEventTest#nativeKeyEventTest never
 
+# The following tests involve unsupported NDK features, so never try to run:
+android.view.cts.MotionEventTest#testJavaToNativeConverterMemoryLeak never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.MotionEventTest#testNativeConverter never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.MotionEventTest#testNativeToJavaConverter never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.MotionEventTest#testNativeToJavaConverterMemoryLeak never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.MotionEventTest#testNativeToJavaConverterMemoryLeakRecylingObjects never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.KeyEventTest#testJavaToNativeConverterMemoryLeak never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.KeyEventTest#testNativeConverter never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.KeyEventTest#testNativeToJavaConverter never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+android.view.cts.KeyEventTest#testNativeToJavaConverterMemoryLeak never # @DisabledOnRavenwood(reason = "Native NDK APIs are not supported yet")
+
 # Slow tests
 #android.view.animation.cts.GridLayoutAnimationControllerTest never
 #android.view.animation.cts.LayoutAnimationControllerTest never
@@ -272,15 +283,11 @@ android.view.cts.KeyEventTest#testIsMediaSessionKey enable
 android.view.cts.KeyEventTest#testIsModifierKey enable
 android.view.cts.KeyEventTest#testIsPrintingKey enable
 android.view.cts.KeyEventTest#testIsSystem enable
-android.view.cts.KeyEventTest#testJavaToNativeConverterMemoryLeak disable
 android.view.cts.KeyEventTest#testKeyCodeFromString enable
 android.view.cts.KeyEventTest#testMetaKeyStates enable
 android.view.cts.KeyEventTest#testMetaOn enable
 android.view.cts.KeyEventTest#testMetaStateHasModifiers enable
 android.view.cts.KeyEventTest#testMetaStateHasNoModifiers enable
-android.view.cts.KeyEventTest#testNativeConverter disable
-android.view.cts.KeyEventTest#testNativeToJavaConverter disable
-android.view.cts.KeyEventTest#testNativeToJavaConverterMemoryLeak disable
 android.view.cts.KeyEventTest#testNormalizeMetaState enable
 android.view.cts.KeyEventTest#testToString enable
 android.view.cts.KeyEventTest#testWriteToParcel enable
@@ -352,11 +359,6 @@ android.view.cts.MotionEventTest#testGetHistoricalDataWithTwoPointers enable
 android.view.cts.MotionEventTest#testGetHistorySize enable
 android.view.cts.MotionEventTest#testGetRawCoordsWithTwoPointers enable
 android.view.cts.MotionEventTest#testIsButtonPressed enable
-android.view.cts.MotionEventTest#testJavaToNativeConverterMemoryLeak disable
-android.view.cts.MotionEventTest#testNativeConverter disable
-android.view.cts.MotionEventTest#testNativeToJavaConverter disable
-android.view.cts.MotionEventTest#testNativeToJavaConverterMemoryLeak disable
-android.view.cts.MotionEventTest#testNativeToJavaConverterMemoryLeakRecylingObjects disable
 android.view.cts.MotionEventTest#testNoLocationOffsetForNonPointerSource enable
 android.view.cts.MotionEventTest#testObtainAllFields enable
 android.view.cts.MotionEventTest#testObtainBasic enable
@@ -979,7 +981,7 @@ android.view.cts.ViewTest#testOnFocusChanged enable
 android.view.cts.ViewTest#testOnFocusChanged_callsRequestRectangleOnScreen enable
 android.view.cts.ViewTest#testOnFocusChanged_withScrollOffsets_cancelsScrollOffsets enable
 android.view.cts.ViewTest#testOnHoverEvent enable
-android.view.cts.ViewTest#testOnKeyDownOrUp enable
+android.view.cts.ViewTest#testOnKeyDownOrUp enable :large
 android.view.cts.ViewTest#testOnKeyMultiple enable
 android.view.cts.ViewTest#testOnKeyShortcut enable
 android.view.cts.ViewTest#testOnSizeChanged enable

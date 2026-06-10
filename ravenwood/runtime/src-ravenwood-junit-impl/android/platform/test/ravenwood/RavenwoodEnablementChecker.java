@@ -390,6 +390,20 @@ public abstract class RavenwoodEnablementChecker {
                     ));
                 }
 
+                // We want 'never' from policy file to win over annotations.
+                chain.add(new PolicyChecker() {
+                    @Override
+                    public RunPolicy getClassPolicy(Class<?> testClass) {
+                        var p = subChecker.getClassPolicy(testClass);
+                        return p == RunPolicy.NeverRun ? p : RunPolicy.Unspecified;
+                    }
+                    @Override
+                    public RunPolicy getMethodPolicy(Description description) {
+                        var p = subChecker.getMethodPolicy(description);
+                        return p == RunPolicy.NeverRun ? p : RunPolicy.Unspecified;
+                    }
+                });
+
                 // Annotations always win over the text policy file.
                 chain.add(new AnnotationPolicyChecker());
 
