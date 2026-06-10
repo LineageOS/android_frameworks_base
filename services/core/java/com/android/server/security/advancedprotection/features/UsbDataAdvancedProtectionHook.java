@@ -604,8 +604,11 @@ public class UsbDataAdvancedProtectionHook extends AdvancedProtectionHook {
     }
 
     private boolean deviceHaveAndroidAutoConnection() {
-        if (mUsbManager.getAccessoryList() == null) return false;
-        for (UsbAccessory accessory : mUsbManager.getAccessoryList()) {
+        UsbAccessory[] accessoryList = mUsbManager.getAccessoryList();
+        if (accessoryList == null) {
+            return false;
+        }
+        for (UsbAccessory accessory : accessoryList) {
             // https://docs.partner.android.com/auto/resources/huig/huig_next/huig_head_next#R03-242
             if (accessory.getManufacturer().equals("Android")
                     && accessory.getModel().equals("Android Auto")) {
