@@ -19,6 +19,7 @@ package android.graphics;
 import android.animation.Animator;
 import android.annotation.BytesLong;
 import android.annotation.ColorInt;
+import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -29,6 +30,7 @@ import android.view.NativeVectorDrawableAnimator;
 import android.view.Surface;
 import android.view.View;
 
+import com.android.graphics.hwui.flags.Flags;
 import com.android.internal.util.ArrayUtils;
 
 import dalvik.annotation.optimization.CriticalNative;
@@ -1016,7 +1018,7 @@ public final class RenderNode {
      *          null clears all previously configured RenderEffects
      * @return True if the value changed, false if the new value was the same as the previous value.
      */
-    @Hide
+    @FlaggedApi(Flags.FLAG_SET_BACKDROP_RENDER_EFFECT_API)
     public boolean setBackdropRenderEffect(@Nullable RenderEffect renderEffect) {
         return nSetBackdropRenderEffect(mNativeRenderNode,
                 renderEffect != null ? renderEffect.getNativeInstance() : 0);
