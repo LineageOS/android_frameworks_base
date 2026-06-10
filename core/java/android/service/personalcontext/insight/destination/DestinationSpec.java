@@ -45,6 +45,7 @@ public abstract class DestinationSpec {
                     DESTINATION_SPEC_TYPE_UNKNOWN,
                     DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN,
                     DESTINATION_SPEC_TYPE_CATCH_ALL,
+                    DESTINATION_SPEC_TYPE_NOTIFICATION,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DestinationSpecType {}
@@ -52,6 +53,7 @@ public abstract class DestinationSpec {
     static final int DESTINATION_SPEC_TYPE_UNKNOWN = -1;
     static final int DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN = 1;
     static final int DESTINATION_SPEC_TYPE_CATCH_ALL = 2;
+    static final int DESTINATION_SPEC_TYPE_NOTIFICATION = 3;
 
     private final int mType;
 

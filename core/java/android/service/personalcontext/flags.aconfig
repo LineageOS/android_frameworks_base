@@ -149,3 +149,10 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    namespace: "personal_context"
+    name: "surface_notification_renderer"
+    description: "Adds a surface-based notification renderer"
+    bug: "521210090"
+}
