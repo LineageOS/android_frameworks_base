@@ -20,7 +20,10 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.content.ClipData;
+
+import java.util.List;
 
 /** Local system service interface for {@link DataLeakPreventionService}. */
 public abstract class DataLeakPreventionManagerInternal {
@@ -43,4 +46,56 @@ public abstract class DataLeakPreventionManagerInternal {
      */
     public abstract boolean isDragAndDropAllowed(
             int sourceUid, int targetUid, @Nullable ClipData clipData);
+
+    /**
+     * Returns whether screen capture data leak prevention is enabled for at least one of the
+     * specified users.
+     *
+     * <p>This is used by the system to decide whether the user owning a window is under DLP policy
+     * control. A list of user IDs is used to support multiple window scenarios (e.g., capturing a
+     * display).
+     *
+     * @param userIds the list of user IDs representing the owners of the windows to check
+     * @return {@code true} if DLP is enabled for at least one user in the list, {@code false}
+     *     otherwise
+     */
+    public abstract boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds);
+
+    /**
+     * Returns whether screen capture is allowed between the source (captured)
+     * and target (capturing) apps.
+     *
+     * <p>This is a new API backed only by the DLP policy.
+     *
+     * @param sourceUids the list of UIDs of the source (captured) apps whose
+     *     windows are being captured
+     * @param targetUid the UID of the target (capturing) app attempting to
+     *     capture the screen
+     * @return the {@link DataLeakPreventionVerdict} indicating if it is allowed
+     */
+    public abstract DataLeakPreventionVerdict isScreenCaptureAllowed(
+            List<Integer> sourceUids, int targetUid);
+
+    /**
+     * Returns whether screen capture is allowed for the user.
+     *
+     * <p>This is determined by the DLP policy, falling back to the Android Enterprise (AE) policy
+     * (set by {@link #setScreenCaptureDisallowedUser}) in order of precedence.
+     *
+     * @param userId the ID of the user to check
+     * @return {@code true} if screen capture is allowed, {@code false} otherwise
+     */
+    public abstract boolean isScreenCaptureAllowed(@UserIdInt int userId);
+
+    /**
+     * Sets whether screen capture is disallowed for a user.
+     *
+     * <p>This allows the Device Policy Manager Service (DPMS) to set the Android Enterprise (AE)
+     * policy (in place of {@link android.app.admin.DevicePolicyCache#isScreenCaptureAllowed}) on
+     * screen capture for migration purposes.
+     *
+     * @param userId the ID of the user
+     * @param disallowed {@code true} to disallow screen capture, {@code false} to allow it
+     */
+    public abstract void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed);
 }

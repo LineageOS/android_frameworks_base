@@ -18,18 +18,16 @@ package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.admin.dataleakprevention.AppMatcher;
+import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdictAllow;
 import android.app.admin.dataleakprevention.DestinationMatcher;
-import android.app.admin.dataleakprevention.EnforcementAction;
-import android.app.admin.dataleakprevention.SourceMatcher;
 import android.app.admin.dataleakprevention.TransferAction;
-import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.app.dataleakprevention.flags.Flags;
 import android.content.ClipData;
 import android.content.Context;
-import android.util.ArraySet;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.SystemServerLock;
@@ -74,7 +72,7 @@ public final class DataLeakPreventionService {
             extends DataLeakPreventionManagerInternal {
         @Override
         public void onDataLeakPreventionPolicyChanged(
-                int userId, @NonNull DataLeakPrevention policy) {
+                @UserIdInt int userId, @NonNull DataLeakPrevention policy) {
             List<DataLeakPreventionRule> originalRules = policy.getRules();
             List<FastRule> newRules = new ArrayList<>(originalRules.size());
 
@@ -93,6 +91,30 @@ public final class DataLeakPreventionService {
                 int sourceUid, int targetUid, @Nullable ClipData clipData) {
             // TODO: Implement drag/drop handling.
             return true;
+        }
+
+        @Override
+        public boolean isScreenCaptureDataLeakPreventionEnabled(List<Integer> userIds) {
+            // TODO: b/522112506 - implement
+            return false;
+        }
+
+        @Override
+        public boolean isScreenCaptureAllowed(@UserIdInt int userId) {
+            // TODO: b/522112506 - implement
+            return true;
+        }
+
+        @Override
+        public DataLeakPreventionVerdict isScreenCaptureAllowed(
+                List<Integer> sourceUids, int targetUid) {
+            // TODO: b/522112506 - implement
+            return DataLeakPreventionVerdict.allow(new DataLeakPreventionVerdictAllow());
+        }
+
+        @Override
+        public void setScreenCaptureDisallowedUser(@UserIdInt int userId, boolean disallowed) {
+            // TODO: b/522112506 - implement
         }
     }
 

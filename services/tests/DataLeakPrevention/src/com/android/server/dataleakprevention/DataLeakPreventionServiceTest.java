@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DataLeakPreventionVerdict;
 import android.app.admin.dataleakprevention.DestinationMatcher;
 import android.app.admin.dataleakprevention.EnforcementAction;
 import android.app.admin.dataleakprevention.SourceMatcher;
@@ -37,6 +38,7 @@ import org.junit.runner.RunWith;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 /** Tests for {@link DataLeakPreventionService}. */
 @RunWith(AndroidJUnit4.class)
@@ -260,6 +262,30 @@ public class DataLeakPreventionServiceTest {
         assertThat(match).isNotNull();
         assertThat(match.getRuleId()).isEqualTo("rule1");
         assertThat(match.getEnforcementAction()).isEqualTo(redactAction);
+    }
+
+    @Test
+    public void testIsScreenCaptureDataLeakPreventionEnabled_defaultFalse() {
+        assertThat(mInternalService.isScreenCaptureDataLeakPreventionEnabled(List.of(0))).isFalse();
+    }
+
+    @Test
+    public void testIsScreenCaptureAllowed_singleArg_defaultTrue() {
+        assertThat(mInternalService.isScreenCaptureAllowed(0)).isTrue();
+    }
+
+    @Test
+    public void testIsScreenCaptureAllowed_twoArgs_defaultAllowed() {
+        DataLeakPreventionVerdict verdict = mInternalService.isScreenCaptureAllowed(
+                /* sourceUids= */ List.of(1001), /* targetUid= */ 1000);
+        assertThat(verdict.getTag()).isEqualTo(DataLeakPreventionVerdict.allow);
+    }
+
+    @Test
+    public void testSetScreenCaptureDisallowedUser_doesNotCrash() {
+        // Should not crash, currently a stub
+        mInternalService.setScreenCaptureDisallowedUser(0, true);
+        mInternalService.setScreenCaptureDisallowedUser(0, false);
     }
 
     private DataLeakPrevention createPolicyWithOneRule(
