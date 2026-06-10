@@ -85,14 +85,16 @@ void PropertyValuesAnimatorSet::onPlayTimeChanged(nsecs_t playTime) {
 
 void PropertyValuesAnimatorSet::start(AnimationListener* listener) {
     init();
-    mOneShotListener = listener;
+    mStagingOneShotListener = listener;
+    mPendingListenerPush = true;
     mRequestId++;
     BaseRenderNodeAnimator::start();
 }
 
 void PropertyValuesAnimatorSet::reverse(AnimationListener* listener) {
     init();
-    mOneShotListener = listener;
+    mStagingOneShotListener = listener;
+    mPendingListenerPush = true;
     mRequestId++;
     BaseRenderNodeAnimator::reverse();
 }
@@ -105,6 +107,15 @@ void PropertyValuesAnimatorSet::reset() {
 void PropertyValuesAnimatorSet::end() {
     mRequestId++;
     BaseRenderNodeAnimator::end();
+}
+
+void PropertyValuesAnimatorSet::pushStaging(AnimationContext& context) {
+    if (mPendingListenerPush) {
+        mOneShotListener = mStagingOneShotListener;
+        mStagingOneShotListener = nullptr;
+        mPendingListenerPush = false;
+    }
+    BaseRenderNodeAnimator::pushStaging(context);
 }
 
 void PropertyValuesAnimatorSet::init() {
