@@ -101,11 +101,6 @@ interface SceneInteractor {
         keyguardState: KeyguardState? = null,
     )
 
-    /** Jvm overloads version of [snapToGoneForUnlockedPowerLaunchGesture]. */
-    fun snapToGoneForUnlockedPowerLaunchGesture(loggingReason: String) {
-        snapToGoneForUnlockedPowerLaunchGesture(loggingReason, HideOverlayCommand.HideAll, null)
-    }
-
     /**
      * Requests a scene change to the given scene.
      *
