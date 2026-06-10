@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.app.contentsafety;
+package android.service.contentsafety;
 
 import android.app.contentsafety.ClassifiableContent;
 import android.app.contentsafety.IContentSafetyCallback;

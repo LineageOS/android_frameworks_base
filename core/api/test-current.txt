@@ -812,10 +812,6 @@ package android.app.cloudsearch {
 
 package android.app.contentsafety {
 
-  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
-    method public void onServiceBound(@Nullable android.content.Intent);
-  }
-
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION) public void setShouldAllowBypassingContentSafetyRoleQualification(boolean);
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void setShouldAllowBypassingContentSafetySandboxingForUser(int, boolean);
@@ -3554,6 +3550,10 @@ package android.service.chooser {
 }
 
 package android.service.contentsafety {
+
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
+    method public void onServiceBound(@Nullable android.content.Intent);
+  }
 
   @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public abstract class ContentSafetyService extends android.app.Service {
     method public void onReady();

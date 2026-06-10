@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package android.app.contentsafety;
+package android.service.contentsafety;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -24,6 +24,9 @@ import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
 import android.app.Service;
+import android.app.contentsafety.ClassifiableContent;
+import android.app.contentsafety.ContentClassificationResult;
+import android.app.contentsafety.IContentSafetyCallback;
 import android.app.contentsafety.flags.Flags;
 import android.content.Intent;
 import android.os.Handler;
