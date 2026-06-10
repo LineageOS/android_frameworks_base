@@ -22,7 +22,6 @@ import android.annotation.NonNull;
  * The default implementation of {@link KinematicScrollerSystem} in the Android platform.
  *
  * <p>TODO(b/497943375): Once ready, the implementation computations should use the NDK APIs
- *
  */
 final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
@@ -76,10 +75,30 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
     @Override
     public void advanceTo(long timeMillis) {
-        if (isAccumulating()) {
-            boolean accumulated = advanceWhileAccumulating(timeMillis);
-            if (!accumulated) {
+        if (isAccumulatingVelocity()) {
+            long stableTimeMillis =
+                    getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);
+            if (timeMillis >= stableTimeMillis) {
+                // The transition from accumulation to deceleration will happen in this frame.
+                // We need to split the frame so that we perform the necessary accumulation until
+                // the continuous point when the stable accumulated velocity is reached
+                float timeDeltaAccumSec = (stableTimeMillis - mCurrentTimeMillis) / 1000f;
+                if (timeDeltaAccumSec > 0) {
+                  // Last mid-frame accumulation
+                    float nextVelocityAbs = getNextAccumulatedVelocityAbs(timeDeltaAccumSec);
+                    mCurrentPosition =
+                            getNextAccumulatedPosition(timeDeltaAccumSec, nextVelocityAbs);
+                    mCurrentVelocity = Math.signum(mCurrentVelocity) * nextVelocityAbs;
+                    mCurrentTimeMillis = stableTimeMillis;
+                }
+
+                // Transition to deceleration for the rest of the frame
+                mTargetAccumulationVelocity = 0f;
+                mCurrentMaxAccumulatedVelocity = 0f;
+
                 advanceWhileDecelerating(timeMillis);
+            } else {
+                advanceWhileAccumulating(timeMillis);
             }
         } else {
             advanceWhileDecelerating(timeMillis);
@@ -88,20 +107,11 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
 
     private boolean advanceWhileAccumulating(long timeMillis) {
         float timeDeltaSec = (timeMillis - mCurrentTimeMillis) / 1000f;
-        float currentVelocityAbs = Math.abs(mCurrentVelocity);
         float nextVelocityAbs = getNextAccumulatedVelocityAbs(timeDeltaSec);
-        if (Math.abs(nextVelocityAbs - currentVelocityAbs)
-                <= ACCUMULATION_VELOCITY_STABILITY_DELTA) {
-            mTargetAccumulationVelocity = 0f;
-            mCurrentMaxAccumulatedVelocity = 0f;
-            return false;
-        } else {
-            // The new state results from accumulating velocity
-            mCurrentPosition = getNextAccumulatedPosition(timeDeltaSec, nextVelocityAbs);
-            mCurrentVelocity = Math.signum(mCurrentVelocity) * nextVelocityAbs;
-            mCurrentTimeMillis = timeMillis;
-            return true;
-        }
+        mCurrentPosition = getNextAccumulatedPosition(timeDeltaSec, nextVelocityAbs);
+        mCurrentVelocity = Math.signum(mCurrentVelocity) * nextVelocityAbs;
+        mCurrentTimeMillis = timeMillis;
+        return true;
     }
 
     private float getNextAccumulatedVelocityAbs(float timeDeltaSec) {
@@ -163,34 +173,49 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     }
 
     @Override
-    public void addVelocity(float extraVelocity) {
-        if (Math.signum(extraVelocity) != Math.signum(mCurrentVelocity)) return;
-
-        float extraVelocityAbs = Math.abs(extraVelocity);
-        if (mCurrentMaxAccumulatedVelocity == 0
-                && extraVelocityAbs >= mVelocityAccumulationThreshold) {
-            // This is the first time that velocity is to be accumulated. We then set the ceiling
-            // of the velocity accumulation at this time using the current velocity
-            mCurrentMaxAccumulatedVelocity = Math.abs(mCurrentVelocity) + mMaxAccumulatedVelocity;
-        }
-
-        // Define the target that we accumulate to, capped by the mCurrentMaxAccumulatedVelocity
-        mTargetAccumulationVelocity =
-                Math.min(
-                        Math.abs(mCurrentVelocity) + extraVelocityAbs,
-                        mCurrentMaxAccumulatedVelocity);
-    }
-
-    private boolean isAccumulating() {
-        return mMaxAccumulatedVelocity != 0f && mTargetAccumulationVelocity != 0f;
-    }
-
-    @Override
     public void setInitialState(
             float initialPosition, float initialVelocity, long initialTimeMillis) {
         mCurrentVelocity = initialVelocity;
         mCurrentPosition = initialPosition;
         mCurrentTimeMillis = initialTimeMillis;
+    }
+
+    @Override
+    public void accumulateVelocityOrRestart(
+            float extraVelocity, float startPosition, long startTimeMillis) {
+        if (Math.signum(extraVelocity) == Math.signum(mCurrentVelocity)) {
+            float extraVelocityAbs = Math.abs(extraVelocity);
+            boolean canAccumulate =
+                    mCurrentMaxAccumulatedVelocity != 0f
+                            || extraVelocityAbs >= mVelocityAccumulationThreshold;
+
+            if (canAccumulate) {
+                if (mCurrentMaxAccumulatedVelocity == 0f) {
+                    // Velocity accumulation will start for the first time, so we set the maximum
+                    // velocity that could be reached.
+                    mCurrentMaxAccumulatedVelocity =
+                            Math.abs(mCurrentVelocity) + mMaxAccumulatedVelocity;
+                }
+
+                // Update the current target velocity to reach
+                mTargetAccumulationVelocity =
+                        Math.min(
+                                Math.abs(mCurrentVelocity) + extraVelocityAbs,
+                                mCurrentMaxAccumulatedVelocity);
+                mCurrentPosition = startPosition;
+                mCurrentTimeMillis = startTimeMillis;
+                return;
+            }
+        }
+
+        // Fallback to starting a new session (resetting accumulation)
+        reset();
+        setInitialState(startPosition, extraVelocity, startTimeMillis);
+    }
+
+    @Override
+    public boolean isAccumulatingVelocity() {
+        return mMaxAccumulatedVelocity != 0f && mTargetAccumulationVelocity != 0f;
     }
 
     @Override
@@ -227,7 +252,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     public float estimateStablePosition() {
         float startingPosition;
         float startingVelocity;
-        if (isAccumulating()) {
+        if (isAccumulatingVelocity()) {
             long stableTimeMillis =
                     getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);
             startingPosition =
@@ -295,7 +320,7 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     public long estimateStableTimeMillis() {
         long startingTimeMillis;
         float startingVelocity;
-        if (isAccumulating()) {
+        if (isAccumulatingVelocity()) {
             startingTimeMillis =
                     getStableAccumulationTimeMillis(mCurrentTimeMillis, mCurrentVelocity);
             float direction = Math.signum(mCurrentVelocity);
@@ -315,10 +340,15 @@ final class KinematicScrollerSystemImpl implements KinematicScrollerSystem {
     }
 
     public long getStableAccumulationTimeMillis(long startTimeMillis, float startVelocity) {
-        double expTerm =
-                Math.log(
-                        (mTargetAccumulationVelocity - Math.abs(startVelocity))
-                                / ACCUMULATION_VELOCITY_STABILITY_DELTA);
+        float diff = mTargetAccumulationVelocity - Math.abs(startVelocity);
+        if (diff <= 0) {
+            return startTimeMillis;
+        }
+        double logArg = diff / ACCUMULATION_VELOCITY_STABILITY_DELTA;
+        if (logArg <= 0) {
+            return startTimeMillis;
+        }
+        double expTerm = Math.log(logArg);
         return startTimeMillis + (long) (mAccumulationTimeConstant * expTerm * 1000);
     }
 
