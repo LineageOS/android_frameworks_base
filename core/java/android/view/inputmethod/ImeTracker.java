@@ -510,14 +510,6 @@ public interface ImeTracker {
     void onFailed(@Nullable Token token, @Phase int phase);
 
     /**
-     * Called when an IME request reached a flow that is not yet implemented.
-     *
-     * @param token the token tracking the request or {@code null} otherwise.
-     * @param phase the phase the request was currently at.
-     */
-    void onTodo(@Nullable Token token, @Phase int phase);
-
-    /**
      * Called when an IME request is cancelled.
      *
      * @param token the token tracking the request or {@code null} otherwise.
@@ -578,13 +570,13 @@ public interface ImeTracker {
     }
 
     /**
-     * Get the singleton request tracker instance.
+     * Get the singleton show/hide request tracker instance.
      *
-     * @return the singleton request tracker instance
+     * @return the singleton show/hide request tracker instance
      */
     @NonNull
-    static ImeTracker forLogging() {
-        return LOGGER;
+    static ImeShowTracker forLogging() {
+        return SHOW_TRACKER;
     }
 
     /**
@@ -607,221 +599,14 @@ public interface ImeTracker {
         return LATENCY_TRACKER;
     }
 
-    /** The singleton IME tracker instance. */
-    @NonNull
-    ImeTracker LOGGER = new ImeTracker() {
-
-        {
-            // Update system properties when they change.
-            SystemProperties.addChangeCallback(this::updateSystemProperties);
-
-            if (android.tracing.Flags.imetrackerProtolog()) {
-                ProtoLog.registerLogGroupInProcess(IME_TRACKER);
-            }
-        }
-
-        /** Use {@link #getService} to read this value. */
-        @Nullable private ImeTrackerServiceWrapper mService;
-
-        /** Whether relevant system property values have been fetched for the first time. */
-        @NonNull private AtomicBoolean mSystemPropertiesInitialized = new AtomicBoolean(false);
-
-        /**
-         * Whether {@link #onProgress} calls should be logged. Use {@link #shouldLogProgress} to
-         * read this value.
-         */
-        @NonNull private AtomicBoolean mLogProgress = new AtomicBoolean();
-
-        /**
-         * Whether the stack trace at the request call site should be logged. Use {@link
-         * #shouldLogStackTrace} to read this value.
-         */
-        @NonNull private AtomicBoolean mLogStackTrace = new AtomicBoolean();
-
-        @NonNull
-        @Override
-        public Token onStart(@NonNull String component, int uid, @Type int type, @Origin int origin,
-                @SoftInputShowHideReason int reason, boolean fromUser, @UserIdInt int userId,
-                int displayId) {
-            final var token = Token.createToken(component);
-            final long startWallTimeMs = System.currentTimeMillis();
-            final long startTimestampMs = SystemClock.elapsedRealtime();
-
-            var service = getService();
-            if (service != null) {
-                service.onStart(
-                        token,
-                        uid,
-                        type,
-                        origin,
-                        reason,
-                        fromUser,
-                        userId,
-                        displayId,
-                        startWallTimeMs,
-                        startTimestampMs);
-            }
-
-            log("%s: %s at %s reason %s fromUser %b%s displayId %d%s", token.mTag,
-                    getOnStartPrefix(type), Debug.originToString(origin),
-                    InputMethodDebug.softInputDisplayReasonToString(reason), fromUser,
-                    userId != UserHandle.USER_NULL ? " userId " + userId : "",
-                    displayId,
-                    shouldLogStackTrace()
-                        ? " Stack trace=" + Log.getStackTraceString(new Throwable()) : ""
-            );
-            return token;
-        }
-
-        @Override
-        public void onProgress(@Nullable Token token, @Phase int phase) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onProgress(token, phase);
-            }
-
-            if (shouldLogProgress()) {
-                log("%s: onProgress at %s", token.mTag, Debug.phaseToString(phase));
-            }
-        }
-
-        @Override
-        public void onFailed(@Nullable Token token, @Phase int phase) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onFailed(token, phase);
-            }
-
-            log("%s: onFailed at %s", token.mTag, Debug.phaseToString(phase));
-        }
-
-        @Override
-        public void onTodo(@Nullable Token token, @Phase int phase) {
-            if (token == null) return;
-            log("%s: onTodo at %s", token.mTag, Debug.phaseToString(phase));
-        }
-
-        @Override
-        public void onCancelled(@Nullable Token token, @Phase int phase) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onCancelled(token, phase);
-            }
-
-            log("%s: onCancelled at %s", token.mTag, Debug.phaseToString(phase));
-        }
-
-        @Override
-        public void onShown(@Nullable Token token) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onShown(token);
-            }
-
-            log("%s: onShown", token.mTag);
-        }
-
-        @Override
-        public void onHidden(@Nullable Token token) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onHidden(token);
-            }
-
-            log("%s: onHidden", token.mTag);
-        }
-
-        @Override
-        public void onDispatched(@Nullable Token token) {
-            if (token == null) return;
-
-            var service = getService();
-            if (service != null) {
-                service.onDispatched(token);
-            }
-
-            log("%s: onDispatched", token.mTag);
-        }
-
-        @Override
-        public void onUserFinished(@Nullable Token token, boolean shown) {
-            if (token == null) return;
-            // This is already sent to ImeTrackerService to mark it finished during onDispatched.
-
-            log("%s: onUserFinished %s", token.mTag, shown ? "shown" : "hidden");
-        }
-
-        @Nullable
-        private ImeTrackerServiceWrapper getService() {
-            if (mService == null) {
-                // Note that this is not guaranteed to return a non-null value.
-                mService = IInputMethodManagerGlobalInvoker.getImeTrackerService();
-            }
-
-            return mService;
-        }
-
-        /**
-         * Gets the prefix string for {@link #onStart} based on the given request type.
-         *
-         * @param type request type for which to create the prefix string with.
-         */
-        @NonNull
-        private static String getOnStartPrefix(@Type int type) {
-            return switch (type) {
-                case TYPE_SHOW -> "onRequestShow";
-                case TYPE_HIDE -> "onRequestHide";
-                case TYPE_USER -> "onRequestUser";
-                default -> "onRequestUnknown";
-            };
-        }
-
-        /** Whether {@link #onProgress} calls should be logged. */
-        private boolean shouldLogProgress() {
-            initializeSystemPropertiesIfNeeded();
-            return mLogProgress.get();
-        }
-
-        /** Whether the stack trace at the request call site should be logged. */
-        private boolean shouldLogStackTrace() {
-            initializeSystemPropertiesIfNeeded();
-            return mLogStackTrace.get();
-        }
-
-        /**
-         * Initializes the system properties for the first time if they have not already been
-         * initialized.
-         */
-        private void initializeSystemPropertiesIfNeeded() {
-            if (!mSystemPropertiesInitialized.get()) {
-                updateSystemProperties();
-            }
-        }
-
-        /** Reloads the system properties related to this class. */
-        private void updateSystemProperties() {
-            mLogProgress.set(SystemProperties.getBoolean("persist.debug.imetracker", false));
-            mLogStackTrace.set(SystemProperties.getBoolean(
-                    "persist.debug.imerequest.logstacktrace", false));
-            mSystemPropertiesInitialized.set(true);
-        }
-    };
+    /** The singleton IME tracker instance for show/hide requests. */
+    @NonNull ImeShowTracker SHOW_TRACKER = new ImeShowTracker();
 
     /** The singleton IME tracker instance for instrumenting jank metrics. */
-    ImeJankTracker JANK_TRACKER = new ImeJankTracker();
+    @NonNull ImeJankTracker JANK_TRACKER = new ImeJankTracker();
 
     /** The singleton IME tracker instance for instrumenting latency metrics. */
-    ImeLatencyTracker LATENCY_TRACKER = new ImeLatencyTracker();
+    @NonNull ImeLatencyTracker LATENCY_TRACKER = new ImeLatencyTracker();
 
     /** A token that tracks the progress of an IME request. */
     final class Token implements Parcelable {
@@ -1018,6 +803,222 @@ public interface ImeTracker {
             // Log only to logcat
             final var message = TextUtils.formatSimple(messageString, args);
             Log.i(TAG, message);
+        }
+    }
+
+    /**
+     * A tracker instance which is in charge of logging show/hide request updates and propagating
+     * them to {@link com.android.server.inputmethod.ImeTrackerService}. This class disallows
+     * instantiating from outside, use {@link #forLogging()} to get the singleton.
+     */
+    final class ImeShowTracker implements ImeTracker {
+        /** Use {@link #getService} to read this value. */
+        @Nullable private ImeTrackerServiceWrapper mService;
+
+        /** Whether relevant system property values have been fetched for the first time. */
+        @NonNull private AtomicBoolean mSystemPropertiesInitialized = new AtomicBoolean(false);
+
+        /**
+         * Whether {@link #onProgress} calls should be logged. Use {@link #shouldLogProgress} to
+         * read this value.
+         */
+        @NonNull private AtomicBoolean mLogProgress = new AtomicBoolean();
+
+        /**
+         * Whether the stack trace at the request call site should be logged. Use {@link
+         * #shouldLogStackTrace} to read this value.
+         */
+        @NonNull private AtomicBoolean mLogStackTrace = new AtomicBoolean();
+
+        private ImeShowTracker() {
+            // Update system properties when they change.
+            SystemProperties.addChangeCallback(this::updateSystemProperties);
+
+            if (android.tracing.Flags.imetrackerProtolog()) {
+                ProtoLog.registerLogGroupInProcess(IME_TRACKER);
+            }
+        }
+
+        @NonNull
+        @Override
+        public Token onStart(
+                @NonNull String component,
+                int uid,
+                @Type int type,
+                @Origin int origin,
+                @SoftInputShowHideReason int reason,
+                boolean fromUser,
+                @UserIdInt int userId,
+                int displayId) {
+            final var token = Token.createToken(component);
+            final long startWallTimeMs = System.currentTimeMillis();
+            final long startTimestampMs = SystemClock.elapsedRealtime();
+
+            var service = getService();
+            if (service != null) {
+                service.onStart(
+                        token,
+                        uid,
+                        type,
+                        origin,
+                        reason,
+                        fromUser,
+                        userId,
+                        displayId,
+                        startWallTimeMs,
+                        startTimestampMs);
+            }
+
+            log(
+                    "%s: %s at %s reason %s fromUser %b%s displayId %d%s",
+                    token.mTag,
+                    getOnStartPrefix(type),
+                    Debug.originToString(origin),
+                    InputMethodDebug.softInputDisplayReasonToString(reason),
+                    fromUser,
+                    userId != UserHandle.USER_NULL ? " userId " + userId : "",
+                    displayId,
+                    shouldLogStackTrace()
+                            ? " Stack trace=" + Log.getStackTraceString(new Throwable())
+                            : "");
+            return token;
+        }
+
+        @Override
+        public void onProgress(@Nullable Token token, @Phase int phase) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onProgress(token, phase);
+            }
+
+            if (shouldLogProgress()) {
+                log("%s: onProgress at %s", token.mTag, Debug.phaseToString(phase));
+            }
+        }
+
+        @Override
+        public void onFailed(@Nullable Token token, @Phase int phase) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onFailed(token, phase);
+            }
+
+            log("%s: onFailed at %s", token.mTag, Debug.phaseToString(phase));
+        }
+
+        @Override
+        public void onCancelled(@Nullable Token token, @Phase int phase) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onCancelled(token, phase);
+            }
+
+            log("%s: onCancelled at %s", token.mTag, Debug.phaseToString(phase));
+        }
+
+        @Override
+        public void onShown(@Nullable Token token) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onShown(token);
+            }
+
+            log("%s: onShown", token.mTag);
+        }
+
+        @Override
+        public void onHidden(@Nullable Token token) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onHidden(token);
+            }
+
+            log("%s: onHidden", token.mTag);
+        }
+
+        @Override
+        public void onDispatched(@Nullable Token token) {
+            if (token == null) return;
+
+            var service = getService();
+            if (service != null) {
+                service.onDispatched(token);
+            }
+
+            log("%s: onDispatched", token.mTag);
+        }
+
+        @Override
+        public void onUserFinished(@Nullable Token token, boolean shown) {
+            if (token == null) return;
+            // This is already sent to ImeTrackerService to mark it finished during onDispatched.
+
+            log("%s: onUserFinished %s", token.mTag, shown ? "shown" : "hidden");
+        }
+
+        @Nullable
+        private ImeTrackerServiceWrapper getService() {
+            if (mService == null) {
+                // Note that this is not guaranteed to return a non-null value.
+                mService = IInputMethodManagerGlobalInvoker.getImeTrackerService();
+            }
+
+            return mService;
+        }
+
+        /**
+         * Gets the prefix string for {@link #onStart} based on the given request type.
+         *
+         * @param type request type for which to create the prefix string with.
+         */
+        @NonNull
+        private static String getOnStartPrefix(@Type int type) {
+            return switch (type) {
+                case TYPE_SHOW -> "onRequestShow";
+                case TYPE_HIDE -> "onRequestHide";
+                case TYPE_USER -> "onRequestUser";
+                default -> "onRequestUnknown";
+            };
+        }
+
+        /** Whether {@link #onProgress} calls should be logged. */
+        private boolean shouldLogProgress() {
+            initializeSystemPropertiesIfNeeded();
+            return mLogProgress.get();
+        }
+
+        /** Whether the stack trace at the request call site should be logged. */
+        private boolean shouldLogStackTrace() {
+            initializeSystemPropertiesIfNeeded();
+            return mLogStackTrace.get();
+        }
+
+        /**
+         * Initializes the system properties for the first time if they have not already been
+         * initialized.
+         */
+        private void initializeSystemPropertiesIfNeeded() {
+            if (!mSystemPropertiesInitialized.get()) {
+                updateSystemProperties();
+            }
+        }
+
+        /** Reloads the system properties related to this class. */
+        private void updateSystemProperties() {
+            mLogProgress.set(SystemProperties.getBoolean("persist.debug.imetracker", false));
+            mLogStackTrace.set(
+                    SystemProperties.getBoolean("persist.debug.imerequest.logstacktrace", false));
+            mSystemPropertiesInitialized.set(true);
         }
     }
 
