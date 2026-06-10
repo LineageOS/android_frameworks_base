@@ -1169,6 +1169,17 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
 
     @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
     @Test
+    fun logInteractionDismissWithButton_triggersFromMetricLogger() {
+        val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
+        mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
+
+        mMediaSwitchingController.logInteractionDismissWithButton()
+
+        verify(spyMediaOutputMetricLogger).logInteractionDismissWithButton()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_INTERACTION_LOGGING)
+    @Test
     fun connectDevice_triggersLogInteractionTransferPlayback() {
         val spyMediaOutputMetricLogger = spy(mMediaSwitchingController.mMetricLogger)
         mMediaSwitchingController.mMetricLogger = spyMediaOutputMetricLogger
