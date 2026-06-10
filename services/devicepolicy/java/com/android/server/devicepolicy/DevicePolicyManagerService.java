@@ -17304,6 +17304,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_SETUP_COMPLETED;
         }
 
+        // Check that there are no incompatible accounts on the device. Although users that have not
+        // completed setup (above check) should not have any accounts, this can happen in testing
+        // since we can reset the flag that indicates that the user has completed setup. To ensure
+        // that this cannot be used on devices with real user data, we only allow provisioning if
+        // there are no incompatible accounts on any user.
+        if (hasIncompatibleAccountsOnAnyUser()) {
+            return STATUS_ACCOUNTS_NOT_EMPTY;
+        }
+
         return STATUS_OK;
     }
 
@@ -18753,7 +18762,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Nullable
-    private volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
+    @VisibleForTesting
+    volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
 
     class CalculateHasIncompatibleAccountsTask extends AsyncTask<
             Void, Void, Map<Integer, Boolean>> {
