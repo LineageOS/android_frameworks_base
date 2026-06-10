@@ -64,12 +64,8 @@ java_library {
         "com.android.systemui.statusbar.pipeline.airplane_api",
         "com.android.systemui.statusbar.pipeline.airplane_main",
 
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.util.settings_api",
-        "junit",
         "kotlinx_coroutines",
-        "mockito",
         "SystemUISharedLib",
         "SystemUILogLib",
     ],

@@ -66,11 +66,8 @@ java_library {
     defaults: ["sysui_testlib"],
     static_libs: [
         "SystemUILogLib",
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.notifications.content.icon_main",
         "com.android.systemui.util.time_api",
-        "junit",
     ],
 }
 

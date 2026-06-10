@@ -82,12 +82,8 @@ java_library {
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content.ui_main",
-        "junit",
-        "mockito",
     ],
 }

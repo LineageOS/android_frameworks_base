@@ -64,12 +64,8 @@ java_library {
         "SystemUILogCoreLib",
         "SystemUILogLib",
         "SystemUISharedLib",
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.dump_api",
         "com.android.systemui.dump_main",
-        "junit",
-        "mockito",
     ],
     // TODO: Temporary transitive export for legacy monolithic tests.
     // Refactor tests to use Proper Fakes instead of private internals.

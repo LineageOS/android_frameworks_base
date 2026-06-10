@@ -91,15 +91,12 @@ java_library {
     name: "com.android.systemui.qs.panels.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.lifecycle_api",
         "com.android.systemui.qs.panels.data_api",
         "com.android.systemui.qs.panels.domain_api",
         "com.android.systemui.qs.panels.shared_api",
         "com.android.systemui.qs.panels.ui_api",
         "com.android.systemui.qs.panels.ui_main",
-        "junit",
         "kotlinx_coroutines",
     ],
     // TODO: This transitive export is a temporary compatibility bridge.
