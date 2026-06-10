@@ -556,13 +556,15 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private void checkCallerIsRecentsOrHomeRoleHolder() {
         final int callingUid = Binder.getCallingUid();
+        final UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
         if (mActivityTaskManagerInternal.isCallerRecents(callingUid)) {
             return;
         }
         final long token = Binder.clearCallingIdentity();
         try {
             final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
-            final List<String> homePackages = roleManager.getRoleHolders(RoleManager.ROLE_HOME);
+            final List<String> homePackages = roleManager.getRoleHoldersAsUser(
+                    RoleManager.ROLE_HOME, userHandle);
             final String[] callerPackages =
                     getContext().getPackageManager().getPackagesForUid(callingUid);
             if (callerPackages != null) {
@@ -575,7 +577,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         } finally {
             Binder.restoreCallingIdentity(token);
         }
-        throw new SecurityException("Caller is neither recents, nor a HOME role holder.");
+        throw new SecurityException("Caller is neither recents, nor a HOME role holder for user "
+                + userHandle.getIdentifier());
     }
 
     class VirtualDeviceManagerImpl extends IVirtualDeviceManager.Stub {
