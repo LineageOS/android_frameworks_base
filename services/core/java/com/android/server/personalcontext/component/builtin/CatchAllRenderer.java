@@ -19,6 +19,7 @@ package com.android.server.personalcontext.component.builtin;
 import android.annotation.Hide;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
+import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -41,8 +42,6 @@ public class CatchAllRenderer implements Renderer {
     private final ContextLogger mLogger;
     private final ScheduledExecutorService mExecutor;
     private final UUID mComponentId = UUID.randomUUID();
-    private final ContextSurface mSurface =
-            new ContextSurface(mComponentId, CatchAllDestinationSpec.INSTANCE);
 
     public CatchAllRenderer(
             ContextComponentManager componentManager,
@@ -54,8 +53,17 @@ public class CatchAllRenderer implements Renderer {
         mExecutor = executor;
     }
 
+    /** Use this when old and new understanders should treat this as a catch-all case. */
     public ContextSurface getSurface() {
-        return mSurface;
+        return new ContextSurface(mComponentId, CatchAllDestinationSpec.INSTANCE);
+    }
+
+    /**
+     * Use this when *only* old understanders should treat this as a catch-all case. You probably
+     * want to use this alongside some other surfaces for the new style understanders.
+     */
+    public ContextSurface getLegacySurface() {
+        return new ContextSurface(mComponentId, LegacyCatchAllDestinationSpec.INSTANCE);
     }
 
     @Override
