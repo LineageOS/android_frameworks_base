@@ -24,6 +24,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
+import com.airbnb.lottie.LottieDrawable
 import com.android.systemui.haptics.slider.HapticSlider
 import com.android.systemui.haptics.slider.HapticSliderPlugin
 import com.android.systemui.haptics.slider.HapticSliderViewBinder
@@ -119,6 +120,11 @@ internal constructor(
                     it.visibility = View.GONE
                 }
             }
+
+            requireViewById<RearDisplayEducationLottieViewWrapper>(
+                    R.id.rear_display_folded_animation
+                )
+                .repeatCount = LottieDrawable.INFINITE
 
             requireViewById<SeekBar>(R.id.seekbar).let { it ->
                 if (touchExplorationEnabled) {
