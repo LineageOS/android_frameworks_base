@@ -272,7 +272,7 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
         if (!scrollableState.isScrollInProgress) {
             // Only trigger snooze if we actually reached the hidden state
             if (scrollOffset <= minScrollOffset) {
-                viewModel.swipeUp()
+                viewModel.onSwipedUp()
             } else if (isTracking) {
                 // snap back to original position.
                 viewModel.setTrackingHeadsUp(false)
