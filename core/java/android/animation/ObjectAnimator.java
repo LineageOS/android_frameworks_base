@@ -17,6 +17,7 @@
 package android.animation;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Resources;
@@ -192,8 +193,9 @@ public final class ObjectAnimator extends ValueAnimator {
      * This is only evaluated if tracing is enabled, so the expensive string building
      * and resource lookup only happen when necessary.
      */
+    @Hide
     @Override
-    String getNameForTrace() {
+    public String getNameForTrace() {
         if (mCachedTraceName == null) {
             Object target = getTarget();
             mCachedTraceName = "animator:" + (target != null ? getTargetString(target) + ":" : "")
