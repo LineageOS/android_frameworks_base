@@ -30,8 +30,10 @@ import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_C
 import static com.android.server.locksettings.SyntheticPasswordManager.FAILURE_COUNTER_NAME;
 import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.decryptProfilePassword;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -41,9 +43,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -54,6 +60,7 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.SparseArray;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -62,7 +69,6 @@ import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.SyntheticPasswordManager.AuthenticationResult;
 import com.android.server.locksettings.SyntheticPasswordManager.PasswordData;
-import com.android.server.locksettings.SyntheticPasswordManager.SyntheticPassword;
 
 import libcore.util.HexEncoding;
 
@@ -70,11 +76,13 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * atest FrameworksServicesTests:SyntheticPasswordTests
@@ -88,6 +96,30 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
 
     public static final byte[] PAYLOAD = new byte[] {1, 2, -1, -2, 55};
     public static final byte[] PAYLOAD2 = new byte[] {2, 3, -2, -3, 44, 1};
+
+    // This is the raw synthetic password that's used by the known-answer tests for key derivation
+    // and synthetic password generation. It is generated from FIXED_P0 and FIXED_P1. It can be
+    // reproduced by the following Python code:
+    // import hashlib
+    // print(hashlib.sha512(b"sp-split" + b"\0"*120 + bytes(range(1,65))).hexdigest())
+    private static final byte[] FIXED_SP =
+            ("A2A9F8A7DF3332B5A520789908170721C369ACA5ADFFF6561C9C569B41A0A1D1"
+                            + "A9F5D176BE657838F410244CC8301578085BDD4B77762C209AE6138BFC2E7BF2")
+                    .getBytes();
+
+    private static final byte[] FIXED_P0 = new byte[32];
+    private static final byte[] FIXED_P1 = new byte[32];
+
+    static {
+        for (int i = 0; i < 32; i++) {
+            FIXED_P0[i] = (byte) (i + 1);
+            FIXED_P1[i] = (byte) (i + 33);
+        }
+    }
+
+    // These are the synthetic password versions that key derivation is tested for. The version
+    // numbers are hardcoded to make the tests independent of the definitions in the non-test code.
+    private static final byte[] TESTED_SP_VERSIONS = {2, 3};
 
     @Test
     public void testNoneLskfBasedProtector() throws RemoteException {
@@ -914,7 +946,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     public void testHexEncodingIsUppercase() {
         final byte[] raw = new byte[] { (byte)0xAB, (byte)0xCD, (byte)0xEF };
         final byte[] expected = new byte[] { 'A', 'B', 'C', 'D', 'E', 'F' };
-        assertArrayEquals(expected, SyntheticPasswordManager.bytesToHex(raw));
+        assertArrayEquals(expected, SyntheticPassword.bytesToHex(raw));
     }
 
     @Test
@@ -1092,6 +1124,230 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         final int userId = UserHandle.USER_NULL;
         // This should log a warning, but it should not throw an exception.
         mService.prepareToVerifyCredential(userId);
+    }
+
+    /** Creates a SyntheticPassword with a fixed value for testing purposes. */
+    private SyntheticPassword createFixedSyntheticPassword(byte version) {
+        SyntheticPassword sp = new SyntheticPassword(version);
+        sp.recreateDirectly(FIXED_SP);
+        return sp;
+    }
+
+    // Verifies that random generation of a synthetic password produces reasonable results. The
+    // actual contents of the generated synthetic password aren't verified, as they are random.
+    @Test
+    public void testCreateSyntheticPasswordRandomly() {
+        SyntheticPassword sp1 = SyntheticPassword.create();
+        assertEquals((byte) 3, sp1.getVersion());
+        assertNotNull(sp1.getSyntheticPassword());
+        assertEquals(128, sp1.getSyntheticPassword().length);
+        assertNotNull(sp1.getEscrowSecret());
+        assertEquals(32, sp1.getEscrowSecret().length);
+
+        SyntheticPassword sp2 = SyntheticPassword.create();
+        assertArrayNotEquals(sp1.getSyntheticPassword(), sp2.getSyntheticPassword());
+        assertArrayNotEquals(sp1.getEscrowSecret(), sp2.getEscrowSecret());
+    }
+
+    // Verifies that deterministic generation of a synthetic password produces the expected results.
+    // This includes verifying the actual contents of the generated synthetic password.
+    @Test
+    public void testCreateSyntheticPasswordDeterministically() {
+        IntFunction<byte[]> seedSource = mock(IntFunction.class);
+        when(seedSource.apply(anyInt())).thenReturn(FIXED_P0.clone(), FIXED_P1.clone());
+        SyntheticPassword sp = SyntheticPassword.create(seedSource);
+
+        InOrder inOrder = inOrder(seedSource);
+        assertEquals(FIXED_P0.length, FIXED_P1.length);
+        inOrder.verify(seedSource, times(2)).apply(FIXED_P0.length);
+        verifyNoMoreInteractions(seedSource);
+
+        assertEquals((byte) 3, sp.getVersion());
+        assertArrayEquals(FIXED_SP, sp.getSyntheticPassword());
+    }
+
+    // Verifies that the derivation of the keystore password hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py keystore-password'
+    @Test
+    public void testDeriveKeyStorePassword() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        // Unlike the other derived keys, for this one the hex value is used.
+        expected.put(
+                2,
+                ("290CB2EDEEB1741A412D6BC580EE94AB94E9E4E3BA0EAFA37047423889E57AE4E5233C6CEEA148F2"
+                                + "60CAE3D98D3359FAD384D632CA2BA0AC1A08B34D0853E1C5")
+                        .getBytes());
+        expected.put(
+                3, "035F243695BF74D07E0E59B923625BDE61634FF24C95957D702E5227A10520D2".getBytes());
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveKeyStorePassword());
+        }
+    }
+
+    // Verifies that the derivation of the gatekeeper password hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py sp-gk-authentication'
+    @Test
+    public void testDeriveGkPassword() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "EF618F9D03F74A4543F1EED6714E6C7DDA6FC6B16DBC549F30892B83F94B4BE9"
+                            + "68996F0D87F07AE113F00F9C115D81249EE914DB168DE5DE11D30D4F00473327"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "C95365246147A571B79BD0D6310C5A140681DF4CEA746BDE64CF480E295E44D3"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveGkPassword());
+        }
+    }
+
+    // Verifies that the derivation of the FBE key hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py fbe-key'
+    @Test
+    public void testDeriveFileBasedEncryptionKey() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "801128CAD10800C73E4351472323FF502BD1D6EBA5B2EFABB609263AF6278975"
+                            + "FB35012476B41DDBE873F9D937A69BBA31E13FF2329417BF46509E6C45A1FCD3"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "C3F1D5361F13D2B223E320371D09AAFCE3845882E4CB296C035804B19A5B78ED"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveFileBasedEncryptionKey());
+        }
+    }
+
+    // Verifies that the derivation of the vendor auth secret hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py authsecret-hal'
+    @Test
+    public void testDeriveVendorAuthSecret() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "623D929B178DE3BA72311F34176B444CAA89EB156BDE31C1B4C915E60309ABFE"
+                            + "4751E199328943FC43CD29F6A4AF3BEE16EA60908907FEAB3C5ABF0A2AB5637A"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "E0DA5DC080F427AFB847602FF2F19207271869B8B3E55067A350BE4605D378F5"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveVendorAuthSecret());
+        }
+    }
+
+    // Verifies that the derivation of the password hash factor hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py pw-hash'
+    @Test
+    public void testDerivePasswordHashFactor() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "89C4EF8683C6793F90D385138DA9E74BC391A9BF03E628AA47F42A24CDE880B6"
+                            + "CF483431BC17673F52552DCA4D58A48874FBFA26A08E79472BEC365285459A99"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "5B1C5694CFB934595B4D1E92CF56165F32EE43FA5AA224EA3A1F98D29F4799DF"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.derivePasswordHashFactor());
+        }
+    }
+
+    // Verifies that the derivation of the password metrics key hasn't been accidentally changed.
+    // The expected values were generated by: 'derive_keys.py password-metrics'
+    @Test
+    public void testDeriveMetricsKey() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "A8BAEE1F93AFDB5F3EC87ECCC3992DCF0D5BE42E08B45086C603552B1D74349F"
+                            + "CDE0618E28EBBFAA3F74E6E115A3E815BB6C3C5C80942487EC45BB95653E1D1E"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "CC7A9590A4FE8CB06763885ABE2C751D010D19C694E355647EAEAB57B97F9E68"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveMetricsKey());
+        }
+    }
+
+    // Verifies that the derivation of the vendor auth secret encryption key hasn't been
+    // accidentally changed. The expected values were generated by:
+    // 'derive_keys.py vendor-authsecret-encryption-key'
+    @Test
+    public void testDeriveVendorAuthSecretEncryptionKey() {
+        SparseArray<byte[]> expected = new SparseArray<>();
+        expected.put(
+                2,
+                HexEncoding.decode(
+                        "0426D95AFE85377865A6EFF64B61464BB98667759405EF7D57506C7A37352143"
+                            + "78A4B64118E61DD451F874BA23CD91DAB6E85F2F292471C868AB077B2328797D"));
+        expected.put(
+                3,
+                HexEncoding.decode(
+                        "B2288C336B54F88FBDD91ED6F5FB3511CA35B3F4A665FC529B18F69D5D426162"));
+
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            assertArrayEquals(expected.get(version), sp.deriveVendorAuthSecretEncryptionKey());
+        }
+    }
+
+    // Verifies that the value returned by getEscrowSecret() can be used with recreateFromEscrow()
+    // to re-create the same synthetic password.
+    @Test
+    public void testRecreateFromEscrow() {
+        SyntheticPassword sp = SyntheticPassword.create();
+        byte[] escrowSplit0 = sp.getEscrowSecret();
+        assertNotNull(escrowSplit0);
+
+        SyntheticPassword recreatedSp = new SyntheticPassword(sp.getVersion());
+        recreatedSp.setEscrowData(sp.getEncryptedEscrowSplit0(), sp.getEscrowSplit1());
+        recreatedSp.recreateFromEscrow(escrowSplit0);
+
+        assertArrayEquals(sp.getSyntheticPassword(), recreatedSp.getSyntheticPassword());
+    }
+
+    // Verifies that the decryption algorithm used by getEscrowSecret() hasn't been accidentally
+    // changed. To do this, this uses createFixedSyntheticPassword() to regenerate a fixed synthetic
+    // password, then sets a known-good E0 value (overwriting the generated one), then retrieves the
+    // P0 value by calling getEscrowSecret() (which should decrypt the E0 value set by the test).
+    // The known-good E0 values were dumped from testCreateSyntheticPasswordDeterministically().
+    @Test
+    public void testGetEscrowSecret() {
+        byte[] e0ForV3AndLower =
+                HexEncoding.decode(
+                        "C7C44BB8B2CC6B475C7E7CE06535A6F043C131B0A4A3F722BC55071922034C9B"
+                                + "F80BBA1EDAAE3282373ADAC76E4443D711E6CAAE6C13B7F9B2EC8245");
+        SparseArray<byte[]> e0Values = new SparseArray<>();
+        e0Values.put(2, e0ForV3AndLower);
+        e0Values.put(3, e0ForV3AndLower);
+        for (byte version : TESTED_SP_VERSIONS) {
+            SyntheticPassword sp = createFixedSyntheticPassword(version);
+            byte[] e0 = e0Values.get(version);
+            sp.setEscrowData(e0, null);
+            assertArrayEquals(FIXED_P0, sp.getEscrowSecret());
+        }
     }
 
     // b/62213311

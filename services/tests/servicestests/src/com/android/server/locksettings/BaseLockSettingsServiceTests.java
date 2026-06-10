@@ -441,14 +441,6 @@ public abstract class BaseLockSettingsServiceTests {
         mService.mHandler.runWithScissors(() -> { }, 0 /*now*/); // Flush runnables on handler
     }
 
-    protected void assertNotEquals(long expected, long actual) {
-        assertTrue(expected != actual);
-    }
-
-    protected static void assertArrayEquals(byte[] expected, byte[] actual) {
-        assertTrue(Arrays.equals(expected, actual));
-    }
-
     protected static void assertArrayNotEquals(byte[] expected, byte[] actual) {
         assertFalse(Arrays.equals(expected, actual));
     }

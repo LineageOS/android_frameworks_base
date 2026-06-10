@@ -39,16 +39,12 @@ import javax.crypto.spec.SecretKeySpec;
 class SP800Derive {
     private static final int OUTPUT_LENGTH = 32; // length of output in bytes
 
-    private final byte[] mKeyBytes;
+    private SP800Derive() {}
 
-    SP800Derive(byte[] keyBytes) {
-        mKeyBytes = keyBytes;
-    }
-
-    private Mac getMac() {
+    private static Mac getMac(byte[] key) {
         try {
             final Mac m = Mac.getInstance("HmacSHA256");
-            m.init(new SecretKeySpec(mKeyBytes, m.getAlgorithm()));
+            m.init(new SecretKeySpec(key, m.getAlgorithm()));
             if (m.getMacLength() != OUTPUT_LENGTH) {
                 throw new IllegalStateException("Wrong output length");
             }
@@ -62,34 +58,22 @@ class SP800Derive {
         m.update(ByteBuffer.allocate(Integer.BYTES).putInt(v).array());
     }
 
-    /**
-     *  Generate output from a single, fixed input.
-     */
-    public byte[] fixedInput(byte[] fixedInput) {
-        final Mac m = getMac();
-        update32(m, 1); // Hardwired counter value
-        m.update(fixedInput);
-        return doFinal(m);
-    }
-
-    /**
-     * Generate output from a label and context. We add a length field at the end of the context to
-     * disambiguate it from the length even in the presence of zero bytes.
-     */
-    public byte[] withContext(byte[] label, byte[] context) {
-        final Mac m = getMac();
-        // Hardwired counter value: 1
+    /** Derives a subkey from the given key, label, and context, using HMAC-SHA256. */
+    public static byte[] hmacSha256Derive(byte[] key, byte[] label, byte[] context) {
+        final Mac m = getMac(key);
         update32(m, 1); // Hardwired counter value
         m.update(label);
         m.update((byte) 0);
         m.update(context);
-        update32(m, context.length * 8); // Disambiguate context
+        // We add a length field at the end of the context to disambiguate it from the length even
+        // in the presence of zero bytes.
+        update32(m, context.length * 8);
         update32(m, OUTPUT_LENGTH * 8); // Hardwired output length
         return doFinal(m);
     }
 
     // Same as m.doFinal(), but returns the output in a non-movable byte array.
-    private byte[] doFinal(Mac m) {
+    private static byte[] doFinal(Mac m) {
         final byte[] mac = ArrayUtils.newNonMovableByteArray(OUTPUT_LENGTH);
         try {
             m.doFinal(mac, 0);
