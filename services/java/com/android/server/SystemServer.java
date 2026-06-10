@@ -249,6 +249,7 @@ import com.android.server.policy.role.RoleServicePlatformHelperImpl;
 import com.android.server.power.PowerManagerService;
 import com.android.server.power.ShutdownThread;
 import com.android.server.power.hint.HintManagerService;
+import com.android.server.power.stats.attribution.PowerAttributionService;
 import com.android.server.power.thermal.ThermalManagerService;
 import com.android.server.powerstats.PowerStatsService;
 import com.android.server.print.PrintManagerService;
@@ -1259,6 +1260,12 @@ public final class SystemServer implements Dumpable {
         // Tracks rail data to be used for power statistics.
         mSystemServiceManager.startService(PowerStatsService.class);
         t.traceEnd();
+
+        if (android.bpfprogs.flags.Flags.wattsonOnDevice()) {
+            t.traceBegin("StartPowerAttributionService");
+            mSystemServiceManager.startService(PowerAttributionService.class);
+            t.traceEnd();
+        }
 
         t.traceBegin("StartIStatsService");
         startIStatsService();
