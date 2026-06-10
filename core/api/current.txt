@@ -7341,7 +7341,7 @@ package android.app {
     method @FlaggedApi("android.app.api_notification_semantic_style") @NonNull public android.app.Notification.ProgressStyle.Segment setSemanticStyle(int);
   }
 
-  @FlaggedApi("android.app.api_projected_extender") public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
+  public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
     ctor public Notification.ProjectedExtender();
     ctor public Notification.ProjectedExtender(@NonNull android.app.Notification);
     method @NonNull public android.app.Notification.Builder extend(@NonNull android.app.Notification.Builder);

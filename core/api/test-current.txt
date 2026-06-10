@@ -342,7 +342,7 @@ package android.app {
     field public static final int DEFAULT_MIN_FRACTION_DIGITS = 0; // 0x0
   }
 
-  @FlaggedApi("android.app.api_projected_extender") public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
+  public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
     field public static final String EXTRA_PROJECTED_EXTENDER = "android.projected.EXTENSIONS";
     field public static final String KEY_CONTENT_INTENT = "content_intent";
   }
