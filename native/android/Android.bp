@@ -60,7 +60,6 @@ cc_defaults {
         "input.cpp",
         "input_transfer_token.cpp",
         "looper.cpp",
-        "memory_budget_manager.cpp",
         "native_activity.cpp",
         "native_service.cpp",
         "native_window_jni.cpp",
@@ -80,7 +79,6 @@ cc_defaults {
 
     shared_libs: [
         "liblog",
-        "libprocessgroup",
         "libhidlbase",
         "libcutils",
         "libandroidfw",

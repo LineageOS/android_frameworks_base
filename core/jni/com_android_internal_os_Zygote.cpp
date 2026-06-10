@@ -1991,10 +1991,6 @@ static void SpecializeCommon(JNIEnv* env, uid_t uid, gid_t gid, jintArray gids, 
                                                 /* pid= */ 0, strerror(-rc)));
         }
 
-        if (multiuser_get_app_id(uid) >= AID_APP_START) {
-            CgroupOpenAttributePathForUser(uid);
-        }
-
         if (is_system_server) {
             // Not all devices mount memcgv1 so check if it is mounted first
             // to avoid unnecessarily printing errors and denials in the logs.

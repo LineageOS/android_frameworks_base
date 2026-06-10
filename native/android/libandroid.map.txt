@@ -337,10 +337,6 @@ LIBANDROID {
     ASystemFontIterator_open; # introduced=29 artless
     ASystemFontIterator_close; # introduced=29 artless
     ASystemFontIterator_next; # introduced=29 artless
-    AMemoryBudgetManager_getPackageCurrentUsageBytes; # introduced=38
-    AMemoryBudgetManager_getProcessCurrentUsageBytes; # introduced=38
-    AMemoryBudgetManager_getPackageMemoryEventsFd; # introduced=38
-    AMemoryBudgetManager_getProcessMemoryEventsFd; # introduced=38
     ASystemHealth_getMaxCpuHeadroomTidsSize; # introduced=36
     ASystemHealth_getCpuHeadroomCalculationWindowRange; # introduced=36
     ASystemHealth_getGpuHeadroomCalculationWindowRange; # introduced=36
