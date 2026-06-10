@@ -16,14 +16,9 @@
 
 package com.android.systemui.biometrics.ui.viewmodel
 
-import android.content.res.Configuration.UI_MODE_NIGHT_NO
-import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import android.graphics.Color
 import android.graphics.Rect
 import android.hardware.biometrics.SensorLocationInternal
 import android.hardware.display.DisplayManagerGlobal
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.DisplayInfo
 import android.view.WindowInsets
@@ -32,7 +27,6 @@ import android.view.windowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.airbnb.lottie.model.KeyPath
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.FingerprintInteractiveToAuthProvider
 import com.android.systemui.biometrics.data.repository.fingerprintPropertyRepository
@@ -40,21 +34,20 @@ import com.android.systemui.biometrics.shared.model.FingerprintSensorType
 import com.android.systemui.biometrics.shared.model.LottieCallback
 import com.android.systemui.biometrics.shared.model.SensorStrength
 import com.android.systemui.biometrics.updateSfpsIndicatorRequests
-import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.display.DisplayModule.Companion.displayStateInteractor
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.display.domain.interactor.displayStateInteractor
 import com.android.systemui.display.shared.model.DisplayRotation
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.unfold.compat.ScreenSizeFoldProvider
-import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -64,10 +57,12 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.spy
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class SideFpsOverlayViewModelTest : SysuiTestCase() {
+
     private val kosmos = testKosmos()
     @JvmField @Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
 
@@ -77,20 +72,12 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     private val contextDisplayInfo = DisplayInfo()
 
-    private val indicatorColor =
-        context.getColor(com.android.internal.R.color.materialColorPrimaryFixed)
-    private val outerRimColor =
-        context.getColor(com.android.internal.R.color.materialColorPrimaryFixedDim)
-    private val chevronFill =
-        context.getColor(com.android.internal.R.color.materialColorOnPrimaryFixed)
     private val dynamicIndicatorColor =
         context.getColor(com.android.internal.R.color.materialColorPrimary)
     private val dynamicOuterRimColor =
         context.getColor(com.android.internal.R.color.materialColorPrimary)
     private val dynamicChevronFill =
         context.getColor(com.android.internal.R.color.materialColorOnPrimary)
-    private val color_blue400 =
-        context.getColor(com.android.settingslib.color.R.color.settingslib_color_blue400)
 
     private var displayWidth: Int = 0
     private var displayHeight: Int = 0
@@ -122,7 +109,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     @Test
     fun updatesOverlayViewProperties_onDisplayRotationChange_xAlignedSensor() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(
                 DeviceConfig.X_ALIGNED,
                 rotation = DisplayRotation.ROTATION_0,
@@ -130,24 +117,24 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
             )
 
             val overlayViewProperties by
-                collectLastValue(kosmos.sideFpsOverlayViewModel.overlayViewProperties)
+                collectLastValue(sideFpsOverlayViewModel.overlayViewProperties)
 
             runCurrent()
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse_landscape)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(0f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(180f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse_landscape)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(180f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(0f)
@@ -156,7 +143,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     @Test
     fun updatesOverlayViewProperties_onDisplayRotationChange_yAlignedSensor() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(
                 DeviceConfig.Y_ALIGNED,
                 rotation = DisplayRotation.ROTATION_0,
@@ -164,24 +151,24 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
             )
 
             val overlayViewProperties by
-                collectLastValue(kosmos.sideFpsOverlayViewModel.overlayViewProperties)
+                collectLastValue(sideFpsOverlayViewModel.overlayViewProperties)
 
             runCurrent()
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(0f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse_landscape)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(0f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(180f)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
 
             assertThat(overlayViewProperties?.indicatorAsset).isEqualTo(R.raw.sfps_pulse_landscape)
             assertThat(overlayViewProperties?.overlayViewRotation).isEqualTo(180f)
@@ -190,24 +177,23 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     @Test
     fun updatesOverlayViewParams_onDisplayRotationChange_xAlignedSensor() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(
                 DeviceConfig.X_ALIGNED,
                 rotation = DisplayRotation.ROTATION_0,
                 isInRearDisplayMode = false,
             )
 
-            val overlayViewParams by
-                collectLastValue(kosmos.sideFpsOverlayViewModel.overlayViewParams)
+            val overlayViewParams by collectLastValue(sideFpsOverlayViewModel.overlayViewParams)
 
-            kosmos.sideFpsOverlayViewModel.setLottieBounds(Rect(0, 0, boundsWidth, boundsHeight))
+            sideFpsOverlayViewModel.setLottieBounds(Rect(0, 0, boundsWidth, boundsHeight))
             runCurrent()
 
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(sensorLocation.sensorLocationX)
             assertThat(overlayViewParams!!.y).isEqualTo(0)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(0)
             assertThat(overlayViewParams!!.y)
@@ -215,7 +201,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
                     displayHeight - sensorLocation.sensorLocationX - sensorLocation.sensorRadius * 2
                 )
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x)
                 .isEqualTo(
@@ -223,7 +209,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
                 )
             assertThat(overlayViewParams!!.y).isEqualTo(displayHeight)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(displayWidth)
             assertThat(overlayViewParams!!.y).isEqualTo(sensorLocation.sensorLocationX)
@@ -232,29 +218,28 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     @Test
     fun updatesOverlayViewParams_onDisplayRotationChange_yAlignedSensor() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(
                 DeviceConfig.Y_ALIGNED,
                 rotation = DisplayRotation.ROTATION_0,
                 isInRearDisplayMode = false,
             )
 
-            val overlayViewParams by
-                collectLastValue(kosmos.sideFpsOverlayViewModel.overlayViewParams)
+            val overlayViewParams by collectLastValue(sideFpsOverlayViewModel.overlayViewParams)
 
-            kosmos.sideFpsOverlayViewModel.setLottieBounds(Rect(0, 0, boundsWidth, boundsHeight))
+            sideFpsOverlayViewModel.setLottieBounds(Rect(0, 0, boundsWidth, boundsHeight))
             runCurrent()
 
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(displayWidth)
             assertThat(overlayViewParams!!.y).isEqualTo(sensorLocation.sensorLocationY)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(sensorLocation.sensorLocationY)
             assertThat(overlayViewParams!!.y).isEqualTo(0)
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x).isEqualTo(0)
             assertThat(overlayViewParams!!.y)
@@ -262,7 +247,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
                     displayHeight - sensorLocation.sensorLocationY - sensorLocation.sensorRadius * 2
                 )
 
-            kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
             assertThat(overlayViewParams).isNotNull()
             assertThat(overlayViewParams!!.x)
                 .isEqualTo(
@@ -274,10 +259,10 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
     @Test
     fun updatesLottieCallbacks_dynamicSfps() {
-        kosmos.testScope.runTest {
-            val lottieCallbacks by collectLastValue(kosmos.sideFpsOverlayViewModel.lottieCallbacks)
+        kosmos.runTest {
+            val lottieCallbacks by collectLastValue(sideFpsOverlayViewModel.lottieCallbacks)
 
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = true)
             runCurrent()
 
             assertThat(lottieCallbacks)
@@ -289,18 +274,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
         }
     }
 
-    private fun setDarkMode(inDarkMode: Boolean) {
-        val uiMode =
-            if (inDarkMode) {
-                UI_MODE_NIGHT_YES
-            } else {
-                UI_MODE_NIGHT_NO
-            }
-
-        mContext.resources.configuration.uiMode = uiMode
-    }
-
-    private suspend fun TestScope.setupTestConfiguration(
+    private suspend fun Kosmos.setupTestConfiguration(
         deviceConfig: DeviceConfig,
         rotation: DisplayRotation = DisplayRotation.ROTATION_0,
         isInRearDisplayMode: Boolean,
@@ -324,7 +298,7 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
             }
         }
 
-        whenever(kosmos.windowManager.maximumWindowMetrics)
+        whenever(windowManager.maximumWindowMetrics)
             .thenReturn(
                 WindowMetrics(
                     Rect(0, 0, displayWidth, displayHeight),
@@ -334,17 +308,17 @@ class SideFpsOverlayViewModelTest : SysuiTestCase() {
 
         contextDisplayInfo.uniqueId = DISPLAY_ID
 
-        kosmos.fingerprintPropertyRepository.setProperties(
+        fingerprintPropertyRepository.setProperties(
             sensorId = 1,
             strength = SensorStrength.STRONG,
             sensorType = FingerprintSensorType.POWER_BUTTON,
             sensorLocations = mapOf(DISPLAY_ID to sensorLocation),
         )
 
-        kosmos.displayStateRepository.setIsInRearDisplayMode(isInRearDisplayMode)
-        kosmos.displayStateRepository.setCurrentRotation(rotation)
+        displayStateRepository.setIsInRearDisplayMode(isInRearDisplayMode)
+        displayStateRepository.setCurrentRotation(rotation)
 
-        kosmos.displayRepository.emitDisplayChangeEvent(0)
+        displayRepository.emitDisplayChangeEvent(0)
         runCurrent()
     }
 
