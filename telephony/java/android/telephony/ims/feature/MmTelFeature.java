@@ -27,6 +27,7 @@ import android.annotation.SystemApi;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Message;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.telecom.TelecomManager;
@@ -112,6 +113,12 @@ public class MmTelFeature extends ImsFeature {
     public MmTelFeature(@NonNull Executor executor) {
         super();
         mExecutor = executor;
+    }
+
+    @com.android.internal.annotations.VisibleForTesting
+    @Hide
+    protected int getCallingUid() {
+        return Binder.getCallingUid();
     }
 
     private final IImsMmTelFeature mImsMMTelBinder = new IImsMmTelFeature.Stub() {
@@ -389,6 +396,7 @@ public class MmTelFeature extends ImsFeature {
 
         @Override
         public void setTerminalBasedCallWaitingStatus(boolean enabled) throws RemoteException {
+            enforcePhoneCaller();
             synchronized (mLock) {
                 try {
                     MmTelFeature.this.setTerminalBasedCallWaitingStatus(enabled);
@@ -400,9 +408,18 @@ public class MmTelFeature extends ImsFeature {
             }
         }
 
+        private void enforcePhoneCaller() {
+            int uid = MmTelFeature.this.getCallingUid();
+            if (uid != Process.PHONE_UID && uid != Process.myUid() && uid != Process.SYSTEM_UID) {
+                throw new SecurityException("IImsMmTelFeature: caller " + uid
+                        + " is not authorized");
+            }
+        }
+
         // Call the methods with a clean calling identity on the executor and wait indefinitely for
         // the future to return.
         private void executeMethodAsync(Runnable r, String errorLogName) throws RemoteException {
+            enforcePhoneCaller();
             try {
                 CompletableFuture.runAsync(
                         () -> TelephonyUtils.runWithCleanCallingIdentity(r), mExecutor).join();
@@ -414,6 +431,7 @@ public class MmTelFeature extends ImsFeature {
         }
 
         private void executeMethodAsyncNoException(Runnable r, String errorLogName) {
+            enforcePhoneCaller();
             try {
                 CompletableFuture.runAsync(
                         () -> TelephonyUtils.runWithCleanCallingIdentity(r), mExecutor).join();
@@ -425,6 +443,7 @@ public class MmTelFeature extends ImsFeature {
 
         private void executeMethodAsyncNoException(Runnable r, String errorLogName,
                 Executor executor) {
+            enforcePhoneCaller();
             try {
                 CompletableFuture.runAsync(
                         () -> TelephonyUtils.runWithCleanCallingIdentity(r), executor).join();
@@ -436,6 +455,7 @@ public class MmTelFeature extends ImsFeature {
 
         private <T> T executeMethodAsyncForResult(Supplier<T> r,
                 String errorLogName) throws RemoteException {
+            enforcePhoneCaller();
             CompletableFuture<T> future = CompletableFuture.supplyAsync(
                     () -> TelephonyUtils.runWithCleanCallingIdentity(r), mExecutor);
             try {
@@ -449,6 +469,7 @@ public class MmTelFeature extends ImsFeature {
 
         private <T> T executeMethodAsyncForResultNoException(Supplier<T> r,
                 String errorLogName) {
+            enforcePhoneCaller();
             CompletableFuture<T> future = CompletableFuture.supplyAsync(
                     () -> TelephonyUtils.runWithCleanCallingIdentity(r), mExecutor);
             try {
@@ -462,6 +483,7 @@ public class MmTelFeature extends ImsFeature {
 
         private <T> T executeMethodAsyncForResultNoException(Supplier<T> r,
                 String errorLogName, Executor executor) {
+            enforcePhoneCaller();
             CompletableFuture<T> future = CompletableFuture.supplyAsync(
                     () -> TelephonyUtils.runWithCleanCallingIdentity(r), executor);
             try {
