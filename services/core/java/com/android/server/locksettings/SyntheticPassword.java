@@ -51,6 +51,7 @@ final class SyntheticPassword {
     static final byte VERSION_1 = 1;
     static final byte VERSION_2 = 2;
     static final byte VERSION_3 = 3;
+    static final byte VERSION_4 = 4;
 
     // The security strength of the synthetic password, in bytes
     private static final int SECURITY_STRENGTH = 256 / 8;
@@ -97,16 +98,26 @@ final class SyntheticPassword {
      * subkeys are 256-bit; for v1 and v2 they are 512-bit.
      */
     private byte[] deriveSubkey(byte[] personalization) {
-        if (mVersion == VERSION_3) {
-            return SP800Derive.hmacSha256Derive(
-                    mSyntheticPassword, personalization, PERSONALIZATION_CONTEXT);
-        } else {
-            return SyntheticPasswordCrypto.personalizedHash(personalization, mSyntheticPassword);
-        }
+        return switch (mVersion) {
+            case VERSION_4 ->
+                    SP800Derive.hmacSha512Derive(
+                            mSyntheticPassword, personalization, PERSONALIZATION_CONTEXT);
+            case VERSION_3 ->
+                    SP800Derive.hmacSha256Derive(
+                            mSyntheticPassword, personalization, PERSONALIZATION_CONTEXT);
+            default ->
+                    SyntheticPasswordCrypto.personalizedHash(personalization, mSyntheticPassword);
+        };
+    }
+
+    public byte[] deriveEscrowSplit0EncryptionKey() {
+        return deriveSubkey(PERSONALIZATION_E0);
     }
 
     public byte[] deriveKeyStorePassword() {
-        return bytesToHex(deriveSubkey(PERSONALIZATION_KEY_STORE_PASSWORD));
+        byte[] subkey = deriveSubkey(PERSONALIZATION_KEY_STORE_PASSWORD);
+        // Starting in v4, the unnecessary conversion to hex has been removed.
+        return mVersion >= VERSION_4 ? subkey : bytesToHex(subkey);
     }
 
     public byte[] deriveGkPassword() {
@@ -178,13 +189,26 @@ final class SyntheticPassword {
      */
     @VisibleForTesting
     static SyntheticPassword create(IntFunction<byte[]> seedSource) {
-        SyntheticPassword result = new SyntheticPassword(VERSION_3);
+        SyntheticPassword result =
+                new SyntheticPassword(
+                        android.security.Flags.syntheticPasswordV4() ? VERSION_4 : VERSION_3);
         byte[] escrowSplit0 = seedSource.apply(SECURITY_STRENGTH);
         byte[] escrowSplit1 = seedSource.apply(SECURITY_STRENGTH);
         result.recreate(escrowSplit0, escrowSplit1);
-        byte[] encryptedEscrowSplit0 =
-                SyntheticPasswordCrypto.encrypt(
-                        result.mSyntheticPassword, PERSONALIZATION_E0, escrowSplit0);
+        byte[] encryptedEscrowSplit0;
+        if (android.security.Flags.syntheticPasswordV4()) {
+            byte[] e0Key = result.deriveEscrowSplit0EncryptionKey();
+            try {
+                encryptedEscrowSplit0 =
+                        SyntheticPasswordCrypto.encrypt(e0Key, new byte[0], escrowSplit0);
+            } finally {
+                ArrayUtils.zeroize(e0Key);
+            }
+        } else {
+            encryptedEscrowSplit0 =
+                    SyntheticPasswordCrypto.encrypt(
+                            result.mSyntheticPassword, PERSONALIZATION_E0, escrowSplit0);
+        }
         result.setEscrowData(encryptedEscrowSplit0, escrowSplit1);
         return result;
     }
@@ -194,10 +218,11 @@ final class SyntheticPassword {
      * SyntheticPassword.mSyntheticPassword for details on what each block means.
      */
     private void recreate(byte[] escrowSplit0, byte[] escrowSplit1) {
-        mSyntheticPassword =
-                bytesToHex(
-                        SyntheticPasswordCrypto.personalizedHash(
-                                PERSONALIZATION_SP_SPLIT, escrowSplit0, escrowSplit1));
+        byte[] hash =
+                SyntheticPasswordCrypto.personalizedHash(
+                        PERSONALIZATION_SP_SPLIT, escrowSplit0, escrowSplit1);
+        // Starting in v4, the unnecessary conversion to hex has been removed.
+        mSyntheticPassword = mVersion >= VERSION_4 ? hash : bytesToHex(hash);
     }
 
     /**
@@ -209,8 +234,22 @@ final class SyntheticPassword {
         if (mEncryptedEscrowSplit0 == null) {
             return null;
         }
-        return SyntheticPasswordCrypto.decrypt(
-                mSyntheticPassword, PERSONALIZATION_E0, mEncryptedEscrowSplit0);
+        // Starting in v4, the E0 encryption key is derived from the synthetic password using
+        // SP800Derive, just like everything else. In earlier versions it was instead derived using
+        // personalizedHash. That didn't follow cryptographic best practices, as it constituted
+        // cross-algorithm key reuse.
+        if (mVersion >= VERSION_4) {
+            byte[] escrowKey = deriveEscrowSplit0EncryptionKey();
+            try {
+                return SyntheticPasswordCrypto.decrypt(
+                        escrowKey, new byte[0], mEncryptedEscrowSplit0);
+            } finally {
+                ArrayUtils.zeroize(escrowKey);
+            }
+        } else {
+            return SyntheticPasswordCrypto.decrypt(
+                    mSyntheticPassword, PERSONALIZATION_E0, mEncryptedEscrowSplit0);
+        }
     }
 
     /**

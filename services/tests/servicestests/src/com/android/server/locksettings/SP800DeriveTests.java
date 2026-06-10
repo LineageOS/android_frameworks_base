@@ -48,4 +48,13 @@ public class SP800DeriveTests {
         byte[] actual = SP800Derive.hmacSha256Derive(TEST_KEY, TEST_LABEL, TEST_CONTEXT);
         assertThat(actual).isEqualTo(expected);
     }
+
+    @Test
+    public void testHmacSha512Derive() {
+        byte[] expected =
+                HexDump.hexStringToByteArray(
+                        "a5c4e73fc9f530c970bf2029b42e16eb3170788a97a4024d4fbaed834289f0bf");
+        byte[] actual = SP800Derive.hmacSha512Derive(TEST_KEY, TEST_LABEL, TEST_CONTEXT);
+        assertThat(actual).isEqualTo(expected);
+    }
 }

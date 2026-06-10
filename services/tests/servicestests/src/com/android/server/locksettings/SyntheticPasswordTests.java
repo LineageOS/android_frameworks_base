@@ -58,6 +58,8 @@ import android.app.admin.PasswordMetrics;
 import android.content.pm.UserInfo;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
@@ -82,6 +84,7 @@ import java.io.File;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.IntFunction;
 
 /**
@@ -97,20 +100,24 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     public static final byte[] PAYLOAD = new byte[] {1, 2, -1, -2, 55};
     public static final byte[] PAYLOAD2 = new byte[] {2, 3, -2, -3, 44, 1};
 
-    // This is the raw synthetic password that's used by the known-answer tests for key derivation
-    // and synthetic password generation. It is generated from FIXED_P0 and FIXED_P1. It can be
-    // reproduced by the following Python code:
+    // This is the hex of the raw synthetic password that's used by the known-answer tests for key
+    // derivation and synthetic password generation. It is generated from FIXED_P0 and FIXED_P1. It
+    // can be reproduced by the following Python code:
     // import hashlib
     // print(hashlib.sha512(b"sp-split" + b"\0"*120 + bytes(range(1,65))).hexdigest())
-    private static final byte[] FIXED_SP =
-            ("A2A9F8A7DF3332B5A520789908170721C369ACA5ADFFF6561C9C569B41A0A1D1"
-                            + "A9F5D176BE657838F410244CC8301578085BDD4B77762C209AE6138BFC2E7BF2")
-                    .getBytes();
+    private static final String FIXED_SP_HEX =
+            "A2A9F8A7DF3332B5A520789908170721C369ACA5ADFFF6561C9C569B41A0A1D1"
+                    + "A9F5D176BE657838F410244CC8301578085BDD4B77762C209AE6138BFC2E7BF2";
+    private static final byte[] FIXED_SP_V3_AND_LOWER;
+    private static final byte[] FIXED_SP_V4;
 
     private static final byte[] FIXED_P0 = new byte[32];
     private static final byte[] FIXED_P1 = new byte[32];
 
     static {
+        // v1-v3 synthetic passwords are hex (as binary). v4 are just the original binary.
+        FIXED_SP_V3_AND_LOWER = FIXED_SP_HEX.getBytes();
+        FIXED_SP_V4 = HexEncoding.decode(FIXED_SP_HEX);
         for (int i = 0; i < 32; i++) {
             FIXED_P0[i] = (byte) (i + 1);
             FIXED_P1[i] = (byte) (i + 33);
@@ -119,7 +126,7 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
 
     // These are the synthetic password versions that key derivation is tested for. The version
     // numbers are hardcoded to make the tests independent of the definitions in the non-test code.
-    private static final byte[] TESTED_SP_VERSIONS = {2, 3};
+    private static final byte[] TESTED_SP_VERSIONS = {2, 3, 4};
 
     @Test
     public void testNoneLskfBasedProtector() throws RemoteException {
@@ -1129,18 +1136,17 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     /** Creates a SyntheticPassword with a fixed value for testing purposes. */
     private SyntheticPassword createFixedSyntheticPassword(byte version) {
         SyntheticPassword sp = new SyntheticPassword(version);
-        sp.recreateDirectly(FIXED_SP);
+        sp.recreateDirectly(version >= 4 ? FIXED_SP_V4 : FIXED_SP_V3_AND_LOWER);
         return sp;
     }
 
     // Verifies that random generation of a synthetic password produces reasonable results. The
     // actual contents of the generated synthetic password aren't verified, as they are random.
-    @Test
-    public void testCreateSyntheticPasswordRandomly() {
+    private void testCreateSyntheticPasswordRandomly(boolean v4Enabled) {
         SyntheticPassword sp1 = SyntheticPassword.create();
-        assertEquals((byte) 3, sp1.getVersion());
+        assertEquals(v4Enabled ? (byte) 4 : (byte) 3, sp1.getVersion());
         assertNotNull(sp1.getSyntheticPassword());
-        assertEquals(128, sp1.getSyntheticPassword().length);
+        assertEquals(v4Enabled ? 64 : 128, sp1.getSyntheticPassword().length);
         assertNotNull(sp1.getEscrowSecret());
         assertEquals(32, sp1.getEscrowSecret().length);
 
@@ -1149,10 +1155,21 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         assertArrayNotEquals(sp1.getEscrowSecret(), sp2.getEscrowSecret());
     }
 
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_SYNTHETIC_PASSWORD_V4)
+    public void testCreateSyntheticPasswordRandomly_flagDisabled() {
+        testCreateSyntheticPasswordRandomly(false);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_SYNTHETIC_PASSWORD_V4)
+    public void testCreateSyntheticPasswordRandomly_flagEnabled() {
+        testCreateSyntheticPasswordRandomly(true);
+    }
+
     // Verifies that deterministic generation of a synthetic password produces the expected results.
     // This includes verifying the actual contents of the generated synthetic password.
-    @Test
-    public void testCreateSyntheticPasswordDeterministically() {
+    private void testCreateSyntheticPasswordDeterministically(boolean v4Enabled) {
         IntFunction<byte[]> seedSource = mock(IntFunction.class);
         when(seedSource.apply(anyInt())).thenReturn(FIXED_P0.clone(), FIXED_P1.clone());
         SyntheticPassword sp = SyntheticPassword.create(seedSource);
@@ -1162,8 +1179,34 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         inOrder.verify(seedSource, times(2)).apply(FIXED_P0.length);
         verifyNoMoreInteractions(seedSource);
 
-        assertEquals((byte) 3, sp.getVersion());
-        assertArrayEquals(FIXED_SP, sp.getSyntheticPassword());
+        assertEquals(v4Enabled ? (byte) 4 : (byte) 3, sp.getVersion());
+        assertArrayEquals(
+                v4Enabled ? FIXED_SP_V4 : FIXED_SP_V3_AND_LOWER, sp.getSyntheticPassword());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_SYNTHETIC_PASSWORD_V4)
+    public void testCreateSyntheticPasswordDeterministically_flagDisabled() {
+        testCreateSyntheticPasswordDeterministically(false);
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_SYNTHETIC_PASSWORD_V4)
+    public void testCreateSyntheticPasswordDeterministically_flagEnabled() {
+        testCreateSyntheticPasswordDeterministically(true);
+    }
+
+    // Verifies that the derivation of the escrow split 0 encryption key hasn't been accidentally
+    // changed. The expected value was generated by: 'derive_keys.py e0-encryption'
+    @Test
+    public void testDeriveEscrowSplit0EncryptionKey() {
+        // deriveEscrowSplit0EncryptionKey() is used only with synthetic password v4.
+        final byte version = 4;
+        SyntheticPassword sp = createFixedSyntheticPassword(version);
+        byte[] expected =
+                HexEncoding.decode(
+                        "27468F20A59BCC85CED2D662A93E862C8C879D875ACB757EB4F009BFA1AD3003");
+        assertArrayEquals(expected, sp.deriveEscrowSplit0EncryptionKey());
     }
 
     // Verifies that the derivation of the keystore password hasn't been accidentally changed.
@@ -1171,7 +1214,8 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
     @Test
     public void testDeriveKeyStorePassword() {
         SparseArray<byte[]> expected = new SparseArray<>();
-        // Unlike the other derived keys, for this one the hex value is used.
+        // Unlike the other derived keys, for this one the hex value is used in v2 and v3. In v4 it
+        // was changed to use the bytes directly.
         expected.put(
                 2,
                 ("290CB2EDEEB1741A412D6BC580EE94AB94E9E4E3BA0EAFA37047423889E57AE4E5233C6CEEA148F2"
@@ -1179,6 +1223,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                         .getBytes());
         expected.put(
                 3, "035F243695BF74D07E0E59B923625BDE61634FF24C95957D702E5227A10520D2".getBytes());
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "6FF11602EC49B9C30E11001FFDD1B0B89B71D041BC0CCFC545EE9F3BEF92B1F2"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1200,6 +1248,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "C95365246147A571B79BD0D6310C5A140681DF4CEA746BDE64CF480E295E44D3"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "88F8E32C028D245546FCA3EE2CDD6B42E943880B2819686CEC94F189BA3CFF84"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1221,6 +1273,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "C3F1D5361F13D2B223E320371D09AAFCE3845882E4CB296C035804B19A5B78ED"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "0D1DD5330719AD141B74232F620D66EF9249F17703F91BC644AD1DA9C12AC6D8"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1242,6 +1298,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "E0DA5DC080F427AFB847602FF2F19207271869B8B3E55067A350BE4605D378F5"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "29A2932BE3FC72AF22C79209A8C059D61D7E1AD06849BB161F41E50BDD93B80D"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1263,6 +1323,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "5B1C5694CFB934595B4D1E92CF56165F32EE43FA5AA224EA3A1F98D29F4799DF"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "BB825A6B0F9E5B6D5B573E8AD98091EA660213139DA3064BDE3978712C293E5A"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1284,6 +1348,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "CC7A9590A4FE8CB06763885ABE2C751D010D19C694E355647EAEAB57B97F9E68"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "F56DBAD40F04ADED68E1CFC35A452E5F254AB315DFB2783EEFF119CB0FECB694"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1306,6 +1374,10 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
                 3,
                 HexEncoding.decode(
                         "B2288C336B54F88FBDD91ED6F5FB3511CA35B3F4A665FC529B18F69D5D426162"));
+        expected.put(
+                4,
+                HexEncoding.decode(
+                        "9F853615DF68FDECE4C44CC538182BD6A0C9B93779DDABC0E8574FC4181FC1CF"));
 
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
@@ -1342,12 +1414,51 @@ public class SyntheticPasswordTests extends BaseLockSettingsServiceTests {
         SparseArray<byte[]> e0Values = new SparseArray<>();
         e0Values.put(2, e0ForV3AndLower);
         e0Values.put(3, e0ForV3AndLower);
+        e0Values.put(
+                4,
+                HexEncoding.decode(
+                        "1CF0FDD7075840456BBB96C640C425E8B97A4260E19F2920ACA0E758852B"
+                                + "3D9BBA98227D442A2F35D93574BE7CA4EB475DC4367CA4B6BE2647B43DCD"));
         for (byte version : TESTED_SP_VERSIONS) {
             SyntheticPassword sp = createFixedSyntheticPassword(version);
             byte[] e0 = e0Values.get(version);
             sp.setEscrowData(e0, null);
             assertArrayEquals(FIXED_P0, sp.getEscrowSecret());
         }
+    }
+
+    // Verifies that for every synthetic password version, the spblob file is written with the
+    // expected version. That is v1 is upgraded to v2, while v2 through v4 stay the same. This tests
+    // the corresponding logic in createSyntheticPasswordBlob().
+    @Test
+    public void testSpBlobFileWrittenWithCorrectVersion() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final Map<Byte, Byte> spVersionToSpBlobVersion =
+                Map.of(
+                        (byte) 1, (byte) 2, // v1 is upgraded to v2
+                        (byte) 2, (byte) 2, // v2 stays the same
+                        (byte) 3, (byte) 3, // v3 stays the same
+                        (byte) 4, (byte) 4 // v4 stays the same
+                        );
+        spVersionToSpBlobVersion.forEach(
+                (spVersion, spBlobVersion) -> {
+                    // Directly re-create an SP with version spVersion.
+                    SyntheticPassword sp = createFixedSyntheticPassword(spVersion);
+
+                    // Create protector (this calls createSyntheticPasswordBlob)
+                    long protectorId =
+                            mSpManager.createLskfBasedProtector(
+                                    mGateKeeperService,
+                                    LockscreenCredential.createNone(),
+                                    sp,
+                                    userId);
+
+                    // Verify the blob has the correct version number stored in its first byte
+                    byte[] data =
+                            mStorage.readSyntheticPasswordState(userId, protectorId, "spblob");
+                    assertNotNull(data);
+                    assertEquals((byte) spBlobVersion, data[0]);
+                });
     }
 
     // b/62213311
