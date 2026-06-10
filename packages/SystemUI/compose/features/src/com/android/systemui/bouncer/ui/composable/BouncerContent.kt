@@ -322,13 +322,7 @@ private fun ContentScope.SplitLayout(
                         viewModel = viewModel.message,
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
-                    OutputArea(
-                        viewModel = viewModel,
-                        modifier =
-                            Modifier.align(Alignment.Center)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
-                    )
+                    OutputArea(viewModel = viewModel, modifier = Modifier.align(Alignment.Center))
 
                     ActionArea(
                         viewModel = viewModel,
@@ -383,10 +377,7 @@ private fun ContentScope.SplitLayout(
                             StatusMessage(viewModel = viewModel.message)
                             OutputArea(
                                 viewModel = viewModel,
-                                modifier =
-                                    Modifier.padding(top = 24.dp)
-                                        // The tag is relevant for tests and some a11y tools.
-                                        .sysuiResTag("passwordEntry"),
+                                modifier = Modifier.padding(top = 24.dp),
                             )
                         }
                     }
@@ -527,13 +518,7 @@ private fun ContentScope.BesideUserSwitcherLayout(
                         },
                 ) {
                     StatusMessage(viewModel = viewModel.message)
-                    OutputArea(
-                        viewModel = viewModel,
-                        modifier =
-                            Modifier.padding(top = 24.dp)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
-                    )
+                    OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
                 }
             },
             belowFold = {
@@ -793,12 +778,10 @@ private fun ContentScope.OutputArea(
                 // The tag is relevant for tests and some a11y tools.
                 modifier = modifier.sysuiResTag("pinEntry"),
             )
-        is PasswordBouncerViewModel ->
-            PasswordBouncer(
-                viewModel = nonNullViewModel,
-                // The tag is relevant for tests and some a11y tools.
-                modifier = modifier.sysuiResTag("passwordEntry"),
-            )
+        // Note that while the `PinInputDisplay` above gets a `pinEntry` resource tag,
+        // the corresponding `passwordEntry` resource tag is assigned to a text field within
+        // PasswordBouncer.
+        is PasswordBouncerViewModel -> PasswordBouncer(viewModel = nonNullViewModel)
         else -> Unit
     }
 }
