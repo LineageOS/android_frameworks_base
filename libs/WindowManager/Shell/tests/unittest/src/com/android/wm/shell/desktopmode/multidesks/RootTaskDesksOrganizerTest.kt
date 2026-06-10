@@ -326,7 +326,6 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BACK_NAVIGATION_DESKTOP_APP_NO_MINIMIZE)
     fun testCreateDeskRoot_interceptsBack() = runTest {
         val desk = createDeskSuspending()
 
@@ -1308,7 +1307,6 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_BACK_NAVIGATION_DESKTOP_APP_NO_MINIMIZE)
     fun testOnBackOnTaskRoot_notOptIn_invokesListener() = runTest {
         val desk = createDeskSuspending()
         val task = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId }
@@ -1327,7 +1325,6 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_BACK_NAVIGATION_DESKTOP_APP_NO_MINIMIZE)
     fun testOnBackOnTaskRoot_optIn_doesNothing() = runTest {
         val desk = createDeskSuspending()
         val task = createFreeformTask().apply { parentTaskId = desk.deskRoot.deskId }

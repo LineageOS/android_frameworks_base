@@ -284,13 +284,6 @@ flag {
 }
 
 flag {
-    name: "enable_back_navigation_desktop_app_no_minimize"
-    namespace: "lse_desktop_experience"
-    description: "Enables preventing minimization for predictive-back-enabled desktop apps when back navigation is triggered."
-    bug: "456302602"
-}
-
-flag {
     name: "enable_bounds_restoring_on_drag_exit"
     namespace: "lse_desktop_experience"
     description: "Enables restoring to previous bounds when exiting via dragging for \n"

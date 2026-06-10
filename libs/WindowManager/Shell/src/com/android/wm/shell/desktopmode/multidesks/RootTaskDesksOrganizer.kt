@@ -232,9 +232,7 @@ class RootTaskDesksOrganizer(
         )
         val token = taskAppearedInfo.taskInfo.token
         val wct = WindowContainerTransaction()
-        if (Flags.enableBackNavigationDesktopAppNoMinimize()) {
-            wct.setInterceptBackPressedOnTaskRoot(token, /* interceptBackPressed= */ true)
-        }
+        wct.setInterceptBackPressedOnTaskRoot(token, /* interceptBackPressed= */ true)
         if (Flags.delegateRequestFullscreenHandlingToShell()) {
             // Let any desktop task request to enter fullscreen mode.
             wct.setFullscreenRequestAllowMode(token, REQUEST_ALLOW_MODE_ENTER)
@@ -649,7 +647,7 @@ class RootTaskDesksOrganizer(
         isOptInOnBackInvoked: Boolean,
         hasOpaqueSibling: Boolean,
     ) {
-        if (Flags.enableBackNavigationDesktopAppNoMinimize() && !isOptInOnBackInvoked) {
+        if (!isOptInOnBackInvoked) {
             backPressedOnDeskListener?.invoke(taskInfo)
         }
     }
