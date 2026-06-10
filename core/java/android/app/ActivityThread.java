@@ -8893,16 +8893,12 @@ public final class ActivityThread extends ClientTransactionHandler
             final ProviderKey key = new ProviderKey(auth, userId);
             ProviderClientRecord pr = mProviderMap.get(key);
             if (pr == null) {
-                if (Flags.singleUserProviderCacheFix()) {
-                    // If the provider wasn't found for the current user, check if it's a
-                    // single-user provider cached under |UserHandle.USER_ALL|.
-                    final ProviderKey allUsersKey = new ProviderKey(auth, UserHandle.USER_ALL);
-                    pr = mProviderMap.get(allUsersKey);
-                    if (pr == null) {
-                        // The cached single-user providers lookup also failed.
-                        return null;
-                    }
-                } else {
+                // If the provider wasn't found for the current user, check if it's a
+                // single-user provider cached under |UserHandle.USER_ALL|.
+                final ProviderKey allUsersKey = new ProviderKey(auth, UserHandle.USER_ALL);
+                pr = mProviderMap.get(allUsersKey);
+                if (pr == null) {
+                    // The cached single-user providers lookup also failed.
                     return null;
                 }
             }
@@ -9139,17 +9135,12 @@ public final class ActivityThread extends ClientTransactionHandler
         final ProviderClientRecord pcr = new ProviderClientRecord(
                 auths, provider, localProvider, holder);
 
-        final int userId;
-        if (Flags.singleUserProviderCacheFix()) {
-            // Single-user providers are cached under |UserHandle.USER_ALL|, given they
-            // should be returned regardless of the user requesting the provider.
-            final boolean isSingleUser =
-                    (pcr.mHolder.info.flags & ProviderInfo.FLAG_SINGLE_USER) != 0;
-            userId = isSingleUser
-                    ? UserHandle.USER_ALL : UserHandle.getUserId(holder.info.applicationInfo.uid);
-        } else {
-            userId = UserHandle.getUserId(holder.info.applicationInfo.uid);
-        }
+        // Single-user providers are cached under |UserHandle.USER_ALL|, given they
+        // should be returned regardless of the user requesting the provider.
+        final boolean isSingleUser =
+                (pcr.mHolder.info.flags & ProviderInfo.FLAG_SINGLE_USER) != 0;
+        final int userId = isSingleUser
+                ? UserHandle.USER_ALL : UserHandle.getUserId(holder.info.applicationInfo.uid);
 
         for (String auth : auths) {
             final ProviderKey key = new ProviderKey(auth, userId);
