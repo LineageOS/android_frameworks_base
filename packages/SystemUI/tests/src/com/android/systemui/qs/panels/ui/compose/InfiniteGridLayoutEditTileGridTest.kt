@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -81,7 +81,7 @@ import platform.test.runner.parameterized.Parameters
 @RunWith(ParameterizedAndroidJunit4::class)
 class InfiniteGridLayoutEditTileGridTest(
     flags: FlagsParameterization,
-    private val shadeMode: ShadeMode
+    private val shadeMode: ShadeMode,
 ) : SysuiTestCase() {
 
     init {
@@ -176,11 +176,9 @@ class InfiniteGridLayoutEditTileGridTest(
 
             // Perform first move
             // Double tap internet
-            composeRule.onNodeWithContentDescription(internetTileSpec).performTouchInput {
-                doubleClick()
-            }
+            composeRule.onCurrentTile(internetTileSpec).performTouchInput { doubleClick() }
             // Tap on bt to position internet in its spot
-            composeRule.onNodeWithContentDescription("bt").performClick()
+            composeRule.onCurrentTile("bt").performClick()
             composeRule.waitForIdle()
 
             // Assert the move happened
@@ -190,9 +188,9 @@ class InfiniteGridLayoutEditTileGridTest(
 
             // Perform second move
             // Double tap alarm
-            composeRule.onNodeWithContentDescription("alarm").performTouchInput { doubleClick() }
+            composeRule.onCurrentTile("alarm").performTouchInput { doubleClick() }
             // Tap on flashlight to position alarm in its spot
-            composeRule.onNodeWithContentDescription("flashlight").performClick()
+            composeRule.onCurrentTile("flashlight").performClick()
             composeRule.waitForIdle()
 
             // Assert the second move happened
@@ -225,12 +223,12 @@ class InfiniteGridLayoutEditTileGridTest(
             // Perform first addition, rotation is not current
             composeRule
                 .onNodeWithTag(AVAILABLE_TILES_GRID_TEST_TAG)
-                .performScrollToNode(hasText("rotation"))
+                .performScrollToNode(hasContentDescription("rotation"))
                 .performTouchInput {
                     // Perform additional scroll to make sure the tile is above the nav bar
                     swipeUp(startY = centerY, endY = top)
                 }
-            composeRule.onNodeWithText("rotation").performClick()
+            composeRule.onAvailableTile("rotation").performClick()
             composeRule.waitForIdle()
 
             // Assert the addition happened
@@ -239,8 +237,8 @@ class InfiniteGridLayoutEditTileGridTest(
             // Perform second addition, mictoggle is not current
             composeRule
                 .onNodeWithTag(AVAILABLE_TILES_GRID_TEST_TAG)
-                .performScrollToNode(hasText("mictoggle"))
-            composeRule.onNodeWithText("mictoggle").performClick()
+                .performScrollToNode(hasContentDescription("mictoggle"))
+            composeRule.onAvailableTile("mictoggle").performClick()
             composeRule.waitForIdle()
 
             // Assert the addition happened
@@ -297,7 +295,7 @@ class InfiniteGridLayoutEditTileGridTest(
 
             // Resize tileA to large
             composeRule
-                .onNodeWithContentDescription(internetTileSpec)
+                .onCurrentTile(internetTileSpec)
                 .performClick() // Select
                 .performTouchInput { // Tap on resizing handle
                     click(centerRight)
@@ -309,7 +307,7 @@ class InfiniteGridLayoutEditTileGridTest(
 
             // Resize flashlight to large
             composeRule
-                .onNodeWithContentDescription("flashlight")
+                .onCurrentTile("flashlight")
                 .performClick() // Select
                 .performTouchInput { // Tap on resizing handle
                     click(centerRight)
@@ -358,7 +356,7 @@ class InfiniteGridLayoutEditTileGridTest(
         }
 
     private fun ComposeContentTestRule.removeTile(label: String) {
-        onNodeWithContentDescription(label).performClick()
+        onCurrentTile(label).performClick()
         onNodeWithText("Remove").performClick()
     }
 
@@ -375,9 +373,7 @@ class InfiniteGridLayoutEditTileGridTest(
         fun data(): Collection<Array<Any>> {
             val flagParams = FlagsParameterization.progressionOf(QsLayoutMode.FLAG_NAME)
             val shadeModes = listOf(ShadeMode.Single, ShadeMode.Dual)
-            return flagParams.flatMap { fp ->
-                shadeModes.map { sm -> arrayOf(fp, sm) }
-            }
+            return flagParams.flatMap { fp -> shadeModes.map { sm -> arrayOf(fp, sm) } }
         }
 
         private val AVAILABLE_TILES_GRID_TEST_TAG = resIdToTestTag("AvailableTilesGrid")
