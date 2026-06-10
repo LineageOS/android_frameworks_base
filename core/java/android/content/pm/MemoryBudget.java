@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.view.WindowMetrics;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -45,47 +46,56 @@ public final class MemoryBudget implements Parcelable {
     public @interface State {}
 
     // Upper limits on the values.
-    public static final int MAX_MAXMB = 1024 * 1024;
-    public static final int MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL = 4096;
-    public static final int MAX_ADDITIONAL_MB_PER_DENSITY = 4096;
+    public static final long MAX_MAXMB = 1024 * 1024L;
+    public static final long MAX_ADDITIONAL_BYTES_PER_DISPLAY_PIXEL = 4096L;
+    public static final long MAX_ADDITIONAL_MB_PER_DENSITY = 4096L;
     // Permit at most 100 budgets in a manifest, to protect against DoS attacks.
     public static final int MAX_BUDGETS = 100;
     // Permit at most 256 characters in a feature string, to protect against DoS attacks.
     public static final int MAX_FEATURE_LENGTH = 256;
 
-    private final int mMaxMb;
+    private static final long BYTES_PER_MB = 1024 * 1024L;
+
+    private final long mMaxMb;
     private final @State int mState;
     // Additional memory needed for each display pixel.  This allows the budget to scale with
     // display size.
-    private final int mAdditionalBytesPerDisplayPixel;
+    private final long mAdditionalBytesPerDisplayPixel;
     // Additional memory needed per density level,
     // e.g. (N * { ldpi=0.75, mdpi=1.0, hdpi=1.5, xhdpi=2... })
-    private final int mAdditionalMbPerDensity;
+    private final long mAdditionalMbPerDensity;
     // The feature to which the budget applies.  The feature may be an empty string, in which case
     // the object matches any feature, if the no more specific budget is in the manifest.
     private final @NonNull String mFeature;
 
-    @Hide
-    public int getMaxMb() {
+    /**
+     * Calculate the memory budget represented by this MemoryBudget in bytes. The caller is
+     * responsible for providing a WindowMetrics that is representative of the app's expected UI
+     * size (e.g. WindowManager.getCurrentWindowMetrics(), WindowManager.getMaximumWindowMetrics()).
+     */
+    public long calculateBudgetInBytes(@NonNull WindowMetrics wm) {
+        long area = (long) wm.getBounds().width() * wm.getBounds().height();
+        return mMaxMb * BYTES_PER_MB
+                + mAdditionalBytesPerDisplayPixel * area
+                + (long) ((double) mAdditionalMbPerDensity * wm.getDensity() * BYTES_PER_MB);
+    }
+
+    public long getMaxMb() {
         return mMaxMb;
     }
 
-    @Hide
     public @State int getState() {
         return mState;
     }
 
-    @Hide
-    public int getAdditionalBytesPerDisplayPixel() {
+    public long getAdditionalBytesPerDisplayPixel() {
         return mAdditionalBytesPerDisplayPixel;
     }
 
-    @Hide
-    public int getAdditionalMbPerDensity() {
+    public long getAdditionalMbPerDensity() {
         return mAdditionalMbPerDensity;
     }
 
-    @Hide
     public @NonNull String getFeature() {
         return mFeature;
     }
@@ -111,17 +121,17 @@ public final class MemoryBudget implements Parcelable {
         };
     }
 
-    public MemoryBudget(int maxMb, @State int state) {
+    public MemoryBudget(long maxMb, @State int state) {
         this(maxMb, state, 0, 0, "");
     }
 
-    public MemoryBudget(int maxMb, @State int state, int additionalBytesPerDisplayPixel,
-            int additionalMbPerDensity) {
+    public MemoryBudget(long maxMb, @State int state, long additionalBytesPerDisplayPixel,
+            long additionalMbPerDensity) {
         this(maxMb, state, additionalBytesPerDisplayPixel, additionalMbPerDensity, "");
     }
 
-    public MemoryBudget(int maxMb, @State int state, int additionalBytesPerDisplayPixel,
-            int additionalMbPerDensity, @NonNull String feature) {
+    public MemoryBudget(long maxMb, @State int state, long additionalBytesPerDisplayPixel,
+            long additionalMbPerDensity, @NonNull String feature) {
         this.mMaxMb = maxMb;
         this.mState = state;
         this.mAdditionalBytesPerDisplayPixel = additionalBytesPerDisplayPixel;
@@ -140,10 +150,10 @@ public final class MemoryBudget implements Parcelable {
     }
 
     private MemoryBudget(Parcel source) {
-        mMaxMb = source.readInt();
+        mMaxMb = source.readLong();
         mState = source.readInt();
-        mAdditionalBytesPerDisplayPixel = source.readInt();
-        mAdditionalMbPerDensity = source.readInt();
+        mAdditionalBytesPerDisplayPixel = source.readLong();
+        mAdditionalMbPerDensity = source.readLong();
         mFeature = Objects.requireNonNull(source.readString8());
         validate();
     }
@@ -176,10 +186,10 @@ public final class MemoryBudget implements Parcelable {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
-        dest.writeInt(mMaxMb);
+        dest.writeLong(mMaxMb);
         dest.writeInt(mState);
-        dest.writeInt(mAdditionalBytesPerDisplayPixel);
-        dest.writeInt(mAdditionalMbPerDensity);
+        dest.writeLong(mAdditionalBytesPerDisplayPixel);
+        dest.writeLong(mAdditionalMbPerDensity);
         dest.writeString8(mFeature);
     }
 
