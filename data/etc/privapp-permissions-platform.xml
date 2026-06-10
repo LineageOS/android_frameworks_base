@@ -330,6 +330,8 @@ applications that come with the platform
         <permission name="android.permission.ACTIVITY_EMBEDDING"/>
         <permission name="android.permission.REQUEST_SYSTEM_MULTITASKING_CONTROLS" />
         <permission name="android.permission.FORCE_STOP_PACKAGES"/>
+        <permission name="com.android.tv.permission.COLLECT_TV_WATCHDOG_METRICS"/>
+        <permission name="com.android.tv.permission.CONTROL_TV_WATCHDOG_CONFIG"/>
         <permission name="android.permission.GET_APP_OPS_STATS"/>
         <permission name="android.permission.WATCH_APPOPS"/>
         <permission name="android.permission.INSTALL_DYNAMIC_SYSTEM"/>
