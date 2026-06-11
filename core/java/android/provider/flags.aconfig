@@ -161,13 +161,4 @@ flag {
     bug: "488948336"
 }
 
-#OWNER=dzshen TARGET=26Q3
-flag {
-    name: "restore_read_device_config_permission"
-    namespace: "core_experiments_team_internal"
-    description: "Restore the READ_DEVICE_CONFIG permission for Settings"
-    bug: "487857364"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
+
