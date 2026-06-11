@@ -55,6 +55,7 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.os.Process;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -98,9 +99,13 @@ public class AppLockActivityTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
+    private static final String IMAGE_MIME_TYPE = "image/*";
+    private static final String VIDEO_MIME_TYPE = "video/*";
     private static final String SYSTEM_PACKAGE_NAME = "android";
     private static final String TEST_PACKAGE_NAME = "com.android.test";
     private static final String TEST_APP_LABEL = "Test App";
+    private static final int APP_UID = 12345;
+    private static final int TEST_USER_ID = 10;
     private static final int ADD_SCREEN_LOCK_BUTTON_RES_ID =
             R.id.app_lock_dialog_add_screen_lock_button;
     private static final int CANCEL_BUTTON_RES_ID = R.id.app_lock_dialog_cancel_button;
@@ -145,6 +150,7 @@ public class AppLockActivityTest {
 
         AppLockActivity.setInjectorForTesting(mInjector);
 
+        when(mInjector.getCallingUid()).thenReturn(Process.SYSTEM_UID);
         when(mInjector.getBiometricPromptBuilder(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setTitle(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setSubtitle(any())).thenReturn(mBiometricPromptBuilder);
@@ -160,6 +166,7 @@ public class AppLockActivityTest {
                 UserHandle.myUserId());
 
         TestAppLockActivity.sPackageManager = mPackageManager;
+        mContext.setMockPackageManager(mPackageManager);
         TestAppLockActivity.sKeyguardManager = mKeyguardManager;
         TestAppLockActivity.sShownToastText = null;
         TestAppLockActivity.sShownToastDuration = INVALID_TOAST_DURATION;
@@ -167,6 +174,7 @@ public class AppLockActivityTest {
 
     @After
     public void tearDown() throws Exception {
+        AppLockActivity.setInjectorForTesting(null);
         mMockCloseable.close();
     }
 
@@ -193,6 +201,75 @@ public class AppLockActivityTest {
                 .isEqualTo(newAppLockEnabled);
         assertThat(intent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+    }
+
+    @Test
+    public void getPermissionReviewType_calledBySystem_handlesImageMime_returnsPhotosReviewType() {
+        final List<ResolveInfo> resolveInfos = new ArrayList<>();
+        resolveInfos.add(new ResolveInfo());
+        when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
+                Intent.ACTION_VIEW.equals(argIntent.getAction())
+                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
+                        && IMAGE_MIME_TYPE.equals(argIntent.getType())), anyInt()))
+                                .thenReturn(resolveInfos);
+
+        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+    }
+
+    @Test
+    public void getPermissionReviewType_calledBySystem_handlesVideoMime_returnsPhotosReviewType() {
+        final List<ResolveInfo> resolveInfos = new ArrayList<>();
+        resolveInfos.add(new ResolveInfo());
+        when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
+                Intent.ACTION_VIEW.equals(argIntent.getAction())
+                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
+                        && VIDEO_MIME_TYPE.equals(argIntent.getType())), anyInt()))
+                                .thenReturn(resolveInfos);
+
+        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_PHOTOS);
+    }
+
+    @Test
+    public void getPermissionReviewType_calledBySystem_isFilesApp_returnsFilesReviewType() {
+        final ResolveInfo resolveInfo = new ResolveInfo();
+        when(mPackageManager.resolveActivity(argThat((Intent argIntent) ->
+                DownloadManager.ACTION_VIEW_DOWNLOADS.equals(argIntent.getAction())
+                        && TEST_PACKAGE_NAME.equals(argIntent.getPackage())),
+                                any(PackageManager.ResolveInfoFlags.class)))
+                                        .thenReturn(resolveInfo);
+
+        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_FILES);
+    }
+
+    @Test
+    public void getPermissionReviewType_calledBySystem_notReviewableApp_returnsInvalidReviewType() {
+        when(mPackageManager.queryIntentActivities(any(Intent.class), anyInt())).thenReturn(
+                Collections.emptyList());
+
+        int reviewType = AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
+        assertThat(reviewType).isEqualTo(AppLockPermissionReviewActivity.REVIEW_TYPE_INVALID);
+    }
+
+    @Test
+    public void getPermissionReviewType_calledByUnauthorizedUid_throwsSecurityException(
+            @TestParameter(valuesProvider = UnauthorizedUidProvider.class) int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+
+        assertThrows(SecurityException.class,
+                () -> AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME));
+    }
+
+    @Test
+    public void getPermissionReviewType_calledByAuthorizedUid_doesNotThrowSecurityException(
+            @TestParameter(valuesProvider = AuthorizedUidProvider.class) int callingUid) {
+        when(mInjector.getCallingUid()).thenReturn(callingUid);
+        when(mPackageManager.queryIntentActivities(any(Intent.class), anyInt()))
+                .thenReturn(Collections.emptyList());
+
+        AppLockActivity.getPermissionReviewType(mContext, TEST_PACKAGE_NAME);
     }
 
     @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
@@ -536,7 +613,7 @@ public class AppLockActivityTest {
         when(mPackageManager.queryIntentActivities(argThat((Intent argIntent) ->
                 Intent.ACTION_VIEW.equals(argIntent.getAction())
                         && TEST_PACKAGE_NAME.equals(argIntent.getPackage())
-                        && "image/*".equals(argIntent.getType())), anyInt()))
+                        && IMAGE_MIME_TYPE.equals(argIntent.getType())), anyInt()))
                                 .thenReturn(resolveInfos);
 
         try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
@@ -870,6 +947,27 @@ public class AppLockActivityTest {
                 boolean newAppLockEnabled) {
             mBiometricPromptShown = true;
             super.showBiometricPrompt(packageName, packageLabel, newAppLockEnabled);
+        }
+    }
+
+    static final class UnauthorizedUidProvider implements
+            TestParameter.TestParameterValuesProvider {
+        @Override
+        public List<Integer> provideValues() {
+            return List.of(Process.INVALID_UID, APP_UID, UserHandle.getUid(TEST_USER_ID, APP_UID));
+        }
+    }
+
+    static final class AuthorizedUidProvider implements
+            TestParameter.TestParameterValuesProvider {
+        @Override
+        public List<Integer> provideValues() {
+            return List.of(
+                    Process.SYSTEM_UID,
+                    Process.ROOT_UID,
+                    UserHandle.getUid(TEST_USER_ID, Process.SYSTEM_UID),
+                    UserHandle.getUid(TEST_USER_ID, Process.ROOT_UID)
+            );
         }
     }
 }
