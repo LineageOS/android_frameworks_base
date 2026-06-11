@@ -18,8 +18,8 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Gerätemanager für virtuelle Geräte"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Darf &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; die Bildschirmautomatisierung mit der App &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; verwenden?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> kann Bildschirminhalte dieser App abrufen und mit ihnen interagieren, um dir beim Erledigen von Aufgaben zu helfen – auch wenn die App im Hintergrund ausgeführt wird"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Darf &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; die Bild­schirm­auto­ma­ti­sie­rung für &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; verwenden?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> kann Bild­schirm­inhalte dieser App abrufen und mit ihnen interagieren, um dir beim Erledigen von Aufgaben zu helfen – auch wenn die App im Hinter­grund ausgeführt wird"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Nur dieses Mal"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Nicht erlauben"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Immer erlauben"</string>
