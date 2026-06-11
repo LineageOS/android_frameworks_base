@@ -34,12 +34,12 @@ import com.android.systemui.biometrics.data.repository.biometricStatusRepository
 import com.android.systemui.biometrics.shared.model.AuthenticationReason
 import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.util.mockito.whenever
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 
 /** Create [FingerprintSensorPropertiesInternal] for a test. */
@@ -163,7 +163,8 @@ internal fun promptInfo(
     return info
 }
 
-internal fun Kosmos.updateSfpsIndicatorRequests(
+internal fun TestScope.updateSfpsIndicatorRequests(
+    kosmos: Kosmos,
     mContext: SysuiTestableContext,
     primaryBouncerRequest: Boolean? = null,
     alternateBouncerRequest: Boolean? = null,
@@ -173,11 +174,11 @@ internal fun Kosmos.updateSfpsIndicatorRequests(
 ) {
     biometricPromptRequest?.let { hasBiometricPromptRequest ->
         if (hasBiometricPromptRequest) {
-            biometricStatusRepository.setFingerprintAuthenticationReason(
+            kosmos.biometricStatusRepository.setFingerprintAuthenticationReason(
                 AuthenticationReason.BiometricPromptAuthentication
             )
         } else {
-            biometricStatusRepository.setFingerprintAuthenticationReason(
+            kosmos.biometricStatusRepository.setFingerprintAuthenticationReason(
                 AuthenticationReason.NotRunning
             )
         }
@@ -185,7 +186,7 @@ internal fun Kosmos.updateSfpsIndicatorRequests(
 
     primaryBouncerRequest?.let { hasPrimaryBouncerRequest ->
         updatePrimaryBouncer(
-            this,
+            kosmos,
             mContext,
             isShowing = hasPrimaryBouncerRequest,
             isAnimatingAway = false,
@@ -195,7 +196,7 @@ internal fun Kosmos.updateSfpsIndicatorRequests(
     }
 
     alternateBouncerRequest?.let { hasAlternateBouncerRequest ->
-        keyguardBouncerRepository.setAlternateVisible(hasAlternateBouncerRequest)
+        kosmos.keyguardBouncerRepository.setAlternateVisible(hasAlternateBouncerRequest)
     }
 
     // TODO(b/365182034): set progress bar visibility when rest to unlock feature is implemented
