@@ -216,6 +216,16 @@ flag {
 }
 
 flag {
+    name: "disable_taskbar_icon_menu_in_split_select"
+    namespace: "lse_desktop_experience"
+    description: "Disables the Taskbar icon popup menu while in split select."
+    bug: "506050404"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_add_window_decoration_to_all_tasks"
     namespace: "lse_desktop_experience"
     description: "Adds window decorations to all tasks, even if caption is not being shown."
