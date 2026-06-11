@@ -23,11 +23,15 @@ import static android.view.WindowManager.TRANSIT_TO_BACK;
 import static com.android.wm.shell.common.pip.PipMenuController.ALPHA_NO_CHANGE;
 import static com.android.wm.shell.pip2.phone.transition.PipTransitionUtils.getChangeByToken;
 import static com.android.wm.shell.pip2.phone.transition.PipTransitionUtils.getPipChange;
+import static com.android.wm.shell.pip2.phone.transition.PipTransitionUtils.getPipParams;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_EXIT_PIP;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_PIP_BOUNDS_CHANGE;
 import static com.android.wm.shell.transition.Transitions.TRANSIT_REMOVE_PIP;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.app.ActivityManager;
@@ -55,6 +59,7 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.Preconditions;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTaskOrganizer;
+import com.android.wm.shell.common.pip.PipBoundsAlgorithm;
 import com.android.wm.shell.common.pip.PipUtils;
 import com.android.wm.shell.pip.PipTransitionController;
 import com.android.wm.shell.pip.tv.TvPipBoundsAlgorithm;
@@ -119,9 +124,12 @@ public class TvPipTransition extends PipTransitionController implements
     //
 
     private Transitions.TransitionFinishCallback mFinishCallback;
-    private ValueAnimator mCurrentAnimator;
+    private Animator mCurrentAnimator;
     private boolean mPendingRemoveWithFadeout;
     private final long mExitFadeOutDuration;
+    private final int mMenuFadeDuration;
+    private final int mMenuEnterOverlapDuration;
+    private final int mMenuExitOverlapDuration;
 
     public TvPipTransition(
             Context context,
@@ -144,6 +152,12 @@ public class TvPipTransition extends PipTransitionController implements
         mPipTransitionState.addPipTransitionStateChangedListener(this);
         mExitFadeOutDuration = context.getResources().getInteger(
                 R.integer.config_tvPipExitFadeOutDuration);
+        mMenuFadeDuration = context.getResources().getInteger(
+                R.integer.tv_window_menu_fade_animation_duration);
+        mMenuEnterOverlapDuration = context.getResources().getInteger(
+                R.integer.config_tvPipMenuEnterOverlapDuration);
+        mMenuExitOverlapDuration = context.getResources().getInteger(
+                R.integer.config_tvPipMenuExitOverlapDuration);
     }
 
     @Override
@@ -277,9 +291,17 @@ public class TvPipTransition extends PipTransitionController implements
         mTvPipMenuController.attach(leash);
 
         final Rect destinationBounds = pipChange.getEndAbsBounds();
+
+        // Update the source rect hint in params in place, to set up initial animator transform.
+        final PictureInPictureParams params = getPipParams(pipChange);
+        final Rect adjustedSourceRectHint = getAdjustedSourceRectHint(pipChange, pipActivityChange);
+        params.copyOnlySet(new PictureInPictureParams.Builder()
+                .setSourceRectHint(adjustedSourceRectHint).build());
+
         final PipEnterAnimator animator = new PipEnterAnimator(mContext,
                 mPipSurfaceTransactionHelper, leash, startTransaction, finishTransaction,
                 destinationBounds, Surface.ROTATION_0);
+        animator.setInterpolator(TvPipInterpolators.ENTER);
 
         // Config-at-end transitions need to have their activities transformed before starting
         // the animation; this makes the buffer seem like it's been updated to final size.
@@ -287,16 +309,24 @@ public class TvPipTransition extends PipTransitionController implements
                 pipActivityChange);
 
         animator.setAnimationStartCallback(() -> animator.setEnterStartState(pipChange));
-        animator.addUpdateListener(animation -> {
-            float fraction = animation.getAnimatedFraction();
-            mTvPipMenuController.movePipMenu(/* pipTx= */ null, destinationBounds, fraction);
-        });
-        animator.setAnimationEndCallback(() -> {
-            finishTransition();
+
+        final ValueAnimator fadeMenuAnimator = getFadeMenuAnimator(/* fadeIn= */ true,
+                mMenuFadeDuration, destinationBounds);
+        long enterDuration = animator.getDuration();
+        long startDelay = Math.max(0, enterDuration - mMenuEnterOverlapDuration);
+        fadeMenuAnimator.setStartDelay(startDelay);
+
+        final AnimatorSet animatorSet = new AnimatorSet();
+        animatorSet.playTogether(animator, fadeMenuAnimator);
+        animatorSet.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                finishTransition();
+            }
         });
 
-        mCurrentAnimator = animator;
-        animator.start();
+        mCurrentAnimator = animatorSet;
+        animatorSet.start();
         return true;
     }
 
@@ -356,25 +386,32 @@ public class TvPipTransition extends PipTransitionController implements
         final Rect startBounds = pipChange.getStartAbsBounds();
         final Rect destinationBounds = pipChange.getEndAbsBounds();
 
+        final PictureInPictureParams params = getPipParams(pipChange);
+        final Rect sourceRectHint = PipBoundsAlgorithm.getValidSourceHintRect(params,
+                destinationBounds, startBounds);
+
         final PipExpandAnimator animator = new PipExpandAnimator(mContext,
                 mPipSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, destinationBounds, startBounds,
-                destinationBounds, /* sourceRectHint= */ null, Surface.ROTATION_0,
+                destinationBounds, sourceRectHint, Surface.ROTATION_0,
                 /* desktopModeTaskLayerPropertyHandoverTarget= */ null,
                 /* isPipInDesktopMode= */ false);
-
-        animator.addUpdateListener(animation -> {
-            float fraction = animation.getAnimatedFraction();
-            mTvPipMenuController.movePipMenu(/* pipTx= */ null, /* pipBounds= */ null,
-                    1f - fraction);
-        });
+        animator.setInterpolator(TvPipInterpolators.EXIT);
 
         animator.setAnimationEndCallback(() -> {
             finishTransition();
         });
 
-        mCurrentAnimator = animator;
-        animator.start();
+        final ValueAnimator fadeMenuAnimator = getFadeMenuAnimator(/* fadeIn= */ false,
+                mMenuFadeDuration, /* bounds= */ null);
+        long startDelay = Math.max(0, mMenuFadeDuration - mMenuExitOverlapDuration);
+        animator.setStartDelay(startDelay);
+
+        final AnimatorSet animatorSet = new AnimatorSet();
+        animatorSet.playTogether(fadeMenuAnimator, animator);
+
+        mCurrentAnimator = animatorSet;
+        animatorSet.start();
         return true;
     }
 
@@ -562,9 +599,51 @@ public class TvPipTransition extends PipTransitionController implements
                 initActivityPos.y);
     }
 
+    /**
+     * Validates the app-provided source rect hint. If the hint is invalid (e.g., it doesn't fit
+     * the aspect ratio or is too small), it replaces it with a valid "pseudo" source rect hint.
+     */
+    @NonNull
+    private Rect getAdjustedSourceRectHint(@NonNull TransitionInfo.Change pipTaskChange,
+            @Nullable TransitionInfo.Change pipActivityChange) {
+        final Rect startBounds = pipTaskChange.getStartAbsBounds();
+        final Rect endBounds = pipTaskChange.getEndAbsBounds();
+        final PictureInPictureParams params = pipTaskChange.getTaskInfo().pictureInPictureParams;
+
+        // Get the source rect hint provided by the app and check its validity; null if invalid.
+        final Rect sourceRectHint = PipBoundsAlgorithm.getValidSourceHintRect(params, startBounds,
+                endBounds);
+
+        final Rect adjustedSourceRectHint = new Rect();
+        if (sourceRectHint != null && pipActivityChange != null) {
+            adjustedSourceRectHint.set(sourceRectHint);
+        } else {
+            // For non-valid app provided source rect hint, calculate one to crop into.
+            float aspectRatio = mPipBoundsAlgorithm.getAspectRatioOrDefault(params);
+            adjustedSourceRectHint.set(
+                    PipUtils.getPseudoSourceRectHint(startBounds, aspectRatio));
+        }
+        return adjustedSourceRectHint;
+    }
+
+    private ValueAnimator getFadeMenuAnimator(boolean fadeIn, long duration,
+            @Nullable Rect bounds) {
+        float startAlpha = fadeIn ? 0f : 1f;
+        float endAlpha = fadeIn ? 1f : 0f;
+
+        ValueAnimator animator = ValueAnimator.ofFloat(startAlpha, endAlpha);
+        animator.setDuration(duration);
+        animator.setInterpolator(fadeIn ? TvPipInterpolators.ENTER : TvPipInterpolators.EXIT);
+        animator.addUpdateListener(animation -> {
+            float alpha = (float) animation.getAnimatedValue();
+            mTvPipMenuController.movePipMenu(/* pipTx= */ null, bounds, alpha);
+        });
+        return animator;
+    }
+
     @Override
     public void end() {
-        if (mCurrentAnimator != null) {
+        if (mCurrentAnimator != null && mCurrentAnimator.isRunning()) {
             mCurrentAnimator.end();
             mCurrentAnimator = null;
         }

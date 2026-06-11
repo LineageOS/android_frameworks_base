@@ -19,4 +19,12 @@
     <integer name="config_tvPipEnterFadeInDuration">1500</integer>
     <integer name="config_tvPipExitFadeOutDuration">500</integer>
     <integer name="config_tvPipExitFadeInDuration">500</integer>
+
+    <!-- Overlap duration (in milliseconds) between app scaling and menu fade-in during enter
+    animation. -->
+    <integer name="config_tvPipMenuEnterOverlapDuration">200</integer>
+
+    <!-- Overlap duration (in milliseconds) between app scaling and menu fade-out during expand
+    animation. -->
+    <integer name="config_tvPipMenuExitOverlapDuration">280</integer>
 </resources>

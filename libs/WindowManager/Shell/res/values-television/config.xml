@@ -37,6 +37,9 @@
     <!-- Animation duration (in milliseconds) for PIP when entering. -->
     <integer name="config_pipEnterAnimationDuration">600</integer>
 
+    <!-- Animation duration (in milliseconds) for PIP when exiting. -->
+    <integer name="config_pipExitAnimationDuration">400</integer>
+
     <!-- Fraction of screen width/height restricted keep clear areas can move the PiP. -->
     <fraction name="config_pipMaxRestrictedMoveDistance">15%</fraction>
 
