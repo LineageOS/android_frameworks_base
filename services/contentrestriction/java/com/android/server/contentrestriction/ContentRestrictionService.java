@@ -94,8 +94,8 @@ import libcore.io.IoUtils;
 public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
     private static final String TAG = "ContentRestrictionService";
-    private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 3000;
-    @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 500;
+    private static final long TOTAL_CLASSIFICATION_TIMEOUT_MS = 5000;
+    @VisibleForTesting static final long CONNECTION_TIMEOUT_MS = 1000;
     private static final int MAX_CACHE_SIZE = 100;
 
     private final Context mContext;
