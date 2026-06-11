@@ -918,6 +918,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             mSizeChangeAnimator.cancel();
         }
         mSizeChangeAnimator = ValueAnimator.ofInt(oldHeight, newHeight);
+        mSizeChangeAnimator.setTraceName("QuickSettingsController#qsSizeChange");
         mSizeChangeAnimator.setDuration(300);
         mSizeChangeAnimator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN);
         mSizeChangeAnimator.addUpdateListener(animation -> {
@@ -1251,6 +1252,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                 mClippingAnimator.cancel();
             }
             mClippingAnimator = ValueAnimator.ofFloat(0.0f, 1.0f);
+            mClippingAnimator.setTraceName("QuickSettingsController#qsClipping");
             mClippingAnimator.setInterpolator(Interpolators.FAST_OUT_SLOW_IN);
             mClippingAnimator.setDuration(mNotificationBoundsAnimationDuration);
             mClippingAnimator.setStartDelay(mNotificationBoundsAnimationDelay);
@@ -1994,6 +1996,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         }
         ValueAnimator animator = ValueAnimator.ofFloat(
                 mExpansionHeight, target);
+        animator.setTraceName("QuickSettingsController#qsFling");
         if (isClick) {
             animator.setInterpolator(Interpolators.TOUCH_RESPONSE);
             animator.setDuration(368);

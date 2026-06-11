@@ -3021,6 +3021,7 @@ public final class NotificationPanelViewController implements
         }
         mIsSpringBackAnimation = true;
         ValueAnimator animator = ValueAnimator.ofFloat(mOverExpansion, 0);
+        animator.setTraceName("NotificationPanelViewController#shadeSpringBack");
         animator.addUpdateListener(
                 animation -> setOverExpansionInternal((float) animation.getAnimatedValue()));
         animator.setDuration(SHADE_OPEN_SPRING_BACK_DURATION);
@@ -3216,6 +3217,7 @@ public final class NotificationPanelViewController implements
     private ValueAnimator createHeightAnimator(float targetHeight, float overshootAmount) {
         float startExpansion = mOverExpansion;
         ValueAnimator animator = ValueAnimator.ofFloat(mExpandedHeight, targetHeight);
+        animator.setTraceName("NotificationPanelViewController#shadeHeight");
         registerAnimatorForTest(animator);
         animator.addUpdateListener(
                 animation -> {
