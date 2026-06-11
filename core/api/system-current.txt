@@ -1926,6 +1926,14 @@ package android.app.admin {
 
 }
 
+package android.app.admin.policy {
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public class ApplicationManagement {
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<android.app.admin.PackageIdentifier>> CONTENT_SAFETY_APPS;
+  }
+
+}
+
 package android.app.ambientcontext {
 
   public final class AmbientContextEvent implements android.os.Parcelable {

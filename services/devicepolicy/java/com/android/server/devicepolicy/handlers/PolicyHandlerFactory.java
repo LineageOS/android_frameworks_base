@@ -18,6 +18,7 @@ package com.android.server.devicepolicy.handlers;
 
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.ApplicationManagement;
 import android.os.UserManager;
 
 import com.android.server.devicepolicy.PolicyDefinition;
@@ -53,18 +54,18 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ AdvancedSecurityOverrides.VERIFY_APPS_USER_CHOICE));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.APP_INSTALL,
+                        ApplicationManagement.APP_INSTALL,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_INSTALL_APPS),
-                        /* trueValue= */ PolicyIdentifier.APP_INSTALL_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.APP_INSTALL_ALLOWED));
+                        /* trueValue= */ ApplicationManagement.APP_INSTALL_DISALLOWED,
+                        /* falseValue= */ ApplicationManagement.APP_INSTALL_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
-                        PolicyIdentifier.APP_UNINSTALL,
+                        ApplicationManagement.APP_UNINSTALL,
                         delegate.getPolicyDefinitionForUserRestriction(
                                 UserManager.DISALLOW_UNINSTALL_APPS),
-                        /* trueValue= */ PolicyIdentifier.APP_UNINSTALL_DISALLOWED,
-                        /* falseValue= */ PolicyIdentifier.APP_UNINSTALL_ALLOWED));
+                        /* trueValue= */ ApplicationManagement.APP_UNINSTALL_DISALLOWED,
+                        /* falseValue= */ ApplicationManagement.APP_UNINSTALL_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.ASSIST_CONTENT,
@@ -123,7 +124,7 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ AdvancedSecurityOverrides.UNTRUSTED_APPS_ALLOWED));
         handlers.add(
                 new ListOfPackageIdentifierPolicyHandler(
-                        PolicyIdentifier.CONTENT_SAFETY_APPS,
+                        ApplicationManagement.CONTENT_SAFETY_APPS,
                         PolicyDefinition.CONTENT_SAFETY_APPS));
 
         // go/keep-sorted end

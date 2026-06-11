@@ -30,10 +30,10 @@ import android.app.admin.LockTaskPolicy;
 import android.app.admin.NoArgsPolicyKey;
 import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
-import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
 import android.app.admin.flags.Flags;
+import android.app.admin.policy.ApplicationManagement;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.IntentFilter;
@@ -416,7 +416,7 @@ public final class PolicyDefinition<V> {
 
     public static PolicyDefinition<Set<String>> CONTENT_SAFETY_APPS =
             new PolicyDefinition<>(
-                    new NoArgsPolicyKey(PolicyIdentifier.CONTENT_SAFETY_APPS.getId()),
+                    new NoArgsPolicyKey(ApplicationManagement.CONTENT_SAFETY_APPS.getId()),
                     new PackageSetUnion(),
                     PolicyEnforcerCallbacks::setContentRestrictionApps,
                     new PackageSetPolicySerializer());
