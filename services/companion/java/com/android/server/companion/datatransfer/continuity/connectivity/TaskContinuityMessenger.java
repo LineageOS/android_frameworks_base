@@ -24,7 +24,6 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
 import android.content.pm.PackageManagerInternal;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
@@ -58,9 +57,6 @@ public class TaskContinuityMessenger {
     private final ArraySet<Listener> mListeners = new ArraySet<>(0);
 
     @GuardedBy("this")
-    private final ArrayMap<Integer, AssociationInfo> mConnectedAssociations = new ArrayMap<>(0);
-
-    @GuardedBy("this")
     private boolean mIsRegistered = false;
 
     private final BiConsumer<Integer, byte[]> mIncomingMessageConsumer = this::onMessageReceived;
@@ -72,9 +68,7 @@ public class TaskContinuityMessenger {
             mAssociationsChangedListener = this::checkIfTransportsChanged;
 
     public interface Listener {
-        void onAssociationConnected(@NonNull AssociationInfo associationInfo);
-
-        void onAssociationDisconnected(int associationId);
+        void onAssociationsChanged(@NonNull List<AssociationInfo> associationInfos);
 
         void onMessageReceived(int associationId, @NonNull TaskContinuityMessage message);
     }
@@ -106,14 +100,16 @@ public class TaskContinuityMessenger {
 
         synchronized (mListeners) {
             mListeners.add(Objects.requireNonNull(listener));
+            List<AssociationInfo> current = getConnectedAssociations();
+            listener.onAssociationsChanged(current);
         }
     }
 
     public void removeListener(@NonNull Listener listener) {
-        synchronized (this) {
-            synchronized (mListeners) {
-                mListeners.remove(Objects.requireNonNull(listener));
-                if (mListeners.isEmpty()) {
+        synchronized (mListeners) {
+            mListeners.remove(Objects.requireNonNull(listener));
+            if (mListeners.isEmpty()) {
+                synchronized (this) {
                     CompanionDeviceManager companionDeviceManager =
                             (CompanionDeviceManager)
                                     mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
@@ -238,48 +234,17 @@ public class TaskContinuityMessenger {
     }
 
     public SendMessageResult sendMessage(@NonNull TaskContinuityMessage message) {
-        int[] connectedAssociations;
-        synchronized (this) {
-            connectedAssociations = new int[mConnectedAssociations.size()];
-            for (int i = 0; i < mConnectedAssociations.size(); i++) {
-                connectedAssociations[i] = mConnectedAssociations.keyAt(i);
-            }
-        }
-
-        return sendMessage(connectedAssociations, Objects.requireNonNull(message));
+        return sendMessage(
+                getConnectedAssociations().stream().mapToInt(AssociationInfo::getId).toArray(),
+                Objects.requireNonNull(message));
     }
 
-    private void checkIfTransportsChanged(List<AssociationInfo> associationInfos) {
+    private void checkIfTransportsChanged(@NonNull List<AssociationInfo> associationInfos) {
+        Objects.requireNonNull(associationInfos);
         List<AssociationInfo> currentAssociationInfos = getConnectedAssociations();
-        ArraySet<Integer> oldAssociationIds;
-        synchronized (this) {
-            oldAssociationIds = new ArraySet<>(mConnectedAssociations.keySet());
-            for (AssociationInfo associationInfo : currentAssociationInfos) {
-                // Only notify listeners of a new association if it was not already connected.
-                if (!oldAssociationIds.remove(associationInfo.getId())) {
-                    mConnectedAssociations.put(associationInfo.getId(), associationInfo);
-                    Slog.i(TAG, "Transport connected for association: " + associationInfo.getId());
-                    synchronized (mListeners) {
-                        for (Listener listener : mListeners) {
-                            listener.onAssociationConnected(associationInfo);
-                        }
-                    }
-                }
-            }
-
-            // Any remaining associations in oldAssociationIds are no longer connected.
-            for (Integer associationId : oldAssociationIds) {
-                Slog.i(TAG, "Transport disconnected for association: " + associationId);
-
-                mConnectedAssociations.remove(associationId);
-            }
-        }
-
         synchronized (mListeners) {
-            for (Integer associationId : oldAssociationIds) {
-                for (Listener listener : mListeners) {
-                    listener.onAssociationDisconnected(associationId);
-                }
+            for (Listener listener : mListeners) {
+                listener.onAssociationsChanged(currentAssociationInfos);
             }
         }
     }

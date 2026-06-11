@@ -80,6 +80,34 @@ public class RemoteTaskListenerHolder {
     }
 
     /**
+     * Removes tasks for any association not in the provided list and notifies listeners if tasks
+     * were removed.
+     *
+     * @param availableAssociationIds the list of available association IDs
+     */
+    public void updateAvailableDevices(@NonNull List<Integer> availableAssociationIds) {
+        Objects.requireNonNull(availableAssociationIds);
+
+        synchronized (this) {
+            if (mLastBroadcastedTasks != null) {
+                boolean didRemoveTask =
+                        mLastBroadcastedTasks.removeIf(
+                                task ->
+                                        !availableAssociationIds.contains(
+                                                task.getCompanionDeviceAssociationId()));
+
+                if (mLastBroadcastedTasks.isEmpty()) {
+                    mLastBroadcastedTasks = null;
+                }
+
+                if (didRemoveTask) {
+                    notifyAllListeners();
+                }
+            }
+        }
+    }
+
+    /**
      * Notifies all listeners that a task has been handed off, removing it from the list of remote
      * tasks until it is re-added by the origin device.
      *
