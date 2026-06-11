@@ -1811,7 +1811,6 @@ public final class OutputConfiguration implements Parcelable {
      *
      * @return The configured size associated with this {@link OutputConfiguration}.
      */
-    @FlaggedApi(Flags.FLAG_OUTPUT_CONFIGURATION_GETTER)
     public @NonNull Size getConfiguredSize() {
         updateCachedSurfaceSize();
         return mConfiguredSize;
@@ -1829,7 +1828,6 @@ public final class OutputConfiguration implements Parcelable {
      * @return {@link android.graphics.ImageFormat} associated with this
      *         {@link OutputConfiguration}.
      */
-    @FlaggedApi(Flags.FLAG_OUTPUT_CONFIGURATION_GETTER)
     public @Format int getConfiguredFormat() {
         // The public facing configured format is the combination of internal
         // mConfiguredFormat and mConfiguredDataSpace.
