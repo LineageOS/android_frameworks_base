@@ -14,10 +14,21 @@
 # limitations under the License.
 
 #
-# Run all or selected the ravenwood tests + hoststubgen unit tests.
+# Ravenwood Test Runner Script
 #
-# Use -h to see the help.
+# This script runs all or selected Ravenwood tests and HostStubGen unit tests.
 #
+# Usage:
+#   Run with -h or --help to see available options.
+#
+# IMPORTANT:
+# * Whenever adding new flags, make sure to update the help and bash complete
+#   script.
+#
+# * Whenever you modify this script or list-ravenwood-tests.sh, you MUST run
+#   the golden test to ensure no regressions:
+#   frameworks/base/ravenwood/scripts/tests/ravenwood-scripts-sh-golden-test.sh
+#   (Run it with `-u` to update the golden output file)
 
 set -e
 shopt -s nullglob # if a glob matches no file, expands to an empty string.
@@ -51,32 +62,124 @@ $my_command: Run all or specified ravenwood tests
      $my_command [OPTIONS]
         Run all ravenwood tests and relevant host side tests.
 
-     $my_command [OPTIONS] TEST-MODULE-NAME...
-        Run specified test module
+     $my_command [OPTIONS] TEST-MODULE-NAME..
+        Run specified test module(s).
+        Options can show up in any places in the arguments, even after
+        test module names.
 
   Note:
      Tests with @FlakyTest are always ignored.
 
   Options:
-EOF
-    sed -n -e '/OPTIONS-START/,/OPTIONS-END/s/^ *\([a-zA-Z]\)) #/   -\1/p' "$my_command"
-    echo
-    return
-}
+     -s, --smoke
+        Remove slow tests
+     -x, --exclude-re PCRE
+        Take a PCRE from the arg, and use it as an exclusion filter. Example: -x '^(Cts|hoststub)'
+     -f, --include-re PCRE
+        Take a PCRE from the arg, and use it as an inclusion filter.
+     -d, --dry-run
+        Dry run
+     -l, --live-log
+        Redirect log to terminal (live logcat)
+     -T, --no-live-log
+        Disable live logcat
+     -a, --atest-opt OPT
+        Set atest options (e.g. "-t")
+     -t, --no-build
+        Run only, no building (i.e. "atest -t")
+     -w, --wait-for-debugger
+        Enable the debugger (i.e. "atest -w")
+     -L, --exclude-large
+        Exclude large tests (@LargeTest and :large tests in the policy files)
+     -r, --only-fbr
+        Only run tests under frameworks/base/ravenwood/
+     -D, --device-only
+        Only run device tests under frameworks/base/ravenwood/
+     -R, --run-disabled
+        Run disabled tests too
+     -S, --run-disabled-as-skip
+        Run disabled tests too, but report failed disabled tests as "skip".
+     -X, --only-disabled
+        Run only disabled tests
+     -c, --clean-output
+        Clean output -- don't show disabled tests in atest output
+     -P, --dump-tests-only
+        Dump test names only
+     -F, --filter-re REGEX
+        Set enable filter regex
+     -I, --impatient
+        Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+     -m, --test-module MODULE (deprecated)
+        Specify test module name. Same as just adding a test module name.
+     -E, --no-experimental
+        Do not enable experimental API
+     -h, --help
+        Show help
+     --bash-completion
+        Print bash completion script
 
-if [[ "$1" == "--help" ]] ; then
-    show_help
-    exit 0
-fi
+  Bash Completion:
+     To enable bash completion, source the script in your bash session:
+        . <(\${ANDROID_BUILD_TOP:?}/frameworks/base/ravenwood/scripts/run-ravenwood-tests.sh --bash-completion)
+     Or add it to your .bashrc.
+EOF
+    echo
+}
 
 disable_tf_rolling_log() {
     run export ROLLING_TF_SUBPROCESS_OUTPUT=0
 }
 
+# Show bash completion script. Also create a function "rrt" to run this script.
+print_bash_completion_script() {
+    cat <<'EOF'
+_run_ravenwood_tests() {
+    local cur prev opts
+    COMPREPLY=()
+    cur="${COMP_WORDS[COMP_CWORD]}"
+    prev="${COMP_WORDS[COMP_CWORD-1]}"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -F --filter-re -I --impatient -m --test-module -E --no-experimental -h --help --bash-completion"
+
+    if [[ ${cur} == -* ]] ; then
+        COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
+        return 0
+    else
+        local tests=""
+        if [[ -n "${ANDROID_BUILD_TOP}" ]]; then
+            local list_script="${ANDROID_BUILD_TOP}/frameworks/base/ravenwood/scripts/list-ravenwood-tests.sh"
+            if [[ -x "${list_script}" ]]; then
+                tests=$("${list_script}")
+            fi
+        fi
+        # Make the completion case-insensitive
+        local matching_tests=$(echo "${tests}" | grep -i "^${cur}" || true)
+        COMPREPLY=( $(compgen -W "${matching_tests}") )
+        return 0
+    fi
+}
+
+# Create a function "rrt" as an alias
+function rrt() {
+   "${ANDROID_BUILD_TOP:?}"/frameworks/base/ravenwood/scripts/run-ravenwood-tests.sh "${@}"
+}
+export -f rrt
+
+complete -F _run_ravenwood_tests run-ravenwood-tests.sh rrt
+EOF
+}
+
+# Parse options
+TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ES \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,filter-re:,impatient,test-module:,no-experimental,help,bash-completion \
+  -n "$my_command" -- "$@")
+
+if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
+
+eval set -- "$TEMP"
+
 smoke=0
 include_re=""
 exclude_re=""
-smoke=0
 smoke_exclude_re=""
 dry_run=""
 exclude_large_tests=0
@@ -86,103 +189,122 @@ with_tools_tests=1
 no_experimental_api=0
 target_args=()
 
-while getopts "sx:f:dltbLa:rDRhXcTtwPF:Im:ES" opt; do
-case "$opt" in
-# OPTIONS-START
-    s) # Remove slow tests
-        smoke=1
-        exclude_large_tests=1
-        ;;
-    x) # Take a PCRE from the arg, and use it as an exclusion filter. Example: -x '^(Cts|hoststub)' # Exclude CTS and hoststubgen tests.
-        exclude_re="$OPTARG"
-        ;;
-    f) # Take a PCRE from the arg, and use it as an inclusion filter.
-        include_re="$OPTARG"
-        ;;
-    d) # Dry run
-        dry_run="echo"
-        ;;
-    l) # Redirect log to terminal (live logcat)
-        run export RAVENWOOD_LOG_OUT=-
-        disable_tf_rolling_log
-        ;;
-    T) # Disable live logcat
-        run unset RAVENWOOD_LOG_OUT
-        ;;
-    a) # Set atest options (e.g. "-t")
-        atest_opts="$atest_opts $OPTARG"
-        ;;
-    t) # Run only, no building (i.e. "atest -t"). Non-ravenwood host tests may not work with this.
-        atest_opts="$atest_opts -t"
-        ;;
-    w) # Enable the debugger (i.e. "atest -w")
-        atest_opts="$atest_opts -w"
-        ;;
-    L) # Exclude large tests (@LargeTest and :large tests in the policy files)
-        exclude_large_tests=1
-        ;;
-    r) # Only run tests under frameworks/base/ravenwood/
-        list_options="$list_options -r"
-        ;;
-    D) # Only run device tests under frameworks/base/ravenwood/
-        list_options="$list_options -D"
-        with_tools_tests=0
-        ;;
-    R) # Run disabled tests too
-        run export RAVENWOOD_RUN_DISABLED_TESTS=1
-
-        # When we're running all tests, we usually want to see skipped tests
-        # in the result too, so clear this.
-        run export RAVENWOOD_HIDE_DISABLED_TESTS=0
-        ;;
-    S) # Run disabled tests too, but report failed disabled tests as "skip".
-        run export RAVENWOOD_RUN_DISABLED_TESTS=1
-        run export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
-        run export RAVENWOOD_HIDE_DISABLED_TESTS=0
-        ;;
-    X) # Run only disabled tests
-        run export RAVENWOOD_RUN_DISABLED_TESTS=2
-        ;;
-    c) # Clean output -- don't show disabled tests in atest output
-        run export RAVENWOOD_HIDE_DISABLED_TESTS=1
-        ;;
-    P) # Dump tests only
-        run export RAVENWOOD_DUMP_TESTS_ONLY=1
-        ;;
-    F) # Set enable filter regex
-        run export RAVENWOOD_FILTER_REGEX="$OPTARG"
-        ;;
-    I) # Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
-        if [[ "$RAVENWOOD_SLOW_TIMEOUT_SECONDS" == "" ]] ; then
-            # $RAVENWOOD_SLOW_TIMEOUT_SECONDS isn't set
-            run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
-            run export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
-        else
-            # $RAVENWOOD_SLOW_TIMEOUT_SECONDS is set, so assume it's -II.
-            run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
-            run export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
-        fi
-        ;;
-    m) # Specify target test mode
-        # It's the same thing as just putting target modules at the end
-        # (without -m), but it'll allow adding flags after test module
-        # names, which is sometimes handy.
-        target_args+=($OPTARG)
-        ;;
-    E) # Do not enable experimental API
-        no_experimental_api=1
-        ;;
-    h) # Show help
-        show_help
-        exit 0
-        ;;
-    '?')
-        exit 1
-        ;;
-# OPTIONS-END
-esac
+while true; do
+    case "$1" in
+        -s|--smoke)
+            smoke=1
+            exclude_large_tests=1
+            shift
+            ;;
+        -x|--exclude-re)
+            exclude_re="$2"
+            shift 2
+            ;;
+        -f|--include-re)
+            include_re="$2"
+            shift 2
+            ;;
+        -d|--dry-run)
+            dry_run="echo"
+            shift
+            ;;
+        -l|--live-log)
+            run export RAVENWOOD_LOG_OUT=-
+            disable_tf_rolling_log
+            shift
+            ;;
+        -T|--no-live-log)
+            run unset RAVENWOOD_LOG_OUT
+            shift
+            ;;
+        -a|--atest-opt)
+            atest_opts="$atest_opts $2"
+            shift 2
+            ;;
+        -t|--no-build)
+            atest_opts="$atest_opts -t"
+            shift
+            ;;
+        -w|--wait-for-debugger)
+            atest_opts="$atest_opts -w"
+            shift
+            ;;
+        -L|--exclude-large)
+            exclude_large_tests=1
+            shift
+            ;;
+        -r|--only-fbr)
+            list_options="$list_options -r"
+            shift
+            ;;
+        -D|--device-only)
+            list_options="$list_options -D"
+            with_tools_tests=0
+            shift
+            ;;
+        -R|--run-disabled)
+            run export RAVENWOOD_RUN_DISABLED_TESTS=1
+            run export RAVENWOOD_HIDE_DISABLED_TESTS=0
+            shift
+            ;;
+        -S|--run-disabled-as-skip)
+            run export RAVENWOOD_RUN_DISABLED_TESTS=1
+            run export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
+            run export RAVENWOOD_HIDE_DISABLED_TESTS=0
+            shift
+            ;;
+        -X|--only-disabled)
+            run export RAVENWOOD_RUN_DISABLED_TESTS=2
+            shift
+            ;;
+        -c|--clean-output)
+            run export RAVENWOOD_HIDE_DISABLED_TESTS=1
+            shift
+            ;;
+        -P|--dump-tests-only)
+            run export RAVENWOOD_DUMP_TESTS_ONLY=1
+            shift
+            ;;
+        -F|--filter-re)
+            run export RAVENWOOD_FILTER_REGEX="$2"
+            shift 2
+            ;;
+        -I|--impatient)
+            if [[ "$RAVENWOOD_SLOW_TIMEOUT_SECONDS" == "" ]] ; then
+                run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
+                run export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
+            else
+                run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
+                run export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
+            fi
+            shift
+            ;;
+        -m|--test-module)
+            target_args+=($2)
+            shift 2
+            ;;
+        -E|--no-experimental)
+            no_experimental_api=1
+            shift
+            ;;
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        --bash-completion)
+            print_bash_completion_script
+            exit 0
+            ;;
+        --)
+            shift
+            break
+            ;;
+        *)
+            echo "Internal error!" >&2
+            exit 1
+            ;;
+    esac
 done
-shift $(($OPTIND - 1))
 
 # Test start time. In the golden file test, we inject it via $RRT_START_TIME.
 start_time=${RRT_START_TIME:-$(date '+%Y%m%d-%H%M%S')}
