@@ -332,8 +332,7 @@ public final class ColorDisplayService extends SystemService {
 
     private boolean isColorInversionInSetupWizardEnabled() {
         return getContext().getResources()
-               .getBoolean(R.bool.config_enableColorInversionInSetupWizard)
-               && Flags.enableColorInversionInSuw();
+               .getBoolean(R.bool.config_enableColorInversionInSetupWizard);
     }
 
     private boolean isColorDaltonizerInSetupWizardEnabled() {

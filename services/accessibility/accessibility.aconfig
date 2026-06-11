@@ -37,13 +37,6 @@ flag {
 }
 
 flag {
-    name: "enable_color_inversion_in_suw"
-    namespace: "accessibility"
-    description: "Allows users to control color inversion in the SetupWizard Vision settings page."
-    bug: "453531997"
-}
-
-flag {
     name: "enable_concurrent_ui_automation"
     namespace: "accessibility"
     description: "Controls whether to enable concurrent multi-user support for UiAutomation."
