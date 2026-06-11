@@ -27,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -42,7 +41,6 @@ import com.android.systemui.bouncer.domain.interactor.BouncerActionButtonInterac
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.bouncer.shared.model.BouncerActionButtonModel
 import com.android.systemui.bouncer.shared.model.BouncerInputSide
-import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import com.android.systemui.bouncer.ui.helper.BouncerHapticPlayer
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.Text
@@ -197,18 +195,12 @@ constructor(
     private val _isInputPreferredOnLeftSide = MutableStateFlow(false)
     val isInputPreferredOnLeftSide = _isInputPreferredOnLeftSide.asStateFlow()
 
-    /** Bouncer background color */
-    val backgroundColor by
-        windowRootViewBlurInteractor.isBlurCurrentlySupported
-            .map { Color(applicationContext.surfaceColor(it)) }
-            .hydratedStateOf(
-                "backgroundColor",
-                Color(
-                    applicationContext.surfaceColor(
-                        windowRootViewBlurInteractor.isBlurCurrentlySupported.value
-                    )
-                ),
-            )
+    /** Whether window blur is supported. */
+    val isBlurCurrentlySupported by
+        windowRootViewBlurInteractor.isBlurCurrentlySupported.hydratedStateOf(
+            "isBlurCurrentlySupported",
+            windowRootViewBlurInteractor.isBlurCurrentlySupported.value,
+        )
 
     /** Whether to add a shadow to the bouncer overlay. */
     val addShadow by
