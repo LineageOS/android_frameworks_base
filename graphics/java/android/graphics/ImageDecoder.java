@@ -1787,7 +1787,6 @@ public final class ImageDecoder implements AutoCloseable {
      * {@link #setDefaultProcessListener(OnHeaderDecodedListener)} to be skipped on that thread.
      * The listener passed to {@link #decodeDrawable} will always run.
      */
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static void setDefaultThreadListener(@Nullable OnHeaderDecodedListener listener) {
         sDefaultThreadListener.set(listener);
     }
@@ -1796,7 +1795,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Return the thread-level default {@link OnHeaderDecodedListener}.
      */
     @Nullable
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static OnHeaderDecodedListener getDefaultThreadListener() {
         return sDefaultThreadListener.get();
     }
@@ -1815,7 +1813,6 @@ public final class ImageDecoder implements AutoCloseable {
      * default to be skipped on that thread. The listener passed to {@link #decodeDrawable} will
      * always run.
      */
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static void setDefaultProcessListener(@Nullable OnHeaderDecodedListener listener) {
         synchronized (sListenerLock) {
             sDefaultProcessListener = listener;
@@ -1826,7 +1823,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Return the process-level default {@link OnHeaderDecodedListener}.
      */
     @Nullable
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static OnHeaderDecodedListener getDefaultProcessListener() {
         synchronized (sListenerLock) {
             return sDefaultProcessListener;
@@ -1836,13 +1832,8 @@ public final class ImageDecoder implements AutoCloseable {
     private void callHeaderDecoded(@Nullable OnHeaderDecodedListener listener,
             @NonNull Source src) {
 
-        OnHeaderDecodedListener threadListener = null;
-        OnHeaderDecodedListener processListener = null;
-
-        if (Flags.imageDecoderDefaultListener()) {
-            threadListener = getDefaultThreadListener();
-            processListener = getDefaultProcessListener();
-        }
+        OnHeaderDecodedListener threadListener = getDefaultThreadListener();
+        OnHeaderDecodedListener processListener = getDefaultProcessListener();
 
         if (listener != null || threadListener != null || processListener != null) {
             ImageInfo info =
