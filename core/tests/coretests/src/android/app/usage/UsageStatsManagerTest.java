@@ -18,6 +18,7 @@ package android.app.usage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -116,7 +117,7 @@ public final class UsageStatsManagerTest {
 
         try {
             mUsageStatsManager.queryAppUsageDuration(query);
-            org.junit.Assert.fail("Expected RuntimeException");
+            fail("Expected RuntimeException");
         } catch (RuntimeException e) {
             assertEquals("test exception", e.getCause().getMessage());
         }
@@ -133,7 +134,12 @@ public final class UsageStatsManagerTest {
                         .build();
 
         List<AppUsageDuration> expectedList = new ArrayList<>();
-        expectedList.add(new AppUsageDuration(TEST_PKG, TEST_USAGE_DURATION_MILLIS));
+        expectedList.add(
+                new AppUsageDuration(
+                        TEST_PKG,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS));
         ParceledListSlice<AppUsageDuration> parceledList = new ParceledListSlice<>(expectedList);
 
         when(mService.queryAppUsageDuration(query, TEST_USER_ID)).thenReturn(parceledList);
@@ -143,5 +149,7 @@ public final class UsageStatsManagerTest {
         assertEquals(1, result.size());
         assertEquals(TEST_PKG, result.get(0).getPackageName());
         assertEquals(TEST_USAGE_DURATION_MILLIS, result.get(0).getTotalUsageDurationMillis());
+        assertEquals(TEST_START_TIME_MILLIS, result.get(0).getStartTimeMillis());
+        assertEquals(TEST_END_TIME_MILLIS, result.get(0).getEndTimeMillis());
     }
 }

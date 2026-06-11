@@ -32,23 +32,35 @@ import org.junit.runner.RunWith;
 public class AppUsageDurationTest {
     private static final String TEST_PACKAGE_NAME = "com.example.app";
     private static final long TEST_USAGE_DURATION_MILLIS = 50L;
+    private static final long TEST_START_TIME_MILLIS = 100L;
+    private static final long TEST_END_TIME_MILLIS = 200L;
 
     @Test
     public void constructor_validArguments() {
         AppUsageDuration appUsageDuration =
-                new AppUsageDuration(TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS);
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS);
 
         assertThat(appUsageDuration.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);
         assertThat(appUsageDuration.getTotalUsageDurationMillis())
                 .isEqualTo(TEST_USAGE_DURATION_MILLIS);
+        assertThat(appUsageDuration.getStartTimeMillis()).isEqualTo(TEST_START_TIME_MILLIS);
+        assertThat(appUsageDuration.getEndTimeMillis()).isEqualTo(TEST_END_TIME_MILLIS);
     }
 
     @Test
     public void constructor_zeroDuration_shouldNotThrow() {
-        AppUsageDuration appUsageDuration = new AppUsageDuration(TEST_PACKAGE_NAME, 0L);
+        AppUsageDuration appUsageDuration =
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME, 0L, TEST_START_TIME_MILLIS, TEST_END_TIME_MILLIS);
 
         assertThat(appUsageDuration.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);
         assertThat(appUsageDuration.getTotalUsageDurationMillis()).isEqualTo(0L);
+        assertThat(appUsageDuration.getStartTimeMillis()).isEqualTo(TEST_START_TIME_MILLIS);
+        assertThat(appUsageDuration.getEndTimeMillis()).isEqualTo(TEST_END_TIME_MILLIS);
     }
 
     @Test
@@ -56,7 +68,8 @@ public class AppUsageDurationTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> {
-                    new AppUsageDuration(TEST_PACKAGE_NAME, -10L);
+                    new AppUsageDuration(
+                            TEST_PACKAGE_NAME, -10L, TEST_START_TIME_MILLIS, TEST_END_TIME_MILLIS);
                 });
     }
 
@@ -65,14 +78,57 @@ public class AppUsageDurationTest {
         assertThrows(
                 NullPointerException.class,
                 () -> {
-                    new AppUsageDuration(null, TEST_USAGE_DURATION_MILLIS);
+                    new AppUsageDuration(
+                            null,
+                            TEST_USAGE_DURATION_MILLIS,
+                            TEST_START_TIME_MILLIS,
+                            TEST_END_TIME_MILLIS);
+                });
+    }
+
+    @Test
+    public void constructor_shouldThrowForEndTimeBeforeStartTime() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    new AppUsageDuration(TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS, 200L, 100L);
+                });
+    }
+
+    @Test
+    public void constructor_shouldThrowForNegativeStartTime() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    new AppUsageDuration(
+                            TEST_PACKAGE_NAME,
+                            TEST_USAGE_DURATION_MILLIS,
+                            -10L,
+                            TEST_END_TIME_MILLIS);
+                });
+    }
+
+    @Test
+    public void constructor_shouldThrowForNegativeEndTime() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    new AppUsageDuration(
+                            TEST_PACKAGE_NAME,
+                            TEST_USAGE_DURATION_MILLIS,
+                            TEST_START_TIME_MILLIS,
+                            -10L);
                 });
     }
 
     @Test
     public void writeToParcel_andCreateFromParcel_shouldBeEqual() {
         AppUsageDuration originalAppUsageDuration =
-                new AppUsageDuration(TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS);
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS);
 
         Parcel p = Parcel.obtain();
         try {
@@ -98,6 +154,8 @@ public class AppUsageDurationTest {
         try {
             p.writeString8(TEST_PACKAGE_NAME);
             p.writeLong(-10L);
+            p.writeLong(TEST_START_TIME_MILLIS);
+            p.writeLong(TEST_END_TIME_MILLIS);
             p.setDataPosition(0);
 
             assertThrows(
@@ -114,6 +172,8 @@ public class AppUsageDurationTest {
         try {
             p.writeString8(null);
             p.writeLong(TEST_USAGE_DURATION_MILLIS);
+            p.writeLong(TEST_START_TIME_MILLIS);
+            p.writeLong(TEST_END_TIME_MILLIS);
             p.setDataPosition(0);
 
             assertThrows(
@@ -124,14 +184,91 @@ public class AppUsageDurationTest {
     }
 
     @Test
+    public void createFromParcel_shouldThrowForEndTimeBeforeStartTime() {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeString8(TEST_PACKAGE_NAME);
+            p.writeLong(TEST_USAGE_DURATION_MILLIS);
+            p.writeLong(200L);
+            p.writeLong(100L);
+            p.setDataPosition(0);
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> AppUsageDuration.CREATOR.createFromParcel(p));
+        } finally {
+            p.recycle();
+        }
+    }
+
+    @Test
+    public void createFromParcel_shouldThrowForNegativeStartTime() {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeString8(TEST_PACKAGE_NAME);
+            p.writeLong(TEST_USAGE_DURATION_MILLIS);
+            p.writeLong(-10L);
+            p.writeLong(TEST_END_TIME_MILLIS);
+            p.setDataPosition(0);
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> AppUsageDuration.CREATOR.createFromParcel(p));
+        } finally {
+            p.recycle();
+        }
+    }
+
+    @Test
+    public void createFromParcel_shouldThrowForNegativeEndTime() {
+        Parcel p = Parcel.obtain();
+        try {
+            p.writeString8(TEST_PACKAGE_NAME);
+            p.writeLong(TEST_USAGE_DURATION_MILLIS);
+            p.writeLong(TEST_START_TIME_MILLIS);
+            p.writeLong(-10L);
+            p.setDataPosition(0);
+
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> AppUsageDuration.CREATOR.createFromParcel(p));
+        } finally {
+            p.recycle();
+        }
+    }
+
+    @Test
     public void equalsAndHashCode_shouldBeConsistent() {
         AppUsageDuration appUsageDuration1 =
-                new AppUsageDuration(TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS);
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS);
         AppUsageDuration appUsageDuration2 =
-                new AppUsageDuration(TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS);
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS);
         AppUsageDuration appUsageDuration3 =
-                new AppUsageDuration("com.other.app", TEST_USAGE_DURATION_MILLIS);
-        AppUsageDuration appUsageDuration4 = new AppUsageDuration(TEST_PACKAGE_NAME, 60L);
+                new AppUsageDuration(
+                        "com.other.app",
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        TEST_END_TIME_MILLIS);
+        AppUsageDuration appUsageDuration4 =
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME, 60L, TEST_START_TIME_MILLIS, TEST_END_TIME_MILLIS);
+        AppUsageDuration appUsageDuration5 =
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME, TEST_USAGE_DURATION_MILLIS, 150L, TEST_END_TIME_MILLIS);
+        AppUsageDuration appUsageDuration6 =
+                new AppUsageDuration(
+                        TEST_PACKAGE_NAME,
+                        TEST_USAGE_DURATION_MILLIS,
+                        TEST_START_TIME_MILLIS,
+                        300L);
 
         assertThat(appUsageDuration1).isEqualTo(appUsageDuration2);
         assertThat(appUsageDuration1.hashCode()).isEqualTo(appUsageDuration2.hashCode());
@@ -141,6 +278,12 @@ public class AppUsageDurationTest {
 
         assertThat(appUsageDuration1).isNotEqualTo(appUsageDuration4);
         assertThat(appUsageDuration1.hashCode()).isNotEqualTo(appUsageDuration4.hashCode());
+
+        assertThat(appUsageDuration1).isNotEqualTo(appUsageDuration5);
+        assertThat(appUsageDuration1.hashCode()).isNotEqualTo(appUsageDuration5.hashCode());
+
+        assertThat(appUsageDuration1).isNotEqualTo(appUsageDuration6);
+        assertThat(appUsageDuration1.hashCode()).isNotEqualTo(appUsageDuration6.hashCode());
 
         assertThat(appUsageDuration1).isNotEqualTo(null);
         assertThat(appUsageDuration1).isNotEqualTo(new Object());

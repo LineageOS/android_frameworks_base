@@ -28,9 +28,12 @@ import static android.app.usage.UsageStatsManager.INTERVAL_DAILY;
 import static android.app.usage.UsageStatsManager.INTERVAL_MONTHLY;
 import static android.app.usage.UsageStatsManager.INTERVAL_WEEKLY;
 import static android.app.usage.UsageStatsManager.INTERVAL_YEARLY;
+import static android.app.usage.UsageStatsManager.MAX_QUERY_AGE_DAYS;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.usage.AppUsageDuration;
+import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.ConfigurationStats;
 import android.app.usage.EventList;
 import android.app.usage.EventStats;
@@ -64,9 +67,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.WeekFields;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
@@ -455,12 +460,7 @@ class UserUsageStatsService {
     private <T> List<T> queryStats(int intervalType, final long beginTime, final long endTime,
             StatCombiner<T> combiner, boolean skipEvents) {
         if (intervalType == INTERVAL_BEST) {
-            intervalType = mDatabase.findBestFitBucket(beginTime, endTime);
-            if (intervalType < 0) {
-                // Nothing saved to disk yet, so every stat is just as equal (no rollover has
-                // occurred.
-                intervalType = INTERVAL_DAILY;
-            }
+            intervalType = findBestFitBucket(beginTime, endTime);
         }
 
         if (intervalType < 0 || intervalType >= mCurrentStats.length) {
@@ -517,6 +517,20 @@ class UserUsageStatsService {
             Slog.d(TAG, mLogPrefix + "Results: " + (results != null ? results.size() : 0));
         }
         return results;
+    }
+
+    /**
+     * Returns the best fit interval type for the given time range. Defaults to {@link
+     * #INTERVAL_DAILY} if there are no stats on disk.
+     */
+    private int findBestFitBucket(long beginTime, long endTime) {
+        int intervalType = mDatabase.findBestFitBucket(beginTime, endTime);
+        if (intervalType < 0) {
+            // Nothing saved to disk yet, so every stat is just as equal (no rollover has
+            // occurred.
+            intervalType = INTERVAL_DAILY;
+        }
+        return intervalType;
     }
 
     List<UsageStats> queryUsageStats(int bucketType, long beginTime, long endTime) {
@@ -812,6 +826,71 @@ class UserUsageStatsService {
         cachedEvents.eventTime = results.get(results.size() - 1).getTimeStamp();
         cachedEvents.events = results;
         return new UsageEvents(results, new String[]{packageName}, false);
+    }
+
+    List<AppUsageDuration> queryAppUsageDuration(AppUsageDurationQuery query) {
+        final long currentTimeMillis = checkAndGetTimeLocked();
+        final long maxQueryAgeMillis = MAX_QUERY_AGE_DAYS * DateUtils.DAY_IN_MILLIS;
+        // Add a 1-minute buffer to account for IPC latency and minor clock drift.
+        final long minStartTimeMillis = currentTimeMillis - maxQueryAgeMillis
+                - DateUtils.MINUTE_IN_MILLIS;
+        // Truncate the start time to the oldest available data.
+        final long startTimeMillis = Math.max(query.getStartTimeMillis(), minStartTimeMillis);
+        final long endTimeMillis = query.getEndTimeMillis();
+
+        if (!validRange(currentTimeMillis, startTimeMillis, endTimeMillis)) {
+            return Collections.emptyList();
+        }
+
+        // If the interval type is INTERVAL_BEST, find the best interval type early so that
+        // StatsCombiner can calculate boundaries correctly.
+        final int intervalType = query.getIntervalType() == INTERVAL_BEST
+                ? findBestFitBucket(startTimeMillis, endTimeMillis)
+                : query.getIntervalType();
+
+        return queryStats(
+                intervalType,
+                startTimeMillis,
+                endTimeMillis,
+                new StatCombiner<AppUsageDuration>() {
+                    @Override
+                    public boolean combine(
+                            IntervalStats stats,
+                            boolean mutable,
+                            List<AppUsageDuration> accumulatedResult) {
+                        if (stats.packageStats == null) {
+                            return true;
+                        }
+
+                        final Instant appUsageDurationStart =
+                                Instant.ofEpochMilli(stats.beginTime);
+                        final ZonedDateTime statStart =
+                                appUsageDurationStart.atZone(ZoneId.systemDefault());
+                        final Instant appUsageDurationEnd = switch (intervalType) {
+                            case INTERVAL_DAILY -> statStart.plusDays(1).toInstant();
+                            case INTERVAL_WEEKLY -> statStart.plusWeeks(1).toInstant();
+                            case INTERVAL_MONTHLY -> statStart.plusMonths(1).toInstant();
+                            case INTERVAL_YEARLY -> statStart.plusYears(1).toInstant();
+                            default -> Instant.ofEpochMilli(stats.endTime);
+                        };
+
+                        final int statCount = stats.packageStats.size();
+                        for (int i = 0; i < statCount; i++) {
+                            final UsageStats usageStats = stats.packageStats.valueAt(i);
+                            if (usageStats.mTotalTimeVisible > 0) {
+                                final AppUsageDuration appUsageDuration =
+                                        new AppUsageDuration(
+                                                usageStats.mPackageName,
+                                                usageStats.mTotalTimeVisible,
+                                                appUsageDurationStart.toEpochMilli(),
+                                                appUsageDurationEnd.toEpochMilli());
+                                accumulatedResult.add(appUsageDuration);
+                            }
+                        }
+                        return true;
+                    }
+                },
+                true);
     }
 
     void persistActiveStats() {

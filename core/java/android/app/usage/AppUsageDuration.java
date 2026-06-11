@@ -13,6 +13,7 @@
  */
 package android.app.usage;
 
+import android.annotation.CurrentTimeMillisLong;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -24,43 +25,50 @@ import java.util.Objects;
 /**
  * Contains usage statistics for a single app package.
  *
- * <p>This class encapsulates the total duration the app was used within a specific time range.
- *
- * <p>The specific time range for which this duration is valid is determined by the API method that
- * returns instances of this class.
+ * <p>This class encapsulates the total duration a specific application was used within a specified
+ * time range.
  */
 @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
 public final class AppUsageDuration implements Parcelable {
     private final String mPackageName;
     private final @DurationMillisLong long mTotalUsageDurationMillis;
+    private final @CurrentTimeMillisLong long mStartTimeMillis;
+    private final @CurrentTimeMillisLong long mEndTimeMillis;
 
     /**
      * Constructor for {@link AppUsageDuration}.
      *
      * @param packageName package name of the app
      * @param totalUsageDurationMillis total duration the app was used, in milliseconds
+     * @param startTimeMillis start of the time range for which the usage duration is valid, in
+     *     milliseconds since epoch
+     * @param endTimeMillis end of the time range for which the usage duration is valid, in
+     *     milliseconds since epoch
      */
     public AppUsageDuration(
-            @NonNull String packageName, @DurationMillisLong long totalUsageDurationMillis) {
-        Objects.requireNonNull(packageName, "packageName cannot be null");
-        if (totalUsageDurationMillis < 0) {
-            throw new IllegalArgumentException("totalUsageDurationMillis cannot be negative");
-        }
-
+            @NonNull String packageName,
+            @DurationMillisLong long totalUsageDurationMillis,
+            @CurrentTimeMillisLong long startTimeMillis,
+            @CurrentTimeMillisLong long endTimeMillis) {
+        validate(packageName, totalUsageDurationMillis, startTimeMillis, endTimeMillis);
         mPackageName = packageName;
         mTotalUsageDurationMillis = totalUsageDurationMillis;
+        mStartTimeMillis = startTimeMillis;
+        mEndTimeMillis = endTimeMillis;
     }
 
     /** @hide */
     private AppUsageDuration(Parcel in) {
-        mPackageName =
-                Objects.requireNonNull(in.readString8(), "packageName cannot be null from Parcel");
+        final String packageName = in.readString8();
         final long totalUsageDurationMillis = in.readLong();
-        if (totalUsageDurationMillis < 0) {
-            throw new IllegalArgumentException(
-                    "totalUsageDurationMillis cannot be negative from Parcel");
-        }
+        final long startTimeMillis = in.readLong();
+        final long endTimeMillis = in.readLong();
+        validate(packageName, totalUsageDurationMillis, startTimeMillis, endTimeMillis);
+
+        mPackageName = packageName;
         mTotalUsageDurationMillis = totalUsageDurationMillis;
+        mStartTimeMillis = startTimeMillis;
+        mEndTimeMillis = endTimeMillis;
     }
 
     /**
@@ -81,6 +89,30 @@ public final class AppUsageDuration implements Parcelable {
     @DurationMillisLong
     public long getTotalUsageDurationMillis() {
         return mTotalUsageDurationMillis;
+    }
+
+    /**
+     * Returns the start of the time range for which the usage duration is valid, in milliseconds
+     * since epoch.
+     *
+     * @return the start of the time range for which the usage duration is valid, in milliseconds
+     *     since epoch
+     */
+    @CurrentTimeMillisLong
+    public long getStartTimeMillis() {
+        return mStartTimeMillis;
+    }
+
+    /**
+     * Returns the end of the time range for which the usage duration is valid, in milliseconds
+     * since epoch.
+     *
+     * @return the end of the time range for which the usage duration is valid, in milliseconds
+     *     since epoch
+     */
+    @CurrentTimeMillisLong
+    public long getEndTimeMillis() {
+        return mEndTimeMillis;
     }
 
     public static final @NonNull Creator<AppUsageDuration> CREATOR =
@@ -105,6 +137,8 @@ public final class AppUsageDuration implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mPackageName);
         dest.writeLong(mTotalUsageDurationMillis);
+        dest.writeLong(mStartTimeMillis);
+        dest.writeLong(mEndTimeMillis);
     }
 
     @Override
@@ -117,12 +151,15 @@ public final class AppUsageDuration implements Parcelable {
         }
         AppUsageDuration that = (AppUsageDuration) o;
         return mPackageName.equals(that.mPackageName)
-                && mTotalUsageDurationMillis == that.mTotalUsageDurationMillis;
+                && mTotalUsageDurationMillis == that.mTotalUsageDurationMillis
+                && mStartTimeMillis == that.mStartTimeMillis
+                && mEndTimeMillis == that.mEndTimeMillis;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPackageName, mTotalUsageDurationMillis);
+        return Objects.hash(
+                mPackageName, mTotalUsageDurationMillis, mStartTimeMillis, mEndTimeMillis);
     }
 
     @Override
@@ -132,6 +169,24 @@ public final class AppUsageDuration implements Parcelable {
                 + mPackageName
                 + ", totalUsageDurationMillis="
                 + mTotalUsageDurationMillis
+                + ", startTimeMillis="
+                + mStartTimeMillis
+                + ", endTimeMillis="
+                + mEndTimeMillis
                 + '}';
+    }
+
+    private void validate(
+            @NonNull String packageName,
+            @DurationMillisLong long totalUsageDurationMillis,
+            @CurrentTimeMillisLong long startTimeMillis,
+            @CurrentTimeMillisLong long endTimeMillis) {
+        Objects.requireNonNull(packageName, "packageName cannot be null");
+        if (totalUsageDurationMillis < 0) {
+            throw new IllegalArgumentException("totalUsageDurationMillis cannot be negative");
+        }
+        if (startTimeMillis > endTimeMillis || startTimeMillis < 0 || endTimeMillis < 0) {
+            throw new IllegalArgumentException("invalid time range");
+        }
     }
 }
