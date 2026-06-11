@@ -392,7 +392,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
     }
 
     @Override
-    public void adoptShellPermissionIdentity(int uid, @Nullable String[] permissions)
+    public void adoptShellPermissionIdentity(@Nullable String[] permissions)
             throws RemoteException {
         synchronized (mLock) {
             throwIfCalledByNotTrustedUidLocked();
@@ -401,7 +401,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            mActivityManager.startDelegateShellPermissionIdentity(uid, permissions);
+            mActivityManager.startDelegateShellPermissionIdentity(mOwningUid, permissions);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
