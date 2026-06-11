@@ -120,6 +120,20 @@ class SideFpsOverlayViewBinderTest : SysuiTestCase() {
     }
 
     @Test
+    fun verifyDoubleShow_doesNotAddDuplicateView() {
+        kosmos.testScope.runTest {
+            setupTestConfiguration(isInRearDisplayMode = false)
+            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
+            runCurrent()
+
+            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
+            runCurrent()
+
+            verify(kosmos.windowManager).addView(any(), any())
+        }
+    }
+
+    @Test
     fun verifyIndicatorShowAndHide_onAlternateBouncerShowAndHide() {
         kosmos.testScope.runTest {
             setupTestConfiguration(isInRearDisplayMode = false)
