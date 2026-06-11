@@ -36,15 +36,6 @@ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_DELEGATE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_DRAW_COMPLETE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_OCCLUDED;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_OCCLUDED_PENDING;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.ORIENTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.ROTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.ROTATION_MODE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.SCREEN_ON_FULLY;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto.WINDOW_MANAGER_DRAW_COMPLETE;
 import static android.os.Build.VERSION_CODES.M;
 import static android.os.Build.VERSION_CODES.O;
 import static android.os.IInputConstants.INVALID_INPUT_DEVICE_ID;
@@ -91,9 +82,17 @@ import static android.view.WindowManagerPolicyConstants.EXTRA_FROM_BRIGHTNESS_KE
 import static android.view.WindowManagerPolicyConstants.PRESENCE_INTERNAL;
 import static android.view.contentprotection.flags.Flags.createAccessibilityOverlayAppOpEnabled;
 
-
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_DISPLAY_SWITCH;
 import static com.android.internal.policy.IKeyguardService.SCREEN_TURNING_ON_REASON_UNKNOWN;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_DELEGATE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_DRAW_COMPLETE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_OCCLUDED;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.KEYGUARD_OCCLUDED_PENDING;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.ORIENTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.ROTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.ROTATION_MODE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.SCREEN_ON_FULLY;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto.WINDOW_MANAGER_DRAW_COMPLETE;
 import static com.android.server.policy.Flags.brightnessDialogOverrideToast;
 import static com.android.server.policy.Flags.brightnessKeysTargetDefaultDisplay;
 import static com.android.server.policy.Flags.wearKeyguardDrawnTimeoutOnBootConfig;

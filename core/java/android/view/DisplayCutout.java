@@ -17,19 +17,19 @@
 package android.view;
 
 import static android.content.res.Resources.ID_NULL;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.BOUND_BOTTOM;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.BOUND_LEFT;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.BOUND_RIGHT;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.BOUND_TOP;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.INSETS;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.SIDE_OVERRIDES;
-import static android.internal.perfetto.protos.Displaycutout.DisplayCutoutProto.WATERFALL_INSETS;
 import static android.util.DisplayMetrics.DENSITY_DEFAULT;
 import static android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.BOUND_BOTTOM;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.BOUND_LEFT;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.BOUND_RIGHT;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.BOUND_TOP;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.INSETS;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.SIDE_OVERRIDES;
+import static com.android.internal.tracing.winscope.protos.Displaycutout.DisplayCutoutProto.WATERFALL_INSETS;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;

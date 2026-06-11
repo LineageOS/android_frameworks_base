@@ -18,8 +18,9 @@ package android.graphics;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.internal.perfetto.protos.Point.PointProto;
 import android.util.proto.ProtoOutputStream;
+
+import com.android.internal.tracing.winscope.protos.Point.PointProto;
 
 /**
  * Utility class for creating protos from parcelable Graphics classes.

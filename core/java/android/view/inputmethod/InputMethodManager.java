@@ -18,25 +18,25 @@ package android.view.inputmethod;
 
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_DEBUG;
-import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.ViewProtoLogGroups.INPUT_METHOD_MANAGER_WITH_LOGCAT;
+import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
 import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_IMMEDIATE;
 import static android.view.inputmethod.InputConnection.CURSOR_UPDATE_MONITOR;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.DISPLAY_ID;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.EDITOR_INFO;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_CONNECTION;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_CONNECTION_CALL;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_METHOD_MANAGER;
-import static android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.VIEW_ROOT_IMPL;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.ACTIVE;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.CUR_ID;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.FULLSCREEN_MODE;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.NEXT_SERVED_VIEW;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.SERVED_CONNECTING;
-import static android.internal.perfetto.protos.Inputmethodmanager.InputMethodManagerProto.SERVED_VIEW;
 
 import static com.android.internal.inputmethod.StartInputReason.BOUND_TO_IMMS;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.DISPLAY_ID;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.EDITOR_INFO;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_CONNECTION;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_CONNECTION_CALL;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.INPUT_METHOD_MANAGER;
+import static com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto.ClientSideProto.VIEW_ROOT_IMPL;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.ACTIVE;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.CUR_ID;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.FULLSCREEN_MODE;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.NEXT_SERVED_VIEW;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.SERVED_CONNECTING;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanager.InputMethodManagerProto.SERVED_VIEW;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;

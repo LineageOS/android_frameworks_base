@@ -17,10 +17,11 @@
 package android.view;
 
 
-import static android.internal.perfetto.protos.Windowlayoutparams.WindowLayoutParamsProto.PROVIDED_INSETS;
 import static android.server.wm.ProtoExtractors.extract;
 import static android.view.InsetsFrameProvider.SOURCE_ARBITRARY_RECTANGLE;
 import static android.view.WindowInsets.Type.statusBars;
+
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.WindowLayoutParamsProto.PROVIDED_INSETS;
 
 import static org.junit.Assert.assertEquals;
 

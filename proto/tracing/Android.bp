@@ -117,7 +117,6 @@ java_library_static {
     srcs: [
         ":frameworks-base-tracing-winscope-javastream-protos-gen",
     ],
-    jarjar_rules: "winscope_javastream_jarjar_rules.txt",
     // Uses core_platform because it compiles into the framework jar/boot classpath.
     sdk_version: "core_platform",
     installable: false,

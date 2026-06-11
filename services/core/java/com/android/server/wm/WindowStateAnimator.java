@@ -16,9 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowStateAnimatorProto.DRAW_STATE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowStateAnimatorProto.SURFACE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowSurfaceControllerProto.SHOWN;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.view.SurfaceControl.METADATA_OWNER_PID;
 import static android.view.SurfaceControl.METADATA_OWNER_UID;
@@ -34,6 +31,9 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_DRAW;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STARTING_WINDOW;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_SHOW_SURFACE_ALLOC;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_SHOW_TRANSACTIONS;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateAnimatorProto.DRAW_STATE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowStateAnimatorProto.SURFACE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowSurfaceControllerProto.SHOWN;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_ANIM;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION;

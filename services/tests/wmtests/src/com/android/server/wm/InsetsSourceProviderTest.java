@@ -16,7 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsStateControllerProto.INSETS_SOURCE_PROVIDERS;
 import static android.server.wm.ProtoExtractors.extract;
 import static android.view.InsetsSource.ID_IME;
 import static android.view.WindowInsets.Type.ime;
@@ -26,6 +25,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsStateControllerProto.INSETS_SOURCE_PROVIDERS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

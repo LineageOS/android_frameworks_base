@@ -16,14 +16,15 @@
 
 package android.view;
 
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.ATTACHED_INSETS;
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.FRAME;
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.TYPE;
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.TYPE_NUMBER;
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.VISIBLE;
-import static android.internal.perfetto.protos.Insetssource.InsetsSourceProto.VISIBLE_FRAME;
 import static android.view.WindowInsets.Type.captionBar;
 import static android.view.WindowInsets.Type.ime;
+
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.ATTACHED_INSETS;
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.FRAME;
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.TYPE;
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.TYPE_NUMBER;
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.VISIBLE;
+import static com.android.internal.tracing.winscope.protos.Insetssource.InsetsSourceProto.VISIBLE_FRAME;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;

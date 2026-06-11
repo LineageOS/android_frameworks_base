@@ -19,8 +19,6 @@ package com.android.server.wm;
 import static android.tracing.perfetto.DataSourceParams.PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_STALL_AND_DROP;
 
 import android.annotation.NonNull;
-import android.internal.perfetto.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeTracePacket;
-import android.internal.perfetto.protos.ShellTransitionOuterClass.ShellTransition;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.tracing.TracingUtils;
@@ -30,6 +28,9 @@ import android.tracing.perfetto.Producer;
 import android.tracing.transition.TransitionDataSource;
 import android.util.proto.ProtoOutputStream;
 import android.window.TransitionInfo;
+
+import com.android.internal.tracing.winscope.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeTracePacket;
+import com.android.internal.tracing.winscope.protos.ShellTransitionOuterClass.ShellTransition;
 
 import java.io.PrintWriter;
 import java.util.concurrent.atomic.AtomicInteger;

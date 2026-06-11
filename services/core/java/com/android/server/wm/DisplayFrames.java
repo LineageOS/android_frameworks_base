@@ -16,11 +16,12 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayFramesProto.HEIGHT;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayFramesProto.ROTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayFramesProto.WIDTH;
 import static android.view.InsetsSource.createId;
 import static android.view.WindowInsets.Type.displayCutout;
+
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayFramesProto.HEIGHT;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayFramesProto.ROTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayFramesProto.WIDTH;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

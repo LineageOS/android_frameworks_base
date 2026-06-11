@@ -28,17 +28,6 @@ import static android.content.pm.ActivityInfo.reverseOrientation;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 import static android.content.res.Configuration.ORIENTATION_UNDEFINED;
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.TITLE;
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.USER_ID;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerChildProto.WINDOW_CONTAINER;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.CONFIGURATION_CONTAINER;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.IDENTIFIER;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.ORIENTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.SURFACE_ANIMATOR;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.SURFACE_CONTROL;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.VISIBLE;
-import static android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto.VISIBLE_REQUESTED;
 import static android.os.UserHandle.USER_NULL;
 import static android.view.SurfaceControl.Transaction;
 import static android.view.WindowInsets.Type.InsetsType;
@@ -47,6 +36,17 @@ import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_ANIM;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_ORIENTATION;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_SYNC_ENGINE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.TITLE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.USER_ID;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerChildProto.WINDOW_CONTAINER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.CONFIGURATION_CONTAINER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.IDENTIFIER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.ORIENTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.SURFACE_ANIMATOR;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.SURFACE_CONTROL;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.VISIBLE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto.VISIBLE_REQUESTED;
 import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_ALL;
 import static com.android.server.wm.WindowContainer.AnimationFlags.CHILDREN;
 import static com.android.server.wm.WindowContainer.AnimationFlags.PARENTS;
@@ -64,7 +64,6 @@ import android.content.pm.ActivityInfo.ScreenOrientation;
 import android.content.res.Configuration;
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto;
 import android.os.Debug;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -90,6 +89,7 @@ import android.window.WindowContainerToken;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto;
 import com.android.internal.util.ToBooleanFunction;
 import com.android.server.wm.SurfaceAnimator.Animatable;
 import com.android.server.wm.SurfaceAnimator.AnimationType;
@@ -2751,7 +2751,7 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
 
     /**
      * Write to a protocol buffer output stream. Protocol buffer message definition is at
-     * {@link android.internal.perfetto.protos.Windowmanagerservice.WindowContainerProto}.
+     * {@link com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowContainerProto}.
      *
      * @param proto     Stream to write the WindowContainer object to.
      * @param fieldId   Field Id of the WindowContainer as defined in the parent message.

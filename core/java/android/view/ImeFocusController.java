@@ -16,7 +16,7 @@
 
 package android.view;
 
-import static android.internal.perfetto.protos.Imefocuscontroller.ImeFocusControllerProto.HAS_IME_FOCUS;
+import static com.android.internal.tracing.winscope.protos.Imefocuscontroller.ImeFocusControllerProto.HAS_IME_FOCUS;
 
 import android.annotation.AnyThread;
 import android.annotation.Hide;

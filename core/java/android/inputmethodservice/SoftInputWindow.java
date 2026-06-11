@@ -16,7 +16,7 @@
 
 package android.inputmethodservice;
 
-import static android.internal.perfetto.protos.Softinputwindow.SoftInputWindowProto.WINDOW_STATE;
+import static com.android.internal.tracing.winscope.protos.Softinputwindow.SoftInputWindowProto.WINDOW_STATE;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 

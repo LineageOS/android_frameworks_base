@@ -16,10 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardControllerProto.AOD_SHOWING;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_GOING_AWAY;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_PER_DISPLAY;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_SHOWING;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.TRANSIT_FLAG_AOD_APPEARING;
@@ -43,6 +39,10 @@ import static android.view.WindowManagerPolicyConstants.KEYGUARD_GOING_AWAY_FLAG
 import static android.view.WindowManagerPolicyConstants.KEYGUARD_GOING_AWAY_FLAG_TO_SHADE;
 import static android.view.WindowManagerPolicyConstants.KEYGUARD_GOING_AWAY_FLAG_WITH_WALLPAPER;
 
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardControllerProto.AOD_SHOWING;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_GOING_AWAY;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_PER_DISPLAY;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardControllerProto.KEYGUARD_SHOWING;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
@@ -50,7 +50,6 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLAS
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
-import android.internal.perfetto.protos.Windowmanagerservice.KeyguardPerDisplayProto;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -61,6 +60,7 @@ import android.util.proto.ProtoOutputStream;
 import android.view.Display;
 
 import com.android.internal.policy.IKeyguardDismissCallback;
+import com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardPerDisplayProto;
 import com.android.server.inputmethod.InputMethodManagerInternal;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.window.flags.Flags;

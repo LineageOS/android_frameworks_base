@@ -17,21 +17,22 @@
 package android.view;
 
 import static android.graphics.GraphicsProtos.dumpPointProto;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.CLIP_RECT;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.CONTENT_INSETS;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.IS_TRANSLUCENT;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.LEASH;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.LOCAL_BOUNDS;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.MODE;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.POSITION;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.PREFIX_ORDER_INDEX;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.SCREEN_SPACE_BOUNDS;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.SOURCE_CONTAINER_BOUNDS;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.START_BOUNDS;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.START_LEASH;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.TASK_ID;
-import static android.internal.perfetto.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.WINDOW_CONFIGURATION;
 import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
+
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.CLIP_RECT;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.CONTENT_INSETS;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.IS_TRANSLUCENT;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.LEASH;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.LOCAL_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.MODE;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.POSITION;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.PREFIX_ORDER_INDEX;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.SCREEN_SPACE_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.SOURCE_CONTAINER_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.START_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.START_LEASH;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.TASK_ID;
+import static com.android.internal.tracing.winscope.protos.RemoteAnimationTarget.RemoteAnimationTargetProto.WINDOW_CONFIGURATION;
 
 import android.annotation.ColorInt;
 import android.annotation.Hide;

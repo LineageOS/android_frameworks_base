@@ -16,9 +16,9 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsControlTargetProto.ANIMATING_TYPES;
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsControlTargetProto.IDENTIFIER;
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsControlTargetProto.REQUESTED_VISIBLE_TYPES;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsControlTargetProto.ANIMATING_TYPES;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsControlTargetProto.IDENTIFIER;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsControlTargetProto.REQUESTED_VISIBLE_TYPES;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
