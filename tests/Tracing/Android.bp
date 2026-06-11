@@ -19,6 +19,7 @@ android_test {
     static_libs: [
         "androidx.test.rules",
         "flickerlib-parsers",
+        "frameworks-base-tracing-winscope-lite-java-protos",
         "junit",
         "mockito-target-minus-junit4",
         "perfetto_trace_java_protos",

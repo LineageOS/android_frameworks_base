@@ -1,0 +1,6 @@
+# Maps the winscope protos' java_package into perfetto.protos so the existing framework
+# jarjar (framework-jarjar-rules.txt) relocates them to android.internal.perfetto.protos —
+# the package framework dump code already imports.
+# TODO(b/512378033): delete this file and migrate the ~92 framework files to the natural
+# package (com.android.internal.tracing.winscope.protos).
+rule com.android.internal.tracing.winscope.protos.** perfetto.protos.@1

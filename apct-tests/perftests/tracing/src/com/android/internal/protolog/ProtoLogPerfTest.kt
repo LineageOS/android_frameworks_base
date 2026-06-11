@@ -32,6 +32,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.internal.protolog.common.IProtoLog
 import com.android.internal.protolog.common.IProtoLogGroup
 import com.android.internal.protolog.common.LogLevel
+import com.android.internal.tracing.winscope.protos.lite.Protolog
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogLevel
 import java.io.File
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
@@ -44,8 +46,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import org.junit.runners.Parameterized.Parameters
-import perfetto.protos.Protolog
-import perfetto.protos.ProtologCommon
 
 private class DirectExecutorService : AbstractExecutorService() {
     private var shutDown = false
@@ -379,7 +379,7 @@ class ProtoLogPerfTest(logType: LogType) {
                     Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                         .setMessageId(123)
                         .setMessage("My Test Debug Log Message %b")
-                        .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                        .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
                         .setGroupId(1)
                         .setLocation("com/test/MyTestClass.java:123")
                 )

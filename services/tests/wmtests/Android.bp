@@ -119,6 +119,7 @@ android_test {
         "testng",
         "truth",
         "wmtests-support",
+        "frameworks-base-tracing-winscope-lite-java-protos",
     ],
 
     libs: [

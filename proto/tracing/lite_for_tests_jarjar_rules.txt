@@ -2,6 +2,13 @@
 # against the flat Stream version (FrameworksBaseTrackEventOuterClass) packaged inside
 # framework.jar. This allows framework unit tests to consume both APIs side-by-side
 # natively while preserving pure, standard package string compliance (com.android.internal).
+
+# Per-class renames: these classes live directly in com.android.internal, a broad shared
+# namespace where a package-level rule would be unsafely wide. One rule per outer class.
 rule com.android.internal.FrameworksBaseInternedDataOuterClass** com.android.internal.FrameworksBaseInternedDataLite@1
 rule com.android.internal.FrameworksBaseTracePacketOuterClass** com.android.internal.FrameworksBaseTracePacketLite@1
 rule com.android.internal.FrameworksBaseTrackEventOuterClass** com.android.internal.FrameworksBaseTrackEventLite@1
+
+# One package rule: the winscope protos own a dedicated package, so a single rule covers
+# every class, including future ones.
+rule com.android.internal.tracing.winscope.protos.** com.android.internal.tracing.winscope.protos.lite.@1

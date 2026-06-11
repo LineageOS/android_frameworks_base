@@ -14,8 +14,14 @@
     },
     {
       "scope": "perfetto.protos.TracePacket",
-      "ranges": [[116, 116]],
+      "ranges": [[96, 97], [116, 116]],
       "allocations": [
+        {
+          "name": "frameworks_base_winscope",
+          "comment": ["fw/base TracePacket extensions (winscope)"],
+          "ranges": [[96, 97]],
+          "proto": "frameworks/base/proto/tracing/winscope/frameworks_base_winscope.proto"
+        },
         {
           "name": "frameworks_base",
           "comment": ["fw/base TracePacket extensions"],

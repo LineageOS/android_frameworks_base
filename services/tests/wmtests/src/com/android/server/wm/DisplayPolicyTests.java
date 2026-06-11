@@ -66,14 +66,13 @@ import android.view.WindowManager;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice;
 import com.android.window.flags.Flags;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import perfetto.protos.Windowmanagerservice;
 
 @SmallTest
 @Presubmit

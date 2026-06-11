@@ -17,10 +17,10 @@
 package com.android.protolog.tool
 
 import com.android.internal.protolog.common.LogLevel
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogViewerConfig
 import com.android.protolog.tool.ProtoLogTool.LogCall
 import com.google.common.truth.Truth
 import org.junit.Test
-import perfetto.protos.PerfettoTrace.ProtoLogViewerConfig
 
 class ViewerConfigProtoBuilderTest {
     companion object {

@@ -57,8 +57,14 @@ import com.android.internal.protolog.ProtoLogConfigurationServiceImpl.ViewerConf
 import com.android.internal.protolog.common.IProtoLogGroup;
 import com.android.internal.protolog.common.LogDataType;
 import com.android.internal.protolog.common.LogLevel;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope;
+import com.android.internal.tracing.winscope.protos.lite.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
+import com.android.internal.tracing.winscope.protos.lite.Protolog;
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogLevel;
 
 import com.google.common.truth.Truth;
+import com.google.protobuf.ExtensionRegistryLite;
+import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.After;
 import org.junit.AfterClass;
@@ -70,8 +76,6 @@ import org.junit.runners.JUnit4;
 import org.mockito.Mockito;
 import org.mockito.stubbing.Answer;
 
-import perfetto.protos.Protolog;
-import perfetto.protos.ProtologCommon;
 import perfetto.protos.TraceOuterClass.Trace;
 
 import java.io.File;
@@ -127,42 +131,42 @@ public class ProcessedPerfettoProtoLogImplTest {
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1231)
                                 .setMessage("My Test Debug Log Message %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:123")
                 ).addMessages(
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1232)
                                 .setMessage("My Test Verbose Log Message %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:342")
                 ).addMessages(
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1233)
                                 .setMessage("My Test Warn Log Message %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WARN)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_WARN)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:563")
                 ).addMessages(
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1234)
                                 .setMessage("My Test Error Log Message %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:156")
                 ).addMessages(
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1235)
                                 .setMessage("My Test WTF Log Message %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WTF)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_WTF)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:192")
                 ).addMessages(
                         Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                                 .setMessageId(1236)
                                 .setMessage("My Test String Arg Message %s")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                                .setLevel(ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
                                 .setGroupId(TestProtoLogGroup.TEST_GROUP.getId())
                                 .setLocation("com/test/MyTestClass.java:193")
                 );
@@ -473,7 +477,7 @@ public class ProcessedPerfettoProtoLogImplTest {
     @Test
     public void log_protoEnabled() throws Exception {
         final long messageHash = addMessageToConfig(
-                ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_INFO,
+                ProtoLogLevel.PROTOLOG_LEVEL_INFO,
                 "My test message :: %s, %d, %o, %x, %f, %e, %g, %b");
 
         PerfettoTraceMonitor traceMonitor = PerfettoTraceMonitor.newBuilder()
@@ -572,7 +576,7 @@ public class ProcessedPerfettoProtoLogImplTest {
                 .isEqualTo("com/test/MyTestClass.java:123");
     }
 
-    private long addMessageToConfig(ProtologCommon.ProtoLogLevel logLevel, String message) {
+    private long addMessageToConfig(ProtoLogLevel logLevel, String message) {
         final long messageId = new Random().nextLong();
         sViewerConfigBuilder.addMessages(Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
                 .setMessageId(messageId)
@@ -587,7 +591,7 @@ public class ProcessedPerfettoProtoLogImplTest {
     @Test
     public void log_invalidParamsMask() {
         final long messageHash = addMessageToConfig(
-                ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_INFO,
+                ProtoLogLevel.PROTOLOG_LEVEL_INFO,
                 "My test message :: %s, %d, %f, %b");
         PerfettoTraceMonitor traceMonitor = PerfettoTraceMonitor.newBuilder()
                 .enableProtoLog(TEST_PROTOLOG_DATASOURCE_NAME)
@@ -1438,10 +1442,11 @@ public class ProcessedPerfettoProtoLogImplTest {
 
         final ResultReader reader = new ResultReader(writer.write());
         final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
-        final var trace = Trace.parseFrom(traceBytes);
+        final var trace = parseTrace(traceBytes);
         final var protoLogMessagePackets = trace.getPacketList().stream()
-                .filter(it -> it.hasProtologMessage()
-                        && it.getProtologMessage().getMessageId() == 1231)
+                .filter(it -> it.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+                        && it.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+                                .getMessageId() == 1231)
                 .toList();
 
         Truth.assertThat(protoLogMessagePackets).hasSize(1);
@@ -1471,10 +1476,11 @@ public class ProcessedPerfettoProtoLogImplTest {
 
         final ResultReader reader = new ResultReader(writer.write());
         final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
-        final var trace = Trace.parseFrom(traceBytes);
+        final var trace = parseTrace(traceBytes);
         final var protoLogMessagePackets = trace.getPacketList().stream()
-                .filter(it -> it.hasProtologMessage()
-                        && it.getProtologMessage().getMessageId() == 6)
+                .filter(it -> it.hasExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+                        && it.getExtension(FrameworksNativeWinscopeTracePacket.protologMessage)
+                                .getMessageId() == 6)
                 .toList();
 
         Truth.assertThat(protoLogMessagePackets).hasSize(1);
@@ -1514,7 +1520,7 @@ public class ProcessedPerfettoProtoLogImplTest {
 
         final ResultReader reader = new ResultReader(writer.write());
         final var traceBytes = reader.readBytes(TraceType.PERFETTO, Tag.ALL);
-        final var trace = Trace.parseFrom(traceBytes);
+        final var trace = parseTrace(traceBytes);
 
         final var clearPackets = trace.getPacketList().stream()
                 .filter(it -> (it.getSequenceFlags()
@@ -1522,6 +1528,12 @@ public class ProcessedPerfettoProtoLogImplTest {
                         && !it.getFirstPacketOnSequence())
                 .toList();
         Truth.assertThat(clearPackets).hasSize(1);
+    }
+
+    private Trace parseTrace(byte[] traceBytes) throws InvalidProtocolBufferException {
+        ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
+        FrameworksNativeWinscope.registerAllExtensions(registry);
+        return Trace.parseFrom(traceBytes, registry);
     }
 
     private List<ProtoLogMessage> getTestMessages(ProtoLogTrace protolog) {

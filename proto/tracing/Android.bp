@@ -37,6 +37,14 @@ filegroup {
     ],
 }
 
+// Winscope tracing schemas: out-of-tree protos owned by Android.
+filegroup {
+    name: "frameworks-base-tracing-winscope-protos",
+    srcs: [
+        "winscope/**/*.proto",
+    ],
+}
+
 // Java codegen of the fw/base TrackEvent extensions.
 // Generates flat stream constants natively in com.android.internal.
 genrule {
@@ -66,9 +74,51 @@ genrule {
         "&& $(location soong_zip) -jar -o $(out) -C $(genDir)/out -D $(genDir)/out",
 }
 
+// Javastream (stream-token) codegen of ALL winscope protos for framework dump/tracing code.
+genrule {
+    name: "frameworks-base-tracing-winscope-javastream-protos-gen",
+    srcs: [
+        ":frameworks-base-tracing-winscope-protos",
+        ":frameworks-native-tracing-winscope-protos",
+        ":frameworks-native-tracing-winscope-common-protos",
+        ":libprotobuf-internal-protos",
+        "//external/perfetto:perfetto_protos_perfetto_trace_non_minimal_protos",
+    ],
+    tools: [
+        "aprotoc",
+        "protoc-gen-javastream",
+        "soong_zip",
+    ],
+    out: ["frameworks_base_winscope_compat_javastream_protos.srcjar"],
+    cmd: "mkdir -p $(genDir)/out " +
+        "&& $(location aprotoc) " +
+        "--plugin=$(location protoc-gen-javastream) " +
+        "--javastream_out=$(genDir)/out " +
+        "-Iexternal/protobuf/src " +
+        "-Iexternal/perfetto " +
+        "-I. " +
+        "$(locations :frameworks-base-tracing-winscope-protos) " +
+        "$(locations :frameworks-native-tracing-winscope-protos) " +
+        "&& $(location soong_zip) -jar -o $(out) -C $(genDir)/out -D $(genDir)/out",
+}
+
 java_library_static {
     name: "frameworks-base-tracing-javastream-protos",
     srcs: [":frameworks-base-tracing-javastream-protos-gen"],
+    static_libs: [
+        "frameworks-base-tracing-winscope-javastream-protos",
+    ],
+    sdk_version: "core_platform",
+    installable: false,
+}
+
+java_library_static {
+    name: "frameworks-base-tracing-winscope-javastream-protos",
+    srcs: [
+        ":frameworks-base-tracing-winscope-javastream-protos-gen",
+    ],
+    jarjar_rules: "winscope_javastream_jarjar_rules.txt",
+    // Uses core_platform because it compiles into the framework jar/boot classpath.
     sdk_version: "core_platform",
     installable: false,
 }
@@ -90,6 +140,32 @@ java_library_static {
     libs: ["perfetto_trace_java_protos"],
     jarjar_rules: "lite_for_tests_jarjar_rules.txt",
     sdk_version: "current",
+}
+
+// Lite message classes for all winscope protos.
+java_library_static {
+    name: "frameworks-base-tracing-winscope-lite-java-protos",
+    proto: {
+        type: "lite",
+        include_dirs: [
+            "external/perfetto",
+            "external/protobuf/src",
+        ],
+    },
+    srcs: [
+        ":frameworks-base-tracing-winscope-protos",
+        ":frameworks-native-tracing-winscope-protos",
+        ":libprotobuf-internal-protos",
+    ],
+    static_libs: [
+        "perfetto_trace_java_protos",
+    ],
+    jarjar_rules: "lite_for_tests_jarjar_rules.txt",
+    // Enabled because protologtool is the only host consumer of winscope lite messages.
+    host_supported: true,
+    // Uses current to support app-level testing consumers (e.g. CTS modules, host tools).
+    sdk_version: "current",
+    installable: false,
 }
 
 // The legacy AndroidTrackEvent Java API surface for framework consumers that

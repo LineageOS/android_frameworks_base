@@ -16,6 +16,7 @@
 
 package com.android.protolog.tool
 
+import com.android.internal.tracing.winscope.protos.lite.Protolog
 import com.android.protolog.tool.ProtoLogTool.PROTOLOG_IMPL_SRC_PATH
 import com.android.protolog.tool.ProtoLogTool.injector
 import com.google.common.truth.Truth
@@ -27,7 +28,6 @@ import java.io.OutputStream
 import java.util.jar.JarInputStream
 import org.junit.Assert
 import org.junit.Test
-import perfetto.protos.PerfettoTrace
 
 class EndToEndTest {
 
@@ -39,17 +39,17 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.java" to
                             """
-                                package org.example;
-                                import com.android.internal.protolog.ProtoLog;
-                                import static com.android.internal.protolog.ProtoLogGroup.GROUP;
+                            package org.example;
+                            import com.android.internal.protolog.ProtoLog;
+                            import static com.android.internal.protolog.ProtoLogGroup.GROUP;
 
-                                class Example {
-                                    void method() {
-                                        String argString = "hello";
-                                        int argInt = 123;
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt);
-                                    }
+                            class Example {
+                                void method() {
+                                    String argString = "hello";
+                                    int argInt = 123;
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt);
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -70,17 +70,17 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.kt" to
                             """
-                                package org.example
-                                import com.android.internal.protolog.ProtoLog
-                                import com.android.internal.protolog.ProtoLogGroup.GROUP
+                            package org.example
+                            import com.android.internal.protolog.ProtoLog
+                            import com.android.internal.protolog.ProtoLogGroup.GROUP
 
-                                class Example {
-                                    fun method() {
-                                        val argString = "hello"
-                                        val argInt = 123
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
-                                    }
+                            class Example {
+                                fun method() {
+                                    val argString = "hello"
+                                    val argInt = 123
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -101,15 +101,15 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.java" to
                             """
-                                package org.example;
-                                import com.android.internal.protolog.ProtoLog;
-                                import static com.android.internal.protolog.ProtoLogGroup.GROUP;
+                            package org.example;
+                            import com.android.internal.protolog.ProtoLog;
+                            import static com.android.internal.protolog.ProtoLogGroup.GROUP;
 
-                                class Example {
-                                    void method() {
-                                        ProtoLog.d(GROUP, "Example: %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
-                                    }
+                            class Example {
+                                void method() {
+                                    ProtoLog.d(GROUP, "Example: %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20);
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -130,15 +130,15 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.kt" to
                             """
-                                package org.example
-                                import com.android.internal.protolog.ProtoLog
-                                import com.android.internal.protolog.ProtoLogGroup.GROUP
+                            package org.example
+                            import com.android.internal.protolog.ProtoLog
+                            import com.android.internal.protolog.ProtoLogGroup.GROUP
 
-                                class Example {
-                                    fun method() {
-                                        ProtoLog.d(GROUP, "Example: %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
-                                    }
+                            class Example {
+                                fun method() {
+                                    ProtoLog.d(GROUP, "Example: %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -160,17 +160,17 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.java" to
                             """
-                                package org.example;
-                                import com.android.internal.protolog.ProtoLog;
-                                import static com.android.internal.protolog.ProtoLogGroup.GROUP;
+                            package org.example;
+                            import com.android.internal.protolog.ProtoLog;
+                            import static com.android.internal.protolog.ProtoLogGroup.GROUP;
 
-                                class Example {
-                                    void method() {
-                                        String argString = "hello";
-                                        int argInt = 123;
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt);
-                                    }
+                            class Example {
+                                void method() {
+                                    String argString = "hello";
+                                    int argInt = 123;
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt);
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -181,7 +181,7 @@ class EndToEndTest {
         Truth.assertThat(injector.processingWarnings).isEmpty()
 
         val viewerConfigRaw = output["out.pb"] ?: fail("out.pb not in outputs (${output.keys})")
-        val viewerConfig = PerfettoTrace.ProtoLogViewerConfig.parseFrom(viewerConfigRaw)
+        val viewerConfig = Protolog.ProtoLogViewerConfig.parseFrom(viewerConfigRaw)
 
         Truth.assertThat(viewerConfig.groupsList).hasSize(1)
         Truth.assertThat(viewerConfig.messagesList).hasSize(1)
@@ -190,7 +190,7 @@ class EndToEndTest {
         Truth.assertThat(viewerConfig.groupsList[0].tag).isEqualTo("TAG_GROUP")
         Truth.assertThat(viewerConfig.messagesList[0].message).isEqualTo("Example: %s %d")
         Truth.assertThat(viewerConfig.messagesList[0].level)
-            .isEqualTo(PerfettoTrace.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+            .isEqualTo(Protolog.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
         Truth.assertThat(viewerConfig.messagesList[0].groupId).isEqualTo(1)
         Truth.assertThat(viewerConfig.messagesList[0].location)
             .isEqualTo("org/example/Example.java:9")
@@ -204,17 +204,17 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.kt" to
                             """
-                                package org.example
-                                import com.android.internal.protolog.ProtoLog
-                                import com.android.internal.protolog.ProtoLogGroup.GROUP
+                            package org.example
+                            import com.android.internal.protolog.ProtoLog
+                            import com.android.internal.protolog.ProtoLogGroup.GROUP
 
-                                class Example {
-                                    fun method() {
-                                        val argString = "hello"
-                                        val argInt = 123
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
-                                    }
+                            class Example {
+                                fun method() {
+                                    val argString = "hello"
+                                    val argInt = 123
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -225,7 +225,7 @@ class EndToEndTest {
         Truth.assertThat(injector.processingWarnings).isEmpty()
 
         val viewerConfigRaw = output["out.pb"] ?: fail("out.pb not in outputs (${output.keys})")
-        val viewerConfig = PerfettoTrace.ProtoLogViewerConfig.parseFrom(viewerConfigRaw)
+        val viewerConfig = Protolog.ProtoLogViewerConfig.parseFrom(viewerConfigRaw)
 
         Truth.assertThat(viewerConfig.groupsList).hasSize(1)
         Truth.assertThat(viewerConfig.messagesList).hasSize(1)
@@ -234,7 +234,7 @@ class EndToEndTest {
         Truth.assertThat(viewerConfig.groupsList[0].tag).isEqualTo("TAG_GROUP")
         Truth.assertThat(viewerConfig.messagesList[0].message).isEqualTo("Example: %s %d")
         Truth.assertThat(viewerConfig.messagesList[0].level)
-            .isEqualTo(PerfettoTrace.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+            .isEqualTo(Protolog.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
         Truth.assertThat(viewerConfig.messagesList[0].groupId).isEqualTo(1)
         Truth.assertThat(viewerConfig.messagesList[0].location)
             .isEqualTo("org/example/Example.kt:9")
@@ -407,16 +407,16 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.java" to
                             """
-                                package org.example;
-                                import com.android.internal.protolog.ProtoLog;
-                                import static com.android.internal.protolog.ProtoLogGroup.GROUP;
+                            package org.example;
+                            import com.android.internal.protolog.ProtoLog;
+                            import static com.android.internal.protolog.ProtoLogGroup.GROUP;
 
-                                class Example {
-                                    void method() {
-                                        // This is a syntax error
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
-                                    }
+                            class Example {
+                                void method() {
+                                    // This is a syntax error
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),
@@ -445,16 +445,16 @@ class EndToEndTest {
                     mapOf(
                         "frameworks/base/org/example/Example.java" to
                             """
-                                package org.example;
-                                import com.android.internal.protolog.ProtoLog;
-                                import static com.android.internal.protolog.ProtoLogGroup.GROUP;
+                            package org.example;
+                            import com.android.internal.protolog.ProtoLog;
+                            import static com.android.internal.protolog.ProtoLogGroup.GROUP;
 
-                                class Example {
-                                    void method() {
-                                        // This is a syntax error
-                                        ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
-                                    }
+                            class Example {
+                                void method() {
+                                    // This is a syntax error
+                                    ProtoLog.d(GROUP, "Example: %s %d", argString, argInt)
                                 }
+                            }
                             """
                                 .trimIndent()
                     ),

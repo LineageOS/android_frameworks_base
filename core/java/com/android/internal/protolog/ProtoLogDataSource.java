@@ -28,7 +28,7 @@ import static android.internal.perfetto.protos.ProtologConfig.ProtoLogGroup.LOG_
 import android.annotation.CallSuper;
 import android.annotation.NonNull;
 import android.internal.perfetto.protos.DataSourceConfigOuterClass.DataSourceConfig;
-import android.internal.perfetto.protos.ProtologCommon;
+import android.internal.perfetto.protos.ProtologConfig;
 import android.tracing.perfetto.CreateIncrementalStateArgs;
 import android.tracing.perfetto.CreateTlsStateArgs;
 import android.tracing.perfetto.DataSource;
@@ -365,12 +365,12 @@ public class ProtoLogDataSource extends DataSource<ProtoLogDataSource.Instance,
 
     private static LogLevel logLevelFromInt(int logFromInt) {
         return switch (logFromInt) {
-            case (ProtologCommon.PROTOLOG_LEVEL_DEBUG) -> LogLevel.DEBUG;
-            case (ProtologCommon.PROTOLOG_LEVEL_VERBOSE) -> LogLevel.VERBOSE;
-            case (ProtologCommon.PROTOLOG_LEVEL_INFO) -> LogLevel.INFO;
-            case (ProtologCommon.PROTOLOG_LEVEL_WARN) -> LogLevel.WARN;
-            case (ProtologCommon.PROTOLOG_LEVEL_ERROR) -> LogLevel.ERROR;
-            case (ProtologCommon.PROTOLOG_LEVEL_WTF) -> LogLevel.WTF;
+            case (ProtologConfig.PROTOLOG_LEVEL_DEBUG) -> LogLevel.DEBUG;
+            case (ProtologConfig.PROTOLOG_LEVEL_VERBOSE) -> LogLevel.VERBOSE;
+            case (ProtologConfig.PROTOLOG_LEVEL_INFO) -> LogLevel.INFO;
+            case (ProtologConfig.PROTOLOG_LEVEL_WARN) -> LogLevel.WARN;
+            case (ProtologConfig.PROTOLOG_LEVEL_ERROR) -> LogLevel.ERROR;
+            case (ProtologConfig.PROTOLOG_LEVEL_WTF) -> LogLevel.WTF;
             default -> throw new RuntimeException("Unhandled log level");
         };
     }
