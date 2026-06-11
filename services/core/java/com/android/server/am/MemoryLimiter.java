@@ -694,7 +694,7 @@ class MemoryLimiter implements AutoCloseable {
         ControllerEnabled(@NonNull Injector injector) {
             mInjector = injector;
 
-            mNative.set(initLimiter(ControllerEnabled.this, mInjector.isTestMode()));
+            mNative.set(initService(ControllerEnabled.this, mInjector.isTestMode()));
 
             mQueue = new Handler(BackgroundThread.getHandler().getLooper()) {
                     // Toggles to false once the Controller is closed.
@@ -715,14 +715,14 @@ class MemoryLimiter implements AutoCloseable {
                         switch (op) {
                             case MESSAGE_START -> {
                                 if (!shouldIgnore(uid)) {
-                                    onProcessStarted(service, pid, uid);
+                                    startLimiter(service, pid, uid);
                                 }
                             }
 
                             case MESSAGE_CONFIG -> {
                                 if (msg.obj != null && !shouldIgnore(uid)) {
                                     Limits limit = (Limits) msg.obj;
-                                    configureLimit(service, pid, uid, limit.memHigh,
+                                    configureLimiter(service, pid, uid, limit.memHigh,
                                             limit.swapHigh, true);
                                 }
                             }
@@ -776,7 +776,7 @@ class MemoryLimiter implements AutoCloseable {
                         synchronized (mDumpLock) {
                             long service = mNative.get();
                             mNative.set(0);
-                            closeLimiter(service);
+                            closeService(service);
                         }
                         mInjector.unregisterUidObserver(mUidObserver);
                         unregisterForFlagUpdates();
@@ -980,7 +980,7 @@ class MemoryLimiter implements AutoCloseable {
             if (type == LIMIT_TYPE_ANON_SWAP) {
                 // Release all limits.  This call is safe because the native layer is not
                 // holding  any locks.
-                configureLimit(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
+                configureLimiter(mNative.get(), pid, uid, LIMIT_IS_DISABLED, LIMIT_IS_DISABLED,
                                false);
             }
 
@@ -1558,19 +1558,19 @@ class MemoryLimiter implements AutoCloseable {
      * @param testMode is true if running in test mode.
      * @return the native service.
      */
-    private static native long initLimiter(Controller controller, boolean testMode);
+    private static native long initService(Controller controller, boolean testMode);
 
     /**
      * Release the native handler.
      */
-    private static native void closeLimiter(long service);
+    private static native void closeService(long service);
 
     /**
      * Inform the native layer that a process has started.  No profile is assigned to the process
      * but the native service prepares to monitor the process, if monitoring was enabled when the
      * native service was initialized.
      */
-    private static native void onProcessStarted(long service, int pid, int uid);
+    private static native void startLimiter(long service, int pid, int uid);
 
     /**
      * Request that a process's memory.high and memory.swap.high be configured to the respective
@@ -1579,7 +1579,7 @@ class MemoryLimiter implements AutoCloseable {
      * monitoring memory events.
      * Note that the pid can be zero, in which case the object being configured is the UID cgroup.
      */
-    private static native void configureLimit(long service, int pid, int uid, long memHigh,
+    private static native void configureLimiter(long service, int pid, int uid, long memHigh,
             long swapHigh, boolean watch);
 
     /**

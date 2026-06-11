@@ -949,7 +949,7 @@ public class MemoryLimiterTest {
                 controller.onSystemReady();
 
                 assertThat(counter.stat("started")).isEqualTo(0);
-                assertThat(counter.stat("processes")).isEqualTo(0);
+                assertThat(counter.stat("limiters")).isEqualTo(0);
 
                 Helper helper = new Helper();
                 helper.attach(counter);
@@ -958,10 +958,10 @@ public class MemoryLimiterTest {
                 // is not monitored until the first time a limit is configured.
                 helper.stateUpdated(PROCESS_STATE_MAX);
 
-                BooleanSupplier ready = () -> counter.stat("processes") == 1;
+                BooleanSupplier ready = () -> counter.stat("limiters") == 1;
                 assertThat(waitUntil(ready, 4000)).isTrue();
                 assertThat(counter.stat("started")).isEqualTo(1);
-                assertThat(counter.stat("process-hwm")).isEqualTo(1);
+                assertThat(counter.stat("limiters-hwm")).isEqualTo(1);
                 assertThat(counter.stat("watched")).isEqualTo(1);
 
                 helper.exit();
@@ -973,15 +973,15 @@ public class MemoryLimiterTest {
                 // limitUids() is false then the native "process" will disappear.
                 int remaining = counter.mInjector.limitUids() ? 1 : 0;
 
-                BooleanSupplier pidGone = () -> counter.stat("processes") == remaining;
+                BooleanSupplier pidGone = () -> counter.stat("limiters") == remaining;
                 assertThat(waitUntil(pidGone, 4000)).isTrue();
 
                 var stats = counter.stats();
                 Log.i(TAG, counter.stats().toString());
                 assertThat(stats.get("started")).isEqualTo(1);
-                assertThat(stats.get("process-hwm")).isEqualTo(1);
+                assertThat(stats.get("limiters-hwm")).isEqualTo(1);
                 assertThat(stats.get("watched")).isEqualTo(1);
-                assertThat(stats.get("processes")).isEqualTo(remaining);
+                assertThat(stats.get("limiters")).isEqualTo(remaining);
             }
         }
     }

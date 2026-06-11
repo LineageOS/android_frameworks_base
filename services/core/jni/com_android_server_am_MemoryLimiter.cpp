@@ -53,11 +53,11 @@ namespace {
 // Enable debug messages.  Do not commit a true value.
 const bool DEBUG = false;
 
-// The poll interval for process scrubbing.  It is elevated to this point in the file because we
+// The poll interval for target scrubbing.  It is elevated to this point in the file because we
 // like to see constants near the top.  Units are milliseconds.  The value is 5 minutes.
 const int PID_POLL_PERIOD_MS = 5 * 60 * 1000;
 
-// The poll interval for checking red-zone processes.  Units are milliseconds.  The value is 30
+// The poll interval for checking red-zone limiters.  Units are milliseconds.  The value is 30
 // seconds.
 const int RED_POLL_PERIOD_MS = 30 * 1000;
 
@@ -66,7 +66,7 @@ const int RED_POLL_PERIOD_MS = 30 * 1000;
 const int TEST_POLL_PERIOD_MS = 1000;
 
 /**
- * The different limits that this process monitors.
+ * The different limits that this MemoryLimiter monitors.
  */
 enum class MonitoredLimit {
     // LINT.IfChange(limitTypes)
@@ -97,10 +97,10 @@ char const* limitName(MonitoredLimit type) {
 }
 
 /**
- * Process memory falls into three bands with respect to AnonSwap.  In the Cold band, process
- * memory use is low and rises can be monitored using cgroup events.  In the Okay band, process
+ * Target memory falls into three bands with respect to AnonSwap.  In the Cold band, target
+ * memory use is low and rises can be monitored using cgroup events.  In the Okay band, target
  * memory is below the configure limit but is too high to be monitored with cgroup events (the
- * events have already fired).  In the Hot band, process memory is above the configured limit.
+ * events have already fired).  In the Hot band, target memory is above the configured limit.
  */
 enum class AnonSwapState {
     kCold,
@@ -142,12 +142,12 @@ std::string limToStr(long limit) {
 // margin once swap is full.  This lets a process run even when anon is at the memHigh limit.
 const int64_t mMemHighMargin = 100 * (1024 * 1024); // 100MB
 
-// Hysteresis for memory.high.  If a process is in the red zone (memory.high has
-// fired an event, but the anon+swap limit has not yet been breached), cgroup events are disabled
-// and the process is polled for
-// limit violations.  However, if the process memory drops <hysteresis> below the memory.high
-// limit, polling stops and cgroup events are re-enabled.  The value is 10MB.  There is nothing
-// magical about this value, except that 10MB is small enough to be useful for testing.
+// Hysteresis for memory.high.  If a target is in the red zone (memory.high has fired an event,
+// but the anon+swap limit has not yet been breached), cgroup events are disabled and the target
+// is polled for limit violations.  However, if the target memory drops <hysteresis> below the
+// memory.high limit, polling stops and cgroup events are re-enabled.  The value is 10MB.  There
+// is nothing magical about this value, except that 10MB is small enough to be useful for
+// testing.
 const int64_t mMemHighHysteresis = 10 * (1024 * 1024); // 10MB
 
 // A Target represents either a process (by pid) or a user (by uid). The uid is needed to locate
@@ -292,34 +292,34 @@ struct Statistics {
     // The number of false events, which are events triggered for an unsought statistic.
     std::atomic<uint64_t> mFalseEvents;
 
-    // The current number of processes being watched.
-    std::atomic<uint64_t> mProcesses;
+    // The current number of limiters being watched.
+    std::atomic<uint64_t> mLimiters;
 
-    // The high watch mark for processes.  A process record exists only once watch() succeeds.
-    std::atomic<uint64_t> mProcessesHwm;
+    // The high watch mark for limiters.  A limiter exists only once watch() succeeds.
+    std::atomic<uint64_t> mLimitersHwm;
 
-    // The number of times a poll started knowing that there were red processes.
+    // The number of times a poll started knowing that there were red limiters.
     std::atomic<uint64_t> mRedPoll;
 
-    // The number of times a red Process was checked.
-    std::atomic<uint64_t> mRedProcess;
+    // The number of times a red Limiter was checked.
+    std::atomic<uint64_t> mRedLimiter;
 
     std::string toString() const {
         const char* fmt = "started=%" PRIu64 " watched=%" PRIu64 " watch-failed=%" PRIu64
                           " events=%" PRIu64 " false-events=%" PRIu64 "\n"
-                          "processes=%" PRIu64 " process-hwm=%" PRIu64 " red-poll=%" PRIu64
-                          " red-process=%" PRIu64 "\n";
+                          "limiters=%" PRIu64 " limiters-hwm=%" PRIu64 " red-poll=%" PRIu64
+                          " red-limiter=%" PRIu64 "\n";
         return StringPrintf(fmt, mStarted.load(), mWatched.load(), mWatchFailed.load(),
-                            mEvents.load(), mFalseEvents.load(), mProcesses.load(),
-                            mProcessesHwm.load(), mRedPoll.load(), mRedProcess.load());
+                            mEvents.load(), mFalseEvents.load(), mLimiters.load(),
+                            mLimitersHwm.load(), mRedPoll.load(), mRedLimiter.load());
     }
 };
 
 /**
- * A monitored process.
+ * The information needed to monitor a Target.
  */
-class Process {
-    // The cgroup paths of interest to a Process.
+class Limiter {
+    // The cgroup paths of interest to a Limiter.
     enum class CgroupFile {
         kUnknown,
         kMemoryStat,  // The source of the current value for anon memory.
@@ -350,11 +350,11 @@ class Process {
     };
 
 public:
-    Process(pid_t pid, uid_t uid) : mPid(pid), mUid(uid) {
+    Limiter(pid_t pid, uid_t uid) : mPid(pid), mUid(uid) {
         // Note that CgroupGetAttributePathForProcess() returns a success code, but success or
         // failure is a function of the running cgroup version (v1 or v2).  The strategy here is
-        // that if the system is running cgroup v2 then the attribute will exist and the Process
-        // will contain a non-empty path.  Otherwise, the process will contain an empty path.
+        // that if the system is running cgroup v2 then the attribute will exist and the Limiter
+        // will contain a non-empty path.  Otherwise, the Limiter will contain an empty path.
         // The path is tested only in the isReady() method.
         std::string path;
         if (pid != 0) {
@@ -368,9 +368,9 @@ public:
         }
     }
 
-    // A process owns nothing.  In particular, it does not own its watch descriptors, so the
+    // A Limiter owns nothing.  In particular, it does not own its watch descriptors, so the
     // destructor is just the default.
-    ~Process() = default;
+    ~Limiter() = default;
 
     pid_t getPid() const {
         return mPid;
@@ -384,7 +384,7 @@ public:
         return Target(mPid, mUid);
     }
 
-    // Return true if the process is ready to be monitored.  The implementation verifies the
+    // Return true if the target is ready to be monitored.  The implementation verifies the
     // presence of the cgroup files.
     bool isReady() const {
         // The error code is not interesting, but it is required to invoke the no-throw overload
@@ -434,13 +434,13 @@ public:
         unwatch(inotify_fd, wdmap, MonitoredLimit::kSwapMax);
     }
 
-    // Return a string that identifies this process.
+    // Return a string that identifies this Limiter.
     std::string toString() const {
         return android::base::StringPrintf("pid=%d uid=%d mem=%d", mPid, mUid, mMemWatcher.mWd);
     }
 
-    // Return true if the process is alive.  If the process is privileged (meaning, it's
-    // system_server, use the kill() strategy because it is very fast.  Otherwise, test the
+    // Return true if the target is alive.  If the MemoryLimiter process is privileged (meaning,
+    // it's system_server), use the kill() strategy because it is very fast.  Otherwise, test the
     // cgroup path. This is (relatively) expensive but it only occurs in test code.  It is also
     // definitive, since if the cgroup path cannot be seen then watching cannot occur.  UID
     // cgroups have no associated process and must be tested via the cgroup path.
@@ -553,7 +553,7 @@ public:
         }
     }
 
-    // Set the process limits.
+    // Set the target limits.
     void setLimits(int64_t memHigh, int64_t swapMax) {
         setLimit(MonitoredLimit::kMemoryHigh, memHigh);
         setLimit(MonitoredLimit::kSwapMax, swapMax);
@@ -583,11 +583,11 @@ public:
         }
     }
 
-    // Return true if the process is in the red zone.  A process is in the red zone if
+    // Return true if the target is in the red zone.  A target is in the red zone if
     // memory.high has hit its configured limit, but the combined anon+swap limit has not yet
-    // been exceeded.  Once in the red zone, the process is granted a margin of extra memory
+    // been exceeded.  Once in the red zone, the target is granted a margin of extra memory
     // over its configured limit so that it can continue to run.  MemoryLimiter cannot rely on
-    // cgroup events at this point, and resorts to a periodic poll to see if any process is
+    // cgroup events at this point, and resorts to a periodic poll to see if any target is
     // overlimit.
     bool isRed() const {
         return mMemWatcher.mTriggered && !mAnonSwapTriggered;
@@ -621,7 +621,7 @@ private:
     pid_t mPid;
     uid_t mUid;
 
-    // The root of the cgroup file system for this process.
+    // The root of the cgroup file system for this target.
     std::filesystem::path mCgroupRoot;
 
     // The memory watcher.
@@ -756,12 +756,12 @@ public:
         }
     }
 
-    void onLimitExceeded(Process const& process, MonitoredLimit type) {
+    void onLimitExceeded(Limiter const& target, MonitoredLimit type) {
         JNIEnv* env;
         if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) == JNI_OK) {
-            env->CallVoidMethod(mLimiter, mLimitExceeded, process.getPid(), process.getUid(), type,
-                                process.getLimitValue(MonitoredLimit::kMemoryHigh),
-                                process.getLimitValue(MonitoredLimit::kSwapMax));
+            env->CallVoidMethod(mLimiter, mLimitExceeded, target.getPid(), target.getUid(), type,
+                                target.getLimitValue(MonitoredLimit::kMemoryHigh),
+                                target.getLimitValue(MonitoredLimit::kSwapMax));
         } else {
             ALOGE("GetEnv() failed");
         }
@@ -790,7 +790,7 @@ class Monitor {
     // The polling thread.
     pthread_t mPoller;
 
-    using target_map_t = std::unordered_map<Target, Process, TargetHash>;
+    using target_map_t = std::unordered_map<Target, Limiter, TargetHash>;
 
     // The list of watched objects.
     target_map_t mTargets;
@@ -883,18 +883,18 @@ public:
         }
     }
 
-    // Prepare to watch a process by deleting any stale information with the same target.
+    // Prepare to watch a target by deleting any stale information with the same target.
     void start(int pid, int uid) {
         forget(Target(pid, uid));
         mStatistics.mStarted++;
     }
 
-    // Set limits on a process.  This does nothing if the process cgroup files are not ready.
+    // Set limits on a target.  This does nothing if the target cgroup files are not ready.
     // If watch is true, start monitoring events.
     void setLimits(int pid, int uid, int64_t memHigh, int64_t swapMax, bool watch) {
         std::lock_guard _l(mLock);
         if (auto p = findLocked(pid, uid); p.has_value()) {
-            // Watching and unwatching do nothing if the Process is already in the desired state.
+            // Watching and unwatching do nothing if the Limiter is already in the desired state.
             if (watch) {
                 (*p)->watch(mInotifyFd, mWdMap, mStatistics);
             } else {
@@ -904,7 +904,7 @@ public:
         }
     }
 
-    // Forget about a monitored process, if it exists.
+    // Forget about a monitored target, if it exists.
     void forget(Target const& target) {
         std::lock_guard _l(mLock);
         auto i = mTargets.find(target);
@@ -923,21 +923,21 @@ private:
     target_map_t::iterator forgetLocked(target_map_t::iterator p) {
         p->second.unwatch(mInotifyFd, mWdMap);
         p = mTargets.erase(p);
-        mStatistics.mProcesses = mTargets.size();
+        mStatistics.mLimiters = mTargets.size();
         return p;
     }
 
-    // Ensure the process is in the target list.  Return a pointer to the process.
-    std::optional<Process*> findLocked(int pid, int uid) {
+    // Ensure the target is in the target list.  Return a pointer to the target's limiter.
+    std::optional<Limiter*> findLocked(int pid, int uid) {
         Target t(pid, uid);
         auto i = mTargets.find(t);
         if (i != mTargets.end()) {
             return &i->second;
         }
-        Process p(pid, uid);
+        Limiter p(pid, uid);
         if (!p.isReady()) {
             // If isReady() fails then the cgroup files are not present, which is either
-            // because the process is actually not alive or the cgroup files have not been
+            // because the target is actually not alive or the cgroup files have not been
             // created.  Either way, skip the current call.
             return std::nullopt;
         }
@@ -945,20 +945,20 @@ private:
             // This is a startling failure.
             return std::nullopt;
         } else {
-            mStatistics.mProcesses = mTargets.size();
-            mStatistics.mProcessesHwm.store(
-                    std::max(mStatistics.mProcessesHwm, mStatistics.mProcesses));
+            mStatistics.mLimiters = mTargets.size();
+            mStatistics.mLimitersHwm.store(
+                    std::max(mStatistics.mLimitersHwm, mStatistics.mLimiters));
             return &j->second;
         }
     }
 
-    // Ensure the process is being watched.  Return a pointer to the process.  If this method
-    // returns a process pointer, it is guaranteed that the process is being watched.
-    std::optional<Process*> watchLocked(int pid, int uid) {
+    // Ensure the target is being watched.  Return a pointer to the target's limiter.  If this
+    // method returns a limiter pointer, it is guaranteed that the target is being watched.
+    std::optional<Limiter*> watchLocked(int pid, int uid) {
         Target t(pid, uid);
         auto i = mTargets.find(t);
         if (i == mTargets.end()) {
-            Process p(pid, uid);
+            Limiter p(pid, uid);
             if (!p.isReady()) {
                 // If isReady() fails then the cgroup files are not present, which is either
                 // because the process is actually not alive or the cgroup files have not been
@@ -971,9 +971,9 @@ private:
             } else {
                 j->second.watch(mInotifyFd, mWdMap, mStatistics);
                 i = j;
-                mStatistics.mProcesses = mTargets.size();
-                mStatistics.mProcessesHwm.store(
-                        std::max(mStatistics.mProcessesHwm, mStatistics.mProcesses));
+                mStatistics.mLimiters = mTargets.size();
+                mStatistics.mLimitersHwm.store(
+                        std::max(mStatistics.mLimitersHwm, mStatistics.mLimiters));
             }
         }
         return &i->second;
@@ -1005,14 +1005,14 @@ private:
         memset(events, 0, sizeof(events));
 
         // Flags learned from the poll.  Routines can signal that the poll should exit or that a
-        // red-zone process is in the process list.
+        // red-zone target is in the target list.
         PollStatus status;
 
-        // The thread polls for two conditions: processes that have exited and processes that
-        // are in the red-zone and may have breached anon+swap.  The PID poll is relatively slow
-        // and always runs.  The RED poll is faster but only runs if there is a red-zone
-        // process.  The initial poll, however, is fast (1s).  The timeout will be adjusted to
-        // its correct value after the first event is handled.
+        // The thread polls for two conditions: targets that have exited and limiters that are
+        // in the red-zone and may have breached anon+swap.  The PID poll is relatively slow and
+        // always runs.  The RED poll is faster but only runs if there is a red-zone target.
+        // The initial poll, however, is fast (1s).  The timeout will be adjusted to its correct
+        // value after the first event is handled.
         int timeout = TEST_POLL_PERIOD_MS;
 
         while (true) {
@@ -1047,15 +1047,15 @@ private:
         return nullptr;
     }
 
-    // Handle a poll timeout.  This scrubs non-existent processes from the target list.
+    // Handle a poll timeout.  This scrubs non-existent limiters from the target list.
     void handle_timeout(PollStatus& status) {
-        std::vector<Process> red;
+        std::vector<Limiter> red;
         int count = 0;
         status.anyRed = false;
         {
             const std::lock_guard _l(mLock);
             for (auto i = mTargets.begin(); i != mTargets.end();) {
-                Process& p = i->second;
+                Limiter& p = i->second;
                 if (!p.isAlive(mSystem)) {
                     ALOGI_IF(DEBUG, "scrubbing %s", p.toString().c_str());
                     i = forgetLocked(i);
@@ -1077,7 +1077,7 @@ private:
                             p.watch(mInotifyFd, mWdMap, mStatistics);
                             break;
                     }
-                    mStatistics.mRedProcess++;
+                    mStatistics.mRedLimiter++;
                 }
                 ++i;
             }
@@ -1086,7 +1086,7 @@ private:
             mCallback.onLimitExceeded(red[i], MonitoredLimit::kAnonSwap);
         }
 
-        ALOGI_IF(DEBUG && count > 0, "scrubbed %d processes", count);
+        ALOGI_IF(DEBUG && count > 0, "scrubbed %d limiters", count);
     }
 
     // Handle a single epoll event.  Return true if the enclosing loop should continue and false
@@ -1183,7 +1183,7 @@ private:
     // Handle a single inotify "modify" event.
     void handle_modify(int wd, PollStatus& status) {
         MonitoredLimit type = MonitoredLimit::kUnknown;
-        std::optional<Process> found;
+        std::optional<Limiter> found;
         bool anyRed = false;
         {
             // A block that is guarded by the lock.
@@ -1201,17 +1201,17 @@ private:
             auto i = mTargets.find(target);
             if (i == mTargets.end()) return;
 
-            Process& p = i->second;
+            Limiter& p = i->second;
             if (!p.isAlive(mSystem)) {
-                // The process has exited.  It's unclear why the watch fired but ignore
-                // the event and stop watching the process.  The process record will be
-                // scrubbed in the poller.
+                // The target has exited.  It's unclear why the watch fired but ignore the
+                // event and stop watching the target.  The limiter will be scrubbed in the
+                // poller.
                 p.unwatch(mInotifyFd, mWdMap);
                 return;
             }
             type = p.getLimitType(wd);
             if (p.getEventCount(type) != p.getEventBaseline(type)) {
-                // Collect the state of the process before any further modifications.
+                // Collect the state of the target before any further modifications.
                 found = p;
 
                 // Stop watching the specified limit, but keep watching any other enabled limits.
@@ -1249,7 +1249,7 @@ Monitor* getMonitor(jlong service) {
 }
 
 // Create a new Monitor object and returns its address.
-jlong initLimiter(JNIEnv* env, jclass, jobject jlimiter, jboolean testMode) {
+jlong initService(JNIEnv* env, jclass, jobject jlimiter, jboolean testMode) {
     const bool system = (getuid() == AID_SYSTEM);
     std::unique_ptr<Monitor> m(new Monitor(env, jlimiter, system, testMode));
     if (env->ExceptionCheck()) {
@@ -1259,22 +1259,22 @@ jlong initLimiter(JNIEnv* env, jclass, jobject jlimiter, jboolean testMode) {
 }
 
 // Close and release a limiter.
-void closeLimiter(JNIEnv* env, jclass, jlong service) {
+void closeService(JNIEnv* env, jclass, jlong service) {
     Monitor* m = getMonitor(service);
     delete m;
 }
 
-// A process has started.  This call just ensures that the process list does not contain a
-// stale references to the pid.
-void startProcess(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
+// Start a limiter.  This call just ensures that the limiter list does not contain a stale
+// references to the target.
+void startLimiter(JNIEnv* env, jclass, jlong service, jint pid, jint uid) {
     Monitor* m = getMonitor(service);
     m->start(pid, uid);
 }
 
-// A process is being configured with memory and swap limits.  See writeLimit() for special
-// handling of non-positive limits.
-void configureLimit(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
-                    jboolean watch) {
+// Configure a limiter with memory and swap limits.  See writeLimit() for special handling of
+// non-positive limits.
+void configureLimiter(JNIEnv*, jclass, jlong service, jint pid, jint uid, jlong mem, jlong swap,
+                      jboolean watch) {
     Monitor* m = getMonitor(service);
     m->setLimits(pid, uid, mem, swap, watch);
 }
@@ -1358,10 +1358,10 @@ jlongArray testParseCgroup(JNIEnv* env, jclass, jstring jfile, jstring jdata) {
 }
 
 const JNINativeMethod sMethods[] = {
-        {"initLimiter", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initLimiter},
-        {"closeLimiter", "(J)V", (void*)closeLimiter},
-        {"onProcessStarted", "(JII)V", (void*)startProcess},
-        {"configureLimit", "(JIIJJZ)V", (void*)configureLimit},
+        {"initService", "(Lcom/android/server/am/MemoryLimiter$Controller;Z)J", (void*)initService},
+        {"closeService", "(J)V", (void*)closeService},
+        {"startLimiter", "(JII)V", (void*)startLimiter},
+        {"configureLimiter", "(JIIJJZ)V", (void*)configureLimiter},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
         {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},
@@ -1370,8 +1370,8 @@ const JNINativeMethod sMethods[] = {
 } // namespace
 
 // Register the JNI methods and perform some common initialization.  This returns int but no one
-// looks at the return value.  The method is expected to crash the process if anything goes
-// wrong.
+// looks at the return value.  The method is expected to crash the calling process if anything
+// goes wrong.
 int register_android_server_am_MemoryLimiter(JNIEnv* env) {
     static const char* class_name = "com/android/server/am/MemoryLimiter";
     return jniRegisterNativeMethods(env, class_name, sMethods, NELEM(sMethods));
