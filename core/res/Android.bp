@@ -217,6 +217,7 @@ android_app {
         "android.service.chooser.flags-aconfig",
         "com.android.server.flags.services-aconfig",
         "uilatencystats_flags",
+        "android.view.contentcapture.flags-aconfig",
     ],
 }
 

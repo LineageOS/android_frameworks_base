@@ -4320,6 +4320,7 @@
   <java-symbol type="string" name="config_defaultTextClassifierPackage" />
   <java-symbol type="string" name="config_defaultWellbeingPackage" />
   <java-symbol type="string" name="config_defaultContentCaptureService" />
+  <java-symbol type="bool" name="config_enableContentCaptureProcessing" />
   <java-symbol type="string" name="config_defaultContentProtectionService" />
   <java-symbol type="string" name="config_dynamicInstrumentationEventConsumer" />
   <java-symbol type="string" name="config_defaultAugmentedAutofillService" />
