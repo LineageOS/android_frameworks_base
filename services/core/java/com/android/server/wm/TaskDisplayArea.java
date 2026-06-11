@@ -457,7 +457,7 @@ final class TaskDisplayArea extends DisplayArea<WindowContainer> {
         mRootWindowContainer.invalidateTaskLayers();
 
         if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
-            mRootWindowContainer.trackBgUserVisibleTaskIfNeeded(this);
+            mRootWindowContainer.mTaskRestorationController.trackBgUserVisibleTaskIfNeeded(this);
         }
     }
 

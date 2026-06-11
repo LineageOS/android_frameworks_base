@@ -8020,7 +8020,7 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
         @Override
         public void removeUser(int userId) {
             synchronized (mGlobalLock) {
-                mRootWindowContainer.removeUser(userId);
+                mRootWindowContainer.mTaskRestorationController.removeUser(userId);
                 mPackageConfigPersister.removeUser(userId);
             }
         }
