@@ -53,7 +53,9 @@ import com.android.systemui.res.R
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Binds the side fingerprint sensor indicator view to [SideFpsOverlayViewModel]. */
 @SysUISingleton
@@ -127,8 +129,9 @@ constructor(
 
     override fun start() {
         applicationScope.launch {
-            sfpsSensorInteractor.get().isAvailable.collect { isSfpsAvailable ->
-                if (isSfpsAvailable) {
+            sfpsSensorInteractor.get().isAvailable.collectLatest { isSfpsAvailable ->
+                if (!isSfpsAvailable) return@collectLatest
+                try {
                     combine(
                             biometricStatusInteractor.get().sfpsAuthenticationReason,
                             deviceEntrySideFpsOverlayInteractor.get().showIndicatorForDeviceEntry,
@@ -141,44 +144,27 @@ constructor(
                             progressBarIsVisible,
                             isInRearDisplayMode,
                             isAsleep ->
-                            Log.d(
-                                TAG,
-                                "systemServerAuthReason = $systemServerAuthReason, " +
-                                    "showIndicatorForDeviceEntry = " +
-                                    "$showIndicatorForDeviceEntry, " +
-                                    "progressBarIsVisible = $progressBarIsVisible, " +
-                                    "isInRearDisplayMode = $isInRearDisplayMode " +
-                                    "isAsleep = $isAsleep",
-                            )
-                            if (isInRearDisplayMode || progressBarIsVisible) {
-                                hide()
-                            } else if (systemServerAuthReason != NotRunning) {
-                                if (isAsleep) {
-                                    Log.e(
-                                        TAG,
-                                        "requesting SideFpsIndicator for " +
-                                            "$systemServerAuthReason while asleep.",
-                                    )
-                                    hide()
-                                } else {
-                                    show()
-                                }
-                            } else if (showIndicatorForDeviceEntry) {
-                                if (isAsleep) {
-                                    Log.e(
-                                        TAG,
-                                        "requesting SideFpsIndicator for " +
-                                            "DeviceEntry while asleep.",
-                                    )
-                                    hide()
-                                } else {
-                                    show()
-                                }
-                            } else {
-                                hide()
+                            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                                Log.d(
+                                    TAG,
+                                    "systemServerAuthReason = $systemServerAuthReason, " +
+                                        "showIndicatorForDeviceEntry = " +
+                                        "$showIndicatorForDeviceEntry, " +
+                                        "progressBarIsVisible = $progressBarIsVisible, " +
+                                        "isInRearDisplayMode = $isInRearDisplayMode " +
+                                        "isAsleep = $isAsleep",
+                                )
                             }
+                            !isInRearDisplayMode &&
+                                !progressBarIsVisible &&
+                                !isAsleep &&
+                                (systemServerAuthReason != NotRunning ||
+                                    showIndicatorForDeviceEntry)
                         }
-                        .collect {}
+                        .distinctUntilChanged()
+                        .collect { shouldShow -> if (shouldShow) show() else hide() }
+                } finally {
+                    hide()
                 }
             }
         }
@@ -188,13 +174,6 @@ constructor(
 
     /** Show the side fingerprint sensor indicator */
     private fun show() {
-        // Use a simple null check instead of isAttachedToWindow to prevent duplicate
-        // view inflation and window leaks due to asynchronous window attachment.
-        if (overlayView != null) {
-            Log.d(TAG, "show(): overlayView $overlayView already exists, ignoring show request")
-            return
-        }
-
         overlayView = layoutInflater.get().inflate(R.layout.sidefps_view, null, false)
 
         val overlayViewModel =
@@ -210,20 +189,23 @@ constructor(
             v.requireViewById<LottieAnimationView>(R.id.sidefps_animation).toggleAnimation()
         }
         ViewCompat.setAccessibilityDelegate(overlayView!!, pauseDelegate)
-        Log.d(TAG, "show(): adding overlayView $overlayView")
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, "show(): adding overlayView $overlayView")
+        }
         windowManager.get().addView(overlayView, overlayViewModel.defaultOverlayViewParams)
     }
 
     /** Hide the side fingerprint sensor indicator */
     private fun hide() {
-        if (overlayView != null) {
-            val lottie = overlayView!!.requireViewById<LottieAnimationView>(R.id.sidefps_animation)
-            lottie.removeAllLottieOnCompositionLoadedListener()
-            lottie.cancelAnimation()
-            Log.d(TAG, "hide(): removing overlayView $overlayView, setting to null")
-            windowManager.get().removeView(overlayView)
-            overlayView = null
+        val view = overlayView ?: return
+        overlayView = null
+        val lottie = view.requireViewById<LottieAnimationView>(R.id.sidefps_animation)
+        lottie.removeAllLottieOnCompositionLoadedListener()
+        lottie.cancelAnimation()
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Log.d(TAG, "hide(): removing overlayView $view, setting to null")
         }
+        windowManager.get().removeView(view)
     }
 
     companion object {
