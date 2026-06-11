@@ -48,6 +48,12 @@ interface HeadsUpRepository {
     /** The expandables controlling currently active HUNs, indexed by the notification key. */
     val hunExpandables: MutableStateFlow<Map<String, Expandable>>
 
+    /**
+     * The set of keys for currently visible heads up notifications. This contains entries that have
+     * at least started animating in, and not all pinned HUNs.
+     */
+    val visibleHuns: MutableStateFlow<Set<String>>
+
     /** @return true if the actively managed heads up notifications contain an entry for this key */
     fun isHeadsUpEntry(key: String): Boolean
 

@@ -49,6 +49,7 @@ class ComposeTransitionSource(
     private val layoutDirection: LayoutDirection,
     private val isComposed: () -> Boolean,
 ) : TransitionSource, ExpandableController {
+    override var priority = TransitionSource.Priority.NONE
 
     override var isSourceVisible: Boolean = true
         set(value) {

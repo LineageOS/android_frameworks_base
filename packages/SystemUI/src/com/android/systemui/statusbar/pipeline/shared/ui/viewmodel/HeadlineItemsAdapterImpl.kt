@@ -35,6 +35,7 @@ import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Ac
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ChipIcon
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.Content
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.MediaHeadlineChipInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -52,6 +53,7 @@ constructor(
     @param:DisplayAware private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
     private val mediaInteractor: MediaInteractor,
     private val mediaChipInteractor: MediaHeadlineChipInteractor,
+    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
 ) : HeadlineItemsAdapter {
     private val mediaExpandables: MutableMap<InstanceId, Expandable> = mutableMapOf()
 
@@ -66,37 +68,45 @@ constructor(
         homeStatusBarVisibilityInteractor.canShowHeadline.flatMapLatestConflated { canShowHeadline
             ->
             if (!canShowHeadline) return@flatMapLatestConflated flowOf(emptyList())
-            combine(ongoingActivityChipsViewModel.chips, mediaSessions, ::Pair).map {
-                (chips, mediaSessions) ->
-                buildList {
-                    for (chip in chips.active.filterNot { it.isHidden }) {
-                        add(
-                            HeadlineChipItemViewModel(
-                                key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
-                                startContents = chip.startContents(),
-                                endContents = chip.endContents(),
-                                expandable = chip.expandable ?: Expandable.empty(),
-                                clickBehavior = chip.clickBehavior,
+            combine(
+                    ongoingActivityChipsViewModel.chips,
+                    mediaSessions,
+                    headsUpNotificationInteractor.visibleHuns,
+                    ::Triple,
+                )
+                .map { (chips, mediaSessions, visibleHuns) ->
+                    buildList {
+                        for (chip in
+                            chips.active.filterNot {
+                                it.isHidden || visibleHuns.contains(it.key)
+                            }) {
+                            add(
+                                HeadlineChipItemViewModel(
+                                    key = HeadlineItemKey.HeadlineChipItemKey(chip.key),
+                                    startContents = chip.startContents(),
+                                    endContents = chip.endContents(),
+                                    expandable = chip.expandable ?: Expandable.empty(),
+                                    clickBehavior = chip.clickBehavior,
+                                )
                             )
-                        )
-                    }
+                        }
 
-                    val mediaExpandablesToRemove = mediaExpandables.keys.toMutableSet()
-                    // TODO(512827918): Define ordering of media within the carousel
-                    for (session in mediaSessions) {
-                        mediaExpandablesToRemove.remove(session.key)
-                        val expandable =
-                            mediaExpandables[session.key]
-                                ?: run {
-                                    val newExpandable = Expandable.empty()
-                                    mediaExpandables[session.key] = newExpandable
-                                    newExpandable
-                                }
-                        add(mediaChip(session, expandable))
+                        val mediaExpandablesToRemove = mediaExpandables.keys.toMutableSet()
+                        // TODO(512827918): Define ordering of media within the carousel
+                        for (session in mediaSessions) {
+                            mediaExpandablesToRemove.remove(session.key)
+                            val expandable =
+                                mediaExpandables[session.key]
+                                    ?: run {
+                                        val newExpandable = Expandable.empty()
+                                        mediaExpandables[session.key] = newExpandable
+                                        newExpandable
+                                    }
+                            add(mediaChip(session, expandable))
+                        }
+                        mediaExpandablesToRemove.forEach { mediaExpandables.remove(it) }
                     }
-                    mediaExpandablesToRemove.forEach { mediaExpandables.remove(it) }
                 }
-            }
         }
 
     private fun mediaChip(

@@ -579,6 +579,42 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         }
     }
 
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun testVisibleHuns_areUpdated() {
+        kosmos.runTest {
+            val huns by collectLastValue(underTest.visibleHuns)
+            assertThat(huns).isEmpty()
+
+            val notifKey1 = "notif1"
+            val notifKey2 = "notif2"
+
+            // WHEN a visible HUN key is added
+            underTest.addVisibleHun(notifKey1)
+            // THEN the set is updated
+            assertThat(huns).hasSize(1)
+            assertThat(huns!!.contains(notifKey1)).isTrue()
+
+            // WHEN another visible HUN key is added
+            underTest.addVisibleHun(notifKey2)
+            // THEN the set is updated
+            assertThat(huns).hasSize(2)
+            assertThat(huns!!.contains(notifKey1)).isTrue()
+            assertThat(huns!!.contains(notifKey2)).isTrue()
+
+            // WHEN a visible HUN key is removed
+            underTest.removeVisibleHun(notifKey1)
+            // THEN the set is updated
+            assertThat(huns).hasSize(1)
+            assertThat(huns!!.contains(notifKey2)).isTrue()
+
+            // WHEN the last visible HUN key is removed
+            underTest.removeVisibleHun(notifKey2)
+            // THEN the set is empty
+            assertThat(huns).isEmpty()
+        }
+    }
+
     private fun fakeHeadsUpRowRepository(key: String, isPinned: Boolean = false) =
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)
 

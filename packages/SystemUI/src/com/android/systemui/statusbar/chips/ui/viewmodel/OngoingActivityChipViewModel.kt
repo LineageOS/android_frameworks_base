@@ -109,6 +109,9 @@ interface OngoingActivityChipViewModel {
                         sharedContainerTransitionAnimator.runAnimation(
                             from = from ?: hun,
                             to = to ?: hun,
+                            onStart = {
+                                headsUpNotificationInteractor.addVisibleHun(notificationKey)
+                            },
                         )
                     }
                 }

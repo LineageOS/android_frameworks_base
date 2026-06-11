@@ -246,6 +246,22 @@ constructor(
             }
         }
     }
+
+    /**
+     * The set of keys for currently visible heads up notifications. This contains entries that have
+     * at least started animating in, and not all pinned HUNs.
+     */
+    val visibleHuns: StateFlow<Set<String>> = headsUpRepository.visibleHuns.asStateFlow()
+
+    fun addVisibleHun(key: String) {
+        HeadlineHunAnimation.expectInNewMode()
+        headsUpRepository.visibleHuns.update { current -> current + key }
+    }
+
+    fun removeVisibleHun(key: String) {
+        HeadlineHunAnimation.expectInNewMode()
+        headsUpRepository.visibleHuns.update { current -> current - key }
+    }
 }
 
 class HeadsUpRowInteractor(repository: HeadsUpRowRepository)

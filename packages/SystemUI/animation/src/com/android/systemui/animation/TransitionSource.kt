@@ -29,6 +29,18 @@ import android.view.View
  * source for animation.
  */
 interface TransitionSource {
+    /** Supported priority values for a [TransitionSource]. */
+    enum class Priority(val weight: Int) {
+        NONE(0),
+        LOW(1),
+        MEDIUM(2),
+        HIGH(3),
+    }
+
+    /** The user-requested priority for this source. */
+    var priority: Priority
+        get() = Priority.NONE
+        set(_) {}
 
     // If source is visible.
     var isSourceVisible: Boolean
