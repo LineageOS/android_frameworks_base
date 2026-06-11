@@ -73,7 +73,6 @@ import android.os.Looper;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelUuid;
-import android.os.Parcelable;
 import android.os.ParcelableException;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
@@ -12883,14 +12882,14 @@ public class TelephonyManager {
                     sendErrorToListener(ModemActivityInfoException.ERROR_UNKNOWN);
                     return;
                 }
-                Parcelable receivedResult = data.getParcelable(MODEM_ACTIVITY_RESULT_KEY);
-                if (!(receivedResult instanceof ModemActivityInfo)) {
+                ModemActivityInfo modemActivityInfo = data.getParcelable(MODEM_ACTIVITY_RESULT_KEY,
+                            ModemActivityInfo.class);
+                if (modemActivityInfo == null) {
                     Log.w(TAG, "requestModemActivityInfo: Bundle contained something that wasn't "
                             + "a ModemActivityInfo.");
                     sendErrorToListener(ModemActivityInfoException.ERROR_UNKNOWN);
                     return;
                 }
-                ModemActivityInfo modemActivityInfo = (ModemActivityInfo) receivedResult;
                 if (!modemActivityInfo.isValid()) {
                     Log.w(TAG, "requestModemActivityInfo: Received an invalid ModemActivityInfo");
                     sendErrorToListener(ModemActivityInfoException.ERROR_INVALID_INFO_RECEIVED);
