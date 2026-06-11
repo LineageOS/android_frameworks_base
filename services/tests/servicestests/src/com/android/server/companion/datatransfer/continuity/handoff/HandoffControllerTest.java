@@ -56,6 +56,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     @Mock private InboundHandoffRequestHandler mMockInboundHandoffRequestHandler;
     @Mock private OutboundHandoffRequestHandler mMockOutboundHandoffRequestHandler;
     @Mock private LocalTaskStore mMockLocalTaskStore;
+    @Mock private HandoffActivityStarter mMockHandoffActivityStarter;
 
     private HandoffController mHandoffController;
 
@@ -63,7 +64,11 @@ public class HandoffControllerTest extends TaskContinuityTest {
     public void setUp() {
         mHandoffController =
                 new HandoffController(
-                        USER_ID, mMockContext, mMockTaskContinuityMessenger, mMockLocalTaskStore);
+                        USER_ID,
+                        mMockContext,
+                        mMockTaskContinuityMessenger,
+                        mMockLocalTaskStore,
+                        mMockHandoffActivityStarter);
         mHandoffController.mInboundHandoffRequestHandler.set(mMockInboundHandoffRequestHandler);
         mHandoffController.mOutboundHandoffRequestHandler.set(mMockOutboundHandoffRequestHandler);
         mHandoffController.mTaskBroadcaster.set(mMockTaskBroadcaster);
