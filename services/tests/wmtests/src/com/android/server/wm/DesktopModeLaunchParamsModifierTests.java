@@ -2785,10 +2785,7 @@ public class DesktopModeLaunchParamsModifierTests extends
     }
 
     @Test
-    @EnableFlags({
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX
-    })
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void testCalculate_desktopFirstPolicy_splitScreenSource_bypassesPolicy() {
         setupDesktopModeLaunchParamsModifier();
         doCallRealMethod().when(mTarget).isEnteringDesktopMode(any(), any(), any(), any(), any());

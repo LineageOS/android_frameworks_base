@@ -10834,38 +10834,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_PRESERVE_DESKTOP_Z_ORDER_ON_EXIT)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
-    fun onRecentsInDesktopAnimationFinishing_enteringSplit_deactivatesDeskWithSkipReorder() {
-        val deskId = 0
-        taskRepository.setActiveDesk(DEFAULT_DISPLAY, deskId)
-        whenever(displayController.getDisplay(DEFAULT_DISPLAY))
-            .thenReturn(mock(Display::class.java))
-
-        val transition = Binder()
-        val finishWct = WindowContainerTransaction()
-        controller.onRecentsInDesktopAnimationFinishing(
-            transition = transition,
-            finishWct = finishWct,
-            returnToApp = false,
-            activeDeskIdOnRecentsStart = deskId,
-            skipReorder = true,
-        )
-
-        verify(desksOrganizer).deactivateDesk(finishWct, deskId, skipReorder = true)
-        verify(desksTransitionsObserver)
-            .addPendingTransition(
-                argThat { t ->
-                    t is DeskTransition.DeactivateDesk &&
-                        t.userId == taskRepository.userId &&
-                        t.deskId == deskId &&
-                        t.displayId == DEFAULT_DISPLAY &&
-                        t.exitReason == ExitReason.RETURN_HOME_OR_OVERVIEW
-                }
-            )
-    }
-
-    @Test
     @DisableFlags(Flags.FLAG_BETTER_DESK_DEACTIVATION_IN_RECENTS_TRANSITION)
     fun onRecentsInDesktopAnimationFinishing_deskStillActive_notReturningToDesk_doesNotBringUpWallpaperOrHome_betterFlagDisabled() {
         val deskId = 0
@@ -12697,7 +12665,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
     fun onSplitSelectionActive_activeDeskExists_deactivatesDesk() {
         val activeDeskId = 5
         val displayId = DEFAULT_DISPLAY
@@ -12713,7 +12680,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_FIRST_POLICY_SOURCE_AWARE_LAUNCH_ROOT_BUGFIX)
     fun onSplitSelectionActive_noActiveDesk_doesNothing() {
         val displayId = SECOND_DISPLAY
 
