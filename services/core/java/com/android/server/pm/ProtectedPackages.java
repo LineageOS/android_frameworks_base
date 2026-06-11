@@ -21,7 +21,11 @@ import android.annotation.UserIdInt;
 import android.app.role.RoleManager;
 import android.app.supervision.SupervisionManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.Flags;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.provider.Settings;
 import android.os.Binder;
 import android.os.UserHandle;
 import android.text.TextUtils;
@@ -67,6 +71,10 @@ public class ProtectedPackages {
     @Nullable
     @GuardedBy("this")
     private final String mDeviceProvisioningPackage;
+
+    @Nullable
+    @GuardedBy("this")
+    private String mSettingsPackage;
 
     @Nullable
     @GuardedBy("this")
@@ -254,6 +262,10 @@ public class ProtectedPackages {
                     if (!supervisionManager.isSupervisionEnabledForUser(userId)) {
                         return false;
                     }
+                    if (android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()
+                            && Objects.equals(packageName, getSettingsAppPackage())) {
+                        return true;
+                    }
                     List<String> systemSupervisionHolders =
                             roleManager.getRoleHoldersAsUser(
                                     RoleManager.ROLE_SYSTEM_SUPERVISION, UserHandle.of(userId));
@@ -278,5 +290,19 @@ public class ProtectedPackages {
                                     RoleManager.ROLE_EMERGENCY, UserHandle.of(userId));
                     return roleHolders != null && roleHolders.contains(packageName);
                 });
+    }
+
+    private synchronized String getSettingsAppPackage() {
+        if (mSettingsPackage != null) {
+            return mSettingsPackage;
+        }
+        PackageManager packageManager = mContext.getPackageManager();
+        List<ResolveInfo> results = packageManager.queryIntentActivities(
+                new Intent(Settings.ACTION_SETTINGS),
+                PackageManager.MATCH_SYSTEM_ONLY);
+        if (results != null && !results.isEmpty()) {
+            mSettingsPackage = results.get(0).activityInfo.packageName;
+        }
+        return mSettingsPackage;
     }
 }
