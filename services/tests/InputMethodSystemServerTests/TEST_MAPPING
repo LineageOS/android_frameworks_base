@@ -3,10 +3,5 @@
     {
       "name": "FrameworksInputMethodSystemServerTests"
     }
-  ],
-  "postsubmit": [
-    {
-      "name": "FrameworksImeTests"
-    }
   ]
 }

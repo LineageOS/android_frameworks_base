@@ -14,7 +14,7 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<configuration description="Runs Frameworks IME Tests.">
+<configuration description="Runs Frameworks IME Integration Tests.">
     <option name="test-suite-tag" value="apct" />
     <option name="test-suite-tag" value="apct-instrumentation" />
 
@@ -22,7 +22,7 @@
         <option name="cleanup-apks" value="true" />
         <option name="install-arg" value="-t" />
         <option name="test-file-name" value="SimpleTestIme.apk" />
-        <option name="test-file-name" value="FrameworksImeTests.apk" />
+        <option name="test-file-name" value="InputMethodIntegrationTests.apk" />
     </target_preparer>
 
     <target_preparer class="com.android.tradefed.targetprep.RunCommandTargetPreparer">
@@ -31,7 +31,7 @@
         <option name="run-command" value="settings put secure immersive_mode_confirmations confirmed" />
     </target_preparer>
 
-    <option name="test-tag" value="FrameworksImeTests" />
+    <option name="test-tag" value="InputMethodIntegrationTests" />
 
     <test class="com.android.tradefed.testtype.AndroidJUnitTest" >
         <option name="package" value="com.android.inputmethodservice" />
