@@ -563,11 +563,13 @@ public final class AppFunctionManager {
      *
      * <ul>
      *   <li>Functions in its own package (no permission required).
-     *   <li>When holding one of {@link Manifest.permission#EXECUTE_APP_FUNCTIONS}, {@code
-     *       android.permission.DISCOVER_APP_FUNCTIONS}, or {@code
-     *       android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} permissions - functions in other
-     *       packages that the calling app is allowed to query via {@link
-     *       android.content.pm.PackageManager#canPackageQuery}.
+     *   <li>Functions in other packages that it is allowed to query via {@link
+     *       android.content.pm.PackageManager#canPackageQuery} when holding the {@link
+     *       android.Manifest.permission#EXECUTE_APP_FUNCTIONS} permission.
+     *   <li>Functions in other packages that it is allowed to query via {@link
+     *       android.content.pm.PackageManager#canPackageQuery} when holding either the
+     *       {@code android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} or {@code
+     *       android.permission.DISCOVER_APP_FUNCTIONS} permission on API level 37 and above.
      * </ul>
      *
      * <p>See {@link #getAppFunctionStates} and {@link #getAppFunctionActivityStates} on how to
