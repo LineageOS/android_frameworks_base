@@ -26,6 +26,11 @@ import static android.system.OsConstants.O_RDONLY;
 
 import static com.android.internal.util.Preconditions.checkCallAuthorization;
 
+import static android.app.contentsafety.ContentClassificationResult.TYPE_ALLOWED;
+import static android.app.contentsafety.ContentClassificationResult.TYPE_BLOCKED;
+import static android.app.contentsafety.ContentClassificationResult.TYPE_UNCLASSIFIED;
+import static android.app.contentsafety.ContentClassificationResult.TYPE_WARNING;
+
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -235,9 +240,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
         if (holders.isEmpty()) {
             dispatchIsContentAllowedCallback(
-                    callback,
-                    new ContentClassificationResult(
-                            content.getId(), ContentClassificationResult.TYPE_BLOCKED));
+                    callback, new ContentClassificationResult(content.getId(), TYPE_UNCLASSIFIED));
             IoUtils.closeQuietly(content.getData());
             return;
         }
@@ -367,7 +370,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                     final String callerPackage =
                                             content.getOriginatingPackageName();
 
-                                    int finalType = ContentClassificationResult.TYPE_ALLOWED;
+                                    int mostRestrictiveResult = TYPE_ALLOWED;
 
                                     for (String packageName : holders) {
                                         CompletableFuture<ContentClassificationResult> future =
@@ -385,19 +388,14 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                             resultMap.put(packageName, result);
 
                                             int type = result.getType();
-                                            if (type == ContentClassificationResult.TYPE_BLOCKED) {
-                                                finalType =
-                                                        ContentClassificationResult.TYPE_BLOCKED;
-                                            } else if (type
-                                                    == ContentClassificationResult
-                                                            .TYPE_UNCLASSIFIED) {
-                                                if (finalType
-                                                        == ContentClassificationResult
-                                                                .TYPE_ALLOWED) {
-                                                    finalType =
-                                                            ContentClassificationResult
-                                                                    .TYPE_UNCLASSIFIED;
-                                                }
+                                            if (type == TYPE_BLOCKED) {
+                                                mostRestrictiveResult = TYPE_BLOCKED;
+                                            } else if (type == TYPE_WARNING
+                                                    && mostRestrictiveResult != TYPE_BLOCKED) {
+                                                mostRestrictiveResult = TYPE_WARNING;
+                                            } else if (type == TYPE_UNCLASSIFIED
+                                                    && mostRestrictiveResult == TYPE_ALLOWED) {
+                                                mostRestrictiveResult = TYPE_UNCLASSIFIED;
                                             }
                                         }
                                     }
@@ -411,7 +409,8 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
 
                                     dispatchIsContentAllowedCallback(
                                             callback,
-                                            new ContentClassificationResult(locusId, finalType));
+                                            new ContentClassificationResult(
+                                                    locusId, mostRestrictiveResult));
                                 },
                                 BackgroundThread.getExecutor())
                         .exceptionally(
@@ -423,8 +422,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                                     dispatchIsContentAllowedCallback(
                                             callback,
                                             new ContentClassificationResult(
-                                                    content.getId(),
-                                                    ContentClassificationResult.TYPE_UNCLASSIFIED));
+                                                    content.getId(), TYPE_UNCLASSIFIED));
                                     return null;
                                 })
                         .whenComplete((v, throwable) -> IoUtils.closeQuietly(content.getData()));
@@ -517,12 +515,19 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                     mClassificationCache.get(new ClassificationKey(userId, callerPackage, locusId));
 
             if (results != null) {
+                String warningPackage = null;
                 for (int i = 0; i < results.size(); i++) {
                     ContentClassificationResult result = results.valueAt(i);
-                    if (result != null && !result.isAllowed()) {
-                        return results.keyAt(i);
+                    if (result != null) {
+                        int type = result.getType();
+                        if (type == TYPE_BLOCKED) {
+                            return results.keyAt(i);
+                        } else if (type == TYPE_WARNING && warningPackage == null) {
+                            warningPackage = results.keyAt(i);
+                        }
                     }
                 }
+                return warningPackage;
             }
         }
         return null;
