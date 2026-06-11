@@ -94,7 +94,6 @@ public class StoragedUidIoStatsReader {
                     continue;
                 }
                 try {
-                    final String uidStr = fields[0];
                     final int uid = Integer.parseInt(fields[0], 10);
                     final long fgCharsRead = Long.parseLong(fields[1], 10);
                     final long fgCharsWrite = Long.parseLong(fields[2], 10);
