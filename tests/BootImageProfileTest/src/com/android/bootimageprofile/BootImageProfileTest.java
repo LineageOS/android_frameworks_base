@@ -31,7 +31,6 @@ public class BootImageProfileTest implements IDeviceTest {
     private ITestDevice mTestDevice;
     private static final String SYSTEM_SERVER_PROFILE =
             "/data/misc/profiles/cur/0/android/primary.prof";
-    private static final boolean USE_PHENOTYPE = false;
     private static final String DALVIK_VM_EXTRA_OPTS =
             "-Xusejit:false -Xint -Xjitsaveprofilinginfo";
 
@@ -46,32 +45,22 @@ public class BootImageProfileTest implements IDeviceTest {
     }
 
     private String getProperty(String property) throws Exception {
-        if (USE_PHENOTYPE) {
-            return mTestDevice.getProperty("persist.device_config.runtime_native_boot." + property);
-        } else {
-            return mTestDevice.executeShellCommand("getprop dalvik.vm." + property).trim();
-        }
+        return mTestDevice.executeShellCommand("getprop dalvik.vm." + property).trim();
     }
 
     private String setProperty(String property, String value) throws Exception {
-        if (USE_PHENOTYPE) {
-            return mTestDevice.executeShellCommand(
-                    String.format(
-                            "device_config put runtime_native_boot %s '%s'", property, value));
-        } else {
-            return mTestDevice.executeShellCommand(
-                    String.format("setprop dalvik.vm.%s '%s'", property, value));
-        }
+        return mTestDevice.executeShellCommand(
+                String.format("setprop dalvik.vm.%s '%s'", property, value));
     }
 
     /** Validates that the boot image profile properties are set. */
     public void validateProperties() throws Exception {
         String res = getProperty("profilebootclasspath");
-        assertTrue("profile boot class path not enabled: " + res, "true".equals(res));
+        assertTrue("Profile boot class path not enabled: " + res, "true".equals(res));
         res = getProperty("profilesystemserver");
-        assertTrue("profile system server not enabled: " + res, "true".equals(res));
+        assertTrue("Profile system server not enabled: " + res, "true".equals(res));
         res = getProperty("extra-opts");
-        assertTrue("extra options not set: " + res, DALVIK_VM_EXTRA_OPTS.equals(res));
+        assertTrue("Extra options not set: " + res, DALVIK_VM_EXTRA_OPTS.equals(res));
     }
 
     private boolean isSystemServerRunning() throws Exception {
@@ -91,53 +80,19 @@ public class BootImageProfileTest implements IDeviceTest {
 
     @Test
     public void testSystemServerProfile() throws Exception {
-        final int numIterations = 30;
-        String res;
-        // Set properties and wait for them to be readable.
-        for (int i = 1; i <= numIterations; ++i) {
-            String pbcp = getProperty("profilebootclasspath");
-            boolean profileBootClassPath = "true".equals(pbcp);
-            String pss = getProperty("profilesystemserver");
-            boolean profileSystemServer = "true".equals(pss);
-            String extraOpts = getProperty("extra-opts");
-            boolean extraOptsOk = DALVIK_VM_EXTRA_OPTS.equals(extraOpts);
-            if (profileBootClassPath && profileSystemServer && extraOptsOk) {
-                break;
-            }
-            if (i == numIterations) {
-                assertTrue("profile system server not enabled: " + pss, profileSystemServer);
-                assertTrue("profile boot class path not enabled: " + pbcp, profileBootClassPath);
-                assertTrue("extra options not set: " + extraOpts, extraOptsOk);
-            }
-
-            setProperty("profilebootclasspath", "true");
-            setProperty("profilesystemserver", "true");
-            setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
-            RunUtil.getDefault().sleep(1000);
-        }
+        // Set boot image profiling properties.
+        setProperty("profilebootclasspath", "true");
+        setProperty("profilesystemserver", "true");
+        setProperty("extra-opts", DALVIK_VM_EXTRA_OPTS);
+        validateProperties();
 
         // Restart shell and wait for system boot.
+        String res;
         res = mTestDevice.executeShellCommand("stop");
         assertTrue("stop shell: " + res, res.length() == 0);
         res = mTestDevice.executeShellCommand("start");
         assertTrue("start shell: " + res, res.length() == 0);
-        for (int i = 1; i <= numIterations; ++i) {
-            String pbcp = getProperty("profilebootclasspath");
-            boolean profileBootClassPath = "true".equals(pbcp);
-            String pss = getProperty("profilesystemserver");
-            boolean profileSystemServer = "true".equals(pss);
-            String extraOpts = getProperty("extra-opts");
-            boolean extraOptsOk = DALVIK_VM_EXTRA_OPTS.equals(extraOpts);
-            if (profileBootClassPath && profileSystemServer) {
-                break;
-            }
-            if (i == numIterations) {
-                assertTrue("profile system server not enabled: " + pss, profileSystemServer);
-                assertTrue("profile boot class path not enabled: " + pbcp, profileBootClassPath);
-                assertTrue("extra options not set: " + extraOpts, extraOptsOk);
-            }
-            RunUtil.getDefault().sleep(1000);
-        }
+        validateProperties();
 
         // Truncate the profile before forcing it to be saved to prevent previous profiles
         // from causing the test to pass.
@@ -145,6 +100,7 @@ public class BootImageProfileTest implements IDeviceTest {
         assertTrue(res, res.length() == 0);
 
         // Phase 1: Wait for system_server to start running.
+        int numIterations = 60;
         boolean systemServerReady = false;
         for (int i = 0; i < numIterations; i++) {
             if (isSystemServerRunning()) {
