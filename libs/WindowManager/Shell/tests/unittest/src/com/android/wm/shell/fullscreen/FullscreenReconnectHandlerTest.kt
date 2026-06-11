@@ -18,8 +18,12 @@ package com.android.wm.shell.fullscreen
 
 import android.app.ActivityManager
 import android.app.KeyguardManager
+import android.app.WindowConfiguration.WINDOW_CONFIG_BOUNDS
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.content.Context
+import android.graphics.Rect
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
@@ -119,6 +123,7 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
 
     @Test
     fun testHandlePotentialReconnect_onKeyguardUnlock() {
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
         handler.preserveTask(
             taskId = TEST_TASK_ID,
@@ -140,10 +145,13 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         verify(transitions).startTransition(anyInt(), wctCaptor.capture(), any())
         val wct = wctCaptor.value
         assertThat(wct.hasReparentHop(task.token, tda.token, true)).isTrue()
+        assertThat(wct.hasBoundsChange(task.token, Rect())).isTrue()
+        assertThat(wct.hasWindowingMode(task.token, WINDOWING_MODE_UNDEFINED)).isTrue()
     }
 
     @Test
     fun testHandlePotentialReconnect_onDisplayAdded() {
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
         handler.preserveTask(
             taskId = TEST_TASK_ID,
@@ -162,10 +170,13 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         verify(transitions).startTransition(anyInt(), wctCaptor.capture(), any())
         val wct = wctCaptor.value
         assertThat(wct.hasReparentHop(task.token, tda.token, true)).isTrue()
+        assertThat(wct.hasBoundsChange(task.token, Rect())).isTrue()
+        assertThat(wct.hasWindowingMode(task.token, WINDOWING_MODE_UNDEFINED)).isTrue()
     }
 
     @Test
     fun testHandlePotentialReconnect_onUserChanged() {
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         val newUserId = TEST_USER_ID + 1
         handler.preserveTask(
             taskId = TEST_TASK_ID,
@@ -183,10 +194,13 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         verify(transitions).startTransition(anyInt(), wctCaptor.capture(), any())
         val wct = wctCaptor.value
         assertThat(wct.hasReparentHop(task.token, tda.token, true)).isTrue()
+        assertThat(wct.hasBoundsChange(task.token, Rect())).isTrue()
+        assertThat(wct.hasWindowingMode(task.token, WINDOWING_MODE_UNDEFINED)).isTrue()
     }
 
     @Test
     fun testHandlePotentialReconnect_extendedMode_constructsWctToReparentTask() {
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
         handler.preserveTask(
             taskId = TEST_TASK_ID,
@@ -208,6 +222,8 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         verify(transitions).startTransition(anyInt(), wctCaptor.capture(), any())
         val wct = wctCaptor.value
         assertThat(wct.hasReparentHop(taskInfo.token, tda.token, true)).isTrue()
+        assertThat(wct.hasBoundsChange(taskInfo.token, Rect())).isTrue()
+        assertThat(wct.hasWindowingMode(taskInfo.token, WINDOWING_MODE_UNDEFINED)).isTrue()
     }
 
     @Test
@@ -237,6 +253,33 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
         handler.onDisplayAdded(TEST_DISPLAY_ID)
 
         verify(transitions, never()).startTransition(anyInt(), any(), any())
+    }
+
+    @Test
+    fun testHandlePotentialReconnect_desktopFirst_taskWindowingModeIsFullscreen() {
+        tda.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        whenever(desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)).thenReturn(true)
+        handler.preserveTask(
+            taskId = TEST_TASK_ID,
+            displayId = TEST_DISPLAY_ID,
+            userId = TEST_USER_ID,
+            isTop = true,
+        )
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(false)
+        val taskInfo = setupTask(TEST_TASK_ID, isVisible = true)
+        val displaysByUniqueId = mapOf(TEST_UNIQUE_DISPLAY_ID to TEST_DISPLAY_ID)
+        whenever(displayController.allDisplaysByUniqueId).thenReturn(displaysByUniqueId)
+
+        handler.onKeyguardVisibilityChanged(
+            visible = false,
+            occluded = false,
+            animatingDismiss = false,
+        )
+
+        verify(transitions).startTransition(anyInt(), wctCaptor.capture(), any())
+        val wct = wctCaptor.value
+        assertThat(wct.hasReparentHop(taskInfo.token, tda.token, true)).isTrue()
+        assertThat(wct.hasWindowingMode(taskInfo.token, WINDOWING_MODE_FULLSCREEN)).isTrue()
     }
 
     @Test
@@ -299,6 +342,23 @@ class FullscreenReconnectHandlerTest : ShellTestCase() {
                 hop.toTop == toTop
         }
     }
+
+    private fun WindowContainerTransaction.hasWindowingMode(
+        taskToken: WindowContainerToken,
+        windowingMode: Int,
+    ): Boolean {
+        return changes[taskToken.asBinder()]?.windowingMode == windowingMode
+    }
+
+    private fun WindowContainerTransaction.hasBoundsChange(
+        token: WindowContainerToken,
+        bounds: Rect,
+    ): Boolean =
+        this.changes.any { change ->
+            change.key == token.asBinder() &&
+                (change.value.windowSetMask and WINDOW_CONFIG_BOUNDS) != 0 &&
+                change.value.configuration.windowConfiguration.bounds == bounds
+        }
 
     private fun addDisplay(displayId: Int) {
         handler.onDisplayAdded(displayId)
