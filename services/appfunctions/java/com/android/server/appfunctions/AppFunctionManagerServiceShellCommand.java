@@ -303,9 +303,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     // Not added to help, because it is not a platform feature yet.
                     return readAppDescription();
                 case "purge-allowlist-cache":
-                    if (!android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) {
-                        return -1;
-                    }
                     return purgeAllowlistCache();
                 default:
                     return handleDefaultCommands(cmd);

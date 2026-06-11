@@ -159,21 +159,12 @@ public abstract class AppFunctionService extends Service {
                                                         }
                                                     };
                                     try {
-                                        if (Flags.enableAppFunctionPermissionV2()) {
-                                            onExecuteFunction.perform(
-                                                    request,
-                                                    /* callingPackage= */ "",
-                                                    /* callingPackageSigningInfo= */ new SigningInfo(),
-                                                    buildCancellationSignal(cancellationCallback),
-                                                    outcomeReceiver);
-                                        } else {
-                                            onExecuteFunction.perform(
-                                                    request,
-                                                    callingPackage,
-                                                    callingPackageSigningInfo,
-                                                    buildCancellationSignal(cancellationCallback),
-                                                    outcomeReceiver);
-                                        }
+                                        onExecuteFunction.perform(
+                                                request,
+                                                /* callingPackage= */ "",
+                                                /* callingPackageSigningInfo= */ new SigningInfo(),
+                                                buildCancellationSignal(cancellationCallback),
+                                                outcomeReceiver);
                                     } catch (Exception ex) {
                                         // Apps should handle exceptions. But if they don't, report
                                         // the

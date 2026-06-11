@@ -23,7 +23,6 @@ import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
-import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
 import static android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_UI_ENABLED;
 
@@ -338,7 +337,6 @@ public final class AppFunctionManager {
      * @param cancellationSignal the cancellation signal to cancel the execution.
      * @param callback the callback to receive the function execution result or error.
      */
-    @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,
@@ -742,7 +740,6 @@ public final class AppFunctionManager {
      * @param callback the callback to receive the function enabled check result
      * @see AppFunctionState#isEnabled
      */
-    @FlaggedApi(FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
     @RequiresPermission(
             anyOf = {
                 Manifest.permission.EXECUTE_APP_FUNCTIONS,

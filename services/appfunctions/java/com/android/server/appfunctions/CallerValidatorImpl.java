@@ -76,18 +76,10 @@ class CallerValidatorImpl implements CallerValidator {
         int callingUid = Binder.getCallingUid();
         final long callingIdentityToken = Binder.clearCallingIdentity();
         try {
-            if (Flags.enableAppFunctionPermissionV2()) {
-                if (callingUid == Process.ROOT_UID || callingUid == Process.SHELL_UID) {
-                    return;
-                }
-                enforceNoCrossUserOrSecondaryProfileInteraction(targetUserHandle, callingUid);
-            } else {
-                verifyUserInteraction(
-                        targetUserHandle.getIdentifier(),
-                        callingUid,
-                        callingPid,
-                        claimedCallingPackage);
+            if (callingUid == Process.ROOT_UID || callingUid == Process.SHELL_UID) {
+                return;
             }
+            enforceNoCrossUserOrSecondaryProfileInteraction(targetUserHandle, callingUid);
         } finally {
             Binder.restoreCallingIdentity(callingIdentityToken);
         }
@@ -108,30 +100,26 @@ class CallerValidatorImpl implements CallerValidator {
             return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
         }
 
-        if (Flags.enableAppFunctionPermissionV2()) {
-            if (mContext.checkPermission(
-                            Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                            callingPid,
-                            callingUid)
-                    == PackageManager.PERMISSION_GRANTED) {
-                // System permission does not require allowlist validation.
-                return AndroidFuture.completedFuture(
-                        CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
-            }
-
-            return Objects.requireNonNull(mAllowlistReader)
-                    .isAllowlisted(callerPackageName, targetPackageName, targetUser.getIdentifier())
-                    .thenCompose(
-                            (isAllowlisted) ->
-                                    verifyCallerCanExecuteAppFunctionWithAllowlist(
-                                            callingUid,
-                                            callingPid,
-                                            callerPackageName,
-                                            targetPackageName,
-                                            isAllowlisted));
+        if (mContext.checkPermission(
+                        Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
+                        callingPid,
+                        callingUid)
+                == PackageManager.PERMISSION_GRANTED) {
+            // System permission does not require allowlist validation.
+            return AndroidFuture.completedFuture(
+                    CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
         }
-        return verifyCallerCanExecuteAppFunctionHelper(
-                callingUid, callingPid, callerPackageName, targetPackageName);
+
+        return Objects.requireNonNull(mAllowlistReader)
+                .isAllowlisted(callerPackageName, targetPackageName, targetUser.getIdentifier())
+                .thenCompose(
+                        (isAllowlisted) ->
+                                verifyCallerCanExecuteAppFunctionWithAllowlist(
+                                        callingUid,
+                                        callingPid,
+                                        callerPackageName,
+                                        targetPackageName,
+                                        isAllowlisted));
     }
 
     @CanExecuteAppFunctionResult
@@ -167,32 +155,7 @@ class CallerValidatorImpl implements CallerValidator {
         return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
     }
 
-    @CanExecuteAppFunctionResult
-    private AndroidFuture<Integer> verifyCallerCanExecuteAppFunctionHelper(
-            int callingUid,
-            int callingPid,
-            @NonNull String callerPackageName,
-            @NonNull String targetPackageName) {
-        if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()
-                && mContext.checkPermission(
-                                Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM,
-                                callingPid,
-                                callingUid)
-                        == PackageManager.PERMISSION_GRANTED) {
-            return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
-        }
-        boolean hasExecutionPermission =
-                mContext.checkPermission(
-                                Manifest.permission.EXECUTE_APP_FUNCTIONS, callingPid, callingUid)
-                        == PackageManager.PERMISSION_GRANTED;
-        if (hasExecutionPermission) {
-            return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_HAS_PERMISSION);
-        }
-        if (callerPackageName.equals(targetPackageName)) {
-            return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_ALLOWED_SAME_PACKAGE);
-        }
-        return AndroidFuture.completedFuture(CAN_EXECUTE_APP_FUNCTIONS_DENIED);
-    }
+
 
     @Override
     public boolean verifyEnterprisePolicyIsAllowed(
