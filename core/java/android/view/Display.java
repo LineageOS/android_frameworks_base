@@ -22,7 +22,6 @@ import static android.hardware.flags.Flags.FLAG_DISPLAY_HDR_26Q2;
 import static android.hardware.flags.Flags.FLAG_OVERLAYPROPERTIES_CLASS_API;
 import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
 import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
 
 import android.Manifest;
@@ -1277,7 +1276,6 @@ public final class Display {
      * use {@link #getSupportedModes()}.
      * </ul>
      */
-    @FlaggedApi(FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES)
     public @NonNull float[] getSupportedRefreshRates() {
         synchronized (mLock) {
             updateDisplayInfoLocked();

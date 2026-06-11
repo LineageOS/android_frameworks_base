@@ -53627,7 +53627,7 @@ package android.view {
     method public int getState();
     method public float getSuggestedFrameRate(int);
     method public android.view.Display.Mode[] getSupportedModes();
-    method @FlaggedApi("com.android.server.display.feature.flags.enable_get_supported_refresh_rates") @NonNull public float[] getSupportedRefreshRates();
+    method @NonNull public float[] getSupportedRefreshRates();
     method @Deprecated public int getWidth();
     method public boolean hasArrSupport();
     method public boolean isHdr();

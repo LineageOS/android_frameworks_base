@@ -46,11 +46,6 @@ public class DisplayManagerFlags {
     );
 
 
-    private final FlagState mGetSupportedRefreshRatesFlagState = new FlagState(
-            Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES,
-            Flags::enableGetSupportedRefreshRates
-    );
-
     private final FlagState mEnableHdrOverridePluginTypeFlagState = new FlagState(
             Flags.FLAG_ENABLE_HDR_OVERRIDE_PLUGIN_TYPE,
             Flags::enableHdrOverridePluginType
@@ -96,13 +91,6 @@ public class DisplayManagerFlags {
 
     public boolean isSyncedResolutionSwitchEnabled() {
         return mSyncedResolutionSwitch.isEnabled();
-    }
-
-    /**
-     * @return {@code true} if supported refresh rate api is enabled.
-     */
-    public boolean enableGetSupportedRefreshRates() {
-        return mGetSupportedRefreshRatesFlagState.isEnabled();
     }
 
     public boolean isHdrOverrideEnabled() {
@@ -171,7 +159,6 @@ public class DisplayManagerFlags {
         pw.println("DisplayManagerFlags:");
         pw.println("--------------------");
         pw.println(" " + mSyncedResolutionSwitch);
-        pw.println(" " + mGetSupportedRefreshRatesFlagState);
         pw.println(" " + mEnableDisplayContentModeManagementFlagState);
         pw.println(" " + mFramerateOverrideTriggersRrCallbacks);
         pw.println(" " + mRefreshRateEventForForegroundApps);
