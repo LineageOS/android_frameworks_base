@@ -82,6 +82,16 @@ flag {
 }
 
 flag {
+    name: "battery_change_report_deduplication"
+    namespace: "systemui"
+    description: "Prevents triggering battery level updates if the calculated battery % hasn't changed."
+    bug: "507349938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "black_screen_on_scene_container_start_fix"
     namespace: "systemui"
     description: "Fix a brief black screen on scene container startup"

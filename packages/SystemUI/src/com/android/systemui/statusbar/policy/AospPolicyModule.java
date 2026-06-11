@@ -28,6 +28,7 @@ import com.android.systemui.demomode.DemoModeController;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.power.EnhancedEstimates;
 
+import dagger.Lazy;
 import dagger.Module;
 import dagger.Provides;
 
@@ -46,6 +47,7 @@ public class AospPolicyModule {
             DemoModeController demoModeController,
             DumpManager dumpManager,
             BatteryControllerLogger logger,
+            Lazy<BatteryEstimateProvider> estimateProvider,
             @Main Handler mainHandler,
             @Background Handler bgHandler) {
         BatteryController bC = new BatteryControllerImpl(
@@ -56,6 +58,7 @@ public class AospPolicyModule {
                 demoModeController,
                 dumpManager,
                 logger,
+                estimateProvider,
                 mainHandler,
                 bgHandler);
         bC.init();
