@@ -205,6 +205,18 @@ public final class AllowlistManager {
     public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP =
             "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
 
+
+    /**
+     * {@link AllowlistResponse} data bundle key. The value associated with this key is a {@code
+     * boolean} indicating whether the region is overall supported for the Registered Store
+     * allowlist.
+     *
+     * <p>If absent, the region is assumed to be unsupported (defaults to {@code false}).
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_ALLOWLIST_V2_CHANGES_ENABLED)
+    public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED =
+            "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
+
     @Hide
     public static final String KEY_ALLOWLIST_RESPONSE = "allowlist_response";
 
