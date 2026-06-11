@@ -22,6 +22,24 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
+genrule {
+    name: "PlatformComposeCore_tunable_gen",
+    defaults: ["tunable_definitions_gen_defaults"],
+    srcs: [
+        "tunables/**/*.defaults.txtpb",
+        "tunables/**/*.proto",
+    ],
+    out: ["PlatformComposeCore_tunable_gen.srcjar"],
+}
+
+java_library {
+    name: "PlatformComposeCore_tunable",
+    defaults: ["tunable_definitions_defaults"],
+    srcs: [
+        ":PlatformComposeCore_tunable_gen",
+    ],
+}
+
 android_library {
     name: "PlatformComposeCore",
     manifest: "AndroidManifest.xml",
@@ -35,6 +53,7 @@ android_library {
         "//frameworks/libs/systemui:mechanics",
         "//frameworks/libs/systemui:tracinglib-platform",
         "PlatformAnimationLib",
+        "PlatformComposeCore_tunable",
         "PlatformMotionTestingComposeValues",
         "androidx.annotation_annotation",
         "androidx.compose.animation_animation",
@@ -60,13 +79,16 @@ android_library {
         "androidx.window_window",
         "androidx.window_window-core",
         "animationlib",
+        "com.android.tunable",
+        "com.android.tunable_types",
         "com_android_systemui_flags_lib",
+        "libprotobuf-java-lite",
         "kotlinx_coroutines",
     ],
 
     kotlincflags: [
-        "-Xjvm-default=all",
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
+        "-Xjvm-default=all",
     ],
     use_resource_processor: true,
 
