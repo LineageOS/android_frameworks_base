@@ -57,22 +57,12 @@ aidl_interface {
     },
 }
 
-genrule {
-    name: "statslog-audio-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module audio" +
-        " --javaPackage com.android.media.audio.metrics --javaClass AudioAtomsLog",
-    out: ["com/android/server/audio/metrics/AudioAtomsLog.java"],
-}
-
-java_library_static {
+java_stats_log_library {
     name: "statsd_audio_java_gen",
-    srcs: [
-        ":statslog-audio-java-gen",
-    ],
-    libs: [
-        "androidx.annotation_annotation",
-    ],
+    module_name: "audio",
+    package_name: "com.android.media.audio.metrics",
+    class_name: "AudioAtomsLog",
+    sdk_version: "system_current",
 }
 
 // TODO: broken

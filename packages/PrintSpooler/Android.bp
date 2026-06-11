@@ -46,7 +46,6 @@ android_library {
     name: "PrintSpoolerLib",
     resource_dirs: ["res"],
     srcs: [
-        ":statslog-printspooler-java-gen",
         "src/**/*.java",
         "src/**/*.kt",
         "src/com/android/printspooler/renderer/IPdfEditor.aidl",
@@ -64,6 +63,7 @@ android_library {
         "android-support-v7-recyclerview",
         "androidx.annotation_annotation",
         "printspooler_aconfig_flags_java_lib",
+        "statslog-printspooler",
     ],
     flags_packages: [
         "printspooler_aconfig_declarations",
@@ -85,9 +85,9 @@ java_aconfig_library {
     aconfig_declarations: "printspooler_aconfig_declarations",
 }
 
-genrule {
-    name: "statslog-printspooler-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module printspooler --javaPackage com.android.printspooler.stats --javaClass PrintSpoolerStatsLog",
-    out: ["com/android/PrintSooler/PrintSpoolerStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-printspooler",
+    module_name: "printspooler",
+    package_name: "com.android.printspooler.stats",
+    class_name: "PrintSpoolerStatsLog",
 }

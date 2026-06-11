@@ -482,12 +482,13 @@ aidl_library {
     srcs: ["android/os/logcat/ILogcatManagerService.aidl"],
 }
 
-genrule {
-    name: "statslog-framework-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module framework" +
-        " --javaPackage com.android.internal.util --javaClass FrameworkStatsLog --worksource",
-    out: ["com/android/internal/util/FrameworkStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-framework",
+    module_name: "framework",
+    package_name: "com.android.internal.util",
+    class_name: "FrameworkStatsLog",
+    worksource_support: true,
+    platform_apis: true,
 }
 
 // Library that provides functionality to log UiEvents in framework space.
@@ -496,13 +497,15 @@ genrule {
 java_library {
     name: "uieventloggerlib",
     srcs: [
-        ":statslog-framework-java-gen",
         "com/android/internal/logging/UiEventLoggerImpl.java",
     ],
     libs: [
         "androidx.annotation_annotation",
     ],
-    static_libs: ["modules-utils-uieventlogger-interface"],
+    static_libs: [
+        "modules-utils-uieventlogger-interface",
+        "statslog-framework",
+    ],
 }
 
 java_library {

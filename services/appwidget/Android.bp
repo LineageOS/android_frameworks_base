@@ -19,11 +19,13 @@ java_library_static {
     defaults: ["platform_service_defaults"],
     srcs: [
         ":services.appwidget-sources",
-        ":statslog-framework-java-gen",
     ],
     libs: [
         "androidx.annotation_annotation",
         "app-compat-annotations",
         "services.core",
+    ],
+    static_libs: [
+        "statslog-framework",
     ],
 }

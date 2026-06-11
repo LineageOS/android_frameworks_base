@@ -32,7 +32,6 @@ java_library_static {
     defaults: ["platform_service_defaults"],
     srcs: [
         ":services.companion-sources",
-        ":statslog-computercontrol-java-gen",
     ],
     proto: {
         type: "stream",
@@ -49,6 +48,7 @@ java_library_static {
         "connectivity_flags_lib",
         "submerge_java",
         "android.service.notification.flags-aconfig-java",
+        "statslog-computercontrol",
     ],
     lint: {
         baseline_filename: "lint-baseline.xml",
@@ -65,12 +65,10 @@ java_library_static {
     },
 }
 
-genrule {
-    name: "statslog-computercontrol-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out)" +
-        " --module computercontrol" +
-        " --javaPackage com.android.server.companion.virtual.computercontrol" +
-        " --javaClass ComputerControlStatsLog",
-    out: ["com/android/server/companion/virtual/computercontrol/ComputerControlStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-computercontrol",
+    module_name: "computercontrol",
+    package_name: "com.android.server.companion.virtual.computercontrol",
+    class_name: "ComputerControlStatsLog",
+    sdk_version: "system_current",
 }
