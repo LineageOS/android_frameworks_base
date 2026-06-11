@@ -100,9 +100,7 @@ public class AuthenticationStatsCollector {
                         mUserAuthenticationStatsMap.get(userId);
                 Slog.d(TAG, "Update enroll time for user: " + userId);
                 authenticationStats.updateLastEnrollmentTime(mClock.millis());
-                if (Flags.frrDialogEnrollTime()) {
-                    persistDataIfNeeded(userId, true);
-                }
+                persistDataIfNeeded(userId, true);
             }
         }
     };
@@ -177,11 +175,7 @@ public class AuthenticationStatsCollector {
 
         boolean sent = sendNotificationIfNeeded(userId);
 
-        if (Flags.frrDialogEnrollTime()) {
-            persistDataIfNeeded(userId, sent);
-        } else {
-            persistDataIfNeeded(userId);
-        }
+        persistDataIfNeeded(userId, sent);
     }
 
     private void updateAuthenticationStatsMapIfNeeded(int userId) {
@@ -269,29 +263,7 @@ public class AuthenticationStatsCollector {
         return false;
     }
 
-    @Deprecated
-    private void persistDataIfNeeded(int userId) {
-        if (Flags.frrDialogEnrollTime()) {
-            Slog.wtf(TAG, "wrong persistDataIfNeeded()");
-            return;
-        }
-        AuthenticationStats authenticationStats = mUserAuthenticationStatsMap.get(userId);
-        if (authenticationStats.getTotalAttempts() % AUTHENTICATION_UPLOAD_INTERVAL == 0) {
-            mAuthenticationStatsPersister.persistFrrStats(authenticationStats.getUserId(),
-                    authenticationStats.getTotalAttempts(),
-                    authenticationStats.getRejectedAttempts(),
-                    authenticationStats.getEnrollmentNotifications(),
-                    authenticationStats.getLastEnrollmentTime(),
-                    authenticationStats.getLastFrrNotificationTime(),
-                    authenticationStats.getModality());
-        }
-    }
-
     private void persistDataIfNeeded(int userId, boolean forceUpdate) {
-        if (!Flags.frrDialogEnrollTime()) {
-            Slog.e(TAG, "new persistDataIfNeeded() feature flag not enabled");
-            return;
-        }
         AuthenticationStats authenticationStats = mUserAuthenticationStatsMap.get(userId);
         if (forceUpdate
                 || authenticationStats.getTotalAttempts() % AUTHENTICATION_UPLOAD_INTERVAL

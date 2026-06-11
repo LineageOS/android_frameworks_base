@@ -7,13 +7,3 @@ flag {
   description: "This flag controls whether virtual HAL is used for testing instead of TestHal "
   bug: "294254230"
 }
-
-flag {
-  name: "frr_dialog_enroll_time"
-  namespace: "biometrics_framework"
-  description: "This flag is to address the timing of saving into shared preference"
-  bug: "483582188"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
