@@ -26,6 +26,7 @@ import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.util.Log;
 import android.widget.Switch;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
@@ -122,11 +123,12 @@ public class HotspotTile extends QSTileImpl<BooleanState> {
         }
         if (!isEnabled && !mUserManager.isUserUnlockingOrUnlocked(getCurrentTileUser())) {
             mActivityStarter.postQSRunnableDismissingKeyguard(() -> {
-                if (mDataSaverController.isDataSaverEnabled()) {
-                    return;
-                }
-                refreshState(ARG_SHOW_TRANSIENT_ENABLING);
-                mHotspotController.setHotspotEnabled(true);
+                // Show a Toast message instructing the user to tap the tile again
+                Toast.makeText(
+                        mContext,
+                        R.string.quick_settings_hotspot_unlock_to_enable,
+                        Toast.LENGTH_LONG
+                ).show();
             });
             return;
         }
