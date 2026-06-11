@@ -267,7 +267,11 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             return;
         }
         if (powerQuota > 0) {
-            if (BrightnessUtils.isValidBrightnessValue(mCurrentBrightness)
+            if (mCurrentBrightness <= 0.0f) {
+                // If screen is off, we cannot calculate a new cap based on current power.
+                // Reset the cap to MAX.
+                targetBrightnessCap = PowerManager.BRIGHTNESS_MAX;
+            } else if (BrightnessUtils.isValidBrightnessValue(mCurrentBrightness)
                     && (mCurrentAvgPowerConsumed > powerQuota)) {
                 // calculate new brightness Cap.
                 // Brightness has a linear relation to power-consumed.
@@ -291,7 +295,8 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             } else { // Current power consumed is under the quota.
                 float brightnessCap =
                     (powerQuota / mCurrentAvgPowerConsumed) * mCurrentBrightness;
-                targetBrightnessCap = Math.min(brightnessCap, PowerManager.BRIGHTNESS_MAX);
+                float calculatedCap = Math.min(brightnessCap, PowerManager.BRIGHTNESS_MAX);
+                targetBrightnessCap = Math.max(mBrightnessCap, calculatedCap);
             }
         }
 
