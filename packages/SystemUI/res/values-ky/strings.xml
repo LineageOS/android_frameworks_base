@@ -111,6 +111,8 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"IT администраторуңуз скриншот тартууга тыюу салган"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Көчүрүү"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Скриншотту алмашуу буферине көчүрүү"</string>
+    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
+    <skip />
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Түзөтүү"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Скриншотту түзөтүү"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Бөлүшүү"</string>
@@ -561,6 +563,8 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Баштоо"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Токтотуу"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Мүчүлүштүк тууралуу кабарлоо"</string>
+    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
+    <skip />
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"Кандай маселеге кабылдыңыз?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"Маселенин түрүн тандаңыз"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"Экрандан видео жаздырып алуу"</string>
@@ -1004,19 +1008,23 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Бүттү"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Колдонуу"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Өчүрүү"</string>
+    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
+    <skip />
     <string name="bridged_source_device" msgid="3547318634370157430">"Телефон"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> параметрлери"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Үнсүз"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Демейки"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Автоматтык"</string>
-    <string name="notification_bridged_title" msgid="4213554380230273828">"Бул билдирме <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> түзмөгүңүздөн жөнөтүлдү"</string>
+    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
+    <skip />
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Үнү чыкпайт жана дирилдебейт"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Үнү өчүрүлөт же дирилдебейт, бирок маектер бөлүмүндө көрүнө берет"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Түзмөктүн параметрлерине жараша шыңгырап же дирилдеши мүмкүн"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Түзмөктүн параметрлерине жараша шыңгырап же дирилдеши мүмкүн. <xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосундагы сүйлөшүүлөр демейки шартта калкып чыкма билдирмелер болуп көрүнөт."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Билдирменин үнүн чыгартууну же басууну системага тапшырыңыз"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Абалы:&lt;/b&gt; Демейкиге өзгөрдү"</string>
-    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"Шайкештирилген билдирмелердин маанилүүлүгүн жана параметрлерин <xliff:g id="DEVICE_NAME">%1$s</xliff:g> түзмөгүңүздөн туураласаңыз болот"</string>
+    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Абалы:&lt;/b&gt; Үнсүз абалга төмөндөдү"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Абалы:&lt;/b&gt; Жогорулады"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Абалы:&lt;/b&gt; Төмөндөдү"</string>
@@ -1065,6 +1073,10 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> баскычы"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Башкы бет"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Артка"</string>
+    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
+    <skip />
+    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
+    <skip />
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Боштук"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Enter"</string>
@@ -1115,8 +1127,7 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Акыркы колдонмолорду көрүү"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Соңку колдонмолордо алдыга өтүү"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Соңку колдонмолордо артка кайтуу"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Системанын терезелеринин арасында которулуу"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Колдонмолордун тизмесин ачуу"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Параметрлерди ачуу"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Санариптик жардамчыны ачуу"</string>
@@ -1143,6 +1154,10 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Иш такталардын арасында которулуу"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Активдүү терезени иш такталардын ортосунда жылдыруу"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Киргизүү"</string>
+    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
+    <skip />
+    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
+    <skip />
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Кийинки тилге которулуу"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Мурунку тилге которулуу"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Быйтыкчаларды көрүү"</string>
