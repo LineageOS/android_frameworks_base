@@ -567,6 +567,61 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "NETWORK_LOGGING"
+    class_name: "Reporting"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether network logging is enabled or disabled.\n\n<p> Network logs contain DNS lookup and connect() library call events. The following library\n    functions are recorded while network logging is active:\n    <ul>\n      <li>{@code getaddrinfo()}</li>\n      <li>{@code gethostbyname()}</li>\n      <li>{@code connect()}</li>\n    </ul>\n\n<p> Network logging is a low-overhead tool for forensics but it is not guaranteed to use\n    full system call logging; event reporting is enabled by default for all processes but not\n    strongly enforced.\n    Events from applications using alternative implementations of libc, making direct kernel\n    calls, or deliberately obfuscating traffic may not be recorded.\n\n<p> Some common network events may not be reported. For example:\n    <ul>\n      <li>Applications may hardcode IP addresses to reduce the number of DNS lookups, or use\n          an alternative system for name resolution, and so avoid calling\n          {@code getaddrinfo()} or {@code gethostbyname}.</li>\n      <li>Applications may use datagram sockets for performance reasons, for example\n          for a game client. Calling {@code connect()} is unnecessary for this kind of\n          socket, so it will not trigger a network event.</li>\n    </ul>\n\n<p> It is possible to directly intercept layer 3 traffic leaving the device using an\n    always-on VPN service.\n    See {@link DevicePolicyManager#setAlwaysOnVpnPackage}\n    and {@link android.net.VpnService} for details.\n\n<p><strong>Note:</strong> The device owner won't be able to retrieve network logs if there\nare unaffiliated secondary users or profiles on the device, regardless of whether the\nfeature is enabled. Logs will be discarded if the internal buffer fills up while waiting for\nall users to become affiliated. Therefore it's recommended that affiliation ids are set for\nnew users as soon as possible after provisioning via\n{@link DevicePolicyManager#setAffiliationIds}.\n\n@see DevicePolicyManager#setAffiliationIds\n@see DevicePolicyManager#retrieveNetworkLogs"
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.policy.Reporting.NetworkLoggingValue"
+      documentation: "Possible values for {@link #NETWORK_LOGGING}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "NETWORK_LOGGING_ENABLED"
+          class_name: "Reporting"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Network logging is enabled."
+      }
+      values {
+        field_name {
+          field_name: "NETWORK_LOGGING_DISABLED"
+          class_name: "Reporting"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Network logging is disabled."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_network_logging_enabled"
+}
+policy_metadata {
+  identifier {
     field_name: "PHYSICAL_SIM"
     class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"

@@ -982,3 +982,11 @@ flag {
   description: "Use the AdminRecord instead of the ActiveAdmin."
   bug: "390162247"
 }
+
+flag {
+  name: "policy_streamlining_network_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Redirect set/isNetworkLoggingEnabled to the generic set/getPolicy APIs."
+  bug: "491048428"
+}

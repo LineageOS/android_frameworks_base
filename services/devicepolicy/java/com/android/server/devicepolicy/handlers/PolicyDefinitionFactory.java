@@ -44,6 +44,7 @@ import android.app.admin.metadata.ResolutionMechanismMetadata;
 import android.app.admin.metadata.StringPolicyMetadata;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.DeviceConnectivityManagement;
+import android.app.admin.policy.Reporting;
 import android.util.Pair;
 
 import androidx.annotation.VisibleForTesting;
@@ -239,6 +240,13 @@ public class PolicyDefinitionFactory {
                 builder -> {
                     // This (pre-existing) enum policy is stored as a boolean inside DPE.
                     return null;
+                });
+        addFactory(
+                Reporting.NETWORK_LOGGING,
+                builder -> {
+                    return builder.get()
+                            .setEnforcerCallback(PolicyEnforcerCallbacks::enforceNetworkLogging)
+                            .build();
                 });
 
         // go/keep-sorted end

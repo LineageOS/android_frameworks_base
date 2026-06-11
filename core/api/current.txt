@@ -9370,6 +9370,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_ENABLED = 1; // 0x1
+  }
+
 }
 
 package android.app.appfunctions {
