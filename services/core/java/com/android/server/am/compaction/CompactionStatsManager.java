@@ -182,9 +182,10 @@ public final class CompactionStatsManager {
     }
 
     public void logFullCompactionPerformed(
-            @CachedAppOptimizer.CompactSource int source, String processName, long anonRssSavings,
-            long zramConsumed, long memFreed, long origAnonRss, long totalCpuTimeMillis,
-            long[] rssAfterCompact, int procState, int newOomAdj,
+            @CachedAppOptimizer.CompactSource int source, String processName,
+            String packageName, long anonRssSavings, long zramConsumed, long memFreed,
+            long origAnonRss, long totalCpuTimeMillis, long[] rssAfterCompact,
+            int procState, int newOomAdj,
             @ActivityManagerInternal.OomAdjReason int oomAdjReason, int uid, int pid,
             boolean logFieldMetric) {
         AggregatedSourceCompactionStats perSourceStats =
@@ -207,9 +208,9 @@ public final class CompactionStatsManager {
         perSourceStats.addMemStats(anonRssSavings, zramConsumed, memFreed,
                 origAnonRss, totalCpuTimeMillis);
         SingleCompactionStats memStats = new SingleCompactionStats(rssAfterCompact,
-                source, processName, anonRssSavings, zramConsumed, memFreed,
+                source, processName, packageName, anonRssSavings, zramConsumed, memFreed,
                 origAnonRss, totalCpuTimeMillis, procState, newOomAdj,
-                oomAdjReason, uid);
+                oomAdjReason, uid, pid);
         mLastCompactionStats.remove(pid);
         mLastCompactionStats.put(pid, memStats);
         mCompactionStatsHistory.add(memStats);

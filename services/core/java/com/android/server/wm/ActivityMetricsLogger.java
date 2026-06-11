@@ -1471,6 +1471,7 @@ class ActivityMetricsLogger {
                 ? APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED
                 : APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_NORMAL;
         final boolean firstLaunch = wasFirstLaunch(info);
+        final int pid = info.processRecord != null ? info.processRecord.getPid() : -1;
 
         FrameworkStatsLog.write(
                 FrameworkStatsLog.APP_START_OCCURRED,
@@ -1502,7 +1503,8 @@ class ActivityMetricsLogger {
                 false, // is_xr_activity
                 firstLaunch,
                 0L /* TODO: stoppedDuration */,
-                info.multiWindowLaunchType);
+                info.multiWindowLaunchType,
+                pid);
         // Reset the stopped state to avoid reporting stopped again
         if (info.processRecord != null) {
             info.processRecord.setWasStoppedLogged(true);
