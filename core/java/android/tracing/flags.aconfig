@@ -2,6 +2,13 @@ package: "android.tracing"
 container: "system"
 
 flag {
+    name: "betterbug_seamless_integration"
+    namespace: "windowing_tools"
+    description: "Gates seamless BetterBug integration in Issue Recording"
+    bug: "520302734"
+}
+
+flag {
     name: "imetracker_protolog"
     namespace: "windowing_tools"
     description: "Execute protologging in IMETracker"
