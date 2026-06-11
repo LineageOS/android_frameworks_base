@@ -22,14 +22,11 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
-import android.content.Context;
-import android.content.pm.PackageManagerInternal;
 import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
@@ -37,6 +34,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -49,12 +47,15 @@ public class TaskContinuityMessenger {
     private static final String TAG = TaskContinuityMessenger.class.getSimpleName();
 
     private final int mUserId;
-    private final Context mContext;
-
     private final @CompanionDeviceManager.DataSyncTypes int mFlags;
+    private final CompanionDeviceManager mCompanionDeviceManager;
+    private final Executor mExecutor;
 
     @GuardedBy("mListeners")
     private final ArraySet<Listener> mListeners = new ArraySet<>(0);
+
+    @GuardedBy("mListeners")
+    private List<AssociationInfo> mLastConnectedAssociations = null;
 
     @GuardedBy("this")
     private boolean mIsRegistered = false;
@@ -74,26 +75,25 @@ public class TaskContinuityMessenger {
     }
 
     public TaskContinuityMessenger(
-            int userId, @NonNull Context context, @CompanionDeviceManager.DataSyncTypes int flags) {
+            int userId,
+            @CompanionDeviceManager.DataSyncTypes int flags,
+            @NonNull CompanionDeviceManager companionDeviceManager,
+            @NonNull Executor executor) {
         mUserId = userId;
-        mContext = Objects.requireNonNull(context);
         mFlags = flags;
+        mCompanionDeviceManager = Objects.requireNonNull(companionDeviceManager);
+        mExecutor = Objects.requireNonNull(executor);
     }
 
     public void addListener(@NonNull Listener listener) {
         synchronized (this) {
-            CompanionDeviceManager companionDeviceManager =
-                    (CompanionDeviceManager)
-                            mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
             if (!mIsRegistered) {
-                companionDeviceManager.addOnMessageReceivedListener(
-                        mContext.getMainExecutor(),
-                        MESSAGE_ONEWAY_TASK_CONTINUITY,
-                        mIncomingMessageConsumer);
-                companionDeviceManager.addOnTransportsChangedListener(
-                        mContext.getMainExecutor(), mTransportsChangedListener);
-                companionDeviceManager.addOnAssociationsChangedListener(
-                        mContext.getMainExecutor(), mAssociationsChangedListener);
+                mCompanionDeviceManager.addOnMessageReceivedListener(
+                        mExecutor, MESSAGE_ONEWAY_TASK_CONTINUITY, mIncomingMessageConsumer);
+                mCompanionDeviceManager.addOnTransportsChangedListener(
+                        mExecutor, mTransportsChangedListener);
+                mCompanionDeviceManager.addOnAssociationsChangedListener(
+                        mExecutor, mAssociationsChangedListener);
                 mIsRegistered = true;
             }
         }
@@ -101,6 +101,7 @@ public class TaskContinuityMessenger {
         synchronized (mListeners) {
             mListeners.add(Objects.requireNonNull(listener));
             List<AssociationInfo> current = getConnectedAssociations();
+            mLastConnectedAssociations = current;
             listener.onAssociationsChanged(current);
         }
     }
@@ -110,15 +111,12 @@ public class TaskContinuityMessenger {
             mListeners.remove(Objects.requireNonNull(listener));
             if (mListeners.isEmpty()) {
                 synchronized (this) {
-                    CompanionDeviceManager companionDeviceManager =
-                            (CompanionDeviceManager)
-                                    mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
                     if (mIsRegistered) {
-                        companionDeviceManager.removeOnMessageReceivedListener(
+                        mCompanionDeviceManager.removeOnMessageReceivedListener(
                                 MESSAGE_ONEWAY_TASK_CONTINUITY, mIncomingMessageConsumer);
-                        companionDeviceManager.removeOnTransportsChangedListener(
+                        mCompanionDeviceManager.removeOnTransportsChangedListener(
                                 mTransportsChangedListener);
-                        companionDeviceManager.removeOnAssociationsChangedListener(
+                        mCompanionDeviceManager.removeOnAssociationsChangedListener(
                                 mAssociationsChangedListener);
                         mIsRegistered = false;
                     }
@@ -129,19 +127,13 @@ public class TaskContinuityMessenger {
 
     @NonNull
     public List<AssociationInfo> getConnectedAssociations() {
-        CompanionDeviceManager companionDeviceManager =
-                (CompanionDeviceManager)
-                        mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
         List<AssociationInfo> associationsWithTransports =
-                companionDeviceManager.getAllAssociationsWithTransports();
+                mCompanionDeviceManager.getAllAssociationsWithTransports();
         List<AssociationInfo> connectedAssociations = new ArrayList<>();
         for (AssociationInfo associationInfo : associationsWithTransports) {
             boolean isFeatureEnabled = (associationInfo.getSystemDataSyncFlags() & mFlags) != 0;
 
-            boolean isAssociationAvailableToUser =
-                    LocalServices.getService(PackageManagerInternal.class)
-                                    .getPackageUid(associationInfo.getPackageName(), 0, mUserId)
-                            >= 0;
+            boolean isAssociationAvailableToUser = associationInfo.getUserId() == mUserId;
 
             if (isFeatureEnabled && isAssociationAvailableToUser) {
                 connectedAssociations.add(associationInfo);
@@ -207,11 +199,8 @@ public class TaskContinuityMessenger {
             }
         }
 
-        CompanionDeviceManager companionDeviceManager =
-                (CompanionDeviceManager)
-                        mContext.getSystemService(Context.COMPANION_DEVICE_SERVICE);
         try {
-            companionDeviceManager.sendMessage(
+            mCompanionDeviceManager.sendMessage(
                     CompanionDeviceManager.MESSAGE_ONEWAY_TASK_CONTINUITY,
                     serializedMessage,
                     associationIds);
@@ -243,6 +232,10 @@ public class TaskContinuityMessenger {
         Objects.requireNonNull(associationInfos);
         List<AssociationInfo> currentAssociationInfos = getConnectedAssociations();
         synchronized (mListeners) {
+            if (Objects.equals(mLastConnectedAssociations, currentAssociationInfos)) {
+                return;
+            }
+            mLastConnectedAssociations = currentAssociationInfos;
             for (Listener listener : mListeners) {
                 listener.onAssociationsChanged(currentAssociationInfos);
             }

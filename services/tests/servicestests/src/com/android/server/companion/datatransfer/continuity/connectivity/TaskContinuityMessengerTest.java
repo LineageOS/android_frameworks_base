@@ -35,13 +35,11 @@ import android.companion.IOnAssociationsChangedListener;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportsChangedListener;
 import android.content.Context;
-import android.content.pm.PackageManagerInternal;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
-import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
@@ -68,7 +66,6 @@ public class TaskContinuityMessengerTest {
     @Mock private Context mMockContext;
     @Mock private ICompanionDeviceManager mMockCompanionDeviceManagerService;
     @Mock private TaskContinuityMessenger.Listener mMockListener;
-    @Mock private PackageManagerInternal mMockPackageManagerInternal;
 
     private final Executor mExecutor = Runnable::run;
 
@@ -80,21 +77,23 @@ public class TaskContinuityMessengerTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        LocalServices.addService(PackageManagerInternal.class, mMockPackageManagerInternal);
+        CompanionDeviceManager companionDeviceManager =
+                new CompanionDeviceManager(
+                        mMockCompanionDeviceManagerService, mMockContext);
         when(mMockContext.getSystemService(Context.COMPANION_DEVICE_SERVICE))
-                .thenReturn(
-                        new CompanionDeviceManager(
-                                mMockCompanionDeviceManagerService, mMockContext));
+                .thenReturn(companionDeviceManager);
         when(mMockContext.getMainExecutor()).thenReturn(mExecutor);
         when(mMockContext.getUserId()).thenReturn(USER_ID);
         mTaskContinuityMessenger =
                 new TaskContinuityMessenger(
-                        USER_ID, mMockContext, CompanionDeviceManager.FLAG_TASK_CONTINUITY);
+                        USER_ID,
+                        CompanionDeviceManager.FLAG_TASK_CONTINUITY,
+                        companionDeviceManager,
+                        mExecutor);
     }
 
     @After
     public void tearDown() {
-        LocalServices.removeServiceForTest(PackageManagerInternal.class);
     }
 
     @Test
@@ -329,14 +328,9 @@ public class TaskContinuityMessengerTest {
             int associationId, int systemDataSyncFlags, boolean isAssociationAvailableForUser) {
         String deviceName = "name" + associationId;
         String packageName = "com.android.test." + associationId;
-        if (isAssociationAvailableForUser) {
-            when(mMockPackageManagerInternal.getPackageUid(packageName, 0, USER_ID))
-                    .thenReturn(100);
-        } else {
-            when(mMockPackageManagerInternal.getPackageUid(packageName, 0, USER_ID)).thenReturn(-1);
-        }
+        int userId = isAssociationAvailableForUser ? USER_ID : USER_ID + 1;
 
-        return new AssociationInfo.Builder(associationId, USER_ID, packageName)
+        return new AssociationInfo.Builder(associationId, userId, packageName)
                 .setDisplayName(deviceName)
                 .setSystemDataSyncFlags(systemDataSyncFlags)
                 .build();

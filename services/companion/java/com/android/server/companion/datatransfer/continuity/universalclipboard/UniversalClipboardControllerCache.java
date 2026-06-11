@@ -59,7 +59,10 @@ public class UniversalClipboardControllerCache
                 MAX_CHUNK_SIZE,
                 MAX_CHUNK_COUNT,
                 new TaskContinuityMessenger(
-                        userId, mContext, CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD),
+                        userId,
+                        CompanionDeviceManager.FLAG_UNIVERSAL_CLIPBOARD,
+                        mContext.getSystemService(CompanionDeviceManager.class),
+                        BackgroundThread.getExecutor()),
                 (IClipboard) ServiceManager.getService(Context.CLIPBOARD_SERVICE),
                 mClipDataTransferManager,
                 mClipDataEncoder,
