@@ -1078,6 +1078,7 @@ public class WindowStateTests extends WindowTestsBase {
     @Test
     public void testInsetsNotifiedOnReparent() {
         final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
+        makeWindowVisible(app);
         spyOn(app);
         mDisplayContent.getDisplayPolicy().addWindowLw(mStatusBarWindow, mStatusBarWindow.mAttrs);
         mDisplayContent.getInsetsStateController().updateAboveInsetsState(
@@ -1673,7 +1674,7 @@ public class WindowStateTests extends WindowTestsBase {
     public void testSetFreezeInsetsState() {
         final WindowState app = newWindowBuilder("app", TYPE_APPLICATION).build();
         spyOn(app);
-        doReturn(true).when(app).isVisible();
+        makeWindowVisibleAndDrawn(app);
 
         // Set freezing the insets state to make the window ignore to dispatch insets changed.
         final InsetsState expectedState = new InsetsState(app.getInsetsState(),
