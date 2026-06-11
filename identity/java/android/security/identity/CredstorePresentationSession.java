@@ -19,7 +19,6 @@ package android.security.identity;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -42,27 +41,17 @@ import java.util.Map;
 @FlaggedApi(Flags.FLAG_API_DEPRECATION)
 @Deprecated
 class CredstorePresentationSession extends PresentationSession {
-    private static final String TAG = "CredstorePresentationSession";
-
-    private @IdentityCredentialStore.Ciphersuite int mCipherSuite;
-    private Context mContext;
-    private CredstoreIdentityCredentialStore mStore;
-    private ISession mBinder;
-    private Map<String, CredstoreIdentityCredential> mCredentialCache = new LinkedHashMap<>();
+    private final ISession mBinder;
+    private final Map<String, CredstoreIdentityCredential> mCredentialCache = new LinkedHashMap<>();
     private KeyPair mEphemeralKeyPair = null;
     private byte[] mSessionTranscript = null;
     private boolean mOperationHandleSet = false;
     private long mOperationHandle = 0;
-    private int mFeatureVersion = 0;
+    private final int mFeatureVersion;
 
-    CredstorePresentationSession(Context context,
-            @IdentityCredentialStore.Ciphersuite int cipherSuite,
-            CredstoreIdentityCredentialStore store,
-            ISession binder,
+    CredstorePresentationSession(
+            @NonNull ISession binder,
             int featureVersion) {
-        mContext = context;
-        mCipherSuite = cipherSuite;
-        mStore = store;
         mBinder = binder;
         mFeatureVersion = featureVersion;
     }
@@ -153,9 +142,7 @@ class CredstorePresentationSession extends PresentationSession {
             if (credential == null) {
                 ICredential credstoreCredential =
                     mBinder.getCredentialForPresentation(credentialName);
-                credential = new CredstoreIdentityCredential(mContext, credentialName,
-                                                             mCipherSuite, credstoreCredential,
-                                                             this, mFeatureVersion);
+                credential = new CredstoreIdentityCredential(credstoreCredential, mFeatureVersion);
                 mCredentialCache.put(credentialName, credential);
 
                 credential.setAllowUsingExhaustedKeys(request.isAllowUsingExhaustedKeys());

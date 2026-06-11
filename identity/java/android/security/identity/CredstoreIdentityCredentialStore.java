@@ -31,11 +31,8 @@ import android.os.ServiceManager;
 @Deprecated
 class CredstoreIdentityCredentialStore extends IdentityCredentialStore {
 
-    private static final String TAG = "CredstoreIdentityCredentialStore";
-
-    private Context mContext = null;
-    private ICredentialStore mStore = null;
-    private int mFeatureVersion;
+    private final ICredentialStore mStore;
+    private final int mFeatureVersion;
 
     static int getFeatureVersion(@NonNull Context context) {
         PackageManager pm = context.getPackageManager();
@@ -53,10 +50,10 @@ class CredstoreIdentityCredentialStore extends IdentityCredentialStore {
         return 202009;
     }
 
-    private CredstoreIdentityCredentialStore(@NonNull Context context, ICredentialStore store) {
-        mContext = context;
+    private CredstoreIdentityCredentialStore(@NonNull Context context,
+            @NonNull ICredentialStore store) {
         mStore = store;
-        mFeatureVersion = getFeatureVersion(mContext);
+        mFeatureVersion = getFeatureVersion(context);
     }
 
     static CredstoreIdentityCredentialStore getInstanceForType(@NonNull Context context,
@@ -129,7 +126,7 @@ class CredstoreIdentityCredentialStore extends IdentityCredentialStore {
             DocTypeNotSupportedException {
         try {
             IWritableCredential wc = mStore.createCredential(credentialName, docType);
-            return new CredstoreWritableIdentityCredential(mContext, credentialName, docType, wc);
+            return new CredstoreWritableIdentityCredential(wc);
         } catch (android.os.RemoteException e) {
             throw new RuntimeException("Unexpected RemoteException ", e);
         } catch (android.os.ServiceSpecificException e) {
@@ -150,8 +147,7 @@ class CredstoreIdentityCredentialStore extends IdentityCredentialStore {
         try {
             ICredential credstoreCredential;
             credstoreCredential = mStore.getCredentialByName(credentialName, cipherSuite);
-            return new CredstoreIdentityCredential(mContext, credentialName, cipherSuite,
-                    credstoreCredential, null, mFeatureVersion);
+            return new CredstoreIdentityCredential(credstoreCredential, mFeatureVersion);
         } catch (android.os.RemoteException e) {
             throw new RuntimeException("Unexpected RemoteException ", e);
         } catch (android.os.ServiceSpecificException e) {
@@ -193,8 +189,7 @@ class CredstoreIdentityCredentialStore extends IdentityCredentialStore {
             throws CipherSuiteNotSupportedException {
         try {
             ISession credstoreSession = mStore.createPresentationSession(cipherSuite);
-            return new CredstorePresentationSession(mContext, cipherSuite, this, credstoreSession,
-                                                    mFeatureVersion);
+            return new CredstorePresentationSession(credstoreSession, mFeatureVersion);
         } catch (android.os.RemoteException e) {
             throw new RuntimeException("Unexpected RemoteException ", e);
         } catch (android.os.ServiceSpecificException e) {
