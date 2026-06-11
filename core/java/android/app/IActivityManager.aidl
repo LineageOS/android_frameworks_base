@@ -739,13 +739,14 @@ interface IActivityManager {
     /**
      * Sets a callback for {@link ApplicationStartInfo} upon completion of collecting startup data.
      *
-     * <p class="note"> Note: completion of startup is no guaranteed and as such this callback may not occur.</p>
+     * <p class="note"> Note: completion of startup is not guaranteed and as such this callback may not occur.</p>
      *
      * @param listener    A listener to for the callback upon completion of startup data collection.
+     * @param packageName The package name to listen for.
      * @param userId      The userId in the multi-user environment.
      */
     void addApplicationStartInfoCompleteListener(IApplicationStartInfoCompleteListener listener,
-            int userId);
+            in String packageName, int userId);
 
 
     /**
