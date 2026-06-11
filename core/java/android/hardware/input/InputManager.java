@@ -87,8 +87,6 @@ import java.util.concurrent.Executor;
         """)
 public final class InputManager {
     private static final String TAG = "InputManager";
-    // To enable these logs, run: 'adb shell setprop log.tag.InputManager DEBUG' (requires restart)
-    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private final IInputManager mIm;

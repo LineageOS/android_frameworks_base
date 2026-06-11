@@ -26,7 +26,6 @@ import android.os.VibrationAttributes;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.util.SparseArray;
-import android.view.InputDevice;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -37,7 +36,7 @@ import com.android.internal.annotations.GuardedBy;
 public class InputDeviceVibratorManager extends VibratorManager
         implements InputManager.InputDeviceListener {
     private static final String TAG = "InputDeviceVibratorManager";
-    private static final boolean DEBUG = false;
+
 
     private final Binder mToken;
     private final InputManagerGlobal mGlobal;
@@ -59,7 +58,7 @@ public class InputDeviceVibratorManager extends VibratorManager
     private void initializeVibrators() {
         synchronized (mVibrators) {
             mVibrators.clear();
-            InputDevice inputDevice = InputDevice.getDevice(mDeviceId);
+
             final int[] vibratorIds =
                     mGlobal.getVibratorIds(mDeviceId);
             for (int i = 0; i < vibratorIds.length; i++) {
