@@ -1,7 +1,7 @@
 {
   "imports": [
     {
-      "path": "frameworks/base/core/tests/InputMethodCoreTests"
+      "path": "frameworks/base/services/core/java/com/android/server/inputmethod"
     }
   ]
 }
