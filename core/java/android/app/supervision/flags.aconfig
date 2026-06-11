@@ -66,6 +66,17 @@ flag {
 }
 
 flag {
+  name: "fix_supervision_setup_back_button_style"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that fixes the back button style on the supervision setup introduction screen to match the supervision dashboard"
+  bug: "470289003"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "allow_restricted_approval_methods"
   is_exported: false
   namespace: "supervision"
