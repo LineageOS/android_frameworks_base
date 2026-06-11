@@ -16,13 +16,11 @@
 
 package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.remember
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +31,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -42,8 +42,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +97,8 @@ fun ShareContentSelector(shareScreenViewModel: ScreenCaptureShareScreenViewModel
 
     Surface(color = MaterialTheme.colorScheme.surfaceBright, shape = RoundedCornerShape(20.dp)) {
         Column(
-            modifier = Modifier.width(dialogWidth).padding(14.dp),
+            modifier =
+                Modifier.width(dialogWidth).padding(14.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             val selectedItem by targetsViewModel.selectedTarget
@@ -240,15 +243,15 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
                 .heightIn(min = 48.dp)
                 .indication(
                     interactionSource = interactionSource,
-                    indication = ripple(
-                        focusRingShape = RoundedCornerShape(8.dp),
-                        enableFocusIndication = true,
-                    )
+                    indication =
+                        ripple(
+                            focusRingShape = RoundedCornerShape(8.dp),
+                            enableFocusIndication = true,
+                        ),
                 )
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null
-                ) { targetsViewModel.setCaptureAudio(!checked) }
+                .clickable(interactionSource = interactionSource, indication = null) {
+                    targetsViewModel.setCaptureAudio(!checked)
+                }
                 .padding(horizontal = 8.dp)
                 .semantics(mergeDescendants = true) {
                     role = Role.Switch
@@ -257,11 +260,13 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
                 },
     ) {
         LoadingIcon(
-            icon = loadIcon(
-                viewModel = targetsViewModel,
-                resId = R.drawable.ic_speaker_on,
-                contentDescription = null
-            ).value,
+            icon =
+                loadIcon(
+                        viewModel = targetsViewModel,
+                        resId = R.drawable.ic_speaker_on,
+                        contentDescription = null,
+                    )
+                    .value,
             modifier = Modifier.size(24.dp).padding(2.dp),
         )
         Text(
@@ -273,17 +278,18 @@ private fun AudioSwitch(targetsViewModel: TargetsViewModel) {
             checked = checked,
             onCheckedChange = null,
             modifier = Modifier.height(20.dp).width(52.dp).clearAndSetSemantics {},
-            thumbContent = if (checked) {
-                {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                }
-            } else {
-                null
-            },
+            thumbContent =
+                if (checked) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
         )
     }
 }
