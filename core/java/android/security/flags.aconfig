@@ -1,13 +1,6 @@
 package: "android.security"
 container: "system"
 
-flag {
-    name: "certificate_transparency_configuration"
-    is_exported: true
-    namespace: "network_security"
-    description: "Enable certificate transparency setting in the network security config"
-    bug: "28746284"
-}
 
 flag {
     name: "conscrypt_network_security_config"
