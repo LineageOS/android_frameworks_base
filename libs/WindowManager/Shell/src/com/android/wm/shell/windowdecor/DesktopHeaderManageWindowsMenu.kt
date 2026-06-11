@@ -69,11 +69,41 @@ class DesktopHeaderManageWindowsMenu(
             snapshotList,
             onIconClickListener,
             onCloseContainerRequested,
-            onCloseInstanceListener
+            onCloseInstanceListener,
+            updateMenuOnInstanceClose = true,
         )
         menuView.scrollableMenuView.pivotX = 0f
         menuView.scrollableMenuView.pivotY = 0f
         animateOpen()
+    }
+
+    override fun updateContainerSize() {
+        val container = menuViewContainer ?: return
+        val marginTop =
+            context.resources.getDimensionPixelSize(
+                R.dimen.desktop_mode_manage_windows_menu_margin_top
+            )
+        val marginStart =
+            context.resources.getDimensionPixelSize(
+                R.dimen.desktop_mode_manage_windows_menu_margin_start
+            )
+        val menuPosition =
+            if (context.resources.configuration.layoutDirection == LayoutDirection.RTL)
+                Point(
+                    captionX + captionWidth - menuView.menuWidth - marginStart,
+                    captionY + marginTop,
+                )
+            else Point(captionX + marginStart, captionY + marginTop)
+
+        val t = surfaceControlTransactionSupplier.get()
+        container.setPositionAndSize(
+            t,
+            menuPosition.x.toFloat(),
+            menuPosition.y.toFloat(),
+            menuView.menuWidth,
+            menuView.scrollableMenuHeight,
+        )
+        t.apply()
     }
 
     override fun addToContainer(menuView: ManageWindowsView) {

@@ -1717,7 +1717,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             return Unit.INSTANCE;
         };
         final Function1<Integer, Unit> onCloseInstanceListener = (requestedTaskId) -> {
-            closeManageWindowsMenu();
             mWindowDecorationActions.onClose(requestedTaskId);
             return Unit.INSTANCE;
         };

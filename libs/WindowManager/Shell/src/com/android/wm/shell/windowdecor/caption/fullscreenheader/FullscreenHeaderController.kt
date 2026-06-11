@@ -677,7 +677,6 @@ class FullscreenHeaderController(
                 },
                 onCloseContainerRequested = { closeManageWindowsMenu() },
                 onCloseInstanceListener = { requestedTaskId ->
-                    closeManageWindowsMenu()
                     windowDecorationActions.onClose(requestedTaskId)
                 },
                 decorThemeUtilFactory = decorThemeUtilFactory,
