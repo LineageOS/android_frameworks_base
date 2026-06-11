@@ -116,6 +116,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             final WindowState[] taskBar = new WindowState[1];
             final WindowState[] statusBar = new WindowState[1];
             final WindowState[] navBarPanel = new WindowState[1];
+            final WindowState[] notificationShade = new WindowState[1];
             final WindowState[] topApp = new WindowState[1];
             final boolean[] lastFocusedAppFound = {false};
 
@@ -129,6 +130,9 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
                 } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_STATUS_BAR
                         && statusBar[0] == null) {
                     statusBar[0] = w;
+                } else if (w.mAttrs.type == WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE
+                        && notificationShade[0] == null) {
+                    notificationShade[0] = w;
                 } else if (w.mAttrs.type >= WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW
                         && w.mAttrs.type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW) {
                     if (topApp[0] == null) {
@@ -147,6 +151,7 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
             if (navBarPanel[0] != null) targets.add(navBarPanel[0]);
             if (taskBar[0] != null) targets.add(taskBar[0]);
             if (statusBar[0] != null) targets.add(statusBar[0]);
+            if (notificationShade[0] != null) targets.add(notificationShade[0]);
 
             WindowState appTarget = lastFocusedAppFound[0] ? mLastFocusedAppWindow : topApp[0];
             EmbeddedWindowController.EmbeddedWindow captionBar = null;
