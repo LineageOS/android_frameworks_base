@@ -2056,6 +2056,13 @@ flag {
 }
 
 flag {
+    name: "text_classifier_branding_update"
+    namespace: "systemui"
+    description: "Update text classifier branding"
+    bug: "480794951"
+}
+
+flag {
    name: "theme_overlay_controller_wakefulness_deprecation"
    namespace: "systemui"
    description: "Replacing WakefulnessLifecycle by KeyguardTransitionInteractor in "
