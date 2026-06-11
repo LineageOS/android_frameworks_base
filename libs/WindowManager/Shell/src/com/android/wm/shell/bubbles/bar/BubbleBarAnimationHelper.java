@@ -201,6 +201,11 @@ public class BubbleBarAnimationHelper {
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBAnimationHelper.prepareForAnimateIn()");
         bbev.setAnimating(true);
         updateExpandedView(bbev);
+
+        // Pre-draw the focus border outline on the incoming view. This avoids a flicker from the
+        // focus outline being drawn when the view truly has focus.
+        bbev.setTaskFocused(true);
+
         // We need to be Z ordered on top in order for taskView alpha to work.
         // It is also set when the alpha animation starts, but needs to be set here to too avoid
         // flickers.

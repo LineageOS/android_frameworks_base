@@ -153,7 +153,7 @@ class BubbleBarLayerViewTest {
 
         val windowManager = context.getSystemService(WindowManager::class.java)
 
-        bubblePositioner = BubblePositioner(context, windowManager)
+        bubblePositioner = BubblePositioner(context, windowManager, bubbleFeatureConfig)
         bubblePositioner.setShowingInBubbleBar(true)
         val deviceConfig =
             DeviceConfig(

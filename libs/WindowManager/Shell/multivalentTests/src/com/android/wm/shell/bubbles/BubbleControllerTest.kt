@@ -217,7 +217,7 @@ class BubbleControllerTest {
         displayController =
             mock<DisplayController> { on { getDisplayLayout(anyInt()) } doReturn displayLayout }
 
-        bubblePositioner = BubblePositioner(context, deviceConfigFolded)
+        bubblePositioner = BubblePositioner(context, deviceConfigFolded, featureConfig)
 
         bubbleData =
             BubbleData(
