@@ -89,8 +89,8 @@ class RootTaskDesksOrganizer(
         logV("warmUpDefaultDesk in displayId=%d userId=%d", displayId, userId)
         // Check if a desk in this display is already created.
         deskRootsByDeskId.forEach { deskId, root ->
-            val matchesDisplay = root.taskInfo.displayId == displayId
-                && deskId !in removeDeskRootRequests
+            val matchesDisplay =
+                root.taskInfo.displayId == displayId && deskId !in removeDeskRootRequests
             val matchesUser = !Flags.uniqueGlobalDeskIds() || root.userId == userId
             if (matchesDisplay && matchesUser) {
                 // A desk already exists.
@@ -98,10 +98,11 @@ class RootTaskDesksOrganizer(
                 return
             }
         }
-        val requestInProgress = createDeskRootRequests.any { request ->
-            request.displayId == displayId
-                && (!Flags.uniqueGlobalDeskIds() || request.userId == userId)
-        }
+        val requestInProgress =
+            createDeskRootRequests.any { request ->
+                request.displayId == displayId &&
+                    (!Flags.uniqueGlobalDeskIds() || request.userId == userId)
+            }
         if (requestInProgress) {
             // There isn't one ready yet, but a request for one is already in progress.
             logV("warmUpDefaultDesk found existing request in progress, ignoring")
@@ -133,15 +134,17 @@ class RootTaskDesksOrganizer(
             callback.onCreated(unassignedDesk.deskId)
             return
         }
-        val unassignedRequest = if (Flags.uniqueGlobalDeskIds()) {
-            // Find an in-progress warm-up request for this user, so we can attach to it
-            // immediately.
-            createDeskRootRequests.firstOrNull { it.userId == userId && it.isWarmupRequest }
-        } else {
-            // When there is an in-progress request without a user (as would be the case for a
-            // warm up request), use that for this create request instead of creating another root.
-            createDeskRootRequests.firstOrNull { it.userId == null }
-        }
+        val unassignedRequest =
+            if (Flags.uniqueGlobalDeskIds()) {
+                // Find an in-progress warm-up request for this user, so we can attach to it
+                // immediately.
+                createDeskRootRequests.firstOrNull { it.userId == userId && it.isWarmupRequest }
+            } else {
+                // When there is an in-progress request without a user (as would be the case for a
+                // warm up request), use that for this create request instead of creating another
+                // root.
+                createDeskRootRequests.firstOrNull { it.userId == null }
+            }
         if (unassignedRequest != null) {
             createDeskRootRequests.remove(unassignedRequest)
             createDeskRootRequests +=
@@ -223,13 +226,14 @@ class RootTaskDesksOrganizer(
         }
         val deskId = taskAppearedInfo.taskInfo.taskId
         logV("createDeskRoot created desk root using taskId=%d", deskId)
-        createDeskRootRequests += CreateDeskRequest(
-            deskId = deskId,
-            displayId = displayId,
-            userId = userId,
-            onCreateCallback = callback,
-            isWarmupRequest = isWarmupRequest,
-        )
+        createDeskRootRequests +=
+            CreateDeskRequest(
+                deskId = deskId,
+                displayId = displayId,
+                userId = userId,
+                onCreateCallback = callback,
+                isWarmupRequest = isWarmupRequest,
+            )
         val token = taskAppearedInfo.taskInfo.token
         val wct = WindowContainerTransaction()
         wct.setInterceptBackPressedOnTaskRoot(token, /* interceptBackPressed= */ true)
