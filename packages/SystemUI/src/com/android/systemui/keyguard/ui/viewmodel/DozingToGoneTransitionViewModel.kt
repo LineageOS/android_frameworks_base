@@ -47,6 +47,15 @@ constructor(animationFlow: KeyguardTransitionAnimationFlow) : DeviceEntryIconTra
         )
     }
 
+    fun notificationsAlpha(viewState: ViewStateAccessor): Flow<Float> {
+        return transitionAnimation.sharedFlow(
+            duration = 200.milliseconds,
+            onStart = { 0f },
+            onFinish = { 1f },
+            onStep = { 0f },
+        )
+    }
+
     val nonAuthUIAlpha: Flow<Float> =
         transitionAnimation.sharedFlow(
             duration = TO_GONE_DURATION,
