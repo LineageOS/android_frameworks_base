@@ -1950,7 +1950,6 @@ public final class DisplayManager {
      * Returns whether this device supports Always On Display.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_IS_ALWAYS_ON_AVAILABLE_API)
     public boolean isAlwaysOnDisplayCurrentlyAvailable() {
         return getAmbientDisplayConfiguration().alwaysOnAvailableForUser(mContext.getUserId());
     }
