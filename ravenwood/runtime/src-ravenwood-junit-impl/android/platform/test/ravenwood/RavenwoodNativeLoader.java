@@ -75,7 +75,6 @@ public final class RavenwoodNativeLoader {
      */
     private static final Class<?>[] sLibandroidExperimentalClasses = {
             android.animation.PropertyValuesHolder.class,
-            android.view.VelocityTracker.class,
     };
 
     /**
