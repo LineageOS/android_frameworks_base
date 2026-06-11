@@ -34,6 +34,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.statusbar.core.StatusBarForDesktop
+import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.calendarPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.data.repository.quickActionChipsRepository
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
@@ -41,6 +42,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanel
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -145,6 +147,24 @@ class LargeScreenStatusBarViewModelTest : SysuiTestCase() {
             assertThat(activePanel.anchorBounds).isEqualTo(bounds)
             assertThat(activePanel.panelContentViewModelFactory)
                 .isEqualTo(kosmos.calendarPopupViewModelFactory)
+        }
+
+    @Test
+    fun isCalendarChipClickable_deviceProvisioned_true() =
+        testScope.runTest {
+            kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(true)
+            runCurrent()
+
+            assertThat(underTest.isCalendarChipClickable).isTrue()
+        }
+
+    @Test
+    fun isCalendarChipClickable_deviceNotProvisioned_false() =
+        testScope.runTest {
+            kosmos.fakeDeviceProvisioningRepository.setDeviceProvisioned(false)
+            runCurrent()
+
+            assertThat(underTest.isCalendarChipClickable).isFalse()
         }
 
     private fun Kosmos.showOverlay(overlay: OverlayKey) {

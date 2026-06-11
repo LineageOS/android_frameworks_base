@@ -24,6 +24,7 @@ import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
 import com.android.systemui.statusbar.quickactions.domain.interactor.QuickActionsInteractor
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
@@ -40,6 +41,7 @@ constructor(
     private val quickActionsInteractor: QuickActionsInteractor,
     private val calendarPopupViewModelFactory: CalendarPopupViewModel.Factory,
     @DisplayAware private val homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
     /** True if the DesktopStatusBar should be visible. */
@@ -59,6 +61,10 @@ constructor(
         quickActionsInteractor.activePanel?.chipId == QuickActionChipId.Calendar &&
             isShadeWindowOnThisDisplay
     }
+
+    /** True if the user can click on the calendar chip. */
+    val isCalendarChipClickable: Boolean by
+        deviceProvisioningInteractor.isDeviceProvisioned.hydratedStateOf(initialValue = false)
 
     /** Notifies that the date time chip was clicked. */
     fun onDateTimeChipClicked(anchorBounds: RectF) {
