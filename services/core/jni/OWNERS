@@ -34,6 +34,7 @@ per-file com_android_server_am_CachedAppOptimizer.cpp = file:/PERFORMANCE_OWNERS
 per-file com_android_server_am_Freezer.cpp = file:/PERFORMANCE_OWNERS
 per-file com_android_server_utils_LazyJniRegistrar.cpp = file:/PERFORMANCE_OWNERS
 per-file com_android_server_stats_pull_StatsPullAtomService.cpp = file:/services/core/jni/stats/OWNERS
+per-file com_android_server_power_stats_attribution_* = file:/services/core/java/com/android/server/power/stats/attribution/OWNERS
 per-file *MemoryLimiter* = file:/PERFORMANCE_OWNERS
 
 # Memory
