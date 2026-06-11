@@ -155,6 +155,13 @@ static void blitInterlace(SkBitmap* bm, const SavedImage* frame, const ColorMapO
 {
     int width = bm->width();
     int height = bm->height();
+
+    if (frame->ImageDesc.Left < 0 || frame->ImageDesc.Top < 0 || frame->ImageDesc.Left >= width ||
+        frame->ImageDesc.Top >= height || frame->ImageDesc.Width <= 0 ||
+        frame->ImageDesc.Height <= 0) {
+        return;
+    }
+
     GifWord copyWidth = frame->ImageDesc.Width;
     if (frame->ImageDesc.Left + copyWidth > width) {
         copyWidth = width - frame->ImageDesc.Left;
@@ -186,6 +193,13 @@ static void blitNormal(SkBitmap* bm, const SavedImage* frame, const ColorMapObje
 {
     int width = bm->width();
     int height = bm->height();
+
+    if (frame->ImageDesc.Left < 0 || frame->ImageDesc.Top < 0 || frame->ImageDesc.Left >= width ||
+        frame->ImageDesc.Top >= height || frame->ImageDesc.Width <= 0 ||
+        frame->ImageDesc.Height <= 0) {
+        return;
+    }
+
     const unsigned char* src = (unsigned char*)frame->RasterBits;
     uint32_t* dst = bm->getAddr32(frame->ImageDesc.Left, frame->ImageDesc.Top);
     GifWord copyWidth = frame->ImageDesc.Width;
@@ -210,6 +224,11 @@ static void fillRect(SkBitmap* bm, GifWord left, GifWord top, GifWord width, Gif
 {
     int bmWidth = bm->width();
     int bmHeight = bm->height();
+
+    if (left < 0 || top < 0 || left >= bmWidth || top >= bmHeight || width <= 0 || height <= 0) {
+        return;
+    }
+
     uint32_t* dst = bm->getAddr32(left, top);
     GifWord copyWidth = width;
     if (left + copyWidth > bmWidth) {
