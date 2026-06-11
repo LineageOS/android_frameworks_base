@@ -43,6 +43,7 @@ import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
+import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -99,8 +100,10 @@ import java.util.concurrent.Executor;
 public abstract class ContextUnderstanderService extends Service {
     // TODO(b/516534291): Make this public.
 
-    private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs =
-            Set.of(LegacyRenderTokenDestinationSpec.class, CatchAllDestinationSpec.class);
+    private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs = Set.of(
+            LegacyRenderTokenDestinationSpec.class,
+            LegacyCatchAllDestinationSpec.class,
+            CatchAllDestinationSpec.class);
 
     private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
