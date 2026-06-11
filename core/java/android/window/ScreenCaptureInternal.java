@@ -201,10 +201,11 @@ public class ScreenCaptureInternal {
 
     /**
      * A wrapper around HardwareBuffer that contains extra information about how to
-     * interpret the screenshot HardwareBuffer.
+     * interpret the screenshot HardwareBuffer. The class adopts HardwareBuffer lifecycle and
+     * must not be used after {@link ScreenshotHardwareBuffer#close()} is called.
      */
     @Hide
-    public static class ScreenshotHardwareBuffer {
+    public static class ScreenshotHardwareBuffer implements AutoCloseable {
         private static final float EPSILON = 1.0f / 64.0f;
 
         private final HardwareBuffer mHardwareBuffer;
@@ -307,6 +308,21 @@ public class ScreenCaptureInternal {
             }
 
             return bitmap;
+        }
+
+        /**
+         * Destroys HardwareBuffer and Gainmap immediately. This will free underlying native
+         * resources. After calling this method, other methods using HardwareBuffer and Gainmap
+         * must not be used.
+         **/
+        @Override
+        public void close() {
+            if (mHardwareBuffer != null) {
+                mHardwareBuffer.close();
+            }
+            if (mGainmap != null) {
+                mGainmap.close();
+            }
         }
     }
 

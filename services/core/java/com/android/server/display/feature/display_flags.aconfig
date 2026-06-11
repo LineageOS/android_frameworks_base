@@ -386,6 +386,16 @@ flag {
 }
 
 flag {
+    name: "color_fade_leak_fix"
+    namespace: "display_manager"
+    description: "Fix native memory and EGLContext leaks in ColorFade."
+    bug: "294800371"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "force_projection_update_on_external_displays"
     namespace: "lse_desktop_experience"
     description: "Forces projection update on external displays."
