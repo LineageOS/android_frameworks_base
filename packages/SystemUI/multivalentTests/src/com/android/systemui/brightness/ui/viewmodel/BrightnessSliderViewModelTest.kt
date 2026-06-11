@@ -48,6 +48,8 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import android.hardware.display.displayManager
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -64,6 +66,8 @@ class BrightnessSliderViewModelTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        whenever(kosmos.displayManager.displays).thenReturn(emptyArray())
+
         kosmos.fakeScreenBrightnessRepository.setMinMaxBrightness(
             LinearBrightness(minBrightness),
             LinearBrightness(maxBrightness),
