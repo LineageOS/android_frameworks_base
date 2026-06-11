@@ -29,6 +29,7 @@ import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationScrollViewModel
@@ -103,6 +104,13 @@ constructor(
                 launch { viewModel.interactive.collectTraced(view::setInteractive) }
             }
             launch { viewModel.isSplitShade.collectTraced { view.setSplitShade(it) } }
+            if (DualShadeFlag.isEnabled) {
+                launch {
+                    viewModel.useAccordionExpansion.collectTraced {
+                        view.setUseAccordionExpansion(it)
+                    }
+                }
+            }
             launch {
                 viewModel
                     .getLockscreenDisplayConfig(view::calculateMaxNotifications)

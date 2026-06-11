@@ -2,6 +2,16 @@ package: "com.android.systemui"
 container: "system"
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "dual_shade_nssl_expansion_fix"
+    namespace: "notifications"
+    description: "Enables 1:1 NSSL height expansion for Dual Shade layout"
+    bug: "502821876"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_short_content_overscroll_unconditionally"
     namespace: "notifications"
     description: "Ensures the overscroll effect is also visible when overscrolling short content."

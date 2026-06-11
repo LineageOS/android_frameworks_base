@@ -64,8 +64,10 @@ import com.android.systemui.util.state.SynchronouslyObservableState
 import com.android.systemui.util.state.observableStateOf
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1708,6 +1710,45 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
         transitionState.value = Idle(currentScene = targetScene)
         verifyIdleOnTargetScene()
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_trueForSingleShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableSingleShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isTrue()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_trueForSplitShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableSplitShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isTrue()
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun useAccordionExpansion_falseForDualShade() =
+        kosmos.runTest {
+            val useAccordionExpansion by collectLastValue(underTest.useAccordionExpansion)
+
+            kosmos.enableDualShade()
+            testScope.runCurrent()
+
+            assertThat(useAccordionExpansion).isFalse()
+        }
 
     private fun Kosmos.driveShowOverlayTransition(
         currentScene: SceneKey,

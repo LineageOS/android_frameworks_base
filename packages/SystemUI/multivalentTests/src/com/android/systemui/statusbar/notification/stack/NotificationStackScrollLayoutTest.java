@@ -457,6 +457,54 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
 
     @Test
     @EnableSceneContainer
+    @EnableFlags({
+        com.android.systemui.Flags.FLAG_DUAL_SHADE,
+        com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX
+    })
+    public void updateStackEndHeightAndStackHeight_shadeExpanding_accordionDisabled() {
+        final float stackTop = 200f;
+        final float stackBottom = 1000f;
+        final float stackEndHeight = stackBottom - stackTop;
+        mAmbientState.setStackScrollTop(stackTop);
+        mAmbientState.setStackBounds(new YSpace(stackTop, stackBottom));
+        mAmbientState.setStatusBarState(StatusBarState.KEYGUARD);
+        mStackScroller.setUseAccordionExpansion(false);
+        clearInvocations(mAmbientState);
+
+        // WHEN shade is expanding
+        final float expansionFraction = 0.5f;
+        mStackScroller.updateStackEndHeightAndStackHeight(expansionFraction);
+
+        // THEN stackHeight is stackEndHeight directly (1:1 with expansion)
+        verify(mAmbientState).setStackEndHeight(stackEndHeight);
+        verify(mAmbientState).setInterpolatedStackHeight(stackEndHeight);
+    }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(com.android.systemui.Flags.FLAG_DUAL_SHADE)
+    @DisableFlags(com.android.systemui.Flags.FLAG_DUAL_SHADE_NSSL_EXPANSION_FIX)
+    public void updateStackEndHeightAndStackHeight_shadeExpanding_accordionDisabled_flagDisabled() {
+        final float stackTop = 200f;
+        final float stackBottom = 1000f;
+        final float stackEndHeight = stackBottom - stackTop;
+        mAmbientState.setStackScrollTop(stackTop);
+        mAmbientState.setStackBounds(new YSpace(stackTop, stackBottom));
+        mAmbientState.setStatusBarState(StatusBarState.KEYGUARD);
+        mStackScroller.setUseAccordionExpansion(false);
+        clearInvocations(mAmbientState);
+
+        // WHEN shade is expanding
+        final float expansionFraction = 0.5f;
+        mStackScroller.updateStackEndHeightAndStackHeight(expansionFraction);
+
+        // THEN stackHeight is changed by the expansion frac (falls back to classic 0.75f)
+        verify(mAmbientState).setStackEndHeight(stackEndHeight);
+        verify(mAmbientState).setInterpolatedStackHeight(stackEndHeight * 0.75f);
+    }
+
+    @Test
+    @EnableSceneContainer
     public void updateStackEndHeightAndStackHeight_shadeOverscrolledToTop_withSceneContainer() {
         // GIVEN stack scrolled over the top, stack top is negative
         final float stackTop = -2000f;

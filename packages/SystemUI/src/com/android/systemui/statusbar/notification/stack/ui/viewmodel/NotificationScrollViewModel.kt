@@ -299,6 +299,21 @@ constructor(
             .map { shadeMode -> shadeMode is ShadeMode.Split }
             .distinctUntilChanged()
 
+    /**
+     * Whether NSSL should use accordion expansion during the shade expansion gesture.
+     *
+     * Accordion expansion refers to the stretching visual effect of the notification stack during a
+     * pull-down gesture, where the stack starts compressed (e.g., at 50% of its final height) and
+     * scales up to 100% as the expansion fraction increases.
+     *
+     * This is disabled (returns false) for Dual Shade because it uses a floating card layout, where
+     * NSSL height should expand 1:1 with the container.
+     */
+    val useAccordionExpansion: Flow<Boolean> =
+        shadeModeInteractor.shadeModeFlow
+            .map { shadeMode -> shadeMode != ShadeMode.Dual }
+            .distinctUntilChanged()
+
     data class SidePaddingConfig(
         /** The base side paddings without aligning to the QQS tiles. */
         val basePadding: Int,

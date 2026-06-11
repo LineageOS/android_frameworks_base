@@ -70,6 +70,9 @@ class ScrollViewFields {
      */
     @JvmField var alignToInnerQqsTiles = false
 
+    /** Whether the NSSL should use accordion expansion during shade gesture. */
+    @JvmField var useAccordionExpansion = true
+
     /**
      * When internal NSSL expansion requires the stack to be scrolled (e.g. to keep an expanding
      * notification in view), that scroll amount can be sent here and it will be handled by the
@@ -131,6 +134,7 @@ class ScrollViewFields {
             pw.println("interactive", interactive)
             pw.println("baseSidePadding", baseSidePadding)
             pw.println("alignToInnerQqsTiles", alignToInnerQqsTiles)
+            pw.println("useAccordionExpansion", useAccordionExpansion)
         }
     }
 }

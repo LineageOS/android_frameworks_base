@@ -59,6 +59,9 @@ interface NotificationScrollView {
     /** Sets whether the Split Shade layout is enabled. */
     fun setSplitShade(enabled: Boolean)
 
+    /** Sets whether accordion expansion should be used during shade gesture. */
+    fun setUseAccordionExpansion(useAccordion: Boolean)
+
     /** Alpha set on the placeholder composable. */
     fun setPlaceholderAlpha(alpha: Float)
 

@@ -27,6 +27,7 @@ import static com.android.app.tracing.TrackGroupUtils.trackGroup;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_SHADE_SCROLL_FLING;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_ALL;
 import static com.android.systemui.Flags.animateShadeLsAlpha;
+import static com.android.systemui.Flags.dualShadeNsslExpansionFix;
 import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
@@ -1884,6 +1885,9 @@ public class NotificationStackScrollLayout
 
     @VisibleForTesting
     float calculateInterpolatedStackHeight(float endHeight, float fraction) {
+        if (!mScrollViewFields.useAccordionExpansion && dualShadeNsslExpansionFix()) {
+            return Math.max(0f, endHeight);
+        }
         return MathUtils.lerp(endHeight * StackScrollAlgorithm.START_FRACTION,
                 endHeight, fraction);
     }
@@ -6911,6 +6915,12 @@ public class NotificationStackScrollLayout
         updateDismissBehavior();
         updateUseRoundedRectClipping();
         requestLayout();
+    }
+
+    @Override
+    public void setUseAccordionExpansion(boolean useAccordion) {
+        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
+        mScrollViewFields.useAccordionExpansion = useAccordion;
     }
 
     private void updateDismissBehavior() {
