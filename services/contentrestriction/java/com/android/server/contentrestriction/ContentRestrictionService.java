@@ -210,7 +210,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
                 dispatchIsContentAllowedCallback(
                         callback,
                         new ContentClassificationResult(
-                                content.getId(), ContentClassificationResult.TYPE_ALLOWED));
+                                content.getId(), ContentClassificationResult.TYPE_UNCLASSIFIED));
                 return;
             }
 
