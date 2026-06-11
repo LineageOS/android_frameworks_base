@@ -21273,7 +21273,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity(callerPackage);
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_CERTIFICATES, caller);
+        mPermissions.enforce(new String[] {
+                MANAGE_DEVICE_POLICY_CERTIFICATES,
+                MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION
+        }, caller);
 
         if (Flags.useAdminRecord()) {
             AdminRecord adminRecord =
