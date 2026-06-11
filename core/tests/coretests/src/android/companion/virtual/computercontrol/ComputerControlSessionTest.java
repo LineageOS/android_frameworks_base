@@ -454,6 +454,26 @@ public class ComputerControlSessionTest {
     }
 
     @Test
+    public void onActive_registersAccessibilityProxy() throws RemoteException {
+        mLifecycle.onActive();
+        verify(mA11yManager).registerDisplayProxy(any());
+    }
+
+    @Test
+    public void onBlocked_unregistersAccessibilityProxy() throws RemoteException {
+        mLifecycle.onActive();
+        mLifecycle.onBlocked(ComputerControlSession.BLOCK_REASON_UNKNOWN, TARGET_PACKAGE);
+        verify(mA11yManager).unregisterDisplayProxy(any());
+    }
+
+    @Test
+    public void onClosed_doesNotUnregisterAccessibilityProxy() throws RemoteException {
+        mLifecycle.onActive();
+        mLifecycle.onClosed(ComputerControlSession.CLOSE_REASON_CALLER_INITIATED);
+        verify(mA11yManager, never()).unregisterDisplayProxy(any());
+    }
+
+    @Test
     public void setStabilityListener_withDuration_succeeds() {
         // Verifies that setting a stability listener with a valid duration, executor,
         // and listener does not throw an exception.
