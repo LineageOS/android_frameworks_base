@@ -2186,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"แอปนี้ได้รับการปกป้องด้วยการล็อกแอป"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"หากต้องการเข้าถึงแอปบนจอแสดงผลนี้ ให้ยืนยันตัวตนในอุปกรณ์อีกเครื่องของคุณก่อน"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"หากต้องเพิ่มการล็อกแอปให้กับ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"เพื่อความปลอดภัย คุณเท่านั้นที่จะเข้าถึงแอปนี้ได้ด้วย %1$s หรือ %2$s ของคุณ"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"เพื่อความปลอดภัย คุณเท่านั้นที่จะเข้าถึงแอปนี้ได้ด้วย %1$s ของคุณ"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"เมื่อล็อกแอป"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"ระบบจะซ่อนเนื้อหาการแจ้งเตือน"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ระบบจะนำวิดเจ็ตและทางลัดออก"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI Agent และบริการที่คุณอนุญาตให้เข้าถึง %1$s จะยังคงเข้าถึงข้อมูลได้"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"เพิ่มการล็อกแอป"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"ปลดล็อกด้วยใบหน้า"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"ปลดล็อกด้วยใบหน้า"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"ปลดล็อกด้วยลายนิ้วมือ"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"ปลดล็อกด้วยลายนิ้วมือ ปลดล็อกด้วยใบหน้า"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"ปลดล็อกด้วยลายนิ้วมือ ปลดล็อกด้วยใบหน้า"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"รหัสผ่าน"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"รูปแบบ"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"รูปภาพของคุณอาจยังคงแสดงในแอปอื่นๆ"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"แอปที่มีสิทธิ์เข้าถึงรูปภาพของคุณ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ไฟล์ของคุณอาจยังคงแสดงในแอปอื่นๆ"</string>

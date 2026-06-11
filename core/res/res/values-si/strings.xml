@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"උඩැතිරිය #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", ආරක්‍ෂිත"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"ඇතැම් සුරක්ෂිත අන්තර්ගතයන් ඔබේ සංදර්ශකයේ පෙන්විය නොහැකි ය"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"රටාව අමතකයි"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"වැරදි රටාවකි"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"වැරදි මුරපදය"</string>
@@ -2186,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"මෙම යෙදුම යෙදුම් අගුල සමග ආරක්ෂා කර ඇත"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"මෙම සංදර්ශකය මත යෙදුමට ප්‍රවේශ වීමට, පළමුව ඔබේ අනෙක් උපාංගයෙහි ඔබ බව සත්‍යාපනය කරන්න"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> වෙත යෙදුම් අගුල එක් කරන්න ද?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"ඔබේ ආරක්ෂාව සඳහා, ඔබට පමණක් %1$s හෝ ඔබේ %2$s සමග මෙම යෙදුමට ප්‍රවේශ විය හැක"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"ඔබේ ආරක්ෂාව සඳහා, ඔබට පමණක් ඔබේ %1$s සමග මෙම යෙදුමට ප්‍රවේශ විය හැක"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"ඔබේ ආරක්ෂාව සඳහා, ඔබේ PIN සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"ඔබේ ආරක්ෂාව සඳහා, ඔබට පමණක් ඔබේ රටාව සමග මෙම යෙදුමට ප්‍රවේශ විය හැකි ය"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"ඔබේ ආරක්ෂාව සඳහා, ඔබට පමණක් ඔබේ මුරපදය සමග මෙම යෙදුමට ප්‍රවේශ විය හැකි ය"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම හෝ ඔබේ PIN සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම හෝ ඔබේ රටාව සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම හෝ ඔබේ මුරපදය සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"ඔබේ ආරක්ෂාව සඳහා, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ PIN සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"ඔබේ ආරක්ෂාව සඳහා, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ රටාව සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"ඔබේ ආරක්ෂාව සඳහා, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ මුරපදය සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ PIN සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ රටාව සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"ඔබේ ආරක්ෂාව සඳහා, ඇඟිලි සලකුණු අගුළු හැරීම, මුහුණෙන් අගුළු හැරීම හෝ ඔබේ මුරපදය සමග මෙම යෙදුමට ප්‍රවේශ විය හැක්කේ ඔබට පමණි"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"යෙදුම් අගුල සමග"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"දැනුම්දීම් අන්තර්ගතය සඟවනු ඇත"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"විජට් සහ කෙටිමං ඉවත් කරනු ලැබේ"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"ඔබ %1$s වෙත ප්‍රවේශ වීමට ඉඩ දී ඇති AI නියෝජිතයින්ට සහ සේවාවන්ට තවමත් එහි දත්ත වෙත ප්‍රවේශ වීමට හැකි වනු ඇත"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"යෙදුම් අගුල එක් කරන්න"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"මුහුණෙන් අගුළු හැරීම"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"මුහුණ සමග අගුළු හරින්න"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"ඇඟිලි සලකුණු අගුළු හැරීම"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"ඇඟිලි සලකුණු අගුළු හැරීම, මුහුණෙන් අගුළු හැරීම"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"ඇඟිලි සලකුණු අගුළු හැරීම, මුහුණෙන් අගුළු හැරීම"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"මුරපදය"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"රටාව"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"ඔබේ ඡායාරූප තවමත් වෙනත් යෙදුම්වල පෙන්විය හැක"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"ඔබේ ඡායාරූප වෙත ප්‍රවේශය සහිත යෙදුම්"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"ඔබේ ගොනු තවමත් වෙනත් යෙදුම්වල පෙන්විය හැක"</string>
@@ -2737,8 +2738,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> දැනට ඉවත් කර ඇත"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> දැන් තිබේ"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"යෙදුම විරාම කරන ලදි"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ඔබ අද මෙම උපාංගයේ <xliff:g id="APP_NAME">%1$s</xliff:g> සඳහා කාල සීමාවට ළඟා විය. මෙම සීමාව ඔබේ මාපියන් විසින් සකසා ඇති අතර හෙට නැවත ආරම්භ වනු ඇත."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"යෙදුම් සීමාවන් බලන්න"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"අන් අයට විකාශය කරන්න"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ඇදගෙන යා හැකි බෙදනය"</string>

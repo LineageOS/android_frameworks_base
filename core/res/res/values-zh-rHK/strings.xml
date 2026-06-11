@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"預設不顯示來電號碼，但下一通電話則顯示。"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"預設顯示來電號碼，但下一通電話不顯示。"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"預設顯示來電號碼，下一通電話也繼續顯示。"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"此應用程式不兼容 16KB。\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"此應用程式將使用頁面大小兼容模式運行。為達至最佳的兼容性，請將應用程式重新編譯為支援 16KB。詳情請瀏覽 &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; 以下資料庫並不與 16KB 一致：&lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"由於目前測試的是可偵錯應用程式，因此系統發出此警示。如你不是相關的開發人員，請向相關的開發人員報告此情況，並要求使用非可偵錯應用程式。&lt;br&gt;&lt;br&gt;此應用程式不兼容 16KB，請按照 &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; 的步驟操作。&lt;br&gt;&lt;br&gt; 以下資料庫並不與 16KB 一致：&lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"未能通過 APK 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"未能通過 LOAD 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"未能通過 APK 和 LOAD 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"未能通過 RELRO 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"未能通過 APK 和 RELRO 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"未能通過 LOAD 區段和 RELRO 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"未能通過 APK、LOAD 段和 RELRO 段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"未能通過 APK 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"未能通過 LOAD 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"未能通過 APK 和 LOAD 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"未能通過 RELRO 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"未能通過 APK 和 RELRO 一致性檢查。\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"未能通過 LOAD 區段和 RELRO 區段一致性檢查。\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"未能通過 APK、LOAD 段和 RELRO 段一致性檢查。\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"不要再顯示"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android 應用程式兼容性"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s：LOAD 區段不一致&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s：未壓縮資料庫不一致&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s：RELRO 區段不一致&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s：LOAD 區段與未壓縮資料庫不一致&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s：RELRO 區段與未壓縮資料庫不一致&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s：LOAD 區段與 RELRO 區段不一致&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s：LOAD 區段、RELRO 區段與未壓縮資料庫不一致&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s：不明錯誤&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"未提供此服務。"</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"你無法更改來電顯示設定。"</string>
@@ -2209,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"此應用程式已受應用程式鎖定功能保護"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"如要在此顯示屏上存取應用程式，請先在另一部裝置上驗證你的身分"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"要為「<xliff:g id="APP_NAME">%1$s</xliff:g>」新增應用程式鎖定功能嗎？"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"為安全起見，只有你可透過 %1$s 或 %2$s 存取此應用程式"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"為安全起見，只有你可透過 %1$s 存取此應用程式"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"使用應用程式鎖定功能"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"通知內容將會隱藏"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"小工具和捷徑將會移除"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"你允許存取 %1$s 的 AI 代理應用程式和服務仍可存取其資料"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"新增應用程式鎖定功能"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"面孔解鎖"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"使用面孔解鎖功能"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"指紋解鎖"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"指紋解鎖、面孔解鎖"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"指紋解鎖、面孔解鎖"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"密碼"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"圖案"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"你的相片可能仍會在其他應用程式中顯示"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"可存取你相片的應用程式"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"你的檔案可能仍會在其他應用程式中顯示"</string>

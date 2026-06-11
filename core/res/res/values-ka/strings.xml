@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"გადაფარვა #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", დაცული"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"ზოგიერთი დაცული კონტენტის ჩვენება თქვენს ეკრანზე შეუძლებელია"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"დაგავიწყდათ ნიმუში"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"არასწორი ნიმუში"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"არასწორი პაროლი"</string>
@@ -2186,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ეს აპი დაცულია აპის დაბლოკვით"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ამ ეკრანზე აპზე წვდომისთვის, ჯერ დაადასტურეთ თქვენი ვინაობა სხვა მოწყობილობაზე"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"გსურთ აპის დაბლოკვის დამატება <xliff:g id="APP_NAME">%1$s</xliff:g>-ისთვის?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"თქვენი უსაფრთხოებისთვის ამ აპზე წვდომა მხოლოდ თქვენ შეგიძლიათ %1$s-ით ან თქვენი %2$s-ით"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"თქვენი უსაფრთხოებისთვის ამ აპზე წვდომა მხოლოდ თქვენ შეგიძლიათ თქვენი %1$s-ით"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა თქვენი PIN-კოდით"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა თქვენი ნიმუშით"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა თქვენი პაროლით"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით ან თქვენი PIN-კოდით"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით ან თქვენი ნიმუშით"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით ან თქვენი პაროლით"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა სახით განბლოკვით ან თქვენი PIN-კოდით"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა სახით განბლოკვით ან თქვენი ნიმუშით"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა სახით განბლოკვით ან თქვენი პაროლით"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით, სახით განბლოკვით ან თქვენი PIN-კოდით"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით, სახით განბლოკვით ან თქვენი ნიმუშით"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"თქვენი უსაფრთხოებისთვის მხოლოდ თქვენ შეგიძლიათ ამ აპზე წვდომა ანაბეჭდით განბლოკვით, სახით განბლოკვით ან თქვენი პაროლით"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"აპის დაბლოკვით"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"შეტყობინების კონტენტი დაიმალება"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ვიჯეტები და მალსახმობები ამოიშლება"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"ხელოვნური ინტელექტის აგენტები და სერვისები, რომლებსაც %1$s-ზე წვდომის ნება დართეთ, კვლავ შეძლებენ მის მონაცემებზე წვდომას"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"აპის დაბლოკ. დამატ."</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"სახით განბლოკვა"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"სახით განბლოკვა"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"ანაბეჭდით განბლოკვა"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"ანაბეჭდით განბლოკვა, სახით განბლოკვა"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"ანაბეჭდით განბლოკვა, სახით განბლოკვა"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"პაროლი"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"ნიმუში"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN-კოდი"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"თქვენი ფოტოები შეიძლება მაინც გამოჩნდეს სხვა აპებში"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"თქვენს ფოტოებზე წვდომის მქონე აპები"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"თქვენი ფაილები შეიძლება მაინც გამოჩნდეს სხვა აპებში"</string>
