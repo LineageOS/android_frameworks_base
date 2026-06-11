@@ -25,6 +25,11 @@ import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 infix fun Precondition.and(other: Precondition): Precondition = AndPrecondition(this, other)
 
 /**
+ * Returns a composite precondition that evaluates to [Allowed] if either this or [other] evaluate to [Allowed].
+ */
+infix fun Precondition.or(other: Precondition): Precondition = OrPrecondition(this, other)
+
+/**
  * Returns a negated precondition that evaluates to [Allowed] if the receiver evaluates to [Disallowed].
  */
 operator fun Precondition.not(): Precondition = NotPrecondition(this)
@@ -37,6 +42,21 @@ private class AndPrecondition(val left: Precondition, val right: Precondition) :
         val leftResult = left.evaluate(apiContext)
         if (leftResult != Allowed) return leftResult
         return right.evaluate(apiContext)
+    }
+}
+
+private class OrPrecondition(val left: Precondition, val right: Precondition) : Precondition {
+    override fun getDescription(context: Context): String =
+        "(${left.getDescription(context)}) or (${right.getDescription(context)})"
+
+    override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
+        val leftResult = left.evaluate(apiContext)
+        if (leftResult == Allowed) return Allowed
+
+        val rightResult = right.evaluate(apiContext)
+        if (rightResult == Allowed) return Allowed
+
+        return leftResult
     }
 }
 
