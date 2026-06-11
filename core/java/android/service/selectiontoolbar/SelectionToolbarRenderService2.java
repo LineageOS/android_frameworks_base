@@ -29,12 +29,12 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.util.ArrayMap;
 import android.util.Log;
+import android.util.SparseBooleanArray;
 import android.view.selectiontoolbar.ISelectionToolbarClient;
 import android.view.selectiontoolbar.ISelectionToolbarService;
-import android.view.selectiontoolbar.ISelectionToolbarSession;
 import android.view.selectiontoolbar.SelectionToolbarRequest;
-import android.view.selectiontoolbar.SelectionToolbarSessionResponse;
 import android.view.selectiontoolbar.ShowInfo;
 import android.view.selectiontoolbar.ToolbarMenuItem;
 import android.view.selectiontoolbar.WidgetInfo;
@@ -43,7 +43,6 @@ import android.window.InputTransferToken;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
 
 /**
  * Service for rendering selection toolbar.
@@ -67,6 +66,16 @@ public abstract class SelectionToolbarRenderService2 extends Service {
             new HandlerThread(SelectionToolbarRenderService2.class.getSimpleName());
     private final Executor mThreadExecutor;
 
+    private final ArrayMap<IBinder, SessionRecord> mSessions = new ArrayMap<>();
+    /**
+     * Whether the uid has a session.
+     */
+    private final SparseBooleanArray mHasSession = new SparseBooleanArray();
+
+    private record SessionRecord(int mUid, SelectionToolbarRequest mRequest,
+            ISelectionToolbarClient mClient, IBinder.DeathRecipient mDeathRecipient) {
+    }
+
     public SelectionToolbarRenderService2() {
         mThread.start();
         mThreadExecutor = mThread.getThreadExecutor();
@@ -75,6 +84,15 @@ public abstract class SelectionToolbarRenderService2 extends Service {
     protected Handler getThreadHandler() {
         return mThread.getThreadHandler();
     }
+
+    private void handleClientDied(int uid, @NonNull IBinder client) {
+        SessionRecord record = mSessions.remove(client);
+        if (record != null) {
+            mHasSession.delete(uid);
+            onClose(client);
+        }
+    }
+
     /**
      * Binder to receive calls from host.
      */
@@ -85,26 +103,92 @@ public abstract class SelectionToolbarRenderService2 extends Service {
                 public void openSession(@NonNull SelectionToolbarRequest request,
                         @NonNull ISelectionToolbarClient selectionToolbarClient) {
                     Objects.requireNonNull(request, "request must not be null.");
-                    Objects.requireNonNull(selectionToolbarClient,
-                            "selectionToolbarClient must not be null.");
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
                     int uid = Binder.getCallingUid();
+                    IBinder client = selectionToolbarClient.asBinder();
                     mThreadExecutor.execute(() -> {
-                        DeathRecipient deathRecipient = () -> mThreadExecutor.execute(
-                                () -> onUidDied(uid));
-                        try {
-                            selectionToolbarClient.asBinder().linkToDeath(deathRecipient, 0);
-                        } catch (RemoteException e) {
-                            Log.e(TAG, "ISelectionToolbarCallback has already died");
+                        if (mHasSession.get(uid)) {
+                            boolean isSameClient = mSessions.containsKey(client);
+                            Log.w(TAG, "Session already exists for uid: " + uid
+                                    + (isSameClient ? " using client: " + client : ""));
                             return;
                         }
+                        DeathRecipient deathRecipient = () -> mThreadExecutor.execute(
+                                () -> handleClientDied(uid, client));
+                        try {
+                            client.linkToDeath(deathRecipient, 0);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "ISelectionToolbarClient has already died");
+                            return;
+                        }
+
+                        SessionRecord record = new SessionRecord(uid, request,
+                                selectionToolbarClient, deathRecipient);
                         RemoteCallbackWrapper remoteCallbackWrapper = new RemoteCallbackWrapper(
-                                selectionToolbarClient, uid, request, deathRecipient);
+                                selectionToolbarClient, deathRecipient);
+
+                        mSessions.put(client, record);
+                        mHasSession.put(uid, true);
+
                         ShowInfo showInfo = createShowInfo(request.isLayoutRequired(),
                                 request.getMenuItems(), request.getContentRect(),
                                 request.getSuggestedWidth(), request.getViewPortOnScreen(),
                                 request.getHostInputToken(), request.isLightTheme(),
                                 request.getConfiguration());
-                        onShow(uid, showInfo, remoteCallbackWrapper);
+                        onShow(client, uid, showInfo, remoteCallbackWrapper);
+                    });
+                }
+
+                @Override
+                public void updateSession(@NonNull ISelectionToolbarClient selectionToolbarClient,
+                        boolean layoutRequired, @NonNull List<ToolbarMenuItem> menuItems,
+                        @NonNull Rect contentRect, int suggestedWidth) {
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
+                    IBinder client = selectionToolbarClient.asBinder();
+                    mThreadExecutor.execute(() -> {
+                        SessionRecord record = mSessions.get(client);
+                        if (record == null) {
+                            Log.w(TAG, "updateSession: Session not found for client: "
+                                    + client);
+                            return;
+                        }
+                        ShowInfo showInfo = createShowInfo(layoutRequired, menuItems, contentRect,
+                                suggestedWidth, record.mRequest.getViewPortOnScreen(),
+                                record.mRequest.getHostInputToken(), record.mRequest.isLightTheme(),
+                                record.mRequest.getConfiguration());
+                        onUpdate(client, showInfo);
+                    });
+                }
+
+                @Override
+                public void hideSession(@NonNull ISelectionToolbarClient selectionToolbarClient) {
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
+                    IBinder client = selectionToolbarClient.asBinder();
+                    mThreadExecutor.execute(() -> {
+                        SessionRecord record = mSessions.get(client);
+                        if (record == null) {
+                            Log.w(TAG, "hideSession: Session not found for client: " + client);
+                            return;
+                        }
+                        onHide(client);
+                    });
+                }
+
+                @Override
+                public void closeSession(@NonNull ISelectionToolbarClient selectionToolbarClient) {
+                    Objects.requireNonNull(selectionToolbarClient, "client must not be null.");
+                    int uid = Binder.getCallingUid();
+                    IBinder client = selectionToolbarClient.asBinder();
+                    mThreadExecutor.execute(() -> {
+                        SessionRecord record = mSessions.remove(client);
+                        if (record == null) {
+                            Log.w(TAG, "closeSession: Session not found for client: "
+                                    + client);
+                            return;
+                        }
+                        mHasSession.delete(uid);
+                        client.unlinkToDeath(record.mDeathRecipient, 0);
+                        onClose(client);
                     });
                 }
             };
@@ -125,28 +209,23 @@ public abstract class SelectionToolbarRenderService2 extends Service {
     /**
      * Called when showing the selection toolbar.
      */
-    public abstract void onShow(int uid, @NonNull ShowInfo showInfo,
+    public abstract void onShow(@NonNull IBinder client, int uid, @NonNull ShowInfo showInfo,
             @NonNull SelectionToolbarRenderCallback callback);
 
     /**
      * Called when updating the selection toolbar.
      */
-    public abstract void onUpdate(int uid, @NonNull ShowInfo showInfo);
+    public abstract void onUpdate(@NonNull IBinder client, @NonNull ShowInfo showInfo);
 
     /**
      * Called when hiding the selection toolbar.
      */
-    public abstract void onHide(int uid);
+    public abstract void onHide(@NonNull IBinder client);
 
     /**
      * Called when dismissing the selection toolbar.
      */
-    public abstract void onClose(int uid);
-
-    /**
-     * Called when the client process dies.
-     */
-    public abstract void onUidDied(int uid);
+    public abstract void onClose(@NonNull IBinder client);
 
     /**
      * Callback to notify the client toolbar events.
@@ -156,35 +235,19 @@ public abstract class SelectionToolbarRenderService2 extends Service {
         // code in service implementation
 
         private final ISelectionToolbarClient mClient;
-        private final int mUid;
-        private final SelectionToolbarRequest mRequest;
         private final IBinder.DeathRecipient mDeathRecipient;
 
         private RemoteCallbackWrapper(@NonNull ISelectionToolbarClient mSelectionToolbarClient,
-                int uid, @NonNull SelectionToolbarRequest request,
                 @NonNull IBinder.DeathRecipient deathRecipient) {
             mClient = mSelectionToolbarClient;
-            mUid = uid;
-            mRequest = request;
             mDeathRecipient = deathRecipient;
-        }
-
-        // TODO(b/215497659): handle if the binder dies.
-
-        private void unlinkToDeath() {
-            mClient.asBinder().unlinkToDeath(mDeathRecipient, 0);
         }
 
         @Override
         public void onShown(WidgetInfo widgetInfo) {
             mThreadExecutor.execute(() -> {
-                SelectionToolbarSessionStubImpl session = new SelectionToolbarSessionStubImpl(
-                        SelectionToolbarRenderService2.this, mUid, mRequest, mClient,
-                        SelectionToolbarRenderService2.this::onClose, mThreadExecutor);
-                SelectionToolbarSessionResponse response =
-                        new SelectionToolbarSessionResponse(session);
                 try {
-                    mClient.onSessionOpened(response);
+                    mClient.onSessionOpened();
 
                     // Adapter logic to update
                     mClient.onUpdated(widgetInfo.surfacePackage, widgetInfo.contentRect,
@@ -221,50 +284,6 @@ public abstract class SelectionToolbarRenderService2 extends Service {
             } catch (RemoteException e) {
                 // no-op
             }
-        }
-    }
-
-    private static class SelectionToolbarSessionStubImpl extends ISelectionToolbarSession.Stub {
-        private final SelectionToolbarRenderService2 mService;
-        private final int mUid;
-        private final SelectionToolbarRequest mRequest;
-        private final ISelectionToolbarClient mClient;
-        private final Consumer<Integer> mOnClosed;
-        private Executor mThreadExecutor;
-
-        SelectionToolbarSessionStubImpl(@NonNull SelectionToolbarRenderService2 service,
-                int uid, @NonNull SelectionToolbarRequest request,
-                @NonNull ISelectionToolbarClient client, @NonNull Consumer<Integer> onClosed,
-                @NonNull Executor threadExecutor) {
-            // TODO (b/450978958) Session shouldn't be holding an instance of the service. When the
-            //  subclass of SelectionToolbarRenderService2 manages the session then this should be
-            //  removed.
-            mService = service;
-            mUid = uid;
-            mRequest = request;
-            mClient = client;
-            mOnClosed = onClosed;
-            mThreadExecutor = threadExecutor;
-        }
-
-        @Override
-        public void update(boolean layoutRequired, @NonNull List<ToolbarMenuItem> menuItems,
-                @NonNull Rect contentRect, int suggestedWidth) {
-            mThreadExecutor.execute(
-                    () -> mService.onUpdate(mUid, createShowInfo(layoutRequired,
-                            menuItems, contentRect, suggestedWidth, mRequest.getViewPortOnScreen(),
-                            mRequest.getHostInputToken(), mRequest.isLightTheme(),
-                            mRequest.getConfiguration())));
-        }
-
-        @Override
-        public void hide() {
-            mThreadExecutor.execute(() -> mService.onHide(mUid));
-        }
-
-        @Override
-        public void close() {
-            mThreadExecutor.execute(() -> mOnClosed.accept(mUid));
         }
     }
 

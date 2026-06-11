@@ -19,9 +19,6 @@ package android.view.selectiontoolbar;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
-import android.os.IBinder;
-import android.os.ParcelableException;
-import android.os.RemoteException;
 
 import java.util.List;
 
@@ -29,69 +26,39 @@ import java.util.List;
  * The client-side implementation of {@link SelectionToolbarSession}.
  */
 @Hide
-final class SelectionToolbarSessionWrapper implements SelectionToolbarSession,
-        IBinder.DeathRecipient {
+final class SelectionToolbarSessionWrapper implements SelectionToolbarSession {
     private final SelectionToolbarProviderFactory.SelectionToolbarProviderImpl mProvider;
     private final SelectionToolbarClient mClient;
     private final SelectionToolbarClientWrapper mClientWrapper;
-    private final ISelectionToolbarSession mSession;
 
     SelectionToolbarSessionWrapper(
             @NonNull SelectionToolbarProviderFactory.SelectionToolbarProviderImpl provider,
-            @NonNull SelectionToolbarSessionResponse response,
             @NonNull SelectionToolbarClient client,
             @NonNull SelectionToolbarClientWrapper clientWrapper) {
         mProvider = provider;
-        mSession = response.getSession();
         mClient = client;
         mClientWrapper = clientWrapper;
-        linkDeathRecipient();
-    }
-
-    private void linkDeathRecipient() {
-        try {
-            mSession.asBinder().linkToDeath(this, 0 /* flags*/);
-        } catch (RemoteException e) {
-            binderDied();
-        }
     }
 
     @Override
     public void update(boolean isLayoutRequired,
             List<ToolbarMenuItem> menuItems, Rect contentRect, int suggestedWidth) {
-        try {
-            mSession.update(isLayoutRequired,
-                    menuItems, contentRect, suggestedWidth);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        mProvider.updateSession(mClientWrapper, isLayoutRequired, menuItems, contentRect,
+                suggestedWidth);
     }
 
     @Override
     public void hide() {
-        try {
-            mSession.hide();
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
+        mProvider.hideSession(mClientWrapper);
     }
 
     @Override
     public void close() {
         try {
-            mSession.close();
-            mSession.asBinder().unlinkToDeath(this, 0 /* flags*/);
-        } catch (Exception e) {
-            // Ignore as client has already asked to close this session.
+            mProvider.closeSession(mClientWrapper);
         } finally {
             mProvider.onSessionClosed(mClient);
         }
     }
-
-    @Override
-    public void binderDied() {
-        mClientWrapper.onSessionError(new ParcelableException(
-                new RuntimeException("Binder object hosting this session has died. "
-                        + "Clean up resources.")));
-    }
 }
+

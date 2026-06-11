@@ -16,12 +16,18 @@
 
 package android.view.selectiontoolbar;
 
+import android.graphics.Rect;
 import android.view.selectiontoolbar.ISelectionToolbarClient;
 import android.view.selectiontoolbar.SelectionToolbarRequest;
+import android.view.selectiontoolbar.ToolbarMenuItem;
+import java.util.List;
 
 /**
  * @hide
  */
 oneway interface ISelectionToolbarService {
     void openSession(in SelectionToolbarRequest request, in ISelectionToolbarClient client);
+    void updateSession(in ISelectionToolbarClient client, boolean layoutRequired, in List<ToolbarMenuItem> menuItems, in Rect contentRect, int suggestedWidth);
+    void hideSession(in ISelectionToolbarClient client);
+    void closeSession(in ISelectionToolbarClient client);
 }

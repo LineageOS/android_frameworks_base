@@ -45,12 +45,11 @@ public class SelectionToolbarClientWrapper extends ISelectionToolbarClient.Stub 
     }
 
     @Override
-    public void onSessionOpened(@NonNull SelectionToolbarSessionResponse response) {
+    public void onSessionOpened() {
         mClientExecutor.execute(() -> mClient.onSessionOpened(
-                new SelectionToolbarSessionWrapper(mProvider, response, mClient, this)));
+                new SelectionToolbarSessionWrapper(mProvider, mClient, this)));
         mProvider.addActiveSessionRecord(mClient,
-                new SelectionToolbarProviderFactory.SelectionToolbarSessionRecord(
-                        response.getSession(), mClientExecutor));
+                new SelectionToolbarProviderFactory.SelectionToolbarSessionRecord(mClientExecutor));
     }
 
     @Override
