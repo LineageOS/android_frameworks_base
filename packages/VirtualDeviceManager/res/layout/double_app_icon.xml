@@ -1,27 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+~ Copyright (C) 2026 The Android Open Source Project
+~
+~ Licensed under the Apache License, Version 2.0 (the "License");
+~ you may not use this file except in compliance with the License.
+~ You may obtain a copy of the License at
+~
+~      http://www.apache.org/licenses/LICENSE-2.0
+~
+~ Unless required by applicable law or agreed to in writing, software
+~ distributed under the License is distributed on an "AS IS" BASIS,
+~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+~ See the License for the specific language governing permissions and
+~ limitations under the License.
+-->
+
 <FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/double_icon_container"
-    android:layout_width="122dp"
+    android:layout_width="120dp"
     android:layout_height="80dp"
     android:layout_gravity="center_horizontal"
+    android:background="@drawable/circular_double_icon_background"
+    android:outlineProvider="background"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:visibility="gone">
-    <ImageView
-        android:id="@+id/double_icon_agent"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
-        android:importantForAccessibility="no"
-        android:padding="10dp"
-        android:background="@drawable/circular_icon_background"
-        android:scaleType="fitCenter" />
-    <ImageView
-        android:id="@+id/double_icon_target"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:importantForAccessibility="no"
-        android:layout_gravity="center_vertical"
-        android:layout_marginStart="70dp"
-        android:padding="10dp"
-        android:background="@drawable/circular_icon_background"
-        android:scaleType="fitCenter" />
+
+    <!-- Agent app icon -->
+    <FrameLayout
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/circular_app_icon_background"
+        android:elevation="4dp"
+        android:outlineProvider="background">
+        <ImageView
+            android:id="@+id/double_icon_agent"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
+
+    <!-- Target app icon -->
+    <FrameLayout
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/circular_app_icon_background"
+        android:elevation="4dp"
+        android:outlineProvider="background">
+        <ImageView
+            android:id="@+id/double_icon_target"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter" />
+    </FrameLayout>
 </FrameLayout>
