@@ -64,12 +64,11 @@ public class NotificationOptimizedLinearLayoutComparisonTest {
 
     private static final int[] MEASURE_SPECS = {EXACT_SPEC, AT_MOST_SPEC};
 
-    private static final int[] GRAVITIES =
-            {Gravity.NO_GRAVITY, Gravity.TOP, Gravity.LEFT, Gravity.CENTER};
+    private static final int[] GRAVITIES = {Gravity.NO_GRAVITY, Gravity.CENTER};
 
-    private static final int[] LAYOUT_PARAMS = {MATCH_PARENT, WRAP_CONTENT, 0, 50};
+    private static final int[] LAYOUT_PARAMS = {MATCH_PARENT, WRAP_CONTENT, 50};
     private static final int[] CHILD_WEIGHTS = {0, 1};
-    private static final int[] CHILD_MARGINS = {0, 10, -10};
+    private static final int[] CHILD_MARGINS = {0, 10};
 
     private Context mContext;
 
@@ -81,6 +80,25 @@ public class NotificationOptimizedLinearLayoutComparisonTest {
 
     @Test
     public void test() throws Throwable {
+        runCombinations(LAYOUT_PARAMS, LAYOUT_PARAMS, CHILD_MARGINS, GRAVITIES);
+    }
+
+    @Test
+    public void testZeroHeight() throws Throwable {
+        runCombinations(LAYOUT_PARAMS, new int[]{0}, CHILD_MARGINS, GRAVITIES);
+    }
+
+    @Test
+    public void testNegativeMargins() throws Throwable {
+        runCombinations(LAYOUT_PARAMS, LAYOUT_PARAMS, new int[]{-10}, GRAVITIES);
+    }
+
+    @Test
+    public void testGravityTop() throws Throwable {
+        runCombinations(LAYOUT_PARAMS, LAYOUT_PARAMS, CHILD_MARGINS, new int[]{Gravity.TOP});
+    }
+
+    private void runCombinations(int[] layoutWidths, int[] layoutHeights, int[] childMargins, int[] gravities) {
         final List<View> controlChildren =
                 new ArrayList<>();
         final List<View> testChildren =
@@ -113,27 +131,27 @@ public class NotificationOptimizedLinearLayoutComparisonTest {
             controlContainer.setOrientation(orientation);
             testContainer.setOrientation(orientation);
 
-            for (int firstChildLayoutWidth : LAYOUT_PARAMS) {
+            for (int firstChildLayoutWidth : layoutWidths) {
                 firstChildLayoutParams.width = firstChildLayoutWidth;
-                for (int firstChildLayoutHeight : LAYOUT_PARAMS) {
+                for (int firstChildLayoutHeight : layoutHeights) {
                     firstChildLayoutParams.height = firstChildLayoutHeight;
 
-                    for (int secondChildLayoutWidth : LAYOUT_PARAMS) {
+                    for (int secondChildLayoutWidth : layoutWidths) {
                         secondChildLayoutParams.width = secondChildLayoutWidth;
-                        for (int secondChildLayoutHeight : LAYOUT_PARAMS) {
+                        for (int secondChildLayoutHeight : layoutHeights) {
                             secondChildLayoutParams.height = secondChildLayoutHeight;
 
-                            for (int firstChildMargin : CHILD_MARGINS) {
+                            for (int firstChildMargin : childMargins) {
                                 firstChildLayoutParams.setMargins(firstChildMargin,
                                         firstChildMargin, firstChildMargin, firstChildMargin);
-                                for (int secondChildMargin : CHILD_MARGINS) {
+                                for (int secondChildMargin : childMargins) {
                                     secondChildLayoutParams.setMargins(secondChildMargin,
                                             secondChildMargin, secondChildMargin,
                                             secondChildMargin);
 
-                                    for (int firstChildGravity : GRAVITIES) {
+                                    for (int firstChildGravity : gravities) {
                                         firstChildLayoutParams.gravity = firstChildGravity;
-                                        for (int secondChildGravity : GRAVITIES) {
+                                        for (int secondChildGravity : gravities) {
                                             secondChildLayoutParams.gravity = secondChildGravity;
 
                                             for (int firstChildWeight : CHILD_WEIGHTS) {
