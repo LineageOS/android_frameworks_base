@@ -813,4 +813,15 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         verify(transition).abort();
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testRestoreRecentTaskLocked_clearsRemovalRequested() {
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        task.setRemovalRequested(true);
+
+        mSupervisor.restoreRecentTaskLocked(task, null /* aOptions */, false /* onTop */);
+
+        assertFalse(task.isRemovalRequested());
+    }
 }

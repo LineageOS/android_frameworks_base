@@ -2052,6 +2052,11 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks {
                 mRootWindowContainer.getOrCreateRootTask(null, aOptions, task, onTop);
         final WindowContainer parent = task.getParent();
 
+        if (com.android.window.flags.Flags.transitInvisibleExistenceChangeV2()) {
+            // ensure restored task is no longer slated for removal
+            task.setRemovalRequested(false);
+        }
+
         if (parent == rootTask || task == rootTask) {
             // Nothing else to do since it is already restored in the right root task.
             EventLogTags.writeWmTaskRestored(task.mTaskId, rootTask.mTaskId);
