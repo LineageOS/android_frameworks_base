@@ -62,7 +62,7 @@ class AppHeaderViewHolderTest : ShellTestCase() {
 
     private val mockAppHeader = mock<WindowDecorLinearLayout>()
     private val mockCaptionHandle = mock<ViewGroup>()
-    private val mockOpenMenuButton = mock<View>()
+    private val mockOpenMenuButton = mock<ViewGroup>()
     private val mockCloseWindowButton = mock<ImageButton>()
     private val mockExpandMenuButton = mock<ImageButton>()
     private val mockMaximizeButtonView = mock<MaximizeButtonView>()
@@ -97,7 +97,7 @@ class AppHeaderViewHolderTest : ShellTestCase() {
             .requireViewById<View>(R.id.caption_handle)
         doReturn(mockOpenMenuButton)
             .whenever(mockAppHeader)
-            .requireViewById<View>(R.id.open_menu_button)
+            .requireViewById<ViewGroup>(R.id.open_menu_button)
         doReturn(mockCloseWindowButton)
             .whenever(mockAppHeader)
             .requireViewById<ImageButton>(R.id.close_window)
@@ -171,6 +171,14 @@ class AppHeaderViewHolderTest : ShellTestCase() {
                 mockFocusTransitionObserver,
                 mockDecorThemeUtilFactory,
             )
+    }
+
+    @Test
+    fun testOpenMenuButtonFocusSettings() {
+        bindData()
+
+        verify(mockOpenMenuButton).defaultFocusHighlightEnabled = true
+        verify(mockOpenMenuButton).descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
     }
 
     @Test
