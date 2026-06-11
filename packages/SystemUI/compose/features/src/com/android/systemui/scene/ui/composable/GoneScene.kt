@@ -32,7 +32,7 @@ import com.android.systemui.keyguard.ui.composable.elements.NotificationStackEle
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.notifications.ui.composable.Notifications
-import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpNotificationPlaceholder
+import com.android.systemui.notifications.ui.composable.SnoozableHeadsUpPlaceholder
 import com.android.systemui.qs.shared.ui.QuickSettings
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.viewmodel.GoneUserActionsViewModel
@@ -87,7 +87,7 @@ constructor(
             canOverflow = false,
         )
         Spacer(modifier.fillMaxSize())
-        SnoozableHeadsUpNotificationPlaceholder(
+        SnoozableHeadsUpPlaceholder(
             tag = "GoneScene",
             stackScrollView = notificationStackScrollView.get(),
             viewModel =

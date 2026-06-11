@@ -40,7 +40,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(
     sharedElement(LockscreenElementKeys.MediaCarousel, enabled = enableSharedElements)
     sharedElement(Notifications.Elements.StackPlaceholder, enabled = enableSharedElements)
     sharedElement(
-        Notifications.Elements.HeadsUpNotificationPlaceholder,
+        Notifications.Elements.HeadsUpPlaceholder,
         enabled = enableSharedElements,
     )
 

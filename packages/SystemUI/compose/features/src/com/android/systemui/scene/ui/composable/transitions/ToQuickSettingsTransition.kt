@@ -46,7 +46,7 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
         fade(Elements.BrightnessSlider)
     }
 
-    fade(Notifications.Elements.HeadsUpNotificationPlaceholder)
+    fade(Notifications.Elements.HeadsUpPlaceholder)
     fade(Shade.Elements.BackgroundScrim)
 
     // Ideally, we would want to have the BrightnessSlider start right off-screen and translate
