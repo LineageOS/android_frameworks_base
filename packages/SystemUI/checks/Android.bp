@@ -24,6 +24,7 @@ package {
 
 java_library_host {
     name: "SystemUILintChecker",
+    strict_deps: "error",
     srcs: ["src/**/*.kt"],
     plugins: ["auto_service_plugin"],
     libs: [
@@ -35,6 +36,7 @@ java_library_host {
 
 java_test_host {
     name: "SystemUILintCheckerTest",
+    strict_deps: "error",
     defaults: ["AndroidLintCheckerTestDefaults"],
     srcs: ["tests/**/*.kt"],
     data: [

@@ -37,6 +37,7 @@ license {
 
 java_library {
     name: "SystemUI-proto",
+    strict_deps: "error",
 
     srcs: ["src/**/*.proto"],
 
@@ -48,6 +49,7 @@ java_library {
 
 java_library {
     name: "SystemUI-tags",
+    strict_deps: "error",
     srcs: ["src/com/android/systemui/EventLogTags.logtags"],
 }
 
@@ -703,6 +705,7 @@ android_library {
 
 java_library {
     name: "kosmos",
+    strict_deps: "error",
     host_supported: true,
     srcs: ["tests/utils/kosmos/src/**/*.kt"],
     static_libs: [
@@ -740,6 +743,7 @@ filegroup {
 
 java_library {
     name: "SystemUI-tests-concurrency",
+    strict_deps: "error",
     srcs: [
         "src/com/android/systemui/util/concurrency/DelayableExecutor.java",
         "tests/utils/src/com/android/systemui/util/concurrency/FakeExecutor.java",
