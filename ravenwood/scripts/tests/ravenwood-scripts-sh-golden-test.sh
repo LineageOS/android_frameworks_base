@@ -196,6 +196,8 @@ run_all_commands() {
     run_test "No experimental API" run-ravenwood-tests-wrapper -E
     run_test "No experimental API (long option)" run-ravenwood-tests-wrapper --no-experimental
 
+    run_test "Skip expected failure stack" run-ravenwood-tests-wrapper --skip-expected-failure-stack
+
     # Run the `false` command to get exit code 1. (`false` would conveniently ignore the arguments like --class-level-report)
     # We actually need to run it, so disable dry-run.
     ATEST="false" run_test "Atest returned 1" run-ravenwood-tests-wrapper-no-dry -m TestX

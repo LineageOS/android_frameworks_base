@@ -64,8 +64,19 @@ public final class RavenwoodRunnerState {
 
     public void exitTestClass() {
         RavenwoodDriver.dumpNonDaemonThreads();
-        RavenwoodErrorHandler.dumpWarnings(RavenwoodLogManager.getLogcatOut(TAG, Log.WARN));
+        // If we detected warnings in the current class, take a bugreport, dump them,
+        // and clear them. We k
+        if (RavenwoodErrorHandler.hasWarnings()) {
+            var desc = RavenwoodErrorHandler.getCurrentDescription();
+            var msg = "Warnings detected" + (desc != null ? " in " + desc.getClassName() : "");
+            RavenwoodBugreportManager.doBugreport(msg, /* exceptionThread= */ null,
+                    /* throwable= */ null, /* killSelf= */ false);
+        }
+        // The bugreport captures the warnings, so we clear it.
+        RavenwoodErrorHandler.clearWarnings();
         RavenwoodBugreportManager.dumpBugreportFiles();
+        Log.i(TAG, "# Total warnings detected in the whole run: "
+                + RavenwoodErrorHandler.getTotalWarningCount());
         assertTrue(RAVENWOOD_RULE_ERROR, mActiveProperties.isEmpty());
     }
 

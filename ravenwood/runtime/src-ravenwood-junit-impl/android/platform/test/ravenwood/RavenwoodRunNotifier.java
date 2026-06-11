@@ -188,7 +188,14 @@ class RavenwoodRunNotifier extends RunNotifier {
             if (!isEnabledInStandardMode) {
                 var th = failure.getException();
                 var f = new FailureFromDisabledTestAssumptionException(desc, th);
-                Log.i(TAG, f.getMessage() + ", which is expected.", th);
+                // Only log the full stacktrace for expected failures if debug logging is enabled,
+                // to avoid bloating the test logs with expected exceptions.
+                if (!RavenwoodEnvironment.getInstance().shouldSkipExpectedFailureStack()) {
+                    Log.i(TAG, f.getMessage() + ", which is expected.", th);
+                } else {
+                    Log.i(TAG, f.getMessage() + ", which is expected. ("
+                            + th.getClass().getName() + ": " + th.getMessage() + ")");
+                }
                 fireTestAssumptionFailed(new Failure(failure.getDescription(), f));
                 return;
             }

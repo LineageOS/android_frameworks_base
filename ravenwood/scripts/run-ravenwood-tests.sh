@@ -113,6 +113,8 @@ $my_command: Run all or specified ravenwood tests
         Specify test module name. Same as just adding a test module name.
      -E, --no-experimental
         Do not enable experimental API
+     --skip-expected-failure-stack
+        Skip expected failure stack trace (set RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1)
      -h, --help
         Show help
      --bash-completion
@@ -138,7 +140,7 @@ _run_ravenwood_tests() {
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
-    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -F --filter-re -I --impatient -m --test-module -E --no-experimental -h --help --bash-completion"
+    opts="-s --smoke -x --exclude-re -f --include-re -d --dry-run -l --live-log -T --no-live-log -a --atest-opt -t --no-build -w --wait-for-debugger -L --exclude-large -r --only-fbr -D --device-only -R --run-disabled -S --run-disabled-as-skip -X --only-disabled -c --clean-output -P --dump-tests-only -F --filter-re -I --impatient -m --test-module -E --no-experimental --skip-expected-failure-stack -h --help --bash-completion"
 
     if [[ ${cur} == -* ]] ; then
         COMPREPLY=( $(compgen -W "${opts}" -- ${cur}) )
@@ -170,7 +172,7 @@ EOF
 
 # Parse options
 TEMP=$(getopt -o sx:f:dltbLa:rDRhXcTtwPF:Im:ES \
-  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,filter-re:,impatient,test-module:,no-experimental,help,bash-completion \
+  --long smoke,exclude-re:,include-re:,dry-run,live-log,no-live-log,atest-opt:,no-build,wait-for-debugger,exclude-large,only-fbr,device-only,run-disabled,run-disabled-as-skip,only-disabled,clean-output,dump-tests-only,filter-re:,impatient,test-module:,no-experimental,skip-expected-failure-stack,help,bash-completion \
   -n "$my_command" -- "$@")
 
 if [ $? != 0 ] ; then echo "Terminating..." >&2 ; exit 1 ; fi
@@ -285,6 +287,10 @@ while true; do
             ;;
         -E|--no-experimental)
             no_experimental_api=1
+            shift
+            ;;
+        --skip-expected-failure-stack)
+            run export RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=1
             shift
             ;;
         -h|--help)
@@ -460,6 +466,7 @@ echo "RAVENWOOD_HIDE_DISABLED_TESTS=$RAVENWOOD_HIDE_DISABLED_TESTS"
 echo "RAVENWOOD_SKIP_LARGE_TESTS=$RAVENWOOD_SKIP_LARGE_TESTS"
 echo "RAVENWOOD_DUMP_TESTS_ONLY=$RAVENWOOD_DUMP_TESTS_ONLY"
 echo "RAVENWOOD_BUGREPORT_DIR=$RAVENWOOD_BUGREPORT_DIR"
+echo "RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK=$RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK"
 
 # =========================================================
 

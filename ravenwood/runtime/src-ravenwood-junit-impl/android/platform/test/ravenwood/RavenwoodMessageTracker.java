@@ -19,7 +19,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Message;
 import android.os.MessageQueue_ravenwood;
-import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -78,7 +77,10 @@ public final class RavenwoodMessageTracker {
         synchronized (mCurrentMessage) {
             var cur = mCurrentMessage.get(Thread.currentThread());
             if (cur != null) {
-                Log.w(TAG, "onDispatchStarted: current thread is already handling a message");
+                // Redirect to RavenwoodErrorHandler to enable deduplication, as this warning
+                // can flood the log if it occurs frequently.
+                RavenwoodErrorHandler.onWarningDetected(
+                        "onDispatchStarted: current thread is already handling a message");
                 return;
             }
             mCurrentMessage.put(Thread.currentThread(), msg);
