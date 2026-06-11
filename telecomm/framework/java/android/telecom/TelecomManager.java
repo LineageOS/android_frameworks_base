@@ -922,7 +922,6 @@ public class TelecomManager {
      * @deprecated Use {@link TelephonyManager#TTY_MODE_OFF} instead
      */
     @Deprecated
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     @SystemApi
     public static final int TTY_MODE_OFF = 0;
 
@@ -933,7 +932,6 @@ public class TelecomManager {
      * @deprecated Use {@link TelephonyManager#TTY_MODE_FULL} instead
      */
     @Deprecated
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     @SystemApi
     public static final int TTY_MODE_FULL = 1;
 
@@ -945,7 +943,6 @@ public class TelecomManager {
      * @deprecated Use {@link TelephonyManager#TTY_MODE_HCO} instead
      */
     @Deprecated
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     @SystemApi
     public static final int TTY_MODE_HCO = 2;
 
@@ -957,7 +954,6 @@ public class TelecomManager {
      * @deprecated Use {@link TelephonyManager#TTY_MODE_VCO} instead
      */
     @Deprecated
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     @SystemApi
     public static final int TTY_MODE_VCO = 3;
 
@@ -2389,28 +2385,14 @@ public class TelecomManager {
     @SystemApi
     @Deprecated
     @RequiresPermission(READ_PRIVILEGED_PHONE_STATE)
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public @TtyMode int getCurrentTtyMode() {
-        if (android.telecom.flags.Flags.moveGetTtyModeToTelephonyManager()) {
-            if (!mIsTelephonyCallingSupported) {
-                return TelephonyManager.TTY_MODE_OFF;
-            }
-            TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
-            if (tm != null) {
-                return tm.getCurrentTtyMode();
-            } else {
-                return TelephonyManager.TTY_MODE_OFF;
-            }
+        if (!mIsTelephonyCallingSupported) {
+            return TelephonyManager.TTY_MODE_OFF;
+        }
+        TelephonyManager tm = mContext.getSystemService(TelephonyManager.class);
+        if (tm != null) {
+            return tm.getCurrentTtyMode();
         } else {
-            ITelecomService service = getTelecomService();
-            if (service != null) {
-                try {
-                    return service.getCurrentTtyMode(mContext.getOpPackageName(),
-                            mContext.getAttributionTag());
-                } catch (RemoteException e) {
-                    Log.e(TAG, "RemoteException attempting to get the current TTY mode.", e);
-                }
-            }
             return TelephonyManager.TTY_MODE_OFF;
         }
     }

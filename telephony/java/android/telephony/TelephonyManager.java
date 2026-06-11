@@ -10794,7 +10794,6 @@ public class TelephonyManager {
      */
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_CALLING)
     @RequiresPermission(READ_PRIVILEGED_PHONE_STATE)
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public @TtyMode int getCurrentTtyMode() {
         try {
             ITelephony telephony = getITelephony();
@@ -12203,14 +12202,12 @@ public class TelephonyManager {
     /**
      * TTY (teletypewriter) mode is off.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public static final int TTY_MODE_OFF = 0;
 
     /**
      * TTY (teletypewriter) mode is on. The speaker is off and the microphone is muted. The user
      * will communicate with the remote party by sending and receiving text messages.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public static final int TTY_MODE_FULL = 1;
 
     /**
@@ -12218,7 +12215,6 @@ public class TelephonyManager {
      * speaker is on. The user will communicate with the remote party by sending text messages and
      * hearing an audible reply.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public static final int TTY_MODE_HCO = 2;
 
     /**
@@ -12226,7 +12222,6 @@ public class TelephonyManager {
      * microphone is still on. User will communicate with the remote party by speaking and receiving
      * text message replies.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_MOVE_GET_TTY_MODE_TO_TELEPHONY_MANAGER)
     public static final int TTY_MODE_VCO = 3;
 
     @Hide
