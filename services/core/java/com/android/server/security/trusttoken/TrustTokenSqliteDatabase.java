@@ -170,6 +170,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
 
             private static final String ROWID = "rowid";
             private static final String PUBLIC_KEY = "publicKey";
+            private static final String WRAPPING_KEY = "wrappingKey";
             private static final String PRIVATE_KEY = "privateKey";
             private static final String TYPE = "type";
             private static final String TOKEN_SET = "tokenSet";
@@ -248,6 +249,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                             /* columns */ new String[] {
                                 Schema.TrustToken.ROWID,
                                 Schema.TrustToken.PUBLIC_KEY,
+                                Schema.TrustToken.WRAPPING_KEY,
                                 Schema.TrustToken.PRIVATE_KEY,
                                 Schema.TrustToken.TOKEN_SET,
                                 Schema.TrustToken.CREATED_AT,
@@ -270,6 +272,9 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                         new TrustTokenKey(
                                 cursor.getBlob(
                                         cursor.getColumnIndexOrThrow(Schema.TrustToken.PUBLIC_KEY)),
+                                cursor.getBlob(
+                                        cursor.getColumnIndexOrThrow(
+                                                Schema.TrustToken.WRAPPING_KEY)),
                                 cursor.getBlob(
                                         cursor.getColumnIndexOrThrow(
                                                 Schema.TrustToken.PRIVATE_KEY)));
@@ -303,6 +308,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
             TrustTokenSet token = tokenSetWithKey.getTokenSet();
             ContentValues values = new ContentValues();
             values.put(Schema.TrustToken.PUBLIC_KEY, key.getPublicKey());
+            values.put(Schema.TrustToken.WRAPPING_KEY, key.getWrappingKey());
             values.put(Schema.TrustToken.PRIVATE_KEY, key.getPrivateKey());
             values.put(Schema.TrustToken.TYPE, token.getType());
             values.put(Schema.TrustToken.TOKEN_SET, token.getTokenSet());
@@ -426,7 +432,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
     }
 
     private static class OpenHelper extends SQLiteOpenHelper {
-        private static final int SCHEMA_VERSION = 2;
+        private static final int SCHEMA_VERSION = 3;
 
         OpenHelper(Context context, File databaseFile) {
             super(
@@ -453,6 +459,7 @@ class TrustTokenSqliteDatabase extends TrustTokenDatabase implements AutoCloseab
                     CREATE TABLE IF NOT EXISTS TrustToken (
                           rowid       INTEGER  PRIMARY KEY AUTOINCREMENT,
                           publicKey   BLOB     NOT NULL,
+                          wrappingKey BLOB     NOT NULL,
                           privateKey  BLOB     NOT NULL,
                           type        INTEGER  NOT NULL,
                           tokenSet    BLOB     NOT NULL,

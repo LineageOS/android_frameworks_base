@@ -123,9 +123,15 @@ public final class TrustTokenProviderTest {
     @Test(timeout = 5000)
     public void requestVerifiedDeviceTokens_success() throws Exception {
         var key1 =
-                new TrustTokenKey("some-public-key-1".getBytes(), "some-private-key-1".getBytes());
+                new TrustTokenKey(
+                        "some-public-key-1".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key-1".getBytes());
         var key2 =
-                new TrustTokenKey("some-public-key-2".getBytes(), "some-private-key-2".getBytes());
+                new TrustTokenKey(
+                        "some-public-key-2".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key-2".getBytes());
         doAnswer(
                         invocation -> {
                             var callback = invocation.getArgument(2, OutcomeReceiver.class);
@@ -175,7 +181,11 @@ public final class TrustTokenProviderTest {
 
     @Test(timeout = 5000)
     public void requestVerifiedDeviceTokens_bindError() throws Exception {
-        var key = new TrustTokenKey("some-public-key".getBytes(), "some-private-key".getBytes());
+        var key =
+                new TrustTokenKey(
+                        "some-public-key".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key".getBytes());
         var provider =
                 new TrustTokenProvider(
                         mContext, mExecutor, new ComponentName(mContext, "nonexist.class"));
@@ -188,7 +198,11 @@ public final class TrustTokenProviderTest {
 
     @Test(timeout = 5000)
     public void requestVerifiedDeviceTokens_serviceError() throws Exception {
-        var key = new TrustTokenKey("some-public-key".getBytes(), "some-private-key".getBytes());
+        var key =
+                new TrustTokenKey(
+                        "some-public-key".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key".getBytes());
         doThrow(new IllegalArgumentException(""))
                 .when(mService)
                 .onRequestTrustTokens(any(), any(), any());
@@ -202,7 +216,11 @@ public final class TrustTokenProviderTest {
 
     @Test(timeout = 5000)
     public void requestVerifiedDeviceTokens_serverError() throws Exception {
-        var key = new TrustTokenKey("some-public-key".getBytes(), "some-private-key".getBytes());
+        var key =
+                new TrustTokenKey(
+                        "some-public-key".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key".getBytes());
         doAnswer(
                         invocation -> {
                             var callback = invocation.getArgument(2, OutcomeReceiver.class);
@@ -223,7 +241,11 @@ public final class TrustTokenProviderTest {
 
     @Test(timeout = 5000)
     public void requestVerifiedDeviceTokens_nullBinding() {
-        var key = new TrustTokenKey("some-public-key".getBytes(), "some-private-key".getBytes());
+        var key =
+                new TrustTokenKey(
+                        "some-public-key".getBytes(),
+                        "some-wrapping-key".getBytes(),
+                        "some-private-key".getBytes());
         var callback = createMockCallback();
         var provider =
                 new TrustTokenProvider(

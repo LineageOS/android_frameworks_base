@@ -111,11 +111,15 @@ public final class TrustTokenManagerServiceTest {
                     .build();
     static final TrustTokenKey TRUST_TOKEN_KEY_1 =
             new TrustTokenKey(
-                    testdata("root_1_intermediate_1_token_1_key_public"), "not-needed".getBytes());
+                    testdata("root_1_intermediate_1_token_1_key_public"),
+                    "someWrappingKey".getBytes(),
+                    "not-needed".getBytes());
     static final byte[] TRUST_TOKEN_1 = testdata("root_1_intermediate_1_token_1");
     static final TrustTokenKey TRUST_TOKEN_KEY_2 =
             new TrustTokenKey(
-                    testdata("root_1_intermediate_1_token_2_key_public"), "not-needed".getBytes());
+                    testdata("root_1_intermediate_1_token_2_key_public"),
+                    "someWrappingKey".getBytes(),
+                    "not-needed".getBytes());
     static final byte[] TRUST_TOKEN_2 = testdata("root_1_intermediate_1_token_2");
     static final byte[] CHALLENGE = testdata("challenge_1");
     static final byte[] CHALLENGE_RESPONSE =
