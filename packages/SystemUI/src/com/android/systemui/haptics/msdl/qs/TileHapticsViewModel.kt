@@ -118,7 +118,9 @@ constructor(
         tileAnimationState.value = TileAnimationState.IDLE
     }
 
-    fun onActivityLaunchTransitionStart() {
+    fun onActivityLaunchIntentStarted(willAnimate: Boolean) {
+        // Regardless of the animation parameter, we consider the launch successful from a haptics
+        // perspective
         tileAnimationState.value = TileAnimationState.ACTIVITY_LAUNCH
     }
 
@@ -134,7 +136,8 @@ constructor(
         baseExpandable.withStateAwareness(
             onDialogDrawingStart = ::onDialogDrawingStart,
             onDialogDrawingEnd = ::onDialogDrawingEnd,
-            onActivityLaunchTransitionStart = ::onActivityLaunchTransitionStart,
+            onActivityLaunchIntentStarted = ::onActivityLaunchIntentStarted,
+            onActivityLaunchTransitionStart = {},
             onActivityLaunchTransitionEnd = ::onActivityLaunchTransitionEnd,
         )
 
