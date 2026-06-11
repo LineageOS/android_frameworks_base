@@ -30,6 +30,8 @@ import java.util.StringJoiner;
  * the current system policy use {@link DreamManagerInternal.DreamManagerPolicyListener}.
  *
  * @param shouldRequestOnScreenTimeout True if the dream should be requested on screen timeout.
+ * @param shouldKeepDreamingWhenUnplugged True if the dream should continue when the device is
+ *      unplugged.
  * @param isDreamEnabled Whether dreams are enabled based on user settings and device state, e.g.
  *     device is charging, battery level is sufficient, etc.
  * @param dreamRestrictions The restrictions in place for dreams being allowed to start or continue.
@@ -39,6 +41,7 @@ import java.util.StringJoiner;
 @Hide
 public record DreamPolicy(
     boolean shouldRequestOnScreenTimeout,
+    boolean shouldKeepDreamingWhenUnplugged,
     boolean isDreamEnabled,
     @Restriction int dreamRestrictions
 ) {
@@ -80,7 +83,7 @@ public record DreamPolicy(
     }
 
     public DreamPolicy() {
-        this(false, false, 0);
+        this(false, false, false, 0);
     }
 
     /**
@@ -98,8 +101,26 @@ public record DreamPolicy(
     public String toString() {
         return "DreamPolicy{"
             + "shouldRequestOnScreenTimeout=" + shouldRequestOnScreenTimeout
+            + ", shouldKeepDreamingWhenUnplugged=" + shouldKeepDreamingWhenUnplugged
             + ", isDreamEnabled=" + isDreamEnabled
             + ", dreamRestrictions=" + restrictionToString(dreamRestrictions)
             + '}';
+    }
+
+    /**
+     * Returns whether the dream policy is the same as the given parameters.
+     *
+     * <p>This can be used to determine if the dream policy has changed without instantiating a new
+     * DreamPolicy object for comparison.
+     */
+    public boolean isSamePolicy(
+            boolean shouldRequestOnScreenTimeout,
+            boolean shouldKeepDreamingWhenUnplugged,
+            boolean isDreamEnabled,
+            @Restriction int dreamRestrictions) {
+        return this.shouldRequestOnScreenTimeout == shouldRequestOnScreenTimeout
+                && this.shouldKeepDreamingWhenUnplugged == shouldKeepDreamingWhenUnplugged
+                && this.isDreamEnabled == isDreamEnabled
+                && this.dreamRestrictions == dreamRestrictions;
     }
 }

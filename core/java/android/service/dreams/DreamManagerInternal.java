@@ -238,6 +238,7 @@ public abstract class DreamManagerInternal {
          *
          * @param keepDreaming True if the current dream should continue when undocking.
          */
+        // TODO(b/458631623): Remove this once flag_dream_policy_enabled is removed.
         default void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
         }
 

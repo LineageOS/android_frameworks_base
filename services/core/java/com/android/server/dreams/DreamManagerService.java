@@ -677,6 +677,9 @@ public final class DreamManagerService extends SystemService {
     }
 
     private void reportKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
+        if (dreamPolicyEnabled()) {
+            return;
+        }
         notifyDreamListeners(
                 listener -> listener.onKeepDreamingWhenUnpluggingChanged(keepDreaming),
                 mDreamManagerPolicyListeners);
