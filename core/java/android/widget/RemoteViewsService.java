@@ -34,8 +34,6 @@ import java.util.HashMap;
  */
 public abstract class RemoteViewsService extends Service {
 
-    private static final String LOG_TAG = "RemoteViewsService";
-
     // Used for reference counting of RemoteViewsFactories
     // Because we are now unbinding when we are not using the Service (to allow them to be
     // reclaimed), the references to the factories that are created need to be stored and used when
