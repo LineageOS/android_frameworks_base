@@ -102,8 +102,8 @@
     <com.android.wm.shell.windowdecor.MaximizeButtonView
         android:id="@+id/maximize_button_view"
         android:importantForAccessibility="no"
-        android:clickable="true"
-        android:focusable="true"
+        android:clickable="false"
+        android:focusable="false"
         style="@style/AppHeaderButtonStyle"/>
 
     <ImageButton

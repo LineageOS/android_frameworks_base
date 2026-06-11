@@ -117,8 +117,8 @@
         android:layout_height="40dp"
         android:layout_gravity="end"
         android:layout_marginEnd="8dp"
-        android:clickable="true"
-        android:focusable="true"/>
+        android:clickable="false"
+        android:focusable="false"/>
 
     <ImageButton
         android:id="@+id/close_window"
