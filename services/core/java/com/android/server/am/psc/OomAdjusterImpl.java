@@ -2114,6 +2114,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 clientProcState = PROCESS_STATE_CACHED_EMPTY;
             }
             String adjType = null;
+
+            // LINT.IfChange(computeServiceHostOomAdjLSP_BindAllowOomManagement)
             if (cr.hasFlag(Context.BIND_ALLOW_OOM_MANAGEMENT)) {
                 // Not doing bind OOM management, so treat
                 // this guy more like a started service.
@@ -2148,6 +2150,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_AllowOomManagement)
+
             if (adj > clientAdj) {
                 // If this process has recently shown UI, and the process that is binding to it
                 // is less important than a state that can be actively running, then we don't

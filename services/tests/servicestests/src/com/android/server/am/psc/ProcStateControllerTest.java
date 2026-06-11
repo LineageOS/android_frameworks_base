@@ -38,6 +38,7 @@ import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -1439,6 +1440,24 @@ public class ProcStateControllerTest {
                 .withSource(source)
                 .withTarget(target)
                 .withFlags(BIND_WAIVE_PRIORITY)
+                .build();
+
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateProcState_ServiceBindingEdge_BindAllowOomManagement() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withHasShownUi(true)
+                .withIsHomeProcess(false)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ALLOW_OOM_MANAGEMENT)
                 .build();
 
         source.setProcState(PROCESS_STATE_TOP);
