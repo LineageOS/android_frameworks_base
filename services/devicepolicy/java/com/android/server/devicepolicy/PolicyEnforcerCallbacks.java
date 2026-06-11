@@ -186,11 +186,41 @@ public final class PolicyEnforcerCallbacks {
             @NonNull Context context,
             int userId,
             @NonNull PolicyKey policyKey) {
-        final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
-        dpmi.enforceSecurityLoggingPolicy(Boolean.TRUE.equals(value));
+        if (!Flags.policyStreamliningSecurityLoggingEnabled()) {
+            // Fallback to legacy callback enforcement (both logd + monitor configuration)
+            final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
+            dpmi.enforceSecurityLoggingPolicy(Boolean.TRUE.equals(value));
+        }
+        // Under the new streamlining flow, this global callback is a clean No-Op
+        // because the global policy is never set on modern streamlined EMM paths.
+        // Even if any Legacy EMM invoke the global setter, the enforceUserSecurityLogging
+        // and enforceDeviceSecurityLogging callbacks would complete the enforcement.
         return AndroidFuture.completedFuture(true);
     }
 
+    /** Enforces the user-specific security logging policy. */
+    public static CompletableFuture<Boolean> enforceUserSecurityLogging(
+            @Nullable Integer value,
+            @NonNull Context context,
+            int userId,
+            @NonNull PolicyKey policyKey) {
+        final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
+        boolean enabled = value != null && value == Reporting.SECURITY_LOGGING_ENABLED;
+        dpmi.enforceUserSecurityLoggingPolicy(userId, enabled);
+        return AndroidFuture.completedFuture(true);
+    }
+
+    /** Enforces the device-wide security logging policy. */
+    public static CompletableFuture<Boolean> enforceDeviceSecurityLogging(
+            @Nullable Integer value,
+            @NonNull Context context,
+            int userId,
+            @NonNull PolicyKey policyKey) {
+        final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
+        boolean enabled = value != null && value == Reporting.SECURITY_LOGGING_ENABLED;
+        dpmi.enforceDeviceSecurityLoggingPolicy(enabled);
+        return AndroidFuture.completedFuture(true);
+    }
     /** Enforces the network logging policy. */
     public static CompletableFuture<Boolean> enforceNetworkLogging(
             @Nullable Integer value,
