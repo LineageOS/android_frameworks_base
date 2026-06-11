@@ -1463,16 +1463,6 @@ public class AuthController implements
     }
 
     /**
-     * Provides a float that represents the resolution scale(if the controller is for UDFPS).
-     */
-    public interface ScaleFactorProvider {
-        /**
-         * Returns a float representing the scaled resolution(if the controller if for UDFPS).
-         */
-        float provide();
-    }
-
-    /**
      * AuthController callback used to receive signal for when biometric authenticators are
      * registered.
      */

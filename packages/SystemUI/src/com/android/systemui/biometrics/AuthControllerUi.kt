@@ -20,7 +20,6 @@ import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator.Modality
 import android.hardware.biometrics.PromptInfo
 import android.view.WindowManager
-import com.android.systemui.biometrics.AuthController.ScaleFactorProvider
 import java.io.PrintWriter
 
 /** Top level container/controller for the BiometricPrompt UI. */
