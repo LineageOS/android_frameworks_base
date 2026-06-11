@@ -19,12 +19,12 @@ package com.android.wm.shell.desktopmode
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SingleInstanceRemoteListener
-import com.android.wm.shell.common.transition.TransitionStateHolder
 import com.android.wm.shell.dagger.DynamicOverride
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.desktopmode.data.DesktopRepository.DeskChangeListener
 import com.android.wm.shell.desktopmode.data.DesktopRepository.VisibleTasksListener
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.sysui.ShellController
 import javax.inject.Inject
@@ -37,7 +37,7 @@ constructor(
     @param:ShellMainThread private val mainExecutor: ShellExecutor,
     @param:DynamicOverride private val userRepositories: DesktopUserRepositories,
     private val shellController: ShellController,
-    private val transitionStateHolder: TransitionStateHolder,
+    private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
 ) {
 
     private var remoteListener:
@@ -207,7 +207,8 @@ constructor(
 
             override fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int) {
                 if (shellController.isOverviewVisible(displayId) != true) return
-                if (transitionStateHolder.isRecentsTransitionRunning() != false) return
+                if (recentsTransitionStateTracker
+                    .forDisplay(displayId)?.isRecentsTransitionRunning() == true) return
                 // protolog:skip-transform
                 ProtoLog.v(
                     WM_SHELL_DESKTOP_MODE,

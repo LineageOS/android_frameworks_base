@@ -80,7 +80,6 @@ import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDisplayLayoutState;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.common.suppliers.TransactionSupplier;
-import com.android.wm.shell.common.transition.TransitionStateHolder;
 import com.android.wm.shell.compatui.api.CompatUIHandler;
 import com.android.wm.shell.compatui.api.CompatUISharedRepositoryCleanUp;
 import com.android.wm.shell.compatui.letterbox.DelegateLetterboxTransitionObserver;
@@ -201,6 +200,7 @@ import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
+import com.android.wm.shell.recents.RecentsTransitionStateTracker;
 import com.android.wm.shell.scrolltotop.ScrollToTopController;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.annotations.ShellAnimationThread;
@@ -929,7 +929,7 @@ public abstract class WMShellModule {
             PipTransitionState pipTransitionState,
             LockTaskChangeListener lockTaskChangeListener,
             LauncherApps launcherApps,
-            TransitionStateHolder transitionStateHolder,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesksController desksController,
             @DynamicOverride DeskExitPolicy deskExitPolicy,
             Optional<DesktopTasksTransitionObserver> desktopTasksTransitionObserver,
@@ -998,7 +998,7 @@ public abstract class WMShellModule {
                         : Optional.empty(),
                 lockTaskChangeListener,
                 launcherApps,
-                transitionStateHolder,
+                recentsTransitionStateTracker,
                 desksController,
                 deskExitPolicy,
                 desktopTasksTransitionObserver.get(),
@@ -1437,7 +1437,7 @@ public abstract class WMShellModule {
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
             Optional<RecentTasksController> recentTasksController,
-            PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
@@ -1471,7 +1471,7 @@ public abstract class WMShellModule {
                 captionVisibilityHelper, windowDecorCaptionRepository,
                 activityOrientationChangeHandler, focusTransitionObserver, desktopModeEventLogger,
                 desktopModeUiEventLogger, taskResourceLoader, recentTasksController,
-                perDisplayRecentsTransitionStateListener,
+                recentsTransitionStateTracker,
                 desktopModeCompatPolicy, desktopTilingDecorViewModel,
                 multiDisplayDragMoveIndicatorController, compatUI.orElse(null),
                 desksOrganizer, shelldesktopState, desktopConfig, userProfileContexts,

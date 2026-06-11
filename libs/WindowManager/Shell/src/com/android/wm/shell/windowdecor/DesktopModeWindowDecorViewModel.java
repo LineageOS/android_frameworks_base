@@ -132,6 +132,7 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState;
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
 import com.android.wm.shell.recents.RecentTasksController;
+import com.android.wm.shell.recents.RecentsTransitionStateTracker;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
@@ -289,7 +290,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final TaskPositionerFactory mTaskPositionerFactory;
     private final FocusTransitionObserver mFocusTransitionObserver;
     private final Optional<RecentTasksController> mRecentTasksController;
-    private final PerDisplayRecentsTransitionStateListener mRecentsTransitionStateListener;
+    private final RecentsTransitionStateTracker mRecentsTransitionStateTracker;
     private final DesktopModeEventLogger mDesktopModeEventLogger;
     private final DesktopModeUiEventLogger mDesktopModeUiEventLogger;
     private final WindowDecorTaskResourceLoader mTaskResourceLoader;
@@ -344,7 +345,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
             Optional<RecentTasksController> recentTasksController,
-            PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
@@ -407,7 +408,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 desktopModeUiEventLogger,
                 taskResourceLoader,
                 recentTasksController,
-                perDisplayRecentsTransitionStateListener,
+                recentsTransitionStateTracker,
                 desktopModeCompatPolicy,
                 desktopTilingDecorViewModel,
                 multiDisplayDragMoveIndicatorController,
@@ -473,7 +474,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
             Optional<RecentTasksController> recentTasksController,
-            PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
@@ -593,7 +594,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mVeiledTaskResizer = veiledTaskResizer;
         mMultiDisplayTaskMover = multiDisplayTaskMover;
         mRecentTasksController = recentTasksController;
-        mRecentsTransitionStateListener = perDisplayRecentsTransitionStateListener;
+        mRecentsTransitionStateTracker = recentsTransitionStateTracker;
         mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
         shellInit.addInitCallback(this::onInit, this);
     }
@@ -1984,7 +1985,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mAppToWebRepository,
                     mCaptionVisibilityHelper,
                     mFocusTransitionObserver,
-                    mRecentsTransitionStateListener,
+                    mRecentsTransitionStateTracker,
                     (displayId) -> isStatusBarHovered(displayId),
                     mLockTaskChangeListener,
                     mPinnedLayerController,

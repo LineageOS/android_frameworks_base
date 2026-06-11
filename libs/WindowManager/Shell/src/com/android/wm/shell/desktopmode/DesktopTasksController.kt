@@ -116,7 +116,6 @@ import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SingleInstanceRemoteListener
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.common.UserProfileContexts
-import com.android.wm.shell.common.transition.TransitionStateHolder
 import com.android.wm.shell.desktopmode.DesktopMixedTransitionHandler.PendingMixedTransition
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.ExitReason
@@ -170,6 +169,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.recents.RecentsTransitionHandler
 import com.android.wm.shell.recents.RecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
 import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 import com.android.wm.shell.shared.R as SharedR
@@ -289,7 +289,7 @@ class DesktopTasksController(
     private val pipTransitionState: Optional<PipTransitionState>,
     private val lockTaskChangeListener: LockTaskChangeListener,
     private val launcherApps: LauncherApps,
-    private val transitionStateHolder: TransitionStateHolder,
+    private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
     private val desksController: DesksController,
     private val deskExitPolicy: DeskExitPolicy,
     private val desktopTasksTransitionObserver: DesktopTasksTransitionObserver,
@@ -6798,7 +6798,7 @@ class DesktopTasksController(
     // TODO: b/457313894 - remove this method once IDesktopModeImpl is moved to a separate class.
     /** Creates a new instance of the external interface to pass to another process. */
     public fun createExternalInterface(): ExternalInterfaceBinder =
-        IDesktopModeImpl(shellController, transitionStateHolder, this, desktopRemoteListener)
+        IDesktopModeImpl(shellController, recentsTransitionStateTracker, this, desktopRemoteListener)
 
     /**
      * Perform checks required on drag move. Create/release fullscreen indicator as needed.
@@ -7638,7 +7638,7 @@ class DesktopTasksController(
     @BinderThread
     private class IDesktopModeImpl(
         private var shellController: ShellController?,
-        private var transitionStateHolder: TransitionStateHolder?,
+        private var recentsTransitionStateTracker: RecentsTransitionStateTracker?,
         private var controller: DesktopTasksController?,
         private val desktopRemoteListener: DesktopRemoteListener,
     ) : IDesktopMode.Stub(), ExternalInterfaceBinder {
@@ -7665,7 +7665,7 @@ class DesktopTasksController(
             remoteListener.unregister()
             controller = null
             shellController = null
-            transitionStateHolder = null
+            recentsTransitionStateTracker = null
         }
 
         override fun createDesk(displayId: Int) {
