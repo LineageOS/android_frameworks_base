@@ -21,11 +21,11 @@ import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Issue
 import org.junit.Test
 
-class MapLatestDetectorTest : SystemUILintDetectorTest() {
+class FlowLatestDetectorTest : SystemUILintDetectorTest() {
 
-    override fun getDetector(): Detector = MapLatestDetector()
+    override fun getDetector(): Detector = FlowLatestDetector()
 
-    override fun getIssues(): List<Issue> = listOf(MapLatestDetector.ISSUE)
+    override fun getIssues(): List<Issue> = listOf(FlowLatestDetector.ISSUE)
 
     @Test
     fun mapLatestWithNonSuspendingLambda_flagsWarning() {

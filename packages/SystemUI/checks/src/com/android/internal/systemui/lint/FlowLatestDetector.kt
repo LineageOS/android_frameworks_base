@@ -36,7 +36,7 @@ import org.jetbrains.uast.visitor.AbstractUastVisitor
  * suggests replacing it with `map` or `mapDirect`.
  */
 @Suppress("UnstableApiUsage")
-class MapLatestDetector : Detector(), SourceCodeScanner {
+class FlowLatestDetector : Detector(), SourceCodeScanner {
 
     override fun getApplicableMethodNames(): List<String> = listOf("mapLatest")
 
@@ -125,7 +125,7 @@ class MapLatestDetector : Detector(), SourceCodeScanner {
                 priority = 8,
                 severity = Severity.WARNING,
                 implementation =
-                    Implementation(MapLatestDetector::class.java, Scope.JAVA_FILE_SCOPE),
+                    Implementation(FlowLatestDetector::class.java, Scope.JAVA_FILE_SCOPE),
             )
     }
 }
