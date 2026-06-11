@@ -57,6 +57,6 @@ flag {
     name: "enable_live_update_notifications"
     namespace: "printing"
     description: "Enable Live update notifications for print jobs."
-    bug: "520508922"
+    bug: "515223292"
 }
 
