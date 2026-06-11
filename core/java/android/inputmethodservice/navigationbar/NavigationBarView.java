@@ -389,7 +389,7 @@ public final class NavigationBarView extends FrameLayout {
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         mTmpLastConfiguration.updateFrom(mConfiguration);
-        final int changes = mConfiguration.updateFrom(newConfig);
+        mConfiguration.updateFrom(newConfig);
 
         updateIcons(mTmpLastConfiguration);
         if (mTmpLastConfiguration.densityDpi != mConfiguration.densityDpi
