@@ -179,6 +179,16 @@ flag {
 }
 
 flag {
+    name: "guard_package_monitor_boot_callbacks"
+    namespace: "accessibility"
+    description: "Guard PackageMonitor callbacks to prevent early initialization during boot."
+    bug: "521133817"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "input_shared_looper"
     namespace: "accessibility"
     description: "AccessibilityInputFilter shares its looper with touch-based classes it instantiates."
