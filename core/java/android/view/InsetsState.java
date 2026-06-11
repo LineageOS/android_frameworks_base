@@ -926,8 +926,8 @@ public class InsetsState implements Parcelable {
                 + "  mRoundedCornerFrame=" + mRoundedCornerFrame
                 + ", mPrivacyIndicatorBounds=" + mPrivacyIndicatorBounds
                 + ", mDisplayShape=" + mDisplayShape
-                + ", mSources= { " + joiner
-                + " }";
+                + ", mSources= { " + joiner + " } "
+                + "}";
     }
 
     /**
