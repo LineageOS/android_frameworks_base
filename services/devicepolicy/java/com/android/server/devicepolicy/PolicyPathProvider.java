@@ -20,21 +20,19 @@ import android.os.Environment;
 
 import java.io.File;
 
-/**
- * Interface providing directories for various DPMS files.
- */
+/** Interface providing directories for various DPMS files. */
 public interface PolicyPathProvider {
     /**
-     * Returns policy data directory for system user, typically /data/system
-     * Used for SYSTEM_USER policies, device owner file and policy version file.
+     * Returns policy data directory for system user, typically /data/system Used for SYSTEM_USER
+     * policies, device owner file and policy version file.
      */
     default File getDataSystemDirectory() {
         return Environment.getDataSystemDirectory();
     }
 
     /**
-     * Returns policy data directory for a given user, typically /data/system/users/$userId
-     * Used for non-system user policies and profile owner files.
+     * Returns policy data directory for a given user, typically /data/system/users/$userId Used for
+     * non-system user policies and profile owner files.
      */
     default File getUserSystemDirectory(int userId) {
         return Environment.getUserSystemDirectory(userId);

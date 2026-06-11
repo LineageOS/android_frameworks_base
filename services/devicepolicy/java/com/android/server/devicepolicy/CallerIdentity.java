@@ -23,21 +23,18 @@ import android.os.UserHandle;
 import java.util.Objects;
 
 /**
- * Caller identity containing the caller's UID, package name and component name.
- * All parameters are verified on object creation unless the component name is null and the
- * caller is a delegate.
+ * Caller identity containing the caller's UID, package name and component name. All parameters are
+ * verified on object creation unless the component name is null and the caller is a delegate.
  */
 public final class CallerIdentity {
 
     private final int mPid;
     private final int mUid;
-    @Nullable
-    private final String mPackageName;
-    @Nullable
-    private final ComponentName mComponentName;
+    @Nullable private final String mPackageName;
+    @Nullable private final ComponentName mComponentName;
 
-    public CallerIdentity(int pid, int uid, @Nullable String packageName,
-            @Nullable ComponentName componentName) {
+    public CallerIdentity(
+            int pid, int uid, @Nullable String packageName, @Nullable ComponentName componentName) {
         mPid = pid;
         mUid = uid;
         mPackageName = packageName;

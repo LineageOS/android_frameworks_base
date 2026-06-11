@@ -26,5 +26,6 @@ import java.io.IOException;
 
 public abstract class PolicySerializer<V> {
     abstract void saveToXml(TypedXmlSerializer serializer, @NonNull V value) throws IOException;
+
     abstract PolicyValue<V> readFromXml(TypedXmlPullParser parser);
 }

@@ -59,9 +59,7 @@ import java.security.SecureRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Class managing bugreport collection upon device owner's request.
- */
+/** Class managing bugreport collection upon device owner's request. */
 public class RemoteBugreportManager {
 
     static final String BUGREPORT_MIMETYPE = "application/vnd.android.bugreport";
@@ -73,11 +71,12 @@ public class RemoteBugreportManager {
 
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
-            NOTIFICATION_BUGREPORT_STARTED,
-            NOTIFICATION_BUGREPORT_ACCEPTED_NOT_FINISHED,
-            NOTIFICATION_BUGREPORT_FINISHED_NOT_ACCEPTED
+        NOTIFICATION_BUGREPORT_STARTED,
+        NOTIFICATION_BUGREPORT_ACCEPTED_NOT_FINISHED,
+        NOTIFICATION_BUGREPORT_FINISHED_NOT_ACCEPTED
     })
     @interface RemoteBugreportNotificationType {}
+
     private final DevicePolicyManagerService mService;
     private final Injector mInjector;
 
@@ -90,39 +89,41 @@ public class RemoteBugreportManager {
 
     private final Handler mHandler;
 
-    private final Runnable mRemoteBugreportTimeoutRunnable = () -> {
-        if (mRemoteBugreportServiceIsActive.get()) {
-            onBugreportFailed();
-        }
-    };
+    private final Runnable mRemoteBugreportTimeoutRunnable =
+            () -> {
+                if (mRemoteBugreportServiceIsActive.get()) {
+                    onBugreportFailed();
+                }
+            };
 
-    private final BroadcastReceiver mRemoteBugreportFinishedReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (ACTION_REMOTE_BUGREPORT_DISPATCH.equals(intent.getAction())
-                    && mRemoteBugreportServiceIsActive.get()) {
-                onBugreportFinished(intent);
-            }
-        }
-    };
+    private final BroadcastReceiver mRemoteBugreportFinishedReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (ACTION_REMOTE_BUGREPORT_DISPATCH.equals(intent.getAction())
+                            && mRemoteBugreportServiceIsActive.get()) {
+                        onBugreportFinished(intent);
+                    }
+                }
+            };
 
-    private final BroadcastReceiver mRemoteBugreportConsentReceiver = new BroadcastReceiver() {
+    private final BroadcastReceiver mRemoteBugreportConsentReceiver =
+            new BroadcastReceiver() {
 
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            final String action = intent.getAction();
-            cancelNotification();
-            if (ACTION_BUGREPORT_SHARING_ACCEPTED.equals(action)) {
-                onBugreportSharingAccepted();
-            } else if (ACTION_BUGREPORT_SHARING_DECLINED.equals(action)) {
-                onBugreportSharingDeclined();
-            }
-            mContext.unregisterReceiver(mRemoteBugreportConsentReceiver);
-        }
-    };
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    final String action = intent.getAction();
+                    cancelNotification();
+                    if (ACTION_BUGREPORT_SHARING_ACCEPTED.equals(action)) {
+                        onBugreportSharingAccepted();
+                    } else if (ACTION_BUGREPORT_SHARING_DECLINED.equals(action)) {
+                        onBugreportSharingDeclined();
+                    }
+                    mContext.unregisterReceiver(mRemoteBugreportConsentReceiver);
+                }
+            };
 
-    public RemoteBugreportManager(
-            DevicePolicyManagerService service, Injector injector) {
+    public RemoteBugreportManager(DevicePolicyManagerService service, Injector injector) {
         mService = service;
         mInjector = injector;
         mContext = service.mContext;
@@ -136,8 +137,9 @@ public class RemoteBugreportManager {
 
         // Fill the component explicitly to prevent the PendingIntent from being intercepted
         // and fired with crafted target. b/155183624
-        final ActivityInfo targetInfo = dialogIntent.resolveActivityInfo(
-                mContext.getPackageManager(), PackageManager.MATCH_SYSTEM_ONLY);
+        final ActivityInfo targetInfo =
+                dialogIntent.resolveActivityInfo(
+                        mContext.getPackageManager(), PackageManager.MATCH_SYSTEM_ONLY);
         if (targetInfo != null) {
             dialogIntent.setComponent(targetInfo.getComponentName());
         } else {
@@ -145,8 +147,14 @@ public class RemoteBugreportManager {
         }
 
         // Simple notification clicks are immutable
-        final PendingIntent pendingDialogIntent = PendingIntent.getActivityAsUser(mContext, type,
-                dialogIntent, PendingIntent.FLAG_IMMUTABLE, null, UserHandle.CURRENT);
+        final PendingIntent pendingDialogIntent =
+                PendingIntent.getActivityAsUser(
+                        mContext,
+                        type,
+                        dialogIntent,
+                        PendingIntent.FLAG_IMMUTABLE,
+                        null,
+                        UserHandle.CURRENT);
 
         final Notification.Builder builder =
                 new Notification.Builder(mContext, SystemNotificationChannels.DEVICE_ADMIN)
@@ -154,37 +162,61 @@ public class RemoteBugreportManager {
                         .setOngoing(true)
                         .setLocalOnly(true)
                         .setContentIntent(pendingDialogIntent)
-                        .setColor(mContext.getColor(
-                                com.android.internal.R.color.system_notification_accent_color))
+                        .setColor(
+                                mContext.getColor(
+                                        com.android.internal.R.color
+                                                .system_notification_accent_color))
                         .extend(new Notification.TvExtender());
 
         if (type == NOTIFICATION_BUGREPORT_ACCEPTED_NOT_FINISHED) {
-            builder.setContentTitle(mContext.getString(
-                        R.string.sharing_remote_bugreport_notification_title))
+            builder.setContentTitle(
+                            mContext.getString(
+                                    R.string.sharing_remote_bugreport_notification_title))
                     .setProgress(0, 0, true);
         } else if (type == NOTIFICATION_BUGREPORT_STARTED) {
-            builder.setContentTitle(mContext.getString(
-                        R.string.taking_remote_bugreport_notification_title))
+            builder.setContentTitle(
+                            mContext.getString(R.string.taking_remote_bugreport_notification_title))
                     .setProgress(0, 0, true);
         } else if (type == NOTIFICATION_BUGREPORT_FINISHED_NOT_ACCEPTED) {
             // Simple notification action button clicks are immutable
-            final PendingIntent pendingIntentAccept = PendingIntent.getBroadcast(mContext,
-                    NOTIFICATION_ID, new Intent(ACTION_BUGREPORT_SHARING_ACCEPTED),
-                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            final PendingIntent pendingIntentAccept =
+                    PendingIntent.getBroadcast(
+                            mContext,
+                            NOTIFICATION_ID,
+                            new Intent(ACTION_BUGREPORT_SHARING_ACCEPTED),
+                            PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             // Simple notification action button clicks are immutable
-            final PendingIntent pendingIntentDecline = PendingIntent.getBroadcast(mContext,
-                    NOTIFICATION_ID, new Intent(ACTION_BUGREPORT_SHARING_DECLINED),
-                    PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            builder.addAction(new Notification.Action.Builder(null /* icon */, mContext.getString(
-                        R.string.decline_remote_bugreport_action), pendingIntentDecline).build())
-                    .addAction(new Notification.Action.Builder(null /* icon */, mContext.getString(
-                        R.string.share_remote_bugreport_action), pendingIntentAccept).build())
-                    .setContentTitle(mContext.getString(
-                        R.string.share_remote_bugreport_notification_title))
-                    .setContentText(mContext.getString(
-                        R.string.share_remote_bugreport_notification_message_finished))
-                    .setStyle(new Notification.BigTextStyle().bigText(mContext.getString(
-                        R.string.share_remote_bugreport_notification_message_finished)));
+            final PendingIntent pendingIntentDecline =
+                    PendingIntent.getBroadcast(
+                            mContext,
+                            NOTIFICATION_ID,
+                            new Intent(ACTION_BUGREPORT_SHARING_DECLINED),
+                            PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            builder.addAction(
+                            new Notification.Action.Builder(
+                                            null /* icon */,
+                                            mContext.getString(
+                                                    R.string.decline_remote_bugreport_action),
+                                            pendingIntentDecline)
+                                    .build())
+                    .addAction(
+                            new Notification.Action.Builder(
+                                            null /* icon */,
+                                            mContext.getString(
+                                                    R.string.share_remote_bugreport_action),
+                                            pendingIntentAccept)
+                                    .build())
+                    .setContentTitle(
+                            mContext.getString(R.string.share_remote_bugreport_notification_title))
+                    .setContentText(
+                            mContext.getString(
+                                    R.string.share_remote_bugreport_notification_message_finished))
+                    .setStyle(
+                            new Notification.BigTextStyle()
+                                    .bigText(
+                                            mContext.getString(
+                                                    R.string
+                                                            .share_remote_bugreport_notification_message_finished)));
         }
 
         return builder.build();
@@ -192,6 +224,7 @@ public class RemoteBugreportManager {
 
     /**
      * Initiates bugreport collection.
+     *
      * @return whether collection was initiated successfully.
      */
     public boolean requestBugreport() {
@@ -229,8 +262,8 @@ public class RemoteBugreportManager {
         try {
             final IntentFilter filterFinished =
                     new IntentFilter(ACTION_REMOTE_BUGREPORT_DISPATCH, BUGREPORT_MIMETYPE);
-            mContext.registerReceiver(mRemoteBugreportFinishedReceiver, filterFinished,
-                    Context.RECEIVER_EXPORTED);
+            mContext.registerReceiver(
+                    mRemoteBugreportFinishedReceiver, filterFinished, Context.RECEIVER_EXPORTED);
         } catch (IntentFilter.MalformedMimeTypeException e) {
             // should never happen, as setting a constant
             Slogf.w(LOG_TAG, e, "Failed to set type %s", BUGREPORT_MIMETYPE);
@@ -272,7 +305,8 @@ public class RemoteBugreportManager {
         mService.setDeviceOwnerRemoteBugreportUriAndHash(null, null);
         cancelNotification();
         final Bundle extras = new Bundle();
-        extras.putInt(DeviceAdminReceiver.EXTRA_BUGREPORT_FAILURE_REASON,
+        extras.putInt(
+                DeviceAdminReceiver.EXTRA_BUGREPORT_FAILURE_REASON,
                 DeviceAdminReceiver.BUGREPORT_FAILURE_FAILED_COMPLETING);
         mService.sendDeviceOwnerCommand(DeviceAdminReceiver.ACTION_BUGREPORT_FAILED, extras);
         mContext.unregisterReceiver(mRemoteBugreportConsentReceiver);
@@ -291,8 +325,7 @@ public class RemoteBugreportManager {
 
     private void onBugreportSharingDeclined() {
         if (mRemoteBugreportServiceIsActive.get()) {
-            mInjector.systemPropertiesSet(CTL_STOP,
-                    REMOTE_BUGREPORT_SERVICE);
+            mInjector.systemPropertiesSet(CTL_STOP, REMOTE_BUGREPORT_SERVICE);
             mRemoteBugreportServiceIsActive.set(false);
             mHandler.removeCallbacks(mRemoteBugreportTimeoutRunnable);
             mContext.unregisterReceiver(mRemoteBugreportFinishedReceiver);
@@ -313,7 +346,8 @@ public class RemoteBugreportManager {
             mService.sendBugreportToDeviceOwner(bugreportUri, bugreportHash);
         } catch (FileNotFoundException e) {
             final Bundle extras = new Bundle();
-            extras.putInt(DeviceAdminReceiver.EXTRA_BUGREPORT_FAILURE_REASON,
+            extras.putInt(
+                    DeviceAdminReceiver.EXTRA_BUGREPORT_FAILURE_REASON,
                     DeviceAdminReceiver.BUGREPORT_FAILURE_FILE_NO_LONGER_AVAILABLE);
             mService.sendDeviceOwnerCommand(DeviceAdminReceiver.ACTION_BUGREPORT_FAILED, extras);
         } finally {
@@ -338,12 +372,12 @@ public class RemoteBugreportManager {
     }
 
     private void notify(@RemoteBugreportNotificationType int type) {
-        mInjector.getNotificationManager()
+        mInjector
+                .getNotificationManager()
                 .notifyAsUser(LOG_TAG, NOTIFICATION_ID, buildNotification(type), UserHandle.ALL);
     }
 
     private void cancelNotification() {
-        mInjector.getNotificationManager()
-                .cancelAsUser(LOG_TAG, NOTIFICATION_ID, UserHandle.ALL);
+        mInjector.getNotificationManager().cancelAsUser(LOG_TAG, NOTIFICATION_ID, UserHandle.ALL);
     }
 }

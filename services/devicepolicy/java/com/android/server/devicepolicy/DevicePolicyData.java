@@ -134,10 +134,10 @@ class DevicePolicyData {
     // This is the list of component allowed to start lock task mode.
     List<String> mLockTaskPackages = new ArrayList<>();
 
-    /** @deprecated moved to DevicePolicyEngine. */
-    @Deprecated
-    @Nullable
-    List<String> mUserControlDisabledPackages;
+    /**
+     * @deprecated moved to DevicePolicyEngine.
+     */
+    @Deprecated @Nullable List<String> mUserControlDisabledPackages;
 
     // Bitfield of feature flags to be enabled during LockTask mode.
     // We default on the power button menu, in order to be consistent with pre-P behaviour.
@@ -182,8 +182,8 @@ class DevicePolicyData {
     String mNewUserDisclaimer = NEW_USER_DISCLAIMER_NOT_NEEDED;
 
     /**
-     * Effective state of the feature flag. It is updated to the current configuration value
-     * during boot and doesn't change value after than unless overridden by test code.
+     * Effective state of the feature flag. It is updated to the current configuration value during
+     * boot and doesn't change value after than unless overridden by test code.
      */
     boolean mEffectiveKeepProfilesRunning = false;
 
@@ -191,9 +191,7 @@ class DevicePolicyData {
         mUserId = userId;
     }
 
-    /**
-     * Serializes DevicePolicyData object as XML.
-     */
+    /** Serializes DevicePolicyData object as XML. */
     static boolean store(DevicePolicyData policyData, JournaledFile file) {
         FileOutputStream stream = null;
         File chooseForWrite = null;
@@ -208,7 +206,9 @@ class DevicePolicyData {
 
             out.startTag(null, "policies");
             if (policyData.mRestrictionsProvider != null) {
-                out.attribute(null, ATTR_PERMISSION_PROVIDER,
+                out.attribute(
+                        null,
+                        ATTR_PERMISSION_PROVIDER,
                         policyData.mRestrictionsProvider.flattenToString());
             }
             if (policyData.mUserSetupComplete) {
@@ -233,7 +233,10 @@ class DevicePolicyData {
 
             if (policyData.mFactoryResetFlags != 0) {
                 if (VERBOSE_LOG) {
-                    Slogf.v(TAG, "Storing factory reset flags for user %d: %s", policyData.mUserId,
+                    Slogf.v(
+                            TAG,
+                            "Storing factory reset flags for user %d: %s",
+                            policyData.mUserId,
                             factoryResetFlagsToString(policyData.mFactoryResetFlags));
                 }
                 out.attributeInt(null, ATTR_FACTORY_RESET_FLAGS, policyData.mFactoryResetFlags);
@@ -419,7 +422,9 @@ class DevicePolicyData {
      * @param adminInfoSupplier function that queries DeviceAdminInfo from PackageManager
      * @param ownerComponent device or profile owner component if any.
      */
-    static void load(DevicePolicyData policy, JournaledFile journaledFile,
+    static void load(
+            DevicePolicyData policy,
+            JournaledFile journaledFile,
             Function<ComponentName, DeviceAdminInfo> adminInfoSupplier,
             ComponentName ownerComponent) {
         FileInputStream stream = null;
@@ -432,8 +437,7 @@ class DevicePolicyData {
 
             int type;
             while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
-                    && type != XmlPullParser.START_TAG) {
-            }
+                    && type != XmlPullParser.START_TAG) {}
             String tag = parser.getName();
             if (!"policies".equals(tag)) {
                 throw new XmlPullParserException(
@@ -455,8 +459,8 @@ class DevicePolicyData {
             if (Boolean.toString(true).equals(paired)) {
                 policy.mPaired = true;
             }
-            String deviceProvisioningConfigApplied = parser.getAttributeValue(null,
-                    ATTR_DEVICE_PROVISIONING_CONFIG_APPLIED);
+            String deviceProvisioningConfigApplied =
+                    parser.getAttributeValue(null, ATTR_DEVICE_PROVISIONING_CONFIG_APPLIED);
             if (Boolean.toString(true).equals(deviceProvisioningConfigApplied)) {
                 policy.mDeviceProvisioningConfigApplied = true;
             }
@@ -472,7 +476,10 @@ class DevicePolicyData {
 
             policy.mFactoryResetFlags = parser.getAttributeInt(null, ATTR_FACTORY_RESET_FLAGS, 0);
             if (VERBOSE_LOG) {
-                Slogf.v(TAG, "Restored factory reset flags for user %d: %s", policy.mUserId,
+                Slogf.v(
+                        TAG,
+                        "Restored factory reset flags for user %d: %s",
+                        policy.mUserId,
                         factoryResetFlagsToString(policy.mFactoryResetFlags));
             }
             policy.mFactoryResetReason = parser.getAttributeValue(null, ATTR_FACTORY_RESET_REASON);
@@ -485,7 +492,7 @@ class DevicePolicyData {
             policy.mOwnerInstalledCaCerts.clear();
             policy.mUserControlDisabledPackages = null;
             while ((type = parser.next()) != XmlPullParser.END_DOCUMENT
-                   && (type != XmlPullParser.END_TAG || parser.getDepth() > outerDepth)) {
+                    && (type != XmlPullParser.END_TAG || parser.getDepth() > outerDepth)) {
                 if (type == XmlPullParser.END_TAG || type == XmlPullParser.TEXT) {
                     continue;
                 }
@@ -493,8 +500,8 @@ class DevicePolicyData {
                 if ("admin".equals(tag)) {
                     String name = parser.getAttributeValue(null, "name");
                     try {
-                        DeviceAdminInfo dai = adminInfoSupplier.apply(
-                                ComponentName.unflattenFromString(name));
+                        DeviceAdminInfo dai =
+                                adminInfoSupplier.apply(ComponentName.unflattenFromString(name));
 
                         if (dai != null) {
                             // b/123415062: If DA, overwrite with the stored policies that were
@@ -515,8 +522,8 @@ class DevicePolicyData {
                     policy.mAdminRecordMap.put(ar.mPackageName, ar);
                 } else if ("delegation".equals(tag)) {
                     // Parse delegation info.
-                    final String delegatePackage = parser.getAttributeValue(null,
-                            "delegatePackage");
+                    final String delegatePackage =
+                            parser.getAttributeValue(null, "delegatePackage");
                     final String scope = parser.getAttributeValue(null, "scope");
 
                     // Get a reference to the scopes list for the delegatePackage.
@@ -554,8 +561,7 @@ class DevicePolicyData {
                     policy.mLastSecurityLogRetrievalTime =
                             parser.getAttributeLong(null, ATTR_VALUE);
                 } else if (TAG_LAST_BUG_REPORT_REQUEST.equals(tag)) {
-                    policy.mLastBugReportRequestTime =
-                            parser.getAttributeLong(null, ATTR_VALUE);
+                    policy.mLastBugReportRequestTime = parser.getAttributeLong(null, ATTR_VALUE);
                 } else if (TAG_LAST_NETWORK_LOG_RETRIEVAL.equals(tag)) {
                     policy.mLastNetworkLogsRetrievalTime =
                             parser.getAttributeLong(null, ATTR_VALUE);
@@ -571,15 +577,14 @@ class DevicePolicyData {
                 } else if (TAG_OWNER_INSTALLED_CA_CERT.equals(tag)) {
                     policy.mOwnerInstalledCaCerts.add(parser.getAttributeValue(null, ATTR_ALIAS));
                 } else if (TAG_APPS_SUSPENDED.equals(tag)) {
-                    policy.mAppsSuspended =
-                            parser.getAttributeBoolean(null, ATTR_VALUE, false);
+                    policy.mAppsSuspended = parser.getAttributeBoolean(null, ATTR_VALUE, false);
                 } else if (TAG_BYPASS_ROLE_QUALIFICATIONS.equals(tag)) {
                     policy.mBypassDevicePolicyManagementRoleQualifications = true;
                     policy.mCurrentRoleHolder = parser.getAttributeValue(null, ATTR_VALUE);
                 } else if (TAG_KEEP_PROFILES_RUNNING.equals(tag)) {
-                    policy.mEffectiveKeepProfilesRunning = parser.getAttributeBoolean(
-                            null, ATTR_VALUE, false);
-                // Deprecated tags below
+                    policy.mEffectiveKeepProfilesRunning =
+                            parser.getAttributeBoolean(null, ATTR_VALUE, false);
+                    // Deprecated tags below
                 } else if (TAG_PROTECTED_PACKAGES.equals(tag)) {
                     if (policy.mUserControlDisabledPackages == null) {
                         policy.mUserControlDisabledPackages = new ArrayList<>();
@@ -593,7 +598,10 @@ class DevicePolicyData {
             }
         } catch (FileNotFoundException e) {
             // Don't be noisy, this is normal if we haven't defined any policies.
-        } catch (NullPointerException | NumberFormatException | XmlPullParserException | IOException
+        } catch (NullPointerException
+                | NumberFormatException
+                | XmlPullParserException
+                | IOException
                 | IndexOutOfBoundsException e) {
             Slogf.w(TAG, e, "failed parsing %s", file);
         }
@@ -619,14 +627,19 @@ class DevicePolicyData {
                 }
             }
             if (!haveOwner) {
-                Slogf.w(TAG, "Previous password owner %s no longer active; disabling",
+                Slogf.w(
+                        TAG,
+                        "Previous password owner %s no longer active; disabling",
                         mPasswordOwner);
                 mPasswordOwner = -1;
             }
         }
     }
 
-    void setDelayedFactoryReset(@NonNull String reason, boolean wipeExtRequested, boolean wipeEuicc,
+    void setDelayedFactoryReset(
+            @NonNull String reason,
+            boolean wipeExtRequested,
+            boolean wipeEuicc,
             boolean wipeResetProtectionData) {
         mFactoryResetReason = reason;
 
@@ -647,7 +660,9 @@ class DevicePolicyData {
             if (mUserId == UserHandle.USER_SYSTEM) {
                 return true;
             }
-            Slogf.w(TAG, "isNewUserDisclaimerAcknowledged(%d): mNewUserDisclaimer is null",
+            Slogf.w(
+                    TAG,
+                    "isNewUserDisclaimerAcknowledged(%d): mNewUserDisclaimer is null",
                     mUserId);
             return false;
         }
@@ -658,7 +673,10 @@ class DevicePolicyData {
             case NEW_USER_DISCLAIMER_NEEDED:
                 return false;
             default:
-                Slogf.w(TAG, "isNewUserDisclaimerAcknowledged(%d): invalid value %s", mUserId,
+                Slogf.w(
+                        TAG,
+                        "isNewUserDisclaimerAcknowledged(%d): invalid value %s",
+                        mUserId,
                         mNewUserDisclaimer);
                 return false;
         }
@@ -666,8 +684,12 @@ class DevicePolicyData {
 
     void dump(IndentingPrintWriter pw) {
         pw.println();
-        pw.println("Enabled Device Admins (User " + mUserId + ", provisioningState: "
-                + mUserProvisioningState + "):");
+        pw.println(
+                "Enabled Device Admins (User "
+                        + mUserId
+                        + ", provisioningState: "
+                        + mUserProvisioningState
+                        + "):");
         final int n = mAdminList.size();
         for (int i = 0; i < n; i++) {
             ActiveAdmin ap = mAdminList.get(i);
@@ -696,28 +718,35 @@ class DevicePolicyData {
         }
         pw.println();
         pw.increaseIndent();
-        pw.print("mPasswordOwner="); pw.println(mPasswordOwner);
-        pw.print("mPasswordTokenHandle="); pw.println(Long.toHexString(mPasswordTokenHandle));
-        pw.print("mAppsSuspended="); pw.println(mAppsSuspended);
-        pw.print("mUserSetupComplete="); pw.println(mUserSetupComplete);
-        pw.print("mAffiliationIds="); pw.println(mAffiliationIds);
-        pw.print("mNewUserDisclaimer="); pw.println(mNewUserDisclaimer);
+        pw.print("mPasswordOwner=");
+        pw.println(mPasswordOwner);
+        pw.print("mPasswordTokenHandle=");
+        pw.println(Long.toHexString(mPasswordTokenHandle));
+        pw.print("mAppsSuspended=");
+        pw.println(mAppsSuspended);
+        pw.print("mUserSetupComplete=");
+        pw.println(mUserSetupComplete);
+        pw.print("mAffiliationIds=");
+        pw.println(mAffiliationIds);
+        pw.print("mNewUserDisclaimer=");
+        pw.println(mNewUserDisclaimer);
         if (mFactoryResetFlags != 0) {
-            pw.print("mFactoryResetFlags="); pw.print(mFactoryResetFlags);
+            pw.print("mFactoryResetFlags=");
+            pw.print(mFactoryResetFlags);
             pw.print(" (");
             pw.print(factoryResetFlagsToString(mFactoryResetFlags));
             pw.println(')');
         }
         if (mFactoryResetReason != null) {
-            pw.print("mFactoryResetReason="); pw.println(mFactoryResetReason);
+            pw.print("mFactoryResetReason=");
+            pw.println(mFactoryResetReason);
         }
         if (mDelegationMap.size() != 0) {
             pw.println("mDelegationMap=");
             pw.increaseIndent();
             for (int i = 0; i < mDelegationMap.size(); i++) {
                 List<String> delegationScopes = mDelegationMap.valueAt(i);
-                pw.println(mDelegationMap.keyAt(i) + "[size=" + delegationScopes.size()
-                        + "]");
+                pw.println(mDelegationMap.keyAt(i) + "[size=" + delegationScopes.size() + "]");
                 pw.increaseIndent();
                 for (int j = 0; j < delegationScopes.size(); j++) {
                     pw.println(j + ": " + delegationScopes.get(j));

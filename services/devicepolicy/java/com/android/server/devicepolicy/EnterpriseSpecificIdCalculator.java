@@ -42,8 +42,8 @@ class EnterpriseSpecificIdCalculator {
     private final String mMacAddress;
 
     @VisibleForTesting
-    EnterpriseSpecificIdCalculator(String imei, String meid, String serialNumber,
-            String macAddress) {
+    EnterpriseSpecificIdCalculator(
+            String imei, String meid, String serialNumber, String macAddress) {
         mImei = imei;
         mMeid = meid;
         mSerialNumber = serialNumber;
@@ -112,18 +112,19 @@ class EnterpriseSpecificIdCalculator {
 
     /**
      * Calculates the ESID.
+     *
      * @param profileOwnerPackage Package of the Device Policy Client that manages the device/
-     *                            profile. May not be null.
+     *     profile. May not be null.
      * @param enterpriseIdString The identifier for the enterprise in which the device/profile is
-     *                           being enrolled. This parameter may not be empty, but may be null.
-     *                           If called with {@code null}, will calculate an ESID with empty
-     *                           Enterprise ID.
+     *     being enrolled. This parameter may not be empty, but may be null. If called with {@code
+     *     null}, will calculate an ESID with empty Enterprise ID.
      */
     public String calculateEnterpriseId(String profileOwnerPackage, String enterpriseIdString) {
-        Preconditions.checkArgument(!TextUtils.isEmpty(profileOwnerPackage),
-                "owner package must be specified.");
+        Preconditions.checkArgument(
+                !TextUtils.isEmpty(profileOwnerPackage), "owner package must be specified.");
 
-        Preconditions.checkArgument(enterpriseIdString == null || !enterpriseIdString.isEmpty(),
+        Preconditions.checkArgument(
+                enterpriseIdString == null || !enterpriseIdString.isEmpty(),
                 "enterprise ID must either be null or non-empty.");
 
         if (enterpriseIdString == null) {
@@ -134,8 +135,8 @@ class EnterpriseSpecificIdCalculator {
         final byte[] imei = getPaddedImei().getBytes();
         final byte[] meid = getPaddedMeid().getBytes();
         final byte[] macAddress = mMacAddress.getBytes();
-        final int totalIdentifiersLength = serialNumber.length + imei.length + meid.length
-                + macAddress.length;
+        final int totalIdentifiersLength =
+                serialNumber.length + imei.length + meid.length + macAddress.length;
         final ByteBuffer fixedIdentifiers = ByteBuffer.allocate(totalIdentifiersLength);
         fixedIdentifiers.put(serialNumber);
         fixedIdentifiers.put(imei);
@@ -147,8 +148,9 @@ class EnterpriseSpecificIdCalculator {
         final ByteBuffer info = ByteBuffer.allocate(dpcPackage.length + enterpriseId.length);
         info.put(dpcPackage);
         info.put(enterpriseId);
-        final byte[] esidBytes = Util.computeHkdf("HMACSHA256", fixedIdentifiers.array(), null,
-                info.array(), ESID_LENGTH);
+        final byte[] esidBytes =
+                Util.computeHkdf(
+                        "HMACSHA256", fixedIdentifiers.array(), null, info.array(), ESID_LENGTH);
         ByteBuffer esidByteBuffer = ByteBuffer.wrap(esidBytes);
 
         VerifierDeviceIdentity firstId = new VerifierDeviceIdentity(esidByteBuffer.getLong());

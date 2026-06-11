@@ -72,8 +72,9 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
         return new BundlePolicyValue(bundle);
     }
 
-    private static void readBundle(Bundle restrictions, ArrayList<String> values,
-            TypedXmlPullParser parser) throws XmlPullParserException, IOException {
+    private static void readBundle(
+            Bundle restrictions, ArrayList<String> values, TypedXmlPullParser parser)
+            throws XmlPullParserException, IOException {
         int type = parser.getEventType();
         if (type == XmlPullParser.START_TAG && parser.getName().equals(TAG_ENTRY)) {
             String key = parser.getAttributeValue(null, ATTR_KEY);
@@ -82,13 +83,12 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
             if (count != -1) {
                 values.clear();
                 while (count > 0 && (type = parser.next()) != XmlPullParser.END_DOCUMENT) {
-                    if (type == XmlPullParser.START_TAG
-                            && parser.getName().equals(TAG_VALUE)) {
+                    if (type == XmlPullParser.START_TAG && parser.getName().equals(TAG_VALUE)) {
                         values.add(parser.nextText());
                         count--;
                     }
                 }
-                String [] valueStrings = new String[values.size()];
+                String[] valueStrings = new String[values.size()];
                 values.toArray(valueStrings);
                 restrictions.putStringArray(key, valueStrings);
             } else if (ATTR_TYPE_BUNDLE.equals(valType)) {
@@ -100,8 +100,8 @@ final class BundlePolicySerializer extends PolicySerializer<Bundle> {
                     Bundle childBundle = readBundleEntry(parser, values);
                     bundleList.add(childBundle);
                 }
-                restrictions.putParcelableArray(key,
-                        bundleList.toArray(new Bundle[bundleList.size()]));
+                restrictions.putParcelableArray(
+                        key, bundleList.toArray(new Bundle[bundleList.size()]));
             } else {
                 String value = parser.nextText();
                 if (ATTR_TYPE_BOOLEAN.equals(valType)) {

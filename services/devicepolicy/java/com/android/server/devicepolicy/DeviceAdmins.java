@@ -86,11 +86,7 @@ class DeviceAdmins {
     final Delegate mDelegate;
     final Lock mLock;
 
-    DeviceAdmins(
-            Lock lock,
-            Injector injector,
-            Owners owners,
-            Delegate delegate) {
+    DeviceAdmins(Lock lock, Injector injector, Owners owners, Delegate delegate) {
         mLock = lock;
         mInjector = injector;
         mOwners = owners;
@@ -98,9 +94,7 @@ class DeviceAdmins {
         mDelegate = delegate;
     }
 
-    /**
-     * Return the DPC type of the given caller.
-     */
+    /** Return the DPC type of the given caller. */
     public @DpcType int getDpcType(CallerIdentity caller) {
         // Check the permissions of DPCs
         if (isDefaultDeviceOwner(caller)) {

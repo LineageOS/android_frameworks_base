@@ -18,13 +18,12 @@ package com.android.server.devicepolicy;
 
 import android.app.admin.SecurityLog;
 
-/**
- * Helper to call native BoringSSL self test.
- */
+/** Helper to call native BoringSSL self test. */
 public class CryptoTestHelper {
     public static void runAndLogSelfTest() {
         final int result = runSelfTest();
         SecurityLog.writeEvent(SecurityLog.TAG_CRYPTO_SELF_TEST_COMPLETED, result);
     }
+
     private static native int runSelfTest();
 }

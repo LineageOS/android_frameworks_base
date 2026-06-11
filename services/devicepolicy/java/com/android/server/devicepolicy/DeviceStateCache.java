@@ -30,11 +30,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Stores a copy of the set of device state maintained by {@link DevicePolicyManager} which
- * is not directly related to admin policies. This lives in its own class so that the state
- * can be accessed from any place without risking dead locks.
+ * Stores a copy of the set of device state maintained by {@link DevicePolicyManager} which is not
+ * directly related to admin policies. This lives in its own class so that the state can be accessed
+ * from any place without risking dead locks.
  *
- * This class is an implementation detail for {@link DevicePolicyManagerService}.
+ * <p>This class is an implementation detail for {@link DevicePolicyManagerService}.
  */
 class DeviceStateCache {
     private final Object mLock = new Object();
@@ -55,8 +55,7 @@ class DeviceStateCache {
     private @MultiuserManagedDeviceProvisioningState int mMultiuserManagedDeviceProvisioningState =
             MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 
-    DeviceStateCache() {
-    }
+    DeviceStateCache() {}
 
     public boolean isDeviceProvisioned() {
         return mIsDeviceProvisioned;
@@ -120,8 +119,7 @@ class DeviceStateCache {
     }
 
     public boolean isUserOrganizationManaged(@UserIdInt int userHandle) {
-        if (mHasProfileOwner.getOrDefault(userHandle, false)
-                || hasEnterpriseDeviceOwner()) {
+        if (mHasProfileOwner.getOrDefault(userHandle, false) || hasEnterpriseDeviceOwner()) {
             return true;
         }
 

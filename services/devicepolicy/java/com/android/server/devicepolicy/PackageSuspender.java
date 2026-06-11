@@ -30,16 +30,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Helper class for calling into PackageManagerInternal.setPackagesSuspendedByAdmin.
- * Two main things this class encapsulates:
- *    1. Handling of the DPM internal suspension exemption list
- *    2. Calculating the failed packages result in the context of coexistence
+ * Helper class for calling into PackageManagerInternal.setPackagesSuspendedByAdmin. Two main things
+ * this class encapsulates: 1. Handling of the DPM internal suspension exemption list 2. Calculating
+ * the failed packages result in the context of coexistence
  *
- * 1 is handled by the two internal methods {@link #suspendWithExemption(Set)} and
- * {@link #unsuspendWithExemption(Set)} where the exemption list is taken into consideration
- * before and after calling {@link PackageManagerInternal#setPackagesSuspendedByAdmin}.
- * In order to compute 2, the resolved package suspension state before and after suspension is
- * needed as multiple admins can both suspend the same packages under coexistence.
+ * <p>1 is handled by the two internal methods {@link #suspendWithExemption(Set)} and {@link
+ * #unsuspendWithExemption(Set)} where the exemption list is taken into consideration before and
+ * after calling {@link PackageManagerInternal#setPackagesSuspendedByAdmin}. In order to compute 2,
+ * the resolved package suspension state before and after suspension is needed as multiple admins
+ * can both suspend the same packages under coexistence.
  */
 public class PackageSuspender {
 
@@ -49,9 +48,12 @@ public class PackageSuspender {
     private final PackageManagerInternal mPackageManager;
     private final int mUserId;
 
-    public PackageSuspender(@Nullable Set<String> suspendedPackageBefore,
-            @Nullable Set<String> suspendedPackageAfter, List<String> exemptedPackages,
-            PackageManagerInternal pmi, int userId) {
+    public PackageSuspender(
+            @Nullable Set<String> suspendedPackageBefore,
+            @Nullable Set<String> suspendedPackageAfter,
+            List<String> exemptedPackages,
+            PackageManagerInternal pmi,
+            int userId) {
         mSuspendedPackageBefore =
                 suspendedPackageBefore != null ? suspendedPackageBefore : Collections.emptySet();
         mSuspendedPackageAfter =
@@ -65,8 +67,7 @@ public class PackageSuspender {
      * Suspend packages that are requested by a single admin
      *
      * @return an array of packages that the admin has requested to suspend but could not be
-     * suspended, due to DPM and PackageManager exemption list.
-     *
+     *     suspended, due to DPM and PackageManager exemption list.
      */
     public String[] suspend(Set<String> packages) {
         // When suspending, call PM with the list of packages admin has requested, even if some
@@ -87,8 +88,8 @@ public class PackageSuspender {
     /**
      * Suspend packages considering the exemption list.
      *
-     * @return the set of packages that couldn't be suspended, either due to the exemption list,
-     * or due to failures from PackageManagerInternal itself.
+     * @return the set of packages that couldn't be suspended, either due to the exemption list, or
+     *     due to failures from PackageManagerInternal itself.
      */
     private Set<String> suspendWithExemption(Set<String> packages) {
         Set<String> packagesToSuspend = new ArraySet<>(packages);
@@ -98,8 +99,9 @@ public class PackageSuspender {
         result.retainAll(packagesToSuspend);
         // Remove exempted packages before calling PackageManager
         packagesToSuspend.removeAll(mExemptedPackages);
-        String[] failedPackages = mPackageManager.setPackagesSuspendedByAdmin(
-                mUserId, packagesToSuspend.toArray(String[]::new), true);
+        String[] failedPackages =
+                mPackageManager.setPackagesSuspendedByAdmin(
+                        mUserId, packagesToSuspend.toArray(String[]::new), true);
         if (failedPackages == null) {
             Slogf.w(LOG_TAG, "PM failed to suspend packages (%s)", packages);
             return packages;
@@ -113,8 +115,7 @@ public class PackageSuspender {
      * Unsuspend packages that are requested by a single admin
      *
      * @return an array of packages that the admin has requested to unsuspend but could not be
-     * unsuspended, due to other admin's policy or PackageManager restriction.
-     *
+     *     unsuspended, due to other admin's policy or PackageManager restriction.
      */
     public String[] unsuspend(Set<String> packages) {
         // Unlike suspend(), when unsuspending, take suspension by other admins into account: only
@@ -139,13 +140,14 @@ public class PackageSuspender {
      * Unsuspend packages considering the exemption list.
      *
      * @return the set of packages that couldn't be unsuspended, either due to the exemption list,
-     * or due to failures from PackageManagerInternal itself.
+     *     or due to failures from PackageManagerInternal itself.
      */
     private Set<String> unsuspendWithExemption(Set<String> packages) {
         // when unsuspending, no need to consider exemption list since by definition they can't
         // be suspended to begin with.
-        String[] failedPackages = mPackageManager.setPackagesSuspendedByAdmin(
-                mUserId, packages.toArray(String[]::new), false);
+        String[] failedPackages =
+                mPackageManager.setPackagesSuspendedByAdmin(
+                        mUserId, packages.toArray(String[]::new), false);
         if (failedPackages == null) {
             Slogf.w(LOG_TAG, "PM failed to unsuspend packages (%s)", packages);
         }

@@ -40,13 +40,14 @@ import java.util.zip.ZipFile;
 /**
  * Used for installing an update on <a href="https://source.android.com/devices/tech/ota/ab">AB
  * devices.</a>
+ *
  * <p>This logic is specific to GOTA and should be modified by OEMs using a different AB update
- * system.</p>
+ * system.
  */
 class AbUpdateInstaller extends UpdateInstaller {
     private static final String PAYLOAD_BIN = "payload.bin";
     private static final String PAYLOAD_PROPERTIES_TXT = "payload_properties.txt";
-    //https://en.wikipedia.org/wiki/Zip_(file_format)#Local_file_header
+    // https://en.wikipedia.org/wiki/Zip_(file_format)#Local_file_header
     private static final int OFFSET_TO_FILE_NAME = 30;
     // kDownloadStateInitializationError constant from system/update_engine/common/error_code.h.
     private static final int DOWNLOAD_STATE_INITIALIZATION_ERROR = 20;
@@ -126,8 +127,7 @@ class AbUpdateInstaller extends UpdateInstaller {
         map.put(
                 UpdateEngine.ErrorCodeConstants.DOWNLOAD_TRANSFER_ERROR,
                 "Failed to read the payload data from the given URL.");
-        map.put(
-                UpdateEngine.ErrorCodeConstants.PAYLOAD_HASH_MISMATCH_ERROR, "Payload hash error.");
+        map.put(UpdateEngine.ErrorCodeConstants.PAYLOAD_HASH_MISMATCH_ERROR, "Payload hash error.");
         map.put(
                 UpdateEngine.ErrorCodeConstants.PAYLOAD_SIZE_MISMATCH_ERROR,
                 "Payload size mismatch error.");
@@ -141,8 +141,11 @@ class AbUpdateInstaller extends UpdateInstaller {
         return map;
     }
 
-    AbUpdateInstaller(Context context, ParcelFileDescriptor updateFileDescriptor,
-            StartInstallingUpdateCallback callback, Injector injector,
+    AbUpdateInstaller(
+            Context context,
+            ParcelFileDescriptor updateFileDescriptor,
+            StartInstallingUpdateCallback callback,
+            Injector injector,
             DevicePolicyConstants constants) {
         super(context, updateFileDescriptor, callback, injector, constants);
         mUpdateInstalled = false;
@@ -164,8 +167,7 @@ class AbUpdateInstaller extends UpdateInstaller {
         } catch (IOException e) {
             Log.w(UpdateInstaller.TAG, e);
             notifyCallbackOnError(
-                    InstallSystemUpdateCallback.UPDATE_ERROR_UNKNOWN,
-                    Log.getStackTraceString(e));
+                    InstallSystemUpdateCallback.UPDATE_ERROR_UNKNOWN, Log.getStackTraceString(e));
         }
     }
 
@@ -240,13 +242,16 @@ class AbUpdateInstaller extends UpdateInstaller {
     }
 
     private long buildOffsetForEntry(ZipEntry entry, String name) {
-        return OFFSET_TO_FILE_NAME + name.length() + entry.getCompressedSize()
+        return OFFSET_TO_FILE_NAME
+                + name.length()
+                + entry.getCompressedSize()
                 + (entry.getExtra() == null ? 0 : entry.getExtra().length);
     }
 
     private void updatePropertiesForEntry(ZipEntry entry) throws IOException {
-        try (BufferedReader bufferedReader = new BufferedReader(
-                new InputStreamReader(mPackedUpdateFile.getInputStream(entry)))) {
+        try (BufferedReader bufferedReader =
+                new BufferedReader(
+                        new InputStreamReader(mPackedUpdateFile.getInputStream(entry)))) {
             String line;
             /* Neither @line nor @mProperties are size constraint since there is a few properties
             with limited size. */
@@ -260,8 +265,7 @@ class AbUpdateInstaller extends UpdateInstaller {
         private UpdateInstaller mUpdateInstaller;
         private UpdateEngine mUpdateEngine;
 
-        DelegatingUpdateEngineCallback(
-                UpdateInstaller updateInstaller, UpdateEngine updateEngine) {
+        DelegatingUpdateEngineCallback(UpdateInstaller updateInstaller, UpdateEngine updateEngine) {
             mUpdateInstaller = updateInstaller;
             mUpdateEngine = updateEngine;
         }

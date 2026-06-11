@@ -45,9 +45,11 @@ public final class MostRestrictive<V> extends ResolutionMechanism<V> {
         // contributing admin. If there are multiple admins who has set the most restrictive
         // value, they all will be added to the contributing admins set.
         for (PolicyValue<V> value : mMostToLeastRestrictive) {
-            Set<EnforcingAdmin> admins = adminPolicies.entrySet().stream().filter(
-                    e -> e.getValue().equals(value)).map(Map.Entry::getKey).collect(
-                    Collectors.toSet());
+            Set<EnforcingAdmin> admins =
+                    adminPolicies.entrySet().stream()
+                            .filter(e -> e.getValue().equals(value))
+                            .map(Map.Entry::getKey)
+                            .collect(Collectors.toSet());
             if (!admins.isEmpty()) {
                 return new ResolvedPolicy<>(value, admins);
             }

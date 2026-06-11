@@ -79,7 +79,8 @@ class Owners {
     private boolean mSystemReady;
 
     @VisibleForTesting
-    Owners(UserManager userManager,
+    Owners(
+            UserManager userManager,
             PackageManagerInternal packageManagerInternal,
             ActivityTaskManagerInternal activityTaskManagerInternal,
             ActivityManagerInternal activityManagerInternal,
@@ -95,20 +96,18 @@ class Owners {
         mData = new OwnersData(pathProvider);
     }
 
-    /**
-     * Load configuration from the disk.
-     */
+    /** Load configuration from the disk. */
     void load() {
         synchronized (mData) {
-            int[] usersIds =
-                    mUserManager.getAliveUsers().stream().mapToInt(u -> u.id).toArray();
+            int[] usersIds = mUserManager.getAliveUsers().stream().mapToInt(u -> u.id).toArray();
             mData.load(usersIds);
 
             boolean hasDeviceOwner = hasDeviceOwner();
             if (hasDeviceOwner) {
-                int deviceOwnerType = mData.mDeviceOwnerTypes.getOrDefault(
-                        mData.mDeviceOwner.packageName,
-                        /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
+                int deviceOwnerType =
+                        mData.mDeviceOwnerTypes.getOrDefault(
+                                mData.mDeviceOwner.packageName,
+                                /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
                 mDeviceStateCache.setDeviceOwnerType(deviceOwnerType);
             } else {
                 mDeviceStateCache.setDeviceOwnerType(NO_DEVICE_OWNER);
@@ -170,8 +169,8 @@ class Owners {
                     mData.mDeviceOwner != null ? mData.mDeviceOwner.packageName : null;
             // TODO(b/481619042): Remove PackageManagerInternal.setDeviceAndProfileOwnerPackages
             //  during flag clean-up. This is the only usage of the method.
-            mPackageManagerInternal.setDeviceAndProfileOwnerPackages(mData.mDeviceOwnerUserId,
-                    doPackage, po);
+            mPackageManagerInternal.setDeviceAndProfileOwnerPackages(
+                    mData.mDeviceOwnerUserId, doPackage, po);
         }
     }
 
@@ -192,10 +191,11 @@ class Owners {
         final ArraySet<Integer> profileOwners = new ArraySet<>();
         for (int poi = mData.mProfileOwners.size() - 1; poi >= 0; poi--) {
             final int userId = mData.mProfileOwners.keyAt(poi);
-            final int profileOwnerUid = mPackageManagerInternal.getPackageUid(
-                    mData.mProfileOwners.valueAt(poi).packageName,
-                    PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
-                    userId);
+            final int profileOwnerUid =
+                    mPackageManagerInternal.getPackageUid(
+                            mData.mProfileOwners.valueAt(poi).packageName,
+                            PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
+                            userId);
             if (profileOwnerUid >= 0) {
                 profileOwners.add(profileOwnerUid);
             }
@@ -213,8 +213,13 @@ class Owners {
         if (Flags.multiUserManagementDeviceProvisioning()) {
             final int deviceControllerUid = getDeviceControllerPackageUid();
             if (deviceDpcUid != Process.INVALID_UID && deviceControllerUid != Process.INVALID_UID) {
-                Slog.e(TAG, "Found both device owner (uid=" + deviceDpcUid
-                        + ") and device controller (uid=" + deviceControllerUid + ")");
+                Slog.e(
+                        TAG,
+                        "Found both device owner (uid="
+                                + deviceDpcUid
+                                + ") and device controller (uid="
+                                + deviceControllerUid
+                                + ")");
             }
             if (deviceControllerUid != Process.INVALID_UID) {
                 deviceDpcUid = deviceControllerUid;
@@ -231,7 +236,8 @@ class Owners {
     @GuardedBy("mData")
     int getDeviceOwnerUidLocked() {
         if (mData.mDeviceOwner != null) {
-            return mPackageManagerInternal.getPackageUid(mData.mDeviceOwner.packageName,
+            return mPackageManagerInternal.getPackageUid(
+                    mData.mDeviceOwner.packageName,
                     PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
                     mData.mDeviceOwnerUserId);
         } else {
@@ -245,9 +251,11 @@ class Owners {
         for (int i = 0; i < mData.mProfileOwners.size(); i++) {
             int userId = mData.mProfileOwners.keyAt(i);
             OwnerInfo info = mData.mProfileOwners.valueAt(i);
-            uids.add(mPackageManagerInternal.getPackageUid(info.packageName,
-                    PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
-                    userId));
+            uids.add(
+                    mPackageManagerInternal.getPackageUid(
+                            info.packageName,
+                            PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
+                            userId));
         }
         return uids;
     }
@@ -302,13 +310,18 @@ class Owners {
             // A device owner is allowed to access device identifiers. Even though this flag
             // is not currently checked for device owner, it is set to true here so that it is
             // semantically compatible with the meaning of this flag.
-            mData.mDeviceOwner = new OwnerInfo(admin, /* remoteBugreportUri =*/ null,
-                    /* remoteBugreportHash =*/ null, /* isOrganizationOwnedDevice =*/ true);
+            mData.mDeviceOwner =
+                    new OwnerInfo(
+                            admin,
+                            /* remoteBugreportUri= */ null,
+                            /* remoteBugreportHash= */ null,
+                            /* isOrganizationOwnedDevice= */ true);
             mData.mDeviceOwnerUserId = userId;
 
-            int deviceOwnerType = mData.mDeviceOwnerTypes.getOrDefault(
-                    mData.mDeviceOwner.packageName,
-                    /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
+            int deviceOwnerType =
+                    mData.mDeviceOwnerTypes.getOrDefault(
+                            mData.mDeviceOwner.packageName,
+                            /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
             mDeviceStateCache.setDeviceOwnerType(deviceOwnerType);
             mDeviceStateCache.setDeviceManaged(true);
 
@@ -333,9 +346,13 @@ class Owners {
     void setProfileOwner(ComponentName admin, int userId) {
         synchronized (mData) {
             // For a newly set PO, there's no need for migration.
-            mData.mProfileOwners.put(userId, new OwnerInfo(admin,
-                    /* remoteBugreportUri =*/ null, /* remoteBugreportHash =*/ null,
-                    /* isOrganizationOwnedDevice =*/ false));
+            mData.mProfileOwners.put(
+                    userId,
+                    new OwnerInfo(
+                            admin,
+                            /* remoteBugreportUri= */ null,
+                            /* remoteBugreportHash= */ null,
+                            /* isOrganizationOwnedDevice= */ false));
 
             mDeviceStateCache.setHasProfileOwner(userId, true);
             notifyChangeLocked();
@@ -355,9 +372,12 @@ class Owners {
     void transferProfileOwner(ComponentName target, int userId) {
         synchronized (mData) {
             final OwnerInfo ownerInfo = mData.mProfileOwners.get(userId);
-            final OwnerInfo newOwnerInfo = new OwnerInfo(target,
-                    ownerInfo.remoteBugreportUri, ownerInfo.remoteBugreportHash,
-                    ownerInfo.isOrganizationOwnedDevice);
+            final OwnerInfo newOwnerInfo =
+                    new OwnerInfo(
+                            target,
+                            ownerInfo.remoteBugreportUri,
+                            ownerInfo.remoteBugreportHash,
+                            ownerInfo.isOrganizationOwnedDevice);
             mData.mProfileOwners.put(userId, newOwnerInfo);
             notifyChangeLocked();
             pushProfileOwnerUidsToActivityTaskManagerLocked();
@@ -366,12 +386,14 @@ class Owners {
 
     void transferDeviceOwnership(ComponentName target) {
         synchronized (mData) {
-            Integer previousDeviceOwnerType = mData.mDeviceOwnerTypes.remove(
-                    mData.mDeviceOwner.packageName);
-            mData.mDeviceOwner = new OwnerInfo(target,
-                    mData.mDeviceOwner.remoteBugreportUri,
-                    mData.mDeviceOwner.remoteBugreportHash,
-                    mData.mDeviceOwner.isOrganizationOwnedDevice);
+            Integer previousDeviceOwnerType =
+                    mData.mDeviceOwnerTypes.remove(mData.mDeviceOwner.packageName);
+            mData.mDeviceOwner =
+                    new OwnerInfo(
+                            target,
+                            mData.mDeviceOwner.remoteBugreportUri,
+                            mData.mDeviceOwner.remoteBugreportHash,
+                            mData.mDeviceOwner.isOrganizationOwnedDevice);
 
             if (previousDeviceOwnerType != null) {
                 mData.mDeviceOwnerTypes.put(
@@ -433,8 +455,7 @@ class Owners {
 
     Pair<LocalDate, LocalDate> getSystemUpdateFreezePeriodRecord() {
         synchronized (mData) {
-            return new Pair<>(mData.mSystemUpdateFreezeStart,
-                    mData.mSystemUpdateFreezeEnd);
+            return new Pair<>(mData.mSystemUpdateFreezeStart, mData.mSystemUpdateFreezeEnd);
         }
     }
 
@@ -444,9 +465,7 @@ class Owners {
         }
     }
 
-    /**
-     * Returns {@code true} if the freeze period record is changed, {@code false} otherwise.
-     */
+    /** Returns {@code true} if the freeze period record is changed, {@code false} otherwise. */
     boolean setSystemUpdateFreezePeriodRecord(LocalDate start, LocalDate end) {
         boolean changed = false;
         synchronized (mData) {
@@ -482,7 +501,8 @@ class Owners {
         }
     }
 
-    @MultiuserManagedDeviceProvisioningState int getMultiuserManagedDeviceProvisioningState() {
+    @MultiuserManagedDeviceProvisioningState
+    int getMultiuserManagedDeviceProvisioningState() {
         synchronized (mData) {
             return mData.mMultiuserManagedDeviceProvisioningState;
         }
@@ -523,7 +543,7 @@ class Owners {
             return mData.mDeviceOwner != null
                     && mData.mDeviceOwnerUserId == userId
                     && getDeviceOwnerType(getDeviceOwnerPackageName())
-                        == DEVICE_OWNER_TYPE_FINANCED;
+                            == DEVICE_OWNER_TYPE_FINANCED;
         }
     }
 
@@ -534,8 +554,8 @@ class Owners {
     }
 
     /** Sets the remote bugreport uri and hash, and also writes to the file. */
-    void setDeviceOwnerRemoteBugreportUriAndHash(String remoteBugreportUri,
-            String remoteBugreportHash) {
+    void setDeviceOwnerRemoteBugreportUriAndHash(
+            String remoteBugreportUri, String remoteBugreportHash) {
         synchronized (mData) {
             if (mData.mDeviceOwner != null) {
                 mData.mDeviceOwner.remoteBugreportUri = remoteBugreportUri;
@@ -552,22 +572,26 @@ class Owners {
             if (profileOwner != null) {
                 profileOwner.isOrganizationOwnedDevice = isOrganizationOwnedDevice;
             } else {
-                Slog.e(TAG, String.format(
-                        "No profile owner for user %d to set org-owned flag.", userId));
+                Slog.e(
+                        TAG,
+                        String.format(
+                                "No profile owner for user %d to set org-owned flag.", userId));
             }
             writeProfileOwner(userId);
         }
     }
 
-    void setDeviceOwnerType(String packageName, @DeviceOwnerType int deviceOwnerType,
-            boolean isAdminTestOnly) {
+    void setDeviceOwnerType(
+            String packageName, @DeviceOwnerType int deviceOwnerType, boolean isAdminTestOnly) {
         synchronized (mData) {
             if (!hasDeviceOwner()) {
                 Slog.e(TAG, "Attempting to set a device owner type when there is no device owner");
                 return;
             } else if (!isAdminTestOnly && isDeviceOwnerTypeSetForDeviceOwner(packageName)) {
-                Slog.e(TAG, "Setting the device owner type more than once is only allowed"
-                        + " for test only admins");
+                Slog.e(
+                        TAG,
+                        "Setting the device owner type more than once is only allowed"
+                                + " for test only admins");
                 return;
             }
 
@@ -607,9 +631,7 @@ class Owners {
         }
     }
 
-    /**
-     * Returns the package name of the device controller, if it exists.
-     */
+    /** Returns the package name of the device controller, if it exists. */
     @Nullable
     String getDeviceControllerPackage() {
         if (!Flags.multiUserManagementDeviceProvisioning()) {
@@ -626,7 +648,8 @@ class Owners {
         }
         String deviceControllerPackage = getDeviceControllerPackage();
         if (deviceControllerPackage != null) {
-            return mPackageManagerInternal.getPackageUid(deviceControllerPackage,
+            return mPackageManagerInternal.getPackageUid(
+                    deviceControllerPackage,
                     PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
                     UserHandle.USER_SYSTEM);
         } else {
@@ -635,8 +658,8 @@ class Owners {
     }
 
     /**
-     * Saves the given {@link SystemUpdateInfo} if it is different from the existing one, or if
-     * none exists.
+     * Saves the given {@link SystemUpdateInfo} if it is different from the existing one, or if none
+     * exists.
      *
      * @return Whether the saved system update information has changed.
      */
@@ -704,7 +727,6 @@ class Owners {
             mData.mRequiredPasswordComplexityMigrated = true;
             mData.writeDeviceOwner();
         }
-
     }
 
     boolean isSuspendedPackagesMigrated() {
@@ -846,10 +868,11 @@ class Owners {
             }
             if (mData.mProfileOwners != null) {
                 for (int poi = mData.mProfileOwners.size() - 1; poi >= 0; poi--) {
-                    final int uid = mPackageManagerInternal.getPackageUid(
-                            mData.mProfileOwners.valueAt(poi).packageName,
-                            PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
-                            mData.mProfileOwners.keyAt(poi));
+                    final int uid =
+                            mPackageManagerInternal.getPackageUid(
+                                    mData.mProfileOwners.valueAt(poi).packageName,
+                                    PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
+                                    mData.mProfileOwners.keyAt(poi));
                     if (uid >= 0) {
                         owners.put(mData.mProfileOwners.keyAt(poi), uid);
                     }

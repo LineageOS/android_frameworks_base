@@ -25,8 +25,6 @@ import android.util.Log;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 
-import org.xmlpull.v1.XmlPullParserException;
-
 import java.io.IOException;
 import java.util.Objects;
 
@@ -37,9 +35,8 @@ public final class PackagePolicySerializer extends PolicySerializer<PackageIdent
     private static final String ATTR_PACKAGE_NAME = "package_name";
 
     @Override
-    void saveToXml(
-            TypedXmlSerializer serializer,
-            @NonNull PackageIdentifier value) throws IOException {
+    void saveToXml(TypedXmlSerializer serializer, @NonNull PackageIdentifier value)
+            throws IOException {
         Objects.requireNonNull(value);
         serializer.attribute(/* namespace= */ null, ATTR_PACKAGE_NAME, value.getPackageName());
     }

@@ -38,9 +38,7 @@ import com.android.server.utils.Slogf;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Manages connections to persistent services in admin packages.
- */
+/** Manages connections to persistent services in admin packages. */
 public class DeviceAdminServiceController {
     static final String TAG = DevicePolicyManagerService.LOG_TAG;
 
@@ -54,10 +52,14 @@ public class DeviceAdminServiceController {
 
     private final Handler mHandler; // needed?
 
-    private class DevicePolicyServiceConnection
-            extends PersistentConnection<IDeviceAdminService> {
+    private class DevicePolicyServiceConnection extends PersistentConnection<IDeviceAdminService> {
         public DevicePolicyServiceConnection(int userId, @NonNull ComponentName componentName) {
-            super(TAG, mContext, mHandler, userId, componentName,
+            super(
+                    TAG,
+                    mContext,
+                    mHandler,
+                    userId,
+                    componentName,
                     mConstants.DAS_DIED_SERVICE_RECONNECT_BACKOFF_SEC,
                     mConstants.DAS_DIED_SERVICE_RECONNECT_BACKOFF_INCREASE,
                     mConstants.DAS_DIED_SERVICE_RECONNECT_MAX_BACKOFF_SEC,
@@ -75,15 +77,13 @@ public class DeviceAdminServiceController {
         }
     }
 
-    /**
-     * User-ID -> {@link PersistentConnection}.
-     */
+    /** User-ID -> {@link PersistentConnection}. */
     @GuardedBy("mLock")
     private final SparseArray<Map<String, DevicePolicyServiceConnection>> mConnections =
             new SparseArray<>();
 
-    public DeviceAdminServiceController(DevicePolicyManagerService service,
-            DevicePolicyConstants constants) {
+    public DeviceAdminServiceController(
+            DevicePolicyManagerService service, DevicePolicyConstants constants) {
         mInjector = service.mInjector;
         mContext = mInjector.mContext;
         mHandler = new Handler(BackgroundThread.get().getLooper());
@@ -91,8 +91,8 @@ public class DeviceAdminServiceController {
     }
 
     /**
-     * Find a service that handles {@link DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE}
-     * in a given package.
+     * Find a service that handles {@link DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE} in a
+     * given package.
      */
     @Nullable
     private ServiceInfo findService(@NonNull String packageName, int userId) {
@@ -107,18 +107,21 @@ public class DeviceAdminServiceController {
     }
 
     /**
-     * Find a service that handles {@link DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE}
-     * in an admin package and connect to it.
+     * Find a service that handles {@link DevicePolicyManager#ACTION_DEVICE_ADMIN_SERVICE} in an
+     * admin package and connect to it.
      */
-    public void startServiceForAdmin(@NonNull String packageName, int userId,
-            @NonNull String actionForLog) {
+    public void startServiceForAdmin(
+            @NonNull String packageName, int userId, @NonNull String actionForLog) {
         final long token = mInjector.binderClearCallingIdentity();
         try {
             synchronized (mLock) {
                 final ServiceInfo service = findService(packageName, userId);
                 if (service == null) {
                     if (DEBUG) {
-                        Slogf.d(TAG, "Admin package %s on u%d has no service.", packageName,
+                        Slogf.d(
+                                TAG,
+                                "Admin package %s on u%d has no service.",
+                                packageName,
                                 userId);
                     }
                     disconnectServiceOnUserLocked(packageName, userId, actionForLog);
@@ -127,27 +130,35 @@ public class DeviceAdminServiceController {
                 // See if it's already running.
                 final PersistentConnection<IDeviceAdminService> existing =
                         mConnections.contains(userId)
-                                ? mConnections.get(userId).get(packageName) : null;
+                                ? mConnections.get(userId).get(packageName)
+                                : null;
                 if (existing != null) {
                     // Note even when we're already connected to the same service, the binding
                     // would have died at this point due to a package update.  So we disconnect
                     // anyway and re-connect.
                     if (DEBUG) {
-                        Slogf.d(TAG, "Disconnecting from existing service connection "
-                                + "(pkg=%s, userId=%d)", packageName, userId);
+                        Slogf.d(
+                                TAG,
+                                "Disconnecting from existing service connection "
+                                        + "(pkg=%s, userId=%d)",
+                                packageName,
+                                userId);
                     }
                     disconnectServiceOnUserLocked(packageName, userId, actionForLog);
                 }
 
                 if (DEBUG) {
-                    Slogf.d(TAG, "Admin package %s on u%d has service %s for %s", packageName,
-                            userId, service.getComponentName().flattenToShortString(),
+                    Slogf.d(
+                            TAG,
+                            "Admin package %s on u%d has service %s for %s",
+                            packageName,
+                            userId,
+                            service.getComponentName().flattenToShortString(),
                             actionForLog);
                 }
 
                 final DevicePolicyServiceConnection conn =
-                        new DevicePolicyServiceConnection(
-                                userId, service.getComponentName());
+                        new DevicePolicyServiceConnection(userId, service.getComponentName());
                 if (!mConnections.contains(userId)) {
                     mConnections.put(userId, new HashMap<>());
                 }
@@ -159,9 +170,7 @@ public class DeviceAdminServiceController {
         }
     }
 
-    /**
-     * Stop an admin service on a given user.
-     */
+    /** Stop an admin service on a given user. */
     public void stopServiceForAdmin(
             @NonNull String packageName, int userId, @NonNull String actionForLog) {
         final long token = mInjector.binderClearCallingIdentity();
@@ -174,9 +183,7 @@ public class DeviceAdminServiceController {
         }
     }
 
-    /**
-     * Stop all admin services on a given user.
-     */
+    /** Stop all admin services on a given user. */
     public void stopServicesForUser(int userId, @NonNull String actionForLog) {
         final long token = mInjector.binderClearCallingIdentity();
         try {
@@ -191,11 +198,13 @@ public class DeviceAdminServiceController {
     @GuardedBy("mLock")
     private void disconnectServiceOnUserLocked(
             @NonNull String packageName, int userId, @NonNull String actionForLog) {
-        final DevicePolicyServiceConnection conn = mConnections.contains(userId)
-                ? mConnections.get(userId).get(packageName) : null;
+        final DevicePolicyServiceConnection conn =
+                mConnections.contains(userId) ? mConnections.get(userId).get(packageName) : null;
         if (conn != null) {
             if (DEBUG) {
-                Slogf.d(TAG, "Stopping service for package %s on u%d if already running for %s.",
+                Slogf.d(
+                        TAG,
+                        "Stopping service for package %s on u%d if already running for %s.",
                         packageName,
                         userId,
                         actionForLog);
@@ -216,7 +225,8 @@ public class DeviceAdminServiceController {
         for (String packageName : mConnections.get(userId).keySet()) {
             DevicePolicyServiceConnection conn = mConnections.get(userId).get(packageName);
             if (DEBUG) {
-                Slogf.d(TAG,
+                Slogf.d(
+                        TAG,
                         "Stopping service for package %s on u%d if already running for %s.",
                         packageName,
                         userId,
@@ -244,8 +254,8 @@ public class DeviceAdminServiceController {
                     pw.print("Package: ");
                     pw.println(packageName);
 
-                    final DevicePolicyServiceConnection con = mConnections.valueAt(i)
-                            .get(packageName);
+                    final DevicePolicyServiceConnection con =
+                            mConnections.valueAt(i).get(packageName);
                     pw.increaseIndent();
                     con.dump("", pw);
                     pw.decreaseIndent();

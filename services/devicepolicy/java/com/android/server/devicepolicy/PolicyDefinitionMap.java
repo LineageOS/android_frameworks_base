@@ -85,8 +85,8 @@ public class PolicyDefinitionMap {
     /**
      * Create the PolicyDefinitionMap with all supported policy definitions.
      *
-     * The resulting map will contain both the policy definitions passed in plus
-     * the policy definitions hard-coded in this class.
+     * <p>The resulting map will contain both the policy definitions passed in plus the policy
+     * definitions hard-coded in this class.
      */
     PolicyDefinitionMap(Collection<PolicyDefinition<?>> extraPolicyDefinitions) {
         this(merge(loadPolicyDefinitions(), extraPolicyDefinitions), loadGenericPolicies());
@@ -95,7 +95,7 @@ public class PolicyDefinitionMap {
     /**
      * Create the PolicyDefinitionMap with all supported policy definitions.
      *
-     * The resulting map will contain both the policy definitions hard-coded in this class.
+     * <p>The resulting map will contain both the policy definitions hard-coded in this class.
      */
     PolicyDefinitionMap() {
         this(Set.of());
@@ -246,7 +246,7 @@ public class PolicyDefinitionMap {
         userRestrictionFlags.put(UserManager.DISALLOW_NETWORK_RESET, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_FACTORY_RESET, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_ADD_USER, /* flags= */ 0);
-        userRestrictionFlags.put(UserManager.DISALLOW_ADD_GUEST, /*flags= */ 0);
+        userRestrictionFlags.put(UserManager.DISALLOW_ADD_GUEST, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_ADD_MANAGED_PROFILE, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_ADD_CLONE_PROFILE, /* flags= */ 0);
         userRestrictionFlags.put(UserManager.DISALLOW_ADD_PRIVATE_PROFILE, /* flags= */ 0);
@@ -313,8 +313,7 @@ public class PolicyDefinitionMap {
                     UserManager.DISALLOW_THREAD_NETWORK, POLICY_FLAG_GLOBAL_ONLY_POLICY);
         }
         if (android.companion.Flags.taskContinuity()) {
-            userRestrictionFlags.put(
-                    UserManager.DISALLOW_TASK_CONTINUITY_HANDOFF, /* flags= */ 0);
+            userRestrictionFlags.put(UserManager.DISALLOW_TASK_CONTINUITY_HANDOFF, /* flags= */ 0);
         }
         userRestrictionFlags.forEach(
                 (restriction, flags) -> {
@@ -327,6 +326,7 @@ public class PolicyDefinitionMap {
 
     /**
      * Merges the policies inside {@code right} into the map {@code left}.
+     *
      * @throws {@link IllegalStateException} if a naming conflict is encountered.
      */
     private static Map<String, PolicyDefinition<?>> merge(
@@ -357,8 +357,9 @@ public class PolicyDefinitionMap {
 
     /**
      * Adds legacy policies to mLegacyPolicies.
+     *
      * @param policyDefinitions - map of all policies. Must be populated with items. Otherwise it
-     *                         throws an {@link IllegalStateException}.
+     *     throws an {@link IllegalStateException}.
      */
     private void populateLegacyPolicies(
             @NonNull Map<String, PolicyDefinition<?>> policyDefinitions) {
@@ -366,34 +367,44 @@ public class PolicyDefinitionMap {
             throw new IllegalStateException(
                     "addLegacyPolicies must be called after policyDefinitions are filled.");
         }
-        populateLegacyPolicy(policyDefinitions,
-                DevicePolicyIdentifiers.MANAGED_PROFILE_CALLER_ID_ACCESS_POLICY, null);
-        populateLegacyPolicy(policyDefinitions,
-                DevicePolicyIdentifiers.MANAGED_PROFILE_CONTACTS_ACCESS_POLICY, null);
-        populateLegacyPolicy(policyDefinitions, DevicePolicyIdentifiers.MAX_TIME_TO_LOCK_POLICY,
+        populateLegacyPolicy(
+                policyDefinitions,
+                DevicePolicyIdentifiers.MANAGED_PROFILE_CALLER_ID_ACCESS_POLICY,
                 null);
-        populateLegacyPolicy(policyDefinitions, DevicePolicyIdentifiers.PASSWORD_QUALITY_POLICY,
+        populateLegacyPolicy(
+                policyDefinitions,
+                DevicePolicyIdentifiers.MANAGED_PROFILE_CONTACTS_ACCESS_POLICY,
                 null);
-        populateLegacyPolicy(policyDefinitions, DevicePolicyIdentifiers.PASSWORD_COMPLEXITY_POLICY,
+        populateLegacyPolicy(
+                policyDefinitions, DevicePolicyIdentifiers.MAX_TIME_TO_LOCK_POLICY, null);
+        populateLegacyPolicy(
+                policyDefinitions, DevicePolicyIdentifiers.PASSWORD_QUALITY_POLICY, null);
+        populateLegacyPolicy(
+                policyDefinitions,
+                DevicePolicyIdentifiers.PASSWORD_COMPLEXITY_POLICY,
                 () -> Flags.unmanagedModeMigration());
     }
 
     /**
      * Specifies a policy as a legacy one and adds it to mLegacyPolicies. Ensures that each policy
-     * is either legacy or migrated into policy engine.
-     * Must be invoked only after policyDefinitions is filled in.
+     * is either legacy or migrated into policy engine. Must be invoked only after policyDefinitions
+     * is filled in.
      *
      * @param flag - migration flag for the policy. null if the policy isn't being migrated.
      * @param policyDefinitions - must be populated with existing policy definitions.
      */
-    private void populateLegacyPolicy(@NonNull Map<String, PolicyDefinition<?>> policyDefinitions,
-            @NonNull String identifier, @Nullable BooleanSupplier flag) {
+    private void populateLegacyPolicy(
+            @NonNull Map<String, PolicyDefinition<?>> policyDefinitions,
+            @NonNull String identifier,
+            @Nullable BooleanSupplier flag) {
         // If there's no flag, it means that there's no ongoing migration going on for the
         // legacy policy. In that case, that policy shouldn't exist in the policyDefinitions yet.
         if (flag == null && policyDefinitions.containsKey(identifier)) {
-            throw new IllegalStateException("Policy with identifier (" + identifier
-                    + ") is already defined as legacy policy. Remove it from policyDefinitions "
-                    + "before adding it as a legacy policy.");
+            throw new IllegalStateException(
+                    "Policy with identifier ("
+                            + identifier
+                            + ") is already defined as legacy policy. Remove it from"
+                            + " policyDefinitions before adding it as a legacy policy.");
         }
         // If there's a migration going on, only add it to the legacy policies if the migration
         // flag is off.
@@ -403,10 +414,7 @@ public class PolicyDefinitionMap {
     }
 
     private static void createAndAddUserRestrictionPolicyDefinition(
-            Map<String, PolicyDefinition<?>> policyDefinitions,
-            String restriction,
-            int flags
-    ) {
+            Map<String, PolicyDefinition<?>> policyDefinitions, String restriction, int flags) {
         String identifier = DevicePolicyIdentifiers.getIdentifierForUserRestriction(restriction);
         UserRestrictionPolicyKey key = new UserRestrictionPolicyKey(identifier, restriction);
         flags |= (POLICY_FLAG_USER_RESTRICTION_POLICY | POLICY_FLAG_INHERITABLE);
@@ -442,8 +450,9 @@ public class PolicyDefinitionMap {
 
     /**
      * Checks if the policy is a legacy policy that's not yet supported by DevicePolicyEngine. If
-     * the policy has a ongoing migration to DevicePolicyEngine, this method will return true
-     * only when the migration flag is disabled.
+     * the policy has a ongoing migration to DevicePolicyEngine, this method will return true only
+     * when the migration flag is disabled.
+     *
      * @param identifier - {@link DevicePolicyIdentifiers} constant of the policy.
      */
     boolean isLegacyPolicy(@NonNull String identifier) {

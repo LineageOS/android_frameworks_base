@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2025 The Android Open Source Project
  *
@@ -18,21 +17,19 @@
 package com.android.server.devicepolicy;
 
 import android.util.IndentingPrintWriter;
-import com.android.server.LockGuard;
+
 import com.android.internal.util.StatLogger;
+import com.android.server.LockGuard;
 import com.android.server.utils.Slogf;
-import java.io.PrintWriter;
 
 /**
- * Lock object with some additional logging. Usage:
- *   private final Lock mLock;
- *   ...
+ * Lock object with some additional logging. Usage: private final Lock mLock; ...
  *
- *   synchronized(mLock.guard()) {
+ * <p>synchronized(mLock.guard()) {
  *
- *   }
+ * <p>}
  */
-final class Lock{
+final class Lock {
 
     private static final String LOG_TAG = DevicePolicyManagerService.LOG_TAG;
 
@@ -44,12 +41,14 @@ final class Lock{
         int COUNT = LOCK_GUARD_GUARD + 1;
     }
 
-    private final StatLogger mStatLogger = new StatLogger(new String[] {
-            "LockGuard.guard()",
-    });
+    private final StatLogger mStatLogger =
+            new StatLogger(
+                    new String[] {
+                        "LockGuard.guard()",
+                    });
 
-    private final Object mLockDoNoUseDirectly = LockGuard.installNewLock(
-            LockGuard.INDEX_DPMS, /* doWtf=*/ true);
+    private final Object mLockDoNoUseDirectly =
+            LockGuard.installNewLock(LockGuard.INDEX_DPMS, /* doWtf= */ true);
 
     public Object getLockObject() {
         if (ENABLE_LOCK_GUARD) {
@@ -63,7 +62,7 @@ final class Lock{
     /**
      * Check if the current thread holds the DPMS lock, and if not, do a WTF.
      *
-     * (Doing this check too much may be costly, so don't call it in a hot path.)
+     * <p>(Doing this check too much may be costly, so don't call it in a hot path.)
      */
     public void ensureLocked() {
         if (Thread.holdsLock(mLockDoNoUseDirectly)) {
@@ -72,9 +71,7 @@ final class Lock{
         Slogf.wtfStack(LOG_TAG, "Not holding DPMS lock.");
     }
 
-    /**
-     * Calls wtfStack() if called with the DPMS lock held.
-     */
+    /** Calls wtfStack() if called with the DPMS lock held. */
     public void wtfIfInLock() {
         if (Thread.holdsLock(mLockDoNoUseDirectly)) {
             Slogf.wtfStack(LOG_TAG, "Shouldn't be called with DPMS lock held");
@@ -84,5 +81,5 @@ final class Lock{
     public void dump(IndentingPrintWriter pw) {
         mStatLogger.dump(pw);
     }
-
-};
+}
+;

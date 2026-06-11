@@ -59,11 +59,12 @@ public final class FactoryResetter {
      * Factory reset the device according to the builder's arguments.
      *
      * @return {@code true} if device was factory reset, or {@code false} if it was delayed by the
-     * {@link DevicePolicySafetyChecker}.
+     *     {@link DevicePolicySafetyChecker}.
      */
     public boolean factoryReset() throws IOException {
-        Preconditions.checkCallAuthorization(mContext.checkCallingOrSelfPermission(
-                android.Manifest.permission.MASTER_CLEAR) == PackageManager.PERMISSION_GRANTED);
+        Preconditions.checkCallAuthorization(
+                mContext.checkCallingOrSelfPermission(android.Manifest.permission.MASTER_CLEAR)
+                        == PackageManager.PERMISSION_GRANTED);
 
         setFactoryResetting(mContext);
 
@@ -72,18 +73,19 @@ public final class FactoryResetter {
             return true;
         }
 
-        IResultReceiver receiver = new IResultReceiver.Stub() {
-            @Override
-            public void send(int resultCode, Bundle resultData) throws RemoteException {
-                Slogf.i(TAG, "Factory reset confirmed by %s, proceeding", mSafetyChecker);
-                try {
-                    factoryResetInternalUnchecked();
-                } catch (IOException e) {
-                    // Shouldn't happen
-                    Slogf.wtf(TAG, e, "IOException calling underlying systems");
-                }
-            }
-        };
+        IResultReceiver receiver =
+                new IResultReceiver.Stub() {
+                    @Override
+                    public void send(int resultCode, Bundle resultData) throws RemoteException {
+                        Slogf.i(TAG, "Factory reset confirmed by %s, proceeding", mSafetyChecker);
+                        try {
+                            factoryResetInternalUnchecked();
+                        } catch (IOException e) {
+                            // Shouldn't happen
+                            Slogf.wtf(TAG, e, "IOException calling underlying systems");
+                        }
+                    }
+                };
         Slogf.i(TAG, "Delaying factory reset until %s confirms", mSafetyChecker);
         mSafetyChecker.onFactoryReset(receiver);
         return false;
@@ -119,9 +121,16 @@ public final class FactoryResetter {
     }
 
     private void factoryResetInternalUnchecked() throws IOException {
-        Slogf.i(TAG, "factoryReset(): reason=%s, shutdown=%b, force=%b, wipeEuicc=%b, "
-                + "wipeAdoptableStorage=%b, wipeFRP=%b", mReason, mShutdown, mForce, mWipeEuicc,
-                mWipeAdoptableStorage, mWipeFactoryResetProtection);
+        Slogf.i(
+                TAG,
+                "factoryReset(): reason=%s, shutdown=%b, force=%b, wipeEuicc=%b, "
+                        + "wipeAdoptableStorage=%b, wipeFRP=%b",
+                mReason,
+                mShutdown,
+                mForce,
+                mWipeEuicc,
+                mWipeAdoptableStorage,
+                mWipeFactoryResetProtection);
 
         UserManager um = mContext.getSystemService(UserManager.class);
         if (!mForce && um.hasUserRestriction(UserManager.DISALLOW_FACTORY_RESET)) {
@@ -129,8 +138,8 @@ public final class FactoryResetter {
         }
 
         if (mWipeFactoryResetProtection) {
-            PersistentDataBlockManager manager = mContext
-                    .getSystemService(PersistentDataBlockManager.class);
+            PersistentDataBlockManager manager =
+                    mContext.getSystemService(PersistentDataBlockManager.class);
             if (manager != null) {
                 Slogf.w(TAG, "Wiping factory reset protection");
                 manager.wipe();
@@ -159,16 +168,12 @@ public final class FactoryResetter {
         mWipeFactoryResetProtection = builder.mWipeFactoryResetProtection;
     }
 
-    /**
-     * Creates a new builder.
-     */
+    /** Creates a new builder. */
     public static Builder newBuilder(Context context) {
         return new Builder(context);
     }
 
-    /**
-     * Builder for {@link FactoryResetter} instances.
-     */
+    /** Builder for {@link FactoryResetter} instances. */
     public static final class Builder {
 
         private final Context mContext;
@@ -185,17 +190,15 @@ public final class FactoryResetter {
         }
 
         /**
-         * Sets a {@link DevicePolicySafetyChecker} object that will be used to delay the
-         * factory reset when it's not safe to do so.
+         * Sets a {@link DevicePolicySafetyChecker} object that will be used to delay the factory
+         * reset when it's not safe to do so.
          */
         public Builder setSafetyChecker(@Nullable DevicePolicySafetyChecker safetyChecker) {
             mSafetyChecker = safetyChecker;
             return this;
         }
 
-        /**
-         * Sets the (non-null) reason for the factory reset that is visible in the logs
-         */
+        /** Sets the (non-null) reason for the factory reset that is visible in the logs */
         public Builder setReason(String reason) {
             mReason = Objects.requireNonNull(reason);
             return this;
@@ -219,33 +222,25 @@ public final class FactoryResetter {
             return this;
         }
 
-        /**
-         * Sets whether to wipe the {@code euicc} data.
-         */
+        /** Sets whether to wipe the {@code euicc} data. */
         public Builder setWipeEuicc(boolean value) {
             mWipeEuicc = value;
             return this;
         }
 
-        /**
-         * Sets whether to wipe the adoptable external storage (if any).
-         */
+        /** Sets whether to wipe the adoptable external storage (if any). */
         public Builder setWipeAdoptableStorage(boolean value) {
             mWipeAdoptableStorage = value;
             return this;
         }
 
-        /**
-         * Sets whether to reset the factory reset protection.
-         */
+        /** Sets whether to reset the factory reset protection. */
         public Builder setWipeFactoryResetProtection(boolean value) {
             mWipeFactoryResetProtection = value;
             return this;
         }
 
-        /**
-         * Builds the {@link FactoryResetter} instance.
-         */
+        /** Builds the {@link FactoryResetter} instance. */
         public FactoryResetter build() {
             return new FactoryResetter(this);
         }

@@ -51,9 +51,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Utility class to find what personal apps should be suspended to limit personal device use.
- */
+/** Utility class to find what personal apps should be suspended to limit personal device use. */
 public final class PersonalAppsSuspensionHelper {
     private static final String LOG_TAG = DevicePolicyManagerService.LOG_TAG;
 
@@ -64,12 +62,10 @@ public final class PersonalAppsSuspensionHelper {
     private final Context mContext;
     private final PackageManager mPackageManager;
 
-    /**
-     * Factory method
-     */
+    /** Factory method */
     public static PersonalAppsSuspensionHelper forUser(Context context, @UserIdInt int userId) {
-        return new PersonalAppsSuspensionHelper(context.createContextAsUser(UserHandle.of(userId),
-                /* flags= */ 0));
+        return new PersonalAppsSuspensionHelper(
+                context.createContextAsUser(UserHandle.of(userId), /* flags= */ 0));
     }
 
     /**
@@ -129,7 +125,9 @@ public final class PersonalAppsSuspensionHelper {
                     result.add(packageName);
                 }
             } catch (PackageManager.NameNotFoundException e) {
-                Slogf.e(LOG_TAG, "Could not find application info for launcher app: %s",
+                Slogf.e(
+                        LOG_TAG,
+                        "Could not find application info for launcher app: %s",
                         packageName);
             }
         }
@@ -142,8 +140,8 @@ public final class PersonalAppsSuspensionHelper {
         // at the user you require based on callingUid and caches for a given
         // process.
         final IBinder iBinder = ServiceManager.getService(Context.ACCESSIBILITY_SERVICE);
-        final IAccessibilityManager service = iBinder == null
-                ? null : IAccessibilityManager.Stub.asInterface(iBinder);
+        final IAccessibilityManager service =
+                iBinder == null ? null : IAccessibilityManager.Stub.asInterface(iBinder);
         final AccessibilityManager am =
                 new AccessibilityManager(mContext, service, mContext.getUserId());
         try {
@@ -164,8 +162,9 @@ public final class PersonalAppsSuspensionHelper {
     }
 
     private List<String> getInputMethodPackages() {
-        final List<InputMethodInfo> enabledImes = InputMethodManagerInternal.get()
-                .getEnabledInputMethodListAsUser(mContext.getUserId());
+        final List<InputMethodInfo> enabledImes =
+                InputMethodManagerInternal.get()
+                        .getEnabledInputMethodListAsUser(mContext.getUserId());
         final List<String> result = new ArrayList<>();
         for (final InputMethodInfo info : enabledImes) {
             result.add(info.getPackageName());
@@ -186,8 +185,9 @@ public final class PersonalAppsSuspensionHelper {
     }
 
     private List<String> getCriticalPackages() {
-        return Arrays.asList(mContext.getResources()
-                .getStringArray(R.array.config_packagesExemptFromSuspension));
+        return Arrays.asList(
+                mContext.getResources()
+                        .getStringArray(R.array.config_packagesExemptFromSuspension));
     }
 
     private boolean hasLauncherIntent(String packageName) {
@@ -200,16 +200,16 @@ public final class PersonalAppsSuspensionHelper {
     }
 
     private String getDefaultSmsPackage() {
-        //TODO(b/319449037): Unflag the following change.
+        // TODO(b/319449037): Unflag the following change.
         if (Flags.defaultSmsPersonalAppSuspensionFixEnabled()) {
-            ComponentName defaultSmsApp = SmsApplication.getDefaultSmsApplicationAsUser(
-                    mContext, /*updateIfNeeded=*/ false, mContext.getUser());
+            ComponentName defaultSmsApp =
+                    SmsApplication.getDefaultSmsApplicationAsUser(
+                            mContext, /* updateIfNeeded= */ false, mContext.getUser());
             return defaultSmsApp != null ? defaultSmsApp.getPackageName() : null;
         } else {
             return Telephony.Sms.getDefaultSmsPackage(mContext);
         }
     }
-
 
     void dump(IndentingPrintWriter pw) {
         pw.println("PersonalAppsSuspensionHelper");
@@ -217,13 +217,13 @@ public final class PersonalAppsSuspensionHelper {
 
         DevicePolicyManagerService.dumpApps(pw, "critical packages", getCriticalPackages());
         DevicePolicyManagerService.dumpApps(pw, "launcher packages", getSystemLauncherPackages());
-        DevicePolicyManagerService.dumpApps(pw, "accessibility services",
-                getAccessibilityServices());
+        DevicePolicyManagerService.dumpApps(
+                pw, "accessibility services", getAccessibilityServices());
         DevicePolicyManagerService.dumpApps(pw, "input method packages", getInputMethodPackages());
         pw.printf("SMS package: %s\n", getDefaultSmsPackage());
         pw.printf("Settings package: %s\n", getSettingsPackageName());
-        DevicePolicyManagerService.dumpApps(pw, "Packages subject to suspension",
-                getPersonalAppsForSuspension());
+        DevicePolicyManagerService.dumpApps(
+                pw, "Packages subject to suspension", getPersonalAppsForSuspension());
 
         pw.decreaseIndent();
     }

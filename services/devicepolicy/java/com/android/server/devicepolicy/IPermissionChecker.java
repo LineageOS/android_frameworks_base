@@ -20,15 +20,15 @@ import android.annotation.NonNull;
 
 /**
  * Interface for {@link PermissionChecker} which allows mocking permission checks during unittests.
- * Only contains the subset of methods that are currently requires in tests.
- * Feel free to add more methods as you write more tests.
+ * Only contains the subset of methods that are currently requires in tests. Feel free to add more
+ * methods as you write more tests.
  */
 public interface IPermissionChecker {
     /**
      * Checks if the calling process has been granted permission to apply a device policy.
      *
      * @param permission The name of the permission being checked.
-     * @param caller     The identity of the calling application.
+     * @param caller The identity of the calling application.
      * @throws SecurityException if the caller has not been granted the given permission.
      */
     void enforce(@NonNull String permission, @NonNull CallerIdentity caller)
@@ -36,6 +36,7 @@ public interface IPermissionChecker {
 
     /**
      * Checks if the calling process has been granted a specific permission.
+     *
      * @param permission The name of the permission being checked.
      * @param caller The identity of the calling application.
      * @return true if the permission has been granted.
