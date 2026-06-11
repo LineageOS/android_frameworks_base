@@ -1,12 +1,12 @@
 {
   "presubmit": [
     {
-      "name": "FrameworksInputMethodSystemServerTests_server_inputmethod"
+      "name": "FrameworksInputMethodSystemServerTests"
     }
   ],
   "postsubmit": [
     {
-      "name": "FrameworksImeTests_android_inputmethodservice"
+      "name": "FrameworksImeTests"
     }
   ]
 }
