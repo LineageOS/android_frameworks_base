@@ -17,15 +17,20 @@
 package com.android.server.usage;
 
 import static android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED;
+import static android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED;
 import static android.app.usage.UsageEvents.Event.APP_COMPONENT_USED;
 import static android.app.usage.UsageEvents.Event.NOTIFICATION_SEEN;
+import static android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mockitoSession;
 
+import android.app.usage.AppUsageDuration;
+import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
 import android.app.usage.UsageStatsManager;
@@ -53,8 +58,13 @@ import org.mockito.quality.Strictness;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.List;
 import java.util.TimeZone;
 
 @RunWith(AndroidJUnit4.class)
@@ -75,10 +85,8 @@ public class UserUsageStatsServiceTest {
     private File mDir;
     private TimeZone mOriginalTimeZone;
 
-    @Mock
-    private Context mContext;
-    @Mock
-    private StatsUpdatedListener mStatsUpdatedListener;
+    @Mock private Context mContext;
+    @Mock private StatsUpdatedListener mStatsUpdatedListener;
 
     @Before
     public void setUp() {
@@ -368,7 +376,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @EnableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testRollover_daylightSavingSpringForward_creates23HourBucket() {
         TimeZone.setDefault(TimeZone.getTimeZone(LOS_ANGELES_TIME_ZONE));
 
@@ -393,7 +401,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @EnableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testRollover_daylightSavingFallBack_creates25HourBucket() {
         TimeZone.setDefault(TimeZone.getTimeZone(LOS_ANGELES_TIME_ZONE));
 
@@ -420,7 +428,7 @@ public class UserUsageStatsServiceTest {
     @Test
     public void testRollover_existingBucketDoesNotAlignToMidnight() throws Exception {
         mSetFlagsRule.disableFlags(
-                android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS);
+                FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS);
 
         TimeZone.setDefault(TimeZone.getTimeZone(LOS_ANGELES_TIME_ZONE));
 
@@ -438,7 +446,7 @@ public class UserUsageStatsServiceTest {
 
         // Enable new behavior and simulate a new event coming in at 10:00 AM
         mSetFlagsRule.enableFlags(
-                android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS);
+                FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS);
 
         long tenAm = nineAm + DateUtils.HOUR_IN_MILLIS;
         mService.loadActiveStats(tenAm);
@@ -455,7 +463,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @EnableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testLoadActiveStats_createsAlignedBuckets() {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
 
@@ -491,7 +499,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @DisableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @DisableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testLoadActiveStats_legacyPath() {
         long currentTime = System.currentTimeMillis();
         mService.loadActiveStats(currentTime);
@@ -508,7 +516,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @EnableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testLoadActiveStats_existingAlignedBucketIsValid() throws Exception {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
 
@@ -534,7 +542,7 @@ public class UserUsageStatsServiceTest {
     }
 
     @Test
-    @EnableFlags({android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
     public void testLoadActiveStats_existingAlignedBucketIsExpired() throws Exception {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
 
@@ -558,6 +566,199 @@ public class UserUsageStatsServiceTest {
         // Verify the expiry date is exactly midnight tomorrow
         long expectedExpiryTime = getTimeFromCalendarDay(2024, Calendar.MAY, 3, 0, 0, 0, 0);
         assertEquals(expectedExpiryTime, mService.mDailyExpiryDate.getTimeInMillis());
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_returnsAppUsageDurationWithCorrectTimeRange()
+            throws Exception {
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant yesterdayMidnight = getMidnightOffsetDays(-1);
+
+        IntervalStats yesterdayStats =
+                createIntervalStats(yesterdayMidnight.toEpochMilli(), todayMidnight.toEpochMilli());
+
+        long eventTime = yesterdayMidnight.toEpochMilli() + 2 * DateUtils.HOUR_IN_MILLIS;
+        addUsageEvent(yesterdayStats, TEST_PACKAGE_NAME, eventTime, 1000);
+
+        getDatabase().putUsageStats(UsageStatsManager.INTERVAL_DAILY, yesterdayStats);
+
+        List<AppUsageDuration> appUsageDurations =
+                mService.queryAppUsageDuration(
+                        new AppUsageDurationQuery.Builder(
+                                        yesterdayMidnight.toEpochMilli(),
+                                        todayMidnight.toEpochMilli(),
+                                        UsageStatsManager.INTERVAL_DAILY)
+                                .build());
+
+        assertFalse(appUsageDurations.isEmpty());
+
+        AppUsageDuration usageDuration = appUsageDurations.get(0);
+        assertEquals(TEST_PACKAGE_NAME, usageDuration.getPackageName());
+        assertEquals(1000, usageDuration.getTotalUsageDurationMillis());
+        assertEquals(yesterdayMidnight.toEpochMilli(), usageDuration.getStartTimeMillis());
+        assertEquals(todayMidnight.toEpochMilli(), usageDuration.getEndTimeMillis());
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_returnsAppUsageDurationForMultipleDays()
+            throws Exception {
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant yesterdayMidnight = getMidnightOffsetDays(-1);
+        Instant tomorrowMidnight = getMidnightOffsetDays(1);
+
+        UsageStatsDatabase db = getDatabase();
+
+        // Rebuild Yesterday
+        IntervalStats yesterdayStats = createIntervalStats(
+                yesterdayMidnight.toEpochMilli(), todayMidnight.toEpochMilli());
+        long day1Time = yesterdayMidnight.toEpochMilli() + 2 * DateUtils.HOUR_IN_MILLIS;
+
+        addUsageEvent(yesterdayStats, TEST_PACKAGE_NAME, day1Time, 1000);
+
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, yesterdayStats);
+
+        // Rebuild Today
+        IntervalStats todayStats = createIntervalStats(
+                todayMidnight.toEpochMilli(), tomorrowMidnight.toEpochMilli());
+
+        long day2Time = todayMidnight.toEpochMilli() + 2 * DateUtils.HOUR_IN_MILLIS;
+
+        addUsageEvent(todayStats, TEST_PACKAGE_NAME, day2Time, 2000);
+
+        // Simulate todayStats being the current active in-memory bucket, not yet persisted to
+        // DB. queryAppUsageDuration should merge historical stats from the DB with this active
+        // bucket.
+        mService.mCurrentStats[UsageStatsManager.INTERVAL_DAILY] = todayStats;
+
+        List<AppUsageDuration> appUsageDurations =
+                mService.queryAppUsageDuration(
+                        new AppUsageDurationQuery.Builder(
+                                        yesterdayMidnight.toEpochMilli(),
+                                        tomorrowMidnight.toEpochMilli(),
+                                        UsageStatsManager.INTERVAL_DAILY)
+                                .build());
+
+        assertEquals(2, appUsageDurations.size());
+
+        AppUsageDuration day1Usage = appUsageDurations.get(0);
+        assertEquals(TEST_PACKAGE_NAME, day1Usage.getPackageName());
+        assertEquals(1000, day1Usage.getTotalUsageDurationMillis());
+        assertEquals(yesterdayMidnight.toEpochMilli(), day1Usage.getStartTimeMillis());
+        assertEquals(todayMidnight.toEpochMilli(), day1Usage.getEndTimeMillis());
+
+        AppUsageDuration day2Usage = appUsageDurations.get(1);
+        assertEquals(TEST_PACKAGE_NAME, day2Usage.getPackageName());
+        assertEquals(todayMidnight.toEpochMilli(), day2Usage.getStartTimeMillis());
+        assertEquals(tomorrowMidnight.toEpochMilli(), day2Usage.getEndTimeMillis());
+        assertEquals(2000, day2Usage.getTotalUsageDurationMillis());
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_truncatesStartTimeForOlderQueries() throws Exception {
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant oldMidnight = getMidnightOffsetDays(-31);
+        Instant oldMidnightNextDay = getMidnightOffsetDays(-30);
+        Instant recentMidnight = getMidnightOffsetDays(-5);
+        Instant recentMidnightNextDay = getMidnightOffsetDays(-4);
+
+        UsageStatsDatabase db = getDatabase();
+
+        // Insert data on the 31st day ago (just outside the 30-day valid window)
+        IntervalStats oldStats = createIntervalStats(
+                  oldMidnight.toEpochMilli(), oldMidnightNextDay.toEpochMilli());
+        addUsageEvent(oldStats, TEST_PACKAGE_NAME, oldMidnight.toEpochMilli() + 1000, 1000);
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, oldStats);
+
+        // Insert data within the valid 30-day window (e.g., 5 days ago)
+        IntervalStats recentStats = createIntervalStats(
+                recentMidnight.toEpochMilli(), recentMidnightNextDay.toEpochMilli());
+        addUsageEvent(recentStats, TEST_PACKAGE_NAME, recentMidnight.toEpochMilli() + 1000, 2000);
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, recentStats);
+
+        // Test start time older than 30 days (UsageStatsManager.MAX_QUERY_AGE_DAYS)
+        Instant tooOld = todayMidnight.minus(31, ChronoUnit.DAYS);
+        List<AppUsageDuration> result =
+                mService.queryAppUsageDuration(
+                        new AppUsageDurationQuery.Builder(
+                                        tooOld.toEpochMilli(),
+                                        System.currentTimeMillis(),
+                                        UsageStatsManager.INTERVAL_DAILY)
+                                .build());
+        // Truncated start time should retrieve data inside the 30-day window but ignore too old
+        // data.
+        assertEquals(1, result.size());
+        assertAppUsageDurationForPackage(result, TEST_PACKAGE_NAME, 2000);
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_returnsAppUsageDurationForMultiplePackages()
+            throws Exception {
+        Instant todayMidnight = getMidnightOffsetDays(0);
+        Instant yesterdayMidnight = getMidnightOffsetDays(-1);
+
+        IntervalStats yesterdayStats = createIntervalStats(
+                yesterdayMidnight.toEpochMilli(), todayMidnight.toEpochMilli());
+
+        long eventTime = yesterdayMidnight.toEpochMilli() + 2 * DateUtils.HOUR_IN_MILLIS;
+        addUsageEvent(yesterdayStats, TEST_PACKAGE_NAME, eventTime, 1000);
+
+        String package2 = "com.test.package2";
+        addUsageEvent(yesterdayStats, package2, eventTime + 2000, 3000);
+
+        getDatabase().putUsageStats(UsageStatsManager.INTERVAL_DAILY, yesterdayStats);
+
+        List<AppUsageDuration> appUsageDurations =
+                mService.queryAppUsageDuration(
+                        new AppUsageDurationQuery.Builder(
+                                        yesterdayMidnight.toEpochMilli(),
+                                        todayMidnight.toEpochMilli(),
+                                        UsageStatsManager.INTERVAL_DAILY)
+                                .build());
+
+        assertEquals(2, appUsageDurations.size());
+
+        assertAppUsageDurationForPackage(appUsageDurations, TEST_PACKAGE_NAME, 1000);
+        assertAppUsageDurationForPackage(appUsageDurations, package2, 3000);
+    }
+
+    private void assertAppUsageDurationForPackage(
+            List<AppUsageDuration> appUsageDurations, String packageName, long expectedDuration) {
+        boolean found = false;
+        for (AppUsageDuration usageDuration : appUsageDurations) {
+            if (packageName.equals(usageDuration.getPackageName())) {
+                assertEquals(expectedDuration, usageDuration.getTotalUsageDurationMillis());
+                found = true;
+                break;
+            }
+        }
+        assertTrue("Missing usage for package " + packageName, found);
+    }
+
+    private Instant getMidnightOffsetDays(int offsetDays) {
+        return Instant.ofEpochMilli(System.currentTimeMillis())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+                .atStartOfDay(ZoneId.systemDefault())
+                .plusDays(offsetDays)
+                .toInstant();
+    }
+
+    private void addUsageEvent(
+            IntervalStats stats, String packageName, long startTime, long durationMillis) {
+        Event resumeEvent = new Event(ACTIVITY_RESUMED, startTime);
+        resumeEvent.mPackage = packageName;
+        stats.addEvent(resumeEvent);
+        stats.update(packageName, /* componentName= */ null, startTime, ACTIVITY_RESUMED, 0);
+
+        long stopTime = startTime + durationMillis;
+        Event stopEvent = new Event(ACTIVITY_STOPPED, stopTime);
+        stopEvent.mPackage = packageName;
+        stats.addEvent(stopEvent);
+        stats.update(packageName, /* componentName= */ null, stopTime, ACTIVITY_STOPPED, 0);
     }
 
     private long getTimeFromCalendarDay(

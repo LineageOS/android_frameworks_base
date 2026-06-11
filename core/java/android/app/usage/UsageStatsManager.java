@@ -116,6 +116,12 @@ public final class UsageStatsManager {
     @Hide
     public static final int INTERVAL_COUNT = 4;
 
+    /**
+     * The maximum age in days that can be queried, counting from the current time. See {@link
+     * #queryAppUsageDuration(AppUsageDurationQuery)}.
+     */
+    @Hide
+    public static final int MAX_QUERY_AGE_DAYS = 30;
 
     /**
      * The app is exempted for some reason and the bucket cannot be changed.
@@ -1661,10 +1667,14 @@ public final class UsageStatsManager {
      * for {@link #INTERVAL_DAILY}, a day is defined as midnight to midnight local time). The
      * returned list will only contain apps that have been used in this time range.
      *
-     * <p>The returned list will contain the app usage stats summed for the period of time between
-     * {@link AppUsageDurationQuery#getStartTimeMillis()} and {@link
-     * AppUsageDurationQuery#getEndTimeMillis()}, which may include the expanded interval periods as
-     * described above.
+     * <p>The returned list will contain one or more {@link AppUsageDuration} objects for each
+     * package, with usage data aggregated within each interval bucket that falls within the time
+     * range between {@link AppUsageDurationQuery#getStartTimeMillis()} and {@link
+     * AppUsageDurationQuery#getEndTimeMillis()}, which may include the expanded interval periods
+     * as described above.
+     *
+     * <p>Data can only be queried for the past 30 days. Queries for longer time ranges will
+     * return an empty list.
      *
      * @param query the {@link AppUsageDurationQuery} used to specify the query parameters
      * @return a list of {@link AppUsageDuration} for each app used for the given time interval
