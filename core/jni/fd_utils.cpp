@@ -167,6 +167,14 @@ bool FileDescriptorAllowlist::IsAllowed(const std::string& path) const {
         return true;
     }
 
+    // Allow cgroup directories: /sys/fs/cgroup/apps/uid_ or /sys/fs/cgroup/system/uid_
+    static const char *kCgroupAppsSuffix = "/sys/fs/cgroup/apps/uid_";
+    static const char *kCgroupSystemSuffix = "/sys/fs/cgroup/system/uid_";
+    if (path.starts_with(kCgroupAppsSuffix) ||
+        path.starts_with(kCgroupSystemSuffix)) {
+        return true;
+    }
+
     return false;
 }
 
@@ -252,12 +260,10 @@ std::unique_ptr<FileDescriptorInfo> FileDescriptorInfo::CreateFromFd(int fd, fai
   // S_ISFIFO : Not supported. Note that the Zygote and USAPs use pipes to
   // communicate with the child processes across forks but those should have been
   // added to the redirection exemption list.
-  if (!S_ISCHR(f_stat.st_mode) && !S_ISREG(f_stat.st_mode)) {
+  if (!S_ISCHR(f_stat.st_mode) && !S_ISREG(f_stat.st_mode) && !S_ISDIR(f_stat.st_mode)) {
     std::string mode = "Unknown";
 
-    if (S_ISDIR(f_stat.st_mode)) {
-      mode = "DIR";
-    } else if (S_ISLNK(f_stat.st_mode)) {
+    if (S_ISLNK(f_stat.st_mode)) {
       mode = "LINK";
     } else if (S_ISBLK(f_stat.st_mode)) {
       mode = "BLOCK";
@@ -316,7 +322,8 @@ std::unique_ptr<FileDescriptorInfo> FileDescriptorInfo::CreateFromFd(int fd, fai
 
   // We pass the flags that open accepts to open, and use F_SETFL for
   // the rest of them.
-  static const int kOpenFlags = (O_RDONLY | O_WRONLY | O_RDWR | O_DSYNC | O_SYNC);
+  static const int kOpenFlags =
+          (O_RDONLY | O_WRONLY | O_RDWR | O_DSYNC | O_SYNC | O_DIRECTORY | O_PATH);
   int open_flags = fs_flags & (kOpenFlags);
   fs_flags = fs_flags & (~(kOpenFlags));
 
@@ -365,7 +372,7 @@ void FileDescriptorInfo::ReopenOrDetach(fail_fn_t fail_fn) const {
                                         strerror(errno)));
   }
 
-  if (TEMP_FAILURE_RETRY(fcntl(new_fd, F_SETFL, fs_flags)) == -1) {
+  if ((open_flags & O_PATH) == 0 && TEMP_FAILURE_RETRY(fcntl(new_fd, F_SETFL, fs_flags)) == -1) {
     close(new_fd);
     fail_fn(android::base::StringPrintf("Failed fcntl(%d, F_SETFL, %d) (%s): %s",
                                         new_fd,
