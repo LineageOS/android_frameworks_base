@@ -22,6 +22,7 @@
 #include <android-base/unique_fd.h>
 #include <core_jni_helpers.h>
 #include <cutils/misc.h>
+#include <dirent.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <jni.h>
@@ -1285,6 +1286,38 @@ jstring getStatistics(JNIEnv* env, jclass, jlong service) {
     return env->NewStringUTF(stats.c_str());
 }
 
+// Return an array that holds all of the process IDs currently managed under the cgroup for the
+// uid.  The array may be empty but never null.
+jintArray getUidPids(JNIEnv* env, jclass, jint uid) {
+    std::string path;
+    std::vector<jint> pids;
+    if (CgroupGetAttributePathForUser("MemEvents", uid, path)) {
+        path = std::filesystem::path(path).remove_filename();
+
+        std::unique_ptr<DIR, decltype(&closedir)> cgroup(opendir(path.c_str()), closedir);
+        if (cgroup.get() != nullptr) {
+            struct dirent* current;
+            while ((current = readdir(cgroup.get()))) {
+                if (current->d_type != DT_DIR) {
+                    continue;
+                }
+                int pid = 0;
+                if (sscanf(current->d_name, "pid_%d", &pid) == 1) {
+                    pids.push_back(pid);
+                }
+            }
+        }
+    }
+    jintArray result = env->NewIntArray(pids.size());
+    if (result == nullptr) {
+        return nullptr;
+    }
+    if (!pids.empty()) {
+        env->SetIntArrayRegion(result, 0, pids.size(), pids.data());
+    }
+    return result;
+}
+
 // Parse a cgroup file into its components.  The two parameters are the name of the file and the
 // string to be parsed.  The function returns an array of longs.  The order of the longs matches
 // the order in which elements are found in the cgroup file.  Null is returned if parsing fails.
@@ -1330,6 +1363,7 @@ const JNINativeMethod sMethods[] = {
         {"onProcessStarted", "(JII)V", (void*)startProcess},
         {"configureLimit", "(JIIJJZ)V", (void*)configureLimit},
         {"getStatistics", "(J)Ljava/lang/String;", (void*)getStatistics},
+        {"getUidPids", "(I)[I", (void*)getUidPids},
         {"testParseCgroup", "(Ljava/lang/String;Ljava/lang/String;)[J", (void*)testParseCgroup},
 };
 
