@@ -37,16 +37,13 @@ class RippleBackground extends RippleComponent {
 
     private float mOpacity = 0;
 
-    /** Whether this ripple is bounded. */
-    private boolean mIsBounded;
+
 
     private boolean mFocused = false;
     private boolean mHovered = false;
 
-    public RippleBackground(RippleDrawable owner, Rect bounds, boolean isBounded) {
+    RippleBackground(RippleDrawable owner, Rect bounds) {
         super(owner, bounds);
-
-        mIsBounded = isBounded;
     }
 
     public boolean isVisible() {
