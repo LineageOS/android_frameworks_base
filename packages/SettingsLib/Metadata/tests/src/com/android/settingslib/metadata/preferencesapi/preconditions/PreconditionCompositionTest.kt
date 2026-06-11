@@ -31,13 +31,15 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class PreconditionCompositionTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val apiContext = mock(ApiContext::class.java)
+    private val apiContext = mock<ApiContext>()
     private val apiOperationContext = ApiOperationContext(
         context = context,
         apiContext = apiContext,
@@ -254,6 +256,57 @@ class PreconditionCompositionTest {
 
         val result = negated.evaluate(apiOperationContext)
         assertThat(result).isEqualTo(Allowed)
+    }
+
+    @Test
+    fun Not_withReasonString_description_isCustomReason() {
+        val negated = Not(allowedPrecondition, reasonString = "Custom Reason")
+        assertThat(negated.getDescription(context)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun Not_withReasonRes_description_isResolvedCustomReason() {
+        val mockContext = mock<Context>()
+        val customReasonRes = R.string.preconditions_description1
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason Resolved"
+        }
+
+        val negated = Not(allowedPrecondition, reasonRes = customReasonRes)
+        assertThat(negated.getDescription(mockContext)).isEqualTo("Custom Reason Resolved")
+    }
+
+    @Test
+    fun Not_withReasonString_evaluate_allowed_returnsDisallowedWithCustomReason() = runTest {
+        val p = FakePrecondition("P", Allowed)
+        val negated = Not(p, reasonString = "Custom Reason")
+
+        val result = negated.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+        assertThat((result as Custom).getReason(context)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun Not_withReasonRes_evaluate_allowed_returnsDisallowedWithCustomReason() = runTest {
+        val p = FakePrecondition("P", Allowed)
+        val customReasonRes = R.string.preconditions_description1
+        val negated = Not(p, reasonRes = customReasonRes)
+
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason Resolved"
+        }
+        val apiOpContext = ApiOperationContext(
+            context = mockContext,
+            apiContext = apiContext,
+            parameters = ValidatedKeyParameters.EMPTY
+        )
+
+        val result = negated.evaluate(apiOpContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+        assertThat((result as Custom).getReason(mockContext)).isEqualTo("Custom Reason Resolved")
     }
 
     private class FakePrecondition(
