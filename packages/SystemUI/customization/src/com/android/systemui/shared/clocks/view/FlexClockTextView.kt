@@ -29,6 +29,7 @@ class FlexClockTextView(clockCtx: FlexClockContext, private val isLargeClock: Bo
     DigitalClockTextView(clockCtx) {
     private val isLegacyFlex: Boolean = clockCtx.settings.clockId == FLEX_CLOCK_ID
     override val typefaceCache = clockCtx.typefaceCache.getVariantCache(Unit)
+    override val needsRelayoutAfterAnimation: Boolean = isLargeClock
     override var fontVariations: FontVariations
 
     private val fixedAodAxes: ClockAxisStyle

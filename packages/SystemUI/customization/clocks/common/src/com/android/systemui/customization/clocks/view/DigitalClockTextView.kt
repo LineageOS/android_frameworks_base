@@ -84,6 +84,7 @@ interface IDigitalClockTextView : IDigitalClockView {
 
 abstract class DigitalClockTextView(private val clockCtx: ClockContext) :
     TextView(clockCtx.context), IDigitalClockTextView {
+    open val needsRelayoutAfterAnimation: Boolean = false
     val lockscreenPaint = TextPaint()
     private var textStyle: FontTextStyle = FontTextStyleImpl()
     private var aodStyle: FontTextStyle = FontTextStyleImpl()
@@ -406,19 +407,17 @@ abstract class DigitalClockTextView(private val clockCtx: ClockContext) :
                 duration = aodStyle.transitionDuration,
                 interpolator = aodDozingInterpolator,
                 onAnimationEnd = {
-                    if (parent is IDigitalClockViewGroup) {
+                    if (needsRelayoutAfterAnimation) {
                         requestLayout()
-                        parent.requestLayout()
+                        (parent as? IDigitalClockViewGroup)?.requestLayout()
                     }
                 },
             ),
         )
 
         if (!isAnimated) {
-            if (parent is IDigitalClockViewGroup) {
-                requestLayout()
-                parent.requestLayout()
-            }
+            requestLayout()
+            (parent as? IDigitalClockViewGroup)?.requestLayout()
         }
     }
 
