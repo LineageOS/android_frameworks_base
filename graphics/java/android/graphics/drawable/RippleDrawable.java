@@ -16,9 +16,6 @@
 
 package android.graphics.drawable;
 
-import android.annotation.Hide;
-import android.annotation.TestApi;
-
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.LOCAL_VARIABLE;
 import static java.lang.annotation.ElementType.METHOD;
@@ -26,9 +23,11 @@ import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo.Config;
 import android.content.res.ColorStateList;
@@ -44,6 +43,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Picture;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -57,6 +57,7 @@ import android.util.Log;
 import android.view.animation.AnimationUtils;
 import android.view.animation.LinearInterpolator;
 
+import com.android.graphics.hwui.flags.Flags;
 import com.android.internal.R;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -1079,21 +1080,57 @@ public class RippleDrawable extends LayerDrawable {
             return;
         }
 
-        // Ensure we have a correctly-sized buffer.
-        if (mMaskBuffer == null
-                || mMaskBuffer.getWidth() != bounds.width()
-                || mMaskBuffer.getHeight() != bounds.height()) {
+        if (Flags.rippleDrawableHwAccelMask()) {
+            Picture picture = new Picture();
+            Canvas pictureCanvas = picture.beginRecording(bounds.width(), bounds.height());
+            final int saveCount = pictureCanvas.save();
+            pictureCanvas.translate(-bounds.left, -bounds.top);
+            if (maskType == MASK_EXPLICIT) {
+                drawMask(pictureCanvas);
+            } else if (maskType == MASK_CONTENT) {
+                drawContent(pictureCanvas);
+            }
+            pictureCanvas.restoreToCount(saveCount);
+            picture.endRecording();
+
+
             if (mMaskBuffer != null) {
                 mMaskBuffer.recycle();
             }
-
-            mMaskBuffer = Bitmap.createBitmap(
-                    bounds.width(), bounds.height(), Bitmap.Config.ALPHA_8);
+            mMaskBuffer = Bitmap.createBitmap(picture);
             mMaskShader = new BitmapShader(mMaskBuffer,
                     Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            mMaskCanvas = new Canvas(mMaskBuffer);
+            mMaskCanvas = null;
         } else {
-            mMaskBuffer.eraseColor(Color.TRANSPARENT);
+            // Ensure we have a correctly-sized buffer.
+            if (mMaskBuffer == null
+                    || mMaskBuffer.getWidth() != bounds.width()
+                    || mMaskBuffer.getHeight() != bounds.height()
+                    || mMaskBuffer.getConfig() == Bitmap.Config.HARDWARE) {
+                if (mMaskBuffer != null) {
+                    mMaskBuffer.recycle();
+                }
+
+                mMaskBuffer = Bitmap.createBitmap(
+                        bounds.width(), bounds.height(), Bitmap.Config.ALPHA_8);
+                mMaskShader = new BitmapShader(mMaskBuffer,
+                        Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                mMaskCanvas = new Canvas(mMaskBuffer);
+            } else {
+                mMaskBuffer.eraseColor(Color.TRANSPARENT);
+            }
+
+            // Draw the appropriate mask anchored to (0,0).
+            final int saveCount = mMaskCanvas.save();
+            final int left = bounds.left;
+            final int top = bounds.top;
+            mMaskCanvas.translate(-left, -top);
+            if (maskType == MASK_EXPLICIT) {
+                drawMask(mMaskCanvas);
+            } else if (maskType == MASK_CONTENT) {
+                drawContent(mMaskCanvas);
+            }
+            mMaskCanvas.restoreToCount(saveCount);
         }
 
         if (mMaskMatrix == null) {
@@ -1106,18 +1143,6 @@ public class RippleDrawable extends LayerDrawable {
             mMaskColorFilter = new PorterDuffColorFilter(0, PorterDuff.Mode.SRC_IN);
             mFocusColorFilter = new PorterDuffColorFilter(0, PorterDuff.Mode.SRC_IN);
         }
-
-        // Draw the appropriate mask anchored to (0,0).
-        final int saveCount = mMaskCanvas.save();
-        final int left = bounds.left;
-        final int top = bounds.top;
-        mMaskCanvas.translate(-left, -top);
-        if (maskType == MASK_EXPLICIT) {
-            drawMask(mMaskCanvas);
-        } else if (maskType == MASK_CONTENT) {
-            drawContent(mMaskCanvas);
-        }
-        mMaskCanvas.restoreToCount(saveCount);
     }
 
     private int getMaskType() {

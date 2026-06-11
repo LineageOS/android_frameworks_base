@@ -241,3 +241,10 @@ flag {
   description: "Enable the Rust-based PNG codec implementation."
   bug: "508608912"
 }
+
+flag {
+  name: "ripple_drawable_hw_accel_mask"
+  namespace: "core_graphics"
+  description: "Use hardware accelerated canvas for RippleDrawable mask when Picture requires it"
+  bug: "267286561"
+}
