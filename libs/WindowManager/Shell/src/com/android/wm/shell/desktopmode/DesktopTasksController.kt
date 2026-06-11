@@ -3710,6 +3710,9 @@ class DesktopTasksController(
      * @param currentDragBounds current position of the task leash being dragged (or current task
      *   bounds if being snapped resize via maximize menu button)
      * @param position the portion of the screen (RIGHT or LEFT) we want to snap the task to.
+     * @return True if a snap-resize layout transition is successfully started (meaning the task is
+     *   newly tiled), False if a transition is not started (e.g. because the task is non-resizable,
+     *   or is already snapped to the target bounds)
      */
     fun snapToHalfScreen(
         taskInfo: RunningTaskInfo,
@@ -3720,7 +3723,7 @@ class DesktopTasksController(
         inputMethod: InputMethod,
         destinationDisplayId: Int,
         onAnimationStart: OnAnimationStartListener? = null,
-    ) {
+    ): Boolean {
         val repository = userRepositories.getProfile(taskInfo.userId)
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         desktopModeEventLogger.logTaskResizingStarted(
@@ -3758,6 +3761,7 @@ class DesktopTasksController(
                 onAnimationStart,
             )
         desktopScrimController.handleOnSnapped(isTiled, taskInfo, position)
+        return isTiled
     }
 
     /**
@@ -3850,7 +3854,7 @@ class DesktopTasksController(
                 CUJ_DESKTOP_MODE_SNAP_RESIZE,
                 "drag_resizable",
             )
-            snapToHalfScreen(
+            return snapToHalfScreen(
                 taskInfo,
                 taskSurface,
                 currentDragBounds,
@@ -3861,7 +3865,6 @@ class DesktopTasksController(
                 // Synchronize visual indicator release/hide with the custom snap animation start
                 onAnimationStart = { taskId, tx -> indicatorController.onDragEnd(taskId, tx) },
             )
-            return true
         }
     }
 
