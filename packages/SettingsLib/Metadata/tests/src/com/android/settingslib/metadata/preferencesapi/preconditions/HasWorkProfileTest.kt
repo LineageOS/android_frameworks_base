@@ -27,24 +27,29 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when` as whenever
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class HasWorkProfileTest {
 
     private fun createOpContext(context: Context): ApiOperationContext {
-        val mockApiContext = mock(ApiContext::class.java)
+        val mockApiContext = mock<ApiContext>()
         return ApiOperationContext(context, mockApiContext, parameters = ValidatedKeyParameters.EMPTY)
     }
 
     @Test
     fun noManagedProfile_returnsDisallowed() = runTest {
-        val mockUserManager = mock(UserManager::class.java)
-        val mockContext = mock(Context::class.java)
-        whenever(mockContext.getSystemService(UserManager::class.java)).thenReturn(mockUserManager)
-        whenever(mockUserManager.userProfiles).thenReturn(listOf(UserHandle.of(0)))
-        whenever(mockUserManager.isManagedProfile(0)).thenReturn(false)
+        val mockUserManager = mock<UserManager>()
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
+        }
+        mockUserManager.stub {
+            on { userProfiles } doReturn listOf(UserHandle.of(0))
+            on { isManagedProfile(0) } doReturn false
+        }
 
         val result = HasWorkProfile.evaluate(createOpContext(mockContext))
 
@@ -55,17 +60,62 @@ class HasWorkProfileTest {
 
     @Test
     fun hasManagedProfile_returnsAllowed() = runTest {
-        val mockUserManager = mock(UserManager::class.java)
-        val mockContext = mock(Context::class.java)
-        whenever(mockContext.getSystemService(UserManager::class.java)).thenReturn(mockUserManager)
+        val mockUserManager = mock<UserManager>()
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
+        }
 
         val mockWorkProfile = UserHandle.of(10)
-        whenever(mockUserManager.userProfiles).thenReturn(listOf(UserHandle.of(0), mockWorkProfile))
-        whenever(mockUserManager.isManagedProfile(0)).thenReturn(false)
-        whenever(mockUserManager.isManagedProfile(10)).thenReturn(true)
+        mockUserManager.stub {
+            on { userProfiles } doReturn listOf(UserHandle.of(0), mockWorkProfile)
+            on { isManagedProfile(0) } doReturn false
+            on { isManagedProfile(10) } doReturn true
+        }
 
         val result = HasWorkProfile.evaluate(createOpContext(mockContext))
 
         assertThat(result).isEqualTo(Allowed)
+    }
+
+    @Test
+    fun noManagedProfile_withCustomReasonRes_returnsDisallowedWithCustomReason() = runTest {
+        val mockUserManager = mock<UserManager>()
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
+        }
+        mockUserManager.stub {
+            on { userProfiles } doReturn listOf(UserHandle.of(0))
+            on { isManagedProfile(0) } doReturn false
+        }
+
+        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason"
+        }
+
+        val result = HasWorkProfile(reasonRes = customReasonRes).evaluate(createOpContext(mockContext))
+
+        assertThat(result).isInstanceOf(EnterpriseRestriction::class.java)
+        assertThat((result as EnterpriseRestriction).getReason(mockContext)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun noManagedProfile_withCustomReasonString_returnsDisallowedWithCustomReason() = runTest {
+        val mockUserManager = mock<UserManager>()
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getSystemService(UserManager::class.java) } doReturn mockUserManager
+        }
+        mockUserManager.stub {
+            on { userProfiles } doReturn listOf(UserHandle.of(0))
+            on { isManagedProfile(0) } doReturn false
+        }
+
+        val result = HasWorkProfile(reasonString = "Custom Reason String").evaluate(createOpContext(mockContext))
+
+        assertThat(result).isInstanceOf(EnterpriseRestriction::class.java)
+        assertThat((result as EnterpriseRestriction).getReason(mockContext)).isEqualTo("Custom Reason String")
     }
 }

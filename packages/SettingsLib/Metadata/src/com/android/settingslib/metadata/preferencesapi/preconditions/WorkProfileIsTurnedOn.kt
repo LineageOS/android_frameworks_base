@@ -20,10 +20,28 @@ import android.content.Context
 import android.os.Build
 import android.os.UserManager
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 
-/** Passes if the work profile is active (not in quiet mode). */
-data object WorkProfileIsTurnedOn : Precondition {
+/**
+ * Passes if the work profile is active (not in quiet mode).
+ *
+ * Supports:
+ * - Object-like usage in DSL: `precondition(WorkProfileIsTurnedOn)`
+ * - Instantiation with a custom reason resource: `precondition(WorkProfileIsTurnedOn(R.string.custom_reason))`
+ * - Instantiation with a custom reason string: `precondition(WorkProfileIsTurnedOn("custom reason"))`
+ */
+class WorkProfileIsTurnedOn private constructor(
+    @StringRes private val reasonRes: Int? = null,
+    private val reasonString: String? = null
+) : Precondition {
+
+    constructor() : this(null, null)
+
+    constructor(@StringRes reasonRes: Int) : this(reasonRes, null)
+
+    constructor(reasonString: String) : this(null, reasonString)
+
     override fun getDescription(context: Context) = "The work profile must be turned on."
 
     @RequiresApi(Build.VERSION_CODES.N)
@@ -33,7 +51,25 @@ data object WorkProfileIsTurnedOn : Precondition {
         return if (workProfile != null && !userManager.isQuietModeEnabled(workProfile)) {
             Allowed
         } else {
-            EnterpriseRestriction(getDescription(apiContext.context))
+            if (reasonRes != null) {
+                EnterpriseRestriction(reasonRes)
+            } else {
+                EnterpriseRestriction(reasonString ?: getDescription(apiContext.context))
+            }
         }
+    }
+
+    companion object : Precondition {
+        private val defaultInstance = WorkProfileIsTurnedOn()
+
+        override val descriptionRes: Int?
+            get() = defaultInstance.descriptionRes
+
+        override fun getDescription(context: Context): String =
+            defaultInstance.getDescription(context)
+
+        @RequiresApi(Build.VERSION_CODES.N)
+        override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions =
+            defaultInstance.evaluate(apiContext)
     }
 }
