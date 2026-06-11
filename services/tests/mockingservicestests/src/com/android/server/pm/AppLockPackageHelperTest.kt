@@ -23,6 +23,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
+import android.content.pm.Signature
+import android.content.pm.SigningDetails
 import android.content.pm.UserInfo
 import android.os.Binder
 import android.os.Process
@@ -69,7 +71,6 @@ import org.mockito.Mockito.verify
  */
 @RunWith(TestParameterInjector::class)
 class AppLockPackageHelperTest : PackageHelperTestBase() {
-
     @get:Rule val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
     private lateinit var appLockPackageHelper: AppLockPackageHelper
     private val testInjector = TestInjector()
@@ -144,15 +145,38 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     fun getAppLockEnabledPackages_returnsAppLockEnabledPackages() {
-        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
-        whenever(mockPackageUserStateInternal2.isAppLockEnabled).thenReturn(false)
+        val enabledPackagesMap = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, "digest1".toByteArray())
+            put(TEST_PACKAGE_NAME_2, "digest2".toByteArray())
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackagesMap
+        )
+        whenever(mockSnapshot.getPackageStateInternal(eq(TEST_PACKAGE_NAME))).thenReturn(
+            mockPackageStateInternal1
+        )
+        whenever(mockPackageStateInternal1.pkg).thenReturn(mockAndroidPackage)
+        whenever(mockPackageStateInternal2.pkg).thenReturn(mockAndroidPackage2)
+        whenever(mockPackageStateInternal1.getUserStateOrDefault(eq(TEST_USER_ID_1))).thenReturn(
+            mockPackageUserStateInternal1
+        )
+        whenever(mockPackageStateInternal2.getUserStateOrDefault(eq(TEST_USER_ID_1))).thenReturn(
+            mockPackageUserStateInternal2
+        )
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(
+            true
+        )
+        whenever(mockPackageUserStateInternal2.isAppLockEnabled).thenReturn(
+            true
+        )
 
         assertThat(
             appLockPackageHelper.getAppLockEnabledPackages(
                 mockSnapshot,
                 TEST_USER_ID_1
             )
-        ).containsExactly(TEST_PACKAGE_NAME)
+        ).containsExactly(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2)
     }
 
     @Test
@@ -678,6 +702,48 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     }
 
     @Test
+    fun onPackageRemoved_multipleUsers_removesOnlyForLockedUsers() {
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(TEST_USER_ID_1, ArrayMap())
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(TEST_USER_ID_2, ArrayMap())
+
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
+        val mockUser2State: PackageUserStateInternal = mock()
+        whenever(mockPackageStateInternal1.getUserStateOrDefault(eq(TEST_USER_ID_2))).thenReturn(
+            mockUser2State
+        )
+        whenever(mockPackageStateInternal1.getUserStateOrDefault(eq(TEST_USER_ID_1))).thenReturn(
+            mockPackageUserStateInternal1
+        )
+        whenever(mockUser2State.isAppLockEnabled).thenReturn(false)
+        whenever(mockPackageStateInternal1.packageName).thenReturn(TEST_PACKAGE_NAME)
+        whenever(mockSnapshot.getPackageStateInternal(eq(TEST_PACKAGE_NAME))).thenReturn(
+            mockPackageStateInternal1
+        )
+
+        val signingDetails1: SigningDetails = mock()
+        val signature1: Signature = mock()
+        whenever(mockPackageStateInternal1.signingDetails).thenReturn(signingDetails1)
+        whenever(signingDetails1.signatures).thenReturn(arrayOf(signature1))
+        whenever(signature1.toByteArray()).thenReturn("cert-data1".toByteArray())
+
+        appLockPackageHelper.onPackageRemoved(
+            TEST_PACKAGE_NAME,
+            intArrayOf(TEST_USER_ID_1, TEST_USER_ID_2)
+        )
+
+        val cachedPackages1 =
+            appLockPackageHelper.uninstalledPackagesWithAppLockEnabled.get(TEST_USER_ID_1)
+        assertThat(cachedPackages1).isNotNull()
+        assertThat(cachedPackages1!!.keys).containsExactly(TEST_PACKAGE_NAME)
+
+        val cachedPackages2 =
+            appLockPackageHelper.uninstalledPackagesWithAppLockEnabled.get(TEST_USER_ID_2)
+        assertThat(cachedPackages2).isNotNull()
+        assertThat(cachedPackages2!!.keys).isEmpty()
+    }
+
+    @Test
     fun reportLockCredentialChanged_deviceSecure_doesNothing() {
         setupTestForSetPackageAppLockEnabled(
             deviceSecure = true,
@@ -691,16 +757,246 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     fun reportLockCredentialChanged_deviceNotSecure_appLockDisabledForUser() {
-        setupTestForSetPackageAppLockEnabled(
-            deviceSecure = true,
-            currentEnabledState = true,
+        val enabledPackagesMap = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, "digest1".toByteArray())
+            put(TEST_PACKAGE_NAME_2, "digest2".toByteArray())
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackagesMap
         )
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
+        whenever(mockPackageUserStateInternal2.isAppLockEnabled).thenReturn(true)
+        whenever(mockPackageStateInternal1.packageName).thenReturn(TEST_PACKAGE_NAME)
+        whenever(mockPackageStateInternal2.packageName).thenReturn(TEST_PACKAGE_NAME_2)
+
+        val signingDetails1: SigningDetails = mock()
+        val signature1: Signature = mock()
+        whenever(mockPackageStateInternal1.signingDetails).thenReturn(signingDetails1)
+        whenever(signingDetails1.signatures).thenReturn(arrayOf(signature1))
+        whenever(signature1.toByteArray()).thenReturn("cert-data1".toByteArray())
+
+        val signingDetails2: SigningDetails = mock()
+        val signature2: Signature = mock()
+        whenever(mockPackageStateInternal2.signingDetails).thenReturn(signingDetails2)
+        whenever(signingDetails2.signatures).thenReturn(arrayOf(signature2))
+        whenever(signature2.toByteArray()).thenReturn("cert-data2".toByteArray())
+
         testInjector.setDeviceSecure(false)
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(true)
+        whenever(mockPackageUserStateInternal2.isAppLockEnabled).thenReturn(true)
+
 
         appLockPackageHelper.reportLockCredentialChanged(mockSnapshot, TEST_USER_ID_1)
 
-        verifyDiskWriteAndPackageUpdate(stateToWrite = false)
+        verify(pms).commitPackageStateMutation(any(), any())
+        verify(pms).scheduleWritePackageRestrictions(eq(TEST_USER_ID_1))
+        verify(broadcastHelper).sendPackageAppLockStateChangedForUser(
+            eq(TEST_PACKAGE_NAME),
+            eq(TEST_USER_ID_1),
+            eq(false)
+        )
+        verify(broadcastHelper).sendPackageAppLockStateChangedForUser(
+            eq(TEST_PACKAGE_NAME_2),
+            eq(TEST_USER_ID_1),
+            eq(false)
+        )
     }
+
+    @Test
+    fun onPackageAdded_signaturesMatch_appLockRestored() {
+        val certDigest = "test_digest".toByteArray()
+        val enabledPackages = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, certDigest)
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackages
+        )
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(
+            mockSnapshot.hasSigningCertificate(
+                eq(TEST_PACKAGE_NAME),
+                eq(certDigest),
+                eq(PackageManager.CERT_INPUT_SHA256)
+            )
+        ).thenReturn(true)
+        // Simulate reinstall where app lock is not yet restored
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(false)
+        whenever(mockPackageStateInternal1.packageName).thenReturn(TEST_PACKAGE_NAME)
+        val signingDetails: SigningDetails = mock()
+        val signature: Signature = mock()
+        whenever(mockPackageStateInternal1.signingDetails).thenReturn(signingDetails)
+        whenever(signingDetails.signatures).thenReturn(arrayOf(signature))
+        whenever(signature.toByteArray()).thenReturn("cert-data".toByteArray())
+        testInjector.setDeviceSecure(true) // Device is secure
+
+        appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
+
+        verifyDiskWriteAndPackageUpdate(stateToWrite = true)
+    }
+
+    @Test
+    fun onPackageAdded_signaturesMatch_deviceInsecure_skipsRestoreButEvicts() {
+        val certDigest = "test_digest".toByteArray()
+        val enabledPackages = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, certDigest)
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackages
+        )
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(
+            mockSnapshot.hasSigningCertificate(
+                eq(TEST_PACKAGE_NAME),
+                eq(certDigest),
+                eq(PackageManager.CERT_INPUT_SHA256)
+            )
+        ).thenReturn(true)
+        // Simulate reinstall where app lock is not yet restored
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(false)
+        whenever(mockPackageStateInternal1.packageName).thenReturn(TEST_PACKAGE_NAME)
+        val signingDetails: SigningDetails = mock()
+        val signature: Signature = mock()
+        whenever(mockPackageStateInternal1.signingDetails).thenReturn(signingDetails)
+        whenever(signingDetails.signatures).thenReturn(arrayOf(signature))
+        whenever(signature.toByteArray()).thenReturn("cert-data".toByteArray())
+
+        testInjector.setDeviceSecure(false) // Device is NOT secure
+
+        appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
+
+        verifyNoWriteOrPackageUpdate()
+        val cachedPackages =
+            appLockPackageHelper.uninstalledPackagesWithAppLockEnabled.get(TEST_USER_ID_1)
+        assertThat(cachedPackages).isNotNull()
+        assertThat(cachedPackages!!).doesNotContainKey(TEST_PACKAGE_NAME)
+    }
+
+    @Test
+    fun onPackageAdded_signaturesMismatch_appLockNotRestored() {
+        testInjector.setDeviceSecure(true)
+        val certDigest = "test_digest".toByteArray()
+        val enabledPackages = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, certDigest)
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackages
+        )
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(
+            mockSnapshot.hasSigningCertificate(
+                eq(TEST_PACKAGE_NAME),
+                eq(certDigest),
+                eq(PackageManager.CERT_INPUT_SHA256)
+            )
+        ).thenReturn(false)
+
+        appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
+
+        verifyNoWriteOrPackageUpdate()
+        val cachedPackages =
+            appLockPackageHelper.uninstalledPackagesWithAppLockEnabled.get(TEST_USER_ID_1)
+        assertThat(cachedPackages).isNotNull()
+        assertThat(cachedPackages!!).containsKey(TEST_PACKAGE_NAME)
+    }
+
+    @Test
+    fun onPackageAdded_notPreviouslyLocked_doesNothing() {
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(TEST_USER_ID_1, ArrayMap())
+
+        appLockPackageHelper.onPackageAdded(TEST_PACKAGE_NAME, intArrayOf(TEST_USER_ID_1))
+
+        verifyNoWriteOrPackageUpdate()
+    }
+
+    @Test
+    fun onPackageAdded_multipleUsers_restoresOnlyForLockedUsers() {
+        // Setup
+        val certDigest = "test_digest".toByteArray()
+        val enabledPackagesUser1 = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, certDigest)
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackagesUser1
+        )
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(TEST_USER_ID_2, ArrayMap())
+
+        whenever(pms.snapshotComputer()).thenReturn(mockSnapshot)
+        whenever(
+            mockSnapshot.hasSigningCertificate(
+                eq(TEST_PACKAGE_NAME),
+                eq(certDigest),
+                eq(PackageManager.CERT_INPUT_SHA256)
+            )
+        ).thenReturn(true)
+
+        whenever(mockPackageUserStateInternal1.isAppLockEnabled).thenReturn(false)
+        whenever(mockPackageStateInternal1.packageName).thenReturn(TEST_PACKAGE_NAME)
+        val signingDetails: SigningDetails = mock()
+        val signature: Signature = mock()
+        whenever(mockPackageStateInternal1.signingDetails).thenReturn(signingDetails)
+        whenever(signingDetails.signatures).thenReturn(arrayOf(signature))
+        whenever(signature.toByteArray()).thenReturn("cert-data".toByteArray())
+        whenever(mockSnapshot.getPackageStateInternal(eq(TEST_PACKAGE_NAME))).thenReturn(
+            mockPackageStateInternal1
+        )
+        whenever(mockPackageStateInternal1.getUserStateOrDefault(eq(TEST_USER_ID_1))).thenReturn(
+            mockPackageUserStateInternal1
+        )
+
+        testInjector.setDeviceSecure(true) // Device is secure for user 1
+
+        // Action
+        appLockPackageHelper.onPackageAdded(
+            TEST_PACKAGE_NAME,
+            intArrayOf(TEST_USER_ID_1, TEST_USER_ID_2)
+        )
+
+        // Verification
+        // Verify write for user 1
+        verify(pms).commitPackageStateMutation(any(), any())
+        verify(pms).scheduleWritePackageRestrictions(eq(TEST_USER_ID_1))
+        verify(broadcastHelper).sendPackageAppLockStateChangedForUser(
+            eq(TEST_PACKAGE_NAME),
+            eq(TEST_USER_ID_1),
+            eq(true)
+        )
+
+        // Verify no write for user 2
+        verify(pms, never()).scheduleWritePackageRestrictions(eq(TEST_USER_ID_2))
+        verify(broadcastHelper, never()).sendPackageAppLockStateChangedForUser(
+            eq(TEST_PACKAGE_NAME),
+            eq(TEST_USER_ID_2),
+            anyBoolean()
+        )
+    }
+
+
+    @Test
+    fun onUserRemoved_removesUserFromCache() {
+        // Setup
+        val enabledPackagesMap = ArrayMap<String, ByteArray>().apply {
+            put(TEST_PACKAGE_NAME, "digest1".toByteArray())
+        }
+        appLockPackageHelper.addUninstalledPackagesWithAppLockEnabled(
+            TEST_USER_ID_1,
+            enabledPackagesMap
+        )
+
+        // Action
+        appLockPackageHelper.onUserRemoved(TEST_USER_ID_1)
+
+        // Verification
+        val cachedPackages =
+            appLockPackageHelper.uninstalledPackagesWithAppLockEnabled.get(TEST_USER_ID_1)
+        assertThat(cachedPackages).isNull()
+    }
+
 
     private fun addSystemConfigFeature(feature: String) {
         availableFeatures.put(feature, FeatureInfo())
@@ -722,6 +1018,9 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         }
 
         override fun isDeviceSecure(context: Context?, userId: Int): Boolean {
+            if (userId == TEST_USER_ID_2) {
+                return false
+            }
             return mIsDeviceSecure
         }
     }
@@ -748,6 +1047,7 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         private const val TEST_PACKAGE_NAME_2 = "testpackagename2"
         private const val EXEMPT_PACKAGE_NAME = "exempt.package.name"
         private const val TEST_USER_ID_1 = 1
+        private const val TEST_USER_ID_2 = 2
         private const val APP_UID = 12345
         private fun createActivity(
             packageName: String, filters: Array<IntentFilter>

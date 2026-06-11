@@ -29,6 +29,8 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningDetails;
 import android.content.pm.UserInfo;
 import android.os.Binder;
 import android.os.Build;
@@ -37,8 +39,11 @@ import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.PackageUtils;
 import android.util.Slog;
+import android.util.SparseArray;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.AppLockActivity;
 import com.android.internal.pm.pkg.component.ParsedActivity;
@@ -66,6 +71,11 @@ public final class AppLockPackageHelper {
 
     private static Boolean sIsSupportedDeviceForAppLock = null;
     private static ArraySet<String> sAppLockExemptPackages = null;
+    // Array where indices are userId and values are (map of package name -> SHA-256 primary
+    // signing certificate digest bytes)
+    @GuardedBy("mUninstalledPackagesWithAppLockEnabled")
+    private final SparseArray<ArrayMap<String, byte[]>> mUninstalledPackagesWithAppLockEnabled =
+            new SparseArray<>();
 
     @VisibleForTesting
     @SuppressWarnings("StaticAssignmentInConstructor") // Test constructor only
@@ -281,7 +291,8 @@ public final class AppLockPackageHelper {
     }
 
     /**
-     * Returns a list of packages that have App Lock enabled.
+     * Returns a list of packages that have App Lock enabled. This includes both installed packages
+     * and packages that are uninstalled but have app data kept.
      *
      * @param snapshot    Computer snapshot
      * @param userId      User Id to set the App Lock enablement state for
@@ -303,6 +314,19 @@ public final class AppLockPackageHelper {
         return packages;
     }
 
+    // Helper to compute the SHA-256 digest of the package's primary signing certificate
+    @Nullable
+    private byte[] getPackageCertificateSha256(PackageStateInternal ps) {
+        final SigningDetails signingDetails = ps.getSigningDetails();
+        if (signingDetails == null || signingDetails.getSignatures() == null
+                || signingDetails.getSignatures().length == 0) {
+            return null;
+        }
+        final Signature[] signatures = signingDetails.getSignatures();
+        return PackageUtils.computeSha256DigestBytes(signatures[0].toByteArray());
+    }
+
+
     /**
      * Called when the lock credential has been changed or removed for a user. If the device is no
      * longer secure for that user, then disable App Lock for all packages that have App Lock
@@ -318,7 +342,10 @@ public final class AppLockPackageHelper {
         }
         // Otherwise, disable App Lock for all packages for the user
         final List<String> packages = getAppLockEnabledPackages(snapshot, userId);
-        writeMultiplePackagesAppLockStateToDisk(packages, userId, /* enabled= */ false);
+        storeAppLockStateForMultiplePackages(packages, userId, /* enabled= */ false);
+        synchronized (mUninstalledPackagesWithAppLockEnabled) {
+            mUninstalledPackagesWithAppLockEnabled.remove(userId);
+        }
     }
 
     /**
@@ -374,18 +401,18 @@ public final class AppLockPackageHelper {
             // Disable App Lock for the package, because the conditions to keep App Lock enabled are
             // no longer satisfied.
             if (currentEnabled) {
-                writeAppLockStateToDisk(packageName, userId, /* enabled= */ false);
+                storeAppLockState(packageName, userId, /* enabled= */ false);
             }
             return !enabled;
         }
 
         if (enabled != currentEnabled) {
-            writeAppLockStateToDisk(packageName, userId, enabled);
+            storeAppLockState(packageName, userId, enabled);
         }
         return true;
     }
 
-    private void writeAppLockStateToDisk(String packageName, int userId, boolean enabled) {
+    private void storeAppLockState(String packageName, int userId, boolean enabled) {
         PackageStateMutator.InitialState state = mPms.recordInitialState();
         mPms.commitPackageStateMutation(state, mutator -> {
             final PackageUserStateWrite userState = mutator.forPackage(packageName).userState(
@@ -396,7 +423,7 @@ public final class AppLockPackageHelper {
         mBroadcastHelper.sendPackageAppLockStateChangedForUser(packageName, userId, enabled);
     }
 
-    private void writeMultiplePackagesAppLockStateToDisk(@NonNull List<String> packages, int userId,
+    private void storeAppLockStateForMultiplePackages(@NonNull List<String> packages, int userId,
             boolean enabled) {
         if (packages.isEmpty()) {
             return;
@@ -411,10 +438,141 @@ public final class AppLockPackageHelper {
         });
         mPms.scheduleWritePackageRestrictions(userId);
         for (int i = packages.size() - 1; i >= 0; i--) {
-            mBroadcastHelper.sendPackageAppLockStateChangedForUser(packages.get(i), userId,
+            final String packageName = packages.get(i);
+            mBroadcastHelper.sendPackageAppLockStateChangedForUser(packageName, userId,
                     enabled);
         }
     }
+
+    private void updateUninstalledPackageCache(@NonNull Computer snapshot, String packageName,
+            int userId) {
+        synchronized (mUninstalledPackagesWithAppLockEnabled) {
+            ArrayMap<String, byte[]> enabledPackages = mUninstalledPackagesWithAppLockEnabled.get(
+                    userId);
+            if (enabledPackages == null) {
+                enabledPackages = new ArrayMap<>();
+                mUninstalledPackagesWithAppLockEnabled.put(userId, enabledPackages);
+            }
+            PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+            final byte[] certDigest = ps != null ? getPackageCertificateSha256(ps) : null;
+            if (certDigest != null) {
+                enabledPackages.put(packageName, certDigest);
+            }
+        }
+    }
+
+    /**
+     * Called when a package has been added or installed.
+     *
+     * <p> If a package has been added or installed that is in the local copy of App Lock
+     * enabled apps, that means that package should continue to have App Lock enabled. This
+     * method restores that state to enabled and sends the required updates throughout the
+     * system.
+     *
+     * @param packageName      package to set the App Lock enablement state for
+     * @param userIds          Array of User Ids to set the App Lock enablement state for
+     */
+    void onPackageAdded(String packageName, int[] userIds) {
+        if (userIds == null) {
+            return;
+        }
+        Computer snapshot = mPms.snapshotComputer();
+        for (int i = userIds.length - 1; i >= 0; i--) {
+            final int userId = userIds[i];
+            final byte[] digest;
+            synchronized (mUninstalledPackagesWithAppLockEnabled) {
+                if (!mUninstalledPackagesWithAppLockEnabled.contains(userId)) {
+                    continue;
+                }
+
+                final ArrayMap<String, byte[]> enabledPackages =
+                        mUninstalledPackagesWithAppLockEnabled.get(userId);
+                if (enabledPackages != null && enabledPackages.containsKey(packageName)) {
+                    digest = enabledPackages.get(packageName);
+                } else {
+                    continue;
+                }
+            }
+
+            // Already set
+            PackageStateInternal ps = snapshot.getPackageStateInternal(packageName);
+            if (ps == null || ps.getUserStateOrDefault(userId).isAppLockEnabled()) {
+                continue;
+            }
+
+            // Verify that the reinstalled package possesses the cached primary digest.
+            final boolean signaturesMatch = snapshot.hasSigningCertificate(
+                    packageName, digest, PackageManager.CERT_INPUT_SHA256);
+
+            if (signaturesMatch && mInjector.isDeviceSecure(mContext, userId)) {
+                storeAppLockState(packageName, userId, /* enabled= */ true);
+                synchronized (mUninstalledPackagesWithAppLockEnabled) {
+                    ArrayMap<String, byte[]> packages = mUninstalledPackagesWithAppLockEnabled.get(
+                            userId);
+                    if (packages != null) {
+                        packages.remove(packageName);
+                    }
+                }
+            } else if (!mInjector.isDeviceSecure(mContext, userId)) {
+                Slog.w(TAG, "Device does not have LSKF, removing App Lock from app");
+                synchronized (mUninstalledPackagesWithAppLockEnabled) {
+                    ArrayMap<String, byte[]> packages = mUninstalledPackagesWithAppLockEnabled.get(
+                            userId);
+                    if (packages != null) {
+                        packages.remove(packageName);
+                    }
+                }
+            } else {
+                Slog.w(TAG, "Not restoring App Lock enabled state for " + packageName
+                        + " due to signature mismatch.");
+            }
+        }
+    }
+
+    void onPackageRemoved(String packageName, int[] userIds) {
+        Computer snapshot = mPms.snapshotComputer();
+        for (int i = 0; i < userIds.length; i++) {
+            if (isPackageAppLockEnabled(snapshot, packageName, userIds[i])) {
+                updateUninstalledPackageCache(snapshot, packageName, userIds[i]);
+            }
+        }
+    }
+
+    /**
+     * Work to be done to clean up internal states when a user is removed from the device.
+     *
+     * @param userId        User Id to clean up internal states for
+     */
+    void onUserRemoved(int userId) {
+        synchronized (mUninstalledPackagesWithAppLockEnabled) {
+            mUninstalledPackagesWithAppLockEnabled.remove(userId);
+        }
+    }
+
+    // Return a deep copy of mUninstalledPackagesWithAppLockEnabled for use in tests
+    @VisibleForTesting
+    SparseArray<ArrayMap<String, byte[]>> getUninstalledPackagesWithAppLockEnabled() {
+        synchronized (mUninstalledPackagesWithAppLockEnabled) {
+            SparseArray<ArrayMap<String, byte[]>> deepCopy = new SparseArray<>();
+            for (int i = 0; i < mUninstalledPackagesWithAppLockEnabled.size(); i++) {
+                ArrayMap<String, byte[]> mapCopy = new ArrayMap<>();
+                ArrayMap<String, byte[]> map = mUninstalledPackagesWithAppLockEnabled.valueAt(i);
+                for (int j = 0; j < map.size(); j++) {
+                    mapCopy.put(map.keyAt(j), map.valueAt(j)); //String is immutable so safe to copy
+                }
+                deepCopy.put(mUninstalledPackagesWithAppLockEnabled.keyAt(i), mapCopy);
+            }
+            return deepCopy;
+        }
+    }
+
+    @VisibleForTesting
+    void addUninstalledPackagesWithAppLockEnabled(int userId, ArrayMap<String, byte[]> map) {
+        synchronized (mUninstalledPackagesWithAppLockEnabled) {
+            mUninstalledPackagesWithAppLockEnabled.put(userId, map);
+        }
+    }
+
 
     @VisibleForTesting
     interface Injector {

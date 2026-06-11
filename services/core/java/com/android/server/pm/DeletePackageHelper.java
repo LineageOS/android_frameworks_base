@@ -242,6 +242,8 @@ final class DeletePackageHelper {
 
             isInstallerPackage = mPm.mSettings.isInstallerPackage(packageName);
         }
+        mPm.maybeCacheAppLockState(packageName,
+                removeUser == USER_ALL ? allUsers : new int[]{userId});
 
         try (PackageManagerTracedLock installLock = mPm.mInstallLock.acquireLock()) {
             if (DEBUG_REMOVE) Slog.d(TAG, "deletePackageX: pkg=" + packageName + " user=" + userId);
