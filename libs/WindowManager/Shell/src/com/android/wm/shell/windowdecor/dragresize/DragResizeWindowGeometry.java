@@ -221,17 +221,47 @@ public final class DragResizeWindowGeometry {
         if (y > mTaskSize.getHeight() - cornerThreshold) {
             ctrlType |= CTRL_TYPE_BOTTOM;
         }
+
         // If the touch is within one of the four corners, check if it is within the bounds of the
         // handle.
         if ((ctrlType & (CTRL_TYPE_LEFT | CTRL_TYPE_RIGHT)) != 0
                 && (ctrlType & (CTRL_TYPE_TOP | CTRL_TYPE_BOTTOM)) != 0) {
-            return checkDistanceFromCenter(ctrlType, x, y);
+            final int cornerCtrlType = checkDistanceFromCenter(ctrlType, x, y);
+            if (!Flags.fixCursorResizeHitbox() || cornerCtrlType != CTRL_TYPE_UNDEFINED) {
+                return cornerCtrlType;
+            }
         }
-        // Allow a small resize handle inside the task bounds defined by the edge inset.
-        return (x <= mResizeHandleEdgeInset || y <= mResizeHandleEdgeInset
-                || x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
-                || y >= mTaskSize.getHeight() - mResizeHandleEdgeInset)
-                ? ctrlType : CTRL_TYPE_UNDEFINED;
+
+        // If we're not in a corner, or the corner check failed, check if we're in an edge.
+        if (Flags.fixCursorResizeHitbox()) {
+            // The edge check is restricted to the region between the corner radii to ensure
+            // "external" corner areas (outside the side handle rectangles) remain ineligible.
+            if (x >= mTaskCornerRadius && x <= mTaskSize.getWidth() - mTaskCornerRadius) {
+                if (y >= -mResizeHandleEdgeOutset && y <= mResizeHandleEdgeInset) {
+                    return CTRL_TYPE_TOP;
+                }
+                if (y >= mTaskSize.getHeight() - mResizeHandleEdgeInset
+                        && y <= mTaskSize.getHeight() + mResizeHandleEdgeOutset) {
+                    return CTRL_TYPE_BOTTOM;
+                }
+            }
+            if (y >= mTaskCornerRadius && y <= mTaskSize.getHeight() - mTaskCornerRadius) {
+                if (x >= -mResizeHandleEdgeOutset && x <= mResizeHandleEdgeInset) {
+                    return CTRL_TYPE_LEFT;
+                }
+                if (x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
+                        && x <= mTaskSize.getWidth() + mResizeHandleEdgeOutset) {
+                    return CTRL_TYPE_RIGHT;
+                }
+            }
+            return CTRL_TYPE_UNDEFINED;
+        } else {
+            // Allow a small resize handle inside the task bounds defined by the edge inset.
+            return (x <= mResizeHandleEdgeInset || y <= mResizeHandleEdgeInset
+                    || x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
+                    || y >= mTaskSize.getHeight() - mResizeHandleEdgeInset)
+                    ? ctrlType : CTRL_TYPE_UNDEFINED;
+        }
     }
 
     /**
