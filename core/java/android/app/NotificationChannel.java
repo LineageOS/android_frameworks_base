@@ -709,6 +709,12 @@ public final class NotificationChannel implements Parcelable {
             this.mVibrationEffect =
                     VibrationEffect.createWaveform(vibrationPattern, /* repeat= */ -1);
         } catch (IllegalArgumentException | NullPointerException e) {
+            // A pattern from which no valid effect mapping exists is itself invalid. Note
+            // that the reverse is not true; some effects have no valid pattern.
+            if (Flags.invalidChannelVibrationCleanup()) {
+                this.mVibrationEnabled = false;
+                this.mVibrationPattern = null;
+            }
             this.mVibrationEffect = null;
         }
     }
@@ -1210,7 +1216,8 @@ public final class NotificationChannel implements Parcelable {
         // Set the pattern before the effect, so that we can properly handle cases where the pattern
         // is null, but the effect is not null (i.e. for non-waveform VibrationEffects - the ones
         // which cannot be represented as a vibration pattern).
-        setVibrationPattern(safeLongArray(parser, ATT_VIBRATION, null));
+        long[] storedVibrationPattern = safeLongArray(parser, ATT_VIBRATION, null);
+        setVibrationPattern(storedVibrationPattern);
         VibrationEffect vibrationEffect = safeVibrationEffect(parser, ATT_VIBRATION_EFFECT);
         if (vibrationEffect != null) {
             // Restore the effect only if it is not null. This allows to avoid undoing a
@@ -1219,7 +1226,23 @@ public final class NotificationChannel implements Parcelable {
             // if there is an equivalent vibration pattern available.
             setVibrationEffect(vibrationEffect);
         }
-        enableVibration(safeBool(parser, ATT_VIBRATION_ENABLED, false));
+        if (Flags.invalidChannelVibrationCleanup()) {
+            // Pre-CB it was possible to create a channel with `enableVibration(true)` and
+            // `setVibrationPattern(<invalid pattern, e.g. new long[] { 0 }>)`. This resulted in a
+            // channel that did not vibrate, even though the vibrate switch was shown as ON in the
+            // channel settings UI. We're now stricter. So for the previous case, convert these
+            // channels to `enableVibration(false)`. This keeps their current behavior, but the UI
+            // will reflect the truth (and the user now CAN enable vibration for them).
+            boolean hadInvalidVibrationPattern = mVibrationPattern == null
+                    && storedVibrationPattern != null && storedVibrationPattern.length > 0;
+            if (hadInvalidVibrationPattern) {
+                enableVibration(false);
+            } else {
+                enableVibration(safeBool(parser, ATT_VIBRATION_ENABLED, false));
+            }
+        } else {
+            enableVibration(safeBool(parser, ATT_VIBRATION_ENABLED, false));
+        }
         setShowBadge(safeBool(parser, ATT_SHOW_BADGE, false));
         setDeleted(safeBool(parser, ATT_DELETED, false));
         setDeletedTimeMs(XmlUtils.readLongAttribute(

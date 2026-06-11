@@ -166,6 +166,13 @@ flag {
   bug: "501407192"
 }
 
+flag {
+  name: "invalid_channel_vibration_cleanup"
+  namespace: "notifications"
+  description: "Fix corner cases related to channels with an invalid vibration pattern"
+  bug: "522802284"
+}
+
 # Start: exported flags that cannot be removed
 
 flag {
