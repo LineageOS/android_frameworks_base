@@ -189,8 +189,8 @@ constructor(
     /** Emits a [Unit] each time a lockout is started for the selected user. */
     val onLockoutStarted: Flow<Unit> =
         authenticationInteractor.onAuthenticationResult
-            .filter { successfullyAuthenticated ->
-                !successfullyAuthenticated && authenticationInteractor.lockoutEndTime != null
+            .filter { result ->
+                !result.isSuccessful && authenticationInteractor.lockoutEndTime != null
             }
             .map {}
 

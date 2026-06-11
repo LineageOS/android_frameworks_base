@@ -57,6 +57,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mock
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
@@ -234,15 +235,15 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
             val hasLockoutOccurred by collectLastValue(underTest.hasLockoutOccurred)
             assertThat(hasLockoutOccurred).isFalse()
 
-            underTest.reportLockoutStarted(1.seconds)
+            underTest.reportLockoutStarted(1.seconds, userId1)
             assertThat(hasLockoutOccurred).isTrue()
 
             clock.setElapsedRealtime(clock.elapsedRealtime() + 60.seconds.inWholeMilliseconds)
 
-            underTest.reportAuthenticationAttempt(AuthenticationResult.FAILED)
+            underTest.reportAuthenticationAttempt(AuthenticationResult.FAILED, userId1)
             assertThat(hasLockoutOccurred).isTrue()
 
-            underTest.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
+            underTest.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED, userId1)
             assertThat(hasLockoutOccurred).isFalse()
         }
 
@@ -254,9 +255,18 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
             whenever(lockPatternUtils.getStrongAuthForUser(anyInt()))
                 .thenReturn(STRONG_BIOMETRIC_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE)
 
-            underTest.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
+            underTest.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED, userId1)
             verify(lockPatternUtils, never()).userPresent(anyInt())
             verify(lockPatternUtils, never()).reportSuccessfulPasswordAttempt(anyInt())
+        }
+
+    @Test
+    fun reportSuccessfulPasswordAttemptForUser() =
+        testScope.runTest {
+            for (userId in 0..5) {
+                underTest.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED, userId)
+                verify(lockPatternUtils).reportSuccessfulPasswordAttempt(eq(userId))
+            }
         }
 
     @Test
@@ -294,9 +304,11 @@ class AuthenticationRepositoryTest : SysuiTestCase() {
     }
 
     companion object {
+        private val userId1 = 100
+
         private val USER_INFOS =
             listOf(
-                UserInfo(/* id= */ 100, /* name= */ "First user", /* flags= */ 0),
+                UserInfo(/* id= */ userId1, /* name= */ "First user", /* flags= */ 0),
                 UserInfo(/* id= */ 101, /* name= */ "Second user", /* flags= */ 0),
             )
     }

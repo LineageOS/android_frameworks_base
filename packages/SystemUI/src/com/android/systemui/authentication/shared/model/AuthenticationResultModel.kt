@@ -26,4 +26,6 @@ data class AuthenticationResultModel(
     val lockoutDuration: Duration = Duration.ZERO,
     /** If [isSuccessful] is `false`, whether the attempt was a duplicate. */
     val isDuplicate: Boolean = false,
+    /** User ID associated with the authentication attempt. */
+    val userId: Int,
 )

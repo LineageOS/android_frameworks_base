@@ -36,11 +36,9 @@ constructor(
     override suspend fun onActivated() {
         coroutineScope {
             launch {
-                authenticationInteractor.onAuthenticationResult.collect { authenticationSucceeded ->
-                    if (authenticationSucceeded) {
-                        legacyInteractor.notifyKeyguardAuthenticatedPrimaryAuth(
-                            selectedUserInteractor.getSelectedUserId()
-                        )
+                authenticationInteractor.onAuthenticationResult.collect { result ->
+                    if (result.isSuccessful) {
+                        legacyInteractor.notifyKeyguardAuthenticatedPrimaryAuth(result.userId)
                     }
                 }
             }

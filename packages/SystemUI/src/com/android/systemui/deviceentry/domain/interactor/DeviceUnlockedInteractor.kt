@@ -197,7 +197,10 @@ constructor(
         }
 
     /** Indicates when a device has been unlocked from successful authentication on the bouncer. */
-    private val onUnlockFromBouncer = authenticationInteractor.onAuthenticationResult.filter { it }
+    private val onUnlockFromBouncer =
+        authenticationInteractor.onAuthenticationResult.filter {
+            it.isSuccessful && it.userId == selectedUserInteractor.getSelectedUserId()
+        }
 
     private val deviceUnlockSource =
         /**

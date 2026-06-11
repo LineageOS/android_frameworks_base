@@ -36,7 +36,6 @@ import com.android.systemui.authentication.shared.model.AuthenticationMethodMode
 import com.android.systemui.authentication.shared.model.AuthenticationPatternCoordinate
 import com.android.systemui.authentication.shared.model.AuthenticationResult
 import com.android.systemui.authentication.shared.model.AuthenticationWipeModel
-import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
@@ -49,10 +48,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -125,7 +121,7 @@ class AuthenticationInteractorTest : SysuiTestCase() {
                     underTest.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
                 }
             runCurrent()
-            assertThat(onAuthenticationResult).isTrue()
+            assertThat(onAuthenticationResult?.isSuccessful).isTrue()
 
             assertThat(job.isActive).isTrue()
             completableDeferred.complete(Unit)
@@ -310,7 +306,7 @@ class AuthenticationInteractorTest : SysuiTestCase() {
             kosmos.fakeAuthenticationRepository.apply {
                 setAuthenticationMethod(Pin)
                 setAutoConfirmFeatureEnabled(true)
-                reportLockoutStarted(42.milliseconds)
+                reportLockoutStarted(42.milliseconds, 0)
             }
 
             val correctPin = FakeAuthenticationRepository.DEFAULT_PIN
@@ -704,7 +700,7 @@ class AuthenticationInteractorTest : SysuiTestCase() {
 
     private fun assertSucceeded(authenticationResult: AuthenticationResult) {
         assertThat(authenticationResult).isEqualTo(AuthenticationResult.SUCCEEDED)
-        assertThat(onAuthenticationResult).isTrue()
+        assertThat(onAuthenticationResult?.isSuccessful).isTrue()
         assertThat(underTest.lockoutEndTime).isNull()
         assertThat(kosmos.fakeAuthenticationRepository.lockoutStartedReportCount).isEqualTo(0)
         assertThat(failedAuthenticationAttempts).isEqualTo(0)
@@ -722,7 +718,7 @@ class AuthenticationInteractorTest : SysuiTestCase() {
 
     private fun assertFailed(authenticationResult: AuthenticationResult) {
         assertThat(authenticationResult).isEqualTo(AuthenticationResult.FAILED)
-        assertThat(onAuthenticationResult).isFalse()
+        assertThat(onAuthenticationResult?.isSuccessful).isFalse()
 
         inOrder(kosmos.latencyTracker) {
             with(kosmos.latencyTracker) {
