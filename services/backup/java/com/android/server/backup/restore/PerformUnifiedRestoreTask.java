@@ -131,7 +131,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
     private PackageInfo mTargetPackage;
 
     // In all cases, the calculated list of packages that we are trying to restore
-    private List<PackageInfo> mAcceptSet;
+    private List<PackageInfo> mAcceptedPackages;
 
     // Our bookkeeping about the ancestral dataset
     private PackageManagerBackupAgent mPmAgent;
@@ -246,8 +246,8 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
 
         if (targetPackage != null) {
             // Single package restore
-            mAcceptSet = new ArrayList<>();
-            mAcceptSet.add(targetPackage);
+            mAcceptedPackages = new ArrayList<>();
+            mAcceptedPackages.add(targetPackage);
         } else {
             // Everything possible, or a target set
             if (filterSet == null) {
@@ -261,26 +261,12 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                 Slog.i(TAG, "Full restore; asking about " + filterSet.length + " apps");
             }
 
-            mAcceptSet = new ArrayList<>(filterSet.length);
+            mAcceptedPackages = new ArrayList<>(filterSet.length);
 
-            // Pro tem, we insist on moving the settings provider package to last place.
-            // Keep track of whether it's in the list, and bump it down if so.  We also
-            // want to do the system package itself first if it's called for.
-            boolean hasSystem = false;
-            boolean hasSettings = false;
             for (int i = 0; i < filterSet.length; i++) {
                 try {
                     PackageManager pm = backupManagerService.getPackageManager();
                     PackageInfo info = pm.getPackageInfoAsUser(filterSet[i], 0, mUserId);
-                    if (PLATFORM_PACKAGE_NAME.equals(info.packageName)) {
-                        hasSystem = true;
-                        continue;
-                    }
-                    if (SETTINGS_PACKAGE.equals(info.packageName)) {
-                        hasSettings = true;
-                        continue;
-                    }
-
                     ApplicationInfo applicationInfo = info.applicationInfo;
                     if (backupEligibilityRules.appIsEligibleForBackup(applicationInfo)) {
                         if (Flags.enableSkippingRestoreLaunchedApps()
@@ -289,38 +275,17 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
                             continue;
                         }
 
-                        mAcceptSet.add(info);
+                        mAcceptedPackages.add(info);
                     }
                 } catch (NameNotFoundException e) {
                     // requested package name doesn't exist; ignore it
                 }
             }
-            if (hasSystem) {
-                try {
-                    mAcceptSet.add(
-                            0,
-                            backupManagerService
-                                    .getPackageManager()
-                                    .getPackageInfoAsUser(PLATFORM_PACKAGE_NAME, 0, mUserId));
-                } catch (NameNotFoundException e) {
-                    // won't happen; we know a priori that it's valid
-                }
-            }
-            if (hasSettings) {
-                try {
-                    mAcceptSet.add(
-                            backupManagerService
-                                    .getPackageManager()
-                                    .getPackageInfoAsUser(SETTINGS_PACKAGE, 0, mUserId));
-                } catch (NameNotFoundException e) {
-                    // this one is always valid too
-                }
-            }
         }
 
         if (DEBUG) {
-            Slog.v(TAG, "Restore; accept set size is " + mAcceptSet.size());
-            for (PackageInfo info : mAcceptSet) {
+            Slog.v(TAG, "Restore; accept set size is " + mAcceptedPackages.size());
+            for (PackageInfo info : mAcceptedPackages) {
                 Slog.v(TAG, "   " + info.packageName);
             }
         }
@@ -417,7 +382,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
 
     // state INITIAL : set up for the restore and read the metadata if necessary
     private void startRestore() {
-        sendStartRestore(mAcceptSet.size());
+        sendStartRestore(mAcceptedPackages.size());
 
         try {
             String transportDirName =
@@ -428,9 +393,9 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             // Fetch the current metadata from the dataset first
             PackageInfo pmPackage = new PackageInfo();
             pmPackage.packageName = PACKAGE_MANAGER_SENTINEL;
-            mAcceptSet.add(0, pmPackage);
+            mAcceptedPackages.add(0, pmPackage);
 
-            PackageInfo[] packages = mAcceptSet.toArray(new PackageInfo[0]);
+            PackageInfo[] packages = mAcceptedPackages.toArray(new PackageInfo[0]);
 
             BackupTransportClient transport =
                     mTransportConnection.connectOrThrow("PerformUnifiedRestoreTask.startRestore()");
@@ -442,7 +407,7 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
             }
 
             if (Flags.enableIncreasedBmmLoggingForRestoreAtInstall()) {
-                for (PackageInfo info : mAcceptSet) {
+                for (PackageInfo info : mAcceptedPackages) {
                     mBackupManagerMonitorEventSender.monitorEvent(
                             BackupManagerMonitor.LOG_EVENT_ID_PACKAGE_ACCEPTED_FOR_RESTORE, info,
                             BackupManagerMonitor.LOG_EVENT_CATEGORY_BACKUP_MANAGER_POLICY,
@@ -1628,6 +1593,11 @@ public class PerformUnifiedRestoreTask implements BackupRestoreTask {
     @VisibleForTesting
     void setCurrentPackageForTesting(PackageInfo packageInfo) {
         mCurrentPackage = packageInfo;
+    }
+
+    @VisibleForTesting
+    List<PackageInfo> getAcceptedPackagesForTesting() {
+        return mAcceptedPackages;
     }
 
     // restore observer support
