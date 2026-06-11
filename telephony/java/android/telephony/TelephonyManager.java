@@ -19289,7 +19289,6 @@ public class TelephonyManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      */
-    @FlaggedApi(Flags.FLAG_CARRIER_ID_FROM_CARRIER_IDENTIFIER)
     @SystemApi
     @WorkerThread
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
