@@ -5320,6 +5320,54 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_EXIT_DESKTOP_ON_KEYGUARD_OCCLUDE_BUGFIX)
+    fun onKeyguardOccludingTaskChanged_multipleTasks_bugFixFlagEnabled_deactivates() {
+        val deskId = 0
+        val displayId = DEFAULT_DISPLAY
+
+        // Setup two freeform tasks in the desk
+        val taskToFullscreen = setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 1)
+        setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 2)
+
+        // The task moving to fullscreen (occluding keyguard)
+        val occludingTask =
+            DesktopTestHelpers.createFullscreenTaskBuilder(displayId = displayId)
+                .setTaskId(taskToFullscreen.taskId)
+                .build()
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(occludingTask)).thenReturn(deskId)
+
+        val wct = WindowContainerTransaction()
+        controller.onKeyguardOccludingTaskChanged(occludingTask, wct)
+
+        // Verify deactivateDesk WAS called on desksOrganizer
+        verify(desksOrganizer).deactivateDesk(eq(wct), eq(deskId), any())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_EXIT_DESKTOP_ON_KEYGUARD_OCCLUDE_BUGFIX)
+    fun onKeyguardOccludingTaskChanged_multipleTasks_bugFixFlagDisabled_doesNotDeactivate() {
+        val deskId = 0
+        val displayId = DEFAULT_DISPLAY
+
+        // Setup two freeform tasks in the desk
+        val taskToFullscreen = setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 1)
+        setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 2)
+
+        // The task moving to fullscreen (occluding keyguard)
+        val occludingTask =
+            DesktopTestHelpers.createFullscreenTaskBuilder(displayId = displayId)
+                .setTaskId(taskToFullscreen.taskId)
+                .build()
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(occludingTask)).thenReturn(deskId)
+
+        val wct = WindowContainerTransaction()
+        controller.onKeyguardOccludingTaskChanged(occludingTask, wct)
+
+        // Verify deactivateDesk WAS NOT called on desksOrganizer
+        verify(desksOrganizer, never()).deactivateDesk(any(), eq(deskId), anyBoolean())
+    }
+
+    @Test
     fun handleRequest_freeformTask_notInDesktop_noForceEnterDesktop_movesTaskToDesk() {
         desktopState.enterDesktopByDefaultOnFreeformDisplay = false
         taskRepository.setDeskInactive(deskId = 0)
@@ -9340,8 +9388,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val defaultDisplayTask = setUpFreeformTask()
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(secondDisplayLayout.height()).thenReturn(1600)
         whenever(secondDisplayLayout.width()).thenReturn(2560)
         whenever(secondDisplayLayout.densityDpi()).thenReturn(240)
@@ -9349,10 +9396,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
             (i.arguments.first() as Rect).set(Rect(0, 0, 2560, 1600))
         }
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9387,8 +9431,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         val transition = Binder()
         val secondDisplayLayout = mock(DisplayLayout::class.java)
         val defaultDisplayLayout = mock(DisplayLayout::class.java)
-        whenever(displayController.getDisplayLayout(SECOND_DISPLAY))
-            .thenReturn(secondDisplayLayout)
+        whenever(displayController.getDisplayLayout(SECOND_DISPLAY)).thenReturn(secondDisplayLayout)
         whenever(displayController.getDisplayLayout(DEFAULT_DISPLAY))
             .thenReturn(defaultDisplayLayout)
         whenever(defaultDisplayLayout.height()).thenReturn(1000)
@@ -9402,10 +9445,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
         }
 
         taskRepository.addDesk(SECOND_DISPLAY, DISCONNECTED_DESK_ID)
-        taskRepository.setActiveDesk(
-            displayId = SECOND_DISPLAY,
-            deskId = DISCONNECTED_DESK_ID,
-        )
+        taskRepository.setActiveDesk(displayId = SECOND_DISPLAY, deskId = DISCONNECTED_DESK_ID)
         val secondDisplayTask =
             setUpFreeformTask(
                     displayId = SECOND_DISPLAY,
@@ -9425,11 +9465,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 secondDisplayTask = secondDisplayTask,
             )
 
-        val initialBounds = controller.getInitialBounds(
-            defaultDisplayLayout,
-            secondDisplayTask,
-            0,
-        )
+        val initialBounds = controller.getInitialBounds(defaultDisplayLayout, secondDisplayTask, 0)
         assertThat(findBoundsChange(wct, secondDisplayTask)).isEqualTo(initialBounds)
         verify(taskSnapshotManager).takeTaskSnapshot(secondDisplayTask.taskId, true)
     }

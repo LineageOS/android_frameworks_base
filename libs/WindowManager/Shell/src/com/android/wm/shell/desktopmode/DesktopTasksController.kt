@@ -7557,13 +7557,14 @@ class DesktopTasksController(
             taskInfo.taskId,
         )
 
+        val forceExitDesktop = Flags.exitDesktopOnKeyguardOccludeBugfix()
         val exitAction =
             getDeskExitAction(
                 triggerTaskId = taskInfo.taskId,
                 displayId = taskInfo.displayId,
                 userId = taskInfo.userId,
                 triggerSite = "onKeyguardOccludingTaskChanged",
-                forceExitDesktop = false,
+                forceExitDesktop = forceExitDesktop,
             )
         return addMoveToFullscreenChanges(
             wct = wct,
