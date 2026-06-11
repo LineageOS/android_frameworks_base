@@ -22,7 +22,6 @@ import static android.hardware.flags.Flags.FLAG_DISPLAY_HDR_26Q2;
 import static android.hardware.flags.Flags.FLAG_OVERLAYPROPERTIES_CLASS_API;
 import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
 import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
 
@@ -1363,7 +1362,6 @@ public final class Display {
      * @see #getSuggestedFrameRate(int)
      * @see #FRAME_RATE_CATEGORY_HIGH
      */
-    @FlaggedApi(FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE)
     public static final int FRAME_RATE_CATEGORY_NORMAL = 0;
 
     /**
@@ -1374,7 +1372,6 @@ public final class Display {
      * @see #getSuggestedFrameRate(int)
      * @see #FRAME_RATE_CATEGORY_NORMAL
      */
-    @FlaggedApi(FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE)
     public static final int FRAME_RATE_CATEGORY_HIGH = 1;
 
     @Hide
@@ -1405,7 +1402,6 @@ public final class Display {
      * @throws IllegalArgumentException when category is not {@link #FRAME_RATE_CATEGORY_NORMAL}
      * or {@link #FRAME_RATE_CATEGORY_HIGH}
      */
-    @FlaggedApi(FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE)
     public float getSuggestedFrameRate(@FrameRateCategory int category) {
         synchronized (mLock) {
             updateDisplayInfoLocked();
