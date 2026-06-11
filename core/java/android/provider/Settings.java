@@ -11887,6 +11887,12 @@ public final class Settings {
         public static final String FACE_APP_ENABLED = "face_app_enabled";
 
         /**
+         * Whether or not lskf recovery has been enabled.
+         * @hide
+         */
+        public static final String LSKF_RECOVERY_ENABLED = "lskf_recovery_enabled";
+
+        /**
          * Whether or not mandatory biometrics is enabled.
          */
         @Hide

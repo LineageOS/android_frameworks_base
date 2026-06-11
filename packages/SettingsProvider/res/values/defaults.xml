@@ -249,6 +249,9 @@
     <!-- Default for Settings.Secure.SKIP_GESTURE -->
     <bool name="def_skip_gesture">false</bool>
 
+    <!-- Default for Settings.Secure.LSKF_RECOVERY -->
+    <bool name="def_lskf_recovery_enabled">false</bool>
+
     <!-- Default for Settings.Secure.SILENCE_GESTURE -->
     <bool name="def_silence_gesture">false</bool>
 
