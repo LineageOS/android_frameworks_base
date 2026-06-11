@@ -44,6 +44,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.PermissionEnforcer;
@@ -153,6 +155,8 @@ public final class TrustTokenManagerServiceTest {
 
     ExtensionRegistryLite mLogRegistry = ExtensionRegistryLite.newInstance();
 
+    JobScheduler mJobScheduler = mock(JobScheduler.class);
+
     TrustTokenManager mManager;
     TrustTokenSqliteDatabase mDatabase;
     TrustTokenMasterKey mMasterKey;
@@ -204,6 +208,9 @@ public final class TrustTokenManagerServiceTest {
         mContext.getOrCreateTestableResources()
                 .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
         mContext.addMockSystemService(PermissionEnforcer.class, new PermissionEnforcer(mContext));
+        mContext.addMockSystemService(JobScheduler.class, mJobScheduler);
+        when(mJobScheduler.forNamespace(any())).thenReturn(mJobScheduler);
+        when(mJobScheduler.getPendingJob(anyInt())).thenReturn(mock(JobInfo.class));
         var permissions = mContext.getTestablePermissions();
         permissions.setPermission(
                 android.Manifest.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN, PERMISSION_GRANTED);
