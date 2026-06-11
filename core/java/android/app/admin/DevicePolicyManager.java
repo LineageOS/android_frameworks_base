@@ -14518,8 +14518,7 @@ public class DevicePolicyManager {
 
     /**
      * Called by device owner or profile owner of secondary users that is affiliated with the
-     * device to disable the status bar. Disabling the status bar blocks notifications and quick
-     * settings.
+     * device to disable the status bar.
      * <p>
      * <strong>Note:</strong> This method has no effect for LockTask mode. The behavior of the
      * status bar in LockTask mode can be configured with
