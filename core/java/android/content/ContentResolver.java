@@ -2793,7 +2793,8 @@ public abstract class ContentResolver implements ContentInterface {
      * {@link ContentObserver#onChange(boolean, Collection, int, UserHandle)} should be
      * overwritten to get the corresponding {@link UserHandle} for that notification.
      *
-     * <p> If you don't hold the {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}
+     * <p> If you don't hold {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}
+     * or {@link android.Manifest.permission#INTERACT_ACROSS_USERS_SINGLETON}
      * permission, you can register the {@link ContentObserver} only for current user.
      *
      * @param uri                  The URI to watch for changes. This can be a specific row URI,
@@ -2809,8 +2810,10 @@ public abstract class ContentResolver implements ContentInterface {
      *                             for.
      * @see #unregisterContentObserver
      */
-    @RequiresPermission(value = android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
-            conditional = true)
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON
+    }, conditional = true)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public final void registerContentObserverAsUser(@NonNull Uri uri,
             boolean notifyForDescendants,

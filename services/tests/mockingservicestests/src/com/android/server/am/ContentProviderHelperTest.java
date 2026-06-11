@@ -38,6 +38,7 @@ import android.content.Context;
 import android.content.IContentProvider;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ProviderInfo;
 import android.content.pm.UserProperties;
@@ -96,6 +97,7 @@ public final class ContentProviderHelperTest {
 
     private ActivityManagerService mService;
     private ContentProviderHelper mHelper;
+    private Context mContext;
     private MockitoSession mMockingSession;
     private ServiceThread mServiceThread;
 
@@ -156,13 +158,13 @@ public final class ContentProviderHelperTest {
                 android.os.Process.THREAD_PRIORITY_DEFAULT, true /* allowIo */);
         mServiceThread.start();
 
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        TestInjector injector = new TestInjector(context);
+        mContext = spy(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        TestInjector injector = new TestInjector(mContext);
         ActivityManagerService realAms = new ActivityManagerService(
                 injector, mServiceThread, mUserController);
         mService = spy(realAms);
 
-        mService.mActivityTaskManager = spy(new ActivityTaskManagerService(context));
+        mService.mActivityTaskManager = spy(new ActivityTaskManagerService(mContext));
         mService.mAtmInternal = spy(mService.mActivityTaskManager.getAtmInternal());
         mService.mPackageManagerInt = mPmi;
 
@@ -371,5 +373,49 @@ public final class ContentProviderHelperTest {
 
         assertNotNull(mHelper.getContentProviderExternalUnchecked(
                 TEST_PROVIDER_NAME, null, callingUid, "test", SECONDARY_USER_ID));
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testCheckContentProviderAccess_userAll_flagDisabled_iauSingletonDenied() {
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+
+        try {
+            mHelper.checkContentProviderAccess("some-authority", UserHandle.USER_ALL);
+            org.junit.Assert.fail("Expected SecurityException");
+        } catch (SecurityException expected) {
+            // expected
+        }
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_SINGLETON_PROCESS_PERMISSION_FEATURE)
+    public void testCheckContentProviderAccess_userAll_flagEnabled_iauSingletonGranted() {
+        doReturn(PackageManager.PERMISSION_DENIED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+
+        String result = mHelper.checkContentProviderAccess("some-authority", UserHandle.USER_ALL);
+        org.junit.Assert.assertNotNull(result);
+        org.junit.Assert.assertTrue(result.contains("Failed to find provider"));
+    }
+
+    @Test
+    public void testCheckContentProviderAccess_userAll_iauFullAlwaysGranted() {
+        doReturn(PackageManager.PERMISSION_GRANTED).when(mContext)
+                .checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+
+        String result = mHelper.checkContentProviderAccess("some-authority", UserHandle.USER_ALL);
+        org.junit.Assert.assertNotNull(result);
+        org.junit.Assert.assertTrue(result.contains("Failed to find provider"));
     }
 }

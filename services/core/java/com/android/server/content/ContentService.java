@@ -357,7 +357,8 @@ public final class ContentService extends IContentService.Stub {
      * Register a content observer tied to a specific user's view of the provider.
      * @param userHandle the user whose view of the provider is to be observed.  May be
      *     the calling user without requiring any permission, otherwise the caller needs to
-     *     hold the INTERACT_ACROSS_USERS_FULL permission or hold a read uri grant to the uri.
+     *     hold INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission
+     *     or hold a read uri grant to the uri.
      *     Pseudousers USER_ALL and USER_CURRENT are properly handled; all other pseudousers
      *     are forbidden.
      */
@@ -420,7 +421,8 @@ public final class ContentService extends IContentService.Stub {
      * Notify observers of a particular user's view of the provider.
      * @param userHandle the user whose view of the provider is to be notified.  May be
      *     the calling user without requiring any permission, otherwise the caller needs to
-     *     hold the INTERACT_ACROSS_USERS_FULL permission or hold a write uri grant to the uri.
+     *     hold INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission
+     *     or hold a write uri grant to the uri.
      *     Pseudousers USER_ALL and USER_CURRENT are properly interpreted; no other pseudousers are
      *     allowed.
      */
@@ -664,8 +666,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     public void syncAsUser(SyncRequest request, int userId, String callingPackage) {
@@ -731,8 +733,8 @@ public final class ContentService extends IContentService.Stub {
      * Clear all scheduled sync operations that match the uri and cancel the active sync
      * if they match the authority and account, if they are present.
      *
-     * <p> If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * <p> If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      *
      * @param account filter the pending and active syncs to cancel using this account, or null.
      * @param authority filter the pending and active syncs to cancel using this authority, or
@@ -811,8 +813,8 @@ public final class ContentService extends IContentService.Stub {
     /**
      * Get information about the SyncAdapters that are known to the system for a particular user.
      *
-     * <p> If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * <p> If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      *
      * @return an array of SyncAdapters that have registered with the system
      */
@@ -872,8 +874,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     public boolean getSyncAutomaticallyAsUser(Account account, String providerName, int userId) {
@@ -1043,8 +1045,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     public int getIsSyncableAsUser(Account account, String providerName, int userId) {
@@ -1112,8 +1114,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     public boolean getMasterSyncAutomaticallyAsUser(int userId) {
@@ -1183,8 +1185,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     public List<SyncInfo> getCurrentSyncsAsUser(int userId) {
@@ -1215,8 +1217,8 @@ public final class ContentService extends IContentService.Stub {
     }
 
     /**
-     * If the user id supplied is different to the calling user, the caller must hold the
-     * INTERACT_ACROSS_USERS_FULL permission.
+     * If the user id supplied is different to the calling user, the caller must hold
+     * INTERACT_ACROSS_USERS_FULL or INTERACT_ACROSS_USERS_SINGLETON permission.
      */
     @Override
     @Nullable
@@ -1408,8 +1410,22 @@ public final class ContentService extends IContentService.Stub {
         }
 
         if (userId == UserHandle.USER_ALL) {
-            mContext.enforceCallingOrSelfPermission(
-                    Manifest.permission.INTERACT_ACROSS_USERS_FULL, "No access to " + uri);
+            if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                if (mContext.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                        != PackageManager.PERMISSION_GRANTED
+                        && mContext.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    throw new SecurityException("No access to " + uri + ": neither user " + uid
+                            + " nor current process has "
+                            + Manifest.permission.INTERACT_ACROSS_USERS_FULL
+                            + " or " + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                }
+            } else {
+                mContext.enforceCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_FULL, "No access to " + uri);
+            }
         } else if (userId < 0) {
             throw new IllegalArgumentException("Invalid user: " + userId);
         } else if (userId != UserHandle.getCallingUserId()) {
@@ -1420,16 +1436,31 @@ public final class ContentService extends IContentService.Stub {
                         Manifest.permission.INTERACT_ACROSS_USERS_FULL)
                                 == PackageManager.PERMISSION_GRANTED) {
                     allow = true;
+                } else if (android.multiuser.Flags.singletonProcessPermissionFeature()
+                        && mContext.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                                == PackageManager.PERMISSION_GRANTED) {
+                    allow = true;
                 } else if (allowNonFull && mContext.checkCallingOrSelfPermission(
                         Manifest.permission.INTERACT_ACROSS_USERS)
                                 == PackageManager.PERMISSION_GRANTED) {
                     allow = true;
                 }
                 if (!allow) {
-                    final String permissions = allowNonFull
-                            ? (Manifest.permission.INTERACT_ACROSS_USERS_FULL + " or " +
-                                    Manifest.permission.INTERACT_ACROSS_USERS)
-                            : Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+                    final String permissions;
+                    if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                        permissions = allowNonFull
+                                ? (Manifest.permission.INTERACT_ACROSS_USERS_FULL + ", "
+                                        + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON
+                                        + ", or " + Manifest.permission.INTERACT_ACROSS_USERS)
+                                : (Manifest.permission.INTERACT_ACROSS_USERS_FULL + " or "
+                                        + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                    } else {
+                        permissions = allowNonFull
+                                ? (Manifest.permission.INTERACT_ACROSS_USERS_FULL + " or "
+                                        + Manifest.permission.INTERACT_ACROSS_USERS)
+                                : Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+                    }
                     throw new SecurityException("No access to " + uri + ": neither user " + uid
                             + " nor current process has " + permissions);
                 }
@@ -1441,7 +1472,7 @@ public final class ContentService extends IContentService.Stub {
 
     /**
      * Checks if the request is from the system or an app that has INTERACT_ACROSS_USERS_FULL
-     * permission, if the userHandle is not for the caller.
+     * or INTERACT_ACROSS_USERS_SINGLETON permission, if the userHandle is not for the caller.
      *
      * @param userHandle the user handle of the user we want to act on behalf of.
      * @param message the message to log on security exception.
@@ -1449,8 +1480,21 @@ public final class ContentService extends IContentService.Stub {
     private void enforceCrossUserPermission(int userHandle, String message) {
         final int callingUser = UserHandle.getCallingUserId();
         if (callingUser != userHandle) {
-            mContext.enforceCallingOrSelfPermission(
-                    Manifest.permission.INTERACT_ACROSS_USERS_FULL, message);
+            if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                if (mContext.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                        != PackageManager.PERMISSION_GRANTED
+                        && mContext.checkCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    throw new SecurityException("Permission Denial: " + message + " requires "
+                            + Manifest.permission.INTERACT_ACROSS_USERS_FULL + " or "
+                            + Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                }
+            } else {
+                mContext.enforceCallingOrSelfPermission(
+                        Manifest.permission.INTERACT_ACROSS_USERS_FULL, message);
+            }
         }
     }
 

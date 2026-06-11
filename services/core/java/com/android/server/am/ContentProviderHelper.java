@@ -1177,8 +1177,21 @@ public class ContentProviderHelper {
     String checkContentProviderAccess(String authority, int userId) {
         boolean checkUser = true;
         if (userId == UserHandle.USER_ALL) {
-            mService.mContext.enforceCallingOrSelfPermission(
-                    android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, TAG);
+            if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                if (mService.mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                        != PackageManager.PERMISSION_GRANTED
+                        && mService.mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    throw new SecurityException("Permission Denial: " + TAG + " requires "
+                            + android.Manifest.permission.INTERACT_ACROSS_USERS_FULL + " or "
+                            + android.Manifest.permission.INTERACT_ACROSS_USERS_SINGLETON);
+                }
+            } else {
+                mService.mContext.enforceCallingOrSelfPermission(
+                        android.Manifest.permission.INTERACT_ACROSS_USERS_FULL, TAG);
+            }
             userId = UserHandle.getCallingUserId();
         }
 
