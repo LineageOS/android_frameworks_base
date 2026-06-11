@@ -646,7 +646,7 @@ public final class SystemServiceRegistry {
                 IBinder b = ServiceManager.getServiceOrThrow(
                         Context.BINARY_TRANSPARENCY_SERVICE);
                 IBinaryTransparencyService service = IBinaryTransparencyService.Stub.asInterface(b);
-                return new BinaryTransparencyManager(ctx, service);
+                return new BinaryTransparencyManager(service);
             }});
 
         // InputManager stores its own static instance for historical purposes.

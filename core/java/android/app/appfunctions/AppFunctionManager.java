@@ -414,9 +414,6 @@ public final class AppFunctionManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
 
-        AppFunctionAidlSearchSpec aidlSearchSpec =
-                new AppFunctionAidlSearchSpec(
-                        mContext.getPackageName(), searchSpec, mContext.getUserId());
 
         AppSearchManager appSearchManager = mContext.getSystemService(AppSearchManager.class);
         if (appSearchManager == null) {

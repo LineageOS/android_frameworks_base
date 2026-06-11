@@ -38,17 +38,15 @@ import java.util.List;
 public class BinaryTransparencyManager {
     private static final String TAG = "TransparencyManager";
 
-    private final Context mContext;
+
     private final IBinaryTransparencyService mService;
 
     /**
      * Constructor
-     * @param context The calling context.
      * @param service A valid instance of IBinaryTransparencyService.
      */
     @Hide
-    public BinaryTransparencyManager(Context context, IBinaryTransparencyService service) {
-        mContext = context;
+    public BinaryTransparencyManager(IBinaryTransparencyService service) {
         mService = service;
     }
 
