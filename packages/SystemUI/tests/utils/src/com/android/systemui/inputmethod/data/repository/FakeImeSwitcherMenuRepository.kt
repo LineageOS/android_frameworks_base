@@ -56,7 +56,7 @@ class FakeImeSwitcherMenuRepository : ImeSwitcherMenuRepository {
         modelChangeListeners.remove(listener)
     }
 
-    override fun isStatusBarChipImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean> {
+    override fun statusBarChipImeSwitcherMenuDisplayId(@UserIdInt userId: Int): Flow<Int> {
         throw NotImplementedError()
     }
 

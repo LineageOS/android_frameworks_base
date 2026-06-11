@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.quickactions.ime.shared.model
 
+import android.view.Display
 import com.android.systemui.inputmethod.data.model.InputMethodModel
 
 /** Model used to display an IME indicator chip in the status bar. */
@@ -23,10 +24,18 @@ data class ImeIndicatorChipModel(
     val isVisible: Boolean,
     val selectedSubtype: InputMethodModel.Subtype?,
 
+    /**
+     * ID of the display where the relevant user's InputMethodPicker with StatusBar Chip entry point
+     * is currently shown. [Display.INVALID_DISPLAY] indicates that the relevant user's
+     * InputMethodPicker with StatusBarChip entry point is currently not shown.
+     */
     // ImeIndicator is a LaunchChip with no associated popups. It launches InputMethodPicker dialog
     // (via InputMethodManager API) that appears as if it were a StatusBar popup, thus needing this
     // as a workaround for chip highlight while Picker is shown, to mimic PopupChip behaviour.
     // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
     // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
-    val isInputMethodPickerShown: Boolean,
-)
+    val inputMethodPickerDisplayId: Int,
+) {
+    val isInputMethodPickerShown: Boolean
+        get() = inputMethodPickerDisplayId != Display.INVALID_DISPLAY
+}

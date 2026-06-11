@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.ime.domain.interactor
 
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
@@ -108,12 +109,12 @@ constructor(
                         combine(
                             hasMultipleEnabledImesOrSubtypes,
                             inputMethodRepository.selectedInputMethodSubtype(user),
-                            inputMethodRepository.isStatusBarChipInputMethodPickerShown(user),
-                        ) { isVisible, subtype, isInputMethodPickerShown ->
+                            inputMethodRepository.statusBarChipInputMethodPickerDisplayId(user),
+                        ) { isVisible, subtype, inputMethodPickerDisplayId ->
                             ImeIndicatorChipModel(
                                 isVisible = isVisible,
                                 selectedSubtype = subtype,
-                                isInputMethodPickerShown = isInputMethodPickerShown,
+                                inputMethodPickerDisplayId = inputMethodPickerDisplayId,
                             )
                         }
                     }
@@ -122,7 +123,7 @@ constructor(
                         ImeIndicatorChipModel(
                             isVisible = false,
                             selectedSubtype = null,
-                            isInputMethodPickerShown = false,
+                            inputMethodPickerDisplayId = Display.INVALID_DISPLAY,
                         )
                     )
                 }
@@ -134,7 +135,7 @@ constructor(
                     ImeIndicatorChipModel(
                         isFeatureEnabled,
                         selectedSubtype = null,
-                        isInputMethodPickerShown = false,
+                        inputMethodPickerDisplayId = Display.INVALID_DISPLAY,
                     ),
             )
 
