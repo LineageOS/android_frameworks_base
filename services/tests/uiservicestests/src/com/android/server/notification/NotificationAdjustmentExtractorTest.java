@@ -113,7 +113,7 @@ public class NotificationAdjustmentExtractorTest extends UiServiceTestCase {
     public void before() throws PackageManager.NameNotFoundException {
         MockitoAnnotations.initMocks(this);
 
-        mRuleManager = new NotificationRuleManager(mContext, mNmPrivate);
+        mRuleManager = new NotificationRuleManager(mContext, mNmPrivate, mock(Clock.class));
         mRuleManager.onUserAdded(mUserId);
 
         mContext.setMockPackageManager(mPackageManagerClient);
