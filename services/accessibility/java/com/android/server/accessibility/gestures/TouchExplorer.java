@@ -39,12 +39,12 @@ import static com.android.server.accessibility.gestures.TouchState.ALL_POINTER_I
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.annotation.Hide;
-import android.annotation.NonNull;
 import android.content.Context;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.util.Slog;
 import android.view.Display;
@@ -182,12 +182,21 @@ public class TouchExplorer extends BaseEventStreamTransformation
      */
     public TouchExplorer(
             Context context, AccessibilityManagerService service, GestureManifold detector) {
-        this(context, service, detector, new Handler(context.getMainLooper()));
+        this(context, service, detector, null);
     }
 
-    @VisibleForTesting
-    TouchExplorer(Context context, AccessibilityManagerService service, GestureManifold detector,
-            @NonNull Handler mainHandler) {
+    /**
+     * Creates a new instance.
+     *
+     * @param context A context handle for accessing resources.
+     * @param service The service to notify touch interaction and gesture completed and to perform
+     *                action.
+     * @param detector The gesture detector to handle accessibility touch event. If null,
+     *                 a default gesture detector will be created.
+     * @param handler Handler for delayed messages. If null, a main thread handler will be created.
+     */
+    public TouchExplorer(Context context, AccessibilityManagerService service,
+            GestureManifold detector, Handler handler) {
         mContext = context;
         mDisplayId = context.getDisplayId();
         mAms = service;
@@ -199,7 +208,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         DisplayMetrics metrics = mContext.getResources().getDisplayMetrics();
         mEdgeSwipeHeightPixels = metrics.ydpi / GestureUtils.CM_PER_INCH * EDGE_SWIPE_HEIGHT_CM;
-        mHandler = mainHandler;
+        mHandler = (handler == null) ? new Handler(Looper.getMainLooper()) : handler;
         mExitGestureDetectionModeDelayed = new ExitGestureDetectionModeDelayed();
         mSendHoverEnterAndMoveDelayed = new SendHoverEnterAndMoveDelayed();
         mSendHoverExitDelayed = new SendHoverExitDelayed();
@@ -211,11 +220,8 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 new SendAccessibilityEventDelayed(
                         TYPE_TOUCH_INTERACTION_END, mDetermineUserIntentTimeout,
                         () -> !mState.isClear());
-        if (detector == null) {
-            mGestureDetector = new GestureManifold(context, this, mState, mHandler);
-        } else {
-            mGestureDetector = detector;
-        }
+        mGestureDetector = (detector == null)
+                ? new GestureManifold(context, this, mState, mHandler) : detector;
         mGestureDetectionPassthroughRegion = new Region();
         mTouchExplorationPassthroughRegion = new Region();
     }
