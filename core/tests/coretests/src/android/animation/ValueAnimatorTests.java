@@ -1374,4 +1374,25 @@ public class ValueAnimatorTests {
             }
         }
     }
+
+    @Test
+    public void getNameForTrace_default() {
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        assertThat(animator.getNameForTrace()).isEqualTo("animator");
+    }
+
+    @Test
+    public void setTraceName_overridesDefault() {
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setTraceName("custom:alpha");
+        assertThat(animator.getNameForTrace()).isEqualTo("custom:alpha");
+    }
+
+    @Test
+    public void setTraceName_nullRevertsToDefault() {
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setTraceName("custom:alpha");
+        animator.setTraceName(null);
+        assertThat(animator.getNameForTrace()).isEqualTo("animator");
+    }
 }

@@ -22,7 +22,9 @@ import android.animation.ValueAnimator;
 import android.annotation.FloatRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.res.Resources;
 import android.graphics.RenderNode;
+import android.os.Trace;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -153,6 +155,13 @@ public class ViewPropertyAnimator {
 
     private static final int TRANSFORM_MASK = TRANSLATION_X | TRANSLATION_Y | TRANSLATION_Z |
             SCALE_X | SCALE_Y | ROTATION | ROTATION_X | ROTATION_Y | X | Y | Z;
+
+    // Indexed by bit position: TRANSLATION_X=0, TRANSLATION_Y=1, ..., ALPHA=11
+    private static final String[] PROPERTY_NAMES = {
+        "translationX", "translationY", "translationZ",
+        "scaleX", "scaleY", "rotation", "rotationX", "rotationY",
+        "x", "y", "z", "alpha"
+    };
 
     /**
      * The mechanism by which the user can request several properties that are then animated
@@ -867,6 +876,9 @@ public class ViewPropertyAnimator {
             NameValuesHolder nameValuesHolder = nameValueList.get(i);
             propertyMask |= nameValuesHolder.mNameConstant;
         }
+        if (Trace.isEnabled()) {
+            animator.setTraceName(buildTraceName(propertyMask));
+        }
         mAnimatorMap.put(animator, new PropertyBundle(propertyMask, nameValueList));
         if (mPendingSetupAction != null) {
             mAnimatorSetupMap.put(animator, mPendingSetupAction);
@@ -1053,6 +1065,37 @@ public class ViewPropertyAnimator {
                 return mView.getAlpha();
         }
         return 0;
+    }
+
+    /**
+     * Builds a descriptive trace name from the view and animated property bitmask.
+     * Called once per {@link #startAnimation()} when tracing is enabled.
+     */
+    private String buildTraceName(int propertyMask) {
+        String viewId = "unknown";
+        try {
+            if (mView.getId() != View.NO_ID) {
+                viewId = mView.getResources().getResourceEntryName(mView.getId());
+            }
+        } catch (Resources.NotFoundException e) {
+            // ignore
+        }
+
+        return "viewPropertyAnimator:" + mView.getClass().getSimpleName()
+                + "(id/" + viewId + "):" + propertyMaskToString(propertyMask);
+    }
+
+    static String propertyMaskToString(int mask) {
+        StringBuilder sb = new StringBuilder();
+        while (mask != 0) {
+            int bit = Integer.numberOfTrailingZeros(mask);
+            if (bit < PROPERTY_NAMES.length) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(PROPERTY_NAMES[bit]);
+            }
+            mask &= mask - 1; // clear lowest set bit
+        }
+        return sb.length() > 0 ? sb.toString() : "unknown";
     }
 
     /**
