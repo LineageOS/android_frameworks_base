@@ -132,6 +132,7 @@ flag {
     bug: "448768810"
 }
 
+# Retained for SDK backward compatibility (exported flag)
 flag {
     name: "change_get_adas_allowlist_from_hidden_to_system"
     namespace: "location"

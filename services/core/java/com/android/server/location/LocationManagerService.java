@@ -84,9 +84,9 @@ import android.location.provider.ProviderProperties;
 import android.location.provider.ReverseGeocodeRequest;
 import android.location.util.identity.CallerIdentity;
 import android.os.Binder;
-import android.os.Handler;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.ICancellationSignal;
 import android.os.PackageTagsList;
 import android.os.ParcelFileDescriptor;
@@ -866,9 +866,7 @@ public class LocationManagerService extends ILocationManager.Stub implements
 
     @Override
     public PackageTagsList getAdasAllowlist() {
-        if (Flags.changeGetAdasAllowlistFromHiddenToSystem()) {
-            LocationPermissions.enforceCallingOrSelfAccessBypassAllowlistPermission(mContext);
-        }
+        LocationPermissions.enforceCallingOrSelfAccessBypassAllowlistPermission(mContext);
         return mInjector.getSettingsHelper().getAdasAllowlist();
     }
 
