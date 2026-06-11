@@ -7351,6 +7351,9 @@
     <!-- Toast message shown when brightness is overridden by the top app and user tries to adjust it. [CHAR LIMIT=NONE] -->
     <string name="brightness_unable_adjust_msg">Can\'t adjust brightness because it\'s being controlled by the top app</string>
 
+    <!-- Toast message shown when external display is connected and built-in screen is closed (lid closed) and user tries to adjust brightness. [CHAR LIMIT=NONE] -->
+    <string name="brightness_unsupported_for_connected_display">Can\'t adjust brightness on this display</string>
+
     <!-- CrossDeviceSync strings -->
     <!-- Notification channel name for Airplane mode sync [CHAR LIMIT=NONE] -->
     <string name="airplane_mode_sync_notification_channel_name">Airplane mode sync</string>

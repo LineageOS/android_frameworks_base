@@ -6684,6 +6684,7 @@
 
   <!-- Message for when screen brightness is overridden and cannot be adjusted -->
   <java-symbol type="string" name="brightness_unable_adjust_msg" />
+  <java-symbol type="string" name="brightness_unsupported_for_connected_display" />
 
   <!-- ART Service configuration -->
   <java-symbol type="array" name="config_pr_dexopt_sync_forced_packages" />
