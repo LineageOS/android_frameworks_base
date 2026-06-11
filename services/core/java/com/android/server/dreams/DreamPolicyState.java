@@ -333,19 +333,21 @@ final class DreamPolicyState {
 
     private void updateDreamPolicy() {
         boolean newShouldRequestOnScreenTimeout = isNapEnabled() && isDreamConditionActive();
+        boolean newShouldKeepDreamingWhenUnplugged = shouldKeepDreamingWhenUnplugging();
         boolean newIsDreamEnabled = mDreamsSupportedConfig && mDreamsEnabledSetting
                 && (mIsCharging || mDreamsEnabledOnBatteryConfig)
                 && (mIsCharging || isBatteryLevelSufficientForDreaming());
         int newRestrictions = calculateDreamPolicyRestrictions(newIsDreamEnabled);
 
-        if (newShouldRequestOnScreenTimeout == mDreamPolicy.shouldRequestOnScreenTimeout()
-                && newIsDreamEnabled == mDreamPolicy.isDreamEnabled()
-                && newRestrictions == mDreamPolicy.dreamRestrictions()) {
-            // No change in dream policy.
+        // Check if policy has changed before creating a new object to avoid overloading the GC.
+        boolean isSamePolicy = mDreamPolicy.isSamePolicy(newShouldRequestOnScreenTimeout,
+                newShouldKeepDreamingWhenUnplugged, newIsDreamEnabled, newRestrictions);
+
+        if (isSamePolicy) {
             return;
         }
         DreamPolicy newDreamPolicy = new DreamPolicy(newShouldRequestOnScreenTimeout,
-                newIsDreamEnabled, newRestrictions);
+                newShouldKeepDreamingWhenUnplugged, newIsDreamEnabled, newRestrictions);
         if (DEBUG) {
             Slog.d(TAG, "Dream policy changed from " + mDreamPolicy + " to " + newDreamPolicy);
         }

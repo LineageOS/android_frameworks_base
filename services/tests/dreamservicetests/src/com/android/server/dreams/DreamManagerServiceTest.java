@@ -830,6 +830,7 @@ public class DreamManagerServiceTest {
         verify(listener).onDreamingStopped(eq(DREAM_STOP_REASON_DREAM_FINISHED));
     }
 
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testRegisterPolicyListener_keepDreamingWhenUnplugging_notifiesOnChange() {
         mResources.addOverride(
@@ -837,6 +838,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.publishLocalService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
 
         DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
         DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
@@ -861,6 +863,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.publishLocalService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
 
         DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
         DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
@@ -870,6 +873,32 @@ public class DreamManagerServiceTest {
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll();
         verify(listener, never()).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_keepDreamingWhenUnplugging_notifiesOnChange() {
+        mResources.addOverride(
+                com.android.internal.R.bool.config_keepDreamingWhenUnplugging, true);
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+
+        // Set system dream component
+        final ComponentName systemDream = new ComponentName("system", "dream");
+        final IBinder token = mock(IBinder.class);
+        service.setSystemDreamComponentInternal(systemDream, token);
+        mTestLooper.dispatchAll();
+        verify(listener, times(2)).onDreamPolicyChanged(any());
     }
 
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)

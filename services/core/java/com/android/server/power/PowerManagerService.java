@@ -721,8 +721,10 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
-            synchronized (mLock) {
-                mLegacyDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
+            if (!dreamPolicyEnabled()) {
+                synchronized (mLock) {
+                    mLegacyDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
+                }
             }
         }
 
@@ -1626,9 +1628,11 @@ public final class PowerManagerService extends SystemService
         filter.addAction(Intent.ACTION_USER_SWITCHED);
         mContext.registerReceiver(new UserSwitchedReceiver(), filter, null, mHandler);
 
-        filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_DOCK_EVENT);
-        mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+        if (!dreamPolicyEnabled()) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_DOCK_EVENT);
+            mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+        }
 
         if (mFeatureFlags.isWaitForUserBootCompleteEnabled()) {
             filter = new IntentFilter();
@@ -1645,7 +1649,9 @@ public final class PowerManagerService extends SystemService
     void readConfigurationLocked() {
         final Resources resources = mContext.getResources();
 
-        mLegacyDreamPolicy.readConfigurationLocked(resources);
+        if (!dreamPolicyEnabled()) {
+            mLegacyDreamPolicy.readConfigurationLocked(resources);
+        }
         mDecoupleHalAutoSuspendModeFromDisplayConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_powerDecoupleAutoSuspendModeFromDisplay);
         mDecoupleHalInteractiveModeFromDisplayConfig = resources.getBoolean(
@@ -1671,7 +1677,9 @@ public final class PowerManagerService extends SystemService
     private void updateSettingsLocked() {
         final ContentResolver resolver = mContext.getContentResolver();
 
-        mLegacyDreamPolicy.updateSettingsLocked(resolver);
+        if (!dreamPolicyEnabled()) {
+            mLegacyDreamPolicy.updateSettingsLocked(resolver);
+        }
         mScreenTimeoutConstants.updateSettingsLocked(mContext);
         mStayOnWhilePluggedInSetting = Settings.Global.getInt(resolver,
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
@@ -2891,8 +2899,10 @@ public final class PowerManagerService extends SystemService
             mBatteryLevelLow = mBatteryManagerInternal.getBatteryLevelLow();
             final int batteryHealth = mBatteryManagerInternal.getBatteryHealth();
             final boolean isDreaming = getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING;
-            mLegacyDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
-                    batteryHealth, isDreaming);
+            if (!dreamPolicyEnabled()) {
+                mLegacyDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
+                        batteryHealth, isDreaming);
+            }
 
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "updateIsPoweredLocked: wasPowered=" + wasPowered
@@ -2958,7 +2968,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // Don't wake when unplugging while dreaming if configured not to.
-        if (mLegacyDreamPolicy.canKeepDreamingWhenUnpluggingLocked()
+        if (shouldKeepDreamingWhenUnpluggingLocked()
                 && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING
                 && wasPowered && !mIsPowered) {
             return false;
@@ -3670,6 +3680,14 @@ public final class PowerManagerService extends SystemService
         return powerGroup.supportsSandmanLocked() && mDreamPolicy.shouldRequestOnScreenTimeout();
     }
 
+    @GuardedBy("mLock")
+    private boolean shouldKeepDreamingWhenUnpluggingLocked() {
+        if (!dreamPolicyEnabled()) {
+            return mLegacyDreamPolicy.canKeepDreamingWhenUnpluggingLocked();
+        }
+        return mDreamPolicy.shouldKeepDreamingWhenUnplugged();
+    }
+
     /**
      * Returns true if the provided {@link PowerGroup} should go to sleep now.
      * Also used when exiting a dream to determine whether we should go back to being fully awake or
@@ -3822,7 +3840,9 @@ public final class PowerManagerService extends SystemService
 
             // Remember the initial battery level when the dream started.
             if (startDreaming && isDreaming) {
-                mLegacyDreamPolicy.resetDreamsBatteryLevelDrainLocked();
+                if (!dreamPolicyEnabled()) {
+                    mLegacyDreamPolicy.resetDreamsBatteryLevelDrainLocked();
+                }
                 if (wakefulness == WAKEFULNESS_DOZING) {
                     Slog.i(TAG, "Dozing...");
                 } else {
@@ -4928,10 +4948,12 @@ public final class PowerManagerService extends SystemService
     }
 
     private void setDevicePosturedInternal(boolean isPostured) {
-        synchronized (mLock) {
-            mLegacyDreamPolicy.updatePosturedStateLocked(isPostured);
-            mDirty |= DIRTY_POSTURED_STATE;
-            updatePowerStateLocked();
+        if (!dreamPolicyEnabled()) {
+            synchronized (mLock) {
+                mLegacyDreamPolicy.updatePosturedStateLocked(isPostured);
+                mDirty |= DIRTY_POSTURED_STATE;
+                updatePowerStateLocked();
+            }
         }
     }
 
@@ -5371,8 +5393,10 @@ public final class PowerManagerService extends SystemService
             }
         }
 
-        pw.println();
-        mLegacyDreamPolicy.dump(pw);
+        if (!dreamPolicyEnabled()) {
+            pw.println();
+            mLegacyDreamPolicy.dump(pw);
+        }
 
         pw.println();
         mFeatureFlags.dump(pw);

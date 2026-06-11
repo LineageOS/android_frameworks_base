@@ -677,6 +677,7 @@ public class PowerManagerServiceTest {
     private void setDreamPolicyAllowedAlways() {
         mDreamPolicyListener.onDreamPolicyChanged(
                 new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true,
+                        /* shouldKeepDreamingWhenUnplugged= */ true,
                         /* isDreamEnabled= */ true,
                         /* dreamRestrictions= */ 0));
     }
@@ -684,6 +685,7 @@ public class PowerManagerServiceTest {
     private void setDreamPolicyAllowedNever() {
         mDreamPolicyListener.onDreamPolicyChanged(
                 new DreamPolicy(/* shouldRequestOnScreenTimeout= */ false,
+                        /* shouldKeepDreamingWhenUnplugged= */ false,
                         /* isDreamEnabled= */ false,
                         /* dreamRestrictions= */ 0));
     }
@@ -691,8 +693,17 @@ public class PowerManagerServiceTest {
     private void setDreamPolicyAllowedWithRestrictions(int restrictions) {
         mDreamPolicyListener.onDreamPolicyChanged(
                 new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true,
+                        /* shouldKeepDreamingWhenUnplugged= */ true,
                         /* isDreamEnabled= */ true,
                         restrictions));
+    }
+
+    private void setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(boolean enabled) {
+        mDreamPolicyListener.onDreamPolicyChanged(
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true,
+                        /* shouldKeepDreamingWhenUnplugged= */ enabled,
+                        /* isDreamEnabled= */ true,
+                        /* dreamRestrictions= */ 0));
     }
 
     @Test
@@ -1785,6 +1796,7 @@ public class PowerManagerServiceTest {
     /**
      * Tests that dreaming stops when undocking and not configured to keep dreaming.
      */
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testWakefulnessDream_shouldStopDreamingWhenUndocked_whenNotConfigured() {
         // Make sure "unplug turns on screen" is configured to true.
@@ -1807,9 +1819,37 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testWakefulnessDream_shouldStopWhenUnplugged_wakesUpWhenUndocked() {
+        // Make sure "unplug turns on screen" is configured to true.
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
+                .thenReturn(true);
+
+        createService();
+        startSystem();
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(true);
+
+        when(mBatteryManagerInternalMock.getPlugType())
+                .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
+        setPluggedIn(true);
+
+        forceAwake();  // Needs to be awake first before it can dream.
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Unplug the device.
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(false);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
+        setPluggedIn(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
     /**
      * Tests that dreaming continues when undocking and configured to do so.
      */
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testWakefulnessDream_shouldKeepDreamingWhenUndocked_whenConfigured() {
         // Make sure "unplug turns on screen" is configured to true.
@@ -1832,11 +1872,39 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testWakefulnessDream_shouldKeepDreamingWhenUnplugged_keepsDreamingWhenUndocked() {
+        // Make sure "unplug turns on screen" is configured to true.
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
+                .thenReturn(true);
+
+        createService();
+        startSystem();
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(false);
+
+        when(mBatteryManagerInternalMock.getPlugType())
+                .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
+        setPluggedIn(true);
+
+        forceAwake();  // Needs to be awake first before it can dream.
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Unplug the device.
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(true);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
+        setPluggedIn(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
     /**
      * Tests that dreaming stops when undocking while showing a dream that prevents it.
      */
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testWakefulnessDream_shouldStopDreamingWhenUndocked_whenDreamPrevents() {
+    public void testWakefulnessDream_shouldStopDreamingWhenUnplugged_whenDreamPrevents() {
         // Make sure "unplug turns on screen" is configured to true.
         when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
                 .thenReturn(true);
@@ -1846,7 +1914,7 @@ public class PowerManagerServiceTest {
         mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
 
         when(mBatteryManagerInternalMock.getPlugType())
-                .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
+                .thenReturn(BatteryManager.BATTERY_PLUGGED_AC);
         setPluggedIn(true);
 
         forceAwake();  // Needs to be awake first before it can dream.
@@ -1858,8 +1926,36 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testWakefulnessDream_shouldStopDreamingWhenUnplugging_whenDreamPrevents() {
+    public void testWakefulnessDream_shouldStopWhenUnplugged_wakesUpWhenUnplugged() {
+        // Make sure "unplug turns on screen" is configured to true.
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
+                .thenReturn(true);
+
+        createService();
+        startSystem();
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(true);
+
+        when(mBatteryManagerInternalMock.getPlugType())
+                .thenReturn(BatteryManager.BATTERY_PLUGGED_AC);
+        setPluggedIn(true);
+
+        forceAwake();  // Needs to be awake first before it can dream.
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Unplug the device.
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(false);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
+        setPluggedIn(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testWakefulnessDream_shouldKeepDreamingWhenUnplugged_whenConfigured() {
         // Make sure "unplug turns on screen" is configured to true.
         when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
                 .thenReturn(true);
@@ -1873,11 +1969,38 @@ public class PowerManagerServiceTest {
 
         forceAwake();  // Needs to be awake first before it can dream.
         forceDream();
-        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
         setPluggedIn(false);
 
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testWakefulnessDream_shouldKeepDreamingWhenUnplugged_keepsDreamingWhenUnplugged() {
+        // Make sure "unplug turns on screen" is configured to true.
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_unplugTurnsOnScreen))
+                .thenReturn(true);
+
+        createService();
+        startSystem();
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(false);
+
+        when(mBatteryManagerInternalMock.getPlugType())
+                .thenReturn(BatteryManager.BATTERY_PLUGGED_AC);
+        setPluggedIn(true);
+
+        forceAwake();  // Needs to be awake first before it can dream.
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Unplug the device.
+        setDreamPolicyAllowedWithShouldKeepDreamingWhenUnplugged(true);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
+        setPluggedIn(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)

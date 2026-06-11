@@ -356,6 +356,7 @@ public class DreamPolicyStateTest {
     @EnableFlags({FLAG_NAP_WHEN_DREAM_ENABLED, FLAG_DREAMS_V2})
     @Test
     public void dreamPolicyCallback_settingsChanged_onlyNotifiesWhenPolicyChanged() {
+        mResources.addOverride(R.bool.config_keepDreamingWhenUnplugging, true);
         putSecureSetting(Settings.Secure.SCREENSAVER_ENABLED, 1);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 0);
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 0);
@@ -365,6 +366,7 @@ public class DreamPolicyStateTest {
         setNotCharging(policyState);
         setUndocked(policyState);
         setNotPostured(policyState);
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ false);
         policyState.updateSettings(mContext.getContentResolver());
         mDreamPolicyCallback.clearReportedPolicies();
 
@@ -378,6 +380,7 @@ public class DreamPolicyStateTest {
         assertThat(mDreamPolicyCallback.reportedPolicies())
                 .containsExactly(new DreamPolicy(
                         /* shouldRequestOnScreenTimeout= */ false,
+                        /* shouldKeepDreamingWhenUnplugged= */ true,
                         /* isDreamEnabled= */ true,
                         /* dreamRestrictions= */ 0));
         mDreamPolicyCallback.clearReportedPolicies();
@@ -392,6 +395,7 @@ public class DreamPolicyStateTest {
         assertThat(mDreamPolicyCallback.reportedPolicies())
                 .containsExactly(new DreamPolicy(
                         /* shouldRequestOnScreenTimeout= */ true,
+                        /* shouldKeepDreamingWhenUnplugged= */ true,
                         /* isDreamEnabled= */ true,
                         /* dreamRestrictions= */ 0));
         mDreamPolicyCallback.clearReportedPolicies();
@@ -400,6 +404,15 @@ public class DreamPolicyStateTest {
         putSecureSetting(Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
         policyState.updateSettings(mContext.getContentResolver());
         assertThat(mDreamPolicyCallback.reportedPolicies()).isEmpty();
+
+        // Change to keep dreaming when unplugging, dream policy is dirty.
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ true);
+        assertThat(mDreamPolicyCallback.reportedPolicies())
+                .containsExactly(new DreamPolicy(
+                        /* shouldRequestOnScreenTimeout= */ true,
+                        /* shouldKeepDreamingWhenUnplugged= */ false,
+                        /* isDreamEnabled= */ true,
+                        /* dreamRestrictions= */ 0));
     }
 
     @EnableFlags(FLAG_NAP_WHEN_DREAM_ENABLED)
@@ -496,6 +509,30 @@ public class DreamPolicyStateTest {
 
         setWirelessCharging(policyState);
         assertThat(policyState.getDreamPolicy().shouldRequestOnScreenTimeout()).isTrue();
+    }
+
+    @Test
+    public void getDreamPolicy_shouldKeepDreamingWhenUnplugged_configDisabled() {
+        mResources.addOverride(R.bool.config_keepDreamingWhenUnplugging, false);
+        DreamPolicyState policyState = createDreamPolicyState();
+
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ false);
+        assertThat(policyState.getDreamPolicy().shouldKeepDreamingWhenUnplugged()).isFalse();
+
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ true);
+        assertThat(policyState.getDreamPolicy().shouldKeepDreamingWhenUnplugged()).isFalse();
+    }
+
+    @Test
+    public void getDreamPolicy_shouldKeepDreamingWhenUnplugged_configEnabled() {
+        mResources.addOverride(R.bool.config_keepDreamingWhenUnplugging, true);
+        DreamPolicyState policyState = createDreamPolicyState();
+
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ false);
+        assertThat(policyState.getDreamPolicy().shouldKeepDreamingWhenUnplugged()).isTrue();
+
+        policyState.updateSystemComponentStatus(/* hasSystemDreamComponent= */ true);
+        assertThat(policyState.getDreamPolicy().shouldKeepDreamingWhenUnplugged()).isFalse();
     }
 
     @Test
