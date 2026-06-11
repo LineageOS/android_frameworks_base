@@ -317,7 +317,11 @@ public final class AuthSession implements IBinder.DeathRecipient {
             // Only device credential should be shown. In this case, we don't need to wait,
             // since LockSettingsService/Gatekeeper is always ready to check for credential.
             // SystemUI invokes that path.
-            mState = STATE_SHOWING_DEVICE_CREDENTIAL;
+            if (shouldShowBpWithoutIconForCredential()) {
+                mState = STATE_AUTH_STARTED;
+            } else {
+                mState = STATE_SHOWING_DEVICE_CREDENTIAL;
+            }
             mSensors = new int[0];
 
             mStatusBarService.showAuthenticationDialog(
@@ -339,6 +343,13 @@ public final class AuthSession implements IBinder.DeathRecipient {
             // been thrown earlier in the pipeline.
             throw new IllegalStateException("No authenticators requested");
         }
+    }
+
+    private boolean shouldShowBpWithoutIconForCredential() {
+        return mPreAuthInfo.eligibleSensors.isEmpty()
+                && mPreAuthInfo.credentialAvailable
+                && mPromptInfo.getContentView() != null
+                && !mPromptInfo.isContentViewMoreOptionsButtonUsed();
     }
 
     void onCookieReceived(int cookie) {
@@ -616,6 +627,10 @@ public final class AuthSession implements IBinder.DeathRecipient {
     }
 
     void onDialogAnimatedIn(boolean startFingerprintNow) {
+        if (mState == STATE_SHOWING_DEVICE_CREDENTIAL) {
+            Slog.d(TAG, "onDialogAnimatedIn in STATE_SHOWING_DEVICE_CREDENTIAL, ignoring");
+            return;
+        }
         if (mState != STATE_AUTH_STARTED && mState != STATE_ERROR_PENDING_SYSUI
                 && mState != STATE_AUTH_PAUSED && mState != STATE_AUTH_PENDING_CONFIRM
                 && mState != STATE_AUTH_PAUSED_RESUMING) {
@@ -1000,9 +1015,10 @@ public final class AuthSession implements IBinder.DeathRecipient {
         mWatchRangingHelper.cancelWatchRanging();
         mCancelled = true;
 
-        final boolean authStarted = mState == STATE_AUTH_CALLED
+        final boolean authStarted = (mState == STATE_AUTH_CALLED
                 || mState == STATE_AUTH_STARTED
-                || mState == STATE_AUTH_STARTED_UI_SHOWING;
+                || mState == STATE_AUTH_STARTED_UI_SHOWING)
+                && !mPreAuthInfo.eligibleSensors.isEmpty();
 
         cancelAllSensors();
         if (authStarted && !force) {
