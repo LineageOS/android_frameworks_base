@@ -749,7 +749,6 @@ class DesktopTasksController(
         finishWct: WindowContainerTransaction,
         returnToApp: Boolean,
         activeDeskIdOnRecentsStart: Int?,
-        skipReorder: Boolean = false,
         userId: Int = shellController.currentUserId,
     ) {
         logV(
@@ -818,7 +817,6 @@ class DesktopTasksController(
                     // apply.
                     skipUpdatingExitDesktopListener = true,
                     exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                    skipReorder = skipReorder,
                 )
             runOnTransitStart?.invoke(transition)
         }
@@ -2247,9 +2245,6 @@ class DesktopTasksController(
 
     /** Notify the [DesktopTasksController] that split selection has become active. */
     fun onSplitSelectionActive(displayId: Int) {
-        if (!Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix()) {
-            return
-        }
         val repository = userRepositories.getProfile(shellController.currentUserId)
         val activeDeskId = repository.getActiveDeskId(displayId)
         if (activeDeskId != null && activeDeskId != INVALID_DESK_ID) {

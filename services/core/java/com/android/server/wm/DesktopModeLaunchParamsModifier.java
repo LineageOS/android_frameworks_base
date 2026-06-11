@@ -498,8 +498,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
         }
 
         final Task sourceTaskForLaunchRoot =
-                Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix()
-                                && source != null
+                source != null
                                 && source.getTask() != null
                                 && source.getTask().getTaskDisplayArea() == taskDisplayArea
                         ? source.getTask()
