@@ -21,7 +21,6 @@ import android.hardware.biometrics.BiometricAuthenticator.Modality
 import android.hardware.biometrics.PromptInfo
 import android.view.WindowManager
 import com.android.systemui.biometrics.AuthController.ScaleFactorProvider
-import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel
 import java.io.PrintWriter
 
 /** Top level container/controller for the BiometricPrompt UI. */
@@ -84,7 +83,4 @@ public interface AuthControllerUi {
 
     /** Dismisses the dialog. */
     fun dismiss(animate: Boolean)
-
-    /** Gets the prompt view model. */
-    fun getViewModel(): PromptViewModel
 }
