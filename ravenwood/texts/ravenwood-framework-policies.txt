@@ -90,8 +90,6 @@ package android.service.dreams exp
 package android.service.notification exp
 package android.service.quicksettings exp
 package android.service.quickaccesswallet exp
-package android.accessibilityservice exp
-
 
 # Classes we know are not supported
 class android.app.admin.DevicePolicyManager throw

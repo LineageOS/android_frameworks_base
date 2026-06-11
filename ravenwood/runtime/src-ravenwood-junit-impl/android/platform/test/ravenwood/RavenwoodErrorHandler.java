@@ -21,7 +21,6 @@ import android.os.Handler;
 import android.os.Handler_ravenwood;
 import android.os.Looper;
 import android.os.Message;
-import android.testing.TestableLooper;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -262,29 +261,9 @@ public class RavenwoodErrorHandler {
                 RavenwoodMessageTracker.getInstance().onDispatchFinished(msg);
             }
         } catch (Throwable th) {
-            // Because of how TestableLooper's message dispatch mechanism interacts with Ravenwood's
-            // message hooking, we may see LooperException here, which is supposed to be
-            // contained within TestableLooper.
-            // We special case this exception here to make the exception "useful".
-            @SuppressWarnings("deprecation")
-            Throwable unwrapped = TestableLooper.extractLooperExceptionSource(th);
-            var poster = RavenwoodMessageTracker.getInstance().getPoster(msg);
-            if (poster != null) {
-                poster.injectAsCause(unwrapped);
-                poster.injectAsCause(th);
-            }
-
-            var desc = String.format("Detected %s on looper thread %s",
-                    unwrapped.getClass().getName(),
+            var desc = String.format("Detected %s on looper thread %s", th.getClass().getName(),
                     Thread.currentThread());
-
-            // Note we log "unwrapped" exception here. We don't want to use LooperException
-            // here, because for some reason LooperException doesn't set the real exception as the
-            // cause, so if we used LooperException, we wouldn't see the real exception.
-            //
-            // (We don't know why LooperException is designed this way, so we don't want to change
-            // the logic in TestableLooper, which could potentially have negative side effects)
-            Log.e(TAG, desc, unwrapped);
+            Log.e(TAG, desc, th);
 
             if (RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()) {
                 // Once a MessageQueue has an unhandled exception, the entire MessageQueue may be
@@ -293,12 +272,16 @@ public class RavenwoodErrorHandler {
                 Handler_ravenwood.clearMessageQueue(Looper.myQueue());
             }
 
+            // It is possible that this message is dispatched through other mechanisms
+            // (e.g. TestLooperManager). We only really care about messages that are enqueued
+            // through a handler, which will always be tracked through onBeforeEnqueue above.
+            var poster = RavenwoodMessageTracker.getInstance().getPoster(msg);
             if (poster != null) {
-                // If it is a LooperException, we must always rethrow it because TestableLooper
-                // will handle it.
-                boolean isLooperException = (unwrapped != th);
+                // Attach the stacktrace where we posted it as a cause.
+                poster.injectAsCause(th);
+
                 // If the exception is recoverable, don't rethrow
-                if (!isLooperException && isThrowableRecoverable(unwrapped)) {
+                if (isThrowableRecoverable(th)) {
                     setPendingRecoverableUncaughtException(th);
                     return;
                 }

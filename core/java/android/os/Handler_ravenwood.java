@@ -19,8 +19,6 @@ import android.annotation.NonNull;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.platform.test.ravenwood.RavenwoodMessageTracker;
 import android.util.Log;
-import android.view.Choreographer;
-
 
 import java.util.ArrayList;
 
@@ -87,14 +85,6 @@ public class Handler_ravenwood {
                 queue.removeSyncBarrier(token - 1);
             } catch (Throwable ignored) {
             }
-        }
-
-        // Reset Choreographer to prevent it from getting stuck.
-        try {
-            Log.w(TAG, "clearMessageQueue: Releasing Choreographer");
-            Choreographer.releaseInstance();
-        } catch (Throwable th) {
-            Log.w(TAG, "clearMessageQueue: Exception from Choreographer.releaseInstance()", th);
         }
     }
 }
