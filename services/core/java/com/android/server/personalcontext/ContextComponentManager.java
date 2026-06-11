@@ -176,6 +176,18 @@ public class ContextComponentManager
             Slog.d(TAG, "Unregistering all components, reason: " + reason);
         }
 
+        for (Component component : mRefiners.values()) {
+            component.release();
+        }
+
+        for (Component component : mUnderstanders.values()) {
+            component.release();
+        }
+
+        for (Component component : mRenderers.values()) {
+            component.release();
+        }
+
         mRefiners.clear();
         mRefinersByPackage.clear();
         mUnderstanders.clear();
@@ -257,6 +269,7 @@ public class ContextComponentManager
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
                     Slog.d(TAG, "Unregistering component: " + component);
                 }
+                component.release();
                 components.remove(component.getComponentId());
             }
 
