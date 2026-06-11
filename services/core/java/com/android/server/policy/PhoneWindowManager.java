@@ -3692,6 +3692,15 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 .show();
     }
 
+    private void showConnectedDisplayUnsupportedToast() {
+        Toast.makeText(
+                mContext,
+                UiThread.get().getLooper(),
+                mContext.getString(R.string.brightness_unsupported_for_connected_display),
+                Toast.LENGTH_SHORT)
+                .show();
+    }
+
     private void changeDisplayBrightnessValue(int displayId, int direction) {
         int screenDisplayId = displayId < 0 ? DEFAULT_DISPLAY : displayId;
 
@@ -3703,6 +3712,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                         Slog.d(TAG, "Ignoring brightness change on external display "
                                 + "due to config_brightnessFallbackBehavior");
                     }
+                    showConnectedDisplayUnsupportedToast();
                     return;
                 }
 
@@ -3718,6 +3728,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                         Slog.d(TAG, "Ignoring brightness change "
                                 + "because the default display isn't an internal display");
                     }
+                    showConnectedDisplayUnsupportedToast();
                     return;
                 }
             }

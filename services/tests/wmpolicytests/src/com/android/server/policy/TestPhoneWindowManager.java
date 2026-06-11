@@ -361,6 +361,7 @@ class TestPhoneWindowManager {
         doReturn(true).when(mPowerManager).isInteractive();
 
         doReturn(mDisplay).when(mDisplayManager).getDisplay(eq(DEFAULT_DISPLAY));
+        doReturn(new Display[0]).when(mDisplayManager).getDisplays();
         doReturn(STATE_ON).when(mDisplay).getState();
         doReturn(true).when(mDisplayPolicy).isAwake();
         doReturn(mDisplayPolicy).when(mDisplayRotation).getDisplayPolicy();
@@ -572,6 +573,12 @@ class TestPhoneWindowManager {
                 android.hardware.display.BrightnessInfo.BRIGHTNESS_MAX_REASON_NONE,
                 true /* isBrightnessOverrideByWindow */);
         doReturn(brightnessInfo).when(mDisplay).getBrightnessInfo();
+    }
+
+    void prepareClamshellModeWithExternalDisplay() {
+        Display externalDisplay = mock(Display.class);
+        doReturn(Display.TYPE_EXTERNAL).when(externalDisplay).getType();
+        doReturn(new Display[]{externalDisplay}).when(mDisplayManager).getDisplays();
     }
 
     void verifyNewBrightness(float newBrightness) {

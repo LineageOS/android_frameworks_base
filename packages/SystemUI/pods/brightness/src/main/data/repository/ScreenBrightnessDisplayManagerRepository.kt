@@ -19,6 +19,7 @@ package com.android.systemui.brightness.data.repository
 import android.annotation.SuppressLint
 import android.hardware.display.BrightnessInfo
 import android.hardware.display.DisplayManager
+import android.view.Display
 import com.android.systemui.brightness.data.model.LinearBrightness
 import com.android.systemui.brightness.data.model.formatBrightness
 import com.android.systemui.brightness.data.model.logDiffForTable
@@ -120,6 +121,40 @@ constructor(
         }
     }
 
+    private val displaysFlow: StateFlow<Array<Display>?> =
+        conflatedCallbackFlow {
+                val listener =
+                    object : DisplayManager.DisplayListener {
+                        override fun onDisplayAdded(displayId: Int) {
+                            trySend(Unit)
+                        }
+
+                        override fun onDisplayRemoved(displayId: Int) {
+                            trySend(Unit)
+                        }
+
+                        override fun onDisplayChanged(displayId: Int) {
+                            trySend(Unit)
+                        }
+                    }
+                displayManager.registerDisplayListener(
+                    listener,
+                    null,
+                    DisplayManager.EVENT_TYPE_DISPLAY_ADDED or
+                        DisplayManager.EVENT_TYPE_DISPLAY_REMOVED or
+                        DisplayManager.EVENT_TYPE_DISPLAY_CHANGED
+                )
+                awaitClose { displayManager.unregisterDisplayListener(listener) }
+            }
+            .onStart { emit(Unit) }
+            .map { displayManager.displays }
+            .flowOn(backgroundContext)
+            .stateIn(
+                applicationScope,
+                SharingStarted.WhileSubscribed(replayExpirationMillis = 0L),
+                null,
+            )
+
     override val minLinearBrightness: SharedFlow<LinearBrightness> =
         brightnessInfo
             .filterNotNull()
@@ -152,6 +187,16 @@ constructor(
         brightnessInfo
             .filterNotNull()
             .map { it.isBrightnessOverrideByWindow }
+            .stateIn(applicationScope, SharingStarted.WhileSubscribed(), false)
+
+    override val isConnectedDisplayUnsupported: StateFlow<Boolean> =
+        displaysFlow
+            .filterNotNull()
+            .map { displays ->
+                val hasExternal = displays.any { it.type == Display.TYPE_EXTERNAL && it.state != Display.STATE_OFF }
+                val hasInternal = displays.any { it.type == Display.TYPE_INTERNAL && it.state != Display.STATE_OFF }
+                hasExternal && !hasInternal
+            }
             .stateIn(applicationScope, SharingStarted.WhileSubscribed(), false)
 
     override fun setTemporaryBrightness(value: LinearBrightness) {

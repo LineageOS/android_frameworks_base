@@ -36,6 +36,9 @@ public interface ScreenBrightnessInteractor {
     /** Whether the brightness is overridden by the window and cannot be changed by a user */
     public val brightnessOverriddenByWindow: StateFlow<Boolean>
 
+    /** Whether the current display configuration does not support user adjustments (e.g. clamshell mode) */
+    public val connectedDisplayUnsupported: StateFlow<Boolean>
+
     /** Sets the brightness temporarily, while the user is changing it. */
     public suspend fun setTemporaryBrightness(gammaBrightness: GammaBrightness)
 

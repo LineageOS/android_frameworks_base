@@ -40,6 +40,7 @@ import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
 import android.util.SparseArray;
 import android.view.KeyEvent;
+import android.view.Display;
 
 import androidx.test.filters.MediumTest;
 
@@ -413,6 +414,15 @@ public class KeyGestureEventTests extends ShortcutKeyTestBase {
         sendKeyGestureEventComplete(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP);
         mPhoneWindowManager.assertToastShown(
                 com.android.internal.R.string.brightness_unable_adjust_msg
+        );
+    }
+
+    @Test
+    public void testKeyGestureBrightnessChange_clamshellModeWithExternalDisplay_showsToast() {
+        mPhoneWindowManager.prepareClamshellModeWithExternalDisplay();
+        sendKeyGestureEventComplete(KeyGestureEvent.KEY_GESTURE_TYPE_BRIGHTNESS_UP);
+        mPhoneWindowManager.assertToastShown(
+                com.android.internal.R.string.brightness_unsupported_for_connected_display
         );
     }
 

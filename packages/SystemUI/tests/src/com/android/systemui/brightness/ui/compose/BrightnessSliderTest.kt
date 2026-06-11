@@ -80,7 +80,7 @@ class BrightnessSliderTest : SysuiTestCase() {
                         onRestrictedClick = {},
                         onDrag = {},
                         onStop = {},
-                        overriddenByAppState = false,
+                        isAdjustmentBlocked = false,
                         hapticsViewModelFactory = kosmos.sliderHapticsViewModelFactory,
                     )
                 }
@@ -111,7 +111,7 @@ class BrightnessSliderTest : SysuiTestCase() {
                         onRestrictedClick = {},
                         onDrag = {},
                         onStop = {},
-                        overriddenByAppState = false,
+                        isAdjustmentBlocked = false,
                         hapticsViewModelFactory = kosmos.sliderHapticsViewModelFactory,
                     )
                 }
@@ -144,7 +144,7 @@ class BrightnessSliderTest : SysuiTestCase() {
                         onRestrictedClick = {},
                         onDrag = {},
                         onStop = {},
-                        overriddenByAppState = false,
+                        isAdjustmentBlocked = false,
                         hapticsViewModelFactory = kosmos.sliderHapticsViewModelFactory,
                     )
                 }

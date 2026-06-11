@@ -119,7 +119,7 @@ fun BrightnessSlider(
     onRestrictedClick: (PolicyRestriction.Restricted) -> Unit,
     onDrag: (Int) -> Unit,
     onStop: (Int) -> Unit,
-    overriddenByAppState: Boolean,
+    isAdjustmentBlocked: Boolean,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     showToast: () -> Unit = {},
@@ -177,7 +177,7 @@ fun BrightnessSlider(
         value = animatedValue,
         onValueChange = {
             if (enabled) {
-                if (!overriddenByAppState) {
+                if (!isAdjustmentBlocked) {
                     hapticsViewModel.onValueChange(it)
                     value = it.toInt()
                     onDrag(value)
@@ -189,7 +189,7 @@ fun BrightnessSlider(
         enabled = enabled,
         onValueChangeFinished = {
             if (enabled) {
-                if (!overriddenByAppState) {
+                if (!isAdjustmentBlocked) {
                     hapticsViewModel.onValueChangeEnded()
                     onStop(value)
                 }
@@ -219,9 +219,9 @@ fun BrightnessSlider(
     val currentShowToast by rememberUpdatedState(showToast)
     // Showing the warning toast if the current running app window has controlled the
     // brightness value.
-    LaunchedEffect(interactionSource, overriddenByAppState) {
+    LaunchedEffect(interactionSource, isAdjustmentBlocked) {
         interactionSource.interactions.collect { interaction ->
-            if (interaction is DragInteraction.Start && overriddenByAppState) {
+            if (interaction is DragInteraction.Start && isAdjustmentBlocked) {
                 currentShowToast()
             }
         }
@@ -261,6 +261,7 @@ fun BrightnessSliderContainer(
             initialValue = PolicyRestriction.NoRestriction
         )
     val overriddenByAppState by viewModel.brightnessOverriddenByWindow.collectAsStateWithLifecycle()
+    val connectedDisplayUnsupported = viewModel.connectedDisplayUnsupported
     var dragging by remember { mutableStateOf(false) }
     var enabled by remember { mutableStateOf(false) }
 
@@ -338,11 +339,15 @@ fun BrightnessSliderContainer(
                             false
                         },
                 hapticsViewModelFactory = viewModel.hapticsViewModelFactory,
-                overriddenByAppState = overriddenByAppState,
+                isAdjustmentBlocked = overriddenByAppState || connectedDisplayUnsupported,
                 showToast = {
                     viewModel.showToast(
                         context,
-                        com.android.internal.R.string.brightness_unable_adjust_msg,
+                        if (connectedDisplayUnsupported) {
+                            com.android.internal.R.string.brightness_unsupported_for_connected_display
+                        } else {
+                            com.android.internal.R.string.brightness_unable_adjust_msg
+                        }
                     )
                 },
                 dimensions = dimensions,
