@@ -244,3 +244,13 @@ flag {
   description: "Forward text selection to SysUI for TextClassification"
   bug: "494071416"
 }
+
+flag {
+  name: "time_picker_focused_hint_color_fix"
+  namespace: "android_settings"
+  description: "Fixes TimePicker hour and minute text/hint color when focused."
+  bug: "447341743"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

@@ -42,6 +42,7 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import android.view.flags.Flags;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.RadialTimePickerView.OnValueSelectedListener;
 import android.widget.TextInputTimePickerView.OnValueTypedListener;
@@ -205,6 +206,11 @@ class TimePickerClockDelegate extends TimePicker.AbstractTimePickerDelegate {
             mMinuteView.setTextColor(headerTextColor);
             mAmLabel.setTextColor(headerTextColor);
             mPmLabel.setTextColor(headerTextColor);
+
+            if (Flags.timePickerFocusedHintColorFix()) {
+                mHourView.setHintTextColor(headerTextColor);
+                mMinuteView.setHintTextColor(headerTextColor);
+            }
         }
 
         // Set up header background, if available.
