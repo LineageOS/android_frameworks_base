@@ -39,7 +39,9 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
+import static android.content.Context.BIND_IMPORTANT;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -865,8 +867,46 @@ final class ProcStateController {
         // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_Cached)
 
         // TODO: b/479360024 - Implement the method.
+        @ProcessState int procState = evaluatePersistentPolicy(edge);
+        return procState;
+    }
+
+    /**
+     * Evaluates the propagated process state based on the BIND_ABOVE_CLIENT and
+     * BIND_IMPORTANT flags.
+     *
+     * @param edge The service binding edge representing the connection.
+     * @return The client's process state if it is persistent and the relevant flags are set,
+     *         otherwise {@link android.app.ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    @GuardedBy("edge.getSource().mProcLock")
+    // b/523051709 Inconsistent behavior with OomAdjusterImpl:
+    // To decouple from OOM adjustment calculations, the ProcStateController
+    // replaces the OOM adjustment criteria with a check that the client's procState
+    // is equal to PROCESS_STATE_PERSISTENT or PROCESS_STATE_PERSISTENT_UI. The
+    // conditions `app.getHasShownUi() && !isHomeProcess(app)` at OomAdjusterImpl are also ignored
+    // here.
+    // Also, the ProcStateController doesn't promote the service's procState more
+    // important than the client's procState. The ProcStateController propagates the
+    // clientProcState instead of the fixed PROCESS_STATE_PERSISTENT value.
+    // TODO: b/523051709 - Analyze the result of the inconsistent behavior.
+    // LINT.IfChange(ServiceBindingEdge_evaluatePersistentPolicy)
+    static @ProcessState int evaluatePersistentPolicy(@NonNull ServiceBindingEdge edge) {
+        final @ProcessState int sourceProcState = edge.getSource().getProcState();
+
+        // Return early when the source is not persistent.
+        if (sourceProcState >= PROCESS_STATE_TOP) {
+            return MAX_PROCESS_STATE;
+        }
+
+        // Treat process as important as client.
+        if (edge.hasFlags(BIND_ABOVE_CLIENT | BIND_IMPORTANT)) {
+            return sourceProcState;
+        }
         return MAX_PROCESS_STATE;
     }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAboveClient)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to

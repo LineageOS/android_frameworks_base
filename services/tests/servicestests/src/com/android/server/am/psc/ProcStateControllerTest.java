@@ -38,7 +38,9 @@ import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
+import static android.content.Context.BIND_IMPORTANT;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -1490,4 +1492,141 @@ public class ProcStateControllerTest {
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
     }
+
+    @Test
+    public void evaluatePersistentPolicy_BindAboveClient() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_PERSISTENT);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_BindAboveClient_PersistentUi() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT_UI);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT_UI);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_PERSISTENT_UI);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_NonPersistent() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_BindImportant_Persistent() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_IMPORTANT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_PERSISTENT);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_NoFlags() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(0)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_BypassByPendingAttach() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withIsPendingFinishAttach(true)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT | BIND_IMPORTANT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_BypassByWaivePriority() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT | BIND_IMPORTANT | BIND_WAIVE_PRIORITY)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluatePersistentPolicy_BypassByAllowOomManagement() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder()
+                .withHasShownUi(true)
+                .build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_ABOVE_CLIENT | BIND_IMPORTANT | BIND_ALLOW_OOM_MANAGEMENT)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluatePersistentPolicy(edge))
+                .isEqualTo(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(MAX_PROCESS_STATE);
+    }
 }
+

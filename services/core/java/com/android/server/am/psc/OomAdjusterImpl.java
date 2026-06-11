@@ -2171,6 +2171,7 @@ public class OomAdjusterImpl extends OomAdjuster {
                         adjType = "cch-bound-ui-services";
                     }
                 } else {
+                    // LINT.IfChange(computeServiceHostOomAdjLSP_BindAboveClient)
                     @OomAdjust int newAdj;
                     @OomAdjust int lbAdj = VISIBLE_APP_ADJ; // lower bound of adj.
                     if (cr.hasFlag(Context.BIND_ABOVE_CLIENT
@@ -2187,6 +2188,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                             }
                             trackedProcState = true;
                         }
+                        // LINT.ThenChange(
+                        //     ProcStateController.java:ServiceBindingEdge_evaluatePersistentPolicy)
+
                     } else if (cr.hasFlag(Context.BIND_NOT_PERCEPTIBLE)
                             && clientAdj <= PERCEPTIBLE_APP_ADJ
                             && adj >= (lbAdj = PERCEPTIBLE_LOW_APP_ADJ)) {
