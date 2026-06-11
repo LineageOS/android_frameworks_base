@@ -1,0 +1,9 @@
+package: "com.android.window.flags"
+container: "system"
+
+flag {
+    name: "enable_tv_splash_screen"
+    namespace: "tv_os"
+    description: "Enable splash screen on TV"
+    bug: "523385241"
+}
