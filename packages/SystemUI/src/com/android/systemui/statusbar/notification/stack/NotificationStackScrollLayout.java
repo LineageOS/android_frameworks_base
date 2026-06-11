@@ -4088,13 +4088,13 @@ public class NotificationStackScrollLayout
                     mSendingTouchesToSceneFramework = false;
                     mGestureReachedScroller = false;
                     setIsBeingDragged(false);
-                    return handled;
+                    return TouchLogger.logDispatchTouch(TAG, ev, handled);
                 }
             }
             if (mSendingTouchesToSceneFramework) {
                 sendToSceneFramework(ev);
             }
-            return handled;
+            return TouchLogger.logDispatchTouch(TAG, ev, handled);
         } else if (SceneContainerFlag.isEnabled()) {
             if (!isRootViewVisible()) {
                 debugShadeLog("NSSL's root view is not visible. Touch not dispatched.");
