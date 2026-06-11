@@ -24,6 +24,7 @@ import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.controls.shared.model.MediaDeviceData
 import com.android.systemui.media.controls.shared.model.MediaNotificationAction
 import com.android.systemui.media.controls.shared.model.SuggestionData
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 
@@ -36,7 +37,7 @@ data class MediaDataModel(
     /** Package name of the app that's posting the media, used for logging. */
     val packageName: String,
     val appName: String,
-    val appIcon: Icon,
+    val appIconModel: MediaAppIconModel,
     val background: Icon?,
     val title: String,
     val subtitle: String,

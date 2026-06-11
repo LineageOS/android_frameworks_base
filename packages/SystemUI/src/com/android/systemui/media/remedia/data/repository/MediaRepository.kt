@@ -53,6 +53,8 @@ import com.android.systemui.media.remedia.data.model.MediaControllerDataModel
 import com.android.systemui.media.remedia.data.model.MediaDataModel
 import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.media.remedia.data.model.UpdateArtInfoModel
+import com.android.systemui.media.remedia.shared.model.AppIconType
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.monet.ColorScheme
@@ -313,8 +315,9 @@ constructor(
                             token?.let { mediaControllerFactory.create(applicationContext, it) }
                         }
                     }
-                val (icon, background) = getIconAndBackground(mediaData, currentModel, updateModel)
-                val mediaModel = toDataModel(controller, icon, background)
+                val (iconModel, background) =
+                    getIconAndBackground(mediaData, currentModel, updateModel)
+                val mediaModel = toDataModel(controller, iconModel, background)
                 sortedMap[sortKey] = mediaModel
 
                 // Only setup controller when needed a new one.
@@ -363,7 +366,7 @@ constructor(
 
     private suspend fun MediaData.toDataModel(
         controller: MediaController?,
-        icon: Icon,
+        iconModel: MediaAppIconModel,
         background: Icon?,
     ): MediaDataModel {
         return withContext(backgroundDispatcher) {
@@ -378,7 +381,7 @@ constructor(
                 appUid = appUid,
                 packageName = packageName,
                 appName = app.toString(),
-                appIcon = icon,
+                appIconModel = iconModel,
                 background = background,
                 title = song.toString(),
                 subtitle = artist.toString(),
@@ -416,7 +419,7 @@ constructor(
         currentData: MediaData,
         currentModel: MediaDataModel?,
         updateModel: UpdateArtInfoModel?,
-    ): Pair<Icon, Icon?> {
+    ): Pair<MediaAppIconModel, Icon?> {
         return with(currentData) {
             val userContext =
                 try {
@@ -425,12 +428,19 @@ constructor(
                     Log.e(TAG, "Unable to create context for user $userId", e)
                     applicationContext
                 }
-            val icon =
+            val (icon, isLauncher) =
                 if (currentModel != null && updateModel?.isAppIconUpdated == false) {
-                    currentModel.appIcon
+                    val currentIconModel = currentModel.appIconModel
+                    Pair(currentIconModel.appIcon, currentIconModel.type == AppIconType.NORMAL)
                 } else {
                     appIcon?.loadDrawable(userContext)?.let { drawable ->
-                        Icon.Loaded(drawable, contentDescription = ContentDescription.Loaded(app))
+                        Pair(
+                            Icon.Loaded(
+                                drawable,
+                                contentDescription = ContentDescription.Loaded(app),
+                            ),
+                            false,
+                        )
                     } ?: getAltIcon(packageName, currentData.userId)
                 }
             val background =
@@ -441,7 +451,13 @@ constructor(
                         Icon.Loaded(drawable, contentDescription = null)
                     }
                 }
-            Pair(icon, background)
+            val iconType =
+                when {
+                    resumption -> AppIconType.GRAYSCALE
+                    isLauncher -> AppIconType.NORMAL
+                    else -> AppIconType.COLORIZED
+                }
+            Pair(MediaAppIconModel(icon, iconType), background)
         }
     }
 
@@ -454,7 +470,7 @@ constructor(
         val colorScheme =
             wallpaperColors?.let { ColorScheme(it, false, ThemeStyle.CONTENT) }
                 ?: let {
-                    val launcherIcon = getAltIcon(packageName, userId)
+                    val launcherIcon = getAltIcon(packageName, userId).first
                     if (launcherIcon is Icon.Loaded) {
                         getColorScheme(launcherIcon.drawable)
                     } else {
@@ -470,7 +486,10 @@ constructor(
         }
     }
 
-    private suspend fun getAltIcon(packageName: String, @UserIdInt userId: Int): Icon {
+    private suspend fun getAltIcon(
+        packageName: String,
+        @UserIdInt userId: Int,
+    ): Pair<Icon, Boolean> {
         return withContext(backgroundDispatcher) {
             try {
                 val appInfo =
@@ -480,10 +499,10 @@ constructor(
                         userId,
                     )
                 val icon = applicationContext.packageManager.getApplicationIcon(appInfo)
-                Icon.Loaded(icon, null)
+                Pair(Icon.Loaded(icon, null), true)
             } catch (exception: PackageManager.NameNotFoundException) {
                 Log.w(TAG, "Cannot find icon for package $packageName", exception)
-                Icon.Resource(R.drawable.ic_music_note, null)
+                Pair(Icon.Resource(R.drawable.ic_music_note, null), false)
             }
         }
     }

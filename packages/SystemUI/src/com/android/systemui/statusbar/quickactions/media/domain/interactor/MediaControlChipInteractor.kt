@@ -100,7 +100,7 @@ constructor(
 private fun MediaDataModel.toMediaControlChipModel(): MediaControlChipModel {
     return MediaControlChipModel.Compose(
         instanceId = this.instanceId,
-        appIcon = this.appIcon,
+        appIcon = this.appIconModel.appIcon,
         appName = this.appName,
         songName = this.title,
         playOrPause = this.playbackStateActions?.getActionById(R.id.actionPlayPause),

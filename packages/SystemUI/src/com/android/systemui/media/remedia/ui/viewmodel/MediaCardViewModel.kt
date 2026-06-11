@@ -19,6 +19,7 @@ package com.android.systemui.media.remedia.ui.viewmodel
 import androidx.compose.runtime.Stable
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 
@@ -31,9 +32,7 @@ interface MediaCardViewModel {
      */
     val key: Any
 
-    val icon: Icon
-
-    val shouldTintIcon: Boolean
+    val appIconModel: MediaAppIconModel
 
     val background: Icon?
 
