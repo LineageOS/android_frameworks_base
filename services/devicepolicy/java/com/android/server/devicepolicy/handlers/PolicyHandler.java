@@ -351,11 +351,16 @@ public class PolicyHandler<T> {
 
         var hasQueryAdminPolicy =
                 permissionChecker.hasPermission(permission.QUERY_ADMIN_POLICY, caller);
+        var hasQueryAdminPolicyAcrossUsers =
+                hasQueryAdminPolicy
+                        && permissionChecker.hasPermission(
+                                permission.INTERACT_ACROSS_USERS, caller);
 
         checkPermissionInternal(
                 caller,
                 /* checkRequiredPermission= */ !hasQueryAdminPolicy,
-                /* checkRequiredCrossUserPermission= */ caller.getUserId() != userId);
+                /* checkRequiredCrossUserPermission= */ !hasQueryAdminPolicyAcrossUsers
+                        && caller.getUserId() != userId);
     }
 
     /**
@@ -371,11 +376,15 @@ public class PolicyHandler<T> {
 
         var hasQueryAdminPolicy =
                 permissionChecker.hasPermission(permission.QUERY_ADMIN_POLICY, caller);
+        var hasQueryAdminPolicyAcrossUsers =
+                hasQueryAdminPolicy
+                        && permissionChecker.hasPermission(
+                                permission.INTERACT_ACROSS_USERS, caller);
 
         checkPermissionInternal(
                 caller,
                 /* checkRequiredPermission= */ !hasQueryAdminPolicy,
-                /* checkRequiredCrossUserPermission= */ true);
+                /* checkRequiredCrossUserPermission= */ !hasQueryAdminPolicyAcrossUsers);
     }
 
     /**
