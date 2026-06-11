@@ -24,6 +24,7 @@ import com.android.settingslib.flags.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.tiles.BluetoothTile
 import com.android.systemui.statusbar.policy.PolicyModule
 import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeSettings
@@ -43,7 +44,7 @@ class DisallowTileClickLockedRepositoryTest : SysuiTestCase() {
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, true, ANOTHER_USER_ID)
-            val tileSpec = TileSpec.create("normal_tile")
+            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
 
             // Act
             val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
@@ -53,11 +54,11 @@ class DisallowTileClickLockedRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun settingEnabled_tileInAllowlist_allowed() =
+    fun settingEnabled_tileNotInBlockedList_allowed() =
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create(PolicyModule.FLASHLIGHT_TILE_SPEC) // always allowed
+            val tileSpec = TileSpec.create(PolicyModule.FLASHLIGHT_TILE_SPEC) // not in blockedList
 
             // Act
             val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
@@ -67,11 +68,11 @@ class DisallowTileClickLockedRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun settingDisabled_tileNotInAllowlist_allowed() =
+    fun settingDisabled_tileInBlockedList_allowed() =
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, false, USER_ID)
-            val tileSpec = TileSpec.create("normal_tile")
+            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
 
             // Act
             val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
@@ -81,11 +82,11 @@ class DisallowTileClickLockedRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun settingEnabled_tileInNotInAllowlist_disallowed() =
+    fun settingEnabled_tileInBlockedList_disallowed() =
         kosmos.runTest {
             // Arrange
             fakeSettings.putBoolForUser(SETTINGS_KEY, true, USER_ID)
-            val tileSpec = TileSpec.create("normal_tile")
+            val tileSpec = TileSpec.create(BluetoothTile.TILE_SPEC)
 
             // Act
             val disallowed = underTest.isTileClickDisallowedWhenDeviceIsLocked(USER_ID, tileSpec)
