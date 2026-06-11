@@ -36,16 +36,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.withoutVisualEffect
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,11 +67,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOf
@@ -107,8 +100,6 @@ import com.android.systemui.DejankUtils
 import com.android.systemui.Flags
 import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
@@ -708,29 +699,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
             )
         },
     )
-}
-
-/** Composable showing an entry point into the notification rules page. */
-@Composable
-internal fun NotificationRulesEntryPoint(
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    if (!NotificationRulesUi.isEnabled || notificationRulesParentViewModel == null) {
-        return
-    }
-    Box(modifier = modifier) {
-        Button(
-            onClick = { notificationRulesParentViewModel.launchNotificationRulesActivity(context) }
-        ) {
-            Icon(
-                imageVector = Icons.Filled.FilterList,
-                contentDescription = stringResource(R.string.notification_rules_activity_title),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
 }
 
 /**
