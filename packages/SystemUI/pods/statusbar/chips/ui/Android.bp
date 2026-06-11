@@ -20,8 +20,7 @@ package {
 android_library {
     name: "com.android.systemui.statusbar.chips.ui_api",
     defaults: ["sysui_api"],
-    manifest: "AndroidManifest.xml",
-    static_libs: ["androidx.compose.runtime_runtime"],
+    package_name: "com.android.systemui.statusbar.chips.ui",
     libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",
@@ -42,11 +41,17 @@ android_library {
         "kotlinx_coroutines",
         // go/keep-sorted end
     ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
+    ],
 }
 
 android_library {
     name: "com.android.systemui.statusbar.chips.ui_testlib",
     defaults: ["sysui_testlib"],
+    package_name: "com.android.systemui.statusbar.chips.ui",
     static_libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",

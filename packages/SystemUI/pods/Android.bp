@@ -21,6 +21,18 @@ package {
     default_visibility: ["//visibility:private"],
 }
 
+// TODO(b/470271435): Find a better home for this pod.
+java_library {
+    name: "com.android.systemui_api",
+    defaults: ["sysui_api"],
+    libs: [
+        // go/keep-sorted start
+        "SystemUILogLib",
+        "androidx.annotation_annotation",
+        // go/keep-sorted end
+    ],
+}
+
 sysui_pod_test_libs = [
     "com.android.systemui.agenticon.ui_testlib",
     "com.android.systemui.agenticon_testlib",
@@ -75,14 +87,4 @@ filegroup {
     ],
 
     visibility: ["//frameworks/base/packages/SystemUI/tests:__pkg__"],
-}
-
-// TODO(b/470271435): Find a better home for this pod.
-java_library {
-    name: "com.android.systemui_api",
-    defaults: ["sysui_api"],
-    libs: [
-        "androidx.annotation_annotation",
-        "SystemUILogLib",
-    ],
 }

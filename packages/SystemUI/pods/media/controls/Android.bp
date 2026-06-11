@@ -21,7 +21,9 @@ java_library {
     name: "com.android.systemui.media.controls_api",
     defaults: ["sysui_api"],
     libs: [
-        "androidx.annotation_annotation",
+        // go/keep-sorted start
         "SettingsLib",
+        "androidx.annotation_annotation",
+        // go/keep-sorted end
     ],
 }

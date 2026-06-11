@@ -20,9 +20,10 @@ package {
 android_library {
     name: "com.android.systemui.common.ui.compose_api",
     defaults: ["sysui_api"],
-    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
-        "com.android.systemui.common.shared.model_api",
+        // go/keep-sorted start
+        "PlatformComposeCore",
+        "SystemUI-res",
         "androidx.compose.animation_animation",
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",
@@ -30,13 +31,18 @@ android_library {
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-graphics",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
-        "androidx.compose.ui_ui-geometry",
         "androidx.compose.ui_ui-util",
+        "com.android.systemui.common.shared.model_api",
         "kotlinx_coroutines",
-        "PlatformComposeCore",
-        "SystemUI-res",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
 }

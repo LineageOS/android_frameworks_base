@@ -20,7 +20,6 @@ package {
 java_library {
     name: "com.android.systemui.headline.ui_api",
     defaults: ["sysui_api"],
-    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",
@@ -37,6 +36,11 @@ java_library {
         "com.android.systemui.util.time_api",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
         // go/keep-sorted end
     ],
 }
@@ -77,8 +81,10 @@ java_library {
     name: "com.android.systemui.headline.ui_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.headline.ui_api",
         "com.android.systemui.headline.ui_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -125,6 +131,7 @@ java_library {
     name: "com.android.systemui.headline.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
         "PlatformAnimationLib",
         "PlatformComposeSceneTransitionLayout",
         "androidx.compose.animation_animation-core",
@@ -141,5 +148,6 @@ java_library {
         "com.android.systemui.headline.ui_main",
         "com.android.systemui.statusbar.chips.ui_api",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }

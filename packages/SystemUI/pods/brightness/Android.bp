@@ -22,11 +22,13 @@ java_library {
     defaults: ["sysui_api"],
 
     static_libs: [
+        // go/keep-sorted start
+        "SettingsLibDisplayUtils",
         "androidx.annotation_annotation",
-        "kotlinx_coroutines",
         "com.android.systemui.util.kotlin_api",
         "com.android.systemui.util.policy_api",
-        "SettingsLibDisplayUtils",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 
@@ -35,12 +37,7 @@ java_library {
     defaults: ["sysui_main"],
 
     static_libs: [
-        "androidx.annotation_annotation",
-        "com.android.systemui.brightness_api",
-        "com.android.systemui.user.data_api",
-        "com.android.systemui.util.kotlin_api",
-        "com.android.systemui.util.policy_api",
-        "kotlinx_coroutines",
+        // go/keep-sorted start
         "SettingsLibDisplayUtils",
         "SettingsLibRestrictedLockUtils",
         "SystemUI-shared-utils",
@@ -48,6 +45,13 @@ java_library {
         "SystemUILogLib",
         "SystemUIPluginLib",
         "SystemUISharedLib",
+        "androidx.annotation_annotation",
+        "com.android.systemui.brightness_api",
+        "com.android.systemui.user.data_api",
+        "com.android.systemui.util.kotlin_api",
+        "com.android.systemui.util.policy_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 
@@ -56,7 +60,9 @@ java_library {
     defaults: ["sysui_dagger"],
 
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.brightness_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -65,6 +71,7 @@ java_library {
     defaults: ["sysui_testlib"],
 
     static_libs: [
+        // go/keep-sorted start
         "SettingsLibDisplayUtils",
         "SettingsLibRestrictedLockUtils",
         "SystemUILogCoreLib",
@@ -77,12 +84,11 @@ java_library {
         "com.android.systemui.user.data_api",
         "com.android.systemui.util.policy_api",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
     // TODO: Temporary transitive export for legacy monolithic tests.
     // Refactor tests to use Proper Fakes instead of private internals.
-    exported_static_libs: [
-        "com.android.systemui.brightness_main",
-    ],
+    exported_static_libs: ["com.android.systemui.brightness_main"],
 }
 
 filegroup {

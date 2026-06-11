@@ -21,9 +21,11 @@ java_library {
     name: "com.android.systemui.user.useraware.ui_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-util",
+        // go/keep-sorted end
     ],
 }

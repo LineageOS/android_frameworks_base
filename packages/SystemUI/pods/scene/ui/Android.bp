@@ -20,13 +20,17 @@ package {
 java_library {
     name: "com.android.systemui.scene.ui_api",
     defaults: ["sysui_api"],
-    static_libs: [
-        "androidx.compose.runtime_runtime",
-    ],
     libs: [
-        "com.android.systemui.lifecycle_api",
+        // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
-        "kotlinx_coroutines",
         "androidx.compose.ui_ui",
+        "com.android.systemui.lifecycle_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
 }

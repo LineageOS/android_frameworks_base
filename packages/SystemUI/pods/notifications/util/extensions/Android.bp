@@ -21,6 +21,8 @@ java_library {
     name: "com.android.systemui.notifications.util.extensions_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "framework-protos",
+        // go/keep-sorted end
     ],
 }
