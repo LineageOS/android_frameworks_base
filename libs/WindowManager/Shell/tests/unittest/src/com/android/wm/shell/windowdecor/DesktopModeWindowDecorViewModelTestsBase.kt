@@ -243,6 +243,8 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
         whenever(mockUserProfileContexts[anyInt()]).thenReturn(spyContext)
         whenever(mockUserProfileContexts.getOrCreate(anyInt())).thenReturn(spyContext)
         whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(false)
+        whenever(bubbleHelper.isBubbleTask(any())).thenReturn(false)
+        whenever(bubbleController.bubbleHelper).thenReturn(bubbleHelper)
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
         captionVisibilityHelper =
             CaptionVisibilityHelper(
@@ -317,6 +319,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockMultiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
+                Optional.of(bubbleController),
                 mock(),
             )
         desktopModeWindowDecorViewModel.setSplitScreenController(mockSplitScreenController)
