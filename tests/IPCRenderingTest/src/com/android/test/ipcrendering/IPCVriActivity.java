@@ -36,11 +36,16 @@ import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.AttachedSurfaceControl;
+import android.view.SurfaceControl;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.function.Consumer;
+import android.view.SurfaceControl.TransactionStats;
 
 public class IPCVriActivity extends Activity {
     private int mFrame = 0;
@@ -239,6 +244,23 @@ public class IPCVriActivity extends Activity {
         content.addView(sv, new LinearLayout.LayoutParams(256, 256));
 
         setContentView(content);
+
+        content.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                content.getViewTreeObserver().removeOnPreDrawListener(this);
+                AttachedSurfaceControl asc = content.getRootSurfaceControl();
+                if (asc != null) {
+                    SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                    t.addTransactionCompletedListener(getMainExecutor(), (stats) -> {
+                        boolean oopr = android.graphics.HardwareRenderer.isOoprEnabled();
+                        largeFrameText.setContentDescription(oopr ? "RENDERED_OOPR" : "RENDERED_NON_OOPR");
+                    });
+                    asc.applyTransactionOnDraw(t);
+                }
+                return true;
+            }
+        });
 
         if (!mIsStatic) {
             Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
