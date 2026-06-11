@@ -667,7 +667,13 @@ public class Cuj {
     /** Track drag window release animation in desktop mode. */
     public static final int CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE = 171;
 
-    /** Track tha jank in desk-to-fullscreen slide-in transitions. */
+    /**
+     * Tracks jank in desk-to-fullscreen slide-in transitions.
+     *
+     * <p> A desk is the space where Desktop tasks are shown. This CUJ is triggered when moving from
+     * a desk to a Fullscreen task. This happens for example when launching or refocusing a
+     * Fullscreen task while in a desk (a container for Desktop tasks).
+     */
     public static final int CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE = 172;
 
     /** Tracks the Dream Switcher edge swipe animation. */
@@ -697,8 +703,17 @@ public class Cuj {
      */
     public static final int CUJ_UNLOCK_AUTH_RIPPLE = 179;
 
+    /**
+     * Tracks the jank in fullscreen-to-desk slide-in transitions.
+     *
+     * <p> A desk is the space where Desktop tasks are shown. This CUJ is triggered when moving from
+     * a Fullscreen task to a desk. This happens for example when launching or refocusing a Desktop
+     * task while in a Fullscreen task.
+     */
+    public static final int CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE = 180;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_UNLOCK_AUTH_RIPPLE;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE;
 
     /** @hide */
     @IntDef({
@@ -869,7 +884,8 @@ public class Cuj {
             CUJ_SHADE_INTERNET_DETAILS_OPEN,
             CUJ_SHADE_BLUETOOTH_DETAILS_OPEN,
             CUJ_SHADE_TILE_DETAILS_OPEN,
-            CUJ_UNLOCK_AUTH_RIPPLE
+            CUJ_UNLOCK_AUTH_RIPPLE,
+            CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -1051,6 +1067,7 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_BLUETOOTH_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_BLUETOOTH_DETAILS_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_TILE_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_TILE_DETAILS_OPEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_UNLOCK_AUTH_RIPPLE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__UNLOCK_AUTH_RIPPLE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE;
     }
 
     private Cuj() {
@@ -1405,6 +1422,8 @@ public class Cuj {
                 return "SHADE_TILE_DETAILS_OPEN";
             case CUJ_UNLOCK_AUTH_RIPPLE:
                 return "UNLOCK_AUTH_RIPPLE";
+            case CUJ_DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE:
+                return "DESKTOP_MODE_FULLSCREEN_TO_DESK_SLIDE";
         }
         return "UNKNOWN";
     }
