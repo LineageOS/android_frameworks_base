@@ -188,6 +188,17 @@ flag {
 }
 
 flag {
+    name: "enable_all_user_handle_for_bluetooth_route_controller"
+    namespace: "media_better_together"
+    description: "Use UserHandle.ALL for BluetoothRouteController to support multi-user routing updates."
+    bug: "409805379"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
     name: "enable_waiting_state_for_system_session_creation_request"
     namespace: "media_solutions"
     description: "Introduces a waiting state for the session creation request and prevents it from early failing when the selectedRoute from the bluetooth stack doesn't match the pending request route id."
