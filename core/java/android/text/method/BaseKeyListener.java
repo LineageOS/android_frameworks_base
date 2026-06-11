@@ -82,7 +82,7 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
      * @return true if anything was deleted; false otherwise.
      */
     public boolean backspace(View view, Editable content, int keyCode, KeyEvent event) {
-        return backspaceOrForwardDelete(view, content, keyCode, event, false);
+        return backspaceOrForwardDelete(view, content, event, false);
     }
 
     /**
@@ -94,7 +94,7 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
      * @return true if anything was deleted; false otherwise.
      */
     public boolean forwardDelete(View view, Editable content, int keyCode, KeyEvent event) {
-        return backspaceOrForwardDelete(view, content, keyCode, event, true);
+        return backspaceOrForwardDelete(view, content, event, true);
     }
 
     // Returns true if the given code point is a variation selector.
@@ -332,7 +332,7 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
         return adjustReplacementSpan(text, offset, false /* move to the end */);
     }
 
-    private boolean backspaceOrForwardDelete(View view, Editable content, int keyCode,
+    private boolean backspaceOrForwardDelete(View view, Editable content,
             KeyEvent event, boolean isForwardDelete) {
         // Ensure the key event does not have modifiers except ALT or SHIFT or CTRL.
         if (!KeyEvent.metaStateHasNoModifiers(event.getMetaState()
@@ -341,7 +341,7 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
         }
 
         // If there is a current selection, delete it.
-        if (deleteSelection(view, content)) {
+        if (deleteSelection(content)) {
             return true;
         }
 
@@ -437,7 +437,7 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
         return true;
     }
 
-    private boolean deleteSelection(View view, Editable content) {
+    private boolean deleteSelection(Editable content) {
         int selectionStart = Selection.getSelectionStart(content);
         int selectionEnd = Selection.getSelectionEnd(content);
         if (selectionEnd < selectionStart) {
