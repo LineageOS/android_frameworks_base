@@ -223,16 +223,16 @@ final class NotificationController {
             @Nullable Action secondAction,
             boolean isPromoted) {
         final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
+        final boolean isFailure = printJob.getState() == PrintJobInfo.STATE_FAILED;
         Notification.Builder builder = new Notification.Builder(mContext, computeChannel(printJob))
                 .setContentIntent(createContentIntent(printJob.getId()))
                 .setSmallIcon(computeNotificationIcon(printJob))
                 .setContentTitle(computeNotificationTitle(printJob))
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
-                .setOnlyAlertOnce(true)
+                .setOnlyAlertOnce(!(Flags.enableLiveUpdateNotifications() && isFailure))
                 .setColor(accentColor)
                 .setRequestPromotedOngoing(isPromoted);
-        final boolean isFailure = printJob.getState() == PrintJobInfo.STATE_FAILED;
         if (!Flags.raiseNotificationImportance() || !isFailure) {
             builder.setOngoing(true);
         }

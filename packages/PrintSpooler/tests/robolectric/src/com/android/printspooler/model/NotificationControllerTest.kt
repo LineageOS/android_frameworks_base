@@ -353,4 +353,59 @@ class NotificationControllerTest {
         val expectedColor = spiedContext.getColor(R.color.print_status_failed)
         assertThat(segments[0].getInt("colorInt")).isEqualTo(expectedColor)
     }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun onlyAlertOnceFlagDisabledStartedJobTest() {
+        val job =
+            mockPrintJob("job1", PrintJobInfo.STATE_STARTED, 0.5f, "Printing", "fake-printer-name")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        assertThat(captor.value.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+                .isEqualTo(Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun onlyAlertOnceFlagDisabledFailedJobTest() {
+        val job =
+            mockPrintJob("job1", PrintJobInfo.STATE_FAILED, 0.8f, "Failed", "fake-printer-name")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        assertThat(captor.value.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+                .isEqualTo(Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun onlyAlertOnceFlagEnabledStartedJobTest() {
+        val job =
+            mockPrintJob("job1", PrintJobInfo.STATE_STARTED, 0.5f, "Printing", "fake-printer-name")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        assertThat(captor.value.flags and Notification.FLAG_ONLY_ALERT_ONCE)
+                .isEqualTo(Notification.FLAG_ONLY_ALERT_ONCE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun onlyAlertOnceFlagEnabledFailedJobTest() {
+        val job =
+            mockPrintJob("job1", PrintJobInfo.STATE_FAILED, 0.8f, "Failed", "fake-printer-name")
+        controller.onUpdateNotifications(listOf(job))
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        assertThat(captor.value.flags and Notification.FLAG_ONLY_ALERT_ONCE).isEqualTo(0)
+    }
 }
