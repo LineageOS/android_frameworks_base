@@ -26,8 +26,6 @@ import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static com.android.window.flags.Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK;
 import static com.android.window.flags.Flags.enableHandlersDebuggingMode;
 import static com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE;
-import static com.android.wm.shell.Flags.FLAG_TASK_VIEW_TRANSITIONS_REFACTOR;
-import static com.android.wm.shell.Flags.taskViewTransitionsRefactor;
 import static com.android.wm.shell.transition.TransitionDispatchState.CAPTURED_UNRELATED_CHANGE;
 import static com.android.wm.shell.transition.TransitionDispatchState.LOST_RELEVANT_CHANGE;
 
@@ -104,7 +102,6 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.progressionOf(
-                FLAG_TASK_VIEW_TRANSITIONS_REFACTOR,
                 FLAG_ENABLE_CREATE_ANY_BUBBLE,
                 FLAG_ENABLE_BUBBLE_ROOT_TASK);
     }
@@ -189,7 +186,6 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
     @Test
     public void taskView_dispatchStateFindsIncompatible_animationMode() {
         assumeTrue(enableHandlersDebuggingMode());
-        assumeTrue(taskViewTransitionsRefactor()); // To avoid running twice
 
         final TransitionInfo.Change showingTV = getTaskView(TRANSIT_TO_FRONT);
         final TransitionInfo.Change nonTV = getTask(TRANSIT_TO_BACK, false /* registered */);
@@ -228,7 +224,6 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
     @Test
     public void taskView_dispatchStateFindsCompatible_dataCollectionMode() {
         assumeTrue(enableHandlersDebuggingMode());
-        assumeTrue(taskViewTransitionsRefactor()); // To avoid running twice
 
         final TransitionInfo.Change showingTV = getTaskView(TRANSIT_TO_FRONT);
         final TransitionInfo.Change nonTV = getTask(TRANSIT_TO_BACK, false /* registered */);
@@ -371,8 +366,6 @@ public class TaskViewTransitionStartAnimationTest extends ShellTestCase {
 
     @Test
     public void showTaskView_whenSurfaceDestroyed_notHandled() {
-        assumeTrue(taskViewTransitionsRefactor());
-
         // Simulate the surface being destroyed (e.g. a collapsed bubble being relaunched).
         when(mTaskViewTaskController.prepareOpen(any(), any())).thenReturn(null);
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT)
