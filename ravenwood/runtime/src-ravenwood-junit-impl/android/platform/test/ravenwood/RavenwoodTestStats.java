@@ -751,6 +751,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, "testSuiteStarted: " + description);
             }
+            RavenwoodLogManager.flush();
         }
 
         @Override
@@ -758,6 +759,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, "testSuiteFinished: " + description);
             }
+            RavenwoodLogManager.flush();
             RavenwoodExperimentalApiChecker.dumpExperimentalApiUsage();
         }
 
@@ -766,6 +768,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, "testRunStarted: " + description);
             }
+            RavenwoodLogManager.flush();
         }
 
         @Override
@@ -773,7 +776,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, "testRunFinished: " + result);
             }
-
+            RavenwoodLogManager.flush();
             createCalledMethodPolicyFile();
             dumpAllAndClear();
         }
@@ -783,6 +786,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, "  testStarted: " + description);
             }
+            RavenwoodLogManager.flush();
             mStartTime = Instant.now();
             mLastDescription = description;
         }
@@ -812,6 +816,7 @@ public class RavenwoodTestStats {
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.d(TAG, logMessage + messageExtra);
             }
+            RavenwoodLogManager.flush();
             addResult(className, methodName, outcome);
         }
 
