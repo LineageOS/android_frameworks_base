@@ -65,7 +65,11 @@ enum class ScreenRecordEvent(private val id: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "User tapped the open in folder button")
     SCREEN_RECORD_POST_RECORDING_OPEN_IN_FOLDER(2781),
     @UiEvent(doc = "User tapped the delete button in the post recording UI")
-    SCREEN_RECORD_POST_RECORDING_DELETE_BUTTON_TAPPED(2797);
+    SCREEN_RECORD_POST_RECORDING_DELETE_BUTTON_TAPPED(2797),
+    @UiEvent(doc = "Stopped recording from the large-screen stop recording popup")
+    SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_POPUP(2857),
+    @UiEvent(doc = "Stopped recording from the large-screen recording chip")
+    SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_CHIP(2858);
 
     override fun getId(): Int = id
 }

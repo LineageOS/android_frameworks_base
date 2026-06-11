@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
 import android.view.Display
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
@@ -29,6 +30,7 @@ var Kosmos.largeScreenRecordingChipViewModel by Fixture {
         screenRecordingServiceInteractor = screenRecordingServiceInteractor,
         popupViewModelFactory = largeScreenStopRecordingPopupViewModelFactory,
         systemClock = fakeSystemClock,
+        uiEventLogger = uiEventLogger,
     )
 }
 
@@ -38,6 +40,7 @@ var Kosmos.largeScreenStopRecordingPopupViewModelFactory by Fixture {
             return LargeScreenStopRecordingPopupViewModel(
                 screenRecordingServiceInteractor = screenRecordingServiceInteractor,
                 screenCaptureUiInteractor = screenCaptureUiInteractor,
+                uiEventLogger = uiEventLogger,
             )
         }
     }
@@ -52,6 +55,7 @@ var Kosmos.largeScreenRecordingChipViewModelFactory:
                 screenRecordingServiceInteractor = screenRecordingServiceInteractor,
                 popupViewModelFactory = largeScreenStopRecordingPopupViewModelFactory,
                 systemClock = fakeSystemClock,
+                uiEventLogger = uiEventLogger,
             )
         }
     }

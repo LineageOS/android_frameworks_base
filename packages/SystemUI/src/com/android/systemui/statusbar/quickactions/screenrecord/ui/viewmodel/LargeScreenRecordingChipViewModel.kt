@@ -18,10 +18,12 @@ package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
 import android.media.projection.StopReason
 import androidx.compose.runtime.getValue
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.statusbar.chips.ui.model.Chronometer
@@ -48,6 +50,7 @@ constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val popupViewModelFactory: LargeScreenStopRecordingPopupViewModel.Factory,
     private val systemClock: SystemClock,
+    private val uiEventLogger: UiEventLogger,
 ) : StatusBarPopupChipViewModel, HydratedActivatable() {
 
     // A flow that emits a long (count down or timer base time) according to the recording status
@@ -104,6 +107,10 @@ constructor(
                             ChipIcon(
                                 Icon.Resource(R.drawable.ic_screenrecord, null),
                                 onClick = {
+                                    uiEventLogger.log(
+                                        ScreenRecordEvent
+                                            .SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_CHIP
+                                    )
                                     screenRecordingServiceInteractor.stopRecording(
                                         StopReason.STOP_PRIVACY_CHIP
                                     )
