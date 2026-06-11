@@ -34,13 +34,16 @@ import com.android.modules.utils.TypedXmlSerializer
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.StringReader
 import java.nio.charset.StandardCharsets
 import org.hamcrest.MatcherAssert
 import org.hamcrest.Matchers.equalToIgnoringWhiteSpace
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.xmlpull.v1.XmlPullParserException
 
 /**
  * Tests for {@link PeripheralCustomizationPersistedData}.
@@ -299,5 +302,82 @@ class PeripheralCustomizationPersistedDataTest {
 
         val result = persistedData.readListFromXml(parser)
         assertEquals(0, result.size)
+    }
+
+    @Test
+    fun readListFromXml_completelyEmptyFile_returnsEmptyList() {
+        val inputStream = ByteArrayInputStream(ByteArray(0))
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(inputStream, StandardCharsets.UTF_8.name())
+
+        val result = persistedData.readListFromXml(parser)
+        assertThat(result).isEmpty()
+    }
+
+    @Test
+    fun readListFromXml_unclosedTags_throwsException() {
+        val xmlString = """<peripheral-device-customizations><peripheral vendorId="1""""
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(StringReader(xmlString))
+
+        assertThrows(XmlPullParserException::class.java) { persistedData.readListFromXml(parser) }
+    }
+
+    @Test
+    fun readListFromXml_missingRequiredAttributes_throwsException() {
+        val xmlString =
+            """
+            <peripheral-device-customizations>
+                <peripheral productId="$TEST_PRODUCT_ID">
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(StringReader(xmlString))
+
+        assertThrows(XmlPullParserException::class.java) { persistedData.readListFromXml(parser) }
+    }
+
+    @Test
+    fun readListFromXml_invalidComponentName_throwsException() {
+        val xmlString =
+            """
+            <peripheral-device-customizations>
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                        <app-action component="invalid_component_format" />
+                    </customization>
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(StringReader(xmlString))
+
+        assertThrows(XmlPullParserException::class.java) { persistedData.readListFromXml(parser) }
+    }
+
+    @Test
+    fun readListFromXml_incompleteCustomization_skipsEntry() {
+        val xmlString =
+            """
+            <peripheral-device-customizations>
+                <peripheral vendorId="$TEST_VENDOR_ID" productId="$TEST_PRODUCT_ID">
+                    <customization>
+                        <key-trigger keycode="${KeyEvent.KEYCODE_F1}" />
+                    </customization>
+                </peripheral>
+            </peripheral-device-customizations>
+            """
+                .trimIndent()
+        val parser: TypedXmlPullParser = Xml.newFastPullParser()
+        parser.setInput(StringReader(xmlString))
+
+        val result = persistedData.readListFromXml(parser)
+
+        assertThat(result).hasSize(1)
+        assertThat(result[0].keyRemappingMap()).isEmpty()
     }
 }
