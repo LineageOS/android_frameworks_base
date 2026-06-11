@@ -1749,10 +1749,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
-        Flags.FLAG_ENABLE_EXCLUDE_TILED_TASKS_FROM_REMEMBERED_BOUNDS,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
     fun getInitialBounds_withRememberedBounds_taskIsLeftTiled_returnsNull() {
         setUpLandscapeDisplay()
         val packageName = "com.test.app"
@@ -1773,10 +1770,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_REMEMBERED_BOUNDS,
-        Flags.FLAG_ENABLE_EXCLUDE_TILED_TASKS_FROM_REMEMBERED_BOUNDS,
-    )
+    @EnableFlags(Flags.FLAG_ENABLE_REMEMBERED_BOUNDS)
     fun getInitialBounds_withRememberedBounds_taskIsRightTiled_returnsNull() {
         setUpLandscapeDisplay()
         val packageName = "com.test.app"

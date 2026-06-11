@@ -3210,11 +3210,7 @@ class DesktopTasksController(
             return null
         }
         val taskId = taskInfo?.taskId
-        if (
-            Flags.enableExcludeTiledTasksFromRememberedBounds() &&
-                taskId != null &&
-                repository.isTaskTiled(taskId)
-        ) {
+        if (taskId != null && repository.isTaskTiled(taskId)) {
             logV(
                 "calculateRememberedBounds: Not using remembered bounds for task#%d because " +
                     "the task is tiled.",
