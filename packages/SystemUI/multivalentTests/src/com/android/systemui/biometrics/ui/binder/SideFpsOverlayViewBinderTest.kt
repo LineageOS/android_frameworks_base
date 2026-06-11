@@ -36,16 +36,14 @@ import com.android.systemui.biometrics.updateSfpsIndicatorRequests
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.display.shared.model.DisplayRotation
-import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
-import com.android.systemui.util.mockito.eq
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Rule
@@ -54,18 +52,20 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.Captor
 import org.mockito.Mock
-import org.mockito.Mockito.any
-import org.mockito.Mockito.inOrder
-import org.mockito.Mockito.never
-import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when`
 import org.mockito.junit.MockitoJUnit
 import org.mockito.junit.MockitoRule
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 class SideFpsOverlayViewBinderTest : SysuiTestCase() {
+
     private val kosmos = testKosmos()
 
     @JvmField @Rule var mockitoRule: MockitoRule = MockitoJUnit.rule()
@@ -79,43 +79,43 @@ class SideFpsOverlayViewBinderTest : SysuiTestCase() {
         allowTestableLooperAsMainThread() // repeatWhenAttached requires the main thread
         kosmos.layoutInflater = layoutInflater
         context.addMockSystemService(WindowManager::class.java, kosmos.windowManager)
-        `when`(layoutInflater.inflate(R.layout.sidefps_view, null, false)).thenReturn(sideFpsView)
-        `when`(sideFpsView.requireViewById<LottieAnimationView>(eq(R.id.sidefps_animation)))
+        whenever(layoutInflater.inflate(R.layout.sidefps_view, null, false)).thenReturn(sideFpsView)
+        whenever(sideFpsView.requireViewById<LottieAnimationView>(eq(R.id.sidefps_animation)))
             .thenReturn(lottieAnimationView)
     }
 
     @Test
     fun verifyIndicatorNotAdded_whenInRearDisplayMode() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(isInRearDisplayMode = true)
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
-            verify(kosmos.windowManager, never()).addView(any(), any())
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = true)
+            verify(windowManager, never()).addView(any(), any())
         }
     }
 
     @Test
     fun verifyIndicatorNotAdded_whenAsleep() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(asleep = true)
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
-            verify(kosmos.windowManager, never()).addView(any(), any())
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = true)
+            verify(windowManager, never()).addView(any(), any())
         }
     }
 
     @Test
     fun verifyIndicatorShowAndHide_onPrimaryBouncerShowAndHide() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(isInRearDisplayMode = false)
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = true)
             runCurrent()
 
-            verify(kosmos.windowManager).addView(any(), any())
+            verify(windowManager).addView(any(), any())
 
             // Hide primary bouncer
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = false)
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = false)
             runCurrent()
 
-            verify(kosmos.windowManager).removeView(any())
+            verify(windowManager).removeView(any())
         }
     }
 
@@ -135,35 +135,35 @@ class SideFpsOverlayViewBinderTest : SysuiTestCase() {
 
     @Test
     fun verifyIndicatorShowAndHide_onAlternateBouncerShowAndHide() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(isInRearDisplayMode = false)
-            updateSfpsIndicatorRequests(kosmos, mContext, alternateBouncerRequest = true)
+            updateSfpsIndicatorRequests(mContext, alternateBouncerRequest = true)
             runCurrent()
 
-            verify(kosmos.windowManager).addView(any(), any())
-            verify(kosmos.windowManager).addView(viewCaptor.capture(), any())
+            verify(windowManager).addView(any(), any())
+            verify(windowManager).addView(viewCaptor.capture(), any())
 
-            updateSfpsIndicatorRequests(kosmos, mContext, alternateBouncerRequest = false)
+            updateSfpsIndicatorRequests(mContext, alternateBouncerRequest = false)
             runCurrent()
 
-            verify(kosmos.windowManager).removeView(any())
+            verify(windowManager).removeView(any())
         }
     }
 
     @Test
     fun verifyIndicatorShownAndHidden_onSystemServerAuthenticationStartedAndStopped() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             setupTestConfiguration(isInRearDisplayMode = false)
-            updateSfpsIndicatorRequests(kosmos, mContext, biometricPromptRequest = true)
+            updateSfpsIndicatorRequests(mContext, biometricPromptRequest = true)
             runCurrent()
 
-            verify(kosmos.windowManager).addView(any(), any())
+            verify(windowManager).addView(any(), any())
 
             // System server authentication stopped
-            updateSfpsIndicatorRequests(kosmos, mContext, biometricPromptRequest = false)
+            updateSfpsIndicatorRequests(mContext, biometricPromptRequest = false)
             runCurrent()
 
-            verify(kosmos.windowManager).removeView(any())
+            verify(windowManager).removeView(any())
         }
     }
 
@@ -173,44 +173,42 @@ class SideFpsOverlayViewBinderTest : SysuiTestCase() {
     @Ignore("b/365182034")
     @Test
     fun verifyIndicatorProgressBarInteraction() {
-        kosmos.testScope.runTest {
+        kosmos.runTest {
             // Pre-auth conditions
             setupTestConfiguration(isInRearDisplayMode = false)
-            updateSfpsIndicatorRequests(kosmos, mContext, primaryBouncerRequest = true)
+            updateSfpsIndicatorRequests(mContext, primaryBouncerRequest = true)
             runCurrent()
 
-            val inOrder = inOrder(kosmos.windowManager)
+            val inOrder = inOrder(windowManager)
             // Verify indicator shown
-            inOrder.verify(kosmos.windowManager).addView(any(), any())
+            inOrder.verify(windowManager).addView(any(), any())
 
             // Set progress bar visible
             updateSfpsIndicatorRequests(
-                kosmos,
                 mContext,
                 primaryBouncerRequest = true,
             ) // , progressBarShowing = true)
             runCurrent()
 
             // Verify indicator hidden
-            inOrder.verify(kosmos.windowManager).removeView(any())
+            inOrder.verify(windowManager).removeView(any())
 
             // Set progress bar invisible
             updateSfpsIndicatorRequests(
-                kosmos,
                 mContext,
                 primaryBouncerRequest = true,
             ) // , progressBarShowing = false)
             runCurrent()
 
             // Verify indicator shown
-            inOrder.verify(kosmos.windowManager).addView(any(), any())
+            inOrder.verify(windowManager).addView(any(), any())
         }
     }
 
     @Test
     fun verifyToggleAnimation_onSideFpsIndicatorViewClickedWhileEnrolling() {
-        kosmos.testScope.runTest {
-            kosmos.biometricStatusRepository.setFingerprintAuthenticationReason(
+        kosmos.runTest {
+            biometricStatusRepository.setFingerprintAuthenticationReason(
                 AuthenticationReason.SettingsAuthentication(SettingsOperations.ENROLL_ENROLLING)
             )
             setupTestConfiguration(isInRearDisplayMode = false)
@@ -220,27 +218,27 @@ class SideFpsOverlayViewBinderTest : SysuiTestCase() {
         }
     }
 
-    private suspend fun TestScope.setupTestConfiguration(
+    private suspend fun Kosmos.setupTestConfiguration(
         isInRearDisplayMode: Boolean = false,
         asleep: Boolean = false,
     ) {
-        kosmos.fingerprintPropertyRepository.setProperties(
+        fingerprintPropertyRepository.setProperties(
             sensorId = 1,
             strength = SensorStrength.STRONG,
             sensorType = FingerprintSensorType.POWER_BUTTON,
             sensorLocations = emptyMap(),
         )
 
-        kosmos.displayStateRepository.setIsInRearDisplayMode(isInRearDisplayMode)
-        kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
-        kosmos.displayRepository.emitDisplayChangeEvent(0)
-        kosmos.fakePowerRepository.updateWakefulness(
+        displayStateRepository.setIsInRearDisplayMode(isInRearDisplayMode)
+        displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
+        displayRepository.emitDisplayChangeEvent(0)
+        fakePowerRepository.updateWakefulness(
             if (asleep) WakefulnessState.ASLEEP else WakefulnessState.AWAKE,
             WakeSleepReason.POWER_BUTTON,
             WakeSleepReason.POWER_BUTTON,
             false,
         )
-        kosmos.sideFpsOverlayViewBinder.start()
+        sideFpsOverlayViewBinder.start()
         runCurrent()
     }
 }
