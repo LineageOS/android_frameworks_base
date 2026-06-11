@@ -1599,7 +1599,7 @@ public class NetworkManagerImplTest extends CrossDeviceSyncServiceTestBase {
     }
 
     @Test
-    public void messageQueue_logsEvents() {
+    public void messageQueue_logsEvent() {
         setupTwoDevices(/* present= */ true, /* nearby= */ true);
         Network network = mNetworkManagerImpl.createNetwork("test", FEATURE, INCLUDE_ALL_DEVICES);
 
@@ -1635,6 +1635,35 @@ public class NetworkManagerImplTest extends CrossDeviceSyncServiceTestBase {
 
         assertThat(mFakeFrameworkStatsLogProxy.getWrites())
                 .contains(
+                        new FakeFrameworkStatsLogProxy.WriteCall(
+                                CROSS_DEVICE_SYNC_EVENT__EVENT__EVENT_MESSAGE_QUEUE_FAILED,
+                                FEATURE,
+                                0L));
+    }
+
+    @Test
+    public void messageQueue_empty_doesNotLogEvent() {
+        Network network = mNetworkManagerImpl.createNetwork("test", FEATURE, INCLUDE_ALL_DEVICES);
+
+        network.broadcastMessage(new byte[] {1}, 0);
+
+        assertThat(mFakeFrameworkStatsLogProxy.getWrites())
+                .contains(
+                        new FakeFrameworkStatsLogProxy.WriteCall(
+                                CROSS_DEVICE_SYNC_EVENT__EVENT__EVENT_MESSAGE_QUEUE_STARTED,
+                                FEATURE));
+
+        mFakeFrameworkStatsLogProxy.clear();
+        mNetworkManagerImpl.invalidateNetworks();
+
+        assertThat(mFakeFrameworkStatsLogProxy.getWrites())
+                .doesNotContain(
+                        new FakeFrameworkStatsLogProxy.WriteCall(
+                                CROSS_DEVICE_SYNC_EVENT__EVENT__EVENT_MESSAGE_QUEUE_FINISHED,
+                                FEATURE,
+                                0L));
+        assertThat(mFakeFrameworkStatsLogProxy.getWrites())
+                .doesNotContain(
                         new FakeFrameworkStatsLogProxy.WriteCall(
                                 CROSS_DEVICE_SYNC_EVENT__EVENT__EVENT_MESSAGE_QUEUE_FAILED,
                                 FEATURE,
