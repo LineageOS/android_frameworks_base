@@ -31,7 +31,7 @@ flag {
 
 flag {
     name: "zram_writeback_use_alarm_manager"
-    namespace: "systeam_performance"
+    namespace: "system_performance"
     description: "Use AlarmManager for zRAM writeback delay instead of Handler"
     bug: "520395571"
 }
