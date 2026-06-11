@@ -133,6 +133,12 @@ interface KeyguardRepository {
      */
     val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean>
 
+    /** Whether the system is ready. */
+    val isSystemReady: StateFlow<Boolean>
+
+    /** Sets whether the system is ready. */
+    fun setSystemReady(value: Boolean)
+
     /**
      * Whether we can transition directly back to GONE from AOD/DOZING without any authentication
      * events (such as a fingerprint wake and unlock), even though authentication would normally be
@@ -405,6 +411,9 @@ constructor(
     override val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean> =
         _isKeyguardEnabledPerKeyguardService.asStateFlow()
 
+    private val _isSystemReady = MutableStateFlow(false)
+    override val isSystemReady: StateFlow<Boolean> = _isSystemReady.asStateFlow()
+
     private val _canIgnoreAuthAndReturnToGone = MutableStateFlow(false)
     override val canIgnoreAuthAndReturnToGone = _canIgnoreAuthAndReturnToGone.asStateFlow()
 
@@ -652,6 +661,10 @@ constructor(
 
     override fun setKeyguardEnabledPerKeyguardService(enabled: Boolean) {
         _isKeyguardEnabledPerKeyguardService.value = enabled
+    }
+
+    override fun setSystemReady(value: Boolean) {
+        _isSystemReady.value = value
     }
 
     private fun statusBarStateIntToObject(value: Int): StatusBarState {
