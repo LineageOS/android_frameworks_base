@@ -17,13 +17,6 @@ flag {
 }
 
 flag {
-     namespace: "personal_context"
-     name: "enable_gboard_allowlist"
-     description: "Enable GBoard hint and insight for new features"
-     bug: "504492085"
-}
-
-flag {
     namespace: "communal"
     name: "enable_personal_context_security_checks"
     description: "Enables security checks for Personal Context components and services"
