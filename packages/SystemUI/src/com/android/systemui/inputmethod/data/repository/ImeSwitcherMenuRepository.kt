@@ -161,11 +161,11 @@ constructor(
     }
 
     override fun notifyVisibilityChanged(visible: Boolean, displayId: Int, @UserIdInt userId: Int) {
-        if (!visible) {
-            // The UI is no longer visible, remove the model immediately to avoid accidentally
-            // showing if the model is partially updated later.
-            updateModel(userId, model = null)
-        }
+        // Even when !visible, the model should NOT be nullified via updateModel(), as that could
+        // introduce race condition in multi-display scenarios, e.g. during cross-display transfer
+        // of IME Picker with brief !visible moment in between (see b/519471097 for details). Other
+        // race conditions potentially induced by the model remaining non-null, e.g. causing IME
+        // Picker to re-open unexpectedly had better be handled via other means.
 
         try {
             systemServerListener?.onVisibilityChanged(visible, displayId, userId)
