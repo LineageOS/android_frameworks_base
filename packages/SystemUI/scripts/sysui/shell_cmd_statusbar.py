@@ -30,11 +30,11 @@ def initialize_cmd(subparsers):
 
     cmd_parser.set_defaults(func=_cmd_cmd)
 
-def _cmd_cmd(args):
+def _cmd_cmd(args, logger):
     full_cmd = ["adb", "shell", "cmd", "statusbar"] + args.cmd_args
-    print(f"Running: {' '.join(full_cmd)}")
+    logger.info(f"Running: {' '.join(full_cmd)}")
     try:
         return subprocess.run(full_cmd)
     except FileNotFoundError:
-        print("Error: 'adb' command not found. Please make sure adb is in your PATH.", file=sys.stderr)
+        logger.error("Error: 'adb' command not found. Please make sure adb is in your PATH.", file=sys.stderr)
         sys.exit(127)

@@ -92,7 +92,7 @@ the pod in SystemUIGoogle. Other packages are not supported.
         help="""Buganizer Component Id. Required when creating (but not updating) a new pod."""
     )
 
-def create(args):
+def create(args, logger):
     name = args.name
     if not any(name.startswith(p) for p in POD_DIRECTORIES.keys()):
         invalid = True
@@ -132,9 +132,9 @@ def create(args):
         owners=args.owners,
         buganizer_component=args.buganizer_component
     )
-    _create(pod_info, modules)
+    _create(pod_info, modules, logger)
 
-def _create(pod_info, modules):
+def _create(pod_info, modules, logger):
     create_base(pod_info)
     android_bp = parser.parse(pod_info.bp_path)
 
@@ -191,7 +191,7 @@ def _create(pod_info, modules):
                 print(f"Module type not yet implemented: {m}")
 
     # Run lint on the raw AST before it is written to disk, with fixes turned on.
-    lint_collector = LintCollector()
+    lint_collector = LintCollector(logger=logger)
     lint._lint_ast(android_bp, pod_info.bp_path, lint_collector)
     if lint_collector.fixes_available():
         _, fixed_bps = lint_collector.apply_fixes({pod_info.bp_path: android_bp})
@@ -202,7 +202,7 @@ def _create(pod_info, modules):
     pod_info.bp_path.write_text(writer.write(android_bp))
 
     # Finally, run lint with fixes turned off on the written file.
-    final_collector = LintCollector()
+    final_collector = LintCollector(logger=logger)
     lint._lint_bp(pod_info.bp_path, final_collector)
 
     # Print a warning if any lint issues are found.
