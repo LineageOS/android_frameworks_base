@@ -1449,7 +1449,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>The weights are relative to weights of other metering regions, so if only one region
      * is used, all non-zero weights will have the same effect. A region with 0 weight is
      * ignored.</p>
-     * <p>If all regions have 0 weight, the camera device returns to the default focus regions
+     * <p>If all regions have 0 weight, the camera device returns to the default focus metering
      * behavior. The capture result will either be a zero weight region as well, or
      * the region selected by the camera device as the focus area of interest.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
@@ -2087,7 +2087,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * only one region is used, all non-zero weights will have the same effect. A region with
      * 0 weight is ignored.</p>
      * <p>If all regions have 0 weight, the camera device returns to the default white balance
-     * region behavior.</p>
+     * metering behavior.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
      * region and output only the intersection rectangle as the metering region in the result
@@ -3868,7 +3868,6 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * normalization. Use {@link CameraCharacteristics#LENS_DISTORTION android.lens.distortion} instead.</p>
      *
      * @see CameraCharacteristics#LENS_DISTORTION
-
      */
     @Deprecated
     @PublicKey
