@@ -77,7 +77,6 @@ import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STA
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__MANUAL;
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__TELEPHONY;
 import static com.android.internal.util.FrameworkStatsLog.TIME_ZONE_DETECTOR_STATE__DETECTION_MODE__UNKNOWN;
-import static com.android.server.stats.Flags.addAdaptiveSuspendStatsPuller;
 import static com.android.server.stats.Flags.addKeystorePerUidPuller;
 import static com.android.server.stats.Flags.addMobileBytesTransferByProcStatePuller;
 import static com.android.server.stats.Flags.addWebviewPinQuotaPuller;
@@ -487,9 +486,6 @@ public class StatsPullAtomService extends SystemService {
 
     private static final boolean ENABLE_AGGREGATED_KERNEL_WAKELOCK_STATS_PULLER =
                 kernelWakelockDuration();
-
-    private static final boolean ENABLE_ADAPTIVE_SUSPEND_STATS_PULLER =
-                addAdaptiveSuspendStatsPuller();
 
     private static final boolean ENABLE_WEBVIEW_PIN_QUOTA_PULLER =
                 addWebviewPinQuotaPuller();
@@ -1104,9 +1100,7 @@ public class StatsPullAtomService extends SystemService {
         registerMemcgInformation();
         registerMemcgMemoryHighWaterMark();
         registerMemcgMemoryStats();
-        if (ENABLE_ADAPTIVE_SUSPEND_STATS_PULLER) {
-            registerAdaptiveSuspendStats();
-        }
+        registerAdaptiveSuspendStats();
         registerSlabInfoStats();
     }
 
