@@ -17916,7 +17916,7 @@ public class DevicePolicyManager {
             return mService.createAndProvisionManagedProfile(
                     provisioningParams, mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -17950,7 +17950,7 @@ public class DevicePolicyManager {
         try {
             return mService.createManagedProfile(provisioningParams, mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -18031,13 +18031,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * The localized error message to show to the end-user. If {@code null}, a generic error
-     * message will be shown.
-     */
-    private String getErrorMessage(ServiceSpecificException e) {
-        return null;
-    }
+
 
 
     /**
@@ -18069,7 +18063,7 @@ public class DevicePolicyManager {
             try {
                 mService.provisionFullyManagedDevice(provisioningParams, mContext.getPackageName());
             } catch (ServiceSpecificException e) {
-                throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+                throw new ProvisioningException(e, e.errorCode);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
             }
@@ -18134,7 +18128,7 @@ public class DevicePolicyManager {
             mService.provisionMultiuserManagedUser(provisioningParams.getTransportParams(),
                     mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
