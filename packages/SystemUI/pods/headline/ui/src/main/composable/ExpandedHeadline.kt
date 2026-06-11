@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -67,10 +66,9 @@ fun ExpandedHeadline(
     state: ExpandedHeadlineState,
     modifier: Modifier = Modifier,
 ) {
-    AlwaysDarkTheme {
+    ContentColorProvider {
         CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.tertiary,
-            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
+            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
         ) {
             Row(
                 modifier = modifier.sysUiResTagContainer().height(HeadlineHeight),

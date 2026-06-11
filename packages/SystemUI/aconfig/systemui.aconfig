@@ -838,6 +838,13 @@ flag {
 }
 
 flag {
+    name: "headline_content_color"
+    namespace: "systemui"
+    description: "Uses themed color for the chip content."
+    bug: "517582646"
+}
+
+flag {
     name: "headline_hun_animation"
     namespace: "systemui"
     description: "Replaces the default HUN open and close animation with a seamless shared container animation from/to Headline."
