@@ -612,12 +612,18 @@ public final class ContentSafetyManager {
     @Target({ElementType.PARAMETER, ElementType.FIELD})
     public @interface CheckContentParams {}
 
-
     /**
      * Requests classification of the specified content.
      *
      * <p>When content safety is enabled, this method determines if the specified content is
      * appropriate based on the user's settings.
+     *
+     * <p>If the content is classified, the result provided to the callback will have a
+     * classification type of {@link ContentClassificationResult#TYPE_ALLOWED}, {@link
+     * ContentClassificationResult#TYPE_WARNING}, or {@link
+     * ContentClassificationResult#TYPE_BLOCKED}. If the content could not be classified or if
+     * content safety is disabled, the classification type will be {@link
+     * ContentClassificationResult#TYPE_UNCLASSIFIED}.
      *
      * @param content the content to be classified
      * @param executor the executor on which to run the callback
@@ -644,7 +650,7 @@ public final class ContentSafetyManager {
                             callback.onResult(
                                     new ContentClassificationResult(
                                             content.getId(),
-                                            ContentClassificationResult.TYPE_ALLOWED)));
+                                            ContentClassificationResult.TYPE_UNCLASSIFIED)));
             return;
         }
 
@@ -682,7 +688,11 @@ public final class ContentSafetyManager {
         }
     }
 
-    /** Returns whether content safety is currently enabled for the user. */
+    /**
+     * Returns whether content safety is currently enabled for the user.
+     *
+     * @return {@code true} if content safety is enabled for the user, {@code false} otherwise
+     */
     @FlaggedApi(FLAG_CONTENT_RESTRICTION_API)
     public boolean isContentSafetyEnabled() {
         if (mRestrictionService != null) {

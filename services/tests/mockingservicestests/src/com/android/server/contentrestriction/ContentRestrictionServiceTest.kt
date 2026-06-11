@@ -173,7 +173,7 @@ class ContentRestrictionServiceTest {
 
     @Test
     @Throws(RemoteException::class)
-    fun testRequestClassification_serviceDisabled_returnsTrue() {
+    fun testRequestClassification_serviceDisabled_returnsUnclassified() {
         setServiceEnabled(false)
 
         val callback = mock<IContentSafetyCallback>()
@@ -183,7 +183,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertEquals(ContentClassificationResult.TYPE_ALLOWED, captor.value.type)
+        assertEquals(ContentClassificationResult.TYPE_UNCLASSIFIED, captor.value.type)
         verify(mockAppBindingService, never()).dispatchAppServiceEvent(any(), anyInt(), any())
     }
 
