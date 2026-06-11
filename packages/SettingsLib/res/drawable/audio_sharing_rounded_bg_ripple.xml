@@ -17,7 +17,7 @@
 
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
-    android:color="?android:attr/colorControlHighlight">
+    android:color="@color/settingslib_preference_ripple_color">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="4dp" />
