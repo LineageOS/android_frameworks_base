@@ -1,1 +1,6 @@
 include /apex/jobscheduler/JOB_OWNERS
+
+# Desktop Idleness Tracker Test
+per-file *DesktopIdlenessTracker* = set noparent
+per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
+per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/JOB_OWNERS
