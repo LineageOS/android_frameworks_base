@@ -63,6 +63,7 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 
@@ -135,6 +136,36 @@ class QSTileViewModelUserInputTest : SysuiTestCase() {
                 )
 
             verify(activityStarter).postQSRunnableDismissingKeyguard(any())
+
+            verify(qsTileAnalytics).trackGlobalLockBouncerShown(eq(tileConfig))
+        }
+
+    @EnableFlags(Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    fun userInput_whenLockFlagEnabled_whenTileDisallowed_logsAuthenticationOnSuccess() =
+        testScope.runTest {
+            whenever(
+                    tileLockedInteractor.isTileClickDisallowed(
+                        eq(FakeUserRepository.DEFAULT_SELECTED_USER),
+                        eq(tileConfig.tileSpec),
+                    )
+                )
+                .thenReturn(true)
+            tileDataInteractor.emitData("initial_data")
+            underTest.state.launchIn(backgroundScope)
+            runCurrent()
+
+            underTest.onActionPerformed(userAction)
+            runCurrent()
+
+            val captor = argumentCaptor<Runnable>()
+            verify(activityStarter).postQSRunnableDismissingKeyguard(captor.capture())
+
+            captor.firstValue.run()
+            runCurrent()
+
+            verify(qsTileAnalytics).trackGlobalLockBouncerShown(eq(tileConfig))
+            verify(qsTileAnalytics).trackGlobalLockAuthenticated(eq(tileConfig))
         }
 
     @EnableFlags(Flags.FLAG_QS_GLOBAL_LOCK)

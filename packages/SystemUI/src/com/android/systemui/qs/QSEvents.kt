@@ -63,7 +63,11 @@ enum class QSEvent(private val _id: Int) : UiEventLogger.UiEventEnum {
     QQS_TILE_VISIBLE(395),
     @UiEvent(doc = "QS tile details view opened.") QS_DETAILS_OPEN(2565),
     @UiEvent(doc = "QS tile details view closed.") QS_DETAILS_CLOSE(2566),
-    @UiEvent(doc = "QS tile details view settings button clicked.") QS_DETAILS_SETTINGS_CLICK(2567);
+    @UiEvent(doc = "QS tile details view settings button clicked.") QS_DETAILS_SETTINGS_CLICK(2567),
+    @UiEvent(doc = "User encounters bouncer due to QS global lock.")
+    QS_GLOBAL_LOCK_BOUNCER_SHOWN(2795),
+    @UiEvent(doc = "User successfully authenticates after QS global lock bouncer.")
+    QS_GLOBAL_LOCK_AUTHENTICATED(2796);
 
     override fun getId() = _id
 }

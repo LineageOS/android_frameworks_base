@@ -31,13 +31,22 @@ class QSTileAnalytics @Inject constructor(private val uiEventLogger: UiEventLogg
         logAction(config, action)
     }
 
+    /** Tracks when the global lock bouncer is shown for a tile. */
+    fun trackGlobalLockBouncerShown(config: QSTileConfig) {
+        logEvent(config, QSEvent.QS_GLOBAL_LOCK_BOUNCER_SHOWN)
+    }
+
+    /** Tracks when the user successfully authenticates after global lock bouncer. */
+    fun trackGlobalLockAuthenticated(config: QSTileConfig) {
+        logEvent(config, QSEvent.QS_GLOBAL_LOCK_AUTHENTICATED)
+    }
+
     private fun logAction(config: QSTileConfig, action: QSTileUserAction) {
-        uiEventLogger.logWithInstanceId(
-            action.getQSEvent(),
-            0,
-            config.metricsSpec,
-            config.instanceId,
-        )
+        logEvent(config, action.getQSEvent())
+    }
+
+    private fun logEvent(config: QSTileConfig, event: QSEvent) {
+        uiEventLogger.logWithInstanceId(event, 0, config.metricsSpec, config.instanceId)
     }
 
     private fun QSTileUserAction.getQSEvent(): QSEvent =
