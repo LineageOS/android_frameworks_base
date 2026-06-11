@@ -26,9 +26,9 @@ import static android.view.MotionEvent.ACTION_UP;
 import static com.android.app.tracing.TrackGroupUtils.trackGroup;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_NOTIFICATION_SHADE_SCROLL_FLING;
 import static com.android.internal.jank.InteractionJankMonitor.CUJ_SHADE_CLEAR_ALL;
+import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.Flags.notificationDebugDrawing;
 import static com.android.systemui.Flags.physicalNotificationMovement;
-import static com.android.systemui.Flags.hunRenderingWithoutBlurFix;
 import static com.android.systemui.dump.util.DumpUtilsKt.println;
 import static com.android.systemui.dump.util.DumpUtilsKt.visibilityString;
 import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
@@ -127,8 +127,8 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView;
 import com.android.systemui.statusbar.notification.row.StackScrollerDecorView;
 import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
-import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
+import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
@@ -214,6 +214,7 @@ public class NotificationStackScrollLayout
     private boolean mIsBeingDragged;
     private boolean mSendingTouchesToSceneFramework;
     private boolean mGestureReachedScroller;
+    private boolean mInterceptingDisabled;
     private int mLastMotionY;
     private int mDownX;
     private int mActivePointerId = INVALID_POINTER;
@@ -4026,7 +4027,7 @@ public class NotificationStackScrollLayout
 
     /**
      * @param ev A MotionEvent that's dispatched to the NSSL.
-     * @return True when the NSSL actuall consumes the MotionEvent.
+     * @return True when the NSSL actually consumes the MotionEvent.
      */
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
@@ -4056,6 +4057,14 @@ public class NotificationStackScrollLayout
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
         if (NsslTouchDispatchFix.isEnabled()) {
+            // Ensure state is clean before super.dispatchTouchEvent() is called, because it calls
+            // other overridden methods.
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                mSendingTouchesToSceneFramework = false;
+                mGestureReachedScroller = false;
+                mInterceptingDisabled = false;
+            }
+
             // IMPORTANT: Dispatch to super first to handle standard touch routing.
             // This triggers side effects on subsequent events (like ACTION_MOVE), potentially
             // mutating mGestureReachedScroller to true, or calling claimTouchFromSceneFramework.
@@ -4072,7 +4081,9 @@ public class NotificationStackScrollLayout
                 }
                 case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     // Gesture ended: route the final event accordingly.
-                    if (mGestureReachedScroller && mSendingTouchesToSceneFramework) {
+                    if (mGestureReachedScroller
+                            && mSendingTouchesToSceneFramework
+                            && !mInterceptingDisabled) {
                         sendToSceneFramework(ev);
                     } else {
                         // Either a child consumed the gesture, or it was to short to consider it.
@@ -4091,7 +4102,10 @@ public class NotificationStackScrollLayout
                     return TouchLogger.logDispatchTouch(TAG, ev, handled);
                 }
             }
-            if (mSendingTouchesToSceneFramework) {
+            // If a child disables our intercepts, we should not send them to the scene framework.
+            if (mInterceptingDisabled) {
+                claimTouchFromSceneFramework(ev);
+            } else if (mSendingTouchesToSceneFramework) {
                 sendToSceneFramework(ev);
             }
             return TouchLogger.logDispatchTouch(TAG, ev, handled);
@@ -4669,6 +4683,7 @@ public class NotificationStackScrollLayout
     @Override
     public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
         super.requestDisallowInterceptTouchEvent(disallowIntercept);
+        mInterceptingDisabled = disallowIntercept;
         if (disallowIntercept) {
             cancelLongPress();
         }
@@ -4798,7 +4813,10 @@ public class NotificationStackScrollLayout
     void setIsBeingDragged(boolean isDragged) {
         mIsBeingDragged = isDragged;
         if (isDragged) {
-            requestDisallowInterceptTouchEvent(true);
+            ViewParent parent = getParent();
+            if (parent != null) {
+                parent.requestDisallowInterceptTouchEvent(true);
+            }
             cancelLongPress();
             resetExposedMenuView(true /* animate */, true /* force */);
         } else if (!NsslTouchDispatchFix.isEnabled()) {
