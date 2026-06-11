@@ -1353,9 +1353,7 @@ public abstract class WallpaperService extends Service {
 
                         mInputEventReceiver = new WallpaperInputEventReceiver(
                                 inputChannel, Looper.myLooper());
-                        if (WindowManager.useClientSurface()) {
-                            initializeSurface(true /* useClientSurface */);
-                        }
+                        initializeSurface();
                     }
 
                     mSurfaceHolder.mSurfaceLock.lock();
@@ -1366,16 +1364,9 @@ public abstract class WallpaperService extends Service {
                     } else {
                         mLayout.surfaceInsets.set(0, 0, 0, 0);
                     }
-                    int relayoutResult = 0;
-                    if (WindowManager.useClientSurface()) {
-                        mSession.relayout2(mWindow, mLayout, mWidth, mHeight,
-                                View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
-                                mSurfaceControl, mRelayoutResult);
-                    } else {
-                        relayoutResult = mSession.relayout(mWindow, mLayout, mWidth, mHeight,
-                                View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
-                                mRelayoutResult, mSurfaceControl);
-                    }
+                    mSession.relayout(mWindow, mLayout, mWidth, mHeight,
+                            View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
+                            mSurfaceControl, mRelayoutResult);
                     final Rect outMaxBounds = mMergedConfiguration.getMergedConfiguration()
                             .windowConfiguration.getMaxBounds();
                     if (!outMaxBounds.equals(maxBounds)) {
@@ -1403,9 +1394,6 @@ public abstract class WallpaperService extends Service {
                         final int transformHint = SurfaceControl.rotationToBufferTransform(
                             (mDisplay.getInstallOrientation() + mDisplay.getRotation()) % 4);
                         mSurfaceControl.setTransformHint(transformHint);
-                        if (mBbqSurfaceControl == null) {
-                            initializeSurface(false /* useClientSurface */);
-                        }
                         // Propagate transform hint from WM, so we can use the right hint for the
                         // first frame.
                         mBbqSurfaceControl.setTransformHint(transformHint);
@@ -1509,8 +1497,7 @@ public abstract class WallpaperService extends Service {
                             }
                         }
 
-                        redrawNeeded |= creating || (relayoutResult
-                                & WindowManagerGlobal.RELAYOUT_RES_FIRST_TIME) != 0;
+                        redrawNeeded |= creating;
 
                         if (reportDraw || creating || surfaceCreating
                                 || formatChanged || sizeChanged) {
@@ -1609,16 +1596,14 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        private void initializeSurface(boolean useClientSurface) {
-            if (useClientSurface) {
-                mSurfaceControl = new SurfaceControl.Builder()
-                        .setName(TAG + "-" + mLayout.packageName)
-                        .setHidden(false)
-                        .setContainerLayer()
-                        .setNotAddToRoot()
-                        .setCallsite("Wallpaper#initializeSurface")
-                        .build();
-            }
+        private void initializeSurface() {
+            mSurfaceControl = new SurfaceControl.Builder()
+                    .setName(TAG + "-" + mLayout.packageName)
+                    .setHidden(false)
+                    .setContainerLayer()
+                    .setNotAddToRoot()
+                    .setCallsite("Wallpaper#initializeSurface")
+                    .build();
             mTransformSurfaceControl = new SurfaceControl.Builder()
                     .setName("Wallpaper Transform wrapper")
                     .setHidden(false)

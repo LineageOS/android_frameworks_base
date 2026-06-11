@@ -117,7 +117,6 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_SCREEN_ON;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STARTING_WINDOW;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_WINDOW_MOVEMENT;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_ERROR;
-import static com.android.internal.protolog.WmProtoLogGroups.WM_SHOW_TRANSACTIONS;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServiceDumpProto.BACK_NAVIGATION;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServiceDumpProto.FOCUSED_APP;
 import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerServiceDumpProto.FOCUSED_DISPLAY_ID;
@@ -2172,14 +2171,14 @@ public class WindowManagerService extends IWindowManager.Stub
             displayContent.computeImeLayeringTarget(true /* update */);
             if (!com.android.window.flags.Flags.showImeLayeringTargetWhenAdding()) {
                 final WindowState imeWindow = displayContent.getImeWindow();
-                if (WindowManager.useClientSurface() && displayContent.getImeLayeringTarget() == win
+                if (displayContent.getImeLayeringTarget() == win
                         && imeWindow != null && imeWindow.isVisible()) {
                     displayContent.getPendingTransaction().show(win.mSurfaceControl);
                 }
             }
         }
         if (com.android.window.flags.Flags.showImeLayeringTargetWhenAdding()
-                && WindowManager.useClientSurface() && displayContent.getImeLayeringTarget() == win
+                && displayContent.getImeLayeringTarget() == win
                 && win.mLegacyPolicyVisibilityAfterAnim) {
             final WindowState imeWindow = displayContent.getImeWindow();
             if (imeWindow != null && imeWindow.isVisible()) {
@@ -2760,14 +2759,6 @@ public class WindowManagerService extends IWindowManager.Stub
             }
             win.setWindowScale(win.mRequestedWidth, win.mRequestedHeight);
 
-            if (!WindowManager.useClientSurface()
-                    && (win.mAttrs.surfaceInsets.left != 0
-                    || win.mAttrs.surfaceInsets.top != 0
-                    || win.mAttrs.surfaceInsets.right != 0
-                    || win.mAttrs.surfaceInsets.bottom != 0)) {
-                winAnimator.setOpaqueLocked(false);
-            }
-
             final int oldVisibility = win.mViewVisibility;
 
             // If the window is becoming visible, visibleOrAdding may change which may in turn
@@ -2799,8 +2790,7 @@ public class WindowManagerService extends IWindowManager.Stub
             if (becameVisible) {
                 onWindowVisible(win);
             }
-            if (WindowManager.useClientSurface() && viewVisibility == View.VISIBLE
-                    && outSurfaceControl != null) {
+            if (viewVisibility == View.VISIBLE && outSurfaceControl != null) {
                 win.setClientSurface(outSurfaceControl);
             }
 
@@ -2823,22 +2813,6 @@ public class WindowManagerService extends IWindowManager.Stub
                 }
                 result |= RELAYOUT_RES_SURFACE_CHANGED;
                 tryStartExitingAnimation(win, winAnimator);
-            }
-
-            // Create surfaceControl before surface placement otherwise layout will be skipped
-            // (because WS.isGoneForLayout() is true when there is no surface.
-            if (shouldRelayout && outSurfaceControl != null && !WindowManager.useClientSurface()) {
-                try {
-                    result = createSurfaceControl(outSurfaceControl, result, win, winAnimator);
-                } catch (Exception e) {
-                    displayContent.getInputMonitor().updateInputWindowsLw(true /*force*/);
-
-                    ProtoLog.w(WM_ERROR,
-                            "Exception thrown when creating surface for client %s (%s). %s",
-                            client, win.mAttrs.getTitle(), e);
-                    Binder.restoreCallingIdentity(origId);
-                    return 0;
-                }
             }
 
             // We may be deferring layout passes at the moment, but since the client is interested
@@ -2879,28 +2853,6 @@ public class WindowManagerService extends IWindowManager.Stub
 
                 winAnimator.mEnterAnimationPending = false;
                 winAnimator.mEnteringAnimation = false;
-
-                if (outSurfaceControl != null && !WindowManager.useClientSurface()) {
-                    if (viewVisibility == View.VISIBLE && winAnimator.hasSurface()) {
-                        // We already told the client to go invisible, but the message may not be
-                        // handled yet, or it might want to draw a last frame. If we already have a
-                        // surface, let the client use that, but don't create new surface at this
-                        // point.
-                        Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "relayoutWindow: getSurface");
-                        winAnimator.getSurfaceControl(outSurfaceControl);
-                        Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-                    } else {
-                        if (DEBUG_VISIBILITY) Slog.i(TAG_WM, "Releasing surface in: " + win);
-
-                        try {
-                            Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "wmReleaseOutSurface_"
-                                    + win.mAttrs.getTitle());
-                            outSurfaceControl.release();
-                        } finally {
-                            Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-                        }
-                    }
-                }
 
                 Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
             }
@@ -3093,33 +3045,6 @@ public class WindowManagerService extends IWindowManager.Stub
         if (mAccessibilityController.hasCallbacks()) {
             mAccessibilityController.onWindowTransition(win, transit);
         }
-    }
-
-    private int createSurfaceControl(SurfaceControl outSurfaceControl, int result,
-            WindowState win, WindowStateAnimator winAnimator) {
-        if (!win.mHasSurface) {
-            result |= RELAYOUT_RES_SURFACE_CHANGED;
-        }
-
-        SurfaceControl surfaceControl;
-        try {
-            Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "createSurfaceControl");
-            surfaceControl = winAnimator.createSurfaceLocked();
-        } finally {
-            Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-        }
-        if (surfaceControl != null) {
-            winAnimator.getSurfaceControl(outSurfaceControl);
-            ProtoLog.i(WM_SHOW_TRANSACTIONS, "OUT SURFACE %s: copied", outSurfaceControl);
-
-        } else {
-            // For some reason there isn't a surface.  Clear the
-            // caller's object so they see the same state.
-            ProtoLog.w(WM_ERROR, "Failed to create surface control for %s", win);
-            outSurfaceControl.release();
-        }
-
-        return result;
     }
 
     public boolean outOfMemoryWindow(Session session, IWindow client) {

@@ -10183,14 +10183,6 @@ public final class ViewRootImpl implements ViewParent,
     }
 
     private boolean canRelayoutAsync(StringBuilder denialReason) {
-        if (!WindowManager.useClientSurface()
-                && (mViewFrameInfo.flags & FrameInfo.FLAG_WINDOW_VISIBILITY_CHANGED) != 0) {
-            if (denialReason != null) {
-                denialReason.append("visChanged");
-            }
-            // The new surface needs to be obtained from window manager.
-            return false;
-        }
         if (mWindowAttributes.type == TYPE_APPLICATION_STARTING) {
             if (denialReason != null) {
                 denialReason.append("startingWin");
@@ -10245,7 +10237,7 @@ public final class ViewRootImpl implements ViewParent,
     private int relayoutWindow(WindowManager.LayoutParams params, int viewVisibility,
             boolean insetsPending) throws RemoteException {
         int relayoutResult = 0;
-        if (WindowManager.useClientSurface() && !mWindowLayout.isLocallyManaged()) {
+        if (!mWindowLayout.isLocallyManaged()) {
             relayoutResult = updateSurfaceControl(viewVisibility);
         }
         final WindowConfiguration winConfig = getCompatWindowConfiguration();
@@ -10334,36 +10326,22 @@ public final class ViewRootImpl implements ViewParent,
         mRelayoutSeq++;
         final int seqId = NoPreloadHolder.sAlwaysSeqId ? mSeqId : mLastSyncSeqId;
         if (relayoutAsync) {
-            if (WindowManager.useClientSurface()) {
-                final SurfaceControl surfaceControl = getSurfaceControlForRelayout(viewVisibility);
-                mWindowSession.relayoutAsync2(mWindow, params,
-                        requestedWidth, requestedHeight, viewVisibility,
-                        insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
-                        mRelayoutSeq, seqId, surfaceControl);
-                if (surfaceControl != null
-                        && (mViewFrameInfo.flags & FrameInfo.FLAG_WINDOW_VISIBILITY_CHANGED) != 0
-                        && !mWindowLayout.isLocallyManaged()) {
-                    relayoutResult |= RELAYOUT_RES_FIRST_TIME;
-                }
-            } else {
-                mWindowSession.relayoutAsync(mWindow, params,
-                        requestedWidth, requestedHeight, viewVisibility,
-                        insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
-                        mRelayoutSeq, seqId);
+            final SurfaceControl surfaceControl = getSurfaceControlForRelayout(viewVisibility);
+            mWindowSession.relayoutAsync(mWindow, params,
+                    requestedWidth, requestedHeight, viewVisibility,
+                    insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
+                    mRelayoutSeq, seqId, surfaceControl);
+            if (surfaceControl != null
+                    && (mViewFrameInfo.flags & FrameInfo.FLAG_WINDOW_VISIBILITY_CHANGED) != 0
+                    && !mWindowLayout.isLocallyManaged()) {
+                relayoutResult |= RELAYOUT_RES_FIRST_TIME;
             }
         } else {
-            if (WindowManager.useClientSurface()) {
-                final SurfaceControl surfaceControl = getSurfaceControlForRelayout(viewVisibility);
-                relayoutResult |= mWindowSession.relayout2(mWindow, params,
-                        requestedWidth, requestedHeight, viewVisibility,
-                        insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
-                        mRelayoutSeq, seqId, surfaceControl, mRelayoutResult);
-            } else {
-                relayoutResult |= mWindowSession.relayout(mWindow, params,
-                        requestedWidth, requestedHeight, viewVisibility,
-                        insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
-                        mRelayoutSeq, seqId, mRelayoutResult, mSurfaceControl);
-            }
+            final SurfaceControl surfaceControl = getSurfaceControlForRelayout(viewVisibility);
+            relayoutResult |= mWindowSession.relayout(mWindow, params,
+                    requestedWidth, requestedHeight, viewVisibility,
+                    insetsPending ? WindowManagerGlobal.RELAYOUT_INSETS_PENDING : 0,
+                    mRelayoutSeq, seqId, surfaceControl, mRelayoutResult);
             mRelayoutRequested = true;
 
             onClientWindowFramesChanged(mTmpFrames);
