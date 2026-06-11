@@ -24,14 +24,19 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.security.Flags;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.junit.After;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -47,6 +52,9 @@ import java.util.Objects;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class BundleTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private Log.TerribleFailureHandler mWtfHandler;
 
@@ -407,6 +415,7 @@ public class BundleTest {
 
     @Test
     @DisabledOnRavenwood(reason = "Ravenwood tests run on the BCP")
+    @DisableFlags(Flags.FLAG_DEPRECATE_BUNDLE_DEFUSE)
     public void getParcelable_whenThrowingAndDefusing_returnsNull() throws Exception {
         Bundle.setShouldDefuse(true);
         Bundle bundle = new Bundle();
@@ -423,6 +432,7 @@ public class BundleTest {
 
     @Test
     @DisabledOnRavenwood(reason = "Ravenwood tests run on the BCP")
+    @DisableFlags(Flags.FLAG_DEPRECATE_BUNDLE_DEFUSE)
     public void getParcelable_whenThrowingAndDefusing_leavesElement() throws Exception {
         Bundle.setShouldDefuse(true);
         Bundle bundle = new Bundle();
@@ -448,12 +458,34 @@ public class BundleTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DEPRECATE_BUNDLE_DEFUSE)
     public void partialDeserialization_whenDefusing_emptiesMap() throws Exception {
         Bundle.setShouldDefuse(true);
         Bundle bundle = getMalformedBundle();
         bundle.isEmpty();
         // Nothing thrown
         assertThat(bundle.size()).isEqualTo(0);
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "Ravenwood tests run on the BCP")
+    @EnableFlags(Flags.FLAG_DEPRECATE_BUNDLE_DEFUSE)
+    public void getParcelable_whenThrowingAndDefusing_throwsIfFlagEnabled() throws Exception {
+        Bundle.setShouldDefuse(true);
+        Bundle bundle = new Bundle();
+        bundle.putParcelable("key", new CustomParcelable(13, "Tiramisu"));
+        bundle.putString("string", "value");
+        bundle.readFromParcel(getParcelledBundle(bundle));
+
+        assertThrows(BadParcelableException.class, () -> bundle.getParcelable("key"));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEPRECATE_BUNDLE_DEFUSE)
+    public void partialDeserialization_whenDefusing_throwsIfFlagEnabled() throws Exception {
+        Bundle.setShouldDefuse(true);
+        Bundle bundle = getMalformedBundle();
+        assertThrows(BadParcelableException.class, bundle::isEmpty);
     }
 
     @Test
