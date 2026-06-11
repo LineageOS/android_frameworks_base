@@ -407,6 +407,8 @@ class PackageManagerShellCommand extends ShellCommand {
                     return runGetDomainVerificationAgent();
                 case "get-developer-verification-policy":
                     return runGetDeveloperVerificationPolicy();
+                case "set-developer-verification-policy":
+                    return runSetDeveloperVerificationPolicy();
                 case "get-developer-verification-service-provider":
                     return runGetDeveloperVerificationServiceProvider();
                 case "set-developer-verification-result":
@@ -4848,6 +4850,44 @@ class PackageManagerShellCommand extends ShellCommand {
         return 0;
     }
 
+    private int runSetDeveloperVerificationPolicy() throws RemoteException {
+        final PrintWriter pw = getOutPrintWriter();
+        int userId = UserHandle.USER_ALL;
+
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            if (opt.equals("--user")) {
+                userId = UserHandle.parseUserArg(getNextArgRequired());
+                if (userId != UserHandle.USER_ALL && userId != UserHandle.USER_CURRENT) {
+                    UserManagerInternal umi =
+                            LocalServices.getService(UserManagerInternal.class);
+                    UserInfo userInfo = umi.getUserInfo(userId);
+                    if (userInfo == null) {
+                        pw.println("Failure [user " + userId + " doesn't exist]");
+                        return 1;
+                    }
+                }
+            } else {
+                pw.println("Error: Unknown option: " + opt);
+                return 1;
+            }
+        }
+        final int translatedUserId =
+                translateUserId(userId, UserHandle.USER_SYSTEM,
+                        "runGetDeveloperVerificationPolicy");
+
+        final int policy = parseDeveloperVerificationPolicy(getNextArgRequired());
+
+        try {
+            final IPackageInstaller installer = mInterface.getPackageInstaller();
+            installer.setDeveloperVerificationPolicy(policy,  translatedUserId);
+        } catch (Exception e) {
+            pw.println("Failure [" + e.getMessage() + "]");
+            return 1;
+        }
+        return 0;
+    }
+
     private int runGetDeveloperVerificationServiceProvider() {
         final PrintWriter pw = getOutPrintWriter();
         try {
@@ -4870,7 +4910,7 @@ class PackageManagerShellCommand extends ShellCommand {
         try {
             final IPackageInstaller installer = mInterface.getPackageInstaller();
             final String packageName = getNextArgRequired();
-            final int policy = Integer.parseInt(getNextArgRequired());
+            final int policy = parseDeveloperVerificationPolicy(getNextArgRequired());
             final int firstResult = Integer.parseInt(getNextArgRequired());
             final List<Integer> results = new ArrayList<>(1);
             results.add(firstResult);
@@ -4888,6 +4928,19 @@ class PackageManagerShellCommand extends ShellCommand {
             return 1;
         }
         return 0;
+    }
+
+    private int parseDeveloperVerificationPolicy(String policy) {
+        return switch (policy.toLowerCase()) {
+            case "none" -> PackageInstaller.DEVELOPER_VERIFICATION_POLICY_NONE;
+            case "open", "fail_open" ->
+                    PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_OPEN;
+            case "warn", "warning" ->
+                    PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_WARN;
+            case "closed", "fail_closed" ->
+                    PackageInstaller.DEVELOPER_VERIFICATION_POLICY_BLOCK_FAIL_CLOSED;
+            default -> Integer.parseInt(policy);
+        };
     }
 
     private int runClearDeveloperVerificationResult() {
@@ -5349,6 +5402,17 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("    Display current verification enforcement policy which will be applied to");
         pw.println("    all the future installation sessions");
         pw.println("      --user: show the policy of the given user (SYSTEM_USER if unspecified)");
+        pw.println("");
+        pw.println("  set-developer-verification-policy [--user USER_ID] <POLICY>");
+        pw.println("    Sets the current verification enforcement policy which will be applied to");
+        pw.println("    all the future installation sessions. Note that the shell user typically");
+        pw.println("    does not have this permission.");
+        pw.println("      --user: show the policy of the given user (SYSTEM_USER if unspecified)");
+        pw.println("      The valid verification policy values are:");
+        pw.println("        0 [none]: Do not block installs, regardless of verification result.");
+        pw.println("        1 [open]: Only block installs when verification fails.");
+        pw.println("        2 [warning]: The same as fail open.");
+        pw.println("        3 [closed]: Block installs when verification fails or cannot perform.");
         pw.println("");
         pw.println("  get-developer-verification-service-provider");
         pw.println("    Displays component name of developer verification service provider.");

@@ -2148,8 +2148,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         // Only the verifier or the delegate app can change the developer verification policy.
         final int callingUid = getCallingUid();
         final Computer snapshot = mPm.snapshotComputer();
-        if (!isCallerDeveloperVerifier(snapshot, callingUid, userId)
-                && !isCallerDeveloperVerificationPolicyDelegate(snapshot, callingUid, userId)) {
+        if (!canSetDeveloperVerificationPolicy(snapshot, callingUid, userId)) {
             throw new SecurityException(
                     "Caller is not allowed to change the developer verification policy");
         }
@@ -2198,6 +2197,14 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             return null;
         }
         return delegatePs.getPackageName();
+    }
+
+
+    private boolean canSetDeveloperVerificationPolicy(
+            Computer snapshot, int callingUid, int userId) {
+        return isCallerDeveloperVerifier(snapshot, callingUid, userId)
+                || isCallerDeveloperVerificationPolicyDelegate(snapshot, callingUid, userId)
+                || callingUid == Process.ROOT_UID;
     }
 
     private boolean isCallerDeveloperVerifier(Computer snapshot, int callingUid, int userId) {
