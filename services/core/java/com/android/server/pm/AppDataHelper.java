@@ -16,7 +16,6 @@
 
 package com.android.server.pm;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.os.Process.INVALID_UID;
 import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 
@@ -231,7 +230,7 @@ public class AppDataHelper {
         final AndroidPackage pkg = ps.getPkg();
         final String volumeUuid = ps.getVolumeUuid();
         final int appId = ps.getAppId();
-        final int pccId = enablePccFrameworkSupport() ? ps.getPccId() : INVALID_UID;
+        final int pccId = ps.getPccId();
 
         String pkgSeInfo = ps.getSeInfo();
         Preconditions.checkNotNull(pkgSeInfo);

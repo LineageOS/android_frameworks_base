@@ -16,7 +16,6 @@
 
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
 import static android.net.NetworkStats.METERED_NO;
 import static android.net.NetworkStats.ROAMING_NO;
@@ -283,7 +282,6 @@ public class WifiPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_hasPccUidStats() {
         PowerStats powerStats = collectPowerStats(false, true);
         assertThat(powerStats.durationMs).isEqualTo(13200);
@@ -356,7 +354,6 @@ public class WifiPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void dump_withPccUidStats() throws Throwable {
         PowerStats powerStats = collectPowerStats(true, true);
         StringWriter sw = new StringWriter();

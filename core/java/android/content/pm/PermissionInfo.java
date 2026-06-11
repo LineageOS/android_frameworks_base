@@ -415,7 +415,6 @@ public class PermissionInfo extends PackageItemInfo implements Parcelable {
      * Determines whether this permission can be obtained by components
      * running in the Private Compute Core restricted environment.
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public static final int FLAG_ALLOWED_IN_PRIVATE_COMPUTE_CORE = 1 << 5;
 
     /**

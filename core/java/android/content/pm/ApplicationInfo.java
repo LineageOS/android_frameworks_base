@@ -3154,8 +3154,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      */
     @Hide
     public boolean shouldBackupAgentRunInPccProcess() {
-        return android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                && backupAgentProcess == BACKUP_AGENT_PROCESS_PCC;
+        return backupAgentProcess == BACKUP_AGENT_PROCESS_PCC;
     }
 
     /**

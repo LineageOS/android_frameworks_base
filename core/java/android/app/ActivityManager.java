@@ -19,7 +19,6 @@ package android.app;
 import static android.app.Instrumentation.DEBUG_FINISH_ACTIVITY;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.app.WindowConfiguration.windowingModeToString;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_RESIZEABLE;
 
@@ -5592,7 +5591,7 @@ public class ActivityManager {
             return PackageManager.PERMISSION_GRANTED;
         }
 
-        if (owningUid >= 0 && enablePccFrameworkSupport()) {
+        if (owningUid >= 0) {
             boolean isCallerPcc = Process.isPrivateComputeCoreUid(uid);
             boolean isOwnerPcc = Process.isPrivateComputeCoreUid(owningUid);
 

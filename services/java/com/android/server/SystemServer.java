@@ -19,7 +19,6 @@ package com.android.server;
 import static android.app.AppCompatCallbacks.CHANGES_DISABLED_FOR_SYSTEM_UID;
 import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.media.tv.flags.Flags.mediaQualityFw;
 import static android.net.NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
@@ -1864,11 +1863,9 @@ public final class SystemServer implements Dumpable {
                 t.traceEnd();
             }
 
-            if (enablePccFrameworkSupport()) {
-                t.traceBegin("StartPccSandboxManagerService");
-                mSystemServiceManager.startService(PccSandboxManagerService.class);
-                t.traceEnd();
-            }
+            t.traceBegin("StartPccSandboxManagerService");
+            mSystemServiceManager.startService(PccSandboxManagerService.class);
+            t.traceEnd();
 
             if (enableLskfResetManager()) {
                 t.traceBegin("StartLskfResetManager");
@@ -1974,15 +1971,13 @@ public final class SystemServer implements Dumpable {
                 }
                 t.traceEnd();
 
-                if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-                    t.traceBegin("StartFileService");
-                    try {
-                        mSystemServiceManager.startService(FileService.class);
-                    } catch (Throwable e) {
-                        reportWtf("starting FileService", e);
-                    }
-                    t.traceEnd();
+                t.traceBegin("StartFileService");
+                try {
+                    mSystemServiceManager.startService(FileService.class);
+                } catch (Throwable e) {
+                    reportWtf("starting FileService", e);
                 }
+                t.traceEnd();
             }
         }
 

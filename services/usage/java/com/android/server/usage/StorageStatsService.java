@@ -16,7 +16,6 @@
 
 package com.android.server.usage;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import static com.android.internal.util.ArrayUtils.defeatNullable;
@@ -424,15 +423,14 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
             callerHasStatsPermission = true;
         }
 
-        boolean isCallFromPccSandbox = enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(Binder.getCallingUid());
+        boolean isCallFromPccSandbox = Process.isPrivateComputeCoreUid(Binder.getCallingUid());
 
         StorageStats storageStats;
         if (defeatNullable(mPackage.getPackagesForUid(appInfo.uid)).length == 1) {
             // Only one package inside UID means we can fast-path
             if (callerHasStatsPermission) {
                 storageStats = queryStatsForUid(volumeUuid, appInfo.uid, callingPackage);
-                if (enablePccFrameworkSupport() && appInfo.pccUid != Process.INVALID_UID) {
+                if (appInfo.pccUid != Process.INVALID_UID) {
                     addStorageStats(/* toStats */ storageStats, queryStatsForUid(volumeUuid,
                             appInfo.pccUid, callingPackage));
                 }
@@ -463,8 +461,7 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
                         ? 0 : UserHandle.getAppId(appInfo.uid);
                 // Only include PCC usage if caller is PCC or has stats permission.
                 int pccId = Process.INVALID_UID;
-                if (enablePccFrameworkSupport()
-                        && (isCallFromPccSandbox || callerHasStatsPermission)
+                if ((isCallFromPccSandbox || callerHasStatsPermission)
                         && appInfo.pccUid != Process.INVALID_UID) {
                     pccId = UserHandle.getAppId(appInfo.pccUid);
                 }
@@ -508,8 +505,7 @@ public class StorageStatsService extends IStorageStatsManager.Stub {
             callerHasStatsPermission = true;
         }
 
-        boolean isCallForPccUid = enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(uid);
+        boolean isCallForPccUid = Process.isPrivateComputeCoreUid(uid);
 
         final String[] packageNames = defeatNullable(mPackage.getPackagesForUid(uid));
         final long[] ceDataInodes = new long[packageNames.length];

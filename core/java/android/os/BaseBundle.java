@@ -1036,7 +1036,6 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * @param key a String, or null
      * @param value a byte array object, or null
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void putByteArray(@Nullable String key, @Nullable byte[] value) {
         unparcel();
         mMap.put(key, value);
@@ -1641,7 +1640,6 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
      * @return a byte[] value, or null
      */
     @Nullable
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public byte[] getByteArray(@Nullable String key) {
         unparcel();
         Object o = mMap.get(key);

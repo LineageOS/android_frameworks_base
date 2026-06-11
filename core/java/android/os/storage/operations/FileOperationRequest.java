@@ -38,7 +38,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * @see android.os.storage.FileManager#enqueueOperation(FileOperationRequest)
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public final class FileOperationRequest implements Parcelable {
 
     /**

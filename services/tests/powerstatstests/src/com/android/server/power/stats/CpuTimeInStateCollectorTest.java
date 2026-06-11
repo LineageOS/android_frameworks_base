@@ -16,7 +16,6 @@
 
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -338,7 +337,6 @@ public class CpuTimeInStateCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_pccUid() throws Exception {
         when(mPackageManager.getAppUidForPrivateComputeCoreUid(eq(UID_PCC))).thenReturn(
                 UID_PCC_PARENT);

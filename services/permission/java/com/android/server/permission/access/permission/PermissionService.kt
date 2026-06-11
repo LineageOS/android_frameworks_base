@@ -568,10 +568,7 @@ class PermissionService(private val service: AccessCheckingService) :
             return PackageManager.PERMISSION_DENIED
         }
 
-        if (
-            android.app.privatecompute.flags.Flags.enablePccFrameworkSupport() &&
-                Process.isPrivateComputeCoreUid(uid)
-        ) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             val permission = service.getState { with(policy) { getPermissions()[permissionName] } }
             if (permission?.isAllowedInPrivateComputeCore != true) {
                 PrivateComputeStatsLogUtil.logPccPermissionCheckResult(

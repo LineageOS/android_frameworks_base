@@ -234,9 +234,7 @@ public class OneTimePermissionUserManager {
                             + " killedDelay=" + revokeAfterkilledDelay);
 
             mUid = uid;
-            mPccUid = android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                    ? android.os.Process.getPrivateComputeCoreUidForAppUid(uid)
-                    : android.os.Process.INVALID_UID;
+            mPccUid = android.os.Process.getPrivateComputeCoreUidForAppUid(uid);
             mPackageName = packageName;
             mDeviceId = deviceId;
             mTimeout = timeout;

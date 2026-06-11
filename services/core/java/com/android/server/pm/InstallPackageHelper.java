@@ -16,7 +16,6 @@
 
 package com.android.server.pm;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.Flags.disallowSdkLibsToBeApps;
 import static android.content.pm.Flags.scanApksInUpdatedApexAsNewInstalls;
 import static android.content.pm.PackageManager.APP_METADATA_SOURCE_APK;
@@ -1043,7 +1042,7 @@ final class InstallPackageHelper {
             ps = mPm.mSettings.getPackageLPr(packageName);
             if (ps != null) {
                 appId = ps.getAppId();
-                pccId = enablePccFrameworkSupport() ? ps.getPccId() : Process.INVALID_UID;
+                pccId = ps.getPccId();
                 ceDataInode = ps.getCeDataInode(userId);
                 // NOTE: We ignore the user specified in the InstallParam because we know this is
                 // an update, and hence need to restore data for all installed users.

@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 /** Manager for interacting with the Private Compute Core (PCC) sandbox. */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 @SystemService(Context.PCC_SANDBOX_SERVICE)
 public final class PccSandboxManager {
 
@@ -138,7 +137,6 @@ public final class PccSandboxManager {
      * @return {@code true} if the app is a trusted system component, {@code false} otherwise.
      */
     @RequiresNoPermission
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public boolean isPccTrustedSystemComponent(int uid, @Nullable String packageName) {
         try {
             return mService.isPccTrustedSystemComponent(uid, packageName);
@@ -183,7 +181,6 @@ public final class PccSandboxManager {
      * @param executor The executor on which the callback will be invoked.
      * @param callback The callback to receive the result of the migration request.
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     @SuppressLint("RequiresPermission")
     public void startNonPccProcessForDataMigration(
             @NonNull @CallbackExecutor Executor executor,

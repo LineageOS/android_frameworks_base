@@ -3051,7 +3051,7 @@ package android.os.storage {
 
 package android.os.storage.operations {
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class FileOperationEnqueueResult implements android.os.Parcelable {
+  public final class FileOperationEnqueueResult implements android.os.Parcelable {
     ctor public FileOperationEnqueueResult(int);
     ctor public FileOperationEnqueueResult(@NonNull String);
   }

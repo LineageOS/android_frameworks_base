@@ -20,7 +20,6 @@ import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.app.PendingIntent.FLAG_IMMUTABLE;
 import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_BOUND_SERVICE;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.os.PowerExemptionManager.REASON_DENIED;
 import static android.os.PowerExemptionManager.reasonCodeToString;
 import static android.os.Process.INVALID_PID;
@@ -1608,7 +1607,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
     }
 
     private int getServiceUid() {
-        return enablePccFrameworkSupport() ? serviceInfo.getUid() : appInfo.uid;
+        return serviceInfo.getUid();
     }
 
     private void updateFgsHasNotificationPermission() {

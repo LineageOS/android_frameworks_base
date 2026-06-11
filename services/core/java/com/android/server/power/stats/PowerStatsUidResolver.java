@@ -243,8 +243,7 @@ public class PowerStatsUidResolver {
         if (android.os.Process.isSdkSandboxUid(uid)) {
             return android.os.Process.getAppUidForSdkSandboxUid(uid);
         }
-        if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             if (mPackageManager == null) {
                 Slog.wtf(TAG, "Cannot find App UID for PCC UID. "
                         + "PackageManager is null.");

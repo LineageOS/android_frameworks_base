@@ -173,7 +173,6 @@ public class KillAppBlockerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testWaitsForPccUid_andUnblocksWhenGone() throws Exception {
         // 1. Setup mocks
         when(mUserManagerService.getUserIds()).thenReturn(new int[]{TEST_USER_ID});

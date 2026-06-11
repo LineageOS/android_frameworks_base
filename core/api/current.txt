@@ -46,7 +46,7 @@ package android {
     field @FlaggedApi("android.permission.flags.content_restriction_role_enabled") public static final String BIND_CONTENT_SAFETY_SERVICE = "android.permission.BIND_CONTENT_SAFETY_SERVICE";
     field public static final String BIND_CONTROLS = "android.permission.BIND_CONTROLS";
     field public static final String BIND_CREDENTIAL_PROVIDER_SERVICE = "android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE";
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final String BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE = "android.permission.BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE";
+    field public static final String BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE = "android.permission.BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE";
     field public static final String BIND_DEVICE_ADMIN = "android.permission.BIND_DEVICE_ADMIN";
     field public static final String BIND_DREAM_SERVICE = "android.permission.BIND_DREAM_SERVICE";
     field public static final String BIND_INCALL_SERVICE = "android.permission.BIND_INCALL_SERVICE";
@@ -268,7 +268,7 @@ package android {
     field @FlaggedApi("android.app.api_rich_ongoing_permission") public static final String POST_PROMOTED_NOTIFICATIONS = "android.permission.POST_PROMOTED_NOTIFICATIONS";
     field @Deprecated public static final String PROCESS_OUTGOING_CALLS = "android.permission.PROCESS_OUTGOING_CALLS";
     field public static final String PROVIDE_OWN_AUTOFILL_SUGGESTIONS = "android.permission.PROVIDE_OWN_AUTOFILL_SUGGESTIONS";
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final String PROVIDE_PRIVATE_COMPUTE_SERVICES = "android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES";
+    field public static final String PROVIDE_PRIVATE_COMPUTE_SERVICES = "android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES";
     field public static final String PROVIDE_REMOTE_CREDENTIALS = "android.permission.PROVIDE_REMOTE_CREDENTIALS";
     field public static final String QUERY_ADVANCED_PROTECTION_MODE = "android.permission.QUERY_ADVANCED_PROTECTION_MODE";
     field public static final String QUERY_ALL_PACKAGES = "android.permission.QUERY_ALL_PACKAGES";
@@ -584,7 +584,7 @@ package android {
     field public static final int backgroundTint = 16843883; // 0x101046b
     field public static final int backgroundTintMode = 16843884; // 0x101046c
     field public static final int backupAgent = 16843391; // 0x101027f
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final int backupAgentProcess = 16844470; // 0x10106b6
+    field public static final int backupAgentProcess = 16844470; // 0x10106b6
     field public static final int backupInForeground = 16844058; // 0x101051a
     field public static final int banner = 16843762; // 0x10103f2
     field public static final int baseline = 16843548; // 0x101031c
@@ -1386,7 +1386,7 @@ package android {
     field public static final int previewLayout = 16844327; // 0x1010627
     field public static final int primaryContentAlpha = 16844114; // 0x1010552
     field public static final int priority = 16842780; // 0x101001c
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final int privateComputeCore = 16844469; // 0x10106b5
+    field public static final int privateComputeCore = 16844469; // 0x10106b5
     field public static final int privateImeOptions = 16843299; // 0x1010223
     field public static final int process = 16842769; // 0x1010011
     field public static final int progress = 16843063; // 0x1010137
@@ -10397,7 +10397,7 @@ package android.app.privatecompute {
     method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryResponse(@Nullable String);
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class DataMigrationToPccService extends android.app.Service {
+  public abstract class DataMigrationToPccService extends android.app.Service {
     ctor public DataMigrationToPccService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onMigrationRequested(@NonNull java.util.function.Consumer<android.app.privatecompute.MigrationRequestResult>);
@@ -10417,14 +10417,14 @@ package android.app.privatecompute {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.EgressResponse> CREATOR;
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class MigrationException extends Exception {
+  public final class MigrationException extends Exception {
     ctor public MigrationException(int, @Nullable String);
     method public int getErrorCode();
     field public static final int ERROR_INVOCATION_FAILED = 1; // 0x1
     field public static final int ERROR_TIMEOUT = 2; // 0x2
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class MigrationRequestResult implements android.os.Parcelable {
+  public final class MigrationRequestResult implements android.os.Parcelable {
     ctor public MigrationRequestResult(int, @Nullable android.os.PersistableBundle);
     method public int describeContents();
     method @NonNull public android.os.PersistableBundle getExtras();
@@ -10435,7 +10435,7 @@ package android.app.privatecompute {
     field public static final int MIGRATION_REQUEST_REJECTED = 2; // 0x2
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public class PccClient {
+  public class PccClient {
     method @NonNull public static android.app.privatecompute.PccClient createInstance(@NonNull android.content.Context, @NonNull android.os.IBinder);
     method public void sendData(@NonNull android.os.Bundle);
   }
@@ -10457,14 +10457,14 @@ package android.app.privatecompute {
     field public static final int STATUS_FAILURE_UNKNOWN = -1; // 0xffffffff
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class PccSandboxManager {
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public boolean isPccTrustedSystemComponent(int, @Nullable String);
+  public final class PccSandboxManager {
+    method public boolean isPccTrustedSystemComponent(int, @Nullable String);
     method public boolean isPrivateComputeServicesUid(int);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public void startNonPccProcessForDataMigration(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.MigrationRequestResult, android.app.privatecompute.MigrationException>);
+    method public void startNonPccProcessForDataMigration(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.app.privatecompute.MigrationRequestResult, android.app.privatecompute.MigrationException>);
     method public void writeToAuditLog(@NonNull android.os.PersistableBundle);
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class PccService extends android.app.Service {
+  public abstract class PccService extends android.app.Service {
     ctor protected PccService();
     method @NonNull public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onReceiveData(@NonNull android.os.Bundle, @NonNull String);
@@ -12160,7 +12160,7 @@ package android.content {
     field public static final String DROPBOX_SERVICE = "dropbox";
     field public static final String EUICC_SERVICE = "euicc";
     field public static final String FILE_INTEGRITY_SERVICE = "file_integrity";
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final String FILE_SERVICE = "file";
+    field public static final String FILE_SERVICE = "file";
     field public static final String GAME_SERVICE = "game";
     field public static final String GRAMMATICAL_INFLECTION_SERVICE = "grammatical_inflection";
     field public static final String HARDWARE_PROPERTIES_SERVICE = "hardware_properties";
@@ -12197,7 +12197,7 @@ package android.content {
     field @FlaggedApi("com.android.npumanager.npumanager_enabled") public static final String NPU_SERVICE = "npu";
     field public static final String NSD_SERVICE = "servicediscovery";
     field public static final String OVERLAY_SERVICE = "overlay";
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final String PCC_SANDBOX_SERVICE = "pcc_sandbox";
+    field public static final String PCC_SANDBOX_SERVICE = "pcc_sandbox";
     field public static final String PEOPLE_SERVICE = "people";
     field public static final String PERFORMANCE_HINT_SERVICE = "performance_hint";
     field public static final String PERSISTENT_DATA_BLOCK_SERVICE = "persistent_data_block";
@@ -14441,7 +14441,7 @@ package android.content.pm {
     method @Nullable public abstract android.graphics.drawable.Drawable getActivityLogo(@NonNull android.content.ComponentName) throws android.content.pm.PackageManager.NameNotFoundException;
     method @Nullable public abstract android.graphics.drawable.Drawable getActivityLogo(@NonNull android.content.Intent) throws android.content.pm.PackageManager.NameNotFoundException;
     method @NonNull public abstract java.util.List<android.content.pm.PermissionGroupInfo> getAllPermissionGroups(int);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public int getAppUidForPrivateComputeCoreUid(int);
+    method public int getAppUidForPrivateComputeCoreUid(int);
     method @Nullable public abstract android.graphics.drawable.Drawable getApplicationBanner(@NonNull android.content.pm.ApplicationInfo);
     method @Nullable public abstract android.graphics.drawable.Drawable getApplicationBanner(@NonNull String) throws android.content.pm.PackageManager.NameNotFoundException;
     method public abstract int getApplicationEnabledSetting(@NonNull String);
@@ -14921,7 +14921,7 @@ package android.content.pm {
     method public int getProtectionFlags();
     method @Nullable public CharSequence loadDescription(@NonNull android.content.pm.PackageManager);
     field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.PermissionInfo> CREATOR;
-    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final int FLAG_ALLOWED_IN_PRIVATE_COMPUTE_CORE = 32; // 0x20
+    field public static final int FLAG_ALLOWED_IN_PRIVATE_COMPUTE_CORE = 32; // 0x20
     field public static final int FLAG_COSTS_MONEY = 1; // 0x1
     field public static final int FLAG_HARD_RESTRICTED = 4; // 0x4
     field public static final int FLAG_IMMUTABLY_RESTRICTED = 16; // 0x10
@@ -35189,7 +35189,7 @@ package android.os {
     method public boolean getBoolean(String);
     method public boolean getBoolean(String, boolean);
     method @Nullable public boolean[] getBooleanArray(@Nullable String);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") @Nullable public byte[] getByteArray(@Nullable String);
+    method @Nullable public byte[] getByteArray(@Nullable String);
     method public double getDouble(String);
     method public double getDouble(String, double);
     method @Nullable public double[] getDoubleArray(@Nullable String);
@@ -35207,7 +35207,7 @@ package android.os {
     method public void putAll(android.os.PersistableBundle);
     method public void putBoolean(@Nullable String, boolean);
     method public void putBooleanArray(@Nullable String, @Nullable boolean[]);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public void putByteArray(@Nullable String, @Nullable byte[]);
+    method public void putByteArray(@Nullable String, @Nullable byte[]);
     method public void putDouble(@Nullable String, double);
     method public void putDoubleArray(@Nullable String, @Nullable double[]);
     method public void putInt(@Nullable String, int);
@@ -36514,7 +36514,7 @@ package android.os {
     method public static boolean isApplicationUid(int);
     method public static final boolean isIsolated();
     method public static final boolean isIsolatedUid(int);
-    method @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final boolean isPrivateComputeCoreUid(int);
+    method public static final boolean isPrivateComputeCoreUid(int);
     method public static final boolean isSdkSandbox();
     method public static final boolean isSdkSandboxUid(int);
     method public static final void killProcess(int);
@@ -37327,7 +37327,7 @@ package android.os.multisensory {
 
 package android.os.storage {
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class FileManager {
+  public final class FileManager {
     method @NonNull public android.os.storage.operations.FileOperationEnqueueResult enqueueOperation(@NonNull android.os.storage.operations.FileOperationRequest);
     method @Nullable public android.os.storage.operations.FileOperationResult fetchResult(@NonNull String);
     method public static int getMaxReportedFailures();
@@ -37414,7 +37414,7 @@ package android.os.storage {
 
 package android.os.storage.operations {
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class FileOperationEnqueueResult implements android.os.Parcelable {
+  public final class FileOperationEnqueueResult implements android.os.Parcelable {
     method public int describeContents();
     method public int getErrorCode();
     method @Nullable public String getRequestId();
@@ -37423,7 +37423,7 @@ package android.os.storage.operations {
     field @NonNull public static final android.os.Parcelable.Creator<android.os.storage.operations.FileOperationEnqueueResult> CREATOR;
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class FileOperationRequest implements android.os.Parcelable {
+  public final class FileOperationRequest implements android.os.Parcelable {
     method public int describeContents();
     method public int getMode();
     method @NonNull public android.os.storage.operations.sources.OperationSource getSource();
@@ -37435,7 +37435,7 @@ package android.os.storage.operations {
     field public static final int OPERATION_MOVE = 1; // 0x1
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public static final class FileOperationRequest.Builder {
+  public static final class FileOperationRequest.Builder {
     ctor public FileOperationRequest.Builder(int);
     method @NonNull public android.os.storage.operations.FileOperationRequest build();
     method @NonNull public android.os.storage.operations.FileOperationRequest.Builder setRegisterCompletionListener(boolean);
@@ -37443,7 +37443,7 @@ package android.os.storage.operations {
     method @NonNull public android.os.storage.operations.FileOperationRequest.Builder setTarget(@NonNull android.os.storage.operations.targets.OperationTarget);
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class FileOperationResult implements android.os.Parcelable {
+  public final class FileOperationResult implements android.os.Parcelable {
     method public int describeContents();
     method public int getErrorCode();
     method @Nullable public String getErrorMessage();
@@ -37473,13 +37473,13 @@ package android.os.storage.operations {
 
 package android.os.storage.operations.sources {
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class AppDataFileSource extends android.os.storage.operations.sources.OperationSource {
+  public final class AppDataFileSource extends android.os.storage.operations.sources.OperationSource {
     ctor public AppDataFileSource(@NonNull java.io.File);
     method @NonNull public java.io.File getFile();
     method @NonNull public String toString();
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class OperationSource {
+  public abstract class OperationSource {
     method @NonNull public abstract String toString();
   }
 
@@ -37487,11 +37487,11 @@ package android.os.storage.operations.sources {
 
 package android.os.storage.operations.targets {
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class OperationTarget {
+  public abstract class OperationTarget {
     method @NonNull public abstract String toString();
   }
 
-  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class PccTarget extends android.os.storage.operations.targets.OperationTarget {
+  public final class PccTarget extends android.os.storage.operations.targets.OperationTarget {
     ctor public PccTarget();
     ctor public PccTarget(@NonNull String);
     method @NonNull public String toString();

@@ -295,8 +295,6 @@ public final class UserHelperTest {
     }
 
     @Test
-    @android.platform.test.annotations.RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testGetUserId_usesGetUid() {
         int pccUid = android.os.Process.FIRST_PCC_UID + 5;
         // Use user 10 to ensure different user ID from PCC (user 0)

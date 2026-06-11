@@ -3322,8 +3322,7 @@ public class DeviceIdleController extends SystemService
             ApplicationInfo ai = mPackageManager.getApplicationInfoAsUser(packageName, 0, userId);
             addPowerSaveTempWhitelistAppDirectInternal(
                     callingUid, ai.uid, durationMs, tempAllowListType, sync, reasonCode, reason);
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                    && ai.pccUid != Process.INVALID_UID) {
+            if (ai.pccUid != Process.INVALID_UID) {
                 addPowerSaveTempWhitelistAppDirectInternal(
                         callingUid, ai.pccUid, durationMs, tempAllowListType,
                         sync, reasonCode, reason);
@@ -3398,8 +3397,7 @@ public class DeviceIdleController extends SystemService
             final ApplicationInfo ai = mPackageManager
                     .getApplicationInfoAsUser(packageName, 0, userId);
             removePowerSaveTempWhitelistAppDirectInternal(ai.uid);
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                    && ai.pccUid != Process.INVALID_UID) {
+            if (ai.pccUid != Process.INVALID_UID) {
                 removePowerSaveTempWhitelistAppDirectInternal(ai.pccUid);
             }
         } catch (NameNotFoundException e) {
@@ -4499,16 +4497,14 @@ public class DeviceIdleController extends SystemService
     private void addAppAndPccIdLocked(
             String pkg, int appId, SparseBooleanArray outAppIds) {
         outAppIds.put(appId, true);
-        if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-            try {
-                ApplicationInfo ai =
-                        mPackageManager.getApplicationInfo(pkg, PackageManager.MATCH_ANY_USER);
-                if (ai.pccUid != Process.INVALID_UID) {
-                    outAppIds.put(ai.pccUid, true);
-                }
-            } catch (NameNotFoundException e) {
-                // Package not found or not initialized; ignore discovery for this build cycle.
+        try {
+            ApplicationInfo ai =
+                    mPackageManager.getApplicationInfo(pkg, PackageManager.MATCH_ANY_USER);
+            if (ai.pccUid != Process.INVALID_UID) {
+                outAppIds.put(ai.pccUid, true);
             }
+        } catch (NameNotFoundException e) {
+            // Package not found or not initialized; ignore discovery for this build cycle.
         }
     }
 

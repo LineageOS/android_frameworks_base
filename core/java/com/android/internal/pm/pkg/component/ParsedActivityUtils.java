@@ -150,10 +150,8 @@ public class ParsedActivityUtils {
                                 | flag(ActivityInfo.FLAG_STATE_NOT_NEEDED, R.styleable.AndroidManifestActivity_stateNotNeeded, sa)
                                 | flag(ActivityInfo.FLAG_SYSTEM_USER_ONLY,
                                         R.styleable.AndroidManifestActivity_systemUserOnly, sa)));
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-                activity.setFlags(activity.getFlags() | flag(ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX,
-                        R.styleable.AndroidManifestActivity_privateComputeCore, sa));
-            }
+            activity.setFlags(activity.getFlags() | flag(ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX,
+                    R.styleable.AndroidManifestActivity_privateComputeCore, sa));
 
             if (!receiver) {
                 activity.setFlags(activity.getFlags() | (flag(ActivityInfo.FLAG_HARDWARE_ACCELERATED, R.styleable.AndroidManifestActivity_hardwareAccelerated, pkg.isHardwareAccelerated(), sa)
@@ -308,16 +306,14 @@ public class ParsedActivityUtils {
 
             ParsedActivityImpl activity = ParsedActivityImpl.makeAlias(targetActivity, target);
 
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-                // unset FLAG_RUN_IN_PCC_SANDBOX and set based on privateComputeCore
-                // value for alias
-                activity.setFlags(activity.getFlags() & ~ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX);
-                boolean aliasMarkedPcc = sa.getBoolean(
-                        R.styleable.AndroidManifestActivityAlias_privateComputeCore,
-                        false);
-                if (aliasMarkedPcc) {
-                    activity.setFlags(activity.getFlags() | ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX);
-                }
+            // unset FLAG_RUN_IN_PCC_SANDBOX and set based on privateComputeCore
+            // value for alias
+            activity.setFlags(activity.getFlags() & ~ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX);
+            boolean aliasMarkedPcc = sa.getBoolean(
+                    R.styleable.AndroidManifestActivityAlias_privateComputeCore,
+                    false);
+            if (aliasMarkedPcc) {
+                activity.setFlags(activity.getFlags() | ActivityInfo.FLAG_RUN_IN_PCC_SANDBOX);
             }
 
             String tag = "<" + parser.getName() + ">";

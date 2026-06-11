@@ -16,7 +16,6 @@
 
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static android.net.NetworkStats.DEFAULT_NETWORK_NO;
 import static android.net.NetworkStats.METERED_NO;
 import static android.net.NetworkStats.ROAMING_NO;
@@ -293,7 +292,6 @@ public class MobileRadioPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_withPccUidStats() throws Throwable {
         PowerStats powerStats = collectPowerStats(true, true);
         assertThat(powerStats.durationMs).isEqualTo(100);
@@ -392,7 +390,6 @@ public class MobileRadioPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_noPerNetworkTypeDataWithPccUidStats() throws Throwable {
         PowerStats powerStats = collectPowerStats(false, true);
         assertThat(powerStats.durationMs).isEqualTo(100);
@@ -455,7 +452,6 @@ public class MobileRadioPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void dump_withPccUidStats() throws Throwable {
         PowerStats powerStats = collectPowerStats(true, true);
         StringWriter sw = new StringWriter();
@@ -514,7 +510,6 @@ public class MobileRadioPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void getCellularBatteryStats_withPccUidStats() throws Throwable {
         mBatteryStats.setPowerStatsCollectorEnabled(BatteryConsumer.POWER_COMPONENT_MOBILE_RADIO,
                 true);

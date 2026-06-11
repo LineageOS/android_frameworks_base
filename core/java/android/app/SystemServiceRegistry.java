@@ -20,7 +20,6 @@ import static android.aiseal.Flags.aisealHostApis;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionManager;
 import static android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2;
 import static android.app.lskfreset.flags.Flags.enableLskfResetManager;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.PackageManager.FEATURE_AISEAL;
 import static android.hardware.serial.flags.Flags.enableWiredSerialApi;
 import static android.permission.flags.Flags.appInteractionAccessControlEnabled;
@@ -852,16 +851,14 @@ public final class SystemServiceRegistry {
                 return new StorageManager(ctx, ctx.mMainThread.getHandler().getLooper());
             }});
 
-        if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-            registerService(Context.FILE_SERVICE, FileManager.class,
-                    new CachedServiceFetcher<FileManager>() {
-                @Override
-                public FileManager createService(ContextImpl ctx) throws ServiceNotFoundException {
-                    IBinder b = ServiceManager.getServiceOrThrow(Context.FILE_SERVICE);
-                    IFileService service = IFileService.Stub.asInterface(b);
-                    return new FileManager(ctx, service);
-                }});
-        }
+        registerService(Context.FILE_SERVICE, FileManager.class,
+                new CachedServiceFetcher<FileManager>() {
+            @Override
+            public FileManager createService(ContextImpl ctx) throws ServiceNotFoundException {
+                IBinder b = ServiceManager.getServiceOrThrow(Context.FILE_SERVICE);
+                IFileService service = IFileService.Stub.asInterface(b);
+                return new FileManager(ctx, service);
+            }});
 
         registerService(Context.STORAGE_STATS_SERVICE, StorageStatsManager.class,
                 new CachedServiceFetcher<StorageStatsManager>() {
@@ -1850,19 +1847,17 @@ public final class SystemServiceRegistry {
                         return b == null ? null : new AppHibernationManager(ctx);
                     }});
 
-        if (enablePccFrameworkSupport()) {
-            registerService(Context.PCC_SANDBOX_SERVICE, PccSandboxManager.class,
-                    new CachedServiceFetcher<PccSandboxManager>() {
-                        @Override
-                        public PccSandboxManager createService(ContextImpl ctx)
-                                throws ServiceNotFoundException {
-                            IPccSandboxManager service;
-                            service = IPccSandboxManager.Stub.asInterface(
-                                    ServiceManager.getServiceOrThrow(Context.PCC_SANDBOX_SERVICE));
-                            return new PccSandboxManager(service, ctx.getOuterContext());
-                        }
-                    });
-        }
+        registerService(Context.PCC_SANDBOX_SERVICE, PccSandboxManager.class,
+                new CachedServiceFetcher<PccSandboxManager>() {
+                    @Override
+                    public PccSandboxManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        IPccSandboxManager service;
+                        service = IPccSandboxManager.Stub.asInterface(
+                                ServiceManager.getServiceOrThrow(Context.PCC_SANDBOX_SERVICE));
+                        return new PccSandboxManager(service, ctx.getOuterContext());
+                    }
+                });
 
         registerService(Context.DREAM_SERVICE, DreamManager.class,
                 new CachedServiceFetcher<DreamManager>() {

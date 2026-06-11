@@ -16,7 +16,6 @@
 
 package com.android.server.privatecompute;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_PACKAGE_NAME;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_CURRENT_TIME_MILLIS;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_REALTIME_NANOS;
@@ -28,7 +27,6 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.when;
 
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import androidx.test.runner.AndroidJUnit4;
 import com.android.server.privatecompute.AuditModeContext.Injector;
 import java.io.File;
@@ -44,7 +42,6 @@ import org.mockito.junit.MockitoRule;
 
 /** Unit tests for {@link AuditLogInMemoryBufferTest}. */
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class AuditLogInMemoryBufferTest {
 
     private static final int MAX_SIZE_KILOBYTES = 10 * 1024; // 10 MB

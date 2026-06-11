@@ -2247,11 +2247,9 @@ public class ParsingPackageUtils {
                         .setRestoreAnyVersion(bool(false,
                                 R.styleable.AndroidManifestApplication_restoreAnyVersion, sa));
 
-                if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-                    pkg.setBackupAgentProcess(
-                            sa.getInt(R.styleable.AndroidManifestApplication_backupAgentProcess,
-                                    ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN));
-                }
+                pkg.setBackupAgentProcess(
+                        sa.getInt(R.styleable.AndroidManifestApplication_backupAgentProcess,
+                                ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN));
 
                 TypedValue v = sa.peekValue(
                         R.styleable.AndroidManifestApplication_fullBackupContent);

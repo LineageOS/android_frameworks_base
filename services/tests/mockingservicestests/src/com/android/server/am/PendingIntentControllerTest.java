@@ -218,7 +218,6 @@ public class PendingIntentControllerTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testRemovePendingIntentsForPackage_withPccUid_cleansUp() {
         final int hostAppId = 10001;
         final int hostUid = UserHandle.getUid(TEST_USER_ID, hostAppId);
@@ -239,30 +238,6 @@ public class PendingIntentControllerTest {
 
         assertCancelReason(CANCEL_REASON_OWNER_FORCE_STOPPED, hostPir.cancelReason);
         assertCancelReason(CANCEL_REASON_OWNER_FORCE_STOPPED, pccPir.cancelReason);
-    }
-
-    @Test
-    @DisableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testRemovePendingIntentsForPackage_withPccUid_flagDisabled_doesNotCleanUp() {
-        final int hostAppId = 10001;
-        final int hostUid = UserHandle.getUid(TEST_USER_ID, hostAppId);
-        final int pccUid = 30001; // Maps to hostAppId 10001
-
-        final PendingIntentRecord pccPir = mPendingIntentController.getIntentSender(
-                ActivityManager.INTENT_SENDER_BROADCAST,
-                TEST_PACKAGE_NAME, TEST_FEATURE_ID, pccUid, TEST_USER_ID, null, null, 0,
-                TEST_INTENTS, null, 0, null);
-
-        final PendingIntentRecord hostPir = mPendingIntentController.getIntentSender(
-                ActivityManager.INTENT_SENDER_BROADCAST,
-                TEST_PACKAGE_NAME, TEST_FEATURE_ID_2, hostUid, TEST_USER_ID, null, null, 0,
-                TEST_INTENTS, null, 0, null);
-
-        mPendingIntentController.removePendingIntentsForPackage(TEST_PACKAGE_NAME,
-                TEST_USER_ID, hostAppId, true, CANCEL_REASON_OWNER_FORCE_STOPPED);
-
-        assertCancelReason(CANCEL_REASON_OWNER_FORCE_STOPPED, hostPir.cancelReason);
-        assertCancelReason(CANCEL_REASON_NULL, pccPir.cancelReason);
     }
 
     @Test

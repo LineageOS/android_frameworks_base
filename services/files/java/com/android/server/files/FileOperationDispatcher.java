@@ -29,7 +29,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Routes file operation requests to the appropriate processor. */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class FileOperationDispatcher {
     private static final String TAG = "FileOperationDispatcher";
 

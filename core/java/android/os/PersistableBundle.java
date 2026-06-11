@@ -17,7 +17,6 @@
 package android.os;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -68,24 +67,13 @@ public final class PersistableBundle extends BaseBundle implements Cloneable, Pa
 
     @Hide
     public static boolean isValidType(Object value) {
-        // When enablePccFrameworkSupport is true, byte[] is supported.
-        // The previous behavior is to not support byte[].
-        if (enablePccFrameworkSupport()) {
-            return (value instanceof Integer) || (value instanceof Long) ||
-                (value instanceof Double) || (value instanceof String) ||
-                (value instanceof int[]) || (value instanceof long[]) ||
-                (value instanceof double[]) || (value instanceof String[]) ||
-                (value instanceof PersistableBundle) || (value == null) ||
-                (value instanceof Boolean) || (value instanceof boolean[]) ||
-                (value instanceof byte[]);
-        } else {
-            return (value instanceof Integer) || (value instanceof Long) ||
-                (value instanceof Double) || (value instanceof String) ||
-                (value instanceof int[]) || (value instanceof long[]) ||
-                (value instanceof double[]) || (value instanceof String[]) ||
-                (value instanceof PersistableBundle) || (value == null) ||
-                (value instanceof Boolean) || (value instanceof boolean[]);
-        }
+        return (value instanceof Integer) || (value instanceof Long) ||
+            (value instanceof Double) || (value instanceof String) ||
+            (value instanceof int[]) || (value instanceof long[]) ||
+            (value instanceof double[]) || (value instanceof String[]) ||
+            (value instanceof PersistableBundle) || (value == null) ||
+            (value instanceof Boolean) || (value instanceof boolean[]) ||
+            (value instanceof byte[]);
     }
 
     /**

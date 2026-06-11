@@ -28,11 +28,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Rule;
@@ -43,8 +38,6 @@ import java.util.Random;
 
 @RunWith(AndroidJUnit4.class)
 public class UserHandleTest {
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     // NOTE: keep logic in sync with system/core/libcutils/tests/multiuser_test.cpp
 
@@ -108,7 +101,6 @@ public class UserHandleTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsSameAppIdWithPcc_identicalAppIds() {
         int appUid = Process.FIRST_APPLICATION_UID + 123;
         int pccUid = Process.FIRST_PCC_UID + 123;
@@ -120,7 +112,6 @@ public class UserHandleTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsSameAppIdWithPcc_pccSupportCrossChecks() {
         int appUid = Process.FIRST_APPLICATION_UID + 123;
         int pccUid = Process.FIRST_PCC_UID + 123;
@@ -135,7 +126,6 @@ public class UserHandleTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsSameAppIdWithPcc_differentAppIds() {
         int appUid1 = Process.FIRST_APPLICATION_UID + 123;
         int pccUid1 = Process.FIRST_PCC_UID + 123;
@@ -149,7 +139,6 @@ public class UserHandleTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsSameAppIdWithPcc_differentUsersSameApp() {
         int appUid1 = Process.FIRST_APPLICATION_UID + 123;
         int pccUid1 = Process.FIRST_PCC_UID + 123;
@@ -160,17 +149,6 @@ public class UserHandleTest {
         assertTrue(UserHandle.isSameAppIdWithPcc(appUid1, u10Pcc1));
         assertTrue(UserHandle.isSameAppIdWithPcc(pccUid1, u10App1));
         assertTrue(UserHandle.isSameAppIdWithPcc(pccUid1, u10Pcc1));
-    }
-
-    @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testIsSameAppIdWithPcc_flagDisabled() {
-        int appUid1 = Process.FIRST_APPLICATION_UID + 123;
-        int pccUid1 = Process.FIRST_PCC_UID + 123;
-
-        // Cross-checks with PCC support but flag is disabled
-        assertFalse(UserHandle.isSameAppIdWithPcc(appUid1, pccUid1));
-        assertFalse(UserHandle.isSameAppIdWithPcc(pccUid1, appUid1));
     }
 
     @Test

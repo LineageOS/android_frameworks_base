@@ -16,7 +16,6 @@
 
 package com.android.server.usage;
 
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
 import static android.app.usage.UsageEvents.Event.CHOOSER_ACTION;
 import static android.app.usage.UsageEvents.Event.CONFIGURATION_CHANGE;
@@ -2455,13 +2454,9 @@ public class UsageStatsService extends SystemService implements
             if (callingUid == packageUid) {
                 return true;
             }
-            if (enablePccFrameworkSupport()) {
-                // If call originates from PCC UID, same app check happens against defining app
-                return callingUserId == targetUserId
-                        && UserHandle.isSameAppIdWithPcc(callingUid, packageUid);
-            }
-
-            return false;
+            // If call originates from PCC UID, same app check happens against defining app
+            return callingUserId == targetUserId
+                    && UserHandle.isSameAppIdWithPcc(callingUid, packageUid);
         }
 
         private boolean isCallingUidSystem() {

@@ -65,7 +65,6 @@ import static android.app.AppOpsManager.opAllowSystemBypassRestriction;
 import static android.app.AppOpsManager.opRestrictsRead;
 import static android.app.AppOpsManager.opToName;
 import static android.app.AppOpsManager.opToPublicName;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.companion.virtual.VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT;
 import static android.content.Intent.ACTION_PACKAGE_REMOVED;
 import static android.content.Intent.EXTRA_REPLACING;
@@ -2169,7 +2168,7 @@ public class AppOpsService extends IAppOpsService.Stub {
         enforceManageAppOpsModes(Binder.getCallingPid(), Binder.getCallingUid(), uid);
         verifyIncomingOp(code);
 
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             Slog.wtf(TAG, "setUidMode() must not be called for PCC UIDs. uid: " + uid
                     + ". Please use the app UID instead.");
             return;
@@ -4853,7 +4852,7 @@ public class AppOpsService extends IAppOpsService.Stub {
         getUidStateLocked(sandboxUid, true);
 
         int pccId = packageState.getPccId();
-        if (enablePccFrameworkSupport() && pccId != Process.INVALID_UID) {
+        if (pccId != Process.INVALID_UID) {
             final int pccUid = UserHandle.getUid(UserHandle.getUserId(uid), pccId);
             if (knownUids != null) {
                 knownUids.put(pccUid, true);
@@ -4970,7 +4969,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private int getUidMode(int uid, String persistentDeviceId, int op) {
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             int pccMode = AppOpsManager.opToPccMode(op);
             if (AppOpsManager.isModeValid(pccMode)) {
                 return pccMode;
@@ -4982,7 +4981,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     private SparseBooleanArray getForegroundOps(int uid, String persistentDeviceId) {
         SparseBooleanArray ops = mAppOpsCheckingService.getForegroundOps(resolveToAppUid(uid),
                 persistentDeviceId);
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             for (int op : mPccOverriddenOps) {
                 int pccMode = AppOpsManager.opToPccMode(op);
                 if (pccMode == AppOpsManager.MODE_FOREGROUND) {
@@ -4998,7 +4997,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     private SparseIntArray getNonDefaultUidModes(int uid, String persistentDeviceId) {
         SparseIntArray modes = mAppOpsCheckingService.getNonDefaultUidModes(resolveToAppUid(uid),
                 persistentDeviceId);
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             for (int op : mPccOverriddenOps) {
                 int pccMode = AppOpsManager.opToPccMode(op);
                 if (pccMode == AppOpsManager.opToDefaultMode(op)) {
@@ -5012,7 +5011,7 @@ public class AppOpsService extends IAppOpsService.Stub {
     }
 
     private int resolveToAppUid(int uid) {
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             return Process.getAppUidForPrivateComputeCoreUid(uid);
         }
         return uid;

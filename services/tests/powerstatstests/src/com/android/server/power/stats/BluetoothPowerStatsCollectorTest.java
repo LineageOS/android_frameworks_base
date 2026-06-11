@@ -15,7 +15,6 @@
  */
 package com.android.server.power.stats;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -219,7 +218,6 @@ public class BluetoothPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void collectStats_withPccUidStats() {
         PowerStats powerStats = collectPowerStats(true);
         assertThat(powerStats.durationMs).isEqualTo(7200);
@@ -291,7 +289,6 @@ public class BluetoothPowerStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void dump_withPccUidStats() throws Throwable {
         PowerStats powerStats = collectPowerStats(true);
         StringWriter sw = new StringWriter();

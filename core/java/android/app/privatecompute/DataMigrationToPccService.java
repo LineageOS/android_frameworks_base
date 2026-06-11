@@ -34,7 +34,6 @@ import java.util.function.Consumer;
  * class and implement {@link #onMigrationRequested()}. The service must require the caller to hold
  * the {@link android.permission.BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE} permission.
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public abstract class DataMigrationToPccService extends Service {
 
     /**
