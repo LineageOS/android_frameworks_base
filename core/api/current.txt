@@ -9378,6 +9378,10 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_DISALLOWED = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") public class Branding {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_lockscreen_message") @NonNull public static final android.app.admin.PolicyIdentifier<String> LOCK_SCREEN_MESSAGE;
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> ASSIST_CONTENT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_ALLOWED = 2; // 0x2
