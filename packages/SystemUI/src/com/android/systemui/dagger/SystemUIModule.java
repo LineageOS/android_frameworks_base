@@ -40,6 +40,7 @@ import com.android.systemui.SystemUISecondaryUserService;
 import com.android.systemui.activity.ActivityModule;
 import com.android.systemui.ambient.dagger.AmbientModule;
 import com.android.systemui.appops.dagger.AppOpsModule;
+import com.android.systemui.apps.data.AppsDataModule;
 import com.android.systemui.assist.AssistModule;
 import com.android.systemui.authentication.AuthenticationModule;
 import com.android.systemui.biometrics.FingerprintInteractiveToAuthProvider;
@@ -221,6 +222,7 @@ import javax.inject.Named;
         ActivityModule.class,
         AmbientModule.class,
         AppOpsModule.class,
+        AppsDataModule.class, //TODO(528377614) remove from SystemUIModule
         AssistModule.class,
         AuthenticationModule.class,
         BiometricsModule.class,
@@ -261,7 +263,7 @@ import javax.inject.Named;
         InputMethodModule.class,
         KeyEventRepositoryModule.class,
         KeyboardModule.class,
-        KeyguardDataQuickAffordanceModule.class,
+        KeyguardDataQuickAffordanceModule.class, //TODO(528377614) remove from SystemUIModule
         LetterboxModule.class,
         LogModule.class,
         MediaProjectionActivitiesModule.class,

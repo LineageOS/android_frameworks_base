@@ -29,6 +29,9 @@ data class KeyguardQuickAffordancePickerRepresentation(
     val name: String,
     @DrawableRes val iconResourceId: Int,
 
+    /** Affordance's icon package name, used for rendering. */
+    val iconPackageName: String? = null,
+
     /** Whether this quick affordance is enabled. */
     val isEnabled: Boolean = true,
 

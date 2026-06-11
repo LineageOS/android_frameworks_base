@@ -17,6 +17,8 @@
 
 package com.android.systemui.keyguard.data.quickaffordance
 
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
+import com.android.systemui.shared.Flags
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -41,17 +43,38 @@ interface KeyguardDataQuickAffordanceModule {
             quickAccessWallet: QuickAccessWalletKeyguardQuickAffordanceConfig,
             qrCodeScanner: QrCodeScannerKeyguardQuickAffordanceConfig,
             videoCamera: VideoCameraQuickAffordanceConfig,
+            appLaunchBuilder: AppLaunchSetupQuickAffordanceConfig,
+            appLaunchConfigFactory: AppLaunchQuickAffordanceConfig.Factory,
         ): Set<KeyguardQuickAffordanceConfig> {
-            return setOf(
-                camera,
-                doNotDisturb,
-                flashlight,
-                home,
-                mute,
-                quickAccessWallet,
-                qrCodeScanner,
-                videoCamera,
-            )
+            if (Flags.appLaunchQuickAffordances()) {
+                val appLaunchConfigs =
+                    (0 until AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS).map {
+                        index ->
+                        appLaunchConfigFactory.create(index)
+                    }
+                return setOf(
+                    appLaunchBuilder,
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                ) + appLaunchConfigs
+            } else {
+                return setOf(
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                )
+            }
         }
     }
 }
