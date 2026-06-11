@@ -1291,13 +1291,13 @@ class SyntheticPasswordManager {
                 sid);
         /*
          * We can upgrade from v1 to v2 because that's just a change in the way that
-         * the SP is stored. However, we can't upgrade to v3 because that is a change
+         * the SP is stored. However, we can't upgrade to v3 or v4 because that is a change
          * in the way that passwords are derived from the SP.
          */
-        byte version =
-                sp.getVersion() == SyntheticPassword.VERSION_3
-                        ? SyntheticPassword.VERSION_3
-                        : SyntheticPassword.VERSION_2;
+        byte version = switch (sp.getVersion()) {
+            case SyntheticPassword.VERSION_3, SyntheticPassword.VERSION_4 -> sp.getVersion();
+            default -> SyntheticPassword.VERSION_2;
+        };
 
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.create(version, protectorType, content);
         saveState(SP_BLOB_NAME, blob.toByte(), protectorId, userId);
@@ -1633,7 +1633,8 @@ class SyntheticPasswordManager {
             return null;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
-        if (blob.mVersion != SyntheticPassword.VERSION_3
+        if (blob.mVersion != SyntheticPassword.VERSION_4
+                && blob.mVersion != SyntheticPassword.VERSION_3
                 && blob.mVersion != SyntheticPassword.VERSION_2
                 && blob.mVersion != SyntheticPassword.VERSION_1) {
             throw new IllegalArgumentException("Unknown blob version: " + blob.mVersion);

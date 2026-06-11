@@ -38,13 +38,15 @@ def personalized_hash(personalization, data):
 
 def derive_subkey(version, personalization):
   sp = personalized_hash(b"sp-split", p0_and_p1)
-  sp = bytes(sp.hex().upper(), encoding="ascii")
+  if version <= 3:
+    # An unnecessary conversion to hex is present in v3 and earlier.
+    sp = bytes(sp.hex().upper(), encoding="ascii")
   if version <= 2:
     return personalized_hash(personalization, sp)
 
   context = b"android-synthetic-password-personalization-context"
   out_length = 32
-  algname = "sha256"
+  algname = "sha256" if version == 3 else "sha512"
 
   h = hmac.new(sp, digestmod=algname)
   h.update((1).to_bytes(4, byteorder="big"))  # counter
@@ -57,6 +59,6 @@ def derive_subkey(version, personalization):
 
 
 personalization = sys.argv[1]
-for version in [2, 3]:
+for version in [2, 3, 4]:
   subkey = derive_subkey(version, bytes(personalization, encoding="ascii"))
   print(f"v{version}: {subkey.hex().upper()}")

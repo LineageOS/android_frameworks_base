@@ -62,6 +62,13 @@ flag {
 }
 
 flag {
+    name: "synthetic_password_v4"
+    namespace: "security"
+    description: "Upgrade synthetic password KDF from HMAC-SHA256 to HMAC-SHA512"
+    bug: "520353285"
+}
+
+flag {
   name: "should_trust_manager_listen_for_primary_auth"
   namespace: "biometrics"
   description: "Causes TrustManagerService to listen for credential attempts and ignore reports from upstream"
