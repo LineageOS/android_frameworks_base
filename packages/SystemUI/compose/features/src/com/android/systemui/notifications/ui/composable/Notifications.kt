@@ -123,7 +123,6 @@ import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScr
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
@@ -427,11 +426,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
     val density = LocalDensity.current
     val expansionFraction by viewModel.expandFraction.collectAsStateWithLifecycle(0f)
     val screenHeight = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
-
-    /** Total vertical stack padding in pixels. */
-    val stackVerticalPaddingPx = {
-        with(density) { (stackTopPadding + stackBottomPadding()).toPx() }.roundToInt()
-    }
 
     val scrimRounding =
         viewModel.shadeScrimRounding.collectAsStateWithLifecycle(ShadeScrimRounding())
