@@ -744,4 +744,120 @@ class AudioModeSessionTest {
         val speakerRoute = createRoute(mSpeaker)
         verify(mCallback).onRoutingResult(any(), eq(speakerRoute), eq(ROUTING_RESULT_SUCCESSFUL))
     }
+
+    @Test
+    fun onAvailableDevicesChanged_newHigherPriorityDeviceConnected_preemptsClientRoute() {
+        val session = createSession()
+        val devices = listOf(mSpeaker, mEarpiece)
+        session.onAvailableDevicesChanged(devices)
+
+        // Request mSpeaker (explicitly selected route)
+        val speakerRoute = createRoute(mSpeaker)
+        val speakerRequestId = session.setRequestedRoute(speakerRoute)
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        session.onCommunicationDeviceChanged(mSpeaker)
+        verify(mCallback).onRoutingResult(speakerRequestId, speakerRoute, ROUTING_RESULT_SUCCESSFUL)
+
+        // Connect mWiredHeadset (higher priority)
+        clearInvocations(mDeviceBroker, mCallback)
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mEarpiece, mWiredHeadset))
+
+        val captor = argumentCaptor<Int>()
+        verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())
+        val externalRequestId = captor.firstValue
+
+        // Fallback should select mWiredHeadset (default)
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
+        session.onCommunicationDeviceChanged(mWiredHeadset)
+        val headsetRoute = createRoute(mWiredHeadset)
+        verify(mCallback)
+            .onRoutingResult(externalRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
+    }
+
+    @Test
+    fun onAvailableDevicesChanged_newEqualPriorityDeviceConnected_preemptsClientRoute() {
+        val session = createSession()
+        // Start with mUsbHeadset
+        val devices = listOf(mSpeaker, mUsbHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mUsbHeadset) // Confirm default route
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Request mUsbHeadset
+        val headsetRoute = createRoute(mUsbHeadset)
+        val headsetRequestId = session.setRequestedRoute(headsetRoute)
+        // Should return early
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+        verify(mCallback).onRoutingResult(headsetRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
+
+        // Connect mWiredHeadset (equal priority 30)
+        clearInvocations(mDeviceBroker, mCallback)
+        session.onAvailableDevicesChanged(listOf(mWiredHeadset, mSpeaker, mUsbHeadset))
+
+        val captor = argumentCaptor<Int>()
+        verify(mCallback).onExternalRequestedRouteChanged(eq(null), captor.capture())
+        val externalRequestId = captor.firstValue
+
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mWiredHeadset), eq(true), eq(true), any())
+        session.onCommunicationDeviceChanged(mWiredHeadset)
+        val fallbackRoute = createRoute(mWiredHeadset)
+        verify(mCallback)
+            .onRoutingResult(externalRequestId, fallbackRoute, ROUTING_RESULT_SUCCESSFUL)
+    }
+
+    @Test
+    fun onAvailableDevicesChanged_newLowerPriorityDeviceConnected_doesNotPreemptClientRoute() {
+        val session = createSession()
+        val devices = listOf(mWiredHeadset)
+        session.onAvailableDevicesChanged(devices)
+        session.onCommunicationDeviceChanged(mWiredHeadset) // Confirm default route
+        clearInvocations(mDeviceBroker, mCallback)
+
+        // Request mWiredHeadset
+        val headsetRoute = createRoute(mWiredHeadset)
+        val headsetRequestId = session.setRequestedRoute(headsetRoute)
+        // Should return early
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+        verify(mCallback).onRoutingResult(headsetRequestId, headsetRoute, ROUTING_RESULT_SUCCESSFUL)
+
+        // Connect mSpeaker (lower priority)
+        clearInvocations(mDeviceBroker, mCallback)
+        session.onAvailableDevicesChanged(listOf(mWiredHeadset, mSpeaker))
+
+        // No preemption callback should be dispatched
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+    }
+
+    @Test
+    fun onAvailableDevicesChanged_unrelatedDeviceChanges_doesNotPreemptClientRoute() {
+        val session = createSession()
+        val devices = listOf(mSpeaker, mScoHeadset)
+        session.onAvailableDevicesChanged(devices)
+
+        val speakerRoute = createRoute(mSpeaker)
+        val speakerRequestId = session.setRequestedRoute(speakerRoute)
+        verify(mDeviceBroker)
+            .setCommunicationDevice(any(), any(), eq(mSpeaker), eq(true), eq(true), any())
+        session.onCommunicationDeviceChanged(mSpeaker)
+
+        // Now, a lower priority device is newly connected. The high priority mScoHeadset
+        // was already connected, so it is NOT newly connected.
+        clearInvocations(mDeviceBroker, mCallback)
+        val mHdmi =
+            AudioDeviceInfo(
+                AudioDevicePort.createForTesting(AudioSystem.DEVICE_OUT_HDMI, "", "hdmi_address")
+            )
+        session.onAvailableDevicesChanged(listOf(mSpeaker, mScoHeadset, mHdmi))
+
+        verify(mCallback, never()).onExternalRequestedRouteChanged(any(), any())
+        verify(mDeviceBroker, never())
+            .setCommunicationDevice(any(), any(), any(), eq(true), eq(true), any())
+    }
 }
