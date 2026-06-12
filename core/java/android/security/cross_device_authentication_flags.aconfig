@@ -14,3 +14,10 @@ flag {
     description: "Schedule refills when the token inventory is low."
     bug: "526786358"
 }
+
+flag {
+    name: "talisman_service_eager_init"
+    namespace: "cross_device_authentication"
+    description: "Initialize the Talisman service eagerly."
+    bug: "477486847"
+}

@@ -28,8 +28,11 @@ import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.app.StatsManager;
 import android.app.StatsManager.PullAtomMetadata;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.OperationCanceledException;
@@ -137,6 +140,24 @@ public class TrustTokenManagerService extends SystemService {
                     ConcurrentUtils.DIRECT_EXECUTOR,
                     new PullTrustTokenState());
             mCanInitialize.set(true);
+            if (android.security.Flags.talismanServiceEagerInit()) {
+                var filter = new IntentFilter();
+                filter.addAction(Intent.ACTION_BOOT_COMPLETED);
+                filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+                mContext.registerReceiver(
+                        new BroadcastReceiver() {
+                            @Override
+                            public void onReceive(Context context, Intent intent) {
+                                try {
+                                    impl();
+                                } catch (TrustTokenUnavailableException e) {
+                                    Slog.e(TAG, "Failed to initialize eagerly: " + e);
+                                }
+                            }
+                        },
+                        filter,
+                        Context.RECEIVER_NOT_EXPORTED);
+            }
         }
     }
 
