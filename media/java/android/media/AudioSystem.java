@@ -22,7 +22,6 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.TestApi;
-import android.bluetooth.BluetoothCodecConfig;
 import android.bluetooth.BluetoothCodecType;
 import android.bluetooth.BluetoothLeAudioCodecConfig;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -44,7 +43,6 @@ import android.telephony.TelephonyManager;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.Pair;
-
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -393,31 +391,6 @@ public class AudioSystem
 
     //TODO b/396350294 : remove when BluetoothLeCodecConfig.SOURCE_CODEC_TYPE_OPUS_HI_RES is public
     private static final int BLUETOOTH_LE_AUDIO_CODEC_CONFIG_SOURCE_CODEC_TYPE_OPUS_HI_RES = 2;
-
-    //TODO b/415848542: replace with BluetoothCodecType.CODEC_ID_LHDC
-    //Remove with a2dpCreateCodecTypeFromIdApi flag
-    private static final int BLUETOOTH_CODEC_CONFIG_SOURCE_CODEC_TYPE_LHDC = 7;
-
-    /**
-     * Convert audio format enum values to Bluetooth codec values
-     */
-    @Hide
-    public static int audioFormatToBluetoothSourceCodec(
-            @AudioFormatNativeEnumForBtCodec int audioFormat) {
-        switch (audioFormat) {
-            case AUDIO_FORMAT_AAC: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_AAC;
-            case AUDIO_FORMAT_SBC: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC;
-            case AUDIO_FORMAT_APTX: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX;
-            case AUDIO_FORMAT_APTX_HD: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX_HD;
-            case AUDIO_FORMAT_LDAC: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_LDAC;
-            case AUDIO_FORMAT_LHDC: return BLUETOOTH_CODEC_CONFIG_SOURCE_CODEC_TYPE_LHDC;
-            case AUDIO_FORMAT_OPUS: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS;
-            default:
-                Log.e(TAG, "Unknown audio format 0x" + Integer.toHexString(audioFormat)
-                        + " for conversion to BT codec");
-                return BluetoothCodecConfig.SOURCE_CODEC_TYPE_INVALID;
-        }
-    }
 
     /**
      * @param audioFormat the audio format to convert to codec ID.

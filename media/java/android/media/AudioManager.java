@@ -9035,20 +9035,12 @@ public class AudioManager {
         }
 
         for (Integer format : formatsList) {
-            if (com.android.bluetooth.flags.Flags.a2dpCreateCodecTypeFromIdApi()) {
-                long codecId = AudioSystem.audioFormatToBluetoothA2dpSourceCodec(format);
-                if (codecId != -1) {
-                    codecConfigList.add(
-                            new BluetoothCodecConfig.Builder()
-                                    .setExtendedCodecType(BluetoothCodecType.createFromId(codecId))
-                                    .build());
-                }
-            } else {
-                int btSourceCodec = AudioSystem.audioFormatToBluetoothSourceCodec(format);
-                if (btSourceCodec != BluetoothCodecConfig.SOURCE_CODEC_TYPE_INVALID) {
-                    codecConfigList.add(
-                            new BluetoothCodecConfig.Builder().setCodecType(btSourceCodec).build());
-                }
+            long codecId = AudioSystem.audioFormatToBluetoothA2dpSourceCodec(format);
+            if (codecId != -1) {
+                codecConfigList.add(
+                        new BluetoothCodecConfig.Builder()
+                                .setExtendedCodecType(BluetoothCodecType.createFromId(codecId))
+                                .build());
             }
         }
         return codecConfigList;
