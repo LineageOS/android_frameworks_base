@@ -111,6 +111,8 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"IKT saileko administratzaileak blokeatu egin dizu pantaila-argazkiak ateratzeko aukera"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Kopiatu"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopiatu pantaila-argazkia arbelean"</string>
+    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
+    <skip />
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editatu"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editatu pantaila-argazkia"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Partekatu"</string>
@@ -561,6 +563,8 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Hasi"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Gelditu"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Akatsen txostena"</string>
+    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
+    <skip />
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"Gailuaren erabileraren zein alderdiri eragin dio?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"Hautatu arazo mota"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"Pantaila-grabaketa"</string>
@@ -1004,19 +1008,23 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Eginda"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Aplikatu"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Desaktibatu"</string>
+    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
+    <skip />
     <string name="bridged_source_device" msgid="3547318634370157430">"Telefonoa"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> gailuaren ezarpenak"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Isila"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Lehenetsia"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatikoa"</string>
-    <string name="notification_bridged_title" msgid="4213554380230273828">"Jakinarazpen hau <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> gailutik dator"</string>
+    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
+    <skip />
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Ez du tonurik jotzen edo dar-dar egiten"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Ez du tonurik jotzen edo dar-dar egiten, baina elkarrizketen atalean agertzen da"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Baliteke tonua jotzea edo dardara egitea, gailuaren ezarpenen arabera"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Baliteke tonua jotzea edo dardara egitea, gailuaren ezarpenen arabera. Modu lehenetsian, <xliff:g id="APP_NAME">%1$s</xliff:g> aplikazioko elkarrizketak burbuila gisa agertzen dira."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Ezarri sistemak zehaztu dezala jakinarazpen honek soinua edo dardara egin behar duen ala ez"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"Lehenetsi gisa ezarri da &lt;b&gt;egoera:&lt;/b&gt;"</string>
-    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> gailuan doi ditzakezu sinkronizatutako jakinarazpenen lehentasuna eta ezarpenak"</string>
+    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"Soinurik gabeko modura aldatu da &lt;b&gt;egoera:&lt;/b&gt;"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"Mailaz igo da &lt;b&gt;egoera:&lt;/b&gt;"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"Mailaz jaitsi da &lt;b&gt;egoera:&lt;/b&gt;"</string>
@@ -1065,6 +1073,10 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> botoia"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Hasiera"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Atzera"</string>
+    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
+    <skip />
+    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
+    <skip />
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Zuriunea"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Sartu"</string>
@@ -1115,8 +1127,7 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Ikusi azkenaldiko aplikazioak"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Ikusi azkenaldiko aplikazioak banan-banan (aurrerantz)"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Ikusi azkenaldiko aplikazioak banan-banan (atzerantz)"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Aldatu fokua sistemaren leihoen artean"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Ireki aplikazioen zerrenda"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Ireki ezarpenak"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Ireki laguntzaile digitala"</string>
@@ -1143,6 +1154,10 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Mugitu mahaigain batetik bestera"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Eraman leiho aktiboa mahaigain batetik bestera"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Sarrera"</string>
+    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
+    <skip />
+    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
+    <skip />
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Aldatu hurrengo hizkuntzara"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Aldatu aurreko hizkuntzara"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Atzitu emojiak"</string>
@@ -1928,16 +1943,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"Istanteko azpitituluak"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"Baliteke efektu batzuek zure mikrofonoarekin ez funtzionatzea."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Atzera"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Bateria: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Ezkerrekoa: %1$s • Eskuinekoa: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Ezkerrekoaren bateria: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Eskuinekoaren bateria: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Entzumen-gailuaren kontrola"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Editatu"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Mugitu"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Kendu guztiak"</string>

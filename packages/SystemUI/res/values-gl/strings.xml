@@ -111,6 +111,8 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"O teu administrador de TI bloqueou a opción de facer capturas de pantalla"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Copiar"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Copiar a captura de pantalla no portapapeis"</string>
+    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
+    <skip />
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar a captura de pantalla"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Compartir"</string>
@@ -561,6 +563,8 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Iniciar"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Deter"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Informe de erros"</string>
+    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
+    <skip />
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"Cal foi o problema na experiencia co dispositivo?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"Selecciona o tipo de problema"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"Gravación de pant."</string>
@@ -1004,19 +1008,23 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Feito"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Aplicar"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Desactivar"</string>
+    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
+    <skip />
     <string name="bridged_source_device" msgid="3547318634370157430">"Teléfono"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"Configuración do dispositivo (<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>)"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Silenciadas"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Configuración predeterminada"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automática"</string>
-    <string name="notification_bridged_title" msgid="4213554380230273828">"Esta notificación é do seguinte dispositivo: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
+    <skip />
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Sen son nin vibración"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Sen son nin vibración, pero aínda aparece na sección de conversas"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Poderían facer que o dispositivo soe ou vibre en función da súa configuración"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Poderían facer que o dispositivo soe ou vibre en función da súa configuración. As conversas de <xliff:g id="APP_NAME">%1$s</xliff:g> móstranse en burbullas de forma predeterminada."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Fai que o sistema determine se a notificación debe emitir un son ou unha vibración"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Estado:&lt;/b&gt; ascendeuse a Predeterminada"</string>
-    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"A prioridade e a configuración das notificacións sincronizadas poden axustarse no teu dispositivo (<xliff:g id="DEVICE_NAME">%1$s</xliff:g>)"</string>
+    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Estado:&lt;/b&gt; o nivel diminuíuse a Silencioso"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Estado:&lt;/b&gt; clasificouse nun nivel superior"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Estado:&lt;/b&gt; clasificouse nun nivel inferior"</string>
@@ -1065,6 +1073,10 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Botón <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Inicio"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Volver"</string>
+    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
+    <skip />
+    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
+    <skip />
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Espazo"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Intro"</string>
@@ -1143,6 +1155,10 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Alternar escritorios"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Mover a ventá activa entre os escritorios"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Entrada"</string>
+    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
+    <skip />
+    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
+    <skip />
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Cambiar ao seguinte idioma"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Cambiar ao idioma anterior"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Acceder aos emojis"</string>
@@ -1928,16 +1944,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"Subtítulos instantáneos"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"É posible que algúns efectos non funcionen co teu micrófono."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Volver"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"Batería: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"Esquerdo: %1$s • Dereito: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"Batería do dispositivo esquerdo: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"Batería do dispositivo dereito: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"Control do dispositivo auditivo"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"Editar"</string>
     <string name="more_options_move" msgid="2226159413422979066">"Mover"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"Quitar todos"</string>

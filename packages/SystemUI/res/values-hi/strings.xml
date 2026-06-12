@@ -111,6 +111,8 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"आईटी एडमिन ने स्क्रीनशॉट लेने पर रोक लगाई है"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"कॉपी करें"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"स्क्रीनशॉट को क्लिपबोर्ड पर कॉपी करें"</string>
+    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
+    <skip />
     <string name="screenshot_edit_label" msgid="8754981973544133050">"बदलाव करें"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"स्क्रीनशॉट में बदलाव करें"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"शेयर करें"</string>
@@ -501,8 +503,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"डिवाइस खोजे जा रहे हैं..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"वाई-फ़ाई या ईथरनेट कनेक्शन उपलब्ध नहीं है"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"डिसकनेक्ट करें"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"ऑडियो"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"मौजूदा माइक"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"आउटपुट"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"इनपुट"</string>
@@ -561,6 +562,8 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"शुरू करें"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"रोकें"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"गड़बड़ी की रिपोर्ट"</string>
+    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
+    <skip />
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"आपके डिवाइस की किस सुविधा में समस्या आ रही थी?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"समस्या का टाइप चुनें"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"स्क्रीन रिकॉर्डर"</string>
@@ -1004,19 +1007,23 @@
     <string name="inline_done_button" msgid="6043094985588909584">"हो गया"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"लागू करें"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"बंद करें"</string>
+    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
+    <skip />
     <string name="bridged_source_device" msgid="3547318634370157430">"फ़ोन"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> की सेटिंग"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"बिना आवाज़ के सूचनाएं दिखाएं"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"डिफ़ॉल्ट"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"अपने-आप"</string>
-    <string name="notification_bridged_title" msgid="4213554380230273828">"यह सूचना आपके <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> से मिली है"</string>
+    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
+    <skip />
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"आवाज़ या वाइब्रेशन न हो"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"कोई आवाज़ या वाइब्रेशन नहीं होता, फिर भी सूचनाएं बातचीत वाले सेक्शन में दिखती हैं"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"डिवाइस की सेटिंग के आधार पर, सूचना आने पर घंटी बज सकती है या वाइब्रेशन हो सकता है"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"डिवाइस की सेटिंग के आधार पर, सूचना आने पर घंटी बज सकती है या वाइब्रेशन हो सकता है. <xliff:g id="APP_NAME">%1$s</xliff:g> पर होने वाली बातचीत, डिफ़ॉल्ट रूप से बबल के तौर पर दिखती है."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"सिस्टम को यह तय करने की अनुमति दें कि इस सूचना के मिलने पर आवाज़ हो या वाइब्रेशन हो"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;स्थिति:&lt;/b&gt; लेवल बढ़ाकर, डिफ़ॉल्ट के तौर पर सेट किया गया"</string>
-    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"सिंक की गई सूचना की प्राथमिकता और सेटिंग को <xliff:g id="DEVICE_NAME">%1$s</xliff:g> पर जाकर बदला जा सकता है"</string>
+    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
+    <skip />
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;स्थिति:&lt;/b&gt; लेवल घटाकर, साइलेंट पर सेट किया गया"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;स्थिति:&lt;/b&gt; रैंकिंग में ऊपर किया गया"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;स्थिति:&lt;/b&gt; रैंकिंग में नीचे किया गया"</string>
@@ -1065,6 +1072,10 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"बटन <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Back"</string>
+    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
+    <skip />
+    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
+    <skip />
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Space"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Enter"</string>
@@ -1115,14 +1126,12 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"हाल ही में इस्तेमाल किए गए ऐप्लिकेशन देखने के लिए"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"हाल में इस्तेमाल किए गए ऐप्लिकेशन पर, सीधे क्रम में वापस जाने के लिए"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"हाल में इस्तेमाल किए गए ऐप्लिकेशन पर, उलटे क्रम में वापस जाने के लिए"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"सिस्टम विंडो के बीच फ़ोकस को एक-एक करके मूव करें"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"ऐप्लिकेशन की सूची खोलने के लिए"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"सेटिंग खोलने के लिए"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"डिजिटल असिस्टेंट खोलने के लिए"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"कॉन्टेक्स्ट के हिसाब से खोज"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"मैजिक पॉइंटर"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"स्क्रीन लॉक करने के लिए"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"नोट बनाने के लिए"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"मल्टीटास्किंग (एक साथ कई काम करना)"</string>
@@ -1143,6 +1152,10 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"अलग-अलग डेस्कटॉप के बीच स्विच करने के लिए"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"ऐक्टिव विंडो को एक से दूसरे डेस्कटॉप पर ले जाएं"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"इनपुट"</string>
+    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
+    <skip />
+    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
+    <skip />
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"अगली भाषा पर स्विच करने के लिए"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"पिछली भाषा पर स्विच करने के लिए"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"इमोजी ऐक्सेस करें"</string>
@@ -1204,7 +1217,7 @@
     <string name="left_icon" msgid="5036278531966897006">"बायां आइकॉन"</string>
     <string name="right_icon" msgid="1103955040645237425">"दायां आइकॉन"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"वे टाइल चुनें जिन्हें छोटा-बड़ा और व्यवस्थित करना है"</string>
-    <string name="drag_to_reorder" msgid="7513498847205344152">"लेआउट का क्रम बदलने के लिए उसे खींचें और छोड़ें"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"टाइल का क्रम बदलने के लिए उसे खींचें और छोड़ें"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"बदलाव करें"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"लेआउट"</string>
     <string name="qs_layout_media_player" msgid="4124860926864492767">"मीडिया प्लेयर"</string>
@@ -1928,16 +1941,11 @@
     <string name="av_live_captions" msgid="802763867449401889">"लाइव कैप्शन"</string>
     <string name="av_effects_mic_warning" msgid="2976735276728015527">"ऐसा हो सकता है कि कुछ इफ़ेक्ट आपके माइक्रोफ़ोन के साथ काम न करें."</string>
     <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"वापस जाएं"</string>
-    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
-    <skip />
-    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
-    <skip />
+    <string name="accessibility_hearing_device_battery_level" msgid="3111506684177133652">"बैटरी: %s"</string>
+    <string name="accessibility_hearing_device_left_right_battery_level" msgid="4680522439388463991">"बाईं: %1$s • दाईं: %2$s"</string>
+    <string name="accessibility_hearing_device_left_battery_level" msgid="5244011098706226930">"बाईं मशीन की बैटरी: %s"</string>
+    <string name="accessibility_hearing_device_right_battery_level" msgid="2150014011257932339">"दाईं मशीन की बैटरी: %s"</string>
+    <string name="accessibility_hearing_device_notification_channel_name" msgid="5647645780274414478">"कान की मशीन का कंट्रोल"</string>
     <string name="more_options_edit" msgid="6337988646114341329">"बदलाव करें"</string>
     <string name="more_options_move" msgid="2226159413422979066">"जगह बदलें"</string>
     <string name="more_options_remove_all" msgid="194855000797536179">"सभी हटाएं"</string>
