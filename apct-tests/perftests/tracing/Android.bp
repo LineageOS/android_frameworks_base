@@ -35,6 +35,7 @@ android_test {
         "collector-device-lib",
         "collector-device-lib-platform",
         "flickerlib-parsers",
+        "frameworks-base-tracing-winscope-lite-java-protos",
         "perfetto_trace_java_protos",
         "platform-test-annotations",
         "services.core",

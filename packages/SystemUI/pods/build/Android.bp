@@ -13,6 +13,8 @@
 // limitations under the License.
 //
 
+// pod-lint-disable: whole-file
+
 /**
  * Rule defaults for sysui pod build rules
  */
@@ -92,11 +94,14 @@ java_defaults {
         // extracting all fixtures that pod tests require into their own fixture pods).
         "SystemUI_test_fixtures",
 
-        "androidx.test.ext.junit",
+        "androidx.test.ext.junit-nodeps", // For the AndroidJUnit4 test runner
         "androidx.test.ext.truth",
         "androidx.test.rules",
+        "androidx.test.runner-nodeps", // For androidx.test.filters.SmallTest etc.
         "hamcrest-library",
+        "junit",
         "kotlinx_coroutines_test",
+        "mockito",
         "mockito-kotlin-nodeps",
         "mockito-target-extended-minus-junit4",
         "platform-test-annotations",

@@ -922,4 +922,204 @@ public class ApplicationsStateRoboTest {
         assertThat(mApplicationsState.isHiddenModule(hiddenModulePackage)).isTrue();
         assertThat(mApplicationsState.isHiddenModule(hiddenApexPackage)).isFalse();
     }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+        android.security.Flags.FLAG_APP_LOCK_CORE
+    })
+    public void mRetrieveFlags_withAppLockPermissionAndFlags_includesAppLockFlag() {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+            ApplicationsState.sInstance = null;
+            ApplicationsState state = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+
+            assertThat(state.mRetrieveFlags & PackageManager.GET_APP_LOCK_INFO)
+                    .isEqualTo(PackageManager.GET_APP_LOCK_INFO);
+            assertThat(state.mAdminRetrieveFlags & PackageManager.GET_APP_LOCK_INFO)
+                    .isEqualTo(PackageManager.GET_APP_LOCK_INFO);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @DisableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+        android.security.Flags.FLAG_APP_LOCK_CORE
+    })
+    public void mRetrieveFlags_withAppLockPermissionAndFlagsDisabled_excludesAppLockFlag() {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+            ApplicationsState.sInstance = null;
+            ApplicationsState state = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+
+            assertThat(state.mRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+            assertThat(state.mAdminRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+        android.security.Flags.FLAG_APP_LOCK_CORE
+    })
+    public void mRetrieveFlags_withoutAppLockPermission_excludesAppLockFlag() {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
+
+            ApplicationsState.sInstance = null;
+            ApplicationsState state = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+
+            assertThat(state.mRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+            assertThat(state.mAdminRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
+    @DisableFlags(android.security.Flags.FLAG_APP_LOCK_CORE)
+    public void mRetrieveFlags_withAppLockPermissionAndOnlyApisFlagEnabled_excludesAppLockFlag() {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+            ApplicationsState.sInstance = null;
+            ApplicationsState state = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+
+            assertThat(state.mRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+            assertThat(state.mAdminRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_APP_LOCK_APIS)
+    @EnableFlags(android.security.Flags.FLAG_APP_LOCK_CORE)
+    public void mRetrieveFlags_withAppLockPermissionAndOnlyCoreFlagEnabled_excludesAppLockFlag() {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+            ApplicationsState.sInstance = null;
+            ApplicationsState state = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+
+            assertThat(state.mRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+            assertThat(state.mAdminRetrieveFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+        android.security.Flags.FLAG_APP_LOCK_CORE
+    })
+    public void onResume_withAppLockPermissionAndFlags_callsGetInstalledAppsWithAppLockFlag()
+            throws RemoteException {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+            ApplicationsState.sInstance = null;
+            mApplicationsState = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+            mSession.onDestroy();
+            mSession = mApplicationsState.newSession(mCallbacks);
+
+            when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                    .thenReturn(new ParceledListSlice<>(new ArrayList<>()));
+
+            mSession.onResume();
+            processAllMessages();
+
+            ArgumentCaptor<Long> flagsCaptor = ArgumentCaptor.forClass(Long.class);
+            verify(mPackageManagerService).getInstalledApplications(
+                    flagsCaptor.capture(), anyInt());
+
+            long capturedFlags = flagsCaptor.getValue();
+            assertThat(capturedFlags & PackageManager.GET_APP_LOCK_INFO)
+                    .isEqualTo(PackageManager.GET_APP_LOCK_INFO);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+        android.security.Flags.FLAG_APP_LOCK_CORE
+    })
+    public void onResume_withoutAppLockPermission_callsGetInstalledAppsWithoutAppLockFlag()
+            throws RemoteException {
+        ApplicationsState savedInstance = ApplicationsState.sInstance;
+        try {
+            when(mApplication.checkPermission(
+                    eq(android.Manifest.permission.LOCK_APPS),
+                    anyInt(),
+                    anyInt()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
+
+            ApplicationsState.sInstance = null;
+            mApplicationsState = ApplicationsState.getInstance(
+                    mApplication, mPackageManagerService);
+            mSession.onDestroy();
+            mSession = mApplicationsState.newSession(mCallbacks);
+
+            when(mPackageManagerService.getInstalledApplications(anyLong(), anyInt()))
+                    .thenReturn(new ParceledListSlice<>(new ArrayList<>()));
+
+            mSession.onResume();
+            processAllMessages();
+
+            ArgumentCaptor<Long> flagsCaptor = ArgumentCaptor.forClass(Long.class);
+            verify(mPackageManagerService).getInstalledApplications(
+                    flagsCaptor.capture(), anyInt());
+
+            long capturedFlags = flagsCaptor.getValue();
+            assertThat(capturedFlags & PackageManager.GET_APP_LOCK_INFO).isEqualTo(0);
+        } finally {
+            ApplicationsState.sInstance = savedInstance;
+        }
+    }
 }

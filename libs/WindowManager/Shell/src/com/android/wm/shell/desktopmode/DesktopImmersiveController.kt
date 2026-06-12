@@ -41,6 +41,7 @@ import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionHandler
 import com.android.wm.shell.transition.Transitions.TransitionObserver
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
+import com.android.wm.shell.shared.animation.Interpolators
 import java.io.PrintWriter
 
 /**
@@ -339,6 +340,9 @@ class DesktopImmersiveController(
                     BOUNDS_PROPERTY,
                     Keyframe.ofObject(0f, startBounds),
                     Keyframe.ofObject(1f, endBounds).apply {
+                        // Note: Keyframe interpolators are compounded with the base animator
+                        // interpolator. The base animator must be set to LINEAR for this to
+                        // behave as pure DecelerateInterpolator.
                         interpolator = DecelerateInterpolator()
                     },
                 )
@@ -347,6 +351,9 @@ class DesktopImmersiveController(
             if (surfaceControlPropertyValuesHolder == null) arrayOf(boundsHolder)
             else arrayOf(boundsHolder, surfaceControlPropertyValuesHolder.propertyValuesHolder)
         ValueAnimator.ofPropertyValuesHolder(*holders).apply {
+            // Use a linear interpolator as the base so that keyframe-level interpolators do not
+            // get compounded with the default AccelerateDecelerateInterpolator of ValueAnimator.
+            interpolator = Interpolators.LINEAR
             duration = FULL_IMMERSIVE_ANIM_DURATION_MS
             addListener(
                 onEnd = {

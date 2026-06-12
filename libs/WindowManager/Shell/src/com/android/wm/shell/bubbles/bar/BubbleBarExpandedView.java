@@ -22,10 +22,14 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Outline;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -54,6 +58,7 @@ import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.logging.BubbleLogger;
 import com.android.wm.shell.bubbles.util.BubblePolicyHelper;
 import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper;
+import com.android.wm.shell.common.BoxShadowHelper;
 import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.HasWMComponent;
 import com.android.wm.shell.dagger.WMComponent;
@@ -201,6 +206,18 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     private int mImeTop = 0;
     private int mSwipeDownClip = 0;
 
+    private boolean mIsTaskFocused = false;
+    // For drawing the outline around the bubble, if the focus border is enabled.
+    private Paint mBorderPaint;
+    // The width of the border to draw around the bubble, if the focus border is enabled. The border
+    // is visible when the bubble is focused, and transparent when the bubble is not focused. The
+    // border is applied so that the TaskView of the bubble content is the original size, and the
+    // expanded view as a whole is larger on all sides by mBorderWidth.
+    private float mBorderWidth;
+    private final RectF mTempRectF = new RectF();
+    private int mCurrentBorderColor;
+    private int mFocusedBorderColor;
+
     // Ideally this would be package private, but we have to set this in a fake for test and we
     // don't yet have dagger set up for tests, so have to set manually
     @VisibleForTesting
@@ -246,6 +263,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mCaptionHeight = context.getResources().getDimensionPixelSize(
                 R.dimen.bubble_bar_expanded_view_caption_height);
         mCaptionView = findViewById(R.id.bubble_bar_caption_view);
+        mBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         applyThemeAttrs();
         setClipToOutline(true);
         setOutlineProvider(new ViewOutlineProvider() {
@@ -367,7 +385,15 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         addView(mTaskView, lp);
         mTaskView.setEnableSurfaceClipping(true);
         mTaskView.setClipBounds(null);
-        mTaskView.setCornerRadius(mCurrentCornerRadius);
+        boolean isOutlineEnabled = mFeatureConfig != null
+                && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId());
+        if (isOutlineEnabled) {
+            // Set the TaskView radius to the smaller radius, since mCurrentCornerRadius is applied
+            // to the expanded view and includes the focus border width to give a concentric corner.
+            mTaskView.setCornerRadius(mRestingCornerRadius);
+        } else {
+            mTaskView.setCornerRadius(mCurrentCornerRadius);
+        }
         mTaskView.setVisibility(VISIBLE);
         mTaskView.setCaptionInsets(Insets.of(0, mCaptionHeight, 0, 0));
     }
@@ -389,10 +415,29 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mDraggedCornerRadius = getResources().getDimensionPixelSize(
                 R.dimen.bubble_bar_expanded_view_corner_radius_dragged);
 
-        mCurrentCornerRadius = mRestingCornerRadius;
+        mBorderWidth = getResources().getDimension(R.dimen.bubble_bar_expanded_view_border_width);
+        if (mBorderPaint != null) {
+            mBorderPaint.setStrokeWidth(mBorderWidth);
+            mBorderPaint.setStyle(Paint.Style.STROKE);
+        }
+
+        mFocusedBorderColor = resolveFocusedBorderColor();
+        mCurrentBorderColor = getBorderColor(mIsTaskFocused);
+
+        boolean isOutlineEnabled = mFeatureConfig != null
+                && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId());
+
+        if (isOutlineEnabled) {
+            int p = (int) mBorderWidth;
+            setPadding(p, p, p, p);
+        } else {
+            setPadding(0, 0, 0, 0);
+        }
+        setCornerRadius(mRestingCornerRadius);
 
         if (mTaskView != null) {
-            mTaskView.setCornerRadius(mCurrentCornerRadius);
+            // Ensure the TaskView is set up with radius.
+            mTaskView.setCornerRadius(mRestingCornerRadius);
             mTaskView.setCaptionInsets(Insets.of(0, mCaptionHeight, 0, 0));
         }
     }
@@ -423,7 +468,20 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
         if (mTaskView != null) {
-            mTaskView.layout(l, t, r, t + mTaskView.getMeasuredHeight());
+            if (mFeatureConfig != null
+                    && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId())) {
+                // When the focus outline is enabled, padding is applied to the parent.
+                // super.onLayout() automatically shifts child bounds using the parent's padding, so
+                // no need to layout here; we only need to post the location change notification to
+                // inform the TaskView that the padding has been applied.
+                post(() -> {
+                    if (mTaskView != null) {
+                        mTaskView.onLocationChanged();
+                    }
+                });
+            } else {
+                mTaskView.layout(l, t, r, t + mTaskView.getMeasuredHeight());
+            }
         }
     }
 
@@ -471,9 +529,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             mBubble.setIsTaskValidToBubbleOnSmallScreen(
                     isTaskResizable || isNonResizableTaskAndValidOnSmallScreen);
         }
+        if (taskInfo != null) {
+            setTaskFocused(taskInfo.isFocused);
+        }
     }
-
-
 
     @Override
     public void onBackPressed() {
@@ -749,13 +808,120 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     }
 
     /** Update corner radius */
-    public void setCornerRadius(float cornerRadius) {
-        if (mCurrentCornerRadius != cornerRadius) {
+    private void setCornerRadius(float cornerRadius) {
+        boolean outlineEnabled = mFeatureConfig != null
+                && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId());
+        if (outlineEnabled) {
+            float incomingOuterRadius = cornerRadius + mBorderWidth;
+            if (mCurrentCornerRadius != incomingOuterRadius) {
+                mCurrentCornerRadius = incomingOuterRadius;
+            }
+            if (mTaskView != null) {
+                // The TaskView should have the smaller radius set, so the rounded corners are
+                // concentric.
+                mTaskView.setCornerRadius(cornerRadius);
+            }
+            invalidateOutline();
+            // Ensure the view itself is updated as well, since the focus outline is drawn
+            // within the view. This is especially important during a bubble drag, since the
+            // bubble changes corner radius before and after the drag.
+            invalidate();
+        } else if (mCurrentCornerRadius != cornerRadius) {
             mCurrentCornerRadius = cornerRadius;
             if (mTaskView != null) {
                 mTaskView.setCornerRadius(cornerRadius);
             }
             invalidateOutline();
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (mFeatureConfig != null && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId())
+                && mIsOverflow && getVisibility() == VISIBLE) {
+            BubbleLog.d("BubbleBarExpandedView.onWindowFocusChanged() overflow hasWindowFocus=%b",
+                    hasWindowFocus);
+            // Since the Overflow is not hosting a task, we need to listen to window focus changes
+            // to know when focus comes on or off the overflow view.
+            setTaskFocused(hasWindowFocus);
+        }
+    }
+
+    /** Updates the focus; if the focus has changed then trigger a re-draw of the view. */
+    @VisibleForTesting
+    void setTaskFocused(boolean focused) {
+        if (mFeatureConfig != null
+                && !mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId())) {
+            return;
+        }
+        // Prevent abrupt border popping during active transition animations
+        if (!focused && isAnimating()) {
+            return;
+        }
+
+        if (mIsTaskFocused != focused) {
+            mIsTaskFocused = focused;
+            mCurrentBorderColor = getBorderColor(focused);
+            BubbleLog.d("BubbleBarExpandedView.setTaskFocused() mIsTaskFocused=%b", mIsTaskFocused);
+            invalidate();
+        }
+    }
+
+    @VisibleForTesting
+    boolean isTaskFocused() {
+        return mIsTaskFocused;
+    }
+
+    @VisibleForTesting
+    int getBorderWidthPixels() {
+        return (int) mBorderWidth;
+    }
+
+    private int getBorderColor(boolean focused) {
+        return focused ? mFocusedBorderColor : Color.TRANSPARENT;
+    }
+
+    /** Load the focused border color based on the current theme (light or dark mode. */
+    private int resolveFocusedBorderColor() {
+        int color;
+        try {
+            color = getContext().getColor(
+                    com.android.internal.R.color.materialColorSecondaryContainer);
+        } catch (Exception e) {
+            // Fallback to the original gray border style color if not resolved.
+            boolean isNightMode =
+                    (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                            == Configuration.UI_MODE_NIGHT_YES;
+            int styleId = isNightMode ? R.style.BorderSettingsFocusedDark
+                    : R.style.BorderSettingsFocusedLight;
+            color = BoxShadowHelper.getBorderSettings(getContext(), styleId).color;
+        }
+        return color;
+    }
+
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (mIsTaskFocused) {
+            float halfWidth = mBorderWidth / 2f;
+            // Subtract mBottomClip to draw the bottom border stroke at the keyboard (IME) crop
+            // boundary when clipped.
+            mTempRectF.set(0, 0, getWidth(), getHeight() - mBottomClip);
+
+            // Inset the draw bounds by exactly halfWidth. This ensures the stroke's inner edge
+            // aligns perfectly with the TaskView's 3dp padded boundary, nesting the app content
+            // snugly inside the border with no gap, while keeping the outer edge flush with the
+            // container window bounds.
+            mTempRectF.inset(halfWidth, halfWidth);
+
+            mBorderPaint.setColor(mCurrentBorderColor);
+
+            // Draw concentric rounded border, so the focus outline lines up with the TaskView's
+            // rounded corners.
+            float radius = mCurrentCornerRadius - halfWidth;
+            canvas.drawRoundRect(mTempRectF, radius, radius, mBorderPaint);
         }
     }
 
@@ -832,6 +998,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
                         mTaskView.getHeight() - mBottomClip);
                 mTaskView.setClipBounds(clipBounds);
             }
+        }
+
+        // Repaint the focus border outline canvas to follow the keyboard clip dynamically
+        if (mIsTaskFocused) {
+            invalidate();
         }
     }
 
@@ -929,6 +1100,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         pw.print(prefix); pw.print("  isClipping: "); pw.println(mIsClipping);
         pw.print(prefix); pw.print("  bottomClip: "); pw.println(mBottomClip);
         pw.print(prefix); pw.print("  imeTop: "); pw.println(mImeTop);
+        if (mFeatureConfig != null
+                && mFeatureConfig.isFocusOutlineEnabled(mContext.getDisplayId())) {
+            pw.print(prefix); pw.print("  isTaskFocused: "); pw.println(mIsTaskFocused);
+        }
         if (mTaskView != null) {
             pw.print(prefix); pw.print("  tv-alpha: "); pw.println(mTaskView.getAlpha());
             pw.print(prefix); pw.print("  tv-viewVis: "); pw.println(mTaskView.getVisibility());

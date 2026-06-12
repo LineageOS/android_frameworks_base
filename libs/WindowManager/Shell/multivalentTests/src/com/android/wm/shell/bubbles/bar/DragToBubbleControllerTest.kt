@@ -37,6 +37,7 @@ import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.DeviceConfig
 import com.android.wm.shell.shared.bubbles.DragZoneFactory
 import com.android.wm.shell.shared.bubbles.DropTargetView
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
@@ -67,7 +68,8 @@ class DragToBubbleControllerTest {
             isRtl = false,
             insets = Insets.of(0, 0, 0, 0),
         )
-    private val bubblePositioner = BubblePositioner(context, deviceConfig)
+    private val bubblePositioner =
+        BubblePositioner(context, deviceConfig, FakeBubbleFeatureConfig())
     private val bubbleController: BubbleController = mock {
         on { positioner } doReturn bubblePositioner
     }

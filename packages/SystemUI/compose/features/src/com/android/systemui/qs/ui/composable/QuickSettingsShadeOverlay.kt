@@ -17,13 +17,14 @@
 package com.android.systemui.qs.ui.composable
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -325,7 +326,16 @@ private fun ContentScope.QuickSettingsContainer(
                 .semantics { paneTitle = accessibilityTitle }
                 .sysuiResTag("quick_settings_container"),
         targetState = currentTargetState,
-        transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(500)) },
+        transitionSpec = {
+            if (isAlwaysComposedContentVisible()) {
+                fadeIn(tween(500)) togetherWith fadeOut(tween(500))
+            } else {
+                // Since the content is always composed, reset any pending animations when this
+                // content becomes invisible. Otherwise, the animation may get paused and resumed
+                // when this overlay becomes visible again.
+                EnterTransition.None togetherWith ExitTransition.None
+            }
+        },
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {

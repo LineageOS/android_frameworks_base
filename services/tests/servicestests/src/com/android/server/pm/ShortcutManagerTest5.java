@@ -27,24 +27,28 @@ import static org.mockito.Mockito.when;
 
 import android.app.Activity;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutServiceInternal;
 import android.content.res.XmlResourceParser;
 import android.os.Looper;
 import android.platform.test.annotations.Presubmit;
+import android.provider.Settings;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
 
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
 import java.util.List;
 import java.util.Set;
-
-import org.junit.runner.RunWith;
-import org.junit.Test;
 
 /**
  * Unit tests for all the IPackageManager related methods in {@link ShortcutService}.
@@ -60,6 +64,10 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
 
     private String mMyPackage;
     private int mMyUserId;
+
+    private String mSettingsPackage;
+    private ComponentName mSettingsActivity;
+    private ComponentName mInvalidSettingsActivity;
 
     public static class ShortcutEnabled extends Activity {
     }
@@ -77,6 +85,29 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
 
         mMyPackage = getTestContext().getPackageName();
         mMyUserId = android.os.Process.myUserHandle().getIdentifier();
+
+        Intent settingsIntent = new Intent(Settings.ACTION_SETTINGS);
+        PackageManager pm = getTestContext().getPackageManager();
+        ResolveInfo settingsResolveInfo = pm.resolveActivity(
+                settingsIntent, PackageManager.MATCH_DEFAULT_ONLY);
+        if (settingsResolveInfo != null && settingsResolveInfo.activityInfo != null) {
+            mSettingsPackage = settingsResolveInfo.activityInfo.packageName;
+            Intent launcherIntent = new Intent(Intent.ACTION_MAIN);
+            launcherIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+            launcherIntent.setPackage(mSettingsPackage);
+            ResolveInfo launcherResolveInfo = pm.resolveActivity(launcherIntent, 0);
+            if (launcherResolveInfo != null && launcherResolveInfo.activityInfo != null) {
+                mSettingsActivity = new ComponentName(
+                        mSettingsPackage, launcherResolveInfo.activityInfo.name);
+            } else {
+                mSettingsActivity = new ComponentName(
+                        mSettingsPackage, settingsResolveInfo.activityInfo.name);
+            }
+        } else {
+            mSettingsPackage = "com.android.settings";
+            mSettingsActivity = ComponentName.unflattenFromString("com.android.settings/.Settings");
+        }
+        mInvalidSettingsActivity = new ComponentName(mSettingsPackage, "xxx");
     }
 
     @Test
@@ -153,7 +184,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     public void testGetInstalledPackages() {
         List<PackageInfo> apks = mShortcutService.getInstalledPackages(mMyUserId);
 
-        Set<String> expectedPackages = set("com.android.settings", mMyPackage);
+        Set<String> expectedPackages = set(mSettingsPackage, mMyPackage);
         for (PackageInfo pi : apks) {
             expectedPackages.remove(pi.packageName);
         }
@@ -163,10 +194,10 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     @Test
     public void testGetDefaultMainActivity() {
         ComponentName cn = mShortcutService.injectGetDefaultMainActivity(
-                "com.android.settings", mMyUserId);
+                mSettingsPackage, mMyUserId);
 
         assertEquals(
-                ComponentName.unflattenFromString("com.android.settings/.Settings"),
+                mSettingsActivity,
                 cn);
 
         // This package has no main activity.
@@ -181,9 +212,9 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     @Test
     public void testIsMainActivity() {
         assertTrue(mShortcutService.injectIsMainActivity(
-                ComponentName.unflattenFromString("com.android.settings/.Settings"), mMyUserId));
+                mSettingsActivity, mMyUserId));
         assertFalse(mShortcutService.injectIsMainActivity(
-                ComponentName.unflattenFromString("com.android.settings/.xxx"), mMyUserId));
+                mInvalidSettingsActivity, mMyUserId));
         assertFalse(mShortcutService.injectIsMainActivity(
                 ComponentName.unflattenFromString("no.such.package/.xxx"), mMyUserId));
 
@@ -197,7 +228,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     @Test
     public void testGetMainActivities() {
         assertEquals(1, mShortcutService.injectGetMainActivities(
-                "com.android.settings", mMyUserId).size());
+                mSettingsPackage, mMyUserId).size());
 
         // This APK has no main activities.
         assertEquals(0, mShortcutService.injectGetMainActivities(
@@ -207,9 +238,9 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     @Test
     public void testIsActivityEnabledAndExported() {
         assertTrue(mShortcutService.injectIsActivityEnabledAndExported(
-                ComponentName.unflattenFromString("com.android.settings/.Settings"), mMyUserId));
+                mSettingsActivity, mMyUserId));
         assertFalse(mShortcutService.injectIsActivityEnabledAndExported(
-                ComponentName.unflattenFromString("com.android.settings/.xxx"), mMyUserId));
+                mInvalidSettingsActivity, mMyUserId));
         assertFalse(mShortcutService.injectIsActivityEnabledAndExported(
                 ComponentName.unflattenFromString("no.such.package/.xxx"), mMyUserId));
 
@@ -242,7 +273,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         // Should return false (not throw) for a nonexistent or null activity.
         ai = mock(ActivityInfo.class);
         when(ai.getComponentName()).thenReturn(
-                ComponentName.unflattenFromString("com.android.settings/.xxx"));
+                mInvalidSettingsActivity);
         assertFalse(mShortcutService.isEnabled(ai, mMyUserId));
 
         ai = mock(ActivityInfo.class);

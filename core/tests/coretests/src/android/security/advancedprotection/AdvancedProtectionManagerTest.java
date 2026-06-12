@@ -26,6 +26,7 @@ import static android.security.advancedprotection.AdvancedProtectionManager.FEAT
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_DEBUGGING_FEATURES;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
+import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_USB;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_WEP;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_ENABLE_MTE;
@@ -228,6 +229,10 @@ public class AdvancedProtectionManagerTest {
         assertEquals("DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES",
                 AdvancedProtectionManager.featureIdToString(
                         FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES));
+        assertEquals(
+                "DISALLOW_STATE_CHANGE_VIA_ADB",
+                AdvancedProtectionManager.featureIdToString(
+                        FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB));
     }
 
     @Test
@@ -371,5 +376,20 @@ public class AdvancedProtectionManagerTest {
         assertEquals("DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES",
                 AdvancedProtectionManager.featureIdToString(
                         FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES));
+    }
+
+    @Test
+    public void featureIdToString_disableAdbSetAapmCommandFlagEnabled_returnsCorrectString() {
+        assertEquals(
+                "DISALLOW_STATE_CHANGE_VIA_ADB",
+                AdvancedProtectionManager.featureIdToString(
+                        FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB));
+    }
+
+    @Test
+    public void featureStringToId_disableAdbSetAapmCommandFlagEnabled_returnsCorrectId() {
+        assertEquals(
+                FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB,
+                AdvancedProtectionManager.featureStringToId("DISALLOW_STATE_CHANGE_VIA_ADB"));
     }
 }

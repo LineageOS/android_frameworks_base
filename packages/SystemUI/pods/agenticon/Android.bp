@@ -21,8 +21,10 @@ java_library {
     name: "com.android.systemui.agenticon_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "com.android.systemui.flags_api",
         "com_android_systemui_flags_lib",
+        // go/keep-sorted end
     ],
 }
 
@@ -31,15 +33,17 @@ android_library {
     defaults: ["sysui_main"],
     manifest: "AndroidManifest.xml",
     static_libs: [
+        // go/keep-sorted start
         "SystemUI-res",
         "SystemUILogLib",
         "SystemUISharedLib",
         "androidx.annotation_annotation",
         "androidx.compose.runtime_runtime",
-        "com.android.systemui_api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.demomode_api",
         "com.android.systemui.statusbar.commandline_api",
+        "com.android.systemui_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -47,10 +51,12 @@ java_library {
     name: "com.android.systemui.agenticon_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
-        "com.android.systemui_api",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_main",
+        "com.android.systemui_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -63,20 +69,17 @@ android_library {
     name: "com.android.systemui.agenticon_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
+        "SystemUI-res",
         "SystemUILogLib",
-        "com.android.systemui_api",
         "androidx.compose.runtime_runtime",
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.agenticon_api",
         "com.android.systemui.agenticon_main",
         "com.android.systemui.demomode_api",
-        "com.android.systemui.util.settings_api",
         "com.android.systemui.statusbar.commandline_api",
+        "com.android.systemui.util.settings_api",
+        "com.android.systemui_api",
         "com_android_systemui_flags_lib",
-        "junit",
-        "mockito-kotlin-nodeps",
-        "platform-test-annotations",
-        "SystemUI-res",
+        // go/keep-sorted end
     ],
 }

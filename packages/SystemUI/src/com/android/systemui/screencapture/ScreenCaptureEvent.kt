@@ -26,6 +26,8 @@ enum class ScreenCaptureEvent(private val id: Int) : UiEventEnum {
 
     @UiEvent(doc = "Closed the large-screen pre-capture UI without any capture")
     SCREEN_CAPTURE_LARGE_SCREEN_CLOSE_UI_WITHOUT_CAPTURE(2486),
+    @UiEvent(doc = "Closed the large-screen pre-capture UI by pressing Escape key")
+    SCREEN_CAPTURE_LARGE_SCREEN_CLOSE_UI_BY_ESC(2856),
     @UiEvent(doc = "Requested a fullscreen screenshot from the large-screen pre-capture UI")
     SCREEN_CAPTURE_LARGE_SCREEN_FULLSCREEN_SCREENSHOT_REQUESTED(2490),
     @UiEvent(doc = "Requested a partial screenshot from the large-screen pre-capture UI")

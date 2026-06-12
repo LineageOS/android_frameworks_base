@@ -28,9 +28,9 @@
     android:orientation="vertical">
 
     <LinearLayout
-        android:id="@+id/app_info_pill"
+        android:id="@+id/app_pill"
         android:layout_width="@dimen/desktop_mode_handle_menu_width"
-        android:layout_height="@dimen/desktop_mode_handle_menu_app_info_pill_height"
+        android:layout_height="@dimen/desktop_mode_handle_menu_app_pill_height"
         android:layout_marginTop="@dimen/desktop_mode_handle_menu_margin_top"
         android:layout_marginStart="1dp"
         android:elevation="@dimen/desktop_mode_handle_menu_pill_elevation"
@@ -83,6 +83,13 @@
         android:orientation="vertical"
         android:elevation="@dimen/desktop_mode_handle_menu_pill_elevation"
         android:background="@drawable/desktop_mode_decor_handle_menu_background">
+
+        <com.android.wm.shell.windowdecor.HandleMenuActionButton
+            android:id="@+id/app_info_button"
+            android:contentDescription="@*android:string/app_info"
+            android:text="@*android:string/app_info"
+            android:src="@drawable/desktop_mode_ic_handle_menu_app_info"
+            style="@style/DesktopModeHandleMenuActionButton"/>
 
         <com.android.wm.shell.windowdecor.HandleMenuActionButton
             android:id="@+id/screenshot_button"

@@ -19,6 +19,7 @@ package android.app;
 import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SystemApi;
@@ -92,8 +93,8 @@ public final class AppInteractionManager {
      * Creates an instance.
      *
      * @param service An interface to the backing service.
-     * @hide
      */
+    @Hide
     public AppInteractionManager(IAppInteractionManager service) {
         mService = service;
     }

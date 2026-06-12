@@ -203,17 +203,17 @@ class ConnectedDisplayCujSmokeTests {
                 "Can't find a display panel on setting"
             }
 
-        val defaultDisplayObject = findDefaultDisplayObject(paneObject)
+        val displayObjectToMove = paneObject.children.minByOrNull { it.visibleBounds.top }!!
         val originalTopology = displayManager.displayTopology
         BetterSwipe.swipe(
             start =
                 PointF(
-                    defaultDisplayObject.visibleBounds.exactCenterX(),
-                    defaultDisplayObject.visibleBounds.exactCenterY(),
+                    displayObjectToMove.visibleBounds.exactCenterX(),
+                    displayObjectToMove.visibleBounds.exactCenterY(),
                 ),
             end =
                 PointF(
-                    defaultDisplayObject.visibleBounds.exactCenterX(),
+                    displayObjectToMove.visibleBounds.exactCenterX(),
                     paneObject.visibleBounds.bottom.toFloat() - 1f,
                 ),
         )
@@ -598,9 +598,6 @@ class ConnectedDisplayCujSmokeTests {
         connectedDisplayRule.setupTestDisplays(0)
     }
 
-    // TODO(b/418095917) - Find more reliable way.
-    fun findDefaultDisplayObject(paneObject: UiObject2) = paneObject.children[1]
-
     fun launchAppFromTaskbar(displayId: Int, appHelper: StandardAppHelper) {
         val selector = By.text(appHelper.appName).hasAncestor(taskbarSelector(displayId))
         val appName = appHelper.appName
@@ -823,7 +820,7 @@ class ConnectedDisplayCujSmokeTests {
     }
 
     fun setupTestDisplayAndWaitForTransitions(): Int {
-        val externalDisplayId = connectedDisplayRule.setupTestDisplay()
+        val externalDisplayId = connectedDisplayRule.setupTestDisplay(1920, 1080)
         // This test suite assumes that the external display is in extended mode (instead of mirror
         // mode). So we always expect taskbar is shown on the display.
         assertTaskbarVisible(externalDisplayId)

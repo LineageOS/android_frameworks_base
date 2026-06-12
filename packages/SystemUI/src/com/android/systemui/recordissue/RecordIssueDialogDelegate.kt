@@ -26,12 +26,15 @@ import android.os.Bundle
 import android.os.UserHandle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.Switch
 import androidx.annotation.MainThread
 import androidx.annotation.WorkerThread
+import com.android.input.flags.Flags as InputFlags
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.flags.FeatureFlagsClassic
@@ -111,6 +114,18 @@ constructor(
             requireViewById<Switch>(R.id.bugreport_switch).apply {
                 isChecked = state.takeBugreport
                 setOnCheckedChangeListener { _, isChecked -> state.takeBugreport = isChecked }
+            }
+
+            if (InputFlags.lowLevelTracing()) {
+                requireViewById<LinearLayout>(R.id.input_events_switch_container).visibility =
+                    View.VISIBLE
+
+                requireViewById<Switch>(R.id.input_events_switch).apply {
+                    isChecked = state.recordInputEvents
+                    setOnCheckedChangeListener { _, isChecked ->
+                        state.recordInputEvents = isChecked
+                    }
+                }
             }
 
             issueTypeButton =

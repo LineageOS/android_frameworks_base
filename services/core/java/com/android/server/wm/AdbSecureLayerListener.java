@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.util.Log;
 
@@ -30,9 +31,8 @@ import java.util.concurrent.Executor;
  * and read its TASK_ID
  * 2. notify secure layer:
  * `adb shell am secure-layer-notification --task TASK_ID --uid 0 --secure true --protected false`
- *
- * @hide
  */
+@Hide
 public abstract class AdbSecureLayerListener {
     private static final String TAG = "SecureLayerListener";
 

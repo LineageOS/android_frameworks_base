@@ -371,7 +371,6 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
             VirtualDeviceParams params, String callingPackage) {
         if (CompatChanges.isChangeEnabled(ENABLE_DEFAULT_DEVICE_CAMERA_ACCESS, callingPackage,
                 userHandle)
-                && android.companion.virtualdevice.flags.Flags.defaultDeviceCameraAccessPolicy()
                 && (params.getDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS)
                     == DEVICE_POLICY_DEFAULT)) {
             return null;
@@ -556,13 +555,15 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
     @SuppressLint("AndroidFrameworkRequiresPermission")
     private void checkCallerIsRecentsOrHomeRoleHolder() {
         final int callingUid = Binder.getCallingUid();
+        final UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
         if (mActivityTaskManagerInternal.isCallerRecents(callingUid)) {
             return;
         }
         final long token = Binder.clearCallingIdentity();
         try {
             final RoleManager roleManager = getContext().getSystemService(RoleManager.class);
-            final List<String> homePackages = roleManager.getRoleHolders(RoleManager.ROLE_HOME);
+            final List<String> homePackages = roleManager.getRoleHoldersAsUser(
+                    RoleManager.ROLE_HOME, userHandle);
             final String[] callerPackages =
                     getContext().getPackageManager().getPackagesForUid(callingUid);
             if (callerPackages != null) {
@@ -575,7 +576,8 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
         } finally {
             Binder.restoreCallingIdentity(token);
         }
-        throw new SecurityException("Caller is neither recents, nor a HOME role holder.");
+        throw new SecurityException("Caller is neither recents, nor a HOME role holder for user "
+                + userHandle.getIdentifier());
     }
 
     class VirtualDeviceManagerImpl extends IVirtualDeviceManager.Stub {
@@ -1222,18 +1224,26 @@ public class VirtualDeviceManagerService extends SystemService implements Watchd
 
         @Override
         public boolean isDeviceIdAssociationValid(int uid, int deviceId) {
-            if (getDeviceIdsForUid(uid).contains(deviceId)) {
-                return true;
+            // deviceId associations are applicable only for virtual devices.
+            if (deviceId == Context.DEVICE_ID_DEFAULT || deviceId == Context.DEVICE_ID_INVALID) {
+                return false;
             }
-            VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
+            final VirtualDeviceImpl virtualDevice = getVirtualDeviceForId(deviceId);
             if (virtualDevice == null) {
                 return false;
             }
+
+            // Return true if the uid has a foreground non-toast window on the virtual device.
+            if (mActivityTaskManagerInternal.isUidForegroundForDevice(uid, deviceId)) {
+                return true;
+            }
+
             // Allow the device owners to be associated with their devices without having to run
             // activities there.
             if (uid == virtualDevice.getOwnerUid()) {
                 return true;
             }
+
             return Flags.computerControlFromServiceBindings()
                     && mActivityManagerInternal.hasServiceBindingOrProviderUse(
                             uid, virtualDevice.getOwnerUid());

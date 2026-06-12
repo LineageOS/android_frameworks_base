@@ -293,6 +293,16 @@ flag {
 }
 
 flag {
+    name: "deprecate_alternate_bouncer_keyguard_state"
+    namespace: "systemui"
+    description: "Deprecates and removes KeyguardState.ALTERNATE_BOUNCER, replacing usages with AlternateBouncerInteractor.isVisible."
+    bug: "447164604"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "depth_controller_cleanup"
     namespace: "systemui"
     description: "Guards the cleanup of NotificationShadeDepthController and moving its logic to SceneTransitionBlurViewModel"
@@ -497,13 +507,6 @@ flag {
    namespace: "systemui"
    description: "Enables the growth framework for desktop."
    bug: "416287338"
-}
-
-flag {
-    name: "enable_dialog_spring_animation"
-    namespace: "systemui"
-    description: "Adding Spring Animation to dialog"
-    bug: "446828194"
 }
 
 flag {
@@ -720,6 +723,16 @@ flag {
 }
 
 flag {
+    name: "fix_expandable_color_recomposition"
+    namespace: "systemui"
+    description: "Fixes the recomposition of expandable controller when color is updated."
+    bug: "511037580"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_multi_display_auto_hide"
     namespace: "systemui"
     description: "Fix multiple auto hide issues on multi display enviroments."
@@ -768,7 +781,7 @@ flag {
 }
 
 flag {
-  name: "focus_anything_on_bouncer"
+  name: "focus_anything_on_bouncer_2"
   namespace: "systemui"
   description: "Enable focusing any focusable element on Bouncer"
   bug: "487479783"
@@ -1550,6 +1563,16 @@ flag {
 }
 
 flag {
+    name: "remap_mouse_right_click_to_long_press"
+    namespace: "systemui"
+    description: "Remaps mouse right-clicks (secondary clicks) on Quick Settings tiles to long-press actions."
+    bug: "501386417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "remove_nearby_share_tile_animation"
     namespace: "systemui"
     description: "Removing Activity Transition animation for nearby share tile as Activity's view is a bottomsheet"
@@ -2043,6 +2066,13 @@ flag {
 }
 
 flag {
+    name: "text_classifier_branding_update"
+    namespace: "systemui"
+    description: "Update text classifier branding"
+    bug: "480794951"
+}
+
+flag {
    name: "theme_overlay_controller_wakefulness_deprecation"
    namespace: "systemui"
    description: "Replacing WakefulnessLifecycle by KeyguardTransitionInteractor in "
@@ -2098,6 +2128,16 @@ flag {
   namespace: "systemui"
   description: "Use compose's AndroidUiDispatcher as default"
   bug: "460414443"
+}
+
+flag {
+    name: "use_multisensory_manager_feedback"
+    namespace: "systemui"
+    description: "Use the multisensory manager service for multisensory feedback"
+    bug: "522348502"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

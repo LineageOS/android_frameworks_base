@@ -129,6 +129,9 @@ java_library_host {
     proto: {
         include_dirs: [
             "external/protobuf/src",
+            "frameworks/base/cmds/am/proto",
+            "frameworks/base/core/proto",
+            "frameworks/base/proto",
             "frameworks/proto_logging/stats",
         ],
         type: "full",
@@ -147,7 +150,12 @@ java_library {
     proto: {
         type: "nano",
         output_params: ["store_unknown_fields=true"],
-        include_dirs: ["external/protobuf/src"],
+        include_dirs: [
+            "external/protobuf/src",
+            "frameworks/base/core/proto",
+            "frameworks/base/proto",
+            "frameworks/proto_logging/stats",
+        ],
     },
     exclude_srcs: [
         "core/proto/android/privacy.proto",
@@ -173,7 +181,12 @@ java_library {
     name: "platformprotoslite",
     proto: {
         type: "lite",
-        include_dirs: ["external/protobuf/src"],
+        include_dirs: [
+            "external/protobuf/src",
+            "frameworks/base/core/proto",
+            "frameworks/base/proto",
+            "frameworks/proto_logging/stats",
+        ],
     },
 
     srcs: [
@@ -203,6 +216,9 @@ cc_defaults {
         export_proto_headers: true,
         include_dirs: [
             "external/protobuf/src",
+            "frameworks/base/core/proto",
+            "frameworks/base/proto",
+            "frameworks/proto_logging/stats",
         ],
     },
 

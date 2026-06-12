@@ -17,8 +17,9 @@
 package com.android.server.wm;
 
 import android.annotation.Nullable;
+import android.internal.perfetto.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeExtensions;
+import android.internal.perfetto.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
 import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
-import android.internal.perfetto.protos.WinscopeExtensionsImplOuterClass.WinscopeExtensionsImpl;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ShellCommand;
@@ -155,9 +156,9 @@ class WindowTracingPerfetto extends WindowTracing {
                 long timestamp = SystemClock.elapsedRealtimeNanos();
                 os.write(TracePacket.TIMESTAMP, timestamp);
                 final long tokenWinscopeExtensions =
-                        os.start(TracePacket.WINSCOPE_EXTENSIONS);
+                        os.start(FrameworksNativeWinscopeTracePacket.WINSCOPE_EXTENSIONS);
                 final long tokenExtensionsField =
-                        os.start(WinscopeExtensionsImpl.WINDOWMANAGER);
+                        os.start(FrameworksBaseWinscopeExtensions.WINDOWMANAGER);
                 dumpToProto(os, tlsState.mConfig.mLogLevel, where, timestamp);
                 os.end(tokenExtensionsField);
                 os.end(tokenWinscopeExtensions);

@@ -18,10 +18,10 @@ package com.android.wm.shell.transition.tracing;
 
 import static android.tracing.perfetto.DataSourceParams.PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_STALL_AND_DROP;
 
+import android.internal.perfetto.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeTracePacket;
 import android.internal.perfetto.protos.ShellTransitionOuterClass.ShellHandlerMapping;
 import android.internal.perfetto.protos.ShellTransitionOuterClass.ShellHandlerMappings;
 import android.internal.perfetto.protos.ShellTransitionOuterClass.ShellTransition;
-import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.tracing.TracingUtils;
@@ -84,7 +84,7 @@ public class PerfettoTransitionTracer implements TransitionTracer {
             final int handlerId = getHandlerId(handler);
 
             final ProtoOutputStream os = ctx.newTracePacket();
-            final long token = os.start(TracePacket.SHELL_TRANSITION);
+            final long token = os.start(FrameworksBaseWinscopeTracePacket.SHELL_TRANSITION);
             os.write(ShellTransition.ID, transitionId);
             os.write(ShellTransition.DISPATCH_TIME_NS,
                     SystemClock.elapsedRealtimeNanos());
@@ -130,7 +130,7 @@ public class PerfettoTransitionTracer implements TransitionTracer {
     private void doLogMergeRequested(int mergeRequestedTransitionId, int playingTransitionId) {
         mDataSource.trace(ctx -> {
             final ProtoOutputStream os = ctx.newTracePacket();
-            final long token = os.start(TracePacket.SHELL_TRANSITION);
+            final long token = os.start(FrameworksBaseWinscopeTracePacket.SHELL_TRANSITION);
             os.write(ShellTransition.ID, mergeRequestedTransitionId);
             os.write(ShellTransition.MERGE_REQUEST_TIME_NS,
                     SystemClock.elapsedRealtimeNanos());
@@ -163,7 +163,7 @@ public class PerfettoTransitionTracer implements TransitionTracer {
     private void doLogMerged(int mergeRequestedTransitionId, int playingTransitionId) {
         mDataSource.trace(ctx -> {
             final ProtoOutputStream os = ctx.newTracePacket();
-            final long token = os.start(TracePacket.SHELL_TRANSITION);
+            final long token = os.start(FrameworksBaseWinscopeTracePacket.SHELL_TRANSITION);
             os.write(ShellTransition.ID, mergeRequestedTransitionId);
             os.write(ShellTransition.MERGE_TIME_NS,
                     SystemClock.elapsedRealtimeNanos());
@@ -195,7 +195,7 @@ public class PerfettoTransitionTracer implements TransitionTracer {
     private void doLogAborted(int transitionId) {
         mDataSource.trace(ctx -> {
             final ProtoOutputStream os = ctx.newTracePacket();
-            final long token = os.start(TracePacket.SHELL_TRANSITION);
+            final long token = os.start(FrameworksBaseWinscopeTracePacket.SHELL_TRANSITION);
             os.write(ShellTransition.ID, transitionId);
             os.write(ShellTransition.SHELL_ABORT_TIME_NS,
                     SystemClock.elapsedRealtimeNanos());
@@ -211,7 +211,8 @@ public class PerfettoTransitionTracer implements TransitionTracer {
         mDataSource.trace(ctx -> {
             final ProtoOutputStream os = ctx.newTracePacket();
 
-            final long mappingsToken = os.start(TracePacket.SHELL_HANDLER_MAPPINGS);
+            final long mappingsToken = os.start(
+                    FrameworksBaseWinscopeTracePacket.SHELL_HANDLER_MAPPINGS);
             for (Map.Entry<String, Integer> entry : mHandlerMapping.entrySet()) {
                 final String handler = entry.getKey();
                 final int handlerId = entry.getValue();

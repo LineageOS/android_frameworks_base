@@ -21,7 +21,9 @@ java_library {
     name: "com.android.systemui.scene_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "PlatformComposeSceneTransitionLayout",
         "SystemUIPluginLib",
+        // go/keep-sorted end
     ],
 }

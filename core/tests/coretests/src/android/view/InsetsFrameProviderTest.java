@@ -32,15 +32,15 @@ import android.view.WindowManager.LayoutParams;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.internal.tracing.winscope.protos.lite.Rect.RectProto;
+import com.android.internal.tracing.winscope.protos.lite.Windowlayoutparams;
+
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
-
-import perfetto.protos.Rect.RectProto;
-import perfetto.protos.Windowlayoutparams;
 
 /**
  * Tests for {@link InsetsFrameProvider}.

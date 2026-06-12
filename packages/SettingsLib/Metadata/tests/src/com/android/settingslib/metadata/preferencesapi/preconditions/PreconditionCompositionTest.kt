@@ -31,13 +31,15 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class PreconditionCompositionTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val apiContext = mock(ApiContext::class.java)
+    private val apiContext = mock<ApiContext>()
     private val apiOperationContext = ApiOperationContext(
         context = context,
         apiContext = apiContext,
@@ -49,8 +51,11 @@ class PreconditionCompositionTest {
 
     @Test
     fun description_isCombinedCorrectly() {
-        val composite = allowedPrecondition and disallowedPrecondition
-        assertThat(composite.getDescription(context)).isEqualTo("(Allowed) and (Disallowed)")
+        val compositeAnd = allowedPrecondition and disallowedPrecondition
+        assertThat(compositeAnd.getDescription(context)).isEqualTo("(Allowed) and (Disallowed)")
+
+        val compositeOr = allowedPrecondition or disallowedPrecondition
+        assertThat(compositeOr.getDescription(context)).isEqualTo("(Allowed) or (Disallowed)")
     }
 
     @Test
@@ -93,6 +98,58 @@ class PreconditionCompositionTest {
     }
 
     @Test
+    fun evaluate_allowedOrAllowed_returnsAllowed_andShortCircuits() = runTest {
+        val p1 = FakePrecondition("P1", Allowed)
+        val p2 = FakePrecondition("P2", Allowed)
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(0)
+    }
+
+    @Test
+    fun evaluate_disallowedOrAllowed_returnsAllowed() = runTest {
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Allowed)
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(1)
+    }
+
+    @Test
+    fun evaluate_allowedOrDisallowed_returnsAllowed_andShortCircuits() = runTest {
+        val p1 = FakePrecondition("Left", Allowed)
+        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(Allowed)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(0)
+    }
+
+    @Test
+    fun evaluate_disallowedOrDisallowed_returnsLeftDisallowed() = runTest {
+        val p1 = FakePrecondition("Left", Custom("LeftFailed", PreconditionStability.UNSTABLE))
+        val p2 = FakePrecondition("Right", Custom("RightFailed", PreconditionStability.UNSTABLE))
+        val composite = p1 or p2
+
+        val result = composite.evaluate(apiOperationContext)
+
+        assertThat(result).isEqualTo(p1.result)
+        assertThat(p1.evaluateCalled).isEqualTo(1)
+        assertThat(p2.evaluateCalled).isEqualTo(1)
+    }
+
+    @Test
     fun not_description_isNegated() {
         val negated = !allowedPrecondition
         assertThat(negated.getDescription(context)).isEqualTo("Not (Allowed)")
@@ -122,7 +179,7 @@ class PreconditionCompositionTest {
     }
 
     @Test
-    fun dsl_acceptsCompositePrecondition() = runTest {
+    fun dsl_acceptsCompositeAndPrecondition() = runTest {
         val p1 = FakePrecondition("P1", Allowed)
         val p2 = FakePrecondition("P2", Allowed)
 
@@ -143,6 +200,33 @@ class PreconditionCompositionTest {
         assertThat(preference.preconditions.size).isEqualTo(1)
         val composite = preference.preconditions.first()
         assertThat(composite.getDescription(context)).isEqualTo("(P1) and (P2)")
+
+        val result = composite.evaluate(apiOperationContext)
+        assertThat(result).isEqualTo(Allowed)
+    }
+
+    @Test
+    fun dsl_acceptsCompositeOrPrecondition() = runTest {
+        val p1 = FakePrecondition("P1", Allowed)
+        val p2 = FakePrecondition("P2", Allowed)
+
+        val preference = ApiPreferenceConfigBuilder(
+            "key",
+            R.string.preference_purpose1,
+            AnyBoolean,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            precondition(p1 or p2)
+            get { execute { true } }
+        }.build()
+
+        assertThat(preference.preconditions.size).isEqualTo(1)
+        val composite = preference.preconditions.first()
+        assertThat(composite.getDescription(context)).isEqualTo("(P1) or (P2)")
 
         val result = composite.evaluate(apiOperationContext)
         assertThat(result).isEqualTo(Allowed)
@@ -172,6 +256,57 @@ class PreconditionCompositionTest {
 
         val result = negated.evaluate(apiOperationContext)
         assertThat(result).isEqualTo(Allowed)
+    }
+
+    @Test
+    fun Not_withReasonString_description_isCustomReason() {
+        val negated = Not(allowedPrecondition, reasonString = "Custom Reason")
+        assertThat(negated.getDescription(context)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun Not_withReasonRes_description_isResolvedCustomReason() {
+        val mockContext = mock<Context>()
+        val customReasonRes = R.string.preconditions_description1
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason Resolved"
+        }
+
+        val negated = Not(allowedPrecondition, reasonRes = customReasonRes)
+        assertThat(negated.getDescription(mockContext)).isEqualTo("Custom Reason Resolved")
+    }
+
+    @Test
+    fun Not_withReasonString_evaluate_allowed_returnsDisallowedWithCustomReason() = runTest {
+        val p = FakePrecondition("P", Allowed)
+        val negated = Not(p, reasonString = "Custom Reason")
+
+        val result = negated.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+        assertThat((result as Custom).getReason(context)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun Not_withReasonRes_evaluate_allowed_returnsDisallowedWithCustomReason() = runTest {
+        val p = FakePrecondition("P", Allowed)
+        val customReasonRes = R.string.preconditions_description1
+        val negated = Not(p, reasonRes = customReasonRes)
+
+        val mockContext = mock<Context>()
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason Resolved"
+        }
+        val apiOpContext = ApiOperationContext(
+            context = mockContext,
+            apiContext = apiContext,
+            parameters = ValidatedKeyParameters.EMPTY
+        )
+
+        val result = negated.evaluate(apiOpContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+        assertThat((result as Custom).getReason(mockContext)).isEqualTo("Custom Reason Resolved")
     }
 
     private class FakePrecondition(

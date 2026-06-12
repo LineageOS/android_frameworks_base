@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This configuration file supports unit tests, and the test application
+     that is used by the unit tests.  The numbers here should not be used
+     as an example for production configuration files.
+-->
+<MemoryLimiterConfig>
+  <version>1</version>
+  <configList>
+    <limitSet>
+      <!-- Enable limits for unit tests, regardless of ram available. -->
+      <minimumRequiredMemTotal>0</minimumRequiredMemTotal>
+      <memVisible>100</memVisible>
+      <memNotVisible>50</memNotVisible>
+      <swapVisible>50</swapVisible>
+      <swapNotVisible>50</swapNotVisible>
+    </limitSet>
+  </configList>
+</MemoryLimiterConfig>

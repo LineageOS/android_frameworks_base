@@ -21,9 +21,11 @@ java_library {
     name: "com.android.systemui.demomode_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
         "com.android.systemui_api",
         "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 

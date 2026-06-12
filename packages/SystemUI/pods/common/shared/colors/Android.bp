@@ -20,10 +20,16 @@ package {
 java_library {
     name: "com.android.systemui.common.shared.colors_api",
     defaults: ["sysui_api"],
-    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
+        // go/keep-sorted start
         "PlatformComposeCore",
         "androidx.compose.material3_material3",
         "androidx.compose.ui_ui-graphics",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
 }

@@ -232,6 +232,7 @@ public final class PowerManagerService extends SystemService
     // Dirty bit: proximity state changed
     private static final int DIRTY_PROXIMITY_POSITIVE = 1 << 9;
     // Dirty bit: dock state changed
+    // TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
     private static final int DIRTY_DOCK_STATE = 1 << 10;
     // Dirty bit: brightness boost changed
     private static final int DIRTY_SCREEN_BRIGHTNESS_BOOST = 1 << 11;
@@ -242,7 +243,10 @@ public final class PowerManagerService extends SystemService
     // Dirty bit: display group wakefulness has changed
     private static final int DIRTY_DISPLAY_GROUP_WAKEFULNESS = 1 << 16;
     // Dirty bit: device postured state has changed
+    // TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
     private static final int DIRTY_POSTURED_STATE = 1 << 17;
+    // Dirty bit: device dream policy has changed
+    private static final int DIRTY_DREAM_POLICY = 1 << 18;
 
     // Summarizes the state of all active wakelocks.
     static final int WAKE_LOCK_CPU = 1 << 0;
@@ -717,8 +721,10 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
-            synchronized (mLock) {
-                mLegacyDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
+            if (!dreamPolicyEnabled()) {
+                synchronized (mLock) {
+                    mLegacyDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
+                }
             }
         }
 
@@ -730,6 +736,8 @@ public final class PowerManagerService extends SystemService
                         Slog.d(TAG, "onDreamPolicyChanged: " + newPolicy);
                     }
                     mDreamPolicy = newPolicy;
+                    mDirty |= DIRTY_DREAM_POLICY;
+                    updatePowerStateLocked();
                 }
             }
         }
@@ -1620,9 +1628,11 @@ public final class PowerManagerService extends SystemService
         filter.addAction(Intent.ACTION_USER_SWITCHED);
         mContext.registerReceiver(new UserSwitchedReceiver(), filter, null, mHandler);
 
-        filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_DOCK_EVENT);
-        mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+        if (!dreamPolicyEnabled()) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_DOCK_EVENT);
+            mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+        }
 
         if (mFeatureFlags.isWaitForUserBootCompleteEnabled()) {
             filter = new IntentFilter();
@@ -1639,7 +1649,9 @@ public final class PowerManagerService extends SystemService
     void readConfigurationLocked() {
         final Resources resources = mContext.getResources();
 
-        mLegacyDreamPolicy.readConfigurationLocked(resources);
+        if (!dreamPolicyEnabled()) {
+            mLegacyDreamPolicy.readConfigurationLocked(resources);
+        }
         mDecoupleHalAutoSuspendModeFromDisplayConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_powerDecoupleAutoSuspendModeFromDisplay);
         mDecoupleHalInteractiveModeFromDisplayConfig = resources.getBoolean(
@@ -1665,7 +1677,9 @@ public final class PowerManagerService extends SystemService
     private void updateSettingsLocked() {
         final ContentResolver resolver = mContext.getContentResolver();
 
-        mLegacyDreamPolicy.updateSettingsLocked(resolver);
+        if (!dreamPolicyEnabled()) {
+            mLegacyDreamPolicy.updateSettingsLocked(resolver);
+        }
         mScreenTimeoutConstants.updateSettingsLocked(mContext);
         mStayOnWhilePluggedInSetting = Settings.Global.getInt(resolver,
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
@@ -2885,8 +2899,10 @@ public final class PowerManagerService extends SystemService
             mBatteryLevelLow = mBatteryManagerInternal.getBatteryLevelLow();
             final int batteryHealth = mBatteryManagerInternal.getBatteryHealth();
             final boolean isDreaming = getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING;
-            mLegacyDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
-                    batteryHealth, isDreaming);
+            if (!dreamPolicyEnabled()) {
+                mLegacyDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
+                        batteryHealth, isDreaming);
+            }
 
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "updateIsPoweredLocked: wasPowered=" + wasPowered
@@ -2952,7 +2968,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // Don't wake when unplugging while dreaming if configured not to.
-        if (mLegacyDreamPolicy.canKeepDreamingWhenUnpluggingLocked()
+        if (shouldKeepDreamingWhenUnpluggingLocked()
                 && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING
                 && wasPowered && !mIsPowered) {
             return false;
@@ -3601,7 +3617,8 @@ public final class PowerManagerService extends SystemService
         if ((dirty & (DIRTY_WAKE_LOCKS | DIRTY_USER_ACTIVITY | DIRTY_BOOT_COMPLETED
                 | DIRTY_WAKEFULNESS | DIRTY_STAY_ON | DIRTY_PROXIMITY_POSITIVE
                 | DIRTY_DOCK_STATE | DIRTY_ATTENTIVE | DIRTY_SETTINGS
-                | DIRTY_SCREEN_BRIGHTNESS_BOOST | DIRTY_POSTURED_STATE)) == 0) {
+                | DIRTY_SCREEN_BRIGHTNESS_BOOST | DIRTY_POSTURED_STATE
+                | DIRTY_DREAM_POLICY)) == 0) {
             return changed;
         }
         final long time = mClock.uptimeMillis();
@@ -3661,6 +3678,14 @@ public final class PowerManagerService extends SystemService
             return powerGroup.supportsSandmanLocked() && mLegacyDreamPolicy.canNapAtBedTimeLocked();
         }
         return powerGroup.supportsSandmanLocked() && mDreamPolicy.shouldRequestOnScreenTimeout();
+    }
+
+    @GuardedBy("mLock")
+    private boolean shouldKeepDreamingWhenUnpluggingLocked() {
+        if (!dreamPolicyEnabled()) {
+            return mLegacyDreamPolicy.canKeepDreamingWhenUnpluggingLocked();
+        }
+        return mDreamPolicy.shouldKeepDreamingWhenUnplugged();
     }
 
     /**
@@ -3725,7 +3750,8 @@ public final class PowerManagerService extends SystemService
                 | DIRTY_IS_POWERED
                 | DIRTY_STAY_ON
                 | DIRTY_PROXIMITY_POSITIVE
-                | DIRTY_BATTERY_STATE)) != 0 || powerGroupBecameReady) {
+                | DIRTY_BATTERY_STATE
+                | DIRTY_DREAM_POLICY)) != 0 || powerGroupBecameReady) {
             if (areAllPowerGroupsReadyLocked()) {
                 scheduleSandmanLocked();
             }
@@ -3814,7 +3840,9 @@ public final class PowerManagerService extends SystemService
 
             // Remember the initial battery level when the dream started.
             if (startDreaming && isDreaming) {
-                mLegacyDreamPolicy.resetDreamsBatteryLevelDrainLocked();
+                if (!dreamPolicyEnabled()) {
+                    mLegacyDreamPolicy.resetDreamsBatteryLevelDrainLocked();
+                }
                 if (wakefulness == WAKEFULNESS_DOZING) {
                     Slog.i(TAG, "Dozing...");
                 } else {
@@ -3832,19 +3860,35 @@ public final class PowerManagerService extends SystemService
             // Determine whether the dream should continue.
             long now = mClock.uptimeMillis();
             if (wakefulness == WAKEFULNESS_DREAMING) {
-                if (isDreaming && canDream) {
-                    if (!mLegacyDreamPolicy.canKeepDreamingOnCurrentBatteryLevelLocked()
-                            && !isBeingKeptAwakeLocked(powerGroup)) {
-                        // If the user activity timeout expired and the battery appears
-                        // to be draining faster than it is charging then stop dreaming
-                        // and go to sleep.
-                        Slog.i(TAG, "Stopping dream because the battery appears to "
-                                + "be draining faster than it is charging.  "
-                                + "Battery level drained while dreaming: "
-                                + mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked() + "%.  "
-                                + "Battery level now: " + mBatteryLevel + "%.");
-                    } else {
-                        return; // continue dreaming
+                if (!dreamPolicyEnabled()) {
+                    if (isDreaming && canDream) {
+                        if (!mLegacyDreamPolicy.canKeepDreamingOnCurrentBatteryLevelLocked()
+                                && !isBeingKeptAwakeLocked(powerGroup)) {
+                            // If the user activity timeout expired and the battery appears
+                            // to be draining faster than it is charging then stop dreaming
+                            // and go to sleep.
+                            Slog.i(TAG, "Stopping dream because the battery appears to "
+                                    + "be draining faster than it is charging.  "
+                                    + "Battery level drained while dreaming: "
+                                    + mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked() + "%.  "
+                                    + "Battery level now: " + mBatteryLevel + "%.");
+                        } else {
+                            return; // continue dreaming
+                        }
+                    }
+                } else {
+                    if (isDreaming) {
+                        if (canDream) {
+                            return; // continue dreaming
+                        } else {
+                            Slog.i(TAG, "Stopping dream because it's no longer allowed:"
+                                    + " dreamPolicy=" + mDreamPolicy
+                                    + ", batteryLevel=" + mBatteryLevel + "%"
+                                    + ", powerGroupId=" + groupId
+                                    + ", isBeingKeptAwake=" + isBeingKeptAwakeLocked(powerGroup)
+                                    + ", isAmbientDisplaySuppressed="
+                                    + mAmbientDisplaySuppressionController.isSuppressed());
+                        }
                     }
                 }
 
@@ -3888,39 +3932,36 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
-    private void onDreamSuppressionChangedLocked(
-            @FlagAmbientSuppression final int suppressionFlags) {
-        if (!mLegacyDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
-            return;
-        }
-
-        final boolean isSuppressed = suppressionFlags != PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE;
-
-        final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
-                && shouldNapAtBedTimeLocked(defaultPowerGroup)
-                && isItBedTimeYetLocked(defaultPowerGroup)) {
-            napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
-        } else if (isSuppressed) {
-            mDirty |= DIRTY_SETTINGS;
-            updatePowerStateLocked();
-        }
-    }
-
-    @Deprecated
-    @GuardedBy("mLock")
     private void onDreamSuppressionChangedLocked(final boolean isSuppressed) {
-        if (!mLegacyDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
-            return;
-        }
-        final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
-                && shouldNapAtBedTimeLocked(defaultPowerGroup)
-                && isItBedTimeYetLocked(defaultPowerGroup)) {
-            napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
-        } else if (isSuppressed) {
-            mDirty |= DIRTY_SETTINGS;
-            updatePowerStateLocked();
+        if (dreamPolicyEnabled()) {
+            if ((mDreamPolicy.dreamRestrictions()
+                    & DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED) == 0) {
+                // Dreams are not being restricted by ambient display suppression.
+                return;
+            }
+            final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
+            if (!isSuppressed && mIsPowered
+                    && shouldNapAtBedTimeLocked(defaultPowerGroup)
+                    && isItBedTimeYetLocked(defaultPowerGroup)) {
+                napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
+            } else if (isSuppressed) {
+                mDirty |= DIRTY_SETTINGS;
+                updatePowerStateLocked();
+            }
+        } else {
+            if (!mLegacyDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
+                return;
+            }
+            final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
+            if (!isSuppressed && mIsPowered
+                    && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
+                    && shouldNapAtBedTimeLocked(defaultPowerGroup)
+                    && isItBedTimeYetLocked(defaultPowerGroup)) {
+                napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
+            } else if (isSuppressed) {
+                mDirty |= DIRTY_SETTINGS;
+                updatePowerStateLocked();
+            }
         }
     }
 
@@ -3936,8 +3977,17 @@ public final class PowerManagerService extends SystemService
                 | USER_ACTIVITY_SCREEN_DIM | USER_ACTIVITY_SCREEN_DREAM)) == 0) {
             return false;
         }
-
-        return mLegacyDreamPolicy.canDreamLocked(isBeingKeptAwakeLocked(powerGroup));
+        if (!dreamPolicyEnabled()) {
+            return mLegacyDreamPolicy.canDreamLocked(isBeingKeptAwakeLocked(powerGroup));
+        }
+        int satisfiedRestrictions = 0;
+        if (isBeingKeptAwakeLocked(powerGroup)) {
+            satisfiedRestrictions |= DreamPolicy.RESTRICTION_DEVICE_KEPT_AWAKE;
+        }
+        if (!mAmbientDisplaySuppressionController.isSuppressed()) {
+            satisfiedRestrictions |= DreamPolicy.RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED;
+        }
+        return mDreamPolicy.isDreamAllowed(satisfiedRestrictions);
     }
 
     /**
@@ -4898,10 +4948,12 @@ public final class PowerManagerService extends SystemService
     }
 
     private void setDevicePosturedInternal(boolean isPostured) {
-        synchronized (mLock) {
-            mLegacyDreamPolicy.updatePosturedStateLocked(isPostured);
-            mDirty |= DIRTY_POSTURED_STATE;
-            updatePowerStateLocked();
+        if (!dreamPolicyEnabled()) {
+            synchronized (mLock) {
+                mLegacyDreamPolicy.updatePosturedStateLocked(isPostured);
+                mDirty |= DIRTY_POSTURED_STATE;
+                updatePowerStateLocked();
+            }
         }
     }
 
@@ -5341,8 +5393,10 @@ public final class PowerManagerService extends SystemService
             }
         }
 
-        pw.println();
-        mLegacyDreamPolicy.dump(pw);
+        if (!dreamPolicyEnabled()) {
+            pw.println();
+            mLegacyDreamPolicy.dump(pw);
+        }
 
         pw.println();
         mFeatureFlags.dump(pw);
@@ -5717,6 +5771,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
+    // TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
     private final class DockReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -5767,7 +5822,8 @@ public final class PowerManagerService extends SystemService
                 @Override
                 public void onSuppressionChanged(int suppressionState) {
                     synchronized (mLock) {
-                        onDreamSuppressionChangedLocked(suppressionState);
+                        onDreamSuppressionChangedLocked(
+                                suppressionState != PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE);
                     }
                 }
             };
@@ -8012,6 +8068,7 @@ public final class PowerManagerService extends SystemService
             return mAmbientDisplaySuppressionController.isSuppressed();
         }
 
+        // TODO(b/458631623): remove this once dream_policy_enabled flag is removed.
         @Override
         public void setDevicePostured(boolean isPostured) {
             setDevicePosturedInternal(isPostured);

@@ -464,7 +464,7 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
             throw new IllegalStateException("called start on empty AnimatedImageDrawable");
         }
 
-        if (Flags.animatedImageFrameRateHint() && Looper.myLooper() != null) {
+        if (Looper.myLooper() != null) {
             nSetOnFrameRateHintListener(mState.mNativePtr, new WeakReference<>(this));
         }
 
@@ -488,7 +488,7 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
         if (nStop(mState.mNativePtr)) {
             postOnAnimationEnd();
         }
-        if (Flags.animatedImageFrameRateHint() && Looper.myLooper() != null) {
+        if (Looper.myLooper() != null) {
             nSetOnFrameRateHintListener(mState.mNativePtr, null);
         }
     }
@@ -536,10 +536,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
 
     @Override
     public void setFilterBitmap(boolean filterBitmap) {
-        if (!Flags.animatedImageDrawableFilterBitmap()) {
-            super.setFilterBitmap(filterBitmap);
-            return;
-        }
         if (mState.mNativePtr == 0) {
             throw new IllegalStateException(
               "called setFilterBitmap on empty AnimatedImageDrawable"
@@ -552,9 +548,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
 
     @Override
     public boolean isFilterBitmap() {
-        if (!Flags.animatedImageDrawableFilterBitmap()) {
-            return super.isFilterBitmap();
-        }
         if (mState.mNativePtr == 0) {
             throw new IllegalStateException(
                 "called isFilterBitmap on empty AnimatedImageDrawable"
@@ -621,9 +614,6 @@ public class AnimatedImageDrawable extends Drawable implements Animatable2 {
     private static void callOnFrameRateHint(WeakReference<AnimatedImageDrawable> weakDrawable,
             float fps) {
 
-        if (!Flags.animatedImageFrameRateHint()) {
-            return;
-        }
         AnimatedImageDrawable drawable = weakDrawable.get();
         if (drawable != null) {
             final Callback cb = drawable.getCallback();

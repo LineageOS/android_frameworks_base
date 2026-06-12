@@ -74,6 +74,7 @@ import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.systemui.Dependency;
 import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.BridgedIconProvider;
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
@@ -94,7 +95,8 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
     private TextView mSilentDescriptionView;
 
     protected INotificationManager mINotificationManager;
-    private AppIconProvider mAppIconProvider;
+    protected AppIconProvider mAppIconProvider;
+    private BridgedIconProvider mBridgedIconProvider;
     private NotificationIconStyleProvider mIconStyleProvider;
     protected OnUserInteractionCallback mOnUserInteractionCallback;
     private PackageManager mPm;
@@ -183,6 +185,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
             PackageManager pm,
             INotificationManager iNotificationManager,
             AppIconProvider appIconProvider,
+            BridgedIconProvider bridgedIconProvider,
             NotificationIconStyleProvider iconStyleProvider,
             OnUserInteractionCallback onUserInteractionCallback,
             ChannelEditorDialogController channelEditorDialogController,
@@ -204,6 +207,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
             throws RemoteException {
         mINotificationManager = iNotificationManager;
         mAppIconProvider = appIconProvider;
+        mBridgedIconProvider = bridgedIconProvider;
         mIconStyleProvider = iconStyleProvider;
         mMetricsLogger = metricsLogger;
         mOnUserInteractionCallback = onUserInteractionCallback;
@@ -294,17 +298,28 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
     @SuppressLint("WrongThread")
     private void bindHeader() {
         mPkgIcon = null;
+        Notification notification = mSbn.getNotification();
         // filled in if missing during notification inflation, which must have happened if
         // we have a notification to long press on
         ApplicationInfo info =
-                mSbn.getNotification().extras.getParcelable(EXTRA_BUILDER_APPLICATION_INFO,
+                notification.extras.getParcelable(EXTRA_BUILDER_APPLICATION_INFO,
                         ApplicationInfo.class);
+        boolean isBridgedNotification = android.app.Flags.bridgedNotifications()
+                && notification.getBridgedNotificationMetadata() != null;
         if (info != null) {
             try {
-                mAppName = String.valueOf(mPm.getApplicationLabel(info));
-                // The app icon is likely already in the cache, so let's use it
-                mPkgIcon = mAppIconProvider.getOrFetchAppIcon(info.packageName,
-                        UserHandle.of(mSbn.getNormalizedUserId()), /* instanceKey= */ "LEGACY");
+                if (isBridgedNotification) {
+                    mAppName = mContext.getString(
+                            R.string.bridged_by_header_subtext,
+                            String.valueOf(mPm.getApplicationLabel(info)));
+                    mPkgIcon = mBridgedIconProvider.getBridgedIcon(
+                            mContext, notification.getBridgedNotificationMetadata());
+                } else {
+                    mAppName = String.valueOf(mPm.getApplicationLabel(info));
+                    // The app icon is likely already in the cache, so let's use it
+                    mPkgIcon = mAppIconProvider.getOrFetchAppIcon(info.packageName,
+                            UserHandle.of(mSbn.getNormalizedUserId()), /* instanceKey= */ "LEGACY");
+                }
             } catch (Exception ignored) {
             }
         }
@@ -320,8 +335,6 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
 
         // If the notification is a bridged notification, the settings button doesn't exist so skip
         // setting it.
-        boolean isBridgedNotification = android.app.Flags.bridgedNotifications()
-                && mSbn.getNotification().getBridgedNotificationMetadata() != null;
         if (!isBridgedNotification) {
             // System Settings button.
             final View settingsButton = findViewById(R.id.info);

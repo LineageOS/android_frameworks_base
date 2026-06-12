@@ -35,13 +35,6 @@ flag {
 }
 
 flag {
-    name: "enable_request_response_logging"
-    namespace: "app_function"
-    description: "This flag enables logging of app function requests and responses for debugging."
-    bug: "465699882"
-}
-
-flag {
     name: "enable_app_function_search_optimization"
     namespace: "app_function"
     description: "Enable optimization for app function search."
@@ -86,4 +79,14 @@ flag {
     namespace: "app_function"
     description: "Enable restricting function callers."
     bug: "517921814"
+}
+
+flag {
+    name: "enable_allowlist_in_get_state_api"
+    namespace: "app_function"
+    description: "Enable allowlist in get state api."
+    bug: "500285390"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

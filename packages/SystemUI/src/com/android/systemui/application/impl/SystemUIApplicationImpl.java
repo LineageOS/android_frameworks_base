@@ -24,6 +24,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Process;
 import android.os.Trace;
@@ -59,6 +60,9 @@ import com.android.systemui.statusbar.phone.ConfigurationForwarder;
 import com.android.systemui.util.NotificationChannels;
 import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.HasWMComponent;
+
+import com.airbnb.lottie.Lottie;
+import com.airbnb.lottie.LottieConfig;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayDeque;
@@ -165,6 +169,10 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
             View.setTraceLayoutSteps(true);
         }
         Animator.setPostNotifyEndListenerEnabled(true);
+        Lottie.initialize(
+                new LottieConfig.Builder()
+                        .setEnableLightTracing(Build.IS_DEBUGGABLE)
+                        .build());
 
         if (mProcessWrapper.isSystemUser()) {
             IntentFilter bootCompletedFilter = new

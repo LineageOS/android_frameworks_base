@@ -26,8 +26,6 @@ import com.android.systemui.statusbar.notification.stack.domain.interactor.Locks
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
-private const val BOUNCER_CONTENTS_PASSIVE_AUTH_DELAY = 500
-
 @Stable
 class LockscreenNotificationsShadeViewModel
 @AssistedInject

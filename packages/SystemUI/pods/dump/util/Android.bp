@@ -22,6 +22,8 @@ java_library {
     name: "com.android.systemui.dump.util_api",
     defaults: ["sysui_api"],
     libs: [
+        // go/keep-sorted start
         "SystemUILogLib",
+        // go/keep-sorted end
     ],
 }

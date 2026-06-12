@@ -489,14 +489,29 @@ public final class PersonalContextManager {
             @NonNull PublishedContextInsight insight,
             @InsightEvent.EventType int eventType,
             @NonNull RenderToken renderToken) {
+        // TODO(b/516534291): Make this deprecated.
+        reportInsightEvent(insight.getInsight(), eventType);
+    }
+
+    /**
+     * Reports an event that occurred on this insight from a Renderer back to the Understander that
+     * published it.
+     *
+     * @param insight Insight the event occurred on
+     * @param eventType Type of event that occurred (see {@code InsightEvent.EVENT_*})
+     */
+    @Hide
+    public void reportInsightEvent(
+            @NonNull ContextInsight insight,
+            @InsightEvent.EventType int eventType) {
+        // TODO(b/516534291): Make this SystemApi.
         try {
             mService.reportEvent(
                     mMetadata,
                     new InsightEvent(
                             eventType,
                             insight,
-                            System.currentTimeMillis(),
-                            renderToken));
+                            System.currentTimeMillis()));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

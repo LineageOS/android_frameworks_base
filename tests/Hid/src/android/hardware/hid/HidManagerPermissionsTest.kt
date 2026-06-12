@@ -105,11 +105,11 @@ class HidManagerPermissionsTest {
 
         val service =
             IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
-        val dummyInfo = createDummyHidDeviceInfo()
+        val placeholderInfo = createPlaceholderHidDeviceInfo()
         val token = android.os.Binder()
 
         try {
-            service.open(dummyInfo, context.getPackageName(), token)
+            service.open(placeholderInfo, context.getPackageName(), token)
         } catch (e: android.os.ServiceSpecificException) {
             assertEquals(IHidManager.ERROR_DEVICE_NOT_FOUND, e.errorCode)
         }
@@ -120,11 +120,11 @@ class HidManagerPermissionsTest {
         modifyHidAccessAppOp(AppOpsManager.MODE_ERRORED)
         val service =
             IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
-        val dummyInfo = createDummyHidDeviceInfo()
+        val placeholderInfo = createPlaceholderHidDeviceInfo()
         val token = android.os.Binder()
 
         assertThrows(SecurityException::class.java) {
-            service.open(dummyInfo, context.getPackageName(), token)
+            service.open(placeholderInfo, context.getPackageName(), token)
         }
     }
 
@@ -134,22 +134,22 @@ class HidManagerPermissionsTest {
 
         val service =
             IHidManager.Stub.asInterface(android.os.ServiceManager.waitForService(Context.HID_SERVICE))
-        val dummyInfo = createDummyHidDeviceInfo()
+        val placeholderInfo = createPlaceholderHidDeviceInfo()
         val token = android.os.Binder()
 
         assertThrows(SecurityException::class.java) {
-            service.open(dummyInfo, "com.malicious.spoofed.package", token)
+            service.open(placeholderInfo, "com.malicious.spoofed.package", token)
         }
     }
 
-    private fun createDummyHidDeviceInfo() =
+    private fun createPlaceholderHidDeviceInfo() =
         HidDeviceInfo().apply {
-            name = "dummy"
+            name = "placeholder"
             vendorId = 0x1234
             productId = 0x5678
             physicalAddress = "1-1"
             uniqueId = "serial123"
             reportDescriptor = byteArrayOf(0x05, 0x01)
-            hidrawPath = "/dev/hidraw0"
+            hidrawPath = "/dev/does_not_exist"
         }
 }

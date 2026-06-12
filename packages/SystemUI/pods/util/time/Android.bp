@@ -23,7 +23,9 @@ java_library {
     defaults: ["sysui_api"],
 
     libs: [
+        // go/keep-sorted start
         "androidx.annotation_annotation",
+        // go/keep-sorted end
     ],
 }
 
@@ -31,10 +33,14 @@ java_library {
     name: "com.android.systemui.util.time_main",
     defaults: ["sysui_main"],
     libs: [
+        // go/keep-sorted start
         "SystemUISharedLib",
+        // go/keep-sorted end
     ],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.util.time_api",
+        // go/keep-sorted end
     ],
 }
 
@@ -42,8 +48,10 @@ java_library {
     name: "com.android.systemui.util.time_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.util.time_api",
         "com.android.systemui.util.time_main",
+        // go/keep-sorted end
     ],
     visibility: [
         // Unlike most pods, this module is directly included into GlobalModule

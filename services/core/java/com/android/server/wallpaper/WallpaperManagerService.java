@@ -2025,17 +2025,9 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
         userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(),
                 Binder.getCallingUid(), userId, false, true, "clearWallpaper", null);
 
-        WallpaperData data = null;
         synchronized (mLock) {
             boolean fromForeground = isFromForegroundApp(callingPackage);
             clearWallpaperLocked(which, userId, fromForeground, null);
-
-            if (which == FLAG_LOCK) {
-                data = mLockWallpaperMap.get(userId);
-            }
-            if (which == FLAG_SYSTEM || data == null) {
-                data = mWallpaperMap.get(userId);
-            }
         }
     }
 

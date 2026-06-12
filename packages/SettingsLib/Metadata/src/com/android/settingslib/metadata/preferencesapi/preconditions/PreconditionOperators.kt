@@ -17,6 +17,7 @@
 package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import android.content.Context
+import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 
 /**
@@ -25,9 +26,31 @@ import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 infix fun Precondition.and(other: Precondition): Precondition = AndPrecondition(this, other)
 
 /**
+ * Returns a composite precondition that evaluates to [Allowed] if either this or [other] evaluate to [Allowed].
+ */
+infix fun Precondition.or(other: Precondition): Precondition = OrPrecondition(this, other)
+
+/**
  * Returns a negated precondition that evaluates to [Allowed] if the receiver evaluates to [Disallowed].
  */
 operator fun Precondition.not(): Precondition = NotPrecondition(this)
+
+/**
+ * Returns a negated precondition.
+ */
+fun Not(precondition: Precondition): Precondition = NotPrecondition(precondition)
+
+/**
+ * Returns a negated precondition with a custom localized reason.
+ */
+fun Not(precondition: Precondition, @StringRes reasonRes: Int): Precondition =
+    NotPrecondition(precondition, reasonRes = reasonRes)
+
+/**
+ * Returns a negated precondition with a custom static reason string.
+ */
+fun Not(precondition: Precondition, reasonString: String): Precondition =
+    NotPrecondition(precondition, reasonString = reasonString)
 
 private class AndPrecondition(val left: Precondition, val right: Precondition) : Precondition {
     override fun getDescription(context: Context): String =
@@ -40,19 +63,46 @@ private class AndPrecondition(val left: Precondition, val right: Precondition) :
     }
 }
 
-private class NotPrecondition(val precondition: Precondition) : Precondition {
+private class OrPrecondition(val left: Precondition, val right: Precondition) : Precondition {
     override fun getDescription(context: Context): String =
-        "Not (${precondition.getDescription(context)})"
+        "(${left.getDescription(context)}) or (${right.getDescription(context)})"
+
+    override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
+        val leftResult = left.evaluate(apiContext)
+        if (leftResult == Allowed) return Allowed
+
+        val rightResult = right.evaluate(apiContext)
+        if (rightResult == Allowed) return Allowed
+
+        return leftResult
+    }
+}
+
+private class NotPrecondition(
+    val precondition: Precondition,
+    @StringRes val reasonRes: Int? = null,
+    val reasonString: String? = null
+) : Precondition {
+    override fun getDescription(context: Context): String =
+        if (reasonRes != null) {
+            context.getString(reasonRes)
+        } else {
+            reasonString ?: "Not (${precondition.getDescription(context)})"
+        }
 
     override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
         val result = precondition.evaluate(apiContext)
         return if (result is Disallowed) {
             Allowed
         } else {
-            Custom(
-                reason = "Precondition was met: (${precondition.getDescription(apiContext.context)})",
-                stability = PreconditionStability.UNSTABLE
-            )
+            if (reasonRes != null) {
+                Custom(reasonRes, PreconditionStability.UNSTABLE)
+            } else {
+                Custom(
+                    reasonString ?: "Precondition was met: (${precondition.getDescription(apiContext.context)})",
+                    PreconditionStability.UNSTABLE
+                )
+            }
         }
     }
 }

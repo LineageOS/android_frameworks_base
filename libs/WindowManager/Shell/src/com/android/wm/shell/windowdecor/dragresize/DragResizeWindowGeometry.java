@@ -33,6 +33,7 @@ import android.graphics.Region;
 import android.util.Size;
 import android.view.MotionEvent;
 
+import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 
 import java.util.Objects;
@@ -80,7 +81,9 @@ public final class DragResizeWindowGeometry {
      * Returns the resource value to use for the resize handle on the edge of the window.
      */
     public static int getResizeEdgeHandleSize(@NonNull Resources res) {
-        return res.getDimensionPixelSize(R.dimen.freeform_edge_handle_outset);
+        return Flags.fixCursorResizeHitbox()
+                ? res.getDimensionPixelSize(R.dimen.desktop_mode_edge_handle_outset)
+                : res.getDimensionPixelSize(R.dimen.freeform_edge_handle_outset);
     }
 
     /**
@@ -103,7 +106,9 @@ public final class DragResizeWindowGeometry {
      * square on each of the window's corners.
      */
     public static int getFineResizeCornerSize(@NonNull Resources res) {
-        return res.getDimensionPixelSize(R.dimen.freeform_resize_corner);
+        return Flags.fixCursorResizeHitbox()
+                ? res.getDimensionPixelSize(R.dimen.desktop_mode_resize_corner)
+                : res.getDimensionPixelSize(R.dimen.freeform_resize_corner);
     }
 
     /**
@@ -199,31 +204,64 @@ public final class DragResizeWindowGeometry {
     @DragPositioningCallback.CtrlType
     private int calculateEdgeResizeCtrlType(float x, float y) {
         int ctrlType = CTRL_TYPE_UNDEFINED;
-        // mTaskCornerRadius is only used in comparing with corner regions. Comparisons with
-        // sides will use the bounds specified in setGeometry and not go into task bounds.
-        if (x < mTaskCornerRadius) {
+        // We use the larger of the task corner radius or the edge resize handle inset to
+        // determine if a point is within a corner region.
+        final int cornerThreshold = Flags.fixCursorResizeHitbox()
+                ? Math.max(mTaskCornerRadius, mResizeHandleEdgeInset)
+                : mTaskCornerRadius;
+        if (x < cornerThreshold) {
             ctrlType |= CTRL_TYPE_LEFT;
         }
-        if (x > mTaskSize.getWidth() - mTaskCornerRadius) {
+        if (x > mTaskSize.getWidth() - cornerThreshold) {
             ctrlType |= CTRL_TYPE_RIGHT;
         }
-        if (y < mTaskCornerRadius) {
+        if (y < cornerThreshold) {
             ctrlType |= CTRL_TYPE_TOP;
         }
-        if (y > mTaskSize.getHeight() - mTaskCornerRadius) {
+        if (y > mTaskSize.getHeight() - cornerThreshold) {
             ctrlType |= CTRL_TYPE_BOTTOM;
         }
+
         // If the touch is within one of the four corners, check if it is within the bounds of the
         // handle.
         if ((ctrlType & (CTRL_TYPE_LEFT | CTRL_TYPE_RIGHT)) != 0
                 && (ctrlType & (CTRL_TYPE_TOP | CTRL_TYPE_BOTTOM)) != 0) {
-            return checkDistanceFromCenter(ctrlType, x, y);
+            final int cornerCtrlType = checkDistanceFromCenter(ctrlType, x, y);
+            if (!Flags.fixCursorResizeHitbox() || cornerCtrlType != CTRL_TYPE_UNDEFINED) {
+                return cornerCtrlType;
+            }
         }
-        // Allow a small resize handle inside the task bounds defined by the edge inset.
-        return (x <= mResizeHandleEdgeInset || y <= mResizeHandleEdgeInset
-                || x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
-                || y >= mTaskSize.getHeight() - mResizeHandleEdgeInset)
-                ? ctrlType : CTRL_TYPE_UNDEFINED;
+
+        // If we're not in a corner, or the corner check failed, check if we're in an edge.
+        if (Flags.fixCursorResizeHitbox()) {
+            // The edge check is restricted to the region between the corner radii to ensure
+            // "external" corner areas (outside the side handle rectangles) remain ineligible.
+            if (x >= mTaskCornerRadius && x <= mTaskSize.getWidth() - mTaskCornerRadius) {
+                if (y >= -mResizeHandleEdgeOutset && y <= mResizeHandleEdgeInset) {
+                    return CTRL_TYPE_TOP;
+                }
+                if (y >= mTaskSize.getHeight() - mResizeHandleEdgeInset
+                        && y <= mTaskSize.getHeight() + mResizeHandleEdgeOutset) {
+                    return CTRL_TYPE_BOTTOM;
+                }
+            }
+            if (y >= mTaskCornerRadius && y <= mTaskSize.getHeight() - mTaskCornerRadius) {
+                if (x >= -mResizeHandleEdgeOutset && x <= mResizeHandleEdgeInset) {
+                    return CTRL_TYPE_LEFT;
+                }
+                if (x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
+                        && x <= mTaskSize.getWidth() + mResizeHandleEdgeOutset) {
+                    return CTRL_TYPE_RIGHT;
+                }
+            }
+            return CTRL_TYPE_UNDEFINED;
+        } else {
+            // Allow a small resize handle inside the task bounds defined by the edge inset.
+            return (x <= mResizeHandleEdgeInset || y <= mResizeHandleEdgeInset
+                    || x >= mTaskSize.getWidth() - mResizeHandleEdgeInset
+                    || y >= mTaskSize.getHeight() - mResizeHandleEdgeInset)
+                    ? ctrlType : CTRL_TYPE_UNDEFINED;
+        }
     }
 
     /**
@@ -234,10 +272,13 @@ public final class DragResizeWindowGeometry {
     private int checkDistanceFromCenter(@DragPositioningCallback.CtrlType int ctrlType, float x,
             float y) {
         final Point cornerRadiusCenter = calculateCenterForCornerRadius(ctrlType);
-        double distanceFromCenter = Math.hypot(x - cornerRadiusCenter.x, y - cornerRadiusCenter.y);
+        final double distanceFromCenter =
+                Math.hypot(x - cornerRadiusCenter.x, y - cornerRadiusCenter.y);
+        final double maxDistance = mTaskCornerRadius + mResizeHandleEdgeOutset;
+        final double minDistance =
+                mTaskCornerRadius - (Flags.fixCursorResizeHitbox() ? mResizeHandleEdgeInset : 0);
 
-        if (distanceFromCenter < mTaskCornerRadius + mResizeHandleEdgeOutset
-                && distanceFromCenter >= mTaskCornerRadius) {
+        if (distanceFromCenter < maxDistance && distanceFromCenter >= minDistance) {
             return ctrlType;
         }
         return CTRL_TYPE_UNDEFINED;

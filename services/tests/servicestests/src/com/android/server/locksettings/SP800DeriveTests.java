@@ -16,7 +16,7 @@
 
 package com.android.server.locksettings;
 
-import static org.junit.Assert.assertEquals;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.platform.test.annotations.Presubmit;
 
@@ -32,35 +32,29 @@ import org.junit.runner.RunWith;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SP800DeriveTests {
+
+    private static final byte[] TEST_KEY =
+            HexDump.hexStringToByteArray(
+                    "e204d6d466aad507ffaf6d6dab0a5b26152c9e21e764370464e360c8fbc765c6");
+    private static final byte[] TEST_LABEL =
+            HexDump.hexStringToByteArray("ed8282442dbfe03aaa1799faa5");
+    private static final byte[] TEST_CONTEXT = HexDump.hexStringToByteArray("6c0b857412ef52");
+
     @Test
-    public void testFixedInput() throws Exception {
-        // CAVP: https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program/key-derivation
-        byte[] keyBytes = HexDump.hexStringToByteArray(
-            "e204d6d466aad507ffaf6d6dab0a5b26"
-            + "152c9e21e764370464e360c8fbc765c6");
-        SP800Derive sk = new SP800Derive(keyBytes);
-        byte[] fixedInput = HexDump.hexStringToByteArray(
-            "7b03b98d9f94b899e591f3ef264b71b1"
-            + "93fba7043c7e953cde23bc5384bc1a62"
-            + "93580115fae3495fd845dadbd02bd645"
-            + "5cf48d0f62b33e62364a3a80");
-        byte[] res = sk.fixedInput(fixedInput);
-        assertEquals((
-                "770dfab6a6a4a4bee0257ff335213f78"
-                + "d8287b4fd537d5c1fffa956910e7c779").toUpperCase(), HexDump.toHexString(res));
+    public void testHmacSha256Derive() {
+        byte[] expected =
+                HexDump.hexStringToByteArray(
+                        "21658822e750a33d9ed743627697f0ea12543b5edef19cc453f01da949e5e37f");
+        byte[] actual = SP800Derive.hmacSha256Derive(TEST_KEY, TEST_LABEL, TEST_CONTEXT);
+        assertThat(actual).isEqualTo(expected);
     }
 
     @Test
-    public void testWithContext() throws Exception {
-        byte[] keyBytes = HexDump.hexStringToByteArray(
-            "e204d6d466aad507ffaf6d6dab0a5b26"
-            + "152c9e21e764370464e360c8fbc765c6");
-        SP800Derive sk = new SP800Derive(keyBytes);
-        byte[] label = HexDump.hexStringToByteArray("ed8282442dbfe03aaa1799faa5");
-        byte[] context = HexDump.hexStringToByteArray("6c0b857412ef52");
-        byte[] res = sk.withContext(label, context);
-        assertEquals((
-                "21658822e750a33d9ed743627697f0ea"
-                + "12543b5edef19cc453f01da949e5e37f").toUpperCase(), HexDump.toHexString(res));
+    public void testHmacSha512Derive() {
+        byte[] expected =
+                HexDump.hexStringToByteArray(
+                        "a5c4e73fc9f530c970bf2029b42e16eb3170788a97a4024d4fbaed834289f0bf");
+        byte[] actual = SP800Derive.hmacSha512Derive(TEST_KEY, TEST_LABEL, TEST_CONTEXT);
+        assertThat(actual).isEqualTo(expected);
     }
 }

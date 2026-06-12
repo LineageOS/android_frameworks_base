@@ -923,6 +923,181 @@ public class IconTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_downscales() throws Exception {
+        // Write a 200x200 image to byte array
+        Bitmap largeBitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        largeBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        byte[] data = out.toByteArray();
+
+        Icon icon = Icon.createWithData(data, 0, data.length);
+        // Request downscaling to 100x100
+        icon.scaleDownIfNecessary(100, 100);
+
+        Drawable drawable = icon.loadDrawable(mContext);
+        assertThat(drawable).isNotNull();
+        assertThat(drawable instanceof BitmapDrawable).isTrue();
+        Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+        // Resulting dimensions should be exactly 100x100 due to ImageDecoder
+        assertThat(resultBitmap.getWidth()).isEqualTo(100);
+        assertThat(resultBitmap.getHeight()).isEqualTo(100);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_downscales_flagDisabled() throws Exception {
+        // Write a 200x200 image to byte array
+        Bitmap largeBitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        largeBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        byte[] data = out.toByteArray();
+
+        Icon icon = Icon.createWithData(data, 0, data.length);
+        // Request downscaling to 100x100
+        icon.scaleDownIfNecessary(100, 100);
+
+        Drawable drawable = icon.loadDrawable(mContext);
+        assertThat(drawable).isNotNull();
+        assertThat(drawable instanceof BitmapDrawable).isTrue();
+        Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+        // Since the flag is disabled, the resulting dimensions should remain original (200x200)
+        assertThat(resultBitmap.getWidth()).isEqualTo(200);
+        assertThat(resultBitmap.getHeight()).isEqualTo(200);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_equals() throws Exception {
+        byte[] data = new byte[] { 0, 1, 2, 3 };
+        Icon icon1 = Icon.createWithData(data, 0, data.length);
+        Icon icon2 = Icon.createWithData(data, 0, data.length);
+
+        // They should be equal initially
+        assertThat(icon1.sameAs(icon2)).isTrue();
+
+        // Request different downscaling for icon1
+        icon1.scaleDownIfNecessary(100, 100);
+
+        // Now they should NOT be equal
+        assertThat(icon1.sameAs(icon2)).isFalse();
+
+        // Request same downscaling for icon2
+        icon2.scaleDownIfNecessary(100, 100);
+        assertThat(icon1.sameAs(icon2)).isTrue();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_equals_flagDisabled() throws Exception {
+        byte[] data = new byte[] { 0, 1, 2, 3 };
+        Icon icon1 = Icon.createWithData(data, 0, data.length);
+        Icon icon2 = Icon.createWithData(data, 0, data.length);
+
+        // They should be equal initially
+        assertThat(icon1.sameAs(icon2)).isTrue();
+
+        // Request different downscaling for icon1 (this does nothing since flag is disabled)
+        icon1.scaleDownIfNecessary(100, 100);
+
+        // They should still be equal
+        assertThat(icon1.sameAs(icon2)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_parcel() throws Exception {
+        byte[] data = new byte[] { 0, 1, 2, 3 };
+        Icon icon1 = Icon.createWithData(data, 0, data.length);
+        icon1.scaleDownIfNecessary(150, 150);
+
+        Parcel parcel = Parcel.obtain();
+        try {
+            icon1.writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+            Icon icon2 = Icon.CREATOR.createFromParcel(parcel);
+
+            assertThat(icon1.sameAs(icon2)).isTrue();
+            assertThat(icon2.getMaxWidthHint()).isEqualTo(150);
+            assertThat(icon2.getMaxHeightHint()).isEqualTo(150);
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testDataIcon_noScaleDown_returnsOriginalDimensions() throws Exception {
+        // Write a 200x200 image to byte array
+        Bitmap largeBitmap = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        largeBitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+        byte[] data = out.toByteArray();
+
+        Icon icon = Icon.createWithData(data, 0, data.length);
+
+        // No scaleDownIfNecessary is called.
+        Drawable drawable = icon.loadDrawable(mContext);
+        assertThat(drawable).isNotNull();
+        assertThat(drawable instanceof BitmapDrawable).isTrue();
+        Bitmap resultBitmap = ((BitmapDrawable) drawable).getBitmap();
+
+        // Resulting dimensions should be exactly the original 200x200
+        assertThat(resultBitmap.getWidth()).isEqualTo(200);
+        assertThat(resultBitmap.getHeight()).isEqualTo(200);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testScaleDownIfNecessary_typeData_flagEnabled() {
+        byte[] data = new byte[] {1, 2, 3, 4};
+        Icon icon = Icon.createWithData(data, 0, data.length);
+
+        // Initially, max width and height hints of a data icon are 0.
+        assertThat(icon.getMaxWidthHint()).isEqualTo(0);
+        assertThat(icon.getMaxHeightHint()).isEqualTo(0);
+
+        // Calling scaleDownIfNecessary should return true and set the hints.
+        boolean changed = icon.scaleDownIfNecessary(120, 240);
+        assertThat(changed).isTrue();
+        assertThat(icon.getMaxWidthHint()).isEqualTo(120);
+        assertThat(icon.getMaxHeightHint()).isEqualTo(240);
+
+        // Calling scaleDownIfNecessary with the same constraint should return false.
+        assertThat(icon.scaleDownIfNecessary(120, 240)).isFalse();
+
+        // Verify preservation after parceling and unparceling.
+        Parcel parcel = Parcel.obtain();
+        icon.writeToParcel(parcel, 0);
+        parcel.setDataPosition(0);
+
+        Icon unparceledIcon = Icon.CREATOR.createFromParcel(parcel);
+        assertThat(unparceledIcon.getMaxWidthHint()).isEqualTo(120);
+        assertThat(unparceledIcon.getMaxHeightHint()).isEqualTo(240);
+
+        parcel.recycle();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SCALE_TYPE_DATA_ICONS)
+    public void testScaleDownIfNecessary_typeData_flagDisabled() {
+        byte[] data = new byte[] {1, 2, 3, 4};
+        Icon icon = Icon.createWithData(data, 0, data.length);
+
+        // Initially, max width and height hints of a data icon are 0.
+        assertThat(icon.getMaxWidthHint()).isEqualTo(0);
+        assertThat(icon.getMaxHeightHint()).isEqualTo(0);
+
+        // Calling scaleDownIfNecessary should return false and NOT change the hints.
+        boolean changed = icon.scaleDownIfNecessary(120, 240);
+        assertThat(changed).isFalse();
+        assertThat(icon.getMaxWidthHint()).isEqualTo(0);
+        assertThat(icon.getMaxHeightHint()).isEqualTo(0);
+    }
+
+    @Test
     @EnableFlags(Flags.FLAG_DOWNSCALE_URI_ICONS)
     public void testUriIcon_parcel() throws Exception {
         Uri uri = Uri.parse("content://test/image");

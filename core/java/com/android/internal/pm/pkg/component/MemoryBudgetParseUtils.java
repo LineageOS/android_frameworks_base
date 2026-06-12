@@ -78,7 +78,7 @@ public class MemoryBudgetParseUtils {
         }
         TypedArray sa = res.obtainAttributes(parser, R.styleable.AndroidManifestMemoryBudget);
         try {
-            int maxMb = sa.getInt(R.styleable.AndroidManifestMemoryBudget_maxMb, -1);
+            long maxMb = sa.getInt(R.styleable.AndroidManifestMemoryBudget_maxMb, -1);
             if (sa.hasValue(R.styleable.AndroidManifestMemoryBudget_maxMb) && maxMb <= 0) {
                 return input.error("maxMb must be a positive integer, got: " + maxMb);
             }
@@ -91,14 +91,14 @@ public class MemoryBudgetParseUtils {
                 return input.error("Invalid memory budget state: " + state);
             }
 
-            int additionalBytesPerDisplayPixel = sa.getInt(
+            long additionalBytesPerDisplayPixel = sa.getInt(
                     R.styleable.AndroidManifestMemoryBudget_additionalBytesPerDisplayPixel, 0);
             if (additionalBytesPerDisplayPixel < 0) {
                 return input.error("additionalBytesPerDisplayPixel must be a "
                     + "non-negative integer, got: " + additionalBytesPerDisplayPixel);
             }
 
-            int additionalMbPerDensity = sa.getInt(
+            long additionalMbPerDensity = sa.getInt(
                     R.styleable.AndroidManifestMemoryBudget_additionalMbPerDensity, 0);
             if (additionalMbPerDensity < 0) {
                 return input.error("additionalMbPerDensity must be a non-negative integer, got: "

@@ -35,6 +35,7 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+import static android.app.ActivityManager.getCapabilitiesSummary;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
@@ -59,12 +60,15 @@ import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
 import android.app.ActivityManager.ProcessState;
+import android.app.ActivityManagerInternal.OomAdjReason;
 import android.content.Context;
 import android.net.NetworkPolicyManager;
+import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.server.am.Flags;
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
 import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
@@ -78,6 +82,7 @@ import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /** The class that computes capabilities and CPU time reasons for processes. */
@@ -570,15 +575,19 @@ final class CapabilityController {
     /** Queue for nodes whose output capabilities need to be propagated. */
     private final ArrayDeque<GraphNode> mPropagationQueue = new ArrayDeque<>();
 
+    /** Metrics tracer for capability updates. */
+    private final Tracer mTracer = new Tracer();
+
     /**
      * Performs a partial update from a list of edges.
      *
      * @param edges          The list of edges that have triggered the update.
      * @param reachableNodes The list of nodes that are reachable from {@code edges} and may have
      *                       their capabilities changed in the update.
+     * @param oomAdjReason   The reason for the OOM adjustment.
      */
     void partialUpdate(@NonNull ArrayList<GraphEdge> edges,
-            @NonNull ArrayList<ProcessNode> reachableNodes) {
+            @NonNull ArrayList<ProcessNode> reachableNodes, @OomAdjReason int oomAdjReason) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before partial update");
             mPropagationQueue.clear();
@@ -620,14 +629,19 @@ final class CapabilityController {
 
         // Propagate capabilities from nodes in the queue until no more capabilities can be added.
         propagate();
+
+        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+            mTracer.tracePartialUpdate(reachableNodes, oomAdjReason);
+        }
     }
 
     /**
      * Performs a full update for all nodes in the process graph.
      *
-     * @param systemNode The {@link SystemNode} of the process graph.
+     * @param systemNode   The {@link SystemNode} of the process graph.
+     * @param oomAdjReason The reason for the OOM adjustment.
      */
-    void fullUpdate(@NonNull GraphNode systemNode) {
+    void fullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before full update");
             mPropagationQueue.clear();
@@ -640,6 +654,10 @@ final class CapabilityController {
         // capabilities can be added.
         enqueueNode(systemNode);
         propagate();
+
+        if (PerfettoCategories.DEBUG_CAPABILITY_CATEGORY.isEnabled()) {
+            mTracer.traceFullUpdate(systemNode, oomAdjReason);
+        }
     }
 
     /**
@@ -670,6 +688,88 @@ final class CapabilityController {
         if (!node.isEnqueued()) {
             node.setEnqueued(true);
             mPropagationQueue.add(node);
+        }
+    }
+
+    /**
+     * An encapsulated Perfetto tracer designed to track process graph capability updates.
+     */
+    private static final class Tracer {
+        private @OomAdjReason int mCurOomAdjReason;
+        private final Consumer<GraphEdge> mTraceTargetConsumer = this::traceTarget;
+
+        /**
+         * Traces capability changes for all processes during a full update.
+         *
+         * @param systemNode The system node initiating the process graph propagation.
+         * @param oomAdjReason The reason for the OOM adjustment.
+         */
+        void traceFullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
+            mCurOomAdjReason = oomAdjReason;
+            systemNode.forEachOutgoingEdge(mTraceTargetConsumer);
+        }
+
+        private void traceTarget(@NonNull GraphEdge edge) {
+            final ProcessNode target = edge.getTarget();
+            traceProcessNode(target, "full", mCurOomAdjReason);
+        }
+
+        /**
+         * Traces capability changes for all reachable processes during a partial update.
+         *
+         * @param reachableNodes The processes affected by the partial graph update.
+         * @param oomAdjReason The reason for the OOM adjustment.
+         */
+        void tracePartialUpdate(@NonNull List<ProcessNode> reachableNodes,
+                @OomAdjReason int oomAdjReason) {
+            for (int i = 0, size = reachableNodes.size(); i < size; i++) {
+                traceProcessNode(reachableNodes.get(i), "partial", oomAdjReason);
+            }
+        }
+
+        /**
+         * Emits a Perfetto trace event containing the detailed capability state of a process node.
+         *
+         * @param node The process node to trace.
+         * @param updateType The type of update ("full" or "partial").
+         * @param oomAdjReason The reason for the OOM adjustment.
+         */
+        private static void traceProcessNode(@NonNull ProcessNode node, @NonNull String updateType,
+                @OomAdjReason int oomAdjReason) {
+            final @ProcessCapability int capability = node.getCapability();
+            final @CpuTimeReasons int cpuTimeReasons = node.getCpuTimeReasons();
+            final @ImplicitCpuTimeReasons int implicitCpuTimeReasons =
+                    node.getImplicitCpuTimeReasons();
+
+            final @ProcessCapability int oomAdjusterCapability = node.getOomAdjusterCapability();
+            final @CpuTimeReasons int oomAdjusterCpuTimeReasons =
+                    node.getOomAdjusterCpuTimeReasons();
+            final @ImplicitCpuTimeReasons int oomAdjusterImplicitCpuTimeReasons =
+                    node.getOomAdjusterImplicitCpuTimeReasons();
+
+            final String flags = (node.hasActiveInstrumentation() ? "i" : "-")
+                    + (node.isRunningRemoteAnimation() ? "r" : "-")
+                    + (node.hasForegroundServices() ? "f" : "-")
+                    + (node.hasNonShortForegroundServices() ? "s" : "-")
+                    + (node.isPendingFinishAttach() ? "a" : "-")
+                    + (node.hasForegroundActivities() ? "g" : "-");
+
+            // TODO: b/500538435 - Add a different category that only logs if there is a
+            //  discrepancy, since tracing every process update can be too expensive.
+            PerfettoTrace.instant(PerfettoCategories.DEBUG_CAPABILITY_CATEGORY, "Update")
+                    .addArg("updateType", updateType)
+                    .addArg("oomAdjReason", oomAdjReason)
+                    .addArg("pid", node.getPid())
+                    .addArg("capability", getCapabilitiesSummary(capability))
+                    .addArg("cpuReasons", cpuTimeReasons)
+                    .addArg("implicitCpuReasons", implicitCpuTimeReasons)
+                    .addArg("oomAdjCap", getCapabilitiesSummary(oomAdjusterCapability))
+                    .addArg("oomAdjCpu", oomAdjusterCpuTimeReasons)
+                    .addArg("oomAdjImplicitCpu", oomAdjusterImplicitCpuTimeReasons)
+                    .addArg("oomAdj", node.getCurAdj())
+                    .addArg("procState", node.getCurProcState())
+                    .addArg("flags", flags)
+                    .emit();
         }
     }
 }

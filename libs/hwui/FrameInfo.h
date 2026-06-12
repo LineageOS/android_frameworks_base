@@ -31,7 +31,7 @@ namespace android {
 namespace uirenderer {
 
 // This value must be in sync with `FRAME_INFO_SIZE` in FrameInfo.Java
-static constexpr size_t UI_THREAD_FRAME_INFO_SIZE = 14;
+static constexpr size_t UI_THREAD_FRAME_INFO_SIZE = 15;
 
 enum class FrameInfoIndex {
     Flags = 0,
@@ -51,6 +51,7 @@ enum class FrameInfoIndex {
     // and intended vsync.
     WorkloadTarget,
     AnimationTime,
+    AnimationCounter,
     // End of UI frame info
 
     SyncQueued,
@@ -102,6 +103,7 @@ public:
         // INVALID_INPUT_EVENT_ID changes, this code would have to be updated, as well.
         set(FrameInfoIndex::FrameDeadline) = std::numeric_limits<int64_t>::max();
         set(FrameInfoIndex::AnimationTime) = -1;
+        set(FrameInfoIndex::AnimationCounter) = -1;
     }
 
     UiFrameInfoBuilder& setVsync(nsecs_t vsyncTime, int64_t vsyncId, int64_t frameDeadline,

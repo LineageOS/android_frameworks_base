@@ -43,11 +43,11 @@ import java.util.Objects;
 @Hide
 @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
 public final class SharedAnimationParams implements Parcelable {
+
     /**
      * The maximum duration of the animation in milliseconds.
-     *
-     * @hide
      */
+    @Hide
     public static final long MAXIMUM_ANIMATION_DURATION_MS = 1000;
 
     private final SparseArray<AnimationDescription> mAnimationSparseArray;

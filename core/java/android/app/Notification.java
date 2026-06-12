@@ -17940,7 +17940,6 @@ public class Notification implements Parcelable
      * notificationManager.notify(NOTIFICATION_ID, builder.build());
      * </pre>
      */
-    @FlaggedApi(Flags.FLAG_API_PROJECTED_EXTENDER)
     public static final class ProjectedExtender implements Extender {
         @TestApi public static final String EXTRA_PROJECTED_EXTENDER =
                 "android.projected.EXTENSIONS";

@@ -25,7 +25,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 
 /** Asserts that the tile grid with [testTag] contains exactly [specs] */
@@ -89,3 +92,11 @@ fun SemanticsNodeInteraction.assertIsMissingAllCustomAccessibilityActions(
     }
     return this
 }
+
+/** Returns the node corresponding to the current tile with [spec] */
+fun ComposeContentTestRule.onCurrentTile(spec: String) =
+    onAllNodesWithContentDescription(spec).onFirst()
+
+/** Returns the node corresponding to the available tile with [spec] */
+fun ComposeContentTestRule.onAvailableTile(spec: String) =
+    onAllNodesWithContentDescription(spec).onLast()

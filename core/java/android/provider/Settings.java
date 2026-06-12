@@ -11887,6 +11887,12 @@ public final class Settings {
         public static final String FACE_APP_ENABLED = "face_app_enabled";
 
         /**
+         * Whether or not lskf recovery has been enabled.
+         * @hide
+         */
+        public static final String LSKF_RECOVERY_ENABLED = "lskf_recovery_enabled";
+
+        /**
          * Whether or not mandatory biometrics is enabled.
          */
         @Hide
@@ -12255,8 +12261,6 @@ public final class Settings {
          * Lower the display persistence while the system is in VR mode.
          *
          * @see PackageManager#FEATURE_VR_MODE_HIGH_PERFORMANCE
-         *
-         * @hide.
          */
         @Hide
         public static final int VR_DISPLAY_MODE_LOW_PERSISTENCE = 0;
@@ -12265,8 +12269,6 @@ public final class Settings {
          * Do not alter the display persistence while the system is in VR mode.
          *
          * @see PackageManager#FEATURE_VR_MODE_HIGH_PERFORMANCE
-         *
-         * @hide.
          */
         @Hide
         public static final int VR_DISPLAY_MODE_OFF = 1;

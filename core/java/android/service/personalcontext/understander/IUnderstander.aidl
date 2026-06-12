@@ -20,7 +20,6 @@ import android.os.Bundle;
 import android.os.ParcelUuid;
 import android.service.personalcontext.IOpCallback;
 import android.service.personalcontext.hint.ContextHintWrapper;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -51,8 +50,4 @@ oneway interface IUnderstander {
     /** Reports an insight event back to the understander. */
     void handleEvent(in ParcelUuid componentId, String packageName, in InsightEvent event,
         in IOpCallback opCallback);
-
-    /** Reports user feedback back to the understander. */
-    void handleFeedback(in ParcelUuid componentId, in PublishedContextInsightWrapper insight,
-        in Bundle feedback, in IOpCallback opCallback);
 }

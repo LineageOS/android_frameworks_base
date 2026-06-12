@@ -178,12 +178,6 @@ flag {
   is_exported: true
 }
 
-flag {
-  name: "animated_image_frame_rate_hint"
-  namespace: "core_graphics"
-  description: "Enables AnimatedImageDrawable to send frame rate hints to its callback for power savings."
-  bug: "454016825"
-}
 
 flag {
   name: "image_decoder_default_listener"
@@ -246,4 +240,11 @@ flag {
   namespace: "core_graphics"
   description: "Enable the Rust-based PNG codec implementation."
   bug: "508608912"
+}
+
+flag {
+  name: "ripple_drawable_hw_accel_mask"
+  namespace: "core_graphics"
+  description: "Use hardware accelerated canvas for RippleDrawable mask when Picture requires it"
+  bug: "267286561"
 }

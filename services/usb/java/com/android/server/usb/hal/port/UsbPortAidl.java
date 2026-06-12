@@ -419,7 +419,8 @@ public final class UsbPortAidl implements UsbPortHal {
                     key = ThreadLocalRandom.current().nextInt();
                 }
                 if (key != operationID) {
-                    logAndPrint(Log.INFO, mPw, "enableUsbData: operationID exists ! opID:"
+                    logAndPrint(Log.INFO, mPw,
+                            "enableLimitPowerTransfer: operationID exists ! opID:"
                             + operationID + " key:" + key);
                 }
                 try {

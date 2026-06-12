@@ -16,6 +16,8 @@
 
 #include "ImageDecoderCommon.h"
 
+#include <HardwareBitmapUploader.h>
+
 namespace android {
 
 bool isHardwareConfigAllowed(SkColorType colorType, ImageDecoderAllocator allocator,
@@ -72,7 +74,7 @@ SkColorType computeOutputColorType(ImageDecoderAllocator allocator,
                                     opts.test(DecodeOptions::MutableRequired));
 
     if (colorType == kRGBA_F16_SkColorType && isHardware &&
-            !opts.test(DecodeOptions::F16HardwareSupported)) {
+            !uirenderer::HardwareBitmapUploader::hasFP16Support()) {
         colorType = kN32_SkColorType;
     }
 

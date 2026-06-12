@@ -16,6 +16,7 @@
 
 package com.android.systemui.selectiontoolbar.app.service
 
+import android.os.IBinder
 import android.service.selectiontoolbar.SelectionToolbarRenderCallback
 import android.service.selectiontoolbar.SelectionToolbarRenderService2
 import android.util.IndentingPrintWriter
@@ -36,17 +37,21 @@ constructor(
     private val viewModelFactory: SelectionToolbarViewModel.Factory,
 ) : SelectionToolbarRenderService2() {
 
-    // Map of UID to active session
-    private val sessions = mutableMapOf<Int, SelectionToolbarSession>()
+    // Map of sessionToken to active session
+    private val sessions = mutableMapOf<IBinder, SelectionToolbarSession>()
 
-    override fun onShow(uid: Int, showInfo: ShowInfo, callback: SelectionToolbarRenderCallback) {
-        val existingSession = sessions[uid]
-        // Only allow one package to create one toolbar
+    override fun onShow(
+        client: IBinder,
+        uid: Int,
+        showInfo: ShowInfo,
+        callback: SelectionToolbarRenderCallback,
+    ) {
+        val existingSession = sessions[client]
         if (existingSession != null) {
-            verboseLog("Reshow for existing toolbar for uid: $uid")
+            verboseLog("Reshow for existing toolbar for token: $client")
             existingSession.onUpdate(showInfo)
         } else {
-            verboseLog("Show new toolbar for uid: $uid")
+            verboseLog("Show new toolbar for token: $client")
             val session =
                 SelectionToolbarSession(
                     this,
@@ -58,41 +63,36 @@ constructor(
                     interactor,
                     viewModelFactory,
                 )
-            sessions[uid] = session
+            sessions[client] = session
         }
     }
 
-    override fun onUpdate(uid: Int, showInfo: ShowInfo) {
-        val session = sessions[uid]
+    override fun onUpdate(client: IBinder, showInfo: ShowInfo) {
+        val session = sessions[client]
         if (session != null) {
-            verboseLog("onUpdate() for uid: $uid")
+            verboseLog("onUpdate() for token: $client")
             session.onUpdate(showInfo)
         }
     }
 
-    override fun onHide(uid: Int) {
-        val session = sessions[uid]
+    override fun onHide(client: IBinder) {
+        val session = sessions[client]
         if (session != null) {
-            verboseLog("onHide() for uid: $uid")
+            verboseLog("onHide() for token: $client")
             session.onHide()
         }
     }
 
-    override fun onClose(uid: Int) {
-        verboseLog("onClose() for uid: $uid")
-        removeAndDismissSession(uid)
+    override fun onClose(client: IBinder) {
+        verboseLog("onClose() for token: $client")
+        removeAndDismissSession(client)
     }
 
-    override fun onUidDied(uid: Int) {
-        warnLog("onUidDied for uid: $uid")
-        removeAndDismissSession(uid)
-    }
-
-    private fun removeAndDismissSession(uid: Int) {
-        val session = sessions[uid]
+    private fun removeAndDismissSession(client: IBinder) {
+        val session = sessions[client]
         if (session != null) {
             session.onDismiss()
-            sessions -= uid
+            sessions -= client
         }
     }
 
@@ -101,9 +101,11 @@ constructor(
         ipw.print("number selectionToolbar sessions: ")
         ipw.println(sessions.size)
         ipw.increaseIndent()
-        sessions.forEach { (uid, session) ->
+        sessions.forEach { (token, session) ->
+            ipw.print("token: ")
+            ipw.println(token)
             ipw.print("uid: ")
-            ipw.println(uid)
+            ipw.println(session.hostUid)
             session.dump(ipw)
             ipw.println()
         }

@@ -39,7 +39,7 @@ class VirtualDeviceShellCommand extends ShellCommand {
     private static final int DISPLAY_WIDTH = 960;
     private static final int DISPLAY_HEIGHT = 640;
     private static final int DISPLAY_DPI = 240;
-    private static final int DISPLAY_FLAGS =
+    private static final int DISPLAY_FLAGS_DEFAULT =
             DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC
                     | DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED
                     | DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY;
@@ -69,11 +69,12 @@ class VirtualDeviceShellCommand extends ShellCommand {
         pw.println("  create-device NAME [--owner-uid UID] [--owner-package PACKAGE]");
         pw.println("      Creates a new virtual device and outputs its ID. Requires the device to");
         pw.println("      have insecure keyguard.");
-        pw.println("  create-display DEVICE_ID");
+        pw.println("  create-display [--always-unlocked] DEVICE_ID");
         pw.println("      Creates a new trusted virtual display for the virtual device with the");
         pw.println("      given DEVICE_ID and outputs the ID of the new display. The device must");
         pw.println("      have been created with the create-device command and requires the");
         pw.println("      device to have insecure keyguard.");
+        pw.println("      --always-unlocked: Creates an always unlocked display.");
         pw.println("  close-device DEVICE_ID");
         pw.println("      Closes an existing virtual device with the given DEVICE_ID. The device");
         pw.println("      must have been created with the create-device command.");
@@ -121,10 +122,23 @@ class VirtualDeviceShellCommand extends ShellCommand {
             getErrPrintWriter().println("Keyguard must be insecure to create a virtual display");
             return 1;
         }
+
+        boolean alwaysUnlocked = false;
+        String opt;
+        while ((opt = getNextOption()) != null) {
+            switch (opt) {
+                case "--always-unlocked" -> alwaysUnlocked = true;
+            }
+        }
+
         VirtualDeviceImpl virtualDevice = getShellVirtualDevice();
         if (virtualDevice == null) {
             return 1;
         }
+
+        final int displayFlags = alwaysUnlocked
+                ? DISPLAY_FLAGS_DEFAULT | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED
+                : DISPLAY_FLAGS_DEFAULT;
 
         final var imageReader = new ImageReader.Builder(DISPLAY_WIDTH, DISPLAY_HEIGHT).build();
         String displayName = virtualDevice.getDisplayName() + "-display";
@@ -132,7 +146,7 @@ class VirtualDeviceShellCommand extends ShellCommand {
                 virtualDevice.createVirtualDisplay(
                         new VirtualDisplayConfig.Builder(
                                 displayName, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_DPI)
-                                .setFlags(DISPLAY_FLAGS)
+                                .setFlags(displayFlags)
                                 .setSurface(imageReader.getSurface())
                                 .build(),
                         new IVirtualDisplayCallback.Stub() {

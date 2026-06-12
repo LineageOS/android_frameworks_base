@@ -20,10 +20,10 @@ import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SingleInstanceRemoteListener
-import com.android.wm.shell.common.transition.TransitionStateHolder
 import com.android.wm.shell.desktopmode.data.DesktopRepository
 import com.android.wm.shell.desktopmode.data.DesktopRepository.DeskChangeListener
 import com.android.wm.shell.desktopmode.data.DesktopRepository.VisibleTasksListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.sysui.ShellController
 import org.junit.Before
 import org.junit.Test
@@ -46,7 +46,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
     private val currentRepository = mock<DesktopRepository>()
     private val userRepositories = mock<DesktopUserRepositories>()
     private val shellController = mock<ShellController>()
-    private val transitionStateHolder = mock<TransitionStateHolder>()
+    private val recentsTransitionStateTracker = mock<RecentsTransitionStateTracker>()
     private val remoteListener =
         mock<SingleInstanceRemoteListener<DesktopTasksController, IDesktopTaskListener>>()
     private val desktopTaskListener = mock<IDesktopTaskListener>()
@@ -55,7 +55,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
             shellExecutor,
             userRepositories,
             shellController,
-            transitionStateHolder,
+            recentsTransitionStateTracker,
         )
 
     private val deskChangeListenerCaptor = argumentCaptor<DeskChangeListener>()
@@ -123,7 +123,6 @@ class DesktopRemoteListenerTest : ShellTestCase() {
     @Test
     fun deskChangeListener_onTaskAppearingInDesk_overviewVisible_notifiesRemote() {
         whenever(shellController.isOverviewVisible(any())).thenReturn(true)
-        whenever(transitionStateHolder.isRecentsTransitionRunning()).thenReturn(false)
         listener.register(remoteListener)
         verify(currentRepository).addDeskChangeListener(deskChangeListenerCaptor.capture(), any())
         deskChangeListenerCaptor.firstValue.onTaskAppearingInDesk(1, 2, 3)
@@ -240,7 +239,7 @@ class DesktopRemoteListenerTest : ShellTestCase() {
                 shellExecutor,
                 userRepositories,
                 shellController,
-                transitionStateHolder,
+                recentsTransitionStateTracker,
             )
         newListener.unregister()
         // Verify removeDeskChangeListener is never called as it was not initialized

@@ -44,9 +44,6 @@ import android.hardware.biometrics.BiometricsProtoEnums;
 import android.hardware.face.FaceManager;
 import android.hardware.fingerprint.FingerprintManager;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.filters.SmallTest;
 
@@ -70,9 +67,6 @@ public class AuthenticationStatsCollectorTest {
 
     @Rule
     public MockitoRule mockitoRule = MockitoJUnit.rule();
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private AuthenticationStatsCollector mAuthenticationStatsCollector;
     private static final float FRR_THRESHOLD = 0.2f;
@@ -478,7 +472,6 @@ public class AuthenticationStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_FRR_DIALOG_ENROLL_TIME)
     public void authenticate_shouldPersistEvery50Attempts() {
         // Use fingerprint modality
         mAuthenticationStatsCollector = new AuthenticationStatsCollector(mContext,
@@ -501,7 +494,6 @@ public class AuthenticationStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_FRR_DIALOG_ENROLL_TIME)
     public void authenticate_shouldNotPersistWhenNot50Attempts() {
         // Use fingerprint modality
         mAuthenticationStatsCollector = new AuthenticationStatsCollector(mContext,
@@ -524,7 +516,6 @@ public class AuthenticationStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_FRR_DIALOG_ENROLL_TIME)
     public void enrollTimeUpdated_shouldForcePersist() {
         ArgumentCaptor<BroadcastReceiver> receiverCaptor =
                 ArgumentCaptor.forClass(BroadcastReceiver.class);
@@ -553,7 +544,6 @@ public class AuthenticationStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_FRR_DIALOG_ENROLL_TIME)
     public void authenticate_frrExceeded_shouldForcePersist() {
         // Use fingerprint modality
         mAuthenticationStatsCollector = new AuthenticationStatsCollector(mContext,
@@ -581,7 +571,6 @@ public class AuthenticationStatsCollectorTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_FRR_DIALOG_ENROLL_TIME)
     public void authenticate_frrExceeded_bothEnrolled_shouldForcePersist() {
         // Use fingerprint modality
         mAuthenticationStatsCollector = new AuthenticationStatsCollector(mContext,

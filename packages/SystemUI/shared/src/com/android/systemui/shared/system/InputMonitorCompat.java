@@ -16,8 +16,7 @@
 package com.android.systemui.shared.system;
 
 import android.content.Context;
-import android.hardware.input.InputManager;
-import android.os.IBinder;
+import android.hardware.input.InputManagerGlobal;
 import android.os.Looper;
 import android.os.Trace;
 import android.util.Log;
@@ -38,18 +37,15 @@ import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver;
 public class InputMonitorCompat {
     static final String TAG = "InputMonitorCompat";
     private final InputMonitor mInputMonitor;
-    private final IBinder mInputChannelToken;
     private final String mName;
-    private final InputManager mInputManager;
 
     /**
      * Monitor input on the specified display for gestures.
      */
     public InputMonitorCompat(@NonNull String name, int displayId, Context context) {
         mName = name + "-disp" + displayId;
-        mInputManager = context.getSystemService(InputManager.class);
-        mInputMonitor = mInputManager.monitorGestureInput(name, displayId);
-        mInputChannelToken = mInputMonitor.getInputChannel().getToken();
+        mInputMonitor = InputManagerGlobal.getInstance()
+                .monitorGestureInput(name, displayId);
         Trace.instant(Trace.TRACE_TAG_INPUT, "InputMonitorCompat-" + mName + " created");
         Log.d(TAG, "Input monitor (" + mName + ") created");
 
@@ -59,7 +55,7 @@ public class InputMonitorCompat {
      * @see InputMonitor#pilferPointers()
      */
     public void pilferPointers() {
-        mInputManager.pilferPointers(mInputChannelToken);
+        mInputMonitor.pilferPointers();
     }
 
     /**

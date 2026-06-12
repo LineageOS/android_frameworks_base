@@ -55,6 +55,9 @@ class PolicyFile:
     # For a parametric method that was executed multiple times, it's the total of all the runs.
     self.durations: dict[str, float] = {}
 
+    # Annotations of each test method.
+    self.annotations: dict[str, str] = {}
+
     # Stats
     self.class_total = 0
     self.class_cannot_init = 0
@@ -111,6 +114,9 @@ class PolicyFile:
             self.method_skipped += 1
 
           self.durations[method] = self.durations.get(method, 0) + float(row['DurationMillis'])
+          annots = row.get("Annotations", "")
+          if annots:
+            self.annotations[method] = annots
 
   def write(self):
     """Writes the enablement policy file to disk."""
@@ -166,6 +172,11 @@ class PolicyFile:
         size = self.durations.get(class_method, 0)
         if size >= 1:
           f.write(" :large")
+
+        annots = self.annotations.get(class_method, "")
+        if "@DisabledOnRavenwood" in annots:
+          f.write(f" # {annots}")
+
         f.write("\n")
 
     tmp.rename(self.path)

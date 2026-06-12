@@ -20,6 +20,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.LayoutParams.TYPE_STATUS_BAR;
+import static android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
@@ -259,5 +260,53 @@ public class FocusCyclerTest extends WindowTestsBase {
 
         // Verify focus cycles to the host application window of the embedded window
         assertEquals(appWin2, mDisplayContent.mCurrentFocus);
+    }
+
+    @Test
+    public void testCycleGlobalFocus_includesNotificationShade() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState notificationShade =
+                newWindowBuilder("notificationShade", TYPE_NOTIFICATION_SHADE)
+                        .setDisplay(mDisplayContent)
+                        .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        notificationShade.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(notificationShade);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        assertTrue(statusBar.canReceiveKeys());
+        assertTrue(notificationShade.canReceiveKeys());
+        assertTrue(appWin.canReceiveKeys());
+
+        mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
+
+        List<WindowState> visited = new ArrayList<>();
+        WindowState current = appWin;
+
+        for (int i = 0; i < 3; i++) {
+            mFocusCycler.onFocusedInputTargetChanged(current);
+            mDisplayContent.mCurrentFocus = current;
+            mFocusCycler.cycleGlobalFocus();
+            WindowState target = mDisplayContent.mCurrentFocus;
+
+            visited.add(target);
+            current = target;
+        }
+
+        assertEquals(3, visited.size());
+        assertEquals(statusBar, visited.get(0));
+        assertEquals(notificationShade, visited.get(1));
+        assertEquals(appWin, visited.get(2));
     }
 }

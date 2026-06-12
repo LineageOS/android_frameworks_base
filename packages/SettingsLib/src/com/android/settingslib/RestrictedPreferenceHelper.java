@@ -20,7 +20,6 @@ import static android.app.admin.DevicePolicyResources.Strings.Settings.CONTROLLE
 
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
-import android.app.Activity;
 import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
@@ -364,9 +363,8 @@ public class RestrictedPreferenceHelper {
         // state without requiring manual updates across individual fragments.
         updateSupervisionState(userRestriction);
         if (Flags.policyTransparencyRefactorEnabled()) {
-            setDisabledByEnforcingAdmin(
-                    checkAdminRestrictionEnforced(Restriction.ofUserRestriction(userRestriction),
-                            userId));
+            mRestriction = Restriction.ofUserRestriction(userRestriction);
+            setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced(mRestriction, userId));
             return;
         }
         EnforcedAdmin admin = RestrictedLockUtilsInternal.checkIfRestrictionEnforced(mContext,
@@ -382,9 +380,8 @@ public class RestrictedPreferenceHelper {
      */
     public void checkPolicyAndSetDisabled(@NonNull String policyIdentifier, int userId) {
         Objects.requireNonNull(policyIdentifier);
-        setDisabledByEnforcingAdmin(
-                checkAdminRestrictionEnforced(Restriction.ofPolicyIdentifier(policyIdentifier),
-                        userId));
+        mRestriction = Restriction.ofPolicyIdentifier(policyIdentifier);
+        setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced(mRestriction, userId));
     }
 
     /**

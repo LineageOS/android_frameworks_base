@@ -120,7 +120,7 @@ class BubbleViewInfoTest : ShellTestCase() {
                 mock<UserManager>(),
                 mainExecutor,
             )
-        bubblePositioner = BubblePositioner(context, windowManager)
+        bubblePositioner = BubblePositioner(context, windowManager, featureConfig)
         val bubbleLogger = mock<BubbleLogger>()
         bubbleAppInfoProvider = PackageManagerBubbleAppInfoProvider()
         val bubbleData =

@@ -74,7 +74,7 @@ class BrightnessSliderMotionTest : SysuiTestCase() {
                 onRestrictedClick = {},
                 onDrag = {},
                 onStop = {},
-                overriddenByAppState = false,
+                isAdjustmentBlocked = false,
                 hapticsViewModelFactory = kosmos.sliderHapticsViewModelFactory,
             )
         }

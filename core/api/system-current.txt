@@ -384,7 +384,7 @@ package android {
     field @FlaggedApi("android.content.pm.get_resolved_apk_path") public static final String READ_INSTALLED_SESSION_PATHS = "android.permission.READ_INSTALLED_SESSION_PATHS";
     field public static final String READ_INSTALL_SESSIONS = "android.permission.READ_INSTALL_SESSIONS";
     field @FlaggedApi("android.security.afl_api") public static final String READ_INTRUSION_DETECTION_STATE = "android.permission.READ_INTRUSION_DETECTION_STATE";
-    field @FlaggedApi("android.location.flags.change_get_adas_allowlist_from_hidden_to_system") public static final String READ_LOCATION_BYPASS_ALLOWLIST = "android.permission.READ_LOCATION_BYPASS_ALLOWLIST";
+    field public static final String READ_LOCATION_BYPASS_ALLOWLIST = "android.permission.READ_LOCATION_BYPASS_ALLOWLIST";
     field @FlaggedApi("android.permission.flags.read_media_documents_permission_enabled") public static final String READ_MEDIA_DOCUMENTS = "android.permission.READ_MEDIA_DOCUMENTS";
     field public static final String READ_NETWORK_USAGE_HISTORY = "android.permission.READ_NETWORK_USAGE_HISTORY";
     field public static final String READ_OEM_UNLOCK_STATE = "android.permission.READ_OEM_UNLOCK_STATE";
@@ -1922,6 +1922,14 @@ package android.app.admin {
     method @NonNull public String getRestriction();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.admin.UserRestrictionPolicyKey> CREATOR;
+  }
+
+}
+
+package android.app.admin.policy {
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public class ApplicationManagement {
+    field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public static final android.app.admin.PolicyIdentifier<java.util.List<android.app.admin.PackageIdentifier>> CONTENT_SAFETY_APPS;
   }
 
 }
@@ -4485,7 +4493,7 @@ package android.companion.virtual {
     field public static final int POLICY_TYPE_BLOCKED_ACTIVITY = 6; // 0x6
     field public static final int POLICY_TYPE_CAMERA = 5; // 0x5
     field public static final int POLICY_TYPE_CLIPBOARD = 4; // 0x4
-    field @FlaggedApi("android.companion.virtualdevice.flags.default_device_camera_access_policy") public static final int POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS = 7; // 0x7
+    field public static final int POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS = 7; // 0x7
     field public static final int POLICY_TYPE_RECENTS = 2; // 0x2
     field public static final int POLICY_TYPE_SENSORS = 0; // 0x0
     field @FlaggedApi("android.companion.virtualdevice.flags.device_aware_thermal_status") public static final int POLICY_TYPE_THERMAL = 8; // 0x8
@@ -6174,6 +6182,7 @@ package android.hardware.camera2 {
   }
 
   public final class CameraExtensionCharacteristics {
+    field @FlaggedApi("com.android.internal.camera.flags.extension_green_screen") public static final int EXTENSION_GREEN_SCREEN = 5; // 0x5
     field @FlaggedApi("com.android.internal.camera.flags.vendor_defined_camera_extensions") public static final int EXTENSION_VENDOR_START = 16384; // 0x4000
   }
 
@@ -11991,7 +12000,7 @@ package android.net.wifi {
 
 package android.net.wifi.nl80211 {
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class DeviceWiphyCapabilities implements android.os.Parcelable {
+  @Deprecated public final class DeviceWiphyCapabilities implements android.os.Parcelable {
     ctor @Deprecated public DeviceWiphyCapabilities();
     method @Deprecated public int describeContents();
     method @Deprecated public int getMaxNumberAkms();
@@ -12004,7 +12013,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.DeviceWiphyCapabilities> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class NativeScanResult implements android.os.Parcelable {
+  @Deprecated public final class NativeScanResult implements android.os.Parcelable {
     ctor @Deprecated public NativeScanResult();
     method @Deprecated public int describeContents();
     method @Deprecated @Nullable public android.net.MacAddress getBssid();
@@ -12038,7 +12047,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.NativeScanResult> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class NativeWifiClient implements android.os.Parcelable {
+  @Deprecated public final class NativeWifiClient implements android.os.Parcelable {
     ctor @Deprecated public NativeWifiClient(@Nullable android.net.MacAddress);
     method @Deprecated public int describeContents();
     method @Deprecated @Nullable public android.net.MacAddress getMacAddress();
@@ -12046,7 +12055,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.NativeWifiClient> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class PnoNetwork implements android.os.Parcelable {
+  @Deprecated public final class PnoNetwork implements android.os.Parcelable {
     ctor @Deprecated public PnoNetwork();
     method @Deprecated public int describeContents();
     method @Deprecated @NonNull public int[] getFrequenciesMhz();
@@ -12059,7 +12068,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.PnoNetwork> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class PnoSettings implements android.os.Parcelable {
+  @Deprecated public final class PnoSettings implements android.os.Parcelable {
     ctor @Deprecated public PnoSettings();
     method @Deprecated public int describeContents();
     method @Deprecated public long getIntervalMillis();
@@ -12080,7 +12089,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.PnoSettings> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public final class RadioChainInfo implements android.os.Parcelable {
+  @Deprecated public final class RadioChainInfo implements android.os.Parcelable {
     ctor @Deprecated public RadioChainInfo(int, int);
     method @Deprecated public int describeContents();
     method @Deprecated public int getChainId();
@@ -12089,7 +12098,7 @@ package android.net.wifi.nl80211 {
     field @Deprecated @NonNull public static final android.os.Parcelable.Creator<android.net.wifi.nl80211.RadioChainInfo> CREATOR;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public class WifiNl80211Manager {
+  @Deprecated public class WifiNl80211Manager {
     ctor @Deprecated public WifiNl80211Manager(@NonNull android.content.Context, @NonNull android.os.IBinder);
     method @Deprecated public void abortScan(@NonNull String);
     method @Deprecated public void enableVerboseLogging(boolean);
@@ -12127,11 +12136,11 @@ package android.net.wifi.nl80211 {
     field @Deprecated public static final int SEND_MGMT_FRAME_ERROR_UNKNOWN = 1; // 0x1
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.CountryCodeChangedListener {
+  @Deprecated public static interface WifiNl80211Manager.CountryCodeChangedListener {
     method @Deprecated public void onCountryCodeChanged(@NonNull String);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.OemSecurityType {
+  @Deprecated public static class WifiNl80211Manager.OemSecurityType {
     ctor @Deprecated public WifiNl80211Manager.OemSecurityType(int, @NonNull java.util.List<Integer>, @NonNull java.util.List<Integer>, int);
     field @Deprecated public final int groupCipher;
     field @Deprecated @NonNull public final java.util.List<Integer> keyManagement;
@@ -12139,36 +12148,36 @@ package android.net.wifi.nl80211 {
     field @Deprecated public final int protocol;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.PnoScanRequestCallback {
+  @Deprecated public static interface WifiNl80211Manager.PnoScanRequestCallback {
     method @Deprecated public void onPnoRequestFailed();
     method @Deprecated public void onPnoRequestSucceeded();
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.ScanEventCallback {
+  @Deprecated public static interface WifiNl80211Manager.ScanEventCallback {
     method @Deprecated public void onScanFailed();
     method @Deprecated public default void onScanFailed(int);
     method @Deprecated public void onScanResultReady();
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.SendMgmtFrameCallback {
+  @Deprecated public static interface WifiNl80211Manager.SendMgmtFrameCallback {
     method @Deprecated public void onAck(int);
     method @Deprecated public void onFailure(int);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.SignalPollResult {
+  @Deprecated public static class WifiNl80211Manager.SignalPollResult {
     field @Deprecated public final int associationFrequencyMHz;
     field @Deprecated public final int currentRssiDbm;
     field @Deprecated public final int rxBitrateMbps;
     field @Deprecated public final int txBitrateMbps;
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static interface WifiNl80211Manager.SoftApCallback {
+  @Deprecated public static interface WifiNl80211Manager.SoftApCallback {
     method @Deprecated public void onConnectedClientsChanged(@NonNull android.net.wifi.nl80211.NativeWifiClient, boolean);
     method @Deprecated public void onFailure();
     method @Deprecated public void onSoftApChannelSwitched(int, int);
   }
 
-  @Deprecated @FlaggedApi("android.net.wifi.flags.deprecate_wificond") public static class WifiNl80211Manager.TxPacketCounters {
+  @Deprecated public static class WifiNl80211Manager.TxPacketCounters {
     field @Deprecated public final int txPacketFailed;
     field @Deprecated public final int txPacketSucceeded;
   }
@@ -12927,7 +12936,7 @@ package android.os {
     method public boolean isSuccessful();
   }
 
-  @FlaggedApi("android.location.flags.change_get_adas_allowlist_from_hidden_to_system") public final class PackageTagsList implements android.os.Parcelable {
+  public final class PackageTagsList implements android.os.Parcelable {
     method public boolean contains(@NonNull String, @Nullable String);
     method public boolean containsAll(@NonNull android.os.PackageTagsList);
     method public boolean containsPackage(@NonNull String);
@@ -12939,7 +12948,7 @@ package android.os {
     field @NonNull public static final android.os.Parcelable.Creator<android.os.PackageTagsList> CREATOR;
   }
 
-  @FlaggedApi("android.location.flags.change_get_adas_allowlist_from_hidden_to_system") public static final class PackageTagsList.Builder {
+  public static final class PackageTagsList.Builder {
     ctor public PackageTagsList.Builder();
     ctor public PackageTagsList.Builder(int);
     method @NonNull public android.os.PackageTagsList.Builder add(@NonNull String);
@@ -13381,6 +13390,7 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED = "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
     field public static final int RESPONSE_STATUS_ERROR_INVALID_REQUEST = 3; // 0x3
     field public static final int RESPONSE_STATUS_ERROR_NETWORK = 4; // 0x4
     field public static final int RESPONSE_STATUS_ERROR_PROVIDER = 2; // 0x2
@@ -14293,6 +14303,7 @@ package android.security.advancedprotection {
     field @FlaggedApi("android.security.aapm_feature_disable_debugging_features") public static final int FEATURE_ID_DISALLOW_DEBUGGING_FEATURES = 7; // 0x7
     field @FlaggedApi("android.security.aapm_feature_disable_insecure_wifi_autojoin") public static final int FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN = 5; // 0x5
     field public static final int FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES = 1; // 0x1
+    field @FlaggedApi("android.security.aapm_enterprise_integration") public static final int FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB = 8; // 0x8
     field public static final int FEATURE_ID_DISALLOW_USB = 2; // 0x2
     field public static final int FEATURE_ID_DISALLOW_WEP = 3; // 0x3
     field public static final int FEATURE_ID_ENABLE_MTE = 4; // 0x4
@@ -18535,7 +18546,9 @@ package android.telephony {
   }
 
   @FlaggedApi("android.security.auto_sim_pin_management") public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
+    method @FlaggedApi("android.security.sim_pin_auto_management_additions") public int getAttemptsRemaining();
     method @FlaggedApi("android.security.auto_sim_pin_management") public int getErrorCode();
+    field @FlaggedApi("android.security.sim_pin_auto_management_additions") public static final int NOT_APPLICABLE = -1; // 0xffffffff
   }
 
   @FlaggedApi("com.android.server.telecom.flags.telecom_resolve_hidden_dependencies") public class TelephonyRegistryManager {

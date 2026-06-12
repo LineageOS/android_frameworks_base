@@ -30,7 +30,6 @@ import org.junit.Test;
 import org.mockito.Mockito;
 
 import perfetto.protos.DataSourceConfigOuterClass;
-import perfetto.protos.ProtologCommon;
 import perfetto.protos.ProtologConfig;
 
 public class ProtologDataSourceTest {
@@ -83,7 +82,7 @@ public class ProtologDataSourceTest {
                                     .addGroupOverrides(
                                             ProtologConfig.ProtoLogGroup.newBuilder()
                                                     .setLogFrom(
-                                                            ProtologCommon.ProtoLogLevel
+                                                            ProtologConfig.ProtoLogLevel
                                                                     .PROTOLOG_LEVEL_WARN)
                                                     .setCollectStacktrace(true)
                                     )
@@ -119,7 +118,7 @@ public class ProtologDataSourceTest {
                                         ProtologConfig.ProtoLogGroup.newBuilder()
                                                 .setGroupName("SOME_TAG")
                                                 .setLogFrom(
-                                                        ProtologCommon.ProtoLogLevel
+                                                        ProtologConfig.ProtoLogLevel
                                                                 .PROTOLOG_LEVEL_DEBUG)
                                                 .setCollectStacktrace(true)
                                 )
@@ -127,7 +126,7 @@ public class ProtologDataSourceTest {
                                         ProtologConfig.ProtoLogGroup.newBuilder()
                                                 .setGroupName("SOME_OTHER_TAG")
                                                 .setLogFrom(
-                                                        ProtologCommon.ProtoLogLevel
+                                                        ProtologConfig.ProtoLogLevel
                                                                 .PROTOLOG_LEVEL_WARN)
                                 )
                                 .build()

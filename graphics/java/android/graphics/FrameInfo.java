@@ -101,13 +101,17 @@ public final class FrameInfo {
     // 0 is first frame of animation / non-animated frame.
     public static final int ANIMATION_TIME = 13;
 
+    // Animation ID counter that changes for each animation.
+    public static final int ANIMATION_COUNTER = 14;
+
     // Must be the last one
     // This value must be in sync with `UI_THREAD_FRAME_INFO_SIZE` in FrameInfo.h
-    private static final int FRAME_INFO_SIZE = ANIMATION_TIME + 1;
+    private static final int FRAME_INFO_SIZE = ANIMATION_COUNTER + 1;
 
     /** checkstyle */
     public void setVsync(long intendedVsync, long usedVsync, long frameTimelineVsyncId,
-            long frameDeadline, long frameStartTime, long frameInterval, long animationTime) {
+            long frameDeadline, long frameStartTime, long frameInterval, long animationTime,
+            long animationCounter) {
         frameInfo[FRAME_TIMELINE_VSYNC_ID] = frameTimelineVsyncId;
         frameInfo[INTENDED_VSYNC] = intendedVsync;
         frameInfo[VSYNC] = usedVsync;
@@ -117,6 +121,7 @@ public final class FrameInfo {
         frameInfo[FRAME_INTERVAL] = frameInterval;
         frameInfo[WORKLOAD_TARGET] = frameDeadline - intendedVsync;
         frameInfo[ANIMATION_TIME] = animationTime;
+        frameInfo[ANIMATION_COUNTER] = animationCounter;
     }
 
     /** checkstyle */

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ApproachLayoutModifierNode
 import androidx.compose.ui.layout.ApproachMeasureScope
 import androidx.compose.ui.layout.LookaheadScope
@@ -63,7 +64,6 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.ElementScope
 import com.android.compose.animation.scene.ElementStateScope
 import com.android.compose.animation.scene.ElementWithValues
-import com.android.compose.animation.scene.Flags
 import com.android.compose.animation.scene.InternalContentScope
 import com.android.compose.animation.scene.MovableElement
 import com.android.compose.animation.scene.MovableElementContentScope
@@ -81,15 +81,9 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateSharedValueAsState
-import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.effect.GestureEffect
 import com.android.compose.animation.scene.element
-import com.android.compose.animation.scene.elementAlpha
-import com.android.compose.animation.scene.elementStateWithInterruption
-import com.android.compose.animation.scene.getAllNestedTransitionStates
-import com.android.compose.animation.scene.getScale
-import com.android.compose.animation.scene.util.Cache
 import com.android.compose.gesture.NestedScrollControlState
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
@@ -324,8 +318,6 @@ internal class ContentScopeImpl(
     override val horizontalOverscrollEffect: OverscrollEffect
         get() = content.horizontalEffects.overscrollEffect
 
-    private val lookupCache = Cache<Element, ElementLookup> { ElementLookup(it) }
-
     override fun Modifier.element(key: ElementKey): Modifier {
         return element(layoutImpl, content, key, currentTransitionStates)
     }
@@ -474,31 +466,24 @@ internal class ContentScopeImpl(
     }
 
     override fun ElementKey.currentAlpha(): Float? {
-        val element = layoutImpl.elements[this] ?: return null
-        val stateInContent = element.stateByContent[contentKey] ?: return null
-        val elementState = getElementState(element) ?: return null
-        val transition = elementState as? TransitionState.Transition
-        return elementAlpha(layoutImpl, element, transition, stateInContent)
+        return getStateInContent()?.currentAlpha()
     }
 
     override fun ElementKey.currentScale(): Scale? {
-        val element = layoutImpl.elements[this] ?: return null
-        val stateInContent = element.stateByContent[contentKey] ?: return null
-        val elementState = getElementState(element) ?: return null
-        val transition = elementState as? TransitionState.Transition
-        return getScale(layoutImpl, element, transition, stateInContent)
+        return getStateInContent()?.currentScale()
     }
 
-    private fun getElementState(element: Element): TransitionState? {
-        return if (Flags.redesignElementState()) {
-            elementStateWithInterruption(layoutImpl, element, lookupCache.get(element))
-        } else {
-            elementStateWithInterruption(
-                layoutImpl,
-                element,
-                getAllNestedTransitionStates(layoutImpl),
-            )
-        }
+    override fun ElementKey.currentOffset(): Offset? {
+        return getStateInContent()?.currentOffset()
+    }
+
+    override fun ElementKey.currentSize(): IntSize? {
+        return getStateInContent()?.currentSize()
+    }
+
+    private fun ElementKey.getStateInContent(): Element.State? {
+        val element = layoutImpl.elements[this] ?: return null
+        return element.stateByContent[contentKey]
     }
 }
 

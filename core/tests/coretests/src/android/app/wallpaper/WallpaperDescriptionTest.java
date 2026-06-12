@@ -60,10 +60,18 @@ public class WallpaperDescriptionTest {
     @Test
     public void equals_ignoresIrrelevantFields() {
         String id = "fakeId";
-        WallpaperDescription desc1 = new WallpaperDescription.Builder()
-                .setComponent(mTestComponent).setId(id).setTitle("fake one").build();
-        WallpaperDescription desc2 = new WallpaperDescription.Builder()
-                .setComponent(mTestComponent).setId(id).setTitle("fake different").build();
+        WallpaperDescription desc1 =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId(id)
+                        .setTitle("fake one")
+                        .build();
+        WallpaperDescription desc2 =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId(id)
+                        .setTitle("fake different")
+                        .build();
 
         assertThat(desc1).isEqualTo(desc2);
     }
@@ -71,10 +79,18 @@ public class WallpaperDescriptionTest {
     @Test
     public void hash_ignoresIrrelevantFields() {
         String id = "fakeId";
-        WallpaperDescription desc1 = new WallpaperDescription.Builder().setComponent(
-                mTestComponent).setId(id).setTitle("fake one").build();
-        WallpaperDescription desc2 = new WallpaperDescription.Builder().setComponent(
-                mTestComponent).setId(id).setTitle("fake different").build();
+        WallpaperDescription desc1 =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId(id)
+                        .setTitle("fake one")
+                        .build();
+        WallpaperDescription desc2 =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId(id)
+                        .setTitle("fake different")
+                        .build();
 
         assertThat(desc1.hashCode()).isEqualTo(desc2.hashCode());
     }
@@ -86,19 +102,22 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
+        final String optionsName = "userOptions";
         final float sampleSize = 0.9f;
-        WallpaperDescription source = new WallpaperDescription.Builder()
-                .setComponent(mTestComponent)
-                .setId("fakeId")
-                .setThumbnail(thumbnail)
-                .setTitle("Fake title")
-                .setDescription(description)
-                .setContextUri(contextUri)
-                .setContextDescription("Context description")
-                .setContent(content)
-                .setCropHints(cropHints)
-                .setSampleSize(sampleSize)
-                .build();
+        WallpaperDescription source =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId("fakeId")
+                        .setThumbnail(thumbnail)
+                        .setTitle("Fake title")
+                        .setDescription(description)
+                        .setContextUri(contextUri)
+                        .setContextDescription("Context description")
+                        .setContent(content)
+                        .setCropHints(cropHints)
+                        .setOptionsName(optionsName)
+                        .setSampleSize(sampleSize)
+                        .build();
 
         ByteArrayOutputStream ostream = new ByteArrayOutputStream();
         TypedXmlSerializer serializer = Xml.newBinarySerializer();
@@ -126,33 +145,39 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getComponent()).isEqualTo(source.getComponent());
         assertThat(destination.getId()).isEqualTo(source.getId());
         assertThat(destination.getThumbnail()).isEqualTo(source.getThumbnail());
-        assertWithMessage("title mismatch").that(
-                CharSequence.compare(destination.getTitle(), source.getTitle())).isEqualTo(0);
+        assertWithMessage("title mismatch")
+                .that(CharSequence.compare(destination.getTitle(), source.getTitle()))
+                .isEqualTo(0);
         assertThat(destination.getDescription()).hasSize(source.getDescription().size());
         for (int i = 0; i < destination.getDescription().size(); i++) {
             CharSequence strDest = destination.getDescription().get(i);
             CharSequence strSrc = source.getDescription().get(i);
             assertWithMessage("description string mismatch")
-                    .that(CharSequence.compare(strDest, strSrc)).isEqualTo(0);
+                    .that(CharSequence.compare(strDest, strSrc))
+                    .isEqualTo(0);
         }
         assertThat(destination.getContextUri()).isEqualTo(source.getContextUri());
-        assertWithMessage("context description mismatch").that(
-                CharSequence.compare(destination.getContextDescription(),
-                source.getContextDescription())).isEqualTo(0);
+        assertWithMessage("context description mismatch")
+                .that(
+                        CharSequence.compare(
+                                destination.getContextDescription(),
+                                source.getContextDescription()))
+                .isEqualTo(0);
         assertThat(destination.getContent()).isNotNull();
-        assertThat(destination.getContent().getString("ckey")).isEqualTo(
-                source.getContent().getString("ckey"));
+        assertThat(destination.getContent().getString("ckey"))
+                .isEqualTo(source.getContent().getString("ckey"));
         assertThat(destination.getCropHints()).isNotNull();
-        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_SQUARE_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_SQUARE_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN)).isEqualTo(
-                DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_SQUARE_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
+                .isEqualTo(DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
     }
 
@@ -194,6 +219,7 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getContent().keySet()).isEmpty();
         assertThat(destination.getCropHints()).isNotNull();
         assertThat(destination.getCropHints().size()).isEqualTo(0);
+        assertThat(destination.getOptionsName()).isNull();
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
     }
 
@@ -204,19 +230,22 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
+        final String optionsName = "userOptions";
         final float sampleSize = 0.9f;
-        WallpaperDescription source = new WallpaperDescription.Builder()
-                .setComponent(mTestComponent)
-                .setId("fakeId")
-                .setThumbnail(thumbnail)
-                .setTitle("Fake title")
-                .setDescription(description)
-                .setContextUri(contextUri)
-                .setContextDescription("Context description")
-                .setContent(content)
-                .setCropHints(cropHints)
-                .setSampleSize(sampleSize)
-                .build();
+        WallpaperDescription source =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId("fakeId")
+                        .setThumbnail(thumbnail)
+                        .setTitle("Fake title")
+                        .setDescription(description)
+                        .setContextUri(contextUri)
+                        .setContextDescription("Context description")
+                        .setContent(content)
+                        .setCropHints(cropHints)
+                        .setOptionsName(optionsName)
+                        .setSampleSize(sampleSize)
+                        .build();
 
         Parcel parcel = Parcel.obtain();
         source.writeToParcel(parcel, 0);
@@ -227,33 +256,39 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getComponent()).isEqualTo(source.getComponent());
         assertThat(destination.getId()).isEqualTo(source.getId());
         assertThat(destination.getThumbnail()).isEqualTo(source.getThumbnail());
-        assertWithMessage("title mismatch").that(
-                CharSequence.compare(destination.getTitle(), source.getTitle())).isEqualTo(0);
+        assertWithMessage("title mismatch")
+                .that(CharSequence.compare(destination.getTitle(), source.getTitle()))
+                .isEqualTo(0);
         assertThat(destination.getDescription()).hasSize(source.getDescription().size());
         for (int i = 0; i < destination.getDescription().size(); i++) {
             CharSequence strDest = destination.getDescription().get(i);
             CharSequence strSrc = source.getDescription().get(i);
             assertWithMessage("description string mismatch")
-                    .that(CharSequence.compare(strDest, strSrc)).isEqualTo(0);
+                    .that(CharSequence.compare(strDest, strSrc))
+                    .isEqualTo(0);
         }
         assertThat(destination.getContextUri()).isEqualTo(source.getContextUri());
-        assertWithMessage("context description mismatch").that(
-                CharSequence.compare(destination.getContextDescription(),
-                        source.getContextDescription())).isEqualTo(0);
+        assertWithMessage("context description mismatch")
+                .that(
+                        CharSequence.compare(
+                                destination.getContextDescription(),
+                                source.getContextDescription()))
+                .isEqualTo(0);
         assertThat(destination.getContent()).isNotNull();
-        assertThat(destination.getContent().getString("ckey")).isEqualTo(
-                source.getContent().getString("ckey"));
+        assertThat(destination.getContent().getString("ckey"))
+                .isEqualTo(source.getContent().getString("ckey"));
         assertThat(destination.getCropHints()).isNotNull();
-        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_SQUARE_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_SQUARE_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN)).isEqualTo(
-                DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_SQUARE_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
+                .isEqualTo(DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
     }
 
@@ -278,6 +313,7 @@ public class WallpaperDescriptionTest {
         assertThat(destination.getContent().keySet()).isEmpty();
         assertThat(destination.getCropHints()).isNotNull();
         assertThat(destination.getCropHints().size()).isEqualTo(0);
+        assertThat(destination.getOptionsName()).isNull();
         assertThat(destination.getSampleSize()).isEqualTo(source.getSampleSize());
     }
 
@@ -289,52 +325,61 @@ public class WallpaperDescriptionTest {
         final Uri contextUri = Uri.parse("http://www.bogus.com/contextUri");
         final PersistableBundle content = makeDefaultContent();
         final SparseArray<Rect> cropHints = makeDefaultCropHints();
+        final String optionsName = "userOptions";
         final float sampleSize = 1.1f;
         final String destinationId = "destinationId";
-        WallpaperDescription source = new WallpaperDescription.Builder()
-                .setComponent(mTestComponent)
-                .setId(sourceId)
-                .setThumbnail(thumbnail)
-                .setTitle("Fake title")
-                .setDescription(description)
-                .setContextUri(contextUri)
-                .setContextDescription("Context description")
-                .setContent(content)
-                .setCropHints(cropHints)
-                .setSampleSize(sampleSize)
-                .build();
+        WallpaperDescription source =
+                new WallpaperDescription.Builder()
+                        .setComponent(mTestComponent)
+                        .setId(sourceId)
+                        .setThumbnail(thumbnail)
+                        .setTitle("Fake title")
+                        .setDescription(description)
+                        .setContextUri(contextUri)
+                        .setContextDescription("Context description")
+                        .setContent(content)
+                        .setCropHints(cropHints)
+                        .setOptionsName(optionsName)
+                        .setSampleSize(sampleSize)
+                        .build();
 
         WallpaperDescription destination = source.toBuilder().setId(destinationId).build();
 
         assertThat(destination.getComponent()).isEqualTo(source.getComponent());
         assertThat(destination.getId()).isEqualTo(destinationId);
         assertThat(destination.getThumbnail()).isEqualTo(source.getThumbnail());
-        assertWithMessage("title mismatch").that(
-                CharSequence.compare(destination.getTitle(), source.getTitle())).isEqualTo(0);
+        assertWithMessage("title mismatch")
+                .that(CharSequence.compare(destination.getTitle(), source.getTitle()))
+                .isEqualTo(0);
         assertThat(destination.getDescription()).hasSize(source.getDescription().size());
         for (int i = 0; i < destination.getDescription().size(); i++) {
             CharSequence strDest = destination.getDescription().get(i);
             CharSequence strSrc = source.getDescription().get(i);
             assertWithMessage("description string mismatch")
-                    .that(CharSequence.compare(strDest, strSrc)).isEqualTo(0);
+                    .that(CharSequence.compare(strDest, strSrc))
+                    .isEqualTo(0);
         }
         assertThat(destination.getContextUri()).isEqualTo(source.getContextUri());
-        assertWithMessage("context description mismatch").that(
-                CharSequence.compare(destination.getContextDescription(),
-                        source.getContextDescription())).isEqualTo(0);
+        assertWithMessage("context description mismatch")
+                .that(
+                        CharSequence.compare(
+                                destination.getContextDescription(),
+                                source.getContextDescription()))
+                .isEqualTo(0);
         assertThat(destination.getContent()).isNotNull();
-        assertThat(destination.getContent().getString("ckey")).isEqualTo(
-                source.getContent().getString("ckey"));
-        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT)).isEqualTo(
-                DEFAULT_CROP_SQUARE_PORTRAIT);
-        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE)).isEqualTo(
-                DEFAULT_CROP_SQUARE_LANDSCAPE);
-        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN)).isEqualTo(
-                DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getContent().getString("ckey"))
+                .isEqualTo(source.getContent().getString("ckey"));
+        assertThat(destination.getCropHints().get(ORIENTATION_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_PORTRAIT))
+                .isEqualTo(DEFAULT_CROP_SQUARE_PORTRAIT);
+        assertThat(destination.getCropHints().get(ORIENTATION_SQUARE_LANDSCAPE))
+                .isEqualTo(DEFAULT_CROP_SQUARE_LANDSCAPE);
+        assertThat(destination.getCropHints().get(ORIENTATION_UNKNOWN))
+                .isEqualTo(DEFAULT_CROP_UNKNOWN);
+        assertThat(destination.getOptionsName()).isEqualTo(optionsName);
         assertThat(destination.getSampleSize()).isEqualTo(sampleSize);
     }
 

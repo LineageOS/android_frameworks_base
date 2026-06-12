@@ -94,6 +94,7 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.apptoweb.AppToWebGenericLinksParser;
 import com.android.wm.shell.apptoweb.AppToWebRepository;
 import com.android.wm.shell.apptoweb.AssistContentRequester;
+import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayChangeController;
 import com.android.wm.shell.common.DisplayController;
@@ -132,10 +133,12 @@ import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState;
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
 import com.android.wm.shell.recents.RecentTasksController;
+import com.android.wm.shell.recents.RecentsTransitionStateTracker;
 import com.android.wm.shell.shared.FocusTransitionListener;
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.shared.desktopmode.DesktopConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
@@ -232,6 +235,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final DesktopConfig mDesktopConfig;
     private final @Nullable PinnedLayerController mPinnedLayerController;
     private final DecorThemeUtil.Factory mDecorThemeUtilFactory;
+    private final BubbleFeatureConfig mBubbleFeatureConfig;
     private final @Nullable PinnedLayerUiState mPinnedLayerUiState;
     private final FluidTaskResizer mFluidTaskResizer;
     private final VeiledTaskResizer mVeiledTaskResizer;
@@ -287,7 +291,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final TaskPositionerFactory mTaskPositionerFactory;
     private final FocusTransitionObserver mFocusTransitionObserver;
     private final Optional<RecentTasksController> mRecentTasksController;
-    private final PerDisplayRecentsTransitionStateListener mRecentsTransitionStateListener;
+    private final RecentsTransitionStateTracker mRecentsTransitionStateTracker;
     private final DesktopModeEventLogger mDesktopModeEventLogger;
     private final DesktopModeUiEventLogger mDesktopModeUiEventLogger;
     private final WindowDecorTaskResourceLoader mTaskResourceLoader;
@@ -299,6 +303,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final UserProfileContexts mUserProfileContexts;
     private CaptionTouchStatusListener mCaptionTouchStatusListener;
     private final WindowDecorations mWindowDecorations;
+    private Optional<BubbleController> mBubbleController;
 
     private final LockTaskChangeListener mLockTaskChangeListener;
 
@@ -342,7 +347,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
             Optional<RecentTasksController> recentTasksController,
-            PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
@@ -358,7 +363,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             VeiledTaskResizer veiledTaskResizer,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            Optional<BubbleController> bubbleController,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         this(
                 context,
                 shellExecutor,
@@ -404,7 +411,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 desktopModeUiEventLogger,
                 taskResourceLoader,
                 recentTasksController,
-                perDisplayRecentsTransitionStateListener,
+                recentsTransitionStateTracker,
                 desktopModeCompatPolicy,
                 desktopTilingDecorViewModel,
                 multiDisplayDragMoveIndicatorController,
@@ -420,7 +427,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                 veiledTaskResizer,
                 multiDisplayTaskMover,
                 snapController,
-                decorThemeUtilFactory);
+                decorThemeUtilFactory,
+                bubbleController,
+                bubbleFeatureConfig);
     }
 
     @VisibleForTesting
@@ -469,7 +478,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             DesktopModeUiEventLogger desktopModeUiEventLogger,
             WindowDecorTaskResourceLoader taskResourceLoader,
             Optional<RecentTasksController> recentTasksController,
-            PerDisplayRecentsTransitionStateListener perDisplayRecentsTransitionStateListener,
+            RecentsTransitionStateTracker recentsTransitionStateTracker,
             DesktopModeCompatPolicy desktopModeCompatPolicy,
             DesktopTilingDecorViewModel desktopTilingDecorViewModel,
             MultiDisplayDragMoveIndicatorController multiDisplayDragMoveIndicatorController,
@@ -485,7 +494,9 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             VeiledTaskResizer veiledTaskResizer,
             MultiDisplayTaskMover multiDisplayTaskMover,
             SnapController snapController,
-            DecorThemeUtil.Factory decorThemeUtilFactory) {
+            DecorThemeUtil.Factory decorThemeUtilFactory,
+            Optional<BubbleController> bubbleController,
+            BubbleFeatureConfig bubbleFeatureConfig) {
         mContext = context;
         mMainExecutor = shellExecutor;
         mMainHandler = mainHandler;
@@ -583,12 +594,14 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         mPinnedLayerController = pinnedLayerController;
         mPinnedLayerUiState = pinnedLayerUiState;
         mDecorThemeUtilFactory = decorThemeUtilFactory;
+        mBubbleFeatureConfig = bubbleFeatureConfig;
         mFluidTaskResizer = fluidTaskResizer;
         mVeiledTaskResizer = veiledTaskResizer;
         mMultiDisplayTaskMover = multiDisplayTaskMover;
         mRecentTasksController = recentTasksController;
-        mRecentsTransitionStateListener = perDisplayRecentsTransitionStateListener;
+        mRecentsTransitionStateTracker = recentsTransitionStateTracker;
         mWindowDecorations = new WindowDecorationsImpl(this, mMainImmediateScope);
+        mBubbleController = bubbleController;
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -673,9 +686,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SurfaceControl taskSurface,
             SurfaceControl.Transaction startT,
             SurfaceControl.Transaction finishT) {
-        if (!shouldCreateWindowDecor(taskInfo)) return false;
-        createWindowDecoration(taskInfo, taskSurface, startT, finishT);
-        return true;
+        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
+        if (!shouldCreateWindowDecor(taskInfo)) {
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
+                    && decoration != null) {
+                destroyWindowDecoration(taskInfo);
+            }
+            return false;
+        }
+        if (!DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
+                || decoration == null) {
+            createWindowDecoration(taskInfo, taskSurface, startT, finishT);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -857,6 +881,20 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             return;
         }
         decoration.onCaptionHoveredChanged();
+    }
+
+    private void onOpenAppInfo(RunningTaskInfo taskInfo) {
+        final String packageName = ComponentUtils.getPackageName(taskInfo);
+        if (packageName == null) {
+            return;
+        }
+        final Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.fromParts("package", packageName, null))
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        final ActivityOptions options = ActivityOptions.makeBasic().setLaunchDisplayId(
+                taskInfo.displayId);
+        mContext.startActivityAsUser(intent, options.toBundle(), UserHandle.of(taskInfo.userId));
+
     }
 
     @Override
@@ -1902,10 +1940,25 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private boolean shouldCreateWindowDecor(RunningTaskInfo taskInfo) {
         if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue()
                 && DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()) {
-            return true;
+            // TODO b/515173357 - Enable window decoration on bubbles
+            return !isBubblesTask(taskInfo);
         }
         return mCaptionVisibilityHelper.shouldCreateCaption(taskInfo,
                 /* isKeyguardVisAndOccluded */ false);
+    }
+
+    private boolean isBubblesTask(ActivityManager.RunningTaskInfo taskInfo) {
+        if (mBubbleController.isEmpty() || !BubbleFlagHelper.enableCreateAnyBubble()) {
+            return false;
+        }
+        // The app bubbles that are organized by the bubble root task are not alwaysOnTop, and
+        // the other bubble tasks (e.g. chat bubbles) reset alwaysOnTop when reordering its task
+        // to the bottom to hide its task view. So, we need to explicitly check here to prevent
+        // showing app handles for bubbles.
+        final BubbleController controller = mBubbleController.get();
+        return controller.hasStableBubbleForTask(taskInfo.taskId)
+                || (BubbleFlagHelper.enableRootTaskForBubble()
+                && controller.getBubbleHelper().isAppBubbleTask(taskInfo));
     }
 
     private void createWindowDecoration(
@@ -1964,12 +2017,13 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mAppToWebRepository,
                     mCaptionVisibilityHelper,
                     mFocusTransitionObserver,
-                    mRecentsTransitionStateListener,
+                    mRecentsTransitionStateTracker,
                     (displayId) -> isStatusBarHovered(displayId),
                     mLockTaskChangeListener,
                     mPinnedLayerController,
                     mDesktopTasksController,
-                    mDecorThemeUtilFactory);
+                    mDecorThemeUtilFactory,
+                    mBubbleFeatureConfig);
             windowDecoration =
                     mWindowDecoratioWrapperFactory.fromDefaultDecoration(
                             defaultWindowDecoration);
@@ -2011,7 +2065,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                             mFocusTransitionObserver,
                             mPinnedLayerController,
                             mDesktopTasksController,
-                            mDecorThemeUtilFactory);
+                            mDecorThemeUtilFactory,
+                            mBubbleFeatureConfig);
             windowDecoration = mWindowDecoratioWrapperFactory
                     .fromDesktopDecoration(desktopModeWindowDecoration);
         }
@@ -2518,6 +2573,15 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     taskId);
             mViewModel.onCaptionHoveredChanged(taskId);
         }
+
+        @Override
+        public void onOpenAppInfo(@NonNull ActivityManager.RunningTaskInfo taskInfo) {
+            WdLog.logD(TAG, "Using DefaultWindowDecorationActions to open app settings page"
+                            + "for task=%d",
+                    taskInfo.taskId);
+            mViewModel.onOpenAppInfo(taskInfo);
+        }
+
     }
 
     @VisibleForTesting

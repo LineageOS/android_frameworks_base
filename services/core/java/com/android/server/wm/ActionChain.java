@@ -212,6 +212,7 @@ public class ActionChain {
         if (!wc.mTransitionController.isShellTransitionsEnabled()) return;
         final Transition transition = expectCollecting();
         if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
+            if (transition == null) return;
             transition.collectExistenceChange(wc);
         } else {
             // Removing a non-visible window doesn't require a transition, but if there is one

@@ -93,12 +93,11 @@ object Generator {
         val policiesClass =
             TypeSpec.classBuilder("Policies")
                 .addModifiers(Modifier.PUBLIC)
+                .addAnnotation(ClassName.get("android.annotation", "Hide"))
                 .addMethod(generateLoadPolicyMetadata(policies))
                 .addJavadoc(
                     """
                     Generated class that contains metadata on all known policies.
-
-                    @hide
                     """
                         .trimIndent()
                 )

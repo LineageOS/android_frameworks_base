@@ -121,17 +121,22 @@ yuzhechen@google.com
 
 # Overview eng team
 alexchau@google.com
-samcackett@google.com
-silvajordan@google.com
+magdi@google.com
 uwaisashraf@google.com
-vinayjoglekar@google.com
-willosborn@google.com
+jmokut@google.com
+yyalan@google.com
 
 # Desktop
 newcomer@google.com
 jiamingc@google.com
 amehfooz@google.com
 andrewxu@google.com
+
+# Desktop Input
+torsha@google.com
+akshaim@google.com
+hbarnor@google.com
+celenat@google.com
 
 per-file *.mk,{**/,}Android.bp = set noparent
 per-file *.mk,{**/,}Android.bp = file:BUILD_OWNERS

@@ -22,6 +22,7 @@
 #include <aidl/android/se/omapi/ISecureElementSession.h>
 
 #include <VtsCoreUtil.h>
+#include <OmapiVtsUtil.h>
 #include <aidl/Gtest.h>
 #include <aidl/Vintf.h>
 #include <android-base/logging.h>
@@ -36,6 +37,7 @@
 using namespace std;
 using namespace ::testing;
 using namespace android;
+using namespace android::se::omapi::vts;
 
 int main(int argc, char** argv) {
     InitGoogleTest(&argc, argv);
@@ -248,32 +250,24 @@ class OMAPISEAccessControlTest : public TestWithParam<std::string> {
         }
     }
 
-    bool supportOMAPIReaders() {
-        return (deviceSupportsFeature(FEATURE_SE_OMAPI_ESE.c_str()));
-    }
-
-    void getFirstApiLevel(int32_t* outApiLevel) {
-        int32_t firstApiLevel = property_get_int32(FEATURE_SE_API_LEVEL.c_str(), -1);
-        if (firstApiLevel < 0) {
-            firstApiLevel = property_get_int32(FEATURE_SE_SDK_VERSION.c_str(), -1);
-        }
-        ASSERT_GT(firstApiLevel, 0);  // first_api_level must exist
-        *outApiLevel = firstApiLevel;
-        return;
-    }
-
-    bool supportsHardware() {
-        bool lowRamDevice = property_get_bool(FEATURE_SE_LOW_RAM.c_str(), true);
-        return !lowRamDevice || deviceSupportsFeature(FEATURE_SE_HARDWARE_WATCH.c_str()) ||
-                deviceSupportsFeature(FEATURE_SE_OMAPI_SERVICE.c_str());  // android.se.omapi
-    }
-
     void SetUp() override {
-        ASSERT_TRUE(supportsHardware());
+        if (!supportsHardware()) {
+            GTEST_SKIP() << "Hardware not supported, skipping test.";
+            return;
+        }
         int32_t apiLevel;
-        getFirstApiLevel(&apiLevel);
-        ASSERT_TRUE(apiLevel > 27);
-        ASSERT_TRUE(supportOMAPIReaders());
+        if (!getFirstApiLevel(&apiLevel)) {
+            GTEST_SKIP() << "Unable to determine first API level, skipping test.";
+            return;
+        }
+        if (apiLevel <= 27) {
+            GTEST_SKIP() << "API level is 27 or less, skipping test.";
+            return;
+        }
+        if (!supportOMAPIReaders()) {
+            GTEST_SKIP() << "OMAPI readers not supported, skipping test.";
+            return;
+        }
         LOG(INFO) << "get OMAPI service with name:" << GetParam();
         ::ndk::SpAIBinder ks2Binder(AServiceManager_getService(GetParam().c_str()));
         mOmapiSeService = aidl::android::se::omapi::ISecureElementService::fromBinder(ks2Binder);
@@ -308,13 +302,7 @@ class OMAPISEAccessControlTest : public TestWithParam<std::string> {
         }
     }
 
-    static inline std::string const ESE_READER_PREFIX = "eSE";
-    static inline std::string const FEATURE_SE_OMAPI_ESE = "android.hardware.se.omapi.ese";
-    static inline std::string const FEATURE_SE_LOW_RAM = "ro.config.low_ram";
-    static inline std::string const FEATURE_SE_HARDWARE_WATCH = "android.hardware.type.watch";
-    static inline std::string const FEATURE_SE_OMAPI_SERVICE = "com.android.se";
-    static inline std::string const FEATURE_SE_SDK_VERSION = "ro.build.version.sdk";
-    static inline std::string const FEATURE_SE_API_LEVEL = "ro.product.first_api_level";
+
 
     std::vector<uint8_t> AID_40 = {0xA0, 0x00, 0x00, 0x04, 0x76, 0x41, 0x6E, 0x64,
                                    0x72, 0x6F, 0x69, 0x64, 0x43, 0x54, 0x53, 0x40};

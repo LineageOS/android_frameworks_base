@@ -16,7 +16,14 @@
 
 package com.android.wm.shell.recents
 
+import android.util.SparseIntArray
+import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.dagger.WMSingleton
+import com.android.wm.shell.protolog.ShellProtoLogGroup
+import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
+import com.android.wm.shell.recents.RecentsTransitionStateListener.isAnimating
+import com.android.wm.shell.recents.RecentsTransitionStateListener.isRunning
 import com.android.wm.shell.sysui.ShellInit
 import javax.inject.Inject
 
@@ -24,37 +31,50 @@ import javax.inject.Inject
 @WMSingleton
 class PerDisplayRecentsTransitionStateListener
 @Inject
-constructor(shellInit: ShellInit, private val recentsTransitionHandler: RecentsTransitionHandler) :
-    RecentsTransitionStateListener {
-    private val animatingDisplays: HashSet<Int> = HashSet()
+constructor(private val displayId: Int) : RecentsTransitionStateListener {
+    @Volatile
+    @RecentsTransitionState
+    private var recentsTransitionState: Int =
+        RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 
-    init {
-        shellInit.addInitCallback({ onInit() }, this)
-    }
-
-    private fun onInit() {
-        recentsTransitionHandler.addTransitionStateListener(this)
-    }
+    @Volatile
+    private var isSyntheticTransition: Boolean = false
 
     override fun onTransitionStateChanged(state: Int, displayId: Int) {
+        if (displayId != this.displayId) {
+            return
+        }
+        ProtoLog.v(
+            ShellProtoLogGroup.WM_SHELL_RECENTS_TRANSITION,
+            "Recents transition state changed on display %d to %s",
+            displayId,
+            RecentsTransitionStateListener.stateToString(state),
+        )
+        recentsTransitionState = state
         when (state) {
-            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED -> {
-                animatingDisplays.add(displayId)
-                return
-            }
-
-            RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING -> {
-                // No recents transition running - remove from animating displays
-                animatingDisplays.remove(displayId)
-                return
-            }
-
+            // Set the synthetic transition state when the transition is requested.
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED ->
+                isSyntheticTransition = false
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC ->
+                isSyntheticTransition = true
+            // Reset the synthetic transition state when the transition finishes.
+            RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING ->
+                isSyntheticTransition = false
+            // Mid transition states are not relevant for the synthetic transition state.
             else -> {}
         }
     }
 
-    /** Checks if recents animation is active for the given [displayId]. */
-    fun isRecentsAnimationActive(displayId: Int): Boolean {
-        return animatingDisplays.contains(displayId)
-    }
+    /** Returns whether the recents transition is running on the display. */
+    fun isRecentsTransitionRunning(): Boolean = isRunning(recentsTransitionState)
+
+    /** Returns whether the recents transition is animating. */
+    fun isRecentsTransitionAnimating(): Boolean = isAnimating(recentsTransitionState)
+
+    /**
+     * Returns whether the recents transition is a synthetic transition.
+     *
+     * Note that this is only valid when the recents transition is running.
+     */
+    fun isSyntheticTransition(): Boolean = isSyntheticTransition
 }

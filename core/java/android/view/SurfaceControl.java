@@ -119,9 +119,7 @@ import java.util.function.Consumer;
 public final class SurfaceControl implements Parcelable {
     private static final String TAG = "SurfaceControl";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_LAYER_ID = -1;
 
     private static final NativeProperties RELEASED_NATIVE_PROPERTIES =

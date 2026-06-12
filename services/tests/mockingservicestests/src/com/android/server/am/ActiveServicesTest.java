@@ -714,7 +714,8 @@ public final class ActiveServicesTest {
 
         final ServiceRecord r = createServiceRecord();
         when(r.isStartRequested()).thenReturn(true);
-        r.pendingStarts.add(new ServiceRecord.StartItem(r, false, 1, null, null, 0, null, null, 0));
+        r.pendingStarts.add(
+                new ServiceRecord.StartItem(r, false, 1, null, null, 0, 0, null, null, 0));
 
         mActiveServices.bringUpServiceLocked(
                 r, r.serviceInfo.flags, /* execInFg */ false, /* whileRestarting */ false,

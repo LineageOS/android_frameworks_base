@@ -28,7 +28,13 @@ class UmoHunViewModel(
         interactor.setBounds(bounds)
     }
 
-    fun swipeUp() {
+    /**
+     * Handles the completion of swipe-up gesture on media HUN.
+     *
+     * Unlike standard HUNs which are snoozed on swipe up, media HUNs are immediately removed from
+     * heads-up tracking upon dismissal.
+     */
+    fun onSwipedUp() {
         interactor.onSwipeUp()
     }
 }

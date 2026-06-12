@@ -325,8 +325,9 @@ interface BaseContentScope : ElementStateScope {
      * Return the alpha of [this] element in this content, given the current transition state and
      * transition transformations (e.g. fade).
      *
-     * Important: This should *not* be read during composition and should instead be read during
-     * layout, drawing or in a LaunchedEffect.
+     * Important: Only reads during draw will be up-to-date and are recommended. This should *not*
+     * be read during composition. Results of reads within Effects will be delayed by one frame and
+     * reads during layout *might* be delayed by one frame.
      */
     fun ElementKey.currentAlpha(): Float?
 
@@ -334,10 +335,38 @@ interface BaseContentScope : ElementStateScope {
      * Return the drawing scale of [this] element in this content, given the current transition
      * state and transition transformations (e.g. drawScale).
      *
-     * Important: This should *not* be read during composition and should instead be read during
-     * layout, drawing or in a LaunchedEffect.
+     * Important: Only reads during draw will be up-to-date and are recommended. This should *not*
+     * be read during composition. Results of reads within Effects will be delayed by one frame and
+     * reads during layout *might* be delayed by one frame.
      */
     fun ElementKey.currentScale(): Scale?
+
+    /**
+     * Return the offset of [this] element in this content relative to the top-left corner of the
+     * [SceneTransitionLayout], given the current transition state and transition transformations
+     * (e.g. translate).
+     *
+     * To convert this offset to global screen coordinates (position in window), you can add the
+     * position of the [SceneTransitionLayout] in the window:
+     * ```kotlin
+     * val globalOffset = stlLayoutCoordinates.positionInWindow() + currentOffset
+     * ```
+     *
+     * Important: Only reads during draw will be up-to-date and are recommended. This should *not*
+     * be read during composition. Results of reads within Effects will be delayed by one frame and
+     * reads during layout *might* be delayed by one frame.
+     */
+    fun ElementKey.currentOffset(): Offset?
+
+    /**
+     * Return the size of [this] element in this content, given the current transition state and
+     * transition transformations.
+     *
+     * Important: Only reads during draw will be up-to-date and are recommended. This should *not*
+     * be read during composition. Results of reads within Effects will be delayed by one frame and
+     * reads during layout *might* be delayed by one frame.
+     */
+    fun ElementKey.currentSize(): IntSize?
 }
 
 @Stable

@@ -21,12 +21,18 @@
 #include <unistd.h>
 
 #include <bionic/malloc.h>
+#include <malloc.h>
+#include <android_os.h>
 
 namespace android {
 
 static void android_app_ActivityThread_purgePendingResources(JNIEnv* env, jobject clazz) {
     // Don't care about return values.
-    mallopt(M_PURGE, 0);
+    if (android::os::scudo_purge_all_enabled()) {
+        mallopt(M_PURGE_ALL, 0);
+    } else {
+        mallopt(M_PURGE, 0);
+    }
 }
 
 static void android_app_ActivityThread_initZygoteChildHeapProfiling(JNIEnv* env, jobject clazz) {

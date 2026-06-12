@@ -61,9 +61,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -118,7 +118,7 @@ import com.android.compose.animation.scene.transitions
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.systemui.Flags
-import com.android.systemui.Flags.focusAnythingOnBouncer
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.viewmodel.BouncerMessageViewModel
 import com.android.systemui.bouncer.ui.viewmodel.BouncerOverlayContentViewModel
 import com.android.systemui.bouncer.ui.viewmodel.MessageViewModel
@@ -160,7 +160,7 @@ fun ContentScope.BouncerContentLayout(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier,
 ) {
-    if (focusAnythingOnBouncer()) {
+    if (focusAnythingOnBouncer2()) {
         DisposableEffect(Unit) { onDispose { viewModel.onBouncerContentFocusChanged(false) } }
     }
 
@@ -170,7 +170,7 @@ fun ContentScope.BouncerContentLayout(
                 .onKeyEvent(viewModel::onKeyEvent)
                 .semantics { customActions = viewModel.accessibilityActions }
                 .pointerInput(Unit) { detectTapGestures { viewModel.backgroundTap() } }
-                .thenIf(focusAnythingOnBouncer()) {
+                .thenIf(focusAnythingOnBouncer2()) {
                     Modifier.onFocusChanged { viewModel.onBouncerContentFocusChanged(it.hasFocus) }
                 }
     ) {
@@ -322,13 +322,7 @@ private fun ContentScope.SplitLayout(
                         viewModel = viewModel.message,
                         modifier = Modifier.align(Alignment.TopCenter),
                     )
-                    OutputArea(
-                        viewModel = viewModel,
-                        modifier =
-                            Modifier.align(Alignment.Center)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
-                    )
+                    OutputArea(viewModel = viewModel, modifier = Modifier.align(Alignment.Center))
 
                     ActionArea(
                         viewModel = viewModel,
@@ -383,10 +377,7 @@ private fun ContentScope.SplitLayout(
                             StatusMessage(viewModel = viewModel.message)
                             OutputArea(
                                 viewModel = viewModel,
-                                modifier =
-                                    Modifier.padding(top = 24.dp)
-                                        // The tag is relevant for tests and some a11y tools.
-                                        .sysuiResTag("passwordEntry"),
+                                modifier = Modifier.padding(top = 24.dp),
                             )
                         }
                     }
@@ -527,13 +518,7 @@ private fun ContentScope.BesideUserSwitcherLayout(
                         },
                 ) {
                     StatusMessage(viewModel = viewModel.message)
-                    OutputArea(
-                        viewModel = viewModel,
-                        modifier =
-                            Modifier.padding(top = 24.dp)
-                                // The tag is relevant for tests and some a11y tools.
-                                .sysuiResTag("pinEntry"),
-                    )
+                    OutputArea(viewModel = viewModel, modifier = Modifier.padding(top = 24.dp))
                 }
             },
             belowFold = {
@@ -793,12 +778,10 @@ private fun ContentScope.OutputArea(
                 // The tag is relevant for tests and some a11y tools.
                 modifier = modifier.sysuiResTag("pinEntry"),
             )
-        is PasswordBouncerViewModel ->
-            PasswordBouncer(
-                viewModel = nonNullViewModel,
-                // The tag is relevant for tests and some a11y tools.
-                modifier = modifier.sysuiResTag("passwordEntry"),
-            )
+        // Note that while the `PinInputDisplay` above gets a `pinEntry` resource tag,
+        // the corresponding `passwordEntry` resource tag is assigned to a text field within
+        // PasswordBouncer.
+        is PasswordBouncerViewModel -> PasswordBouncer(viewModel = nonNullViewModel)
         else -> Unit
     }
 }
@@ -1114,7 +1097,7 @@ private fun ColumnScope.DynamicSpacer(height: Dp) {
 
 @Composable
 private fun TextButton(onClick: () -> Unit, text: String, modifier: Modifier = Modifier) {
-    BouncerOutlinedButton(onClick = onClick, modifier = modifier) {
+    BouncerTonalButton(onClick = onClick, modifier = modifier) {
         Text(text = text, style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -1138,7 +1121,7 @@ private fun IconButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
-    BouncerOutlinedButton(onClick = onClick, modifier = modifier) {
+    BouncerTonalButton(onClick = onClick, modifier = modifier) {
         Icon(
             imageVector = imageVector,
             contentDescription = contentDescription,
@@ -1148,21 +1131,15 @@ private fun IconButton(
 }
 
 @Composable
-private fun BouncerOutlinedButton(
+private fun BouncerTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    OutlinedButton(
+    FilledTonalButton(
         onClick = onClick,
         modifier = modifier.padding(24.dp),
-        border = BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-        colors =
-            ButtonDefaults.outlinedButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
         content = content,
     )
 }
@@ -1178,18 +1155,8 @@ private fun BouncerFilledButton(
         onClick = onClick,
         modifier = modifier.padding(24.dp),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-        colors = filledButtonColors(),
         enabled = enabled,
         content = content,
-    )
-}
-
-@Composable
-private fun filledButtonColors(): ButtonColors {
-    val colors = MaterialTheme.colorScheme
-    return ButtonDefaults.buttonColors(
-        containerColor = colors.primary,
-        contentColor = colors.onPrimary,
     )
 }
 

@@ -70,9 +70,11 @@ import com.android.wm.shell.desktopmode.areTaskBoundsStableBounds
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -148,7 +150,7 @@ constructor(
     private val appToWebRepository: AppToWebRepository,
     private val captionVisibilityHelper: CaptionVisibilityHelper,
     private val focusTransitionObserver: FocusTransitionObserver,
-    private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
+    private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
     private val statusBarHoverResolver: (displayId: Int) -> Boolean,
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
@@ -168,6 +170,7 @@ constructor(
     val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) :
     WindowDecoration2<WindowDecorLinearLayout>(
         initialTaskInfo,
@@ -265,8 +268,8 @@ constructor(
      */
     private val isRecentsTransitionRunning
         get() =
-            display?.let { recentsTransitionStateListener.isRecentsAnimationActive(it.displayId) }
-                ?: false
+            display?.let { recentsTransitionStateTracker.forDisplay(it.displayId) }
+                ?.isRecentsTransitionRunning() ?: false
 
     /** Adds the [dragResizeListener] which gets notified on the task being drag resized. */
     fun addDragResizeListener(dragResizeListener: DragEventListener?) {
@@ -1256,6 +1259,7 @@ constructor(
                     focusTransitionObserver = focusTransitionObserver,
                     appHeaderViewHolderFactory = appHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             }
 
@@ -1287,7 +1291,7 @@ constructor(
                     decorWindowContext,
                     gestureInterceptor,
                     appToWebRepository,
-                    recentsTransitionStateListener,
+                    recentsTransitionStateTracker,
                     focusTransitionObserver,
                     pinnedLayerController,
                     desktopTasksController,
@@ -1295,6 +1299,7 @@ constructor(
                     lockTaskChangeListener,
                     { isKeyguardVisibleAndOccluded },
                     decorThemeUtilFactory,
+                    bubbleFeatureConfig,
                 )
             }
 
@@ -1359,6 +1364,7 @@ constructor(
                     initialShowCaption = statusBarHoverResolver(taskInfo.displayId),
                     fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
             }
 

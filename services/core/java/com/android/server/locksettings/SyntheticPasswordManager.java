@@ -66,8 +66,6 @@ import com.android.internal.widget.VerifyCredentialResponse;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 import com.android.server.utils.Slogf;
 
-import libcore.util.HexEncoding;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.nio.ByteBuffer;
@@ -79,7 +77,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -169,21 +166,11 @@ class SyntheticPasswordManager {
     private static final byte WEAVER_VERSION = 1;
     private static final int INVALID_WEAVER_SLOT = -1;
 
-    // Careful: the SYNTHETIC_PASSWORD_* version numbers are overloaded to identify both the version
-    // of the protector and the version of the synthetic password itself.  All a user's protectors
-    // must use a version that treats the synthetic password itself in a compatible way.
-    private static final byte SYNTHETIC_PASSWORD_VERSION_V1 = 1;
-    private static final byte SYNTHETIC_PASSWORD_VERSION_V2 = 2;
-    private static final byte SYNTHETIC_PASSWORD_VERSION_V3 = 3;
-
     private static final byte PROTECTOR_TYPE_LSKF_BASED = 0;
     private static final byte PROTECTOR_TYPE_STRONG_TOKEN_BASED = 1;
     private static final byte PROTECTOR_TYPE_WEAK_TOKEN_BASED = 2;
 
     private static final String PROTECTOR_KEY_ALIAS_PREFIX = "synthetic_password_";
-
-    // The security strength of the synthetic password, in bytes
-    private static final int SYNTHETIC_PASSWORD_SECURITY_STRENGTH = 256 / 8;
 
     /*
      * These scrypt parameters are chosen to keep the scrypt time below 50ms or so, even in the
@@ -207,22 +194,10 @@ class SyntheticPasswordManager {
     private static final String TAG = "SyntheticPasswordManager";
 
     private static final byte[] PERSONALIZATION_SECDISCARDABLE = "secdiscardable-transform".getBytes();
-    private static final byte[] PERSONALIZATION_KEY_STORE_PASSWORD = "keystore-password".getBytes();
     private static final byte[] PERSONALIZATION_USER_GK_AUTH = "user-gk-authentication".getBytes();
-    private static final byte[] PERSONALIZATION_SP_GK_AUTH = "sp-gk-authentication".getBytes();
-    private static final byte[] PERSONALIZATION_FBE_KEY = "fbe-key".getBytes();
-    private static final byte[] PERSONALIZATION_AUTHSECRET_KEY = "authsecret-hal".getBytes();
-    private static final byte[] PERSONALIZATION_AUTHSECRET_ENCRYPTION_KEY =
-            "vendor-authsecret-encryption-key".getBytes();
-    private static final byte[] PERSONALIZATION_SP_SPLIT = "sp-split".getBytes();
-    private static final byte[] PERSONALIZATION_PASSWORD_HASH = "pw-hash".getBytes();
-    private static final byte[] PERSONALIZATION_E0 = "e0-encryption".getBytes();
     private static final byte[] PERSONALIZATION_WEAVER_PASSWORD = "weaver-pwd".getBytes();
     private static final byte[] PERSONALIZATION_WEAVER_KEY = "weaver-key".getBytes();
     private static final byte[] PERSONALIZATION_WEAVER_TOKEN = "weaver-token".getBytes();
-    private static final byte[] PERSONALIZATION_PASSWORD_METRICS = "password-metrics".getBytes();
-    private static final byte[] PERSONALIZATION_CONTEXT =
-        "android-synthetic-password-personalization-context".getBytes();
 
     static class AuthenticationResult {
         // Non-null if password/token passes verification, null otherwise
@@ -234,170 +209,6 @@ class SyntheticPasswordManager {
         @Nullable public VerifyCredentialResponse response;
         // For unlockLskfBasedProtector() this is set to true if the protector uses Weaver.
         public boolean usedWeaver;
-    }
-
-    /**
-     * A synthetic password (SP) is the main cryptographic secret for a user.  The SP is used only
-     * as input to a Key Derivation Function (KDF) to derive other keys.
-     *
-     * SPs are created by {@link SyntheticPassword#create()} as the hash of two random values P0 and
-     * P1.  E0 (P0 encrypted by an SP-derived key) and P1 can then be stored on-disk.  This approach
-     * is used instead of direct random generation of the SP so that escrow token-based protectors
-     * can protect P0 instead of the SP itself.  This makes it possible to cryptographically disable
-     * the ability to create and use such protectors by deleting (or never storing) E0 and P1.
-     *
-     * When protecting the SP directly, use {@link SyntheticPassword#getSyntheticPassword()} to get
-     * the raw SP, and later {@link SyntheticPassword#recreateDirectly(byte[])} to re-create the SP.
-     * When protecting P0, use {@link SyntheticPassword#getEscrowSecret()} to get P0, and later
-     * {@link SyntheticPassword#setEscrowData(byte[], byte[])} followed by
-     * {@link SyntheticPassword#recreateFromEscrow()} to re-create the SP.
-     */
-    static class SyntheticPassword {
-        private final byte mVersion;
-        /**
-         * Here is the relationship between these fields:
-         * Generate two random block P0 and P1. P1 is recorded in mEscrowSplit1 but P0 is not.
-         * mSyntheticPassword = hash(P0 || P1)
-         * E0 = P0 encrypted under syntheticPassword, recorded in mEncryptedEscrowSplit0.
-         */
-        private @NonNull byte[] mSyntheticPassword;
-        private @Nullable byte[] mEncryptedEscrowSplit0;
-        private @Nullable byte[] mEscrowSplit1;
-
-        SyntheticPassword(byte version) {
-            mVersion = version;
-        }
-
-        /**
-         * Derives a subkey from the synthetic password. For v3 and later synthetic passwords the
-         * subkeys are 256-bit; for v1 and v2 they are 512-bit.
-         */
-        private byte[] deriveSubkey(byte[] personalization) {
-            if (mVersion == SYNTHETIC_PASSWORD_VERSION_V3) {
-                return (new SP800Derive(mSyntheticPassword))
-                    .withContext(personalization, PERSONALIZATION_CONTEXT);
-            } else {
-                return SyntheticPasswordCrypto.personalizedHash(personalization,
-                        mSyntheticPassword);
-            }
-        }
-
-        public byte[] deriveKeyStorePassword() {
-            return bytesToHex(deriveSubkey(PERSONALIZATION_KEY_STORE_PASSWORD));
-        }
-
-        public byte[] deriveGkPassword() {
-            return deriveSubkey(PERSONALIZATION_SP_GK_AUTH);
-        }
-
-        public byte[] deriveFileBasedEncryptionKey() {
-            return deriveSubkey(PERSONALIZATION_FBE_KEY);
-        }
-
-        public byte[] deriveVendorAuthSecret() {
-            return deriveSubkey(PERSONALIZATION_AUTHSECRET_KEY);
-        }
-
-        public byte[] derivePasswordHashFactor() {
-            return deriveSubkey(PERSONALIZATION_PASSWORD_HASH);
-        }
-
-        /** Derives key used to encrypt password metrics */
-        public byte[] deriveMetricsKey() {
-            return deriveSubkey(PERSONALIZATION_PASSWORD_METRICS);
-        }
-
-        public byte[] deriveVendorAuthSecretEncryptionKey() {
-            return deriveSubkey(PERSONALIZATION_AUTHSECRET_ENCRYPTION_KEY);
-        }
-
-        /**
-         * Assigns escrow data to this synthetic password. This is a prerequisite to call
-         * {@link SyntheticPassword#recreateFromEscrow}.
-         */
-        public void setEscrowData(@Nullable byte[] encryptedEscrowSplit0,
-                @Nullable byte[] escrowSplit1) {
-            mEncryptedEscrowSplit0 = encryptedEscrowSplit0;
-            mEscrowSplit1 = escrowSplit1;
-        }
-
-        /**
-         * Re-creates a synthetic password from the escrow secret (escrowSplit0, returned from
-         * {@link SyntheticPassword#getEscrowSecret}). Escrow data needs to be loaded
-         * by {@link #setEscrowData} before calling this.
-         */
-        public void recreateFromEscrow(byte[] escrowSplit0) {
-            Objects.requireNonNull(mEscrowSplit1);
-            Objects.requireNonNull(mEncryptedEscrowSplit0);
-            recreate(escrowSplit0, mEscrowSplit1);
-        }
-
-        /**
-         * Re-creates a synthetic password from its raw bytes.
-         */
-        public void recreateDirectly(byte[] syntheticPassword) {
-            this.mSyntheticPassword =
-                    ArrayUtils.copyOfArrayNonMovable(syntheticPassword, syntheticPassword.length);
-        }
-
-        /** Zeroizes a synthetic password. */
-        public void zeroize() {
-            ArrayUtils.zeroize(mSyntheticPassword);
-            mSyntheticPassword = null;
-        }
-
-        /**
-         * Generates a new random synthetic password with escrow data.
-         */
-        static SyntheticPassword create() {
-            SyntheticPassword result = new SyntheticPassword(SYNTHETIC_PASSWORD_VERSION_V3);
-            byte[] escrowSplit0 =
-                    SecureRandomUtils.randomBytes(SYNTHETIC_PASSWORD_SECURITY_STRENGTH);
-            byte[] escrowSplit1 =
-                    SecureRandomUtils.randomBytes(SYNTHETIC_PASSWORD_SECURITY_STRENGTH);
-            result.recreate(escrowSplit0, escrowSplit1);
-            byte[] encrypteEscrowSplit0 = SyntheticPasswordCrypto.encrypt(result.mSyntheticPassword,
-                    PERSONALIZATION_E0, escrowSplit0);
-            result.setEscrowData(encrypteEscrowSplit0,  escrowSplit1);
-            return result;
-        }
-
-        /**
-         * Re-creates synthetic password from both escrow splits. See javadoc for
-         * SyntheticPassword.mSyntheticPassword for details on what each block means.
-         */
-        private void recreate(byte[] escrowSplit0, byte[] escrowSplit1) {
-            mSyntheticPassword = bytesToHex(SyntheticPasswordCrypto.personalizedHash(
-                    PERSONALIZATION_SP_SPLIT, escrowSplit0, escrowSplit1));
-        }
-
-        /**
-         * Returns the escrow secret that can be used later to reconstruct this synthetic password
-         * from {@link #recreateFromEscrow(byte[])}. Only possible if escrow is not disabled
-         * (encryptedEscrowSplit0 known).
-         */
-        public byte[] getEscrowSecret() {
-            if (mEncryptedEscrowSplit0 == null) {
-                return null;
-            }
-            return SyntheticPasswordCrypto.decrypt(mSyntheticPassword, PERSONALIZATION_E0,
-                    mEncryptedEscrowSplit0);
-        }
-
-        /**
-         * Returns the raw synthetic password, for later use with {@link #recreateDirectly(byte[])}.
-         */
-        public byte[] getSyntheticPassword() {
-            return mSyntheticPassword;
-        }
-
-        /**
-         * Returns the version number of this synthetic password.  This version number determines
-         * the algorithm used to derive subkeys.
-         */
-        public byte getVersion() {
-            return mVersion;
-        }
     }
 
     static class PasswordData {
@@ -960,8 +771,8 @@ class SyntheticPasswordManager {
      * have been created.
      */
     private void saveEscrowData(SyntheticPassword sp, int userId) {
-        saveState(SP_E0_NAME, sp.mEncryptedEscrowSplit0, NULL_PROTECTOR_ID, userId);
-        saveState(SP_P1_NAME, sp.mEscrowSplit1, NULL_PROTECTOR_ID, userId);
+        saveState(SP_E0_NAME, sp.getEncryptedEscrowSplit0(), NULL_PROTECTOR_ID, userId);
+        saveState(SP_P1_NAME, sp.getEscrowSplit1(), NULL_PROTECTOR_ID, userId);
     }
 
     public boolean hasEscrowData(int userId) {
@@ -1480,11 +1291,13 @@ class SyntheticPasswordManager {
                 sid);
         /*
          * We can upgrade from v1 to v2 because that's just a change in the way that
-         * the SP is stored. However, we can't upgrade to v3 because that is a change
+         * the SP is stored. However, we can't upgrade to v3 or v4 because that is a change
          * in the way that passwords are derived from the SP.
          */
-        byte version = sp.mVersion == SYNTHETIC_PASSWORD_VERSION_V3
-                ? SYNTHETIC_PASSWORD_VERSION_V3 : SYNTHETIC_PASSWORD_VERSION_V2;
+        byte version = switch (sp.getVersion()) {
+            case SyntheticPassword.VERSION_3, SyntheticPassword.VERSION_4 -> sp.getVersion();
+            default -> SyntheticPassword.VERSION_2;
+        };
 
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.create(version, protectorType, content);
         saveState(SP_BLOB_NAME, blob.toByte(), protectorId, userId);
@@ -1820,9 +1633,10 @@ class SyntheticPasswordManager {
             return null;
         }
         SyntheticPasswordBlob blob = SyntheticPasswordBlob.fromBytes(data);
-        if (blob.mVersion != SYNTHETIC_PASSWORD_VERSION_V3
-                && blob.mVersion != SYNTHETIC_PASSWORD_VERSION_V2
-                && blob.mVersion != SYNTHETIC_PASSWORD_VERSION_V1) {
+        if (blob.mVersion != SyntheticPassword.VERSION_4
+                && blob.mVersion != SyntheticPassword.VERSION_3
+                && blob.mVersion != SyntheticPassword.VERSION_2
+                && blob.mVersion != SyntheticPassword.VERSION_1) {
             throw new IllegalArgumentException("Unknown blob version: " + blob.mVersion);
         }
         if (blob.mProtectorType != expectedProtectorType) {
@@ -1830,7 +1644,7 @@ class SyntheticPasswordManager {
         }
         SyntheticPassword result = new SyntheticPassword(blob.mVersion);
         final byte[] spSecret;
-        if (blob.mVersion == SYNTHETIC_PASSWORD_VERSION_V1) {
+        if (blob.mVersion == SyntheticPassword.VERSION_1) {
             spSecret =
                     SyntheticPasswordCrypto.decryptBlobV1(
                             mKeyStore,
@@ -1859,7 +1673,7 @@ class SyntheticPasswordManager {
         } finally {
             ArrayUtils.zeroize(spSecret);
         }
-        if (blob.mVersion == SYNTHETIC_PASSWORD_VERSION_V1) {
+        if (blob.mVersion == SyntheticPassword.VERSION_1) {
             Slog.i(TAG, "Upgrading v1 SP blob for user " + userId + ", protectorType = "
                     + blob.mProtectorType);
             createSyntheticPasswordBlob(protectorId, blob.mProtectorType, result, protectorSecret,
@@ -2207,11 +2021,6 @@ class SyntheticPasswordManager {
     }
 
     private native long nativeSidFromPasswordHandle(byte[] handle);
-
-    @VisibleForTesting
-    static byte[] bytesToHex(byte[] bytes) {
-        return HexEncoding.encodeToString(bytes).getBytes();
-    }
 
     /**
      * Migrates all existing SP protector keys from uid 1000 app domain to LSS selinux domain.

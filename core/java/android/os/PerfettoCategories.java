@@ -89,6 +89,13 @@ public final class PerfettoCategories {
     public static final PerfettoTrace.Category BITMAP_CATEGORY =
             new PerfettoTrace.Category("bitmap");
 
+    @NonNull
+    public static final PerfettoTrace.Category SERVICE_STATE_CATEGORY =
+            new PerfettoTrace.Category("service_state");
+
+    @NonNull
+    public static final PerfettoTrace.Category PROVIDER_STATE_CATEGORY =
+            new PerfettoTrace.Category("provider_state");
 
     /**
      * List of all Perfetto categories used by the Android framework.
@@ -96,6 +103,10 @@ public final class PerfettoCategories {
      * <p>This list is used to register all framework categories with the Perfetto backend.
      * NOTE: Do not add new categories which are dupes of atrace categories.
      */
+    @NonNull
+    public static final PerfettoTrace.Category DEBUG_CAPABILITY_CATEGORY =
+            new PerfettoTrace.Category("debug.capability");
+
     @NonNull
     public static final PerfettoTrace.Category DEBUG_RELAYOUT =
             new PerfettoTrace.Category("debug.relayout");
@@ -113,6 +124,7 @@ public final class PerfettoCategories {
                     BITMAP_CATEGORY,
                     BROADCAST_CATEGORY,
                     CC_CATEGORY,
+                    DEBUG_CAPABILITY_CATEGORY,
                     DEBUG_RELAYOUT,
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
@@ -120,6 +132,8 @@ public final class PerfettoCategories {
                     PROC_LIFECYCLE_CATEGORY,
                     PROC_STATE_CATEGORY,
                     PROC_STATE_COUNTER_CATEGORY,
+                    PROVIDER_STATE_CATEGORY,
+                    SERVICE_STATE_CATEGORY,
                     VIEW_INVALIDATION_CATEGORY
                     // go/keep-sorted end
     ));

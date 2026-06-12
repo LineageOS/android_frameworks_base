@@ -404,37 +404,36 @@ public final class StrictMode {
      * Bits 19-21 are reserved to encode a 3-bit integer representing the process state
      * of the caller, which is set on the thread policy mask so that Binder transactions can
      * automatically propagate the caller's process state to the receiver thread.
-     *
-     * @hide
      */
+    @Hide
     public static final int BINDER_HINT_PROC_STATE_MASK = 0x00380000; // Bits 19-21
 
     @Hide
     public static final int BINDER_HINT_ALL_MASK = 0x00780000; // Bits 19-22
 
-    /** @hide */
+    @Hide
     private static final int PROC_STATE_SHIFT = 19;
 
-    /** @hide */
+    @Hide
     public static final int BINDER_HINT_PROC_STATE_UNKNOWN = 0 << PROC_STATE_SHIFT;
 
-    /** @hide */
+    @Hide
     // 001 (0x00080000)
     public static final int BINDER_HINT_PROC_STATE_PERSISTENT = 1 << PROC_STATE_SHIFT;
 
-    /** @hide */
+    @Hide
     // 010 (0x00100000)
     public static final int BINDER_HINT_PROC_STATE_FOREGROUND = 2 << PROC_STATE_SHIFT;
 
-    /** @hide */
+    @Hide
     // 011 (0x00180000)
     public static final int BINDER_HINT_PROC_STATE_BACKGROUND = 3 << PROC_STATE_SHIFT;
 
-    /** @hide */
+    @Hide
     // 100 (0x00200000)
     public static final int BINDER_HINT_PROC_STATE_CACHED = 4 << PROC_STATE_SHIFT;
 
-    /** @hide */
+    @Hide
     public static final int PENALTY_ALL = 0xff870000;
 
     @Hide

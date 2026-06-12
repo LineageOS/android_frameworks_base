@@ -52,3 +52,11 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_live_update_notifications"
+    namespace: "printing"
+    description: "Enable Live update notifications for print jobs."
+    bug: "515223292"
+}
+

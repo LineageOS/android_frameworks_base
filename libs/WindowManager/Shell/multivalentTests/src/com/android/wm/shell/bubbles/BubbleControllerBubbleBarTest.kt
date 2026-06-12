@@ -99,6 +99,7 @@ class BubbleControllerBubbleBarTest {
 
     private lateinit var bubbleController: BubbleController
     private lateinit var uiEventLoggerFake: UiEventLoggerFake
+    private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
     private lateinit var bubblePositioner: BubblePositioner
     private lateinit var bubbleData: BubbleData
     private lateinit var mainExecutor: TestShellExecutor
@@ -130,7 +131,7 @@ class BubbleControllerBubbleBarTest {
                 insets = Insets.of(10, 20, 30, 40),
             )
 
-        bubblePositioner = BubblePositioner(context, deviceConfig)
+        bubblePositioner = BubblePositioner(context, deviceConfig, bubbleFeatureConfig)
         bubblePositioner.isShowingInBubbleBar = true
 
         bubbleData =
@@ -628,7 +629,7 @@ class BubbleControllerBubbleBarTest {
             sessionTracker,
             bubbleViewInfoTaskFactory,
             mock<BubbleHelper>(),
-            FakeBubbleFeatureConfig(),
+            bubbleFeatureConfig,
         )
     }
 

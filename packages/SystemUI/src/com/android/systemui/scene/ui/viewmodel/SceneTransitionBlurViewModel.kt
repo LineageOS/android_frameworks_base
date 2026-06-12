@@ -524,7 +524,7 @@ private fun BlurConfig.blurRadiusOfRatioForAod(ratio: Float): Float {
     return lerp(minBlurRadiusPx, maxBlurRadiusPx / 2, ratio)
 }
 
-/** Translates a blur radius in pixels to a ratio between 0 to 1. */
+/** Translates a blur radius in pixels to a ratio between 0 and 1. */
 private fun BlurConfig.ratioOfBlurRadius(blur: Float): Float {
     if (blur == 0f) return 0f
     val range = maxBlurRadiusPx - minBlurRadiusPx

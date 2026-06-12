@@ -41,6 +41,7 @@ import static android.app.admin.PolicyIdentifier.TEST_PROFILE_OWNER_OF_ORGANIZAT
 import static android.app.admin.PolicyIdentifier.TEST_PROFILE_OWNER_ON_USER0_ALLOWED;
 import static android.app.admin.PolicyIdentifier.TEST_PROFILE_OWNER_ON_USER_ALLOWED;
 
+import android.annotation.Hide;
 import android.app.admin.PackageIdentifier;
 import android.app.admin.PolicyIdentifier;
 import java.lang.Integer;
@@ -51,9 +52,8 @@ import java.util.Set;
 
 /**
  * Generated class that contains metadata on all known policies.
- *
- * @hide
  */
+@Hide
 public class Policies {
     /**
      * Generated method that returns a list of all policy metadata

@@ -342,7 +342,7 @@ package android.app {
     field public static final int DEFAULT_MIN_FRACTION_DIGITS = 0; // 0x0
   }
 
-  @FlaggedApi("android.app.api_projected_extender") public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
+  public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
     field public static final String EXTRA_PROJECTED_EXTENDER = "android.projected.EXTENSIONS";
     field public static final String KEY_CONTENT_INTENT = "content_intent";
   }
@@ -811,10 +811,6 @@ package android.app.cloudsearch {
 }
 
 package android.app.contentsafety {
-
-  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
-    method public void onServiceBound(@Nullable android.content.Intent);
-  }
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
     method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION) public void setShouldAllowBypassingContentSafetyRoleQualification(boolean);
@@ -3555,6 +3551,10 @@ package android.service.chooser {
 
 package android.service.contentsafety {
 
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
+    method public void onServiceBound(@Nullable android.content.Intent);
+  }
+
   @FlaggedApi("android.app.contentsafety.flags.enable_contentsafety") public abstract class ContentSafetyService extends android.app.Service {
     method public void onReady();
   }
@@ -3958,6 +3958,10 @@ package android.telephony {
     field public static final android.util.Pair HAL_VERSION_UNKNOWN;
     field public static final android.util.Pair HAL_VERSION_UNSUPPORTED;
     field public static final int UNKNOWN_CARRIER_ID_LIST_VERSION = -1; // 0xffffffff
+  }
+
+  @FlaggedApi("android.security.auto_sim_pin_management") public static final class TelephonyManager.SimAutoPinManagementException extends Exception {
+    ctor @FlaggedApi("android.security.sim_pin_auto_management_additions") public TelephonyManager.SimAutoPinManagementException(int, int);
   }
 
 }

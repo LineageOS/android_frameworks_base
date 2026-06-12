@@ -304,6 +304,25 @@ class SwipeToExpandNotificationModifierTest : SysuiTestCase() {
         assertThat(isGestureActive).isFalse()
     }
 
+    @Test
+    fun testTargetCollapsedHeightGreaterThanExpandedHeight_doesNotExpand() {
+        val target = FakeExpandableTarget(context, collapsedHeight = 200, expandedHeight = 100)
+        callback.childAtPosition = target
+
+        setTestContent()
+
+        rule.onNodeWithTag(EXPANDABLE_TAG).performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 100f))
+            up()
+        }
+        rule.waitForIdle()
+
+        assertThat(callback.isExpanding).isFalse()
+        assertThat(target.userSwipingToExpand).isFalse()
+        assertThat(target.userExpanded).isFalse()
+    }
+
     private fun setTestContent(
         gestureEnabled: () -> Boolean = { true },
         onGestureStarted: () -> Unit = {},

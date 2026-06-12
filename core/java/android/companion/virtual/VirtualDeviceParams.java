@@ -319,7 +319,6 @@ public final class VirtualDeviceParams implements Parcelable {
      *
      * @see Context#DEVICE_ID_DEFAULT
      */
-    @FlaggedApi(Flags.FLAG_DEFAULT_DEVICE_CAMERA_ACCESS_POLICY)
     public static final int POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS = 7;
 
     /**
@@ -1447,10 +1446,6 @@ public final class VirtualDeviceParams implements Parcelable {
             }
             if (mScreenOffTimeout.compareTo(Duration.ZERO) == 0) {
                 mScreenOffTimeout = INFINITE_TIMEOUT;
-            }
-
-            if (!Flags.defaultDeviceCameraAccessPolicy()) {
-                mDevicePolicies.delete(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS);
             }
 
             if (!Flags.deviceAwareThermalStatus()) {

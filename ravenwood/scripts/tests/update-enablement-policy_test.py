@@ -1,0 +1,157 @@
+# Copyright (C) 2026 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#   http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+import importlib
+import os
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch, mock_open
+
+# Add parent directory to sys.path to import update-enablement-policy
+parent_dir = str(pathlib.Path(__file__).parent.parent.resolve())
+if parent_dir not in sys.path:
+  sys.path.insert(0, parent_dir)
+
+# Import the module with hyphen in name
+update_policy_module = importlib.import_module("update-enablement-policy")
+PolicyFile = update_policy_module.PolicyFile
+
+
+class TestPolicyFile(unittest.TestCase):
+
+  def test_init(self):
+    policy_content = """!module MyTestModule
+# Some comments
+# AUTO-GENERATED START
+# Stats...
+android.test.Foo enable
+"""
+    with patch("builtins.open", mock_open(read_data=policy_content)):
+      policy_file = PolicyFile(pathlib.Path("dummy_path"))
+      self.assertEqual(policy_file.module, "MyTestModule")
+      self.assertEqual(
+          policy_file.header, ["!module MyTestModule\n", "# Some comments\n"]
+      )
+
+  def test_update_with_csv(self):
+    policy_content = """!module MyTestModule
+# AUTO-GENERATED START
+"""
+    csv_content = """Type,Label,Module,Class,Method,Package,RawClass,RawMethodName,AtestTarget,Reason,Annotations,Source,Line,Passed,Failed,Skipped,DurationMillis
+c,P,MyTestModule,com.test.MyClass,-,com.test,MyClass,-,MyTestModule:com.test.MyClass,-,@SomeClassAnnot,,0,1,0,0,0.1
+m,P,MyTestModule,com.test.MyClass,testPass,com.test,MyClass,testPass,MyTestModule:com.test.MyClass#testPass,-,,,0,1,0,0,0.1
+m,F,MyTestModule,com.test.MyClass,testFail,com.test,MyClass,testFail,MyTestModule:com.test.MyClass#testFail,java.lang.AssertionError,@DisabledOnRavenwood(reason = "broken"),,0,0,1,0,0.2
+m,D,MyTestModule,com.test.MyClass,testDisabled,com.test,MyClass,testDisabled,MyTestModule:com.test.MyClass#testDisabled,AssumptionException,@DisabledOnRavenwood(reason = "never run"),,0,0,0,1,0.0
+"""
+    with patch("builtins.open", mock_open(read_data=policy_content)):
+      policy_file = PolicyFile(pathlib.Path("dummy_path"))
+
+    with patch("builtins.open", mock_open(read_data=csv_content)):
+      policy_file.update_with_csv(pathlib.Path("dummy_csv"))
+
+    self.assertEqual(
+        policy_file.policies,
+        {
+            "com.test.MyClass#testPass": True,
+            "com.test.MyClass#testFail": False,
+        },
+    )
+    self.assertEqual(
+        policy_file.durations,
+        {
+            "com.test.MyClass#testPass": 0.1,
+            "com.test.MyClass#testFail": 0.2,
+            "com.test.MyClass#testDisabled": 0.0,
+        },
+    )
+    self.assertEqual(
+        policy_file.annotations,
+        {
+            "com.test.MyClass#testFail": (
+                '@DisabledOnRavenwood(reason = "broken")'
+            ),
+            "com.test.MyClass#testDisabled": (
+                '@DisabledOnRavenwood(reason = "never run")'
+            ),
+        },
+    )
+
+  def test_write(self):
+    with tempfile.TemporaryDirectory() as tmpdir:
+      policy_path = pathlib.Path(tmpdir) / "policy.txt"
+      header_content = """!module MyTestModule
+# Some comments
+"""
+      with open(policy_path, "w") as f:
+        f.write(header_content + "# AUTO-GENERATED START\n")
+
+      policy_file = PolicyFile(policy_path)
+      policy_file.policies = {
+          "com.test.MyClass#testPass": True,
+          "com.test.MyClass#testFail": False,
+          "com.test.MyClass#testSlow": True,
+      }
+      policy_file.durations = {
+          "com.test.MyClass#testPass": 0.5,
+          "com.test.MyClass#testFail": 0.1,
+          "com.test.MyClass#testSlow": 1.5,
+      }
+      policy_file.annotations = {
+          "com.test.MyClass#testFail": (
+              '@DisabledOnRavenwood(reason = "broken")'
+          ),
+          "com.test.MyClass#testPass": "@SomeOtherAnnot",
+      }
+      policy_file.class_total = 1
+      policy_file.class_cannot_init = 0
+      policy_file.class_skipped = 0
+      policy_file.method_total = 3
+      policy_file.method_passed = 2
+      policy_file.method_failed = 1
+      policy_file.method_skipped = 0
+      policy_file.classes = {"com.test.MyClass": False}
+
+      policy_file.write()
+
+      with open(policy_path, "r") as f:
+        content = f.read()
+
+      expected_content = """!module MyTestModule
+# Some comments
+# AUTO-GENERATED START
+
+################################################################################
+# NOTE: These stats are generated by enabling experimental APIs. To verify
+# these results, use `f/b/r/scripts/run-ravenwood-tests.sh MyTestModule`
+# Directly calling `atest MyTestModule` will NOT enable experimental APIs.
+################################################################################
+
+# Class-level stats:
+# Total=1 Ran=1 Passed=0 CannotInit=0 Skipped=0
+# Pass rate: 0.00%
+# Method-level stats:
+# Total=3 Passed=2 Failed=1 Skipped=0
+# Pass rate: 66.67%
+
+com.test.MyClass#testFail disable # @DisabledOnRavenwood(reason = "broken")
+com.test.MyClass#testPass enable
+com.test.MyClass#testSlow enable :large
+"""
+      self.assertEqual(content, expected_content)
+
+
+if __name__ == "__main__":
+  unittest.main()

@@ -51,8 +51,10 @@ import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.notifications.content.icon.AppIconProvider
+import com.android.systemui.notifications.content.icon.BridgedIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.icon.mockAppIconProvider
+import com.android.systemui.notifications.content.icon.mockBridgedIconProvider
 import com.android.systemui.notifications.content.icon.mockNotificationIconStyleProvider
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.collection.EntryAdapter
@@ -91,6 +93,7 @@ class BridgedNotificationInfoTest : SysuiTestCase() {
 
     private val mockPackageManager = kosmos.mockPackageManager
     private val mockAppIconProvider = kosmos.mockAppIconProvider
+    private val mockBridgedIconProvider = kosmos.mockBridgedIconProvider
     private val mockIconStyleProvider = kosmos.mockNotificationIconStyleProvider
     private val uiEventLogger = kosmos.uiEventLoggerFake
     private val testableLooper by lazy { kosmos.testableLooper }
@@ -216,15 +219,14 @@ class BridgedNotificationInfoTest : SysuiTestCase() {
     fun testSummaryText() {
         bindNotification()
         assertThat((underTest.findViewById(R.id.bridged_summary) as TextView).text)
-            .isEqualTo(
-                "Synced notification priority and settings can be adjusted on your test_display_name"
-            )
+            .isEqualTo("You can adjust settings on your test_display_name")
     }
 
     private fun bindNotification(
         pm: PackageManager = this.mockPackageManager,
         iNotificationManager: INotificationManager = this.mockINotificationManager,
         appIconProvider: AppIconProvider = this.mockAppIconProvider,
+        bridgedIconProvider: BridgedIconProvider = this.mockBridgedIconProvider,
         iconStyleProvider: NotificationIconStyleProvider = this.mockIconStyleProvider,
         onUserInteractionCallback: OnUserInteractionCallback = this.onUserInteractionCallback,
         channelEditorDialogController: ChannelEditorDialogController =
@@ -248,6 +250,7 @@ class BridgedNotificationInfoTest : SysuiTestCase() {
             pm,
             iNotificationManager,
             appIconProvider,
+            bridgedIconProvider,
             iconStyleProvider,
             onUserInteractionCallback,
             channelEditorDialogController,

@@ -123,7 +123,6 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
     private int mPipForceCloseDelay;
 
     private int mResizeAnimationDuration;
-    private int mEduTextWindowExitAnimationDuration;
 
     /**
      * Instantiates {@link TvPipController}, returns {@code null} if the feature not supported.
@@ -302,8 +301,6 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
         final Resources res = mContext.getResources();
         mResizeAnimationDuration = res.getInteger(R.integer.config_pipResizeAnimationDuration);
         mPipForceCloseDelay = res.getInteger(R.integer.config_pipForceCloseDelay);
-        mEduTextWindowExitAnimationDuration =
-                res.getInteger(R.integer.pip_edu_text_window_exit_animation_duration);
     }
 
     private void movePipToOppositeSide() {
@@ -453,11 +450,6 @@ public class TvPipController implements PipTransitionState.PipTransitionStateCha
         mTvPipScheduler.scheduleRemovePip(/* withFadeout= */ true);
         mTvPipMenuController.closeMenu();
         mPipNotificationController.dismiss();
-    }
-
-    @Override
-    public void closeEduText() {
-        updatePinnedStackBounds(mEduTextWindowExitAnimationDuration, false);
     }
 
     private void registerSessionListenerForCurrentUser() {

@@ -59,6 +59,7 @@ import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventE
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_BROWSER
 import com.android.wm.shell.gamecontrols.GameControlsHelper
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import com.android.wm.shell.shared.split.SplitScreenConstants
@@ -101,7 +102,7 @@ private constructor(
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
     private val layoutResId: Int,
     private val splitScreenController: SplitScreenController,
-    private val shouldShowAppInfoPill: Boolean,
+    private val shouldShowAppPill: Boolean,
     private val shouldShowWindowingPill: Boolean,
     private val shouldShowNewWindowButton: Boolean,
     private val shouldShowManageWindowsButton: Boolean,
@@ -121,6 +122,7 @@ private constructor(
     private val surfaceControlTransactionSupplier: () -> SurfaceControl.Transaction,
     private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) {
     private val isViewAboveStatusBar: Boolean
         get() = (DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue() && !taskInfo.isFreeform)
@@ -151,7 +153,8 @@ private constructor(
 
     private val shouldShowMoreActionsPill: Boolean
         get() =
-            SHOULD_SHOW_SCREENSHOT_BUTTON ||
+            SHOULD_SHOW_APP_INFO_BUTTON ||
+                SHOULD_SHOW_SCREENSHOT_BUTTON ||
                 shouldShowNewWindowButton ||
                 shouldShowManageWindowsButton ||
                 shouldShowChangeAspectRatioButton ||
@@ -212,7 +215,7 @@ private constructor(
                     menuWidth = menuWidth,
                     captionView = captionView,
                     captionHeight = captionHeight,
-                    shouldShowAppInfoPill = shouldShowAppInfoPill,
+                    shouldShowAppPill = shouldShowAppPill,
                     shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowBrowserPill = shouldShowBrowserPill,
                     shouldShowNewWindowButton = shouldShowNewWindowButton,
@@ -224,6 +227,7 @@ private constructor(
                     appToWebData = appToWebData,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     bind(taskInfo, shouldShowMoreActionsPill)
@@ -503,9 +507,8 @@ private constructor(
     /** Determines handle menu height based the max size and the visibility of pills. */
     private fun getHandleMenuHeight(): Int {
         var menuHeight = loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_height)
-        if (Flags.enableHandleMenuBelowHeader() && !shouldShowAppInfoPill) {
-            menuHeight -=
-                loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_app_info_pill_height)
+        if (Flags.enableHandleMenuBelowHeader() && !shouldShowAppPill) {
+            menuHeight -= loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_app_pill_height)
             menuHeight -= pillTopMargin
         }
         if (!shouldShowWindowingPill) {
@@ -574,7 +577,7 @@ private constructor(
         menuWidth: Int,
         private val captionView: View,
         captionHeight: Int,
-        private val shouldShowAppInfoPill: Boolean,
+        shouldShowAppPill: Boolean,
         private val shouldShowWindowingPill: Boolean,
         private val shouldShowBrowserPill: Boolean,
         private val shouldShowNewWindowButton: Boolean,
@@ -586,6 +589,7 @@ private constructor(
         private val appToWebData: AppToWebData?,
         private val splitScreenController: SplitScreenController,
         private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
     ) : OnClickListener {
         val rootView =
             LayoutInflater.from(context)
@@ -629,17 +633,15 @@ private constructor(
                 if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
 
         // App Info Pill.
-        private val shouldHideAppInfoPill =
-            Flags.enableHandleMenuBelowHeader() && !shouldShowAppInfoPill
-        @VisibleForTesting val appInfoPillBtn = rootView.requireViewById<View>(R.id.app_info_pill)
-        private val collapseMenuImage =
-            appInfoPillBtn.requireViewById<ImageView>(R.id.collapse_menu_image)
+        private val shouldHideAppPill = Flags.enableHandleMenuBelowHeader() && !shouldShowAppPill
+        @VisibleForTesting val appPill = rootView.requireViewById<View>(R.id.app_pill)
+        private val collapseMenuImage = appPill.requireViewById<ImageView>(R.id.collapse_menu_image)
 
         @VisibleForTesting
-        val appIconView = appInfoPillBtn.requireViewById<ImageView>(R.id.application_icon)
+        val appIconView = appPill.requireViewById<ImageView>(R.id.application_icon)
 
         @VisibleForTesting
-        val appNameView = appInfoPillBtn.requireViewById<MarqueedTextView>(R.id.application_name)
+        val appNameView = appPill.requireViewById<MarqueedTextView>(R.id.application_name)
 
         // Windowing Pill.
         @VisibleForTesting
@@ -648,6 +650,8 @@ private constructor(
 
         // More Actions Pill.
         private val moreActionsPill = rootView.requireViewById<View>(R.id.more_actions_pill)
+        private val appInfoBtn =
+            moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.app_info_button)
         private val screenshotBtn =
             moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.screenshot_button)
         private val newWindowBtn =
@@ -676,6 +680,7 @@ private constructor(
 
         private val menuButtons =
             listOf(
+                appInfoBtn,
                 newWindowBtn,
                 changeAspectRatioBtn,
                 gameControlsBtn,
@@ -683,7 +688,7 @@ private constructor(
                 manageWindowBtn,
                 openByDefaultBtn,
                 openInAppOrBrowserBtn,
-                appInfoPillBtn,
+                appPill,
             )
 
         private val decorThemeUtil = decorThemeUtilFactory.create(context)
@@ -703,7 +708,8 @@ private constructor(
                 windowDecorationActions,
                 desktopModeUiEventLogger,
                 shouldShowDesktopModeButton,
-                decorThemeUtilFactory = decorThemeUtilFactory,
+                decorThemeUtilFactory,
+                bubbleFeatureConfig,
                 onPillItemClicked = { onHandleMenuClicked?.invoke() },
             )
             menuButtons.forEach { it.setOnClickListener(this) }
@@ -717,6 +723,9 @@ private constructor(
 
         override fun onClick(v: View) {
             when (v.id) {
+                R.id.app_info_button -> {
+                    windowDecorationActions.onOpenAppInfo(taskInfo)
+                }
                 R.id.new_window_button -> {
                     windowDecorationActions.onNewWindow(taskInfo.taskId)
                 }
@@ -738,7 +747,7 @@ private constructor(
                 R.id.open_in_app_or_browser_button -> {
                     onOpenInAppOrBrowserClickListener?.invoke()
                 }
-                R.id.app_info_pill -> {
+                R.id.app_pill -> {
                     onCloseMenuClickListener?.invoke()
                 }
             }
@@ -750,8 +759,8 @@ private constructor(
             this.taskInfo = taskInfo
             this.style = calculateMenuStyle(taskInfo)
 
-            appInfoPillBtn.isGone = shouldHideAppInfoPill
-            if (!shouldHideAppInfoPill) {
+            appPill.isGone = shouldHideAppPill
+            if (!shouldHideAppPill) {
                 bindAppInfoPill(style)
             }
             windowingPillView.isGone = !shouldShowWindowingPill
@@ -830,10 +839,10 @@ private constructor(
         }
 
         private fun bindAppInfoPill(style: MenuStyle) {
-            appInfoPillBtn.background =
+            appPill.background =
                 LayerDrawable(
                     arrayOf(
-                        appInfoPillBtn.background.apply { setTint(style.backgroundColor) },
+                        appPill.background.apply { setTint(style.backgroundColor) },
                         createBackgroundDrawable(
                             color = style.textColor,
                             cornerRadius = iconButtonRippleRadius,
@@ -858,6 +867,7 @@ private constructor(
             moreActionsPill.background.setTint(style.backgroundColor)
             val buttons =
                 arrayOf(
+                    appInfoBtn to SHOULD_SHOW_APP_INFO_BUTTON,
                     screenshotBtn to SHOULD_SHOW_SCREENSHOT_BUTTON,
                     newWindowBtn to shouldShowNewWindowButton,
                     manageWindowBtn to shouldShowManageWindowsButton,
@@ -957,6 +967,7 @@ private constructor(
     companion object {
         private const val TAG = "HandleMenu"
         private const val SHOULD_SHOW_SCREENSHOT_BUTTON = false
+        private const val SHOULD_SHOW_APP_INFO_BUTTON = true
 
         /**
          * Returns whether the aspect ratio button should be shown for the task. It usually means
@@ -993,7 +1004,7 @@ private constructor(
             taskResourceLoader: WindowDecorTaskResourceLoader,
             layoutResId: Int,
             splitScreenController: SplitScreenController,
-            shouldShowAppInfoPill: Boolean,
+            shouldShowAppPill: Boolean,
             shouldShowWindowingPill: Boolean,
             shouldShowNewWindowButton: Boolean,
             shouldShowManageWindowsButton: Boolean,
@@ -1010,6 +1021,7 @@ private constructor(
             captionX: Int,
             captionY: Int,
             decorThemeUtilFactory: DecorThemeUtil.Factory,
+            bubbleFeatureConfig: BubbleFeatureConfig,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1032,7 +1044,7 @@ private constructor(
                 taskResourceLoader,
                 layoutResId,
                 splitScreenController,
-                shouldShowAppInfoPill,
+                shouldShowAppPill,
                 shouldShowWindowingPill,
                 shouldShowNewWindowButton,
                 shouldShowManageWindowsButton,
@@ -1052,6 +1064,7 @@ private constructor(
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
                 decorThemeUtilFactory,
+                bubbleFeatureConfig,
             )
 
         @Deprecated("Handle menu should no longer have reference to window decoration")
@@ -1080,6 +1093,7 @@ private constructor(
             captionX: Int,
             captionY: Int,
             decorThemeUtilFactory: DecorThemeUtil.Factory,
+            bubbleFeatureConfig: BubbleFeatureConfig,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1102,7 +1116,7 @@ private constructor(
                 taskResourceLoader,
                 layoutResId,
                 splitScreenController,
-                shouldShowAppInfoPill = true,
+                shouldShowAppPill = true,
                 shouldShowWindowingPill,
                 shouldShowNewWindowButton,
                 shouldShowManageWindowsButton,
@@ -1122,6 +1136,7 @@ private constructor(
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
                 decorThemeUtilFactory,
+                bubbleFeatureConfig,
             )
     }
 }

@@ -311,6 +311,8 @@
     <dimen name="bubble_bar_expanded_view_corner_radius">16dp</dimen>
     <!-- Corner radius for expanded view while it is being dragged -->
     <dimen name="bubble_bar_expanded_view_corner_radius_dragged">28dp</dimen>
+    <!-- Border width for expanded view when focused -->
+    <dimen name="bubble_bar_expanded_view_border_width">3dp</dimen>
     <!-- Corner radius for expanded view drop target -->
     <dimen name="bubble_bar_expanded_view_drop_target_corner">28dp</dimen>
     <dimen name="bubble_bar_expanded_view_drop_target_padding">24dp</dimen>
@@ -576,8 +578,8 @@
 
     <!-- The maximum height of the handle menu in desktop mode. Three pills at 52dp each,
          additional actions at 52dp each, plus 2dp spacing between them plus 4dp top padding.
-         52*3 + 52*6 + (6-1)*2 + 4 = 482 -->
-    <dimen name="desktop_mode_handle_menu_height">482dp</dimen>
+         52*3 + 52*7 + (7-1)*2 + 4 = 536 -->
+    <dimen name="desktop_mode_handle_menu_height">536dp</dimen>
 
     <!-- The elevation set on the handle menu pills. -->
     <dimen name="desktop_mode_handle_menu_pill_elevation">1dp</dimen>
@@ -585,8 +587,8 @@
     <!-- The padding added to account for the handle menu's pills' elevation. -->
     <dimen name="desktop_mode_handle_menu_pill_elevation_padding">2dp</dimen>
 
-    <!-- The height of the handle menu's "App Info" pill in desktop mode. -->
-    <dimen name="desktop_mode_handle_menu_app_info_pill_height">52dp</dimen>
+    <!-- The height of the handle menu's "App" pill in desktop mode. -->
+    <dimen name="desktop_mode_handle_menu_app_pill_height">52dp</dimen>
 
     <!-- The height of the handle menu's "Windowing" pill in desktop mode. -->
     <dimen name="desktop_mode_handle_menu_windowing_pill_height">52dp</dimen>
@@ -642,8 +644,13 @@
     <!-- The size of the icon shown in the resize veil. -->
     <dimen name="desktop_mode_resize_veil_icon_size">96dp</dimen>
 
-    <!-- The width of the border outside the app task eligible for edge resizing. -->
+    <!-- The width of the border outside the app task eligible for edge resizing.
+         Used when the fix_cursor_resize_hitbox flag is disabled. -->
     <dimen name="freeform_edge_handle_outset">10dp</dimen>
+
+    <!-- The width of the border outside the app task eligible for edge resizing.
+         Used when the fix_cursor_resize_hitbox flag is enabled. -->
+    <dimen name="desktop_mode_edge_handle_outset">8dp</dimen>
 
     <!-- The size of the border inside the app task eligible for edge resizing. -->
     <dimen name="freeform_edge_handle_inset">2dp</dimen>
@@ -652,8 +659,14 @@
          appropriate. -->
     <dimen name="desktop_mode_corner_resize_large">48dp</dimen>
 
-    <!-- The size of the corner region for drag resizing with a cursor or a stylus. -->
+    <!-- The size of the corner region for drag resizing with a cursor or a stylus.
+         Used when the fix_cursor_resize_hitbox flag is disabled. -->
     <dimen name="freeform_resize_corner">44dp</dimen>
+
+    <!-- The size of the corner region for drag resizing with a cursor or a stylus.
+         A value of 0dp disables the corner hit-boxes, relying just on boundary-based detection.
+         Used when the fix_cursor_resize_hitbox flag is enabled. -->
+    <dimen name="desktop_mode_resize_corner">0dp</dimen>
 
     <!-- The thickness in dp for all desktop drag transition regions. -->
     <dimen name="desktop_mode_transition_region_thickness">44dp</dimen>

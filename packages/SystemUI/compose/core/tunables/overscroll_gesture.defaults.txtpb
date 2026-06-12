@@ -1,0 +1,13 @@
+# proto-file: overscroll_gesture.proto
+# proto-message: com.android.compose.gesture.OverscrollGestureTunable
+
+tanh { distance_dp: 80 tilt: 3 }
+
+overscroll_spring { token { type: SLOW } }
+
+dynamic_spring_fling {
+  stiffness: 200
+  sensitivity: .2
+  min_damping: 0.5
+  max_damping: 0.8
+}

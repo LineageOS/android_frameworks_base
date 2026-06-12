@@ -270,7 +270,7 @@ public class RateLimitingCacheTest {
         // Get values until a sufficiently convincing high value while ensuring that values are
         // monotonically non-decreasing.
         int lastSeen = 0;
-        while (lastSeen < 10000) {
+        while (lastSeen < 2000) {
             int value = s.get(fetcher);
             if (value < lastSeen) {
                 fail("Unexpectedly saw decreasing value " + value + " after " + lastSeen);

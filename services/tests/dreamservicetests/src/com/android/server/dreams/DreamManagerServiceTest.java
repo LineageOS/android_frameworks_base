@@ -179,6 +179,10 @@ public class DreamManagerServiceTest {
         mContextSpy = spy(mContext);
         mResources = mContext.getOrCreateTestableResources();
 
+        mResources.addOverride(com.android.internal.R.bool.config_dreamsSupported, true);
+        mResources.addOverride(
+                com.android.internal.R.integer.config_dreamsBatteryLevelDrainCutoff, -1);
+
         mLocalServiceKeeperRule.overrideLocalService(ActivityManagerInternal.class,
                 mActivityManagerInternalMock);
         mLocalServiceKeeperRule.overrideLocalService(ActivityTaskManagerInternal.class,
@@ -826,6 +830,7 @@ public class DreamManagerServiceTest {
         verify(listener).onDreamingStopped(eq(DREAM_STOP_REASON_DREAM_FINISHED));
     }
 
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
     public void testRegisterPolicyListener_keepDreamingWhenUnplugging_notifiesOnChange() {
         mResources.addOverride(
@@ -833,6 +838,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.publishLocalService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
 
         DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
         DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
@@ -857,6 +863,7 @@ public class DreamManagerServiceTest {
         final DreamManagerService service = createService();
         service.publishLocalService();
         service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
 
         DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
         DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
@@ -866,6 +873,32 @@ public class DreamManagerServiceTest {
         sendBatteryChangeEvent();
         mTestLooper.dispatchAll();
         verify(listener, never()).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_keepDreamingWhenUnplugging_notifiesOnChange() {
+        mResources.addOverride(
+                com.android.internal.R.bool.config_keepDreamingWhenUnplugging, true);
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+
+        // Set system dream component
+        final ComponentName systemDream = new ComponentName("system", "dream");
+        final IBinder token = mock(IBinder.class);
+        service.setSystemDreamComponentInternal(systemDream, token);
+        mTestLooper.dispatchAll();
+        verify(listener, times(2)).onDreamPolicyChanged(any());
     }
 
     @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
@@ -949,6 +982,157 @@ public class DreamManagerServiceTest {
         service.onUserSwitching(null, null);
         mTestLooper.dispatchAll();
         verify(listener, never()).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_minBatteryLevelOnBattery_policyChanged() throws Exception {
+        mResources.addOverride(
+                com.android.internal.R.bool.config_dreamsEnabledOnBattery, true);
+        mResources.addOverride(
+                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenNotPowered, 80);
+        enableDreaming();
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Start on battery at 100%.
+        when(mUserManagerMock.isUserUnlocked(anyInt())).thenReturn(true);
+        when(mBatteryManagerInternal.isPowered(anyInt())).thenReturn(false);
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(100);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Battery level drops within threshold, no policy change.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(90);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(80);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
+
+        // Battery level drops below threshold, policy changed.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(79);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_minBatteryLevelCharging_policyChanged() throws Exception {
+        mResources.addOverride(
+                com.android.internal.R.bool.config_dreamsEnabledOnBattery, true);
+        mResources.addOverride(
+                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenPowered, 80);
+        enableDreaming();
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Start on battery at 100%.
+        setupDreamPreconditions();
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(100);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Battery level drops within threshold, no policy change.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(90);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(80);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
+
+        // Battery level drops below threshold, policy changed.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(79);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Battery level goes up above threshold, policy changed.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(80);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testNotifyDreamPolicy_onBatteryDrainDuringDream_policyChanged() throws Exception {
+        mResources.addOverride(
+                com.android.internal.R.integer.config_dreamsBatteryLevelDrainCutoff, 10);
+        enableDreaming();
+        final ComponentName resolvedDream =
+                ComponentName.unflattenFromString("default.package/.DefaultDream");
+        when(mDreamComponentsResolver.resolve(anyBoolean(), anyBoolean(), any()))
+                .thenReturn(resolvedDream);
+        final DreamManagerService service = createService();
+        service.publishLocalService();
+        service.onBootPhase(SystemService.PHASE_THIRD_PARTY_APPS_CAN_START);
+
+        // Setup dream preconditions and initial battery level.
+        setupDreamPreconditions();
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(100);
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll(); // Dispatch pending events before registering listener.
+
+        DreamManagerPolicyListener listener = mock(DreamManagerPolicyListener.class);
+        DreamManagerInternal localService = LocalServices.getService(DreamManagerInternal.class);
+
+        // First policy notified on registration.
+        localService.registerDreamManagerPolicyListener(listener);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Start dreaming.
+        final Binder token = startDream(service);
+        mDreamControllerListener.onDreamStarted(token);
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
+
+        // Battery level drops within threshold, no policy change.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(95); // 5% drain
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(90); // 10% drain
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener, never()).onDreamPolicyChanged(any());
+
+        // Battery level drops below threshold, policy changed.
+        when(mBatteryManagerInternal.getBatteryLevel()).thenReturn(89); // 11% drain
+        sendBatteryChangeEvent();
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
+        clearInvocations(listener);
+
+        // Stop dream clears the battery drain, policy changed.
+        service.stopDreamInternal(true, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
+        mTestLooper.dispatchAll();
+        verify(listener).onDreamPolicyChanged(any());
     }
 
     @Test

@@ -52,3 +52,11 @@ flag {
     description: "Allow JobScheduler concurrency limit as low as 1"
     bug: "507563053"
 }
+
+flag {
+    name: "desktop_idleness_tracker_enabled"
+    namespace: "backstage_power"
+    description: "Enables the dedicated DesktopIdlenessTracker for Android Desktop devices."
+    bug: "496786394"
+}
+

@@ -111,6 +111,7 @@ public class LocationUsageLogger {
         final boolean mIsMlsEnabled;
         final long mLastMlsTransitionTimeMillis;
         final long mLastEmergencyTransitionTimeMillis;
+        final float mSamplingRate;
 
         AppOpNotedEvent(long elapsedRealtimeMillis, String opCode, String packageName,
                 String attributionTag, int appOpsFlags, int appOpsResult,
@@ -123,7 +124,8 @@ public class LocationUsageLogger {
                 boolean hasBypassPermission,
                 boolean isInEmergency,
                 boolean isMlsEnabled,
-                long lastMlsTransition, long lastEmergencyTransition) {
+                long lastMlsTransition, long lastEmergencyTransition,
+                float samplingRate) {
             this.mElapsedRealtimeMillis = elapsedRealtimeMillis;
             this.mOpCode = opCode;
             this.mPackageName = packageName;
@@ -141,6 +143,7 @@ public class LocationUsageLogger {
             this.mIsMlsEnabled = isMlsEnabled;
             this.mLastMlsTransitionTimeMillis = lastMlsTransition;
             this.mLastEmergencyTransitionTimeMillis = lastEmergencyTransition;
+            this.mSamplingRate = samplingRate;
         }
     }
 
@@ -198,7 +201,8 @@ public class LocationUsageLogger {
                 int gracePeriodMillis,
                 boolean inGraceWindow,
                 boolean isInEmergency,
-                boolean isMlsEnabled);
+                boolean isMlsEnabled,
+                float samplingRate);
     }
 
     /** Production implementation of MockableStatsLog. */
@@ -217,7 +221,8 @@ public class LocationUsageLogger {
                 boolean hasBypassPermission,
                 int gracePeriodMillis,
                 boolean inGraceWindow, boolean isInEmergency,
-                boolean isMlsEnabled) {
+                boolean isMlsEnabled,
+                float samplingRate) {
             FrameworkStatsLog.write(
                     FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED,
                     opCode,
@@ -235,7 +240,8 @@ public class LocationUsageLogger {
                     gracePeriodMillis,
                     inGraceWindow,
                     isInEmergency,
-                    isMlsEnabled);
+                    isMlsEnabled,
+                    samplingRate);
         }
     }
 
@@ -406,10 +412,10 @@ public class LocationUsageLogger {
             return;
         }
 
+        float samplingRate = 1.0f;
         if (Flags.flushEventsForLocationAuditing()) {
             // Determine sampling rate based on MLS and emergency state
             initializeSamplingRates();
-            double samplingRate;
             if (mIsLocationEnabled) {
                 samplingRate = mMlsOnSamplingRate;
             } else if (mIsInEmergency) {
@@ -418,7 +424,7 @@ public class LocationUsageLogger {
                 samplingRate = mMlsOffEmergencyOffSamplingRate;
             }
 
-            if (samplingRate < 1.0 && mRandom.nextDouble() >= samplingRate) {
+            if (samplingRate < 1.0f && mRandom.nextDouble() >= samplingRate) {
                 return;
             }
         } else {
@@ -469,7 +475,8 @@ public class LocationUsageLogger {
                 mIsInEmergency,
                 mIsLocationEnabled,
                 mLastMlsTransitionTimeMillis,
-                mLastEmergencyTransitionTimeMillis));
+                mLastEmergencyTransitionTimeMillis,
+                samplingRate));
 
         // Process events which happened GRACE_PERIOD_MILLIS ago.
         processEvents();
@@ -535,6 +542,10 @@ public class LocationUsageLogger {
     }
 
     private void logMlsViolation(AppOpNotedEvent event, boolean inGraceWindow) {
+        float samplingRate = 1.0f;
+        if (Flags.flushEventsForLocationAuditing()) {
+            samplingRate = event.mSamplingRate;
+        }
         mStatsLog.write(
                 FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED,
                 event.mOpCode,
@@ -552,7 +563,8 @@ public class LocationUsageLogger {
                 GRACE_PERIOD_MILLIS,
                 inGraceWindow,
                 event.mIsInEmergency,
-                event.mIsMlsEnabled);
+                event.mIsMlsEnabled,
+                samplingRate);
     }
 
 

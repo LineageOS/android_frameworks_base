@@ -21,28 +21,25 @@ package {
 java_library {
     name: "com.android.systemui.notifications.content.ui_api",
     defaults: ["sysui_api"],
-    static_libs: [
-        "androidx.compose.runtime_runtime",
-    ],
     libs: [
+        // go/keep-sorted start
         "androidx.compose.foundation_foundation",
-        "com.android.systemui.lifecycle_api",
         "androidx.compose.ui_ui",
+        "com.android.systemui.lifecycle_api",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
+        // go/keep-sorted end
     ],
 }
 
 java_library {
     name: "com.android.systemui.notifications.content.ui_main",
     defaults: ["sysui_main"],
-    visibility: [
-        "//frameworks/base/packages/SystemUI/pods/notifications/content/ui",
-        "//vendor:__subpackages__",
-    ],
     static_libs: [
-        "com.android.systemui.lifecycle_api",
-        "com.android.systemui.notifications.content.ui_api",
-        "com.android.systemui.notifications.content.icon_api",
-        "com.android.systemui.notifications.util.extensions_api",
+        // go/keep-sorted start
         "PlatformComposeCore",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
@@ -54,6 +51,15 @@ java_library {
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
         "androidx.compose.ui_ui-util",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.notifications.content.icon_api",
+        "com.android.systemui.notifications.content.ui_api",
+        "com.android.systemui.notifications.util.extensions_api",
+        // go/keep-sorted end
+    ],
+    visibility: [
+        "//frameworks/base/packages/SystemUI/pods/notifications/content/ui",
+        "//vendor:__subpackages__",
     ],
 }
 
@@ -61,8 +67,10 @@ java_library {
     name: "com.android.systemui.notifications.content.ui_dagger",
     defaults: ["sysui_dagger"],
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content.ui_main",
+        // go/keep-sorted end
     ],
 }
 
@@ -70,11 +78,12 @@ java_library {
     name: "com.android.systemui.notifications.content.ui_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
+        // go/keep-sorted start
         "PlatformComposeCore",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
-        "androidx.compose.material_material-icons-core",
         "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
         "androidx.compose.runtime_runtime",
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-graphics",
@@ -82,12 +91,9 @@ java_library {
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-text",
         "androidx.compose.ui_ui-unit",
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
         "com.android.systemui.notifications.content.icon_api",
         "com.android.systemui.notifications.content.ui_api",
         "com.android.systemui.notifications.content.ui_main",
-        "junit",
-        "mockito",
+        // go/keep-sorted end
     ],
 }

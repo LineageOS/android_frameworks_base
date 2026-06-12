@@ -22,7 +22,9 @@ java_library {
     defaults: ["sysui_api"],
 
     static_libs: [
+        // go/keep-sorted start
         "SettingsLibRestrictedLockUtils",
+        // go/keep-sorted end
     ],
 }
 
@@ -31,10 +33,12 @@ java_library {
     defaults: ["sysui_main"],
 
     static_libs: [
-        "com.android.systemui.util.policy_api",
-        "dagger2",
+        // go/keep-sorted start
         "SettingsLib",
         "SettingsLibRestrictedLockUtils",
+        "com.android.systemui.util.policy_api",
+        "dagger2",
+        // go/keep-sorted end
     ],
 }
 
@@ -43,8 +47,10 @@ java_library {
     defaults: ["sysui_dagger"],
 
     static_libs: [
+        // go/keep-sorted start
         "com.android.systemui.util.policy_api",
         "com.android.systemui.util.policy_main",
+        // go/keep-sorted end
     ],
 }
 

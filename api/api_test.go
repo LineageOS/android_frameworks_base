@@ -26,7 +26,7 @@ import (
 
 var prepareForTestWithCombinedApis = android.GroupFixturePreparers(
 	android.FixtureRegisterWithContext(registerBuildComponents),
-	java.PrepareForTestWithJavaBuildComponents,
+	java.PrepareForTestWithJavaDefaultModules,
 	android.FixtureAddTextFile("a/Android.bp", gatherRequiredDepsForTest()),
 	java.PrepareForTestWithJavaSdkLibraryFiles,
 	android.FixtureMergeMockFs(android.MockFS{
@@ -42,7 +42,7 @@ var prepareForTestWithCombinedApis = android.GroupFixturePreparers(
 	android.FixtureModifyProductVariables(func(variables android.FixtureProductVariables) {
 		variables.Allow_missing_dependencies = proptools.BoolPtr(true)
 	}),
-	android.PrepareForTestWithHostTools("zipsync", "metalava", "soong_zip", "sbox"),
+	android.PrepareForTestWithHostTools("metalava"),
 )
 
 func getAllTestSdkLibraries() []string {
@@ -57,45 +57,17 @@ func gatherRequiredDepsForTest() string {
 	var bp string
 
 	extraLibraryModules := []string{
-		"legacy.core.platform.api.stubs",
-		"stable.core.platform.api.stubs",
-		"core-lambda-stubs",
-		"core.current.stubs",
-		"ext",
-		"framework",
-		"android_stubs_current",
-		"android_system_stubs_current",
-		"android_test_stubs_current",
 		"android_test_frameworks_core_stubs_current",
-		"android_module_lib_stubs_current",
-		"android_system_server_stubs_current",
-		"android_stubs_current.from-text",
-		"android_system_stubs_current.from-text",
-		"android_test_stubs_current.from-text",
 		"android_test_frameworks_core_stubs_current.from-text",
-		"android_module_lib_stubs_current.from-text",
-		"android_system_server_stubs_current.from-text",
-		"android_stubs_current.from-source",
-		"android_system_stubs_current.from-source",
-		"android_test_stubs_current.from-source",
 		"android_test_frameworks_core_stubs_current.from-source",
-		"android_module_lib_stubs_current.from-source",
-		"android_system_server_stubs_current.from-source",
 		"android_stubs_current_exportable.from-source",
 		"android_system_stubs_current_exportable.from-source",
 		"android_test_stubs_current_exportable.from-source",
 		"android_module_lib_stubs_current_exportable.from-source",
 		"android_system_server_stubs_current_exportable.from-source",
-		"stub-annotations",
 	}
 
 	extraSdkLibraryModules := getAllTestSdkLibraries()
-
-	extraSystemModules := []string{
-		"core-public-stubs-system-modules",
-		"core-module-lib-stubs-system-modules",
-		"stable-core-platform-api-stubs-system-modules",
-	}
 
 	extraFilegroupModules := []string{
 		"non-updatable-current.txt",
@@ -163,20 +135,6 @@ func gatherRequiredDepsForTest() string {
 		bp += fmt.Sprintf(`
 			filegroup {
 				name: "%[1]s",
-			}
-		`, extra)
-	}
-
-	for _, extra := range extraSystemModules {
-		bp += fmt.Sprintf(`
-			java_system_modules {
-				name: "%[1]s",
-				libs: ["%[1]s-lib"],
-			}
-			java_library {
-				name: "%[1]s-lib",
-				sdk_version: "none",
-				system_modules: "none",
 			}
 		`, extra)
 	}

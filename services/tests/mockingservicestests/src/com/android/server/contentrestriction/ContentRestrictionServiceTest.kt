@@ -18,7 +18,6 @@ package com.android.server.contentrestriction
 
 import android.app.contentsafety.ClassifiableContent
 import android.app.contentsafety.ContentClassificationResult
-import android.app.contentsafety.IContentSafetyAppService
 import android.app.contentsafety.IContentSafetyCallback
 import android.app.role.OnRoleHoldersChangedListener
 import android.app.role.RoleManager
@@ -30,6 +29,7 @@ import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.os.UserHandle
+import android.service.contentsafety.IContentSafetyAppService
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn
@@ -173,7 +173,7 @@ class ContentRestrictionServiceTest {
 
     @Test
     @Throws(RemoteException::class)
-    fun testRequestClassification_serviceDisabled_returnsTrue() {
+    fun testRequestClassification_serviceDisabled_returnsUnclassified() {
         setServiceEnabled(false)
 
         val callback = mock<IContentSafetyCallback>()
@@ -183,7 +183,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertTrue(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_UNCLASSIFIED, captor.value.type)
         verify(mockAppBindingService, never()).dispatchAppServiceEvent(any(), anyInt(), any())
     }
 
@@ -216,7 +216,7 @@ class ContentRestrictionServiceTest {
 
     @Test
     @Throws(RemoteException::class)
-    fun testRequestClassification_remoteException_failsClosed() {
+    fun testRequestClassification_remoteException_failsOpen() {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
@@ -237,12 +237,12 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertFalse(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_UNCLASSIFIED, captor.value.type)
     }
 
     @Test
     @Throws(RemoteException::class)
-    fun testRequestClassification_serviceEnabled_nullBinder_failsClosed() {
+    fun testRequestClassification_serviceEnabled_nullBinder_failsOpen() {
         setServiceEnabled(true)
 
         val callback = mock<IContentSafetyCallback>()
@@ -262,7 +262,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertFalse(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_UNCLASSIFIED, captor.value.type)
     }
 
     @Test
@@ -302,7 +302,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertTrue(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_ALLOWED, captor.value.type)
     }
 
     @Test
@@ -334,7 +334,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertFalse(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_BLOCKED, captor.value.type)
     }
 
     @Test
@@ -616,10 +616,7 @@ class ContentRestrictionServiceTest {
         val callerPackage = mockContext.packageManager.getNameForUid(Binder.getCallingUid())
         assertEquals(callerPackage, intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
 
-        assertEquals(
-            filterAppPackage,
-            service.getClassifyingPackage(userId, callerPackage, mockLocusId),
-        )
+        assertNull(service.getClassifyingPackage(userId, callerPackage, mockLocusId))
     }
 
     @Test
@@ -740,7 +737,7 @@ class ContentRestrictionServiceTest {
 
         val captor = ArgumentCaptor.forClass(ContentClassificationResult::class.java)
         verify(callback).onResult(captor.capture())
-        assertTrue(captor.value.isAllowed)
+        assertEquals(ContentClassificationResult.TYPE_ALLOWED, captor.value.type)
     }
 
     @Test

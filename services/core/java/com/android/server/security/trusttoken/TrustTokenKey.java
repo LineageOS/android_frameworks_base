@@ -26,15 +26,21 @@ import java.util.Arrays;
  */
 class TrustTokenKey {
     private final byte[] mPublicKey;
+    private final byte[] mWrappingKey;
     private final byte[] mPrivateKey;
 
-    TrustTokenKey(byte[] publicKey, byte[] privateKey) {
-        mPublicKey = Arrays.copyOf(publicKey, publicKey.length);
-        mPrivateKey = Arrays.copyOf(privateKey, privateKey.length);
+    TrustTokenKey(byte[] publicKey, byte[] wrappingKey, byte[] privateKey) {
+        mPublicKey = publicKey;
+        mWrappingKey = wrappingKey;
+        mPrivateKey = privateKey;
     }
 
     byte[] getPublicKey() {
         return mPublicKey;
+    }
+
+    byte[] getWrappingKey() {
+        return mWrappingKey;
     }
 
     byte[] getPrivateKey() {
@@ -47,24 +53,20 @@ class TrustTokenKey {
         if (!(o instanceof TrustTokenKey)) return false;
         TrustTokenKey that = (TrustTokenKey) o;
         return Arrays.equals(mPublicKey, that.mPublicKey)
+                && Arrays.equals(mWrappingKey, that.mWrappingKey)
                 && Arrays.equals(mPrivateKey, that.mPrivateKey);
     }
 
     @Override
     public int hashCode() {
         int result = Arrays.hashCode(mPublicKey);
+        result = 31 * result + Arrays.hashCode(mWrappingKey);
         result = 31 * result + Arrays.hashCode(mPrivateKey);
         return result;
     }
 
     @Override
     public String toString() {
-        return "TrustTokenKey["
-                + "publicKey="
-                + Arrays.toString(mPublicKey)
-                + ", "
-                + "privateKey="
-                + Arrays.toString(mPrivateKey)
-                + "]";
+        return "TrustTokenKey[" + "publicKey=" + Arrays.toString(mPublicKey) + "]";
     }
 }

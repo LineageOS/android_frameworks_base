@@ -55,8 +55,8 @@ import android.graphics.Rect;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
-import android.view.DisplayCutout;
 import android.util.proto.ProtoOutputStream;
+import android.view.DisplayCutout;
 import android.view.IDisplayWindowInsetsController;
 import android.view.InsetsFrameProvider;
 import android.view.InsetsSource;
@@ -67,6 +67,8 @@ import android.view.WindowInsets.Type.InsetsType;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.DisplayContentProto;
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.InsetsPolicyProto;
 import com.android.server.statusbar.StatusBarManagerInternal;
 
 import com.google.protobuf.InvalidProtocolBufferException;
@@ -74,9 +76,6 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import perfetto.protos.Windowmanagerservice.DisplayContentProto;
-import perfetto.protos.Windowmanagerservice.InsetsPolicyProto;
 
 /**
  * Tests for the {@link InsetsPolicy} class.

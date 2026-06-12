@@ -322,7 +322,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             return;
         }
 
-        if (mSplitRootTaskInfo.displayId != oldDisplayId) {
+        if (mSplitRootTaskInfo == null || mSplitRootTaskInfo.displayId != oldDisplayId) {
             ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "No SplitScreen RootTask found on"
                     + " displayID %d", oldDisplayId);
             return;

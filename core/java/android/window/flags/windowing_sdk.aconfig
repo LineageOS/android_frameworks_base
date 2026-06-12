@@ -234,3 +234,10 @@ flag {
     description: "Allow privileged apps to get running Tasks on a specific display."
     bug: "515204036"
 }
+
+flag {
+    namespace: "aaos_core_contrib"
+    name: "start_home_on_role_change"
+    description: "Start home when home role changes"
+    bug: "519987783"
+}

@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -84,6 +85,7 @@ import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTargetResolutionEnabled
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.common.ui.compose.gestures.detectRightClick
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -497,9 +499,25 @@ fun Modifier.tileCombinedClickable(
     isDualTarget: Boolean,
     enabled: Boolean = true,
 ): Modifier {
+    val currentOnLongClick by rememberUpdatedState(onLongClick)
+    val currentEnabled by rememberUpdatedState(enabled)
     val longPressLabel =
         if (iconOnly && isDualTarget) longPressLabelMoreDetails() else longPressLabelSettings()
-    return combinedClickable(
+    val rightClickModifier =
+        if (Flags.remapMouseRightClickToLongPress()) {
+            Modifier.pointerInput(Unit) {
+                detectRightClick {
+                    if (currentEnabled && currentOnLongClick != null) {
+                        currentOnLongClick?.invoke()
+                    }
+                }
+            }
+        } else {
+            Modifier
+        }
+
+    return this.then(rightClickModifier)
+        .combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
             onClickLabel = accessibilityUiState.clickLabel,

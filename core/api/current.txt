@@ -139,6 +139,7 @@ package android {
     field public static final String HIGH_SAMPLING_RATE_SENSORS = "android.permission.HIGH_SAMPLING_RATE_SENSORS";
     field public static final String INSTALL_LOCATION_PROVIDER = "android.permission.INSTALL_LOCATION_PROVIDER";
     field public static final String INSTALL_PACKAGES = "android.permission.INSTALL_PACKAGES";
+    field @FlaggedApi("android.permission.flags.registered_app_store") public static final String INSTALL_PACKAGES_AS_REGISTERED_APP_STORE = "android.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE";
     field public static final String INSTALL_SHORTCUT = "com.android.launcher.permission.INSTALL_SHORTCUT";
     field public static final String INSTANT_APP_FOREGROUND_SERVICE = "android.permission.INSTANT_APP_FOREGROUND_SERVICE";
     field public static final String INTERACT_ACROSS_PROFILES = "android.permission.INTERACT_ACROSS_PROFILES";
@@ -7341,7 +7342,7 @@ package android.app {
     method @FlaggedApi("android.app.api_notification_semantic_style") @NonNull public android.app.Notification.ProgressStyle.Segment setSemanticStyle(int);
   }
 
-  @FlaggedApi("android.app.api_projected_extender") public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
+  public static final class Notification.ProjectedExtender implements android.app.Notification.Extender {
     ctor public Notification.ProjectedExtender();
     ctor public Notification.ProjectedExtender(@NonNull android.app.Notification);
     method @NonNull public android.app.Notification.Builder extend(@NonNull android.app.Notification.Builder);
@@ -9120,18 +9121,6 @@ package android.app.admin {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> ASSIST_CONTENT;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_DISALLOWED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED = 3; // 0x3
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED_UNENFORCED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_ENABLED = 4; // 0x4
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_ENABLED_UNENFORCED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_USER_CHOICE = 0; // 0x0
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME_ZONE;
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_DISABLED = 3; // 0x3
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_DISABLED_UNENFORCED = 1; // 0x1
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_ENABLED = 4; // 0x4
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_ENABLED_UNENFORCED = 2; // 0x2
-    field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time_zone") public static final int AUTO_TIME_ZONE_USER_CHOICE = 0; // 0x0
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> BLUETOOTH_SHARING;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_ALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_bluetooth_sharing") public static final int BLUETOOTH_SHARING_DISALLOWED = 1; // 0x1
@@ -9361,6 +9350,15 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_verify_apps") public static final int VERIFY_APPS_USER_CHOICE = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public class ApplicationManagement {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> APP_INSTALL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public static final int APP_INSTALL_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_install") public static final int APP_INSTALL_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> APP_UNINSTALL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_DISALLOWED = 2; // 0x2
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public class DateTime {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED = 3; // 0x3
@@ -9380,6 +9378,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_LOGGING;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_DISABLED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_logging_enabled") public static final int NETWORK_LOGGING_ENABLED = 1; // 0x1
   }
 
 }
@@ -9897,22 +9901,12 @@ package android.app.contentsafety {
     method public int describeContents();
     method @NonNull public android.content.LocusId getLocusId();
     method public int getType();
-    method public boolean isAllowed();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.contentsafety.ContentClassificationResult> CREATOR;
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_BLOCKED = 2; // 0x2
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_UNCLASSIFIED = 0; // 0x0
     field @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public static final int TYPE_WARNING = 3; // 0x3
-  }
-
-  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
-    ctor public ContentSafetyAppService();
-    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public abstract android.app.contentsafety.ContentClassificationResult onClassifyContent(@NonNull android.app.contentsafety.ClassifiableContent);
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyDisabled();
-    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyEnabled();
-    field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
   }
 
   @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public final class ContentSafetyManager {
@@ -10539,9 +10533,11 @@ package android.app.time {
 package android.app.usage {
 
   @FlaggedApi("android.app.supervision.flags.enable_supervision_package_usage_apis") public final class AppUsageDuration implements android.os.Parcelable {
-    ctor public AppUsageDuration(@NonNull String, long);
+    ctor public AppUsageDuration(@NonNull String, long, long, long);
     method public int describeContents();
+    method public long getEndTimeMillis();
     method @NonNull public String getPackageName();
+    method public long getStartTimeMillis();
     method public long getTotalUsageDurationMillis();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.usage.AppUsageDuration> CREATOR;
@@ -17600,8 +17596,8 @@ package android.graphics {
     method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_allocation_limit") public long getAllocationLimit();
     method public int getAllocator();
     method @Nullable public android.graphics.Rect getCrop();
-    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_default_listener") @Nullable public static android.graphics.ImageDecoder.OnHeaderDecodedListener getDefaultProcessListener();
-    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_default_listener") @Nullable public static android.graphics.ImageDecoder.OnHeaderDecodedListener getDefaultThreadListener();
+    method @Nullable public static android.graphics.ImageDecoder.OnHeaderDecodedListener getDefaultProcessListener();
+    method @Nullable public static android.graphics.ImageDecoder.OnHeaderDecodedListener getDefaultThreadListener();
     method public int getMemorySizePolicy();
     method @Nullable public android.graphics.ImageDecoder.OnPartialImageListener getOnPartialImageListener();
     method @Nullable public android.graphics.PostProcessor getPostProcessor();
@@ -17613,8 +17609,8 @@ package android.graphics {
     method public void setAllocator(int);
     method public void setCrop(@Nullable android.graphics.Rect);
     method public void setDecodeAsAlphaMaskEnabled(boolean);
-    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_default_listener") public static void setDefaultProcessListener(@Nullable android.graphics.ImageDecoder.OnHeaderDecodedListener);
-    method @FlaggedApi("com.android.graphics.hwui.flags.image_decoder_default_listener") public static void setDefaultThreadListener(@Nullable android.graphics.ImageDecoder.OnHeaderDecodedListener);
+    method public static void setDefaultProcessListener(@Nullable android.graphics.ImageDecoder.OnHeaderDecodedListener);
+    method public static void setDefaultThreadListener(@Nullable android.graphics.ImageDecoder.OnHeaderDecodedListener);
     method public void setMemorySizePolicy(int);
     method public void setMutableRequired(boolean);
     method public void setOnPartialImageListener(@Nullable android.graphics.ImageDecoder.OnPartialImageListener);
@@ -18668,7 +18664,7 @@ package android.graphics {
     method public void setIntUniform(@NonNull String, int, int, int);
     method public void setIntUniform(@NonNull String, int, int, int, int);
     method public void setIntUniform(@NonNull String, @NonNull int[]);
-    method @FlaggedApi("com.android.graphics.hwui.flags.shader_color_space") public void setWorkingColorSpace(@Nullable android.graphics.ColorSpace);
+    method public void setWorkingColorSpace(@Nullable android.graphics.ColorSpace);
   }
 
   @FlaggedApi("com.android.graphics.hwui.flags.runtime_color_filters_blenders") public class RuntimeXfermode extends android.graphics.Xfermode {
@@ -18825,7 +18821,6 @@ package android.graphics.drawable {
     method public void scheduleDrawable(@NonNull android.graphics.drawable.Drawable, @NonNull Runnable, long);
     method public void setAlpha(int);
     method public void setColorFilter(android.graphics.ColorFilter);
-    method public void setDither(boolean);
     method public void setOpacity(int);
     method public void unscheduleDrawable(@NonNull android.graphics.drawable.Drawable, @NonNull Runnable);
   }
@@ -18925,7 +18920,6 @@ package android.graphics.drawable {
     method public void setAntiAlias(boolean);
     method public void setBitmap(@Nullable android.graphics.Bitmap);
     method public void setColorFilter(android.graphics.ColorFilter);
-    method public void setDither(boolean);
     method public void setGravity(int);
     method public void setMipMap(boolean);
     method public void setTargetDensity(android.graphics.Canvas);
@@ -19030,7 +19024,7 @@ package android.graphics.drawable {
     method public void setChangingConfigurations(int);
     method public abstract void setColorFilter(@Nullable android.graphics.ColorFilter);
     method @Deprecated public void setColorFilter(@ColorInt int, @NonNull android.graphics.PorterDuff.Mode);
-    method @Deprecated public void setDither(boolean);
+    method public void setDither(boolean);
     method public void setFilterBitmap(boolean);
     method public void setHotspot(float, float);
     method public void setHotspotBounds(int, int, int, int);
@@ -19070,7 +19064,6 @@ package android.graphics.drawable {
     method public void setAlpha(int);
     method public void setColorFilter(android.graphics.ColorFilter);
     method protected void setConstantState(android.graphics.drawable.DrawableContainer.DrawableContainerState);
-    method public void setDither(boolean);
     method public void setEnterFadeDuration(int);
     method public void setExitFadeDuration(int);
     method public void unscheduleDrawable(@NonNull android.graphics.drawable.Drawable, @NonNull Runnable);
@@ -19142,7 +19135,6 @@ package android.graphics.drawable {
     method public void setColors(@ColorInt @Nullable int[], @Nullable float[]);
     method public void setCornerRadii(@Nullable float[]);
     method public void setCornerRadius(float);
-    method public void setDither(boolean);
     method public void setGradientCenter(float, float);
     method public void setGradientRadius(float);
     method public void setGradientType(int);
@@ -19254,7 +19246,6 @@ package android.graphics.drawable {
     method public void scheduleDrawable(@NonNull android.graphics.drawable.Drawable, @NonNull Runnable, long);
     method public void setAlpha(int);
     method public void setColorFilter(android.graphics.ColorFilter);
-    method public void setDither(boolean);
     method public void setDrawable(int, android.graphics.drawable.Drawable);
     method public boolean setDrawableByLayerId(int, android.graphics.drawable.Drawable);
     method public void setId(int, int);
@@ -19295,7 +19286,6 @@ package android.graphics.drawable {
     method @NonNull public android.graphics.Paint getPaint();
     method public void setAlpha(int);
     method public void setColorFilter(@Nullable android.graphics.ColorFilter);
-    method public void setDither(boolean);
     method public void setTargetDensity(@NonNull android.graphics.Canvas);
     method public void setTargetDensity(@NonNull android.util.DisplayMetrics);
     method public void setTargetDensity(int);
@@ -19360,7 +19350,6 @@ package android.graphics.drawable {
     method protected void onDraw(android.graphics.drawable.shapes.Shape, android.graphics.Canvas, android.graphics.Paint);
     method public void setAlpha(int);
     method public void setColorFilter(android.graphics.ColorFilter);
-    method public void setDither(boolean);
     method public void setIntrinsicHeight(int);
     method public void setIntrinsicWidth(int);
     method public void setPadding(android.graphics.Rect);
@@ -21104,8 +21093,8 @@ package android.hardware.camera2 {
     field public static final int CONTROL_VIDEO_STABILIZATION_MODE_OFF = 0; // 0x0
     field public static final int CONTROL_VIDEO_STABILIZATION_MODE_ON = 1; // 0x1
     field public static final int CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION = 2; // 0x2
-    field @FlaggedApi("com.android.internal.camera.flags.zoom_method") public static final int CONTROL_ZOOM_METHOD_AUTO = 0; // 0x0
-    field @FlaggedApi("com.android.internal.camera.flags.zoom_method") public static final int CONTROL_ZOOM_METHOD_ZOOM_RATIO = 1; // 0x1
+    field public static final int CONTROL_ZOOM_METHOD_AUTO = 0; // 0x0
+    field public static final int CONTROL_ZOOM_METHOD_ZOOM_RATIO = 1; // 0x1
     field public static final int DISTORTION_CORRECTION_MODE_FAST = 1; // 0x1
     field public static final int DISTORTION_CORRECTION_MODE_HIGH_QUALITY = 2; // 0x2
     field public static final int DISTORTION_CORRECTION_MODE_OFF = 0; // 0x0
@@ -21318,7 +21307,7 @@ package android.hardware.camera2 {
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> CONTROL_SCENE_MODE;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> CONTROL_SETTINGS_OVERRIDE;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> CONTROL_VIDEO_STABILIZATION_MODE;
-    field @FlaggedApi("com.android.internal.camera.flags.zoom_method") @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> CONTROL_ZOOM_METHOD;
+    field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> CONTROL_ZOOM_METHOD;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Float> CONTROL_ZOOM_RATIO;
     field @NonNull public static final android.os.Parcelable.Creator<android.hardware.camera2.CaptureRequest> CREATOR;
     field @NonNull public static final android.hardware.camera2.CaptureRequest.Key<Integer> DISTORTION_CORRECTION_MODE;
@@ -21419,7 +21408,7 @@ package android.hardware.camera2 {
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> CONTROL_SCENE_MODE;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> CONTROL_SETTINGS_OVERRIDE;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> CONTROL_VIDEO_STABILIZATION_MODE;
-    field @FlaggedApi("com.android.internal.camera.flags.zoom_method") @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> CONTROL_ZOOM_METHOD;
+    field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> CONTROL_ZOOM_METHOD;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Float> CONTROL_ZOOM_RATIO;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> DISTORTION_CORRECTION_MODE;
     field @NonNull public static final android.hardware.camera2.CaptureResult.Key<Integer> EDGE_MODE;
@@ -21751,12 +21740,12 @@ package android.hardware.camera2.params {
     method @NonNull public static java.util.List<android.hardware.camera2.params.OutputConfiguration> createInstancesForMultiResolutionOutput(@NonNull java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo>, int);
     method public int describeContents();
     method public void enableSurfaceSharing();
-    method @FlaggedApi("com.android.internal.camera.flags.output_configuration_getter") public int getConfiguredFormat();
-    method @FlaggedApi("com.android.internal.camera.flags.output_configuration_getter") @NonNull public android.util.Size getConfiguredSize();
+    method public int getConfiguredFormat();
+    method @NonNull public android.util.Size getConfiguredSize();
     method public long getDynamicRangeProfile();
     method public int getMaxSharedSurfaceCount();
     method public int getMirrorMode();
-    method @FlaggedApi("com.android.internal.camera.flags.mirror_mode_shared_surfaces") public int getMirrorMode(@NonNull android.view.Surface);
+    method public int getMirrorMode(@NonNull android.view.Surface);
     method @FlaggedApi("com.android.internal.camera.flags.output_configuration_get_physical_camera_id") @Nullable public String getPhysicalCameraId();
     method public long getStreamUseCase();
     method @Nullable public android.view.Surface getSurface();
@@ -21769,7 +21758,7 @@ package android.hardware.camera2.params {
     method public void removeSensorPixelModeUsed(int);
     method public void removeSurface(@NonNull android.view.Surface);
     method public void setDynamicRangeProfile(long);
-    method @FlaggedApi("com.android.internal.camera.flags.mirror_mode_shared_surfaces") public void setMirrorMode(@NonNull android.view.Surface, int);
+    method public void setMirrorMode(@NonNull android.view.Surface, int);
     method public void setMirrorMode(int);
     method public void setPhysicalCameraId(@Nullable String);
     method public void setReadoutTimestampEnabled(boolean);
@@ -36694,10 +36683,10 @@ package android.os {
     method public android.os.MessageQueue getMessageQueue();
     method public boolean hasMessages(android.os.Handler, Object, int);
     method public boolean hasMessages(android.os.Handler, Object, Runnable);
-    method @FlaggedApi("android.os.message_queue_testability") public boolean isBlockedOnSyncBarrier();
+    method public boolean isBlockedOnSyncBarrier();
     method public android.os.Message next();
-    method @FlaggedApi("android.os.message_queue_testability") @Nullable public Long peekWhen();
-    method @FlaggedApi("android.os.message_queue_testability") @Nullable public android.os.Message poll();
+    method @Nullable public Long peekWhen();
+    method @Nullable public android.os.Message poll();
     method public void recycle(android.os.Message);
     method public void release();
   }
@@ -43806,6 +43795,19 @@ package android.service.chooser {
 
 }
 
+package android.service.contentsafety {
+
+  @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public abstract class ContentSafetyAppService extends android.app.Service {
+    ctor public ContentSafetyAppService();
+    method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") @NonNull public abstract android.app.contentsafety.ContentClassificationResult onClassifyContent(@NonNull android.app.contentsafety.ClassifiableContent);
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyDisabled();
+    method @FlaggedApi("android.app.contentsafety.flags.content_restriction_api") public void onContentSafetyEnabled();
+    field public static final String ACTION_CONTENT_SAFETY_APP_SERVICE = "android.app.action.CONTENT_SAFETY_SERVICE";
+  }
+
+}
+
 package android.service.controls {
 
   public final class Control implements android.os.Parcelable {
@@ -48505,7 +48507,7 @@ package android.telephony {
     method public int getCarrierIdFromSimMccMnc();
     method @RequiresPermission(anyOf={android.Manifest.permission.READ_BASIC_PHONE_STATE, android.Manifest.permission.READ_PHONE_STATE}) public void getCarrierRestrictionStatus(@NonNull java.util.concurrent.Executor, @NonNull java.util.function.Consumer<Integer>);
     method @Deprecated @RequiresPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) public android.telephony.CellLocation getCellLocation();
-    method @FlaggedApi("android.telecom.flags.move_get_tty_mode_to_telephony_manager") @RequiresPermission("android.permission.READ_PRIVILEGED_PHONE_STATE") public int getCurrentTtyMode();
+    method @RequiresPermission("android.permission.READ_PRIVILEGED_PHONE_STATE") public int getCurrentTtyMode();
     method public int getDataActivity();
     method @RequiresPermission(anyOf={android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.READ_BASIC_PHONE_STATE}) public int getDataNetworkType();
     method public int getDataState();
@@ -48815,10 +48817,10 @@ package android.telephony {
     field public static final int SIM_STATE_PUK_REQUIRED = 3; // 0x3
     field public static final int SIM_STATE_READY = 5; // 0x5
     field public static final int SIM_STATE_UNKNOWN = 0; // 0x0
-    field @FlaggedApi("android.telecom.flags.move_get_tty_mode_to_telephony_manager") public static final int TTY_MODE_FULL = 1; // 0x1
-    field @FlaggedApi("android.telecom.flags.move_get_tty_mode_to_telephony_manager") public static final int TTY_MODE_HCO = 2; // 0x2
-    field @FlaggedApi("android.telecom.flags.move_get_tty_mode_to_telephony_manager") public static final int TTY_MODE_OFF = 0; // 0x0
-    field @FlaggedApi("android.telecom.flags.move_get_tty_mode_to_telephony_manager") public static final int TTY_MODE_VCO = 3; // 0x3
+    field public static final int TTY_MODE_FULL = 1; // 0x1
+    field public static final int TTY_MODE_HCO = 2; // 0x2
+    field public static final int TTY_MODE_OFF = 0; // 0x0
+    field public static final int TTY_MODE_VCO = 3; // 0x3
     field public static final int UNINITIALIZED_CARD_ID = -2; // 0xfffffffe
     field public static final int UNKNOWN_CARRIER_ID = -1; // 0xffffffff
     field public static final int UNSUPPORTED_CARD_ID = -1; // 0xffffffff
@@ -54226,7 +54228,7 @@ package android.view {
   }
 
   @FlaggedApi("android.view.flags.physical_scrolling") public interface KinematicScrollerSystem {
-    method public void addVelocity(float);
+    method public void accumulateVelocityOrRestart(float, float, long);
     method public void advanceTo(long);
     method public void copyFrom(@NonNull android.view.KinematicScrollerSystem);
     method @NonNull public static android.view.KinematicScrollerSystem createDefaultScroller(@NonNull android.content.Context);
@@ -54236,6 +54238,7 @@ package android.view {
     method public float getCurrentPosition();
     method public long getCurrentTimeMillis();
     method public float getCurrentVelocity();
+    method public boolean isAccumulatingVelocity();
     method public boolean isStable();
     method public void reset();
     method public void setInitialState(float, float, long);
@@ -56215,6 +56218,7 @@ package android.view {
     method @Deprecated public static int getEdgeSlop();
     method @Deprecated public static int getFadingEdgeLength();
     method @FlaggedApi("android.view.flags.physical_scrolling") public long getFlingAccumulationTimeMillis();
+    method @FlaggedApi("android.view.flags.physical_scrolling") public long getFlingAccumulationTimeoutMillis();
     method @FlaggedApi("android.view.flags.physical_scrolling") public float getFlingLaminarDeceleration();
     method @FlaggedApi("android.view.flags.hw_rotary_navigation") public int getFocusTraversalThreshold(int, int, int);
     method @Deprecated public static long getGlobalActionKeyTimeout();

@@ -37,23 +37,57 @@ class PerDisplayRecentsTransitionStateListenerTests {
     private val mockRecentsTransitionHandler = mock<RecentsTransitionHandler>()
 
     private val perDisplayRecentsTransitionStateListener =
-        PerDisplayRecentsTransitionStateListener(mockShellInit, mockRecentsTransitionHandler)
+        PerDisplayRecentsTransitionStateListener(DEFAULT_DISPLAY)
 
     @Test
-    fun requestedState_setsAnimationActive() {
+    fun requestedState_setsStateRunning() {
         perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
             RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED,
             DEFAULT_DISPLAY,
         )
 
         assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsAnimationActive(DEFAULT_DISPLAY)
+                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
             )
             .isTrue()
     }
 
     @Test
-    fun nonRunningState_setsAnimationNotActive() {
+    fun requestedState_synthetic_setsStateRunning() {
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC,
+            DEFAULT_DISPLAY,
+        )
+
+        assertThat(
+                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun requestedState_synthetic_setsStateSyntheticUntilNotRunning() {
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isTrue()
+
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isTrue()
+
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isFalse()
+    }
+
+    @Test
+    fun nonRunningState_setsStateNotRunning() {
         perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
             RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED,
             DEFAULT_DISPLAY,
@@ -65,13 +99,13 @@ class PerDisplayRecentsTransitionStateListenerTests {
         )
 
         assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsAnimationActive(DEFAULT_DISPLAY)
+                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
             )
             .isFalse()
     }
 
     @Test
-    fun requestedAndAnimating_keepsAnimationActive() {
+    fun requestedAndAnimating_keepsStateRunning() {
         perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
             RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED,
             DEFAULT_DISPLAY,
@@ -82,7 +116,7 @@ class PerDisplayRecentsTransitionStateListenerTests {
         )
 
         assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsAnimationActive(DEFAULT_DISPLAY)
+                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
             )
             .isTrue()
     }

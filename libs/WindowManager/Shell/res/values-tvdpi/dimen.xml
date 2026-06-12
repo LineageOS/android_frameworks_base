@@ -48,5 +48,14 @@
     <integer name="pip_edu_text_start_scroll_delay">2000</integer>
     <integer name="pip_edu_text_window_exit_animation_duration">1000</integer>
     <integer name="pip_edu_text_view_exit_animation_duration">300</integer>
+
+    <dimen name="pip2_menu_border_corner_radius">10dp</dimen>
+    <dimen name="pip2_menu_background_corner_radius">12dp</dimen>
+    <dimen name="pip2_menu_border_width">5dp</dimen>
+    <dimen name="pip2_menu_outer_space_frame">19dp</dimen>
+
+    <dimen name="pip2_menu_edu_text_view_height">38dp</dimen>
+    <dimen name="pip2_menu_edu_text_home_icon">10sp</dimen>
+    <dimen name="pip2_menu_edu_text_home_icon_outline">18sp</dimen>
 </resources>
 

@@ -27,9 +27,11 @@ import android.util.IndentingPrintWriter;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.server.job.Flags;
 import com.android.server.job.JobSchedulerService;
 import com.android.server.job.StateControllerProto;
 import com.android.server.job.controllers.idle.CarIdlenessTracker;
+import com.android.server.job.controllers.idle.DesktopIdlenessTracker;
 import com.android.server.job.controllers.idle.DeviceIdlenessTracker;
 import com.android.server.job.controllers.idle.IdlenessListener;
 import com.android.server.job.controllers.idle.IdlenessTracker;
@@ -134,6 +136,9 @@ public final class IdleController extends RestrictingController implements Idlen
                 PackageManager.FEATURE_AUTOMOTIVE);
         if (isCar) {
             mIdleTracker = new CarIdlenessTracker();
+        } else if (Flags.desktopIdlenessTrackerEnabled()
+                && mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC)) {
+            mIdleTracker = new DesktopIdlenessTracker();
         } else {
             mIdleTracker = new DeviceIdlenessTracker();
         }

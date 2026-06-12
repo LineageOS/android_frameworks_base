@@ -1,0 +1,51 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+syntax = "proto2";
+
+// Wrapper message for base-owned Winscope payloads, extending TracePacket.
+// Named FrameworksBaseWinscopeTracePacket (precedent for FrameworksNativeWinscopeTracePacket).
+// Declared separately in frameworks/base because extension-number ownership is split between
+// repos depending on which repo owns the corresponding trace writer.
+package com.android.internal;
+option java_package = "com.android.internal.tracing.winscope.protos";
+
+import public "protos/perfetto/trace/trace_packet.proto";
+import "frameworks/native/tracing/winscope/frameworks_native_winscope.proto";
+import "frameworks/base/proto/tracing/winscope/shell_transition.proto";
+import "frameworks/base/proto/tracing/winscope/inputmethodeditor.proto";
+import "frameworks/base/proto/tracing/winscope/viewcapture.proto";
+import "frameworks/base/proto/tracing/winscope/windowmanager.proto";
+import "frameworks/base/proto/tracing/winscope/server/windowmanagerservice.proto";
+
+message FrameworksBaseWinscopeTracePacket {
+  extend perfetto.protos.TracePacket {
+    optional ShellTransition       shell_transition       = 96;
+    optional ShellHandlerMappings  shell_handler_mappings = 97;
+  }
+}
+
+message FrameworksBaseWinscopeExtensions {
+  // FROZEN: legacy umbrella, range 1-8 only. Do NOT add fields here. Field numbers MUST stay identical to perfetto's mirror.
+  extend WinscopeExtensions {
+    optional InputMethodClientsTraceProto        inputmethod_clients         = 1;
+    optional InputMethodServiceTraceProto        inputmethod_service         = 2;
+    optional InputMethodManagerServiceTraceProto inputmethod_manager_service = 3;
+    optional ViewCapture                         viewcapture                 = 4;
+    optional WindowManagerTraceEntry             windowmanager               = 6;
+    optional WindowManagerServicePatchProto      windowmanager_patch         = 8;
+  }
+}

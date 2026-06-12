@@ -21,6 +21,7 @@ import static com.android.server.location.injector.LocationUsageLogger.GRACE_PER
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -126,7 +127,7 @@ public class LocationUsageLoggerTest {
                 anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), anyInt(), anyBoolean(), anyBoolean(),
-                anyBoolean());
+                anyBoolean(), anyFloat());
     }
 
     @Test
@@ -150,7 +151,7 @@ public class LocationUsageLoggerTest {
                 anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), anyInt(), anyBoolean(), anyBoolean(),
-                anyBoolean());
+                anyBoolean(), anyFloat());
     }
 
     @Test
@@ -170,7 +171,7 @@ public class LocationUsageLoggerTest {
         verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyFloat());
 
         // Triggers a log
         when(mSystemClock.elapsedRealtime()).thenReturn(eventTime + GRACE_PERIOD_MILLIS + 1);
@@ -184,7 +185,8 @@ public class LocationUsageLoggerTest {
                 eq(true) /* isForeground */, anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
-                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */);
+                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */,
+                eq(1.0f));
     }
 
     @Test
@@ -210,7 +212,8 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean(),
+                anyFloat());
     }
 
     @Test
@@ -235,7 +238,8 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean(),
+                anyFloat());
     }
 
     @Test
@@ -261,7 +265,7 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
-                eq(true) /* isInEmergency */, anyBoolean());
+                eq(true) /* isInEmergency */, anyBoolean(), anyFloat());
     }
 
     @Test
@@ -289,7 +293,7 @@ public class LocationUsageLoggerTest {
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
                 eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */,
-                eq(false) /* isInEmergency */, anyBoolean());
+                eq(false) /* isInEmergency */, anyBoolean(), anyFloat());
     }
 
     @Test
@@ -314,7 +318,8 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean());
+                eq(GRACE_PERIOD_MILLIS), eq(true) /* inGraceWindow */, anyBoolean(), anyBoolean(),
+                anyFloat());
     }
 
     @Test
@@ -338,7 +343,7 @@ public class LocationUsageLoggerTest {
         verify(mStatsLog, never()).write(eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyFloat());
 
         // Advance time to simulate grace period passing, then run the captured runnable callback
         when(mSystemClock.elapsedRealtime())
@@ -353,7 +358,8 @@ public class LocationUsageLoggerTest {
                 eq(true) /* isForeground */, anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(),
                 anyBoolean(), eq(GRACE_PERIOD_MILLIS), eq(false) /* inGraceWindow */,
-                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */);
+                eq(false) /* isInEmergency */, eq(false) /* isMlsEnabled */,
+                eq(1.0f));
     }
 
     @Test
@@ -381,7 +387,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean());
+                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean(), eq(0.5f));
     }
 
     @Test
@@ -410,7 +416,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyFloat());
     }
 
     @Test
@@ -438,7 +444,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), eq(false) /* isInEmergency */, anyBoolean());
+                anyInt(), anyBoolean(), eq(false) /* isInEmergency */, anyBoolean(), eq(1.0f));
     }
 
     @Test
@@ -466,7 +472,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), eq(0.00001f));
     }
 
     @Test
@@ -494,7 +500,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyFloat());
     }
 
     @Test
@@ -521,7 +527,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), anyBoolean(), anyBoolean());
+                anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyFloat());
     }
 
     @Test
@@ -549,7 +555,7 @@ public class LocationUsageLoggerTest {
                 eq(FrameworkStatsLog.LOCATION_MLS_VIOLATION_OBSERVED),
                 anyString(), anyString(), anyString(), anyInt(), anyInt(), anyBoolean(), anyInt(),
                 anyInt(), anyBoolean(), anyBoolean(), anyBoolean(), anyBoolean(),
-                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean());
+                anyInt(), anyBoolean(), eq(true) /* isInEmergency */, anyBoolean(), eq(1.0f));
     }
 
 }

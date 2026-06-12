@@ -86,6 +86,8 @@ public final class Looper {
 
     private static final String TAG = "Looper";
 
+    private static volatile boolean sIsLooperClearsThreadInterruptedEnabled;
+
     private static class NoImagePreloadHolder {
         // Enable/Disable verbose logging with a system prop. e.g.
         // adb shell 'setprop log.looper.slow.verbose false && stop && start'
@@ -291,7 +293,7 @@ public final class Looper {
         }
         try {
             msg.target.dispatchMessage(msg);
-            if (isLooperClearsThreadInterruptedEnabled()) {
+            if (sIsLooperClearsThreadInterruptedEnabled) {
                 // Clear the interrupted state of the thread after dispatching the message.
                 // This ensures that a new message dispatch starts with a clean interrupted state.
                 Thread.interrupted();
@@ -383,6 +385,8 @@ public final class Looper {
         // and keep track of what that identity token actually is.
         Binder.clearCallingIdentity();
         final long ident = Binder.clearCallingIdentity();
+
+        sIsLooperClearsThreadInterruptedEnabled = isLooperClearsThreadInterruptedEnabled();
 
         // Allow overriding a threshold with a system prop. e.g.
         // adb shell 'setprop log.looper.1000.main.slow 1 && stop && start'

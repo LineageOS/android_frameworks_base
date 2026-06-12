@@ -38,6 +38,7 @@ import com.android.wm.shell.bubbles.BubblePositioner.LARGE_SCREEN_LANDSCAPE_HEIG
 import com.android.wm.shell.bubbles.BubblePositioner.MAX_HEIGHT
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -52,6 +53,7 @@ class BubblePositionerTest {
     @get:Rule val setFlagsRule = SetFlagsRule()
 
     private lateinit var positioner: BubblePositioner
+    private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val resources: Resources
         get() = context.resources
@@ -73,7 +75,7 @@ class BubblePositionerTest {
     fun setUp() {
         ProtoLog.REQUIRE_PROTOLOGTOOL = false
         val windowManager = context.getSystemService(WindowManager::class.java)
-        positioner = BubblePositioner(context, windowManager)
+        positioner = BubblePositioner(context, windowManager, bubbleFeatureConfig)
     }
 
     @Test
@@ -805,6 +807,30 @@ class BubblePositionerTest {
     }
 
     @Test
+    fun testGetBubbleBarExpandedViewBounds_onLeft_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        verifyGetBubbleBarExpandedViewBounds(onLeft = true, isOverflow = false)
+    }
+
+    @Test
+    fun testGetBubbleBarExpandedViewBounds_onRight_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        verifyGetBubbleBarExpandedViewBounds(onLeft = false, isOverflow = false)
+    }
+
+    @Test
+    fun testGetBubbleBarExpandedViewBounds_isOverflow_onLeft_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        verifyGetBubbleBarExpandedViewBounds(onLeft = true, isOverflow = true)
+    }
+
+    @Test
+    fun testGetBubbleBarExpandedViewBounds_isOverflow_onRight_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        verifyGetBubbleBarExpandedViewBounds(onLeft = false, isOverflow = true)
+    }
+
+    @Test
     fun testGetTaskViewRestBounds_phone() {
         val deviceConfig =
             defaultDeviceConfig.copy(
@@ -1081,6 +1107,11 @@ class BubblePositionerTest {
         // Calculate right and top based on size
         val top = bottom - positioner.getExpandedViewHeightForBubbleBar(isOverflow)
         val expectedBounds = Rect(left, top, right, bottom)
+        if (bubbleFeatureConfig.isFocusOutlineEnabled) {
+            val borderWidth =
+                resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_border_width)
+            expectedBounds.inset(-borderWidth, -borderWidth)
+        }
 
         val bounds = Rect()
         positioner.getBubbleBarExpandedViewBounds(onLeft, isOverflow, bounds)

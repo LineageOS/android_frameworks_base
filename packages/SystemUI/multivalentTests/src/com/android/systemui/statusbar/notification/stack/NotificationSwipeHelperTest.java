@@ -38,6 +38,7 @@ import android.animation.ValueAnimator.AnimatorUpdateListener;
 import android.os.Handler;
 import android.service.notification.StatusBarNotification;
 import android.testing.TestableLooper;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -45,6 +46,7 @@ import android.view.ViewConfiguration;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.classifier.FalsingManagerFake;
 import com.android.systemui.flags.FakeFeatureFlags;
@@ -769,5 +771,42 @@ public class NotificationSwipeHelperTest extends SysuiTestCase {
         MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, 0f, 0f, 0);
         mSwipeHelper.onInterceptTouchEvent(event);
         verify(mCallback, times(1)).resetMagneticStates();
+    }
+
+    @Test
+    public void testOnInterceptTouchEvent_mouseEvent_returnsFalse() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_SWIPE_BLOCK_MOUSE_TRACKPAD);
+        when(mEvent.isFromSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true);
+        assertFalse(mSwipeHelper.onInterceptTouchEvent(mEvent));
+        verify(mSwipeHelper, never()).isSwiping();
+    }
+
+    @Test
+    public void testOnInterceptTouchEvent_trackpadEvent_returnsFalse() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_SWIPE_BLOCK_MOUSE_TRACKPAD);
+        when(mEvent.isFromSource(eq(InputDevice.SOURCE_TOUCHPAD))).thenReturn(true);
+        assertFalse(mSwipeHelper.onInterceptTouchEvent(mEvent));
+        verify(mSwipeHelper, never()).isSwiping();
+    }
+
+    @Test
+    public void testOnTouchEvent_mouseEvent_returnsFalse() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_SWIPE_BLOCK_MOUSE_TRACKPAD);
+        when(mEvent.isFromSource(eq(InputDevice.SOURCE_MOUSE))).thenReturn(true);
+        assertFalse(mSwipeHelper.onTouchEvent(mEvent));
+    }
+
+    @Test
+    public void testOnTouchEvent_trackpadEvent_returnsFalse() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_SWIPE_BLOCK_MOUSE_TRACKPAD);
+        when(mEvent.isFromSource(eq(InputDevice.SOURCE_TOUCHPAD))).thenReturn(true);
+        assertFalse(mSwipeHelper.onTouchEvent(mEvent));
+    }
+
+    @Test
+    public void testOnInterceptTouchEvent_touchEvent_delegatesToSuper() {
+        when(mEvent.getAction()).thenReturn(MotionEvent.ACTION_DOWN);
+        mSwipeHelper.onInterceptTouchEvent(mEvent);
+        verify(mCallback).getChildAtPosition(mEvent);
     }
 }

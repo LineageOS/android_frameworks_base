@@ -50,6 +50,7 @@ import static com.android.wm.shell.shared.TransitionUtil.setUpSurface;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -70,6 +71,7 @@ import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.view.WindowManager.TransitionType;
 import android.window.ITransitionPlayer;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.RemoteTransition;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskFragmentOrganizer;
@@ -264,6 +266,8 @@ public class Transitions implements RemoteCallable<Transitions>,
 
     private HomeTransitionObserver mHomeTransitionObserver;
     private FocusTransitionObserver mFocusTransitionObserver;
+
+    @Nullable private WindowingLayerRequestHandler mWindowingLayerRequestHandler;
 
     /** List of {@link Runnable} instances to run when the last active transition has finished.  */
     private final ArrayList<Runnable> mRunWhenIdleQueue = new ArrayList<>();
@@ -1515,6 +1519,36 @@ public class Transitions implements RemoteCallable<Transitions>,
         mPendingTransitions.add(0, active);
     }
 
+    /**
+     * @see ITransitionPlayer#requestWindowingLayerChange
+     */
+    public void requestWindowingLayerChange(
+            @NonNull IBinder transitionToken,
+            @NonNull ActivityManager.RunningTaskInfo taskInfo,
+            @NonNull TransitionRequestInfo.WindowingLayerChange change,
+            @NonNull IWindowingLayerChangeCallback callback) {
+        ProtoLog.v(
+                WM_SHELL_TRANSITIONS,
+                "Windowing layer change requested: %s %s",
+                transitionToken,
+                change);
+        if (mWindowingLayerRequestHandler != null
+                && mWindowingLayerRequestHandler.handleWindowingLayerChange(
+                        transitionToken, taskInfo, change, callback)) {
+            return;
+        }
+        try {
+            callback.onResult(null);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to invoke callback for unhandled windowing layer change", e);
+        }
+    }
+
+    /** Sets standard handler for calculated windowing layer change calculations. */
+    public void setWindowingLayerRequestHandler(@Nullable WindowingLayerRequestHandler handler) {
+        mWindowingLayerRequestHandler = handler;
+    }
+
     void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
         mOrganizer.removeStartingWindow(removalInfo);
     }
@@ -2191,6 +2225,18 @@ public class Transitions implements RemoteCallable<Transitions>,
         @Override
         public void removeStartingWindow(StartingWindowRemovalInfo removalInfo) {
             mMainExecutor.execute(() -> Transitions.this.removeStartingWindow(removalInfo));
+        }
+
+        @Override
+        public void requestWindowingLayerChange(
+                IBinder transitionToken,
+                ActivityManager.RunningTaskInfo taskInfo,
+                TransitionRequestInfo.WindowingLayerChange change,
+                IWindowingLayerChangeCallback callback) {
+            mMainExecutor.execute(
+                    () ->
+                            Transitions.this.requestWindowingLayerChange(
+                                    transitionToken, taskInfo, change, callback));
         }
     }
 

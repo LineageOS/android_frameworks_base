@@ -4185,10 +4185,6 @@ public class TelephonyRegistry extends ITelephonyRegistry.Stub {
      */
     public void notifyDomainSelectionEmergencyModeChanged(int phoneId, int subId,
             @TelephonyManager.DomainSelectionEmergencyType int type, boolean isEntered) {
-        if (!Flags.domainSelectionEmergencyModeNotification()) {
-            log("Not available due to domainSelectionEmergencyModeNotification flag");
-            return;
-        }
         if (!checkNotifyPermission("notifyDomainSelectionEmergencyModeChanged")) {
             return;
         }

@@ -26,6 +26,8 @@ import android.widget.Toast;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.wm.time.DefaultSystemClock;
+import com.android.server.wm.time.SystemClock;
 import com.android.window.flags.Flags;
 
 import java.util.Arrays;
@@ -38,6 +40,7 @@ import java.util.function.BiConsumer;
  */
 class SecureContentErrorDetector {
     private static final String TAG = "SecureContentDetector";
+    private static final long TOAST_THROTTLE_MS = 5000;
 
     private final WindowManagerGlobalLock mLock;
     private final RootWindowContainer mRootWindowContainer;
@@ -45,6 +48,9 @@ class SecureContentErrorDetector {
     private final Context mContext;
     private final BiConsumer<Context, Integer> mShowToast;
     private final DisplayManager mDisplayManager;
+    private final SystemClock mSystemClock;
+
+    private long mLastToastTimeMs = -1;
 
     @VisibleForTesting
     SecureContentErrorDetector(WindowManagerGlobalLock lock,
@@ -52,13 +58,15 @@ class SecureContentErrorDetector {
             DisplayManager displayManager,
             Handler handler,
             Context context,
-            BiConsumer<Context, Integer> showToast) {
+            BiConsumer<Context, Integer> showToast,
+            SystemClock systemClock) {
         mLock = lock;
         mRootWindowContainer = rootWindowContainer;
         mDisplayManager = displayManager;
         mHandler = handler;
         mContext = context;
         mShowToast = showToast;
+        mSystemClock = systemClock;
     }
 
     SecureContentErrorDetector(WindowManagerGlobalLock lock,
@@ -69,7 +77,8 @@ class SecureContentErrorDetector {
         this(lock, rootWindowContainer, displayManager,
                 handler, context,
                 (ctx, stringId) -> Toast.makeText(ctx, stringId,
-                        Toast.LENGTH_LONG).show());
+                        Toast.LENGTH_LONG).show(),
+                new DefaultSystemClock());
     }
 
     void onSystemReady() {
@@ -117,6 +126,13 @@ class SecureContentErrorDetector {
     }
 
     private void showSecureContentError(Display display) {
+        long now = mSystemClock.uptimeMillis();
+        if (mLastToastTimeMs != -1 && now - mLastToastTimeMs < TOAST_THROTTLE_MS) {
+            Log.d(TAG, "Toast was not shown because last toast was shown "
+                    + (now - mLastToastTimeMs) + "ms ago");
+            return;
+        }
+        mLastToastTimeMs = now;
         Log.d(TAG, "unableToDisplaySecureContent on display " + display + " with display id "
                 + display.getDisplayId());
         Context displayContext = mContext.createDisplayContext(display);

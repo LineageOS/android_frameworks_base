@@ -475,7 +475,7 @@ open class SceneInteractorImpl(
                             // UserActions of the scene's UserActionsViewModel. This applies to
                             // transparent scenes too.
                             //
-                            // Thus we delay toggling the View to INVISIBLE until the transparent
+                            // Thus, we delay toggling the View to INVISIBLE until the transparent
                             // scene has composed (and is ready to handle input events).
                             blackScreenOnSceneContainerStartFix() &&
                                 repository.composedIdleScene != transitionState.currentScene ->
@@ -733,6 +733,6 @@ open class SceneInteractorImpl(
     private data class IsVisibleWithLoggingReason(val value: Boolean, val loggingReason: String)
 
     companion object {
-        private val TAG = "SceneInteractorImpl"
+        private const val TAG = "SceneInteractorImpl"
     }
 }

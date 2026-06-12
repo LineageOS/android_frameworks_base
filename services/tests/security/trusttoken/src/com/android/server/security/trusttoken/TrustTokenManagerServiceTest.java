@@ -44,6 +44,8 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.PermissionEnforcer;
@@ -111,11 +113,15 @@ public final class TrustTokenManagerServiceTest {
                     .build();
     static final TrustTokenKey TRUST_TOKEN_KEY_1 =
             new TrustTokenKey(
-                    testdata("root_1_intermediate_1_token_1_key_public"), "not-needed".getBytes());
+                    testdata("root_1_intermediate_1_token_1_key_public"),
+                    "someWrappingKey".getBytes(),
+                    "not-needed".getBytes());
     static final byte[] TRUST_TOKEN_1 = testdata("root_1_intermediate_1_token_1");
     static final TrustTokenKey TRUST_TOKEN_KEY_2 =
             new TrustTokenKey(
-                    testdata("root_1_intermediate_1_token_2_key_public"), "not-needed".getBytes());
+                    testdata("root_1_intermediate_1_token_2_key_public"),
+                    "someWrappingKey".getBytes(),
+                    "not-needed".getBytes());
     static final byte[] TRUST_TOKEN_2 = testdata("root_1_intermediate_1_token_2");
     static final byte[] CHALLENGE = testdata("challenge_1");
     static final byte[] CHALLENGE_RESPONSE =
@@ -148,6 +154,8 @@ public final class TrustTokenManagerServiceTest {
     @Captor ArgumentCaptor<Integer> mGeneratePerTokenKeysNumCaptor;
 
     ExtensionRegistryLite mLogRegistry = ExtensionRegistryLite.newInstance();
+
+    JobScheduler mJobScheduler = mock(JobScheduler.class);
 
     TrustTokenManager mManager;
     TrustTokenSqliteDatabase mDatabase;
@@ -200,6 +208,9 @@ public final class TrustTokenManagerServiceTest {
         mContext.getOrCreateTestableResources()
                 .addOverride(R.integer.vendor_required_trust_token_roots_timestamp, 1000);
         mContext.addMockSystemService(PermissionEnforcer.class, new PermissionEnforcer(mContext));
+        mContext.addMockSystemService(JobScheduler.class, mJobScheduler);
+        when(mJobScheduler.forNamespace(any())).thenReturn(mJobScheduler);
+        when(mJobScheduler.getPendingJob(anyInt())).thenReturn(mock(JobInfo.class));
         var permissions = mContext.getTestablePermissions();
         permissions.setPermission(
                 android.Manifest.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN, PERMISSION_GRANTED);

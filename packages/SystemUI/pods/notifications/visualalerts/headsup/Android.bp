@@ -21,10 +21,12 @@ java_library {
     name: "com.android.systemui.notifications.visualalerts.headsup_api",
     defaults: ["sysui_api"],
     libs: [
-        "kotlinx_coroutines",
-        "com_android_systemui_flags_lib",
+        // go/keep-sorted start
         "com.android.systemui.flags_api",
         "com.android.systemui.notifications.visualalerts_api",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }
 

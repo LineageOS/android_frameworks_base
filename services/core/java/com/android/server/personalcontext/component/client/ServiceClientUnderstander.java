@@ -20,7 +20,6 @@ import android.annotation.Hide;
 import android.annotation.PermissionManuallyEnforced;
 import android.content.Context;
 import android.content.pm.ServiceInfo;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -29,8 +28,6 @@ import android.os.UserHandle;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
-import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -163,20 +160,6 @@ public class ServiceClientUnderstander
                 binder.handleEvent(getParcelComponentId(), packageName, event, opCallback);
             } catch (RemoteException e) {
                 Slog.w(TAG, this + " handleEvent() failed", e);
-            }
-        });
-    }
-
-    @Override
-    public void handleFeedback(PublishedContextInsight insight, Bundle feedback) {
-        runWithScopedBinder((binder, opCallback) -> {
-            try {
-                binder.handleFeedback(getParcelComponentId(),
-                        new PublishedContextInsightWrapper(insight),
-                        feedback,
-                        opCallback);
-            } catch (RemoteException e) {
-                Slog.w(TAG, this + " handleFeedback() failed", e);
             }
         });
     }

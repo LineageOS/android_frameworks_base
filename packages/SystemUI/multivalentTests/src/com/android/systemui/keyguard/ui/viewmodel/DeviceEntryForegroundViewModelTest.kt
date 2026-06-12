@@ -26,10 +26,12 @@ import com.android.systemui.keyguard.data.repository.fakeBiometricSettingsReposi
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionState
+import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel.Companion.ICON_TYPE_LOCK_DELAY_MS
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
@@ -66,6 +68,7 @@ class DeviceEntryForegroundViewModelTest : SysuiTestCase() {
                 testScope = testScope,
             )
 
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
             assertThat(viewModel?.useAodVariant).isEqualTo(true)
             assertThat(viewModel?.tint).isEqualTo(Color.WHITE)
         }
@@ -85,6 +88,7 @@ class DeviceEntryForegroundViewModelTest : SysuiTestCase() {
                 )
             }
 
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
             assertThat(viewModel?.useAodVariant).isEqualTo(false)
         }
 
@@ -101,6 +105,7 @@ class DeviceEntryForegroundViewModelTest : SysuiTestCase() {
                 throughTransitionState = TransitionState.FINISHED,
             )
 
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
             assertThat(viewModel?.useAodVariant).isEqualTo(true)
         }
 
@@ -123,6 +128,7 @@ class DeviceEntryForegroundViewModelTest : SysuiTestCase() {
                 throughTransitionState = TransitionState.RUNNING,
             )
 
+            advanceTimeBy(ICON_TYPE_LOCK_DELAY_MS * 2)
             assertThat(viewModel?.useAodVariant).isEqualTo(false)
         }
 

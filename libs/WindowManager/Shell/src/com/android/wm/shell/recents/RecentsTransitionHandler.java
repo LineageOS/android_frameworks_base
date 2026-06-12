@@ -178,6 +178,11 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         mStateListeners.add(listener);
     }
 
+    /** Removes the callback for receiving the state change of transition. */
+    public void removeTransitionStateListener(RecentsTransitionStateListener listener) {
+        mStateListeners.remove(listener);
+    }
+
     /**
      * Sets a background color on the transition root layered behind the outgoing task. {@code null}
      * may be used to clear any previously set colors to avoid showing a background at all. The
@@ -233,7 +238,11 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
         }
 
         for (int i = 0; i < mStateListeners.size(); i++) {
-            mStateListeners.get(i).onTransitionStateChanged(TRANSITION_STATE_REQUESTED, displayId);
+            mStateListeners.get(i).onTransitionStateChanged(
+                    isSyntheticRequest
+                            ? RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC
+                            : RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED,
+                    displayId);
         }
         if (isSyntheticRequest) {
             transition = startSyntheticRecentsTransition(listener, displayId);

@@ -28,9 +28,11 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.doubleClick
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -168,7 +170,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.waitForIdle()
 
         // Select tile and click on the remove button
-        composeRule.onNodeWithContentDescription("tileA").performClick()
+        composeRule.onCurrentTile("tileA").performClick()
         composeRule.onNodeWithText("Remove").assertIsEnabled()
         composeRule.onNodeWithText("Remove").performClick()
 
@@ -184,10 +186,10 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.waitForIdle()
 
         // Double tap first "tileA", i.e. the one in the current grid
-        composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
+        composeRule.onCurrentTile("tileA").performTouchInput { doubleClick() }
 
         // Tap on tileE to position tileA in its spot
-        composeRule.onNodeWithContentDescription("tileE").performClick()
+        composeRule.onCurrentTile("tileE").performClick()
 
         // Assert tileA moved to tileE's position
         composeRule.assertCurrentTilesGridContainsExactly(
@@ -202,11 +204,11 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // Tab over to the first tile and enter placement mode
         composeRule.onRoot().performKeyInput { pressKey(Key.Tab) }
-        composeRule.onNodeWithContentDescription("tileA").performKeyInput { pressKey(Key.M) }
+        composeRule.onCurrentTile("tileA").performKeyInput { pressKey(Key.M) }
 
         // Tab over to the next tile (tileB) and complete the move
         composeRule.onRoot().performKeyInput { pressKey(Key.Tab) }
-        composeRule.onNodeWithContentDescription("tileB").performKeyInput { pressKey(Key.Enter) }
+        composeRule.onCurrentTile("tileB").performKeyInput { pressKey(Key.Enter) }
 
         // Assert tileA moved to tileE's position
         composeRule.assertCurrentTilesGridContainsExactly(
@@ -221,18 +223,18 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // Use the increase size action
         composeRule
-            .onNodeWithContentDescription("tileE")
+            .onCurrentTile("tileE")
             .performCustomAccessibilityActionWithLabel(
                 context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
             )
 
         // Double tap "tileA" to enable placement mode
-        composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
+        composeRule.onCurrentTile("tileA").performTouchInput { doubleClick() }
 
         // Assert the increase size action is missing
         assertThrows(AssertionError::class.java) {
             composeRule
-                .onNodeWithContentDescription("tileE")
+                .onCurrentTile("tileE")
                 .performCustomAccessibilityActionWithLabel(
                     context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
                 )
@@ -246,7 +248,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // Assert the missing actions
         composeRule
-            .onNodeWithContentDescription("tileE")
+            .onCurrentTile("tileE")
             .assertIsMissingAllCustomAccessibilityActions(
                 context.getString(R.string.accessibility_qs_edit_place_tile_action),
                 context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
@@ -254,7 +256,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // Assert on available actions
         composeRule
-            .onNodeWithContentDescription("tileE")
+            .onCurrentTile("tileE")
             .assertHasCustomAccessibilityActions(
                 context.getString(R.string.accessibility_qs_edit_increase_tile_size_action),
                 context.getString(R.string.accessibility_qs_edit_enable_placement_mode),
@@ -263,20 +265,20 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // Double tap "tileA" to enable placement mode
         composeRule
-            .onNodeWithContentDescription("tileA")
+            .onCurrentTile("tileA")
             .performCustomAccessibilityActionWithLabel(
                 context.getString(R.string.accessibility_qs_edit_enable_placement_mode)
             )
 
         // Assert tile A and E have the same actions
         composeRule
-            .onNodeWithContentDescription("tileE")
+            .onCurrentTile("tileE")
             .assertHasCustomAccessibilityActions(
                 context.getString(R.string.accessibility_qs_edit_place_tile_action),
                 context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
             )
         composeRule
-            .onNodeWithContentDescription("tileA")
+            .onCurrentTile("tileA")
             .assertHasCustomAccessibilityActions(
                 context.getString(R.string.accessibility_qs_edit_place_tile_action),
                 context.getString(R.string.accessibility_qs_edit_disable_placement_mode),
@@ -313,7 +315,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
             .assertDoesNotExist()
 
         // Double tap "tileA" to enable placement mode
-        composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
+        composeRule.onCurrentTile("tileA").performTouchInput { doubleClick() }
 
         // Assert the "Tap to position" string is showing
         composeRule
@@ -328,10 +330,10 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule.waitForIdle()
 
         // Assert the available tiles are visible
-        composeRule.onNodeWithText("tileF").assertExists()
+        composeRule.onNodeWithTag(AVAILABLE_TILES_GRID_TEST_TAG).assertExists()
 
         // Double tap "tileA" to enable placement mode
-        composeRule.onNodeWithContentDescription("tileA").performTouchInput { doubleClick() }
+        composeRule.onCurrentTile("tileA").performTouchInput { doubleClick() }
 
         // Assert the available tiles are not visible
         composeRule.onNodeWithText("tileF").assertDoesNotExist()
@@ -381,12 +383,12 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private fun ComposeContentTestRule.scrollToAndClickSpec(spec: String) {
         onNodeWithTag(AVAILABLE_TILES_GRID_TEST_TAG)
-            .performScrollToNode(hasText(spec))
+            .performScrollToNode(hasContentDescription(spec))
             .performTouchInput {
                 // Perform additional scroll to make sure the tile is above the nav bar
                 swipeUp(startY = centerY, endY = top)
             }
-        onNodeWithText(spec).performClick()
+        onAllNodesWithContentDescription(spec).onLast().performClick()
     }
 
     companion object {

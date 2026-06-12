@@ -2179,7 +2179,6 @@ public final class CameraCharacteristics extends CameraMetadata<CameraCharacteri
      * normalization. Use {@link CameraCharacteristics#LENS_DISTORTION android.lens.distortion} instead.</p>
      *
      * @see CameraCharacteristics#LENS_DISTORTION
-
      */
     @Deprecated
     @PublicKey

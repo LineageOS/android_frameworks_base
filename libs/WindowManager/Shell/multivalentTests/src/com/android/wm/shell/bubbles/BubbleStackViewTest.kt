@@ -61,6 +61,7 @@ import com.android.wm.shell.common.FloatingContentCoordinator
 import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors.directExecutor
 import java.util.concurrent.Semaphore
@@ -128,7 +129,7 @@ class BubbleStackViewTest {
                     com.android.internal.R.dimen.importance_ring_stroke_width
                 ),
             )
-        positioner = BubblePositioner(context, windowManager)
+        positioner = BubblePositioner(context, windowManager, FakeBubbleFeatureConfig())
         bubbleLogger = BubbleLogger(uiEventLoggerFake)
         val instanceIdSequence = InstanceIdSequence(/* instanceIdMax= */ 10)
         sessionTracker = BubbleSessionTrackerImpl(instanceIdSequence, bubbleLogger)

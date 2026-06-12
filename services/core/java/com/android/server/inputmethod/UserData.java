@@ -22,6 +22,7 @@ import android.annotation.UserIdInt;
 import android.os.ResultReceiver;
 import android.util.Pair;
 import android.util.SparseArray;
+import android.view.Display;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.InputMethodInfo;
@@ -94,10 +95,12 @@ final class UserData {
     boolean mInFullscreenMode;
 
     /**
-     * {@code true} when the IME Switcher Menu is visible.
+     * ID of the display where IME Switcher Menu is currently visible;
+     * {@link android.view.Display#INVALID_DISPLAY} indicates that the Menu is currently not
+     * visible.
      */
     @GuardedBy("ImfLock.class")
-    boolean mImeSwitcherMenuVisible;
+    int mImeSwitcherMenuDisplayId = Display.INVALID_DISPLAY;
 
     /**
      * The {@link IRemoteInputConnection} last provided by the current client.
@@ -200,6 +203,16 @@ final class UserData {
         mUserId = userId;
         mBindingController = bindingController;
         mVisibilityStateComputer = stateComputer;
+    }
+
+    /**
+     * Checks whether the IME Switcher Menu is currently visible.
+     *
+     * @return {@code true} if the IME Switcher Menu is visible, {@code false} otherwise.
+     */
+    @GuardedBy("ImfLock.class")
+    boolean isImeSwitcherMenuVisible() {
+        return mImeSwitcherMenuDisplayId != Display.INVALID_DISPLAY;
     }
 
     @Override

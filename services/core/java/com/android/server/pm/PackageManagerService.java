@@ -4759,6 +4759,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
         mInstantAppRegistry.onUserRemoved(userId);
         mPackageMonitorCallbackHelper.onUserRemoved(userId);
+        if (android.security.Flags.appLockApis()) {
+            mAppLockPackageHelper.onUserRemoved(userId);
+        }
         if (crossUserSuspensionEnabledRo()) {
             cleanUpCrossUserSuspension(userId);
         }
@@ -7835,8 +7838,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             if (!android.security.Flags.appLockApis()) {
                 return Collections.emptyList();
             }
-            final Computer snapshot = snapshotComputer();
-            return mAppLockPackageHelper.getAppLockEnabledPackages(snapshot, userId);
+            return mAppLockPackageHelper.getAppLockEnabledPackages(snapshotComputer(), userId);
         }
 
         @Override
@@ -8845,6 +8847,18 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     void handlePackagePostInstall(@NonNull InstallRequest request, boolean launchedForRestore) {
         mInstallPackageHelper.handlePackagePostInstall(request, launchedForRestore);
+    }
+
+    void maybeRestoreAppLockState(@NonNull String packageName, int[] userIds) {
+        if (android.security.Flags.appLockApis() && android.security.Flags.appLockCore()) {
+            mAppLockPackageHelper.onPackageAdded(packageName, userIds);
+        }
+    }
+
+    void maybeCacheAppLockState(@NonNull String packageName, int[] userIds) {
+        if (android.security.Flags.appLockApis() && android.security.Flags.appLockCore()) {
+            mAppLockPackageHelper.onPackageRemoved(packageName, userIds);
+        }
     }
 
     Pair<Integer, IntentSender> installExistingPackageAsUser(

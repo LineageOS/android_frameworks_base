@@ -22,9 +22,11 @@ java_library {
     name: "com.android.systemui.log.table_api",
     defaults: ["sysui_api"],
     libs: [
-        "kotlinx_coroutines",
-        "com.android.systemui.util.kotlin_api",
+        // go/keep-sorted start
         "SystemUILogLib",
         "SystemUISharedLib",
+        "com.android.systemui.util.kotlin_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
     ],
 }

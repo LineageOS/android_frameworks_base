@@ -189,11 +189,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
             @NonNull Looper looper,
             @NonNull AudioProductStrategy strategyForMedia,
             @NonNull BluetoothAdapter btAdapter) {
-        if (!Flags.enableUseOfSingletonAudioManagerRouteController()) {
-            return new AudioManagerRouteController(
-                    context, audioManager, looper, strategyForMedia, btAdapter);
-        }
-
         synchronized (AudioManagerRouteController.class) {
             if (mInstance == null) {
                 mInstance =
@@ -271,16 +266,14 @@ import java.util.concurrent.CopyOnWriteArrayList;
     @Override
     public void start(UserHandle mUser) {
         // When AudioManagerRouteController is singleton, only need to call this function once.
-        if (Flags.enableUseOfSingletonAudioManagerRouteController()) {
-            if (mStarted) {
-                return;
-            }
-            mStarted = true;
+        if (mStarted) {
+            return;
         }
+        mStarted = true;
 
-        mBluetoothRouteController.start(
-                Flags.enableUseOfSingletonAudioManagerRouteController() ? UserHandle.SYSTEM : mUser,
-                this::rebuildAvailableRoutesAndNotify);
+        UserHandle user = Flags.enableAllUserHandleForBluetoothRouteController()
+                ? UserHandle.ALL : UserHandle.SYSTEM;
+        mBluetoothRouteController.start(user, this::rebuildAvailableRoutesAndNotify);
         mAudioManager.registerAudioDeviceCallback(mAudioDeviceCallbackOnHandler, mHandler);
         mAudioManager.addOnDevicesForAttributesChangedListener(
                 AudioRoutingUtils.ATTRIBUTES_MEDIA,
@@ -294,24 +287,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
                 Context.RECEIVER_EXPORTED);
     }
 
-    @RequiresPermission(
-            anyOf = {
-                Manifest.permission.MODIFY_AUDIO_ROUTING,
-                Manifest.permission.QUERY_AUDIO_STATE
-            })
     @Override
     public void stop() {
         // Singleton AudioManagerRouteController doesn't need to call stop function.
-        if (Flags.enableUseOfSingletonAudioManagerRouteController()) {
-            return;
-        }
-
-        mAudioManager.removeOnDevicesForAttributesChangedListener(
-                mOnDevicesForAttributesChangedListener);
-        mAudioManager.unregisterAudioDeviceCallback(mAudioDeviceCallbackOnHandler);
-        mContext.unregisterReceiver(mLocaleChangeReceiver);
-        mBluetoothRouteController.stop();
-        mHandler.removeCallbacksAndMessages(/* token= */ null);
     }
 
     @Override

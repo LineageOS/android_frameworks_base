@@ -1249,6 +1249,8 @@
         =1 {# device}
         other {# devices}
     }</string>
+    <!-- QuickSettings: Hotspot. Toast message shown after the user unlocks their device following an attempt to enable the hotspot from the lock screen when the user profile is still credential-encrypted prior to first unlock. [CHAR LIMIT=70] -->
+    <string name="quick_settings_hotspot_unlock_to_enable">Device unlocked. Tap again to enable Hotspot.</string>
     <!-- QuickSettings: Notifications [CHAR LIMIT=NONE] -->
     <!-- QuickSettings: Flashlight [CHAR LIMIT=NONE] -->
     <string name="quick_settings_flashlight_label">Flashlight</string>
@@ -1335,6 +1337,8 @@
     <string name="qs_record_issue_stop">Stop</string>
     <!-- QuickSettings: Should user take a bugreport or only share trace files [CHAR LIMIT=20] -->
     <string name="qs_record_issue_bug_report">Bug Report</string>
+    <!-- QuickSettings: label for a toggle switch which enables the recording of events from human input devices [CHAR LIMIT=50] -->
+    <string name="qs_record_issue_input_events">Record touch, mouse, and keyboard input</string>
 
     <!-- QuickSettings: Issue Type Drop down options in Record Issue Start Dialog [CHAR LIMIT=50] -->
     <string name="qs_record_issue_dropdown_header">What part of your device experience was affected?</string>
@@ -2542,6 +2546,9 @@
     <string name="inline_turn_off_notifications">Turn off</string>
 
     <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
+    <string name="bridged_by_header_subtext">Synced by <xliff:g id="bridging_app" example="Syncer">%1$s</xliff:g></string>
+
+    <!-- Notification Inline controls: device type for button to open bridged notification settings on associated device [CHAR_LIMIT=20] -->
     <string name="bridged_source_device">Phone</string>
 
     <!-- Notification inline controls: button to open bridged notification settings on associated device [CHAR_LIMIT=35] -->
@@ -2557,7 +2564,7 @@
     <string name="notification_automatic_title">Automatic</string>
 
     <!-- [CHAR LIMIT=100] Notification Importance title -->
-    <string name="notification_bridged_title">This notification is from your <xliff:g id="device_type" example="phone">%1$s</xliff:g></string>
+    <string name="notification_bridged_title">This notification is synced</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: low importance level summary -->
     <string name="notification_channel_summary_low">No sound or vibration</string>
@@ -2578,7 +2585,7 @@
     <string name="notification_channel_summary_automatic_alerted">&lt;b>Status:&lt;/b> Promoted to Default</string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: bridged importance level summary -->
-    <string name="notification_channel_summary_bridged">Synced notification priority and settings can be adjusted on your <xliff:g id="device_name" example="Jane's Phone">%1$s</xliff:g></string>
+    <string name="notification_channel_summary_bridged">You can adjust settings on your <xliff:g id="device_name" example="Jane's Phone">%1$s</xliff:g></string>
 
     <!-- [CHAR LIMIT=150] Notification Importance title: automatic importance level summary (silenced) -->
     <string name="notification_channel_summary_automatic_silenced">&lt;b>Status:&lt;/b> Demoted to Silent</string>

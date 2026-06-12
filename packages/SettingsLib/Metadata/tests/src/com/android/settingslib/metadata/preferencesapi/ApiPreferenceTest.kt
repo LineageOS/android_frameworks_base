@@ -492,6 +492,25 @@ class ApiPreferenceTest {
         assertThat(tags.toList()).containsExactly("api-first")
     }
 
+    @Test
+    fun hide_setsHidden() {
+        val preference = ApiPreferenceConfigBuilder(
+            KEY,
+            R.string.preference_purpose1,
+            AnyBoolean,
+            USER(canManage = OWN_USER),
+            null,
+            emptyList(),
+            { null },
+            { null }
+        ).apply {
+            hide("Hide message")
+            get { execute { true } }
+        }.build()
+
+        assertThat(preference.isHidden).isTrue()
+    }
+
     companion object {
         const val KEY = "ApiPreferenceKey"
     }

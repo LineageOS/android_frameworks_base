@@ -16,8 +16,8 @@
 
 package com.android.protolog.tool
 
-import perfetto.protos.PerfettoTrace.ProtoLogLevel
-import perfetto.protos.PerfettoTrace.ProtoLogViewerConfig
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogLevel
+import com.android.internal.tracing.winscope.protos.lite.Protolog.ProtoLogViewerConfig
 
 /**
  * A builder class to construct the viewer configuration (i.e. mappings of protolog hashes to log

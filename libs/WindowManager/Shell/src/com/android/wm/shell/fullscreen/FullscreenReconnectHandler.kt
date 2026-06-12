@@ -18,7 +18,10 @@ package com.android.wm.shell.fullscreen
 
 import android.app.ActivityManager
 import android.app.KeyguardManager
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.content.Context
+import android.graphics.Rect
 import android.util.ArrayMap
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.WindowManager.TRANSIT_CHANGE
@@ -181,6 +184,17 @@ class FullscreenReconnectHandler(
                 shellTaskOrganizer.getRunningTaskInfo(taskId)
                     ?: recentTasksController?.findTaskInBackground(taskId)
                     ?: continue
+            val targetWindowingMode =
+                if (
+                    displayAreaInfo.configuration.windowConfiguration.windowingMode ==
+                        WINDOWING_MODE_FULLSCREEN
+                ) {
+                    WINDOWING_MODE_UNDEFINED
+                } else {
+                    WINDOWING_MODE_FULLSCREEN
+                }
+            wct.setWindowingMode(task.token, targetWindowingMode)
+            wct.setBounds(task.token, Rect())
             wct.reparent(
                 task.token,
                 displayAreaInfo.token,

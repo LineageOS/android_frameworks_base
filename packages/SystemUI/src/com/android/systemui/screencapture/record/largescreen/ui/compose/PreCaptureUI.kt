@@ -33,9 +33,10 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -120,52 +121,58 @@ fun PreCaptureUI(viewModel: PreCaptureViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                PreCaptureToolbar(
-                    viewModel = viewModel.toolbarViewModel,
-                    selectedCaptureType = viewModel.captureType,
-                    selectedCaptureRegion = viewModel.captureRegion,
-                    onCaptureTypeClicked = viewModel::onCaptureTypeClicked,
-                    onCaptureRegionSelected = viewModel::updateCaptureRegion,
-                    onCloseClick = { uiVisibilityState.targetState = false },
-                    modifier = Modifier.padding(top = 36.dp).pointerHoverIcon(PointerIcon.Default),
-                )
-
-                SnackbarHost(
-                    hostState = viewModel.snackbarHostState,
-                    modifier = Modifier.padding(top = 12.dp),
-                ) { data ->
-                    val shape = RoundedCornerShape(size = 50.dp)
-                    Surface(
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.width(IntrinsicSize.Min),
+                ) {
+                    PreCaptureToolbar(
+                        viewModel = viewModel.toolbarViewModel,
+                        selectedCaptureType = viewModel.captureType,
+                        selectedCaptureRegion = viewModel.captureRegion,
+                        onCaptureTypeClicked = viewModel::onCaptureTypeClicked,
+                        onCaptureRegionSelected = viewModel::updateCaptureRegion,
+                        onCloseClick = { uiVisibilityState.targetState = false },
                         modifier =
-                            Modifier.width(496.dp)
-                                .height(84.dp)
-                                .shadow(
-                                    elevation = 8.dp,
-                                    shape = shape,
-                                    spotColor = Color(0x26000000),
-                                    ambientColor = Color(0x26000000),
-                                )
-                                .shadow(
-                                    elevation = 3.dp,
-                                    shape = shape,
-                                    spotColor = Color(0x4D000000),
-                                    ambientColor = Color(0x4D000000),
-                                ),
-                        shape = shape,
-                        color = MaterialTheme.colorScheme.surfaceBright,
-                    ) {
-                        Box(
+                            Modifier.padding(top = 36.dp).pointerHoverIcon(PointerIcon.Default),
+                    )
+
+                    SnackbarHost(
+                        hostState = viewModel.snackbarHostState,
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    ) { data ->
+                        val shape = RoundedCornerShape(size = 50.dp)
+                        Surface(
                             modifier =
-                                Modifier.fillMaxSize()
-                                    .padding(horizontal = 32.dp, vertical = 12.dp),
-                            contentAlignment = Alignment.Center,
+                                Modifier.fillMaxWidth()
+                                    .shadow(
+                                        elevation = 8.dp,
+                                        shape = shape,
+                                        spotColor = Color(0x26000000),
+                                        ambientColor = Color(0x26000000),
+                                    )
+                                    .shadow(
+                                        elevation = 3.dp,
+                                        shape = shape,
+                                        spotColor = Color(0x4D000000),
+                                        ambientColor = Color(0x4D000000),
+                                    ),
+                            shape = shape,
+                            color = MaterialTheme.colorScheme.surfaceBright,
                         ) {
-                            Text(
-                                text = data.visuals.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Start,
-                            )
+                            Box(
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .heightIn(min = 84.dp)
+                                        .padding(horizontal = 32.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = data.visuals.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Start,
+                                )
+                            }
                         }
                     }
                 }
@@ -265,7 +272,7 @@ fun PreCaptureUI(viewModel: PreCaptureViewModel) {
                                 )
                             },
                             onCaptureClick = viewModel::beginCapture,
-                            onDismiss = viewModel::closeUi,
+                            onDismiss = viewModel::dismissByEsc,
                         )
                     }
                 }

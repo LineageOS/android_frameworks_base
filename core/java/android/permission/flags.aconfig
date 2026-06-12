@@ -775,3 +775,19 @@ flag {
     bug: "511194736"
     is_exported: true
 }
+
+flag {
+    name: "allowlist_v2_changes_enabled"
+    is_exported: true
+    namespace: "permissions"
+    description: "Feature flag to enable package metadata and certificate history support in SignedPackage for the remote allowlist v2 feature"
+    bug: "504721884"
+}
+
+flag {
+    name: "registered_app_store"
+    is_exported: true
+    namespace: "package_manager_service"
+    description: "This flag gates the registered apps store feature"
+    bug: "522224650"
+}

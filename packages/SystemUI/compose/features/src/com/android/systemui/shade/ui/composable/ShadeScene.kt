@@ -92,6 +92,7 @@ import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.thenIf
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.Flags
+import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
@@ -104,8 +105,10 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
+import com.android.systemui.notifications.ui.composable.AnimatedEmptyNotificationShade
+import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
-import com.android.systemui.notifications.ui.composable.NonScrollingNotificationShadeContent
+import com.android.systemui.notifications.ui.composable.NotificationRulesEntryPoint
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
@@ -135,6 +138,7 @@ import com.android.systemui.shade.ui.composable.ShadeScene.Companion.SplitShadeI
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeSceneContentViewModel
 import com.android.systemui.shade.ui.viewmodel.ShadeUserActionsViewModel
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import dagger.Lazy
@@ -356,7 +360,10 @@ private fun ContentScope.SingleShade(
             ) {
                 ScrollState(initial = 0)
             }
-        val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
+        val scrollingContentOverscrollEffect =
+            if (enableShortContentOverscrollUnconditionally()) null
+            else rememberOffsetOverscrollEffect()
+
         val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
         // This lambda is automatically remembered by the compiler, staying stable and preventing
@@ -364,7 +371,8 @@ private fun ContentScope.SingleShade(
         val visualOffsetProvider: Density.() -> Int =
             if (DynamicFlingSpringFlag.isEnabled) {
                 {
-                    val scrollEffectValue = scrollingContentOverscrollEffect.visualDistance.value
+                    val scrollEffectValue =
+                        scrollingContentOverscrollEffect?.visualDistance?.value ?: 0f
                     val shortEffectValue = shortContentOverscrollEffect.visualDistance.value
                     val sceneOffsetValue =
                         (((verticalOverscrollEffect as? OffsetOverscrollEffect)
@@ -376,7 +384,7 @@ private fun ContentScope.SingleShade(
             } else {
                 {
                     val totalOverscroll =
-                        scrollingContentOverscrollEffect.rawDistance.value +
+                        (scrollingContentOverscrollEffect?.rawDistance?.value ?: 0f) +
                             shortContentOverscrollEffect.rawDistance.value +
                             (((verticalOverscrollEffect as? OffsetOverscrollEffect)
                                 ?.rawDistance
@@ -581,14 +589,33 @@ private fun ContentScope.SingleShade(
                         )
                     },
                     fixedContent = {
-                        NonScrollingNotificationShadeContent(
-                            modifier = Modifier.fillMaxSize(),
-                            tag = "$tag.Single",
-                            viewModel = notificationsPlaceholderViewModel,
-                            stackScrollView = notificationStackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
-                        )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // In Single Shade, empty shade is placed in fixed content to overlay
+                            // and center itself in the available space.
+                            if (EmptyShadeInCompose.isEnabled) {
+                                AnimatedEmptyNotificationShade(
+                                    viewModel = notificationsPlaceholderViewModel,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
+
+                            HeadsUpNotificationPlaceholder(
+                                tag = "$tag.Single",
+                                stackScrollView = notificationStackScrollView,
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.padding(top = notificationStackPadding),
+                            )
+
+                            if (NotificationRulesUi.isEnabled) {
+                                NotificationRulesEntryPoint(
+                                    notificationRulesParentViewModel =
+                                        notificationRulesParentViewModel,
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .align(alignment = Alignment.BottomStart),
+                                )
+                            }
+                        }
                     },
                 )
             },
@@ -869,14 +896,33 @@ private fun ContentScope.SplitShade(
                         )
                     },
                     fixedContent = {
-                        NonScrollingNotificationShadeContent(
-                            modifier = Modifier.fillMaxSize(),
-                            tag = "$tag.Split",
-                            viewModel = notificationsPlaceholderViewModel,
-                            stackScrollView = notificationStackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
-                        )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            // In Split Shade, empty shade is placed in fixed content to overlay
+                            // and center itself in the available space.
+                            if (EmptyShadeInCompose.isEnabled) {
+                                AnimatedEmptyNotificationShade(
+                                    viewModel = notificationsPlaceholderViewModel,
+                                    modifier = Modifier.align(Alignment.Center),
+                                )
+                            }
+
+                            HeadsUpNotificationPlaceholder(
+                                tag = "$tag.Split",
+                                stackScrollView = notificationStackScrollView,
+                                viewModel = notificationsPlaceholderViewModel,
+                                modifier = Modifier.padding(top = notificationStackPadding),
+                            )
+
+                            if (NotificationRulesUi.isEnabled) {
+                                NotificationRulesEntryPoint(
+                                    notificationRulesParentViewModel =
+                                        notificationRulesParentViewModel,
+                                    modifier =
+                                        Modifier.fillMaxWidth()
+                                            .align(alignment = Alignment.BottomStart),
+                                )
+                            }
+                        }
                     },
                 )
             }

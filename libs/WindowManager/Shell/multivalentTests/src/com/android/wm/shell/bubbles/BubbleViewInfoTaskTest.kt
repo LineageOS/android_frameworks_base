@@ -90,6 +90,7 @@ class BubbleViewInfoTaskTest {
     private lateinit var appInfoProvider: FakeBubbleAppInfoProvider
     private lateinit var sessionTracker: BubbleSessionTracker
     private lateinit var bubbleViewInfoTaskFactory: BubbleViewInfoTask.Factory
+    private val featureConfig = FakeBubbleFeatureConfig()
 
     private val bubbleTaskViewFactory = BubbleTaskViewFactory {
         BubbleTaskView(mock<TaskView>(), directExecutor(), bubbleController)
@@ -122,7 +123,7 @@ class BubbleViewInfoTaskTest {
                 mock<UserManager>(),
                 mainExecutor,
             )
-        bubblePositioner = BubblePositioner(context, windowManager)
+        bubblePositioner = BubblePositioner(context, windowManager, featureConfig)
         bubbleLogger = BubbleLogger(UiEventLoggerFake())
         val instanceIdSequence = InstanceIdSequence(/* instanceIdMax= */ 10)
         sessionTracker = BubbleSessionTrackerImpl(instanceIdSequence, bubbleLogger)
@@ -194,7 +195,7 @@ class BubbleViewInfoTaskTest {
                 sessionTracker,
                 bubbleViewInfoTaskFactory,
                 mock<BubbleHelper>(),
-                FakeBubbleFeatureConfig(),
+                featureConfig,
             )
 
         // TODO: (b/371829099) - when optional overflow is no longer flagged we can enable this

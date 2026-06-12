@@ -513,7 +513,7 @@ class BubbleTaskViewListenerTest() {
     }
 
     @Test
-    fun onTaskRemovalStarted() {
+    fun onTaskRemovalStarted_noReparent() {
         val mockTaskView = mock<TaskView> { on { controller } doReturn taskViewTaskController }
         val bubbleController = mock<BubbleController>()
         bubbleTaskView = BubbleTaskView(mockTaskView, mainExecutor, bubbleController)
@@ -553,6 +553,46 @@ class BubbleTaskViewListenerTest() {
         if (!com.android.window.flags.Flags.enableBubbleRootTask()) {
             assertThat(change.interceptBackPressed).isFalse()
         }
+        assertThat(parentView.lastRemovedView).isEqualTo(mockTaskView)
+        assertThat(bubbleTaskViewListener.taskView).isNull()
+    }
+
+    @Test
+    fun onTaskRemovalStarted_reparentedToAnotherRoot_skipsExitTransaction() {
+        val mockTaskView = mock<TaskView> { on { controller } doReturn taskViewTaskController }
+        val bubbleController = mock<BubbleController>()
+        bubbleTaskView = BubbleTaskView(mockTaskView, mainExecutor, bubbleController)
+
+        bubbleTaskViewListener =
+            BubbleTaskViewListener(
+                context,
+                bubbleTaskView,
+                parentView,
+                expandedViewManager,
+                listenerCallback,
+            )
+
+        val b = createAppBubble()
+        bubbleTaskViewListener.setBubble(b)
+
+        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onInitialized() }
+        getInstrumentation().waitForIdleSync()
+        verify(mockTaskView).startActivity(any(), anyOrNull(), any(), any())
+
+        taskInfo.isRunning = true
+        taskInfo.token = taskViewTaskToken
+        taskInfo.parentTaskId = 456
+        whenever(taskInfo.hasParentTask()).thenReturn(true)
+        bubbleHelper.stub {
+            on { isAppBubbleTask(eq(taskInfo)) } doReturn true
+            on { getAppBubbleRootTaskId() } doReturn 123
+        }
+
+        getInstrumentation().runOnMainSync { bubbleTaskViewListener.onTaskRemovalStarted(1) }
+
+        verify(expandedViewManager).removeBubble(b.key, 1, Bubbles.DISMISS_TASK_FINISHED)
+        verify(mockTaskView).release()
+        verify(taskOrganizer, never()).applyTransaction(any())
         assertThat(parentView.lastRemovedView).isEqualTo(mockTaskView)
         assertThat(bubbleTaskViewListener.taskView).isNull()
     }

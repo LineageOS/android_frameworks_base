@@ -44,7 +44,7 @@ class SystemUIIssueRegistry : IssueRegistry() {
                 IncludeRunWithAnnotationDetector.ISSUE,
                 KosmosFixturePackageDetector.ISSUE,
                 MainThreadCoroutineScopeDetector.ISSUE,
-                MapLatestDetector.ISSUE,
+                FlowLatestDetector.ISSUE,
                 MissingApacheLicenseDetector.ISSUE,
                 NonInjectedMainThreadDetector.ISSUE,
                 NonInjectedServiceDetector.ISSUE,

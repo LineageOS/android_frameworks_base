@@ -96,3 +96,11 @@ flag {
     description: "Enable allocator hints for Icons."
     bug: "488984571"
 }
+
+flag {
+    name: "scale_type_data_icons"
+    namespace: "system_performance"
+    description: "Enable scaling for TYPE_DATA-based icons."
+    bug: "492170372"
+}
+

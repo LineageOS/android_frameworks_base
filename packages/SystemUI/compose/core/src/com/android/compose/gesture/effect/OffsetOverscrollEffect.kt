@@ -19,8 +19,8 @@ package com.android.compose.gesture.effect
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -35,7 +35,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.gesture.DynamicFlingSpringFlag
+import com.android.compose.gesture.createOverscrollDistanceConverter
 import com.android.compose.gesture.effect.ProgressConverter.Companion.linear
+import com.android.compose.gesture.overscrollGestureTunableAsState
+import com.android.compose.gesture.rememberTunableOffsetOverscrollSpring
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 
@@ -43,7 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffect(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec(),
+    animationSpec: AnimationSpec<Float> = rememberTunableOffsetOverscrollSpring(),
     options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
 ): OffsetOverscrollEffect {
     val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
@@ -57,7 +60,7 @@ fun rememberOffsetOverscrollEffect(
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffectFactory(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
+    animationSpec: AnimationSpec<Float> = rememberTunableOffsetOverscrollSpring()
 ): ContentOverscrollFactory {
     val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
     val animationScope = rememberCoroutineScope()
@@ -70,8 +73,12 @@ fun rememberOffsetOverscrollEffectFactory(
 private fun rememberOverscrollDistanceConverter(): OverscrollDistanceConverter? {
     if (!DynamicFlingSpringFlag.isEnabled) return null
 
+    val overscrollGestureTunable by overscrollGestureTunableAsState()
     val density = LocalDensity.current
-    return remember(density) { with(density) { TanhOverscrollDistanceConverter() } }
+
+    return remember(overscrollGestureTunable, density) {
+        overscrollGestureTunable.createOverscrollDistanceConverter(density)
+    }
 }
 
 data class OffsetOverscrollEffectFactory(

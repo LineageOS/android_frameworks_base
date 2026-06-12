@@ -216,6 +216,16 @@ flag {
 }
 
 flag {
+    name: "disable_taskbar_icon_menu_in_split_select"
+    namespace: "lse_desktop_experience"
+    description: "Disables the Taskbar icon popup menu while in split select."
+    bug: "506050404"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_add_window_decoration_to_all_tasks"
     namespace: "lse_desktop_experience"
     description: "Adds window decorations to all tasks, even if caption is not being shown."
@@ -281,13 +291,6 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Enables Auto Rotate when a device is in SLATE state"
     bug: "394947531"
-}
-
-flag {
-    name: "enable_back_navigation_desktop_app_no_minimize"
-    namespace: "lse_desktop_experience"
-    description: "Enables preventing minimization for predictive-back-enabled desktop apps when back navigation is triggered."
-    bug: "456302602"
 }
 
 flag {
@@ -1359,6 +1362,17 @@ flag {
 }
 
 flag {
+    name: "fix_cursor_resize_hitbox"
+    namespace: "lse_desktop_experience"
+    description: "Refines the window resize hitboxes for cursor input to a consistent 10dp \n"
+                 "boundary."
+    bug: "428213762"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_desk_switch_alpha_animation"
     namespace: "lse_desktop_experience"
     description: "Fixes desk switch animation by animating tasks directly."
@@ -1424,6 +1438,13 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "hide_3button_nav_on_external_display"
+    namespace: "lse_desktop_experience"
+    description: "Hide 3-button navigation on external displays when a trackpad is connected."
+    bug: "515378779"
 }
 
 flag {
@@ -1522,6 +1543,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Protect setLaunchWindowingMode API from being called by 3P apps."
     bug: "484322740"
+}
+
+flag {
+    name: "reduce_header_and_taskbar_reveal_delay"
+    namespace: "lse_desktop_experience"
+    description: "Reduce fullscreen header and taskbar reveal delay to 200ms"
+    bug: "515560080"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {

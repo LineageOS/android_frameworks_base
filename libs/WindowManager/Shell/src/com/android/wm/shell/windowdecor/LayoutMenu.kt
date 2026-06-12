@@ -82,6 +82,7 @@ import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction.Ambiguo
 import com.android.wm.shell.desktopmode.isTaskMaximized
 import com.android.wm.shell.shared.animation.Interpolators.EMPHASIZED_DECELERATE
 import com.android.wm.shell.shared.animation.Interpolators.FAST_OUT_LINEAR_IN
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewHostViewContainer
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
@@ -108,6 +109,7 @@ class LayoutMenu(
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val splitScreenController: SplitScreenController,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
 ) {
     private var layoutMenu: AdditionalViewHostViewContainer? = null
     private var layoutMenuView: LayoutMenuView? = null
@@ -220,6 +222,7 @@ class LayoutMenu(
                     showSizeToggleOption = showSizeToggleOption,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .also { menuView ->
                     menuView.bind(taskInfo)
@@ -297,6 +300,7 @@ class LayoutMenu(
         showSizeToggleOption: Boolean,
         private val splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
     ) : OnClickListener, OnTouchListener, WindowDecorationMenuAnimator() {
         val rootView =
             LayoutInflater.from(context)
@@ -673,8 +677,9 @@ class LayoutMenu(
                     .initialize(
                         windowDecorationActions,
                         desktopModeUiEventLogger,
-                        /* shouldShowDesktopModeButton= */ true,
-                        decorThemeUtilFactory = decorThemeUtilFactory,
+                        shouldShowDesktopModeButton = true,
+                        decorThemeUtilFactory,
+                        bubbleFeatureConfig,
                         onPillItemClicked = { onLayoutMenuClickedListener?.invoke() },
                     )
             }
@@ -1372,6 +1377,7 @@ interface LayoutMenuFactory {
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
     ): LayoutMenu
 }
 
@@ -1389,6 +1395,7 @@ object DefaultLayoutMenuFactory : LayoutMenuFactory {
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         splitScreenController: SplitScreenController,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
     ): LayoutMenu {
         return LayoutMenu(
             syncQueue,
@@ -1402,6 +1409,7 @@ object DefaultLayoutMenuFactory : LayoutMenuFactory {
             desktopModeUiEventLogger,
             splitScreenController,
             decorThemeUtilFactory,
+            bubbleFeatureConfig,
         )
     }
 }

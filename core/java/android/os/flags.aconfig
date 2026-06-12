@@ -353,15 +353,6 @@ flag {
 }
 
 flag {
-     name: "message_queue_testability"
-     namespace: "system_performance"
-     is_exported: true
-     description: "Whether MessageQueue implements test APIs."
-     bug: "379472827"
-     is_fixed_read_only: true
-}
-
-flag {
     name: "native_app_zygote"
     namespace: "system_performance"
     description: "Enable support for the native-only variant of App Zygote"
@@ -406,6 +397,13 @@ flag {
     namespace: "gpu"
     description: "remove the option to use ANGLE libraries packaged inside ANGLE Settings apk"
     bug: "500774439"
+}
+
+flag {
+    name: "scudo_purge_all_enabled"
+    namespace: "system_performance"
+    description: "Use mallopt(M_PURGE_ALL) on background transitions to aggressively reclaim memory"
+    bug: "516579118"
 }
 
 flag {

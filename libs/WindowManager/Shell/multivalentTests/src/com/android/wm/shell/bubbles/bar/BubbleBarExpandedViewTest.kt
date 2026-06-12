@@ -111,7 +111,7 @@ class BubbleBarExpandedViewTest {
         ProtoLog.init()
         mainExecutor = TestShellExecutor()
         bgExecutor = TestShellExecutor()
-        positioner = BubblePositioner(context, windowManager)
+        positioner = BubblePositioner(context, windowManager, FakeBubbleFeatureConfig())
         positioner.setShowingInBubbleBar(true)
         val deviceConfig =
             DeviceConfig(
@@ -129,13 +129,7 @@ class BubbleBarExpandedViewTest {
         bubble = FakeBubbleFactory.createChatBubble(context)
         bubbleTaskView = bubbleTaskViewFactory.create()
 
-        bubbleExpandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
-        bubbleExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
-        bubbleExpandedView.mFeatureConfig = FakeBubbleFeatureConfig()
-        bubbleExpandedView.mBubblePolicyHelper = bubblePolicyHelper
+        bubbleExpandedView = inflateExpandedView()
         bubbleExpandedView.initialize(
             expandedViewManager,
             positioner,
@@ -231,10 +225,7 @@ class BubbleBarExpandedViewTest {
 
     @Test
     fun animateExpansion_taskViewAttachedAndVisible() {
-        val inflater = LayoutInflater.from(context)
-        val expandedView =
-            inflater.inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
+        val expandedView = inflateExpandedView()
         val taskView = bubbleTaskViewFactory.create()
         val taskViewParent = FrameLayout(context)
         taskViewParent.addView(taskView.taskView)
@@ -266,10 +257,7 @@ class BubbleBarExpandedViewTest {
 
     @Test
     fun animateExpansion_taskViewAttachedAndInvisible() {
-        val inflater = LayoutInflater.from(context)
-        val expandedView =
-            inflater.inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
+        val expandedView = inflateExpandedView()
         val taskView = bubbleTaskViewFactory.create()
         val taskViewParent = FrameLayout(context)
         taskViewParent.addView(taskView.taskView)
@@ -307,10 +295,7 @@ class BubbleBarExpandedViewTest {
 
     @Test
     fun animateExpansion_taskViewAttachedAndInvisibleThenAnimationCanceled() {
-        val inflater = LayoutInflater.from(context)
-        val expandedView =
-            inflater.inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
+        val expandedView = inflateExpandedView()
         val taskView = bubbleTaskViewFactory.create()
         val taskViewParent = FrameLayout(context)
         taskViewParent.addView(taskView.taskView)
@@ -348,11 +333,7 @@ class BubbleBarExpandedViewTest {
 
     @Test
     fun initialize_forOverflow_hidesCaptionAndHandle() {
-        val overflowExpandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
-        overflowExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        val overflowExpandedView = inflateExpandedView()
 
         overflowExpandedView.initialize(
             expandedViewManager,
@@ -369,10 +350,7 @@ class BubbleBarExpandedViewTest {
 
     @Test
     fun initialize_resetsTaskViewClipBounds() {
-        val expandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
+        val expandedView = inflateExpandedView()
         val taskView = bubbleTaskViewFactory.create()
         taskView.taskView.clipBounds = Rect(0, 0, 100, 100)
 
@@ -392,12 +370,7 @@ class BubbleBarExpandedViewTest {
         val featureConfig = FakeBubbleFeatureConfig()
         featureConfig.isScrimEnabled = false
 
-        val expandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
-        expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
-        expandedView.mFeatureConfig = featureConfig
+        val expandedView = inflateExpandedView().apply { mFeatureConfig = featureConfig }
 
         expandedView.initialize(
             expandedViewManager,
@@ -419,12 +392,7 @@ class BubbleBarExpandedViewTest {
         val featureConfig = FakeBubbleFeatureConfig()
         featureConfig.isScrimEnabled = true
 
-        val expandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
-        expandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
-        expandedView.mFeatureConfig = featureConfig
+        val expandedView = inflateExpandedView().apply { mFeatureConfig = featureConfig }
 
         expandedView.initialize(
             expandedViewManager,
@@ -464,6 +432,45 @@ class BubbleBarExpandedViewTest {
         bubbleExpandedView.onTaskInfoChanged(taskInfo)
 
         verify(expandedViewManager, never()).collapseStack()
+    }
+
+    @Test
+    fun onTaskInfoChanged_gainsFocus_togglesFocusBorder() {
+        // GIVEN feature config has focus outline enabled
+        val config = bubbleExpandedView.mFeatureConfig as FakeBubbleFeatureConfig
+        config.isFocusOutlineEnabled = true
+        bubbleExpandedView.applyThemeAttrs()
+
+        val taskInfo = RunningTaskInfo()
+        taskInfo.supportsMultiWindow = true
+        taskInfo.isFocused = true
+        bubblePolicyHelper.stub { on { isValidToBubble(taskInfo) } doReturn true }
+
+        // WHEN task gains focus
+        bubbleExpandedView.onTaskInfoChanged(taskInfo)
+
+        // THEN outline border is drawn
+        assertThat(bubbleExpandedView.isTaskFocused).isTrue()
+    }
+
+    @Test
+    fun onTaskInfoChanged_losesFocus_clearsFocusBorder() {
+        // GIVEN feature config has focus outline enabled and starts focused
+        val config = bubbleExpandedView.mFeatureConfig as FakeBubbleFeatureConfig
+        config.isFocusOutlineEnabled = true
+        bubbleExpandedView.applyThemeAttrs()
+        bubbleExpandedView.setTaskFocused(true)
+
+        val taskInfo = RunningTaskInfo()
+        taskInfo.supportsMultiWindow = true
+        taskInfo.isFocused = false // Focus lost!
+        bubblePolicyHelper.stub { on { isValidToBubble(taskInfo) } doReturn true }
+
+        // WHEN task loses focus
+        bubbleExpandedView.onTaskInfoChanged(taskInfo)
+
+        // THEN outline border is cleared
+        assertThat(bubbleExpandedView.isTaskFocused).isFalse()
     }
 
     @Test
@@ -588,11 +595,7 @@ class BubbleBarExpandedViewTest {
     @Test
     fun setObscured_nullTaskView_doesNothing() {
         // GIVEN an expanded view for overflow, which has no task view
-        val overflowExpandedView =
-            LayoutInflater.from(context)
-                .inflate(R.layout.bubble_bar_expanded_view, null, false /* attachToRoot */)
-                as BubbleBarExpandedView
-        overflowExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        val overflowExpandedView = inflateExpandedView()
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
@@ -619,6 +622,105 @@ class BubbleBarExpandedViewTest {
         assertThat(actionIds).contains(R.id.action_move_to_fullscreen)
     }
 
+    @Test
+    fun initialize_whenFeatureDisabled_doesNotApplyPaddingAndRadius() {
+        // GIVEN feature config has focus outline disabled (default in setUp)
+        // THEN padding is 0 and corner radius is resting
+        assertThat(bubbleExpandedView.paddingLeft).isEqualTo(0)
+        assertThat(bubbleExpandedView.cornerRadius)
+            .isEqualTo(bubbleExpandedView.restingCornerRadius)
+    }
+
+    @Test
+    fun initialize_focusOutlineEnabled_appliesPaddingAndConcentricRadius() {
+        // GIVEN feature config has focus outline enabled
+        val config = bubbleExpandedView.mFeatureConfig as FakeBubbleFeatureConfig
+        config.isFocusOutlineEnabled = true
+
+        // WHEN initialized
+        bubbleExpandedView.initialize(
+            expandedViewManager,
+            positioner,
+            false /* isOverflow */,
+            bubble,
+            bubbleTaskView,
+        )
+        bubbleExpandedView.applyThemeAttrs()
+
+        // THEN padding matches border width and corner radius is increased concentrically
+        val borderWidth = bubbleExpandedView.borderWidthPixels
+        assertThat(bubbleExpandedView.paddingLeft).isEqualTo(borderWidth)
+        assertThat(bubbleExpandedView.paddingTop).isEqualTo(borderWidth)
+        assertThat(bubbleExpandedView.paddingRight).isEqualTo(borderWidth)
+        assertThat(bubbleExpandedView.paddingBottom).isEqualTo(borderWidth)
+
+        val expectedRadius = bubbleExpandedView.restingCornerRadius + borderWidth
+        assertThat(bubbleExpandedView.cornerRadius).isEqualTo(expectedRadius)
+    }
+
+    @Test
+    fun setTaskFocused_focusOutlineDisabled_doesNotToggleFocusedFlag() {
+        // GIVEN feature config has focus outline disabled (default in setUp)
+        assertThat(bubbleExpandedView.isTaskFocused).isFalse()
+
+        // WHEN focused is set to true
+        getInstrumentation().runOnMainSync { bubbleExpandedView.setTaskFocused(true) }
+
+        // THEN the focused flag remains false
+        assertThat(bubbleExpandedView.isTaskFocused).isFalse()
+    }
+
+    @Test
+    fun setTaskFocused_focusOutlineEnabled_togglesFocusedFlag() {
+        // GIVEN feature config has focus outline enabled
+        val config = bubbleExpandedView.mFeatureConfig as FakeBubbleFeatureConfig
+        config.isFocusOutlineEnabled = true
+        bubbleExpandedView.applyThemeAttrs()
+        assertThat(bubbleExpandedView.isTaskFocused).isFalse()
+
+        // WHEN focused is set to true
+        getInstrumentation().runOnMainSync { bubbleExpandedView.setTaskFocused(true) }
+
+        // THEN the focused flag becomes true
+        assertThat(bubbleExpandedView.isTaskFocused).isTrue()
+    }
+
+    @Test
+    fun setCornerRadius_focusOutlineEnabled_invalidatesView() {
+        // GIVEN feature config has focus outline enabled
+        val config = bubbleExpandedView.mFeatureConfig as FakeBubbleFeatureConfig
+        config.isFocusOutlineEnabled = true
+        bubbleExpandedView.applyThemeAttrs()
+
+        val spyView = spy(bubbleExpandedView)
+
+        // WHEN corner radius changes
+        val newRadius = bubbleExpandedView.restingCornerRadius + 10f
+        getInstrumentation().runOnMainSync {
+            BubbleBarExpandedView.CORNER_RADIUS.setValue(spyView, newRadius)
+        }
+
+        // THEN the view is invalidated
+        verify(spyView).invalidate()
+        verify(spyView).invalidateOutline()
+    }
+
+    @Test
+    fun setCornerRadius_focusOutlineDisabled_doesNotInvalidateView() {
+        // GIVEN feature config has focus outline disabled (default)
+        val spyView = spy(bubbleExpandedView)
+
+        // WHEN corner radius changes
+        val newRadius = bubbleExpandedView.restingCornerRadius + 10f
+        getInstrumentation().runOnMainSync {
+            BubbleBarExpandedView.CORNER_RADIUS.setValue(spyView, newRadius)
+        }
+
+        // THEN the view is not invalidated; only the outline.
+        verify(spyView, never()).invalidate()
+        verify(spyView).invalidateOutline()
+    }
+
     private fun createOverflowViewWithMockContent():
         Pair<BubbleBarExpandedView, BubbleOverflowContainerView> {
         val mockOverflowView = mock<BubbleOverflowContainerView>()
@@ -637,6 +739,7 @@ class BubbleBarExpandedViewTest {
                 .inflate(R.layout.bubble_bar_expanded_view, null, false) as BubbleBarExpandedView
 
         overflowExpandedView.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        overflowExpandedView.mFeatureConfig = FakeBubbleFeatureConfig()
         overflowExpandedView.initialize(
             expandedViewManager,
             positioner,
@@ -645,6 +748,16 @@ class BubbleBarExpandedViewTest {
             null, /* bubbleTaskView */
         )
         return overflowExpandedView to mockOverflowView
+    }
+
+    private fun inflateExpandedView(): BubbleBarExpandedView {
+        val view =
+            LayoutInflater.from(context).inflate(R.layout.bubble_bar_expanded_view, null, false)
+                as BubbleBarExpandedView
+        view.bubbleLogger = BubbleLogger(uiEventLoggerFake)
+        view.mFeatureConfig = FakeBubbleFeatureConfig()
+        view.mBubblePolicyHelper = bubblePolicyHelper
+        return view
     }
 
     private fun BubbleBarExpandedView.menuView(): BubbleBarMenuView {

@@ -7581,8 +7581,8 @@ public class AudioService extends IAudioService.Stub
 
     /** @see AudioManager#setMode(int) */
     public void setMode(int mode, IBinder cb, String callingPackage) {
-        int pid = Binder.getCallingPid();
-        int uid = Binder.getCallingUid();
+        int pid = getCallingPidForTest();
+        int uid = getCallingUidForTest();
         logDiscouragedApiUsage(AUDIO_DISCOURAGED_API_USAGE_REPORTED__API_CATEGORY__AUDIO_API_MODE,
                 uid, mode, false);
         if (DEBUG_MODE) {
@@ -7748,6 +7748,12 @@ public class AudioService extends IAudioService.Stub
             final long identity = Binder.clearCallingIdentity();
             try {
                 status = mAudioSystem.setPhoneState(mode, uid);
+                if (status != AudioSystem.AUDIO_STATUS_OK
+                        && mode == AudioSystem.MODE_ASSISTANT_CONVERSATION) {
+                    Slog.i(TAG, "MODE_ASSISTANT_CONVERSATION not supported in native, status: "
+                            + status);
+                    status = mAudioSystem.setPhoneState(AudioSystem.MODE_NORMAL, uid);
+                }
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -15646,7 +15652,9 @@ public class AudioService extends IAudioService.Stub
      * Retrieves all audioMixes registered with the AudioPolicyManager
      * @return list of registered audio mixes
      */
+    @android.annotation.EnforcePermission(MODIFY_AUDIO_ROUTING)
     public List<AudioMix> getRegisteredPolicyMixes() {
+        super.getRegisteredPolicyMixes_enforcePermission();
         synchronized (mAudioPolicies) {
             return mAudioSystem.getRegisteredPolicyMixes();
         }
@@ -16228,7 +16236,7 @@ public class AudioService extends IAudioService.Stub
 
     public void registerRecordingCallback(IRecordingConfigDispatcher rcdb) {
         final boolean isPrivileged =
-                (PackageManager.PERMISSION_GRANTED == mContext.checkCallingPermission(
+                (PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
                         MODIFY_AUDIO_ROUTING));
         mRecordMonitor.registerRecordingCallback(rcdb, isPrivileged);
     }
@@ -16238,8 +16246,8 @@ public class AudioService extends IAudioService.Stub
     }
 
     public List<AudioRecordingConfiguration> getActiveRecordingConfigurations() {
-        final boolean isPrivileged = Binder.getCallingUid() == Process.SYSTEM_UID
-                || (PackageManager.PERMISSION_GRANTED == mContext.checkCallingPermission(
+        final boolean isPrivileged =
+                (PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
                         MODIFY_AUDIO_ROUTING));
         return mRecordMonitor.getActiveRecordingConfigurations(isPrivileged);
     }
@@ -17708,5 +17716,15 @@ public class AudioService extends IAudioService.Stub
             return address;
         }
         return "XX:XX:XX:XX" + address.substring("XX:XX:XX:XX".length());
+    }
+
+    @VisibleForTesting
+    public int getCallingPidForTest() {
+        return Binder.getCallingPid();
+    }
+
+    @VisibleForTesting
+    public int getCallingUidForTest() {
+        return Binder.getCallingUid();
     }
 }

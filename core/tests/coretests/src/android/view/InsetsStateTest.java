@@ -60,7 +60,6 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Parcel;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -72,6 +71,10 @@ import android.view.WindowInsets.Type;
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.internal.tracing.winscope.protos.lite.Insetssource;
+import com.android.internal.tracing.winscope.protos.lite.Insetsstate;
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice;
+
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Rule;
@@ -79,10 +82,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
-
-import perfetto.protos.Insetssource;
-import perfetto.protos.Insetsstate;
-import perfetto.protos.Windowmanagerservice;
 
 /**
  * Tests for {@link InsetsState}.

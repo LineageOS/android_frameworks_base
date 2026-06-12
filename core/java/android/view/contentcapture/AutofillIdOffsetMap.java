@@ -16,6 +16,7 @@
 
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.view.autofill.AutofillId;
 
@@ -32,9 +33,8 @@ import java.util.Arrays;
  *
  * <p><b>Thread Safety:</b> This class is not thread-safe. If accessed by multiple threads
  * concurrently, it must be synchronized externally.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class AutofillIdOffsetMap {
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)

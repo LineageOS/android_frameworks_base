@@ -48,6 +48,8 @@ public class OOPRComparisonTest {
     @Before
     public void setup() throws Exception {
         mDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+        mDevice.wakeUp();
+        mDevice.executeShellCommand("wm dismiss-keyguard");
     }
 
     @Test
@@ -88,8 +90,10 @@ public class OOPRComparisonTest {
         // Wait for the UI to settle
         mDevice.waitForIdle();
 
-        // Wait for the frame counter text to be visible
-        mDevice.wait(Until.hasObject(By.textStartsWith("Frame: 100")), 5000);
+        // Wait for the frame counter text to be visible and have expected OOPR state description
+        String expectedDesc = useOopr ? "RENDERED_OOPR" : "RENDERED_NON_OOPR";
+        Assert.assertNotNull("Frame not rendered with expected OOPR state: " + useOopr,
+                mDevice.wait(Until.hasObject(By.textStartsWith("Frame: 100").desc(expectedDesc)), 10000));
 
         verifyBitmapsExist();
 

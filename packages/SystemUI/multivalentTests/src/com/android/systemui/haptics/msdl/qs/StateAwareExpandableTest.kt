@@ -53,6 +53,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
     private var dialogDrawingStarted = false
     private var dialogDrawingEnded = false
+    private var activityLaunchIntentStartedCalled = false
     private var activityLaunchStarted = false
     private var activityLaunchEnded = false
 
@@ -64,6 +65,7 @@ class StateAwareExpandableTest : SysuiTestCase() {
         baseExpandable = Expandable.empty()
         dialogDrawingStarted = false
         dialogDrawingEnded = false
+        activityLaunchIntentStartedCalled = false
         activityLaunchStarted = false
         activityLaunchEnded = false
     }
@@ -72,9 +74,24 @@ class StateAwareExpandableTest : SysuiTestCase() {
         return baseExpandable.withStateAwareness(
             onDialogDrawingStart = { dialogDrawingStarted = true },
             onDialogDrawingEnd = { dialogDrawingEnded = true },
+            onActivityLaunchIntentStarted = { _ -> activityLaunchIntentStartedCalled = true },
             onActivityLaunchTransitionStart = { activityLaunchStarted = true },
             onActivityLaunchTransitionEnd = { activityLaunchEnded = true },
         )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
+    fun withDynamicTargetResolution_sourceAddedLater_isIncludedInWrappedExpandable() {
+        val wrappedExpandable = createWrappedExpandable()
+
+        assertThat(wrappedExpandable.transitionSources).isEmpty()
+
+        baseExpandable.addSource(source)
+
+        assertThat(wrappedExpandable.transitionSources).hasSize(1)
+        val controller = wrappedExpandable.dialogTransitionController()
+        assertThat(controller).isNotNull()
     }
 
     @Test
@@ -87,7 +104,10 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         assertThat(controller).isNotNull()
 
-        controller!!.onTransitionAnimationStart(true)
+        controller!!.onIntentStarted(true)
+        assertThat(activityLaunchIntentStartedCalled).isTrue()
+
+        controller.onTransitionAnimationStart(true)
         assertThat(activityLaunchStarted).isTrue()
 
         controller.onTransitionAnimationEnd(true)
@@ -104,7 +124,10 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         assertThat(controller).isNotNull()
 
-        controller!!.onTransitionAnimationStart(true)
+        controller!!.onIntentStarted(true)
+        assertThat(activityLaunchIntentStartedCalled).isTrue()
+
+        controller.onTransitionAnimationStart(true)
         assertThat(activityLaunchStarted).isTrue()
 
         controller.onTransitionAnimationEnd(true)
@@ -145,6 +168,19 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         controller.stopDrawingInOverlay()
         assertThat(dialogDrawingEnded).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
+    fun withDynamicTargetResolution_dialogIdentity_matchesDelegate() {
+        baseExpandable.addSource(source)
+
+        val wrappedExpandable = createWrappedExpandable()
+        val controller = wrappedExpandable.dialogTransitionController()
+
+        assertThat(controller).isNotNull()
+        val dialogIdentity = baseExpandable.dialogTransitionController()!!.dialogIdentity
+        assertThat(controller!!.dialogIdentity).isEqualTo(dialogIdentity)
     }
 
     private class FakeActivityTransitionController : ActivityTransitionAnimator.Controller {

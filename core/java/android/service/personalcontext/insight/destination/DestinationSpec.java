@@ -44,14 +44,18 @@ public abstract class DestinationSpec {
             value = {
                     DESTINATION_SPEC_TYPE_UNKNOWN,
                     DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN,
+                    DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL,
                     DESTINATION_SPEC_TYPE_CATCH_ALL,
+                    DESTINATION_SPEC_TYPE_NOTIFICATION,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DestinationSpecType {}
 
     static final int DESTINATION_SPEC_TYPE_UNKNOWN = -1;
     static final int DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN = 1;
-    static final int DESTINATION_SPEC_TYPE_CATCH_ALL = 2;
+    static final int DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL = 2;
+    static final int DESTINATION_SPEC_TYPE_CATCH_ALL = 3;
+    static final int DESTINATION_SPEC_TYPE_NOTIFICATION = 4;
 
     private final int mType;
 
@@ -83,6 +87,12 @@ public abstract class DestinationSpec {
         return switch (src.readInt()) {
             case DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN ->
                     LegacyRenderTokenDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL ->
+                    LegacyCatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_CATCH_ALL ->
+                    CatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_NOTIFICATION ->
+                    NotificationDestinationSpec.INSTANCE;
             default -> UnknownDestinationSpec.INSTANCE;
         };
     }

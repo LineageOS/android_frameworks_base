@@ -54,10 +54,11 @@ import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
@@ -119,7 +120,7 @@ class AppHandleController(
     private val decorWindowContext: Context,
     private val onCaptionTouchListener: View.OnTouchListener,
     private val appToWebRepository: AppToWebRepository,
-    private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
+    private val recentsTransitionStateTracker: RecentsTransitionStateTracker,
     private val focusTransitionObserver: FocusTransitionObserver,
     private val pinnedLayerController: PinnedLayerController?,
     private val desktopTasksController: DesktopTasksController,
@@ -127,6 +128,7 @@ class AppHandleController(
     private val lockTaskChangeListener: LockTaskChangeListener,
     private val keyguardVisibleAndOccludedFunction: () -> Boolean,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val appHandleViewHolderFactory: AppHandleViewHolder.Factory =
         AppHandleViewHolder.Factory(),
@@ -164,7 +166,8 @@ class AppHandleController(
 
     private val isRecentsTransitionRunning
         get() =
-            display.let { recentsTransitionStateListener.isRecentsAnimationActive(it.displayId) }
+            recentsTransitionStateTracker
+                .forDisplay(display.displayId)?.isRecentsTransitionRunning() ?: false
 
     private val showInputLayer
         // Don't show the input layer during the recents transition, otherwise it could become
@@ -462,7 +465,7 @@ class AppHandleController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_app_handle,
                     splitScreenController = splitScreenController,
-                    shouldShowAppInfoPill = true,
+                    shouldShowAppPill = true,
                     shouldShowWindowingPill = desktopState.canEnterDesktopModeOrShowAppHandle,
                     shouldShowNewWindowButton = supportsMultiInstance,
                     shouldShowManageWindowsButton = shouldShowManageWindowsButton,
@@ -480,6 +483,7 @@ class AppHandleController(
                     captionX = captionLayoutResult.captionX,
                     captionY = captionLayoutResult.captionY,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(

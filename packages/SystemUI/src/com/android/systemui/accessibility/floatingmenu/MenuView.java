@@ -201,6 +201,8 @@ public class MenuView extends FrameLayout implements
         final int[] insets = mMenuViewAppearance.getMenuInsets();
         getContainerViewInsetLayer().setLayerInset(INDEX_MENU_ITEM, insets[0], insets[1], insets[2],
                 insets[3]);
+        // Applying insets can displace the menu's position. Make sure bounds are up to date.
+        onBoundsInParentChanged();
 
         final GradientDrawable gradientDrawable = getContainerViewGradient();
         gradientDrawable.setStroke(mMenuViewAppearance.getMenuStrokeWidth(),
@@ -248,8 +250,7 @@ public class MenuView extends FrameLayout implements
     }
 
     void onArrivalAtPosition(boolean moveToEdgeIfTucked) {
-        final PointF position = getMenuPosition();
-        onBoundsInParentChanged((int) position.x, (int) position.y);
+        onBoundsInParentChanged();
 
         if (isMoveToTucked() && moveToEdgeIfTucked) {
             mMenuAnimationController.moveToEdgeAndHide();
@@ -445,8 +446,18 @@ public class MenuView extends FrameLayout implements
                 mMenuViewAppearance.getMenuMovingStateRadii());
     }
 
-    void onBoundsInParentChanged(int newLeft, int newTop) {
-        mBoundsInParent.offsetTo(newLeft, newTop);
+    void onBoundsInParentChanged() {
+        final PointF position;
+        if (isMoveToTucked()) {
+            position = mMenuAnimationController.getTuckedMenuPosition();
+        } else {
+            position = getMenuPosition();
+        }
+        mBoundsInParent.offsetTo((int) position.x, (int) position.y);
+    }
+
+    Rect getBoundsInParent() {
+        return new Rect(mBoundsInParent);
     }
 
     void loadLayoutResources() {

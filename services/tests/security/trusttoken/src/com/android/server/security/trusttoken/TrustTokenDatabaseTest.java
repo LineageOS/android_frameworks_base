@@ -65,11 +65,11 @@ public final class TrustTokenDatabaseTest {
     public void addTrustTokenSets_success() {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token2, token1));
         // No exception means success for this test.
@@ -79,16 +79,16 @@ public final class TrustTokenDatabaseTest {
     public void addTrustTokenSets_key_already_exists() {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1));
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         TrustTokenSetWithKey token3 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "yetAnotherToken").build());
         assertThrows(
                 IllegalArgumentException.class,
@@ -99,11 +99,11 @@ public final class TrustTokenDatabaseTest {
     public void getTrustTokenSet_success() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token2, token1));
 
@@ -124,7 +124,7 @@ public final class TrustTokenDatabaseTest {
     public void getTrustTokenSet_skip_expired() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken")
                                 .setCreatedAt(
                                         Instant.ofEpochMilli(mClock.currentTimeMillis())
@@ -135,7 +135,7 @@ public final class TrustTokenDatabaseTest {
                                 .build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1, token2));
 
@@ -154,7 +154,7 @@ public final class TrustTokenDatabaseTest {
     public void getTrustTokenSet_all_expired() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken")
                                 .setCreatedAt(
                                         Instant.ofEpochMilli(mClock.currentTimeMillis())
@@ -165,7 +165,7 @@ public final class TrustTokenDatabaseTest {
                                 .build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken")
                                 .setCreatedAt(
                                         Instant.ofEpochMilli(mClock.currentTimeMillis())
@@ -188,7 +188,7 @@ public final class TrustTokenDatabaseTest {
     public void getTrustTokenSet_type_mismatch() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1));
 
@@ -205,14 +205,14 @@ public final class TrustTokenDatabaseTest {
         when(mClock.currentTimeMillis()).thenReturn(10000L);
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
 
         mDatabase.addTrustTokenSets(Arrays.asList(token1));
         when(mClock.currentTimeMillis()).thenReturn(10000 + 43200000L);
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token2));
         // token1 expired at this point.
@@ -235,15 +235,15 @@ public final class TrustTokenDatabaseTest {
     public void cleanUpTrustTokenSets_excess() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         TrustTokenSetWithKey token3 =
                 new TrustTokenSetWithKey(
-                        buildKey("anotherPublicKey", "anotherSecretKey"),
+                        buildKey("anotherPublicKey", "someOtherWrappingKey", "anotherSecretKey"),
                         tokenSetBuilder("anotherPublicKey", "anotherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1, token2, token3));
         assertThat(
@@ -264,11 +264,11 @@ public final class TrustTokenDatabaseTest {
     public void cleanUpTrustTokenSets_invalid() throws Exception {
         TrustTokenSetWithKey token1 =
                 new TrustTokenSetWithKey(
-                        buildKey("somePublicKey", "someSecretKey"),
+                        buildKey("somePublicKey", "someWrappingKey", "someSecretKey"),
                         tokenSetBuilder("somePublicKey", "someToken").build());
         TrustTokenSetWithKey token2 =
                 new TrustTokenSetWithKey(
-                        buildKey("otherPublicKey", "otherSecretKey"),
+                        buildKey("otherPublicKey", "someOtherWrappingKey", "otherSecretKey"),
                         tokenSetBuilder("otherPublicKey", "otherToken").build());
         mDatabase.addTrustTokenSets(Arrays.asList(token1, token2));
         var verifier =
@@ -312,8 +312,9 @@ public final class TrustTokenDatabaseTest {
         assertThat(mDatabase.getTrustConfiguration()).isEqualTo(otherConfig);
     }
 
-    private TrustTokenKey buildKey(String publicKey, String privateKey) {
-        return new TrustTokenKey(publicKey.getBytes(), privateKey.getBytes());
+    private TrustTokenKey buildKey(String publicKey, String wrappingKey, String privateKey) {
+        return new TrustTokenKey(
+                publicKey.getBytes(), wrappingKey.getBytes(), privateKey.getBytes());
     }
 
     private TrustTokenSet.Builder tokenSetBuilder(String publicKey, String token) {

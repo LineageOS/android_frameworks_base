@@ -1401,6 +1401,7 @@ private fun AvailableTileGridCell(
             modifier
                 .graphicsLayer { this.alpha = alpha }
                 .semantics(mergeDescendants = true) {
+                    contentDescription = cell.label.text
                     if (stateDescription != null) {
                         this.stateDescription = stateDescription
                     } else {
@@ -1477,7 +1478,9 @@ private fun AvailableTileGridCell(
                 onClick = onClick,
             )
         }
-        Box(Modifier.fillMaxSize()) {
+        // Clear semantics on text to avoid duplicated lines in Talkback since the parent column
+        // holds the context description
+        Box(Modifier.fillMaxSize().clearAndSetSemantics {}) {
             val inlinedLabel = cell.inlinedLabel
             val icon = cell.appIcon
             if (inlinedLabel != null && icon != null && icon is Icon.Loaded) {

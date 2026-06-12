@@ -42,6 +42,7 @@ import android.window.ScreenCaptureInternal;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.DebugUtils;
 import com.android.server.policy.WindowManagerPolicy;
 
@@ -159,10 +160,21 @@ final class ColorFade {
      * @return True if the color fade is ready, false if it is uncontrollable.
      */
     public boolean prepare(Context context, int mode) {
+        if (Flags.colorFadeLeakFix()) {
+            try (ScreenCaptureInternal.ScreenshotHardwareBuffer hardwareBuffer = captureScreen()) {
+                return prepareInternal(context, mode, hardwareBuffer);
+            }
+        } else {
+            return prepareInternal(context, mode, captureScreen());
+        }
+    }
+
+    // this method can be inlined with color_fade_leak_fix flag removal
+    private boolean prepareInternal(Context context, int mode,
+            ScreenCaptureInternal.ScreenshotHardwareBuffer hardwareBuffer) {
         if (DEBUG) {
             Slog.d(TAG, "prepare: mode=" + mode);
         }
-
         mMode = mode;
 
         DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(mDisplayId);
@@ -178,16 +190,14 @@ final class ColorFade {
         mDisplayWidth = displayInfo.getNaturalWidth();
         mDisplayHeight = displayInfo.getNaturalHeight();
 
-        final boolean isWideColor = displayInfo.colorMode == Display.COLOR_MODE_DISPLAY_P3;
         // Set mPrepared here so if initialization fails, resources can be cleaned up.
         mPrepared = true;
 
-        final ScreenCaptureInternal.ScreenshotHardwareBuffer hardwareBuffer = captureScreen();
         if (hardwareBuffer == null) {
             dismiss();
             return false;
         }
-
+        final boolean isWideColor = displayInfo.colorMode == Display.COLOR_MODE_DISPLAY_P3;
         final boolean isProtected = hasProtectedContent(hardwareBuffer.getHardwareBuffer());
         if (!createSurfaceControl(hardwareBuffer.containsSecureLayers())) {
             dismiss();
@@ -420,7 +430,7 @@ final class ColorFade {
         if (DEBUG) {
             Slog.d(TAG, "destroy");
         }
-        if (mPrepared) {
+        if (Flags.colorFadeLeakFix() || mPrepared) {
             if (mCreatedResources) {
                 attachEglContext();
                 try {

@@ -19,6 +19,7 @@ package com.android.systemui.keyguard.ui.viewmodel
 import android.animation.FloatEvaluator
 import android.animation.IntEvaluator
 import com.android.keyguard.KeyguardViewController
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -50,6 +51,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -59,6 +61,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 
 /** Models the UI state for the containing device entry icon & long-press handling view. */
 @SysUISingleton
@@ -76,6 +79,7 @@ constructor(
     private val deviceEntrySourceInteractor: DeviceEntrySourceInteractor,
     accessibilityInteractor: AccessibilityInteractor,
     @Application private val scope: CoroutineScope,
+    logger: DeviceEntryIconLogger,
     private val sceneInteractor: Lazy<LegacySceneInteractor>,
     private val authenticationInteractor: Lazy<AuthenticationInteractor>,
 ) {
@@ -243,27 +247,24 @@ constructor(
 
     private val isUnlocked: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
-                deviceEntryInteractor.isUnlocked
-            } else {
-                keyguardInteractor.hasTrust
-            }
-            .flatMapLatest { isUnlocked ->
+            deviceEntryInteractor.isUnlocked
+        } else {
+            keyguardInteractor.hasTrust.flatMapLatest { isUnlocked ->
                 if (!isUnlocked) {
                     flowOf(false)
                 } else {
+                    // delay in case device ends up transitioning away from the lock screen;
+                    // we don't want to animate to the unlocked icon and just let the
+                    // icon fade with the transition to GONE
                     flow {
-                        if (!SceneContainerFlag.isEnabled) {
-                            // delay in case device ends up transitioning away from the lock screen;
-                            // we don't want to animate to the unlocked icon and just let the
-                            // icon fade with the transition to GONE
-                            delay(UNLOCKED_DELAY_MS)
-                        }
+                        delay(UNLOCKED_DELAY_MS)
                         emit(true)
                     }
                 }
             }
+        }
 
-    val iconType: Flow<DeviceEntryIconView.IconType> =
+    private val rawIconType =
         combine(deviceEntryUdfpsInteractor.isListeningForUdfps, isUnlocked) {
             isListeningForUdfps,
             isUnlocked ->
@@ -282,6 +283,34 @@ constructor(
                 DeviceEntryIconView.IconType.LOCK
             }
         }
+
+    val iconType: Flow<DeviceEntryIconView.IconType> =
+        if (SceneContainerFlag.isEnabled) {
+            rawIconType
+                .transformLatest { iconType ->
+                    // Delay the locked state in case fingerprint stops running before the
+                    // "unlocked" state gets propagated
+                    if (iconType == DeviceEntryIconView.IconType.LOCK) {
+                        delay(ICON_TYPE_LOCK_DELAY_MS)
+                    }
+                    emit(iconType)
+                }
+                .filter { iconType ->
+                    val isIdleGoneOrTransitioningToGone =
+                        sceneInteractor.get().transitionState.isIdle(Scenes.Gone) ||
+                            sceneInteractor.get().transitionState.isTransitioning(to = Scenes.Gone)
+
+                    if (isIdleGoneOrTransitioningToGone) {
+                        logger.d("Suppressing $iconType iconType during GONE transition/idle.")
+                        false // suppress icon change
+                    } else {
+                        true
+                    }
+                }
+        } else {
+            rawIconType
+        }
+
     val isVisible: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
             combine(
@@ -393,6 +422,7 @@ constructor(
 
     companion object {
         const val UNLOCKED_DELAY_MS = 50L
+        const val ICON_TYPE_LOCK_DELAY_MS = 50L
     }
 }
 

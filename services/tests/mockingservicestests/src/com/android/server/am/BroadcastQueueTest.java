@@ -85,7 +85,6 @@ import android.os.IBinder;
 import android.os.PowerExemptionManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.ArrayMap;
@@ -289,7 +288,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         mConstants.PENDING_COLD_START_CHECK_INTERVAL_MILLIS = 500;
         mConstants.MAX_FROZEN_OUTGOING_BROADCASTS = 10;
         mConstants.PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS = 2000;
-        mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID = 100;
+        mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS = 100;
     }
 
     @After
@@ -2661,14 +2660,13 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
                 .isGreaterThan(getReceiverScheduledTime(prioritizedRecord, receiverBlue));
     }
 
-    @EnableFlags(Flags.FLAG_LIMIT_PENDING_BROADCASTS_PER_SENDER_UID)
     @Test
     public void testEnqueueBroadcast_killAppWithTooManyEnqueuedBroadcasts() throws Exception {
         final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_GREEN).build();
         ExtendedMockito.doNothing().when(callerApp).killLocked(anyString(),
                 anyInt(), anyInt(), anyBoolean());
         final ArrayList<BroadcastRecord> enqueuedBroadcasts = new ArrayList();
-        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
+        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS; ++i) {
             final BroadcastRecord timeTickRecord = new BroadcastRecordBuilder()
                     .setIntentAction(Intent.ACTION_TIME_TICK)
                     .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
@@ -2701,12 +2699,11 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         }
     }
 
-    @EnableFlags(Flags.FLAG_LIMIT_PENDING_BROADCASTS_PER_SENDER_UID)
     @Test
     public void testEnqueueBroadcast_killOnlyOffendingProcessWithTooManyEnqueuedBroadcasts()
             throws Exception {
         mConstants.EXCESSIVE_PENDING_BROADCASTS =
-                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID * 2;
+                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS * 2;
         final ProcessRecord callerApp1 = new ActiveProcBuilder(PACKAGE_GREEN)
                 .setProcessName(PROCESS_GREEN)
                 .build();
@@ -2716,7 +2713,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
 
         // App1 enqueues broadcasts up to the limit
         final ArrayList<BroadcastRecord> enqueuedBroadcasts = new ArrayList();
-        for (int i = 0; i < mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
+        for (int i = 0; i < mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS; ++i) {
             final BroadcastRecord timeTickRecord = new BroadcastRecordBuilder()
                     .setIntentAction(Intent.ACTION_TIME_TICK)
                     .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
@@ -2772,16 +2769,15 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         assertEquals(BroadcastRecord.DELIVERY_DELIVERED, recordFromSecondProc.getDeliveryState(0));
     }
 
-    @EnableFlags(Flags.FLAG_LIMIT_PENDING_BROADCASTS_PER_SENDER_UID)
     @Test
     public void testEnqueueBroadcast_countPersistsAcrossProcessRestarts() throws Exception {
         mConstants.EXCESSIVE_PENDING_BROADCASTS =
-                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID * 2;
+                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS * 2;
         final ProcessRecord callerAppOld = new ActiveProcBuilder(PACKAGE_GREEN).build();
 
         // Old process enqueues broadcasts up to the limit
         final ArrayList<BroadcastRecord> enqueuedBroadcasts = new ArrayList();
-        for (int i = 0; i < mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
+        for (int i = 0; i < mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS; ++i) {
             final BroadcastRecord r = new BroadcastRecordBuilder()
                     .setIntentAction(Intent.ACTION_TIME_TICK)
                     .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
@@ -2825,7 +2821,6 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         }
     }
 
-    @EnableFlags(Flags.FLAG_LIMIT_PENDING_BROADCASTS_PER_SENDER_UID)
     @Test
     public void testEnqueueBroadcast_killAppWithTooManyEnqueuedBroadcasts_withChangeIdDisabled()
             throws Exception {
@@ -2833,12 +2828,12 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
                 eq(ENFORCE_ENQUEUED_BROADCAST_LIMITS_FOR_SENDER), any(ApplicationInfo.class));
 
         mConstants.EXCESSIVE_PENDING_BROADCASTS =
-                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID * 2;
+                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS * 2;
         final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_GREEN).build();
         ExtendedMockito.doNothing().when(callerApp).killLocked(anyString(),
                 anyInt(), anyInt(), anyBoolean());
         final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
+        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS; ++i) {
             final BroadcastRecord timeTickRecord = new BroadcastRecordBuilder()
                     .setIntent(timeTick)
                     .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
@@ -2856,40 +2851,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         final ProcessRecord receiverRedApp = mAms.getProcessRecordLocked(PACKAGE_RED,
                 getUidForPackage(PACKAGE_RED));
         assertNotNull(receiverRedApp);
-        verifyScheduleReceiver(times(mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID + 1),
-                receiverRedApp, timeTick);
-    }
-
-    @DisableFlags(Flags.FLAG_LIMIT_PENDING_BROADCASTS_PER_SENDER_UID)
-    @Test
-    public void testEnqueueBroadcast_killAppWithTooManyEnqueuedBroadcasts_flagDisabled()
-            throws Exception {
-        mConstants.EXCESSIVE_PENDING_BROADCASTS =
-                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID * 2;
-        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_GREEN).build();
-        ExtendedMockito.doNothing().when(callerApp).killLocked(anyString(),
-                anyInt(), anyInt(), anyBoolean());
-        final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
-            final BroadcastRecord timeTickRecord = new BroadcastRecordBuilder()
-                    .setIntent(timeTick)
-                    .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
-                    .setCallerApp(callerApp)
-                    .setCallingUid(callerApp.uid)
-                    .setCallerPackage(callerApp.info.packageName)
-                    .build();
-            timeTickRecord.enqueueTime = SystemClock.uptimeMillis();
-            enqueueBroadcast(timeTickRecord);
-        }
-        waitForIdle();
-        verify(callerApp, times(0)).killLocked(anyString(),
-                anyInt(),
-                anyInt(),
-                anyBoolean());
-        final ProcessRecord receiverRedApp = mAms.getProcessRecordLocked(PACKAGE_RED,
-                getUidForPackage(PACKAGE_RED));
-        assertNotNull(receiverRedApp);
-        verifyScheduleReceiver(times(mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID + 1),
+        verifyScheduleReceiver(times(mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS + 1),
                 receiverRedApp, timeTick);
     }
 
@@ -2897,12 +2859,12 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
     public void testEnqueueBroadcast_doNotKillCoreUidWithTooManyEnqueuedBroadcast()
             throws Exception {
         mConstants.EXCESSIVE_PENDING_BROADCASTS =
-                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID * 2;
+                mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS * 2;
         final ProcessRecord systemCallerApp = new ActiveProcBuilder(PACKAGE_ANDROID).build();
         ExtendedMockito.doNothing().when(systemCallerApp).killLocked(anyString(),
                 anyInt(), anyInt(), anyBoolean());
         final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID; ++i) {
+        for (int i = 0; i <= mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS; ++i) {
             final BroadcastRecord timeTickRecord = new BroadcastRecordBuilder()
                     .setIntent(timeTick)
                     .setReceivers(List.of(makeManifestReceiver(PACKAGE_RED, CLASS_RED)))
@@ -2920,7 +2882,7 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         final ProcessRecord receiverRedApp = mAms.getProcessRecordLocked(PACKAGE_RED,
                 getUidForPackage(PACKAGE_RED));
         assertNotNull(receiverRedApp);
-        verifyScheduleReceiver(times(mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID + 1),
+        verifyScheduleReceiver(times(mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS + 1),
                 receiverRedApp, timeTick);
     }
 

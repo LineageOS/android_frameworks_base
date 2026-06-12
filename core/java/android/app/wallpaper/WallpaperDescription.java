@@ -80,6 +80,7 @@ public final class WallpaperDescription implements Parcelable {
     @Nullable private final CharSequence mContextDescription;
     @NonNull private final PersistableBundle mContent;
     @NonNull private final SparseArray<Rect> mCropHints;
+    @Nullable private final String mOptionsName;
     private final float mSampleSize;
 
     private WallpaperDescription(@Nullable ComponentName component,
@@ -87,7 +88,7 @@ public final class WallpaperDescription implements Parcelable {
             @Nullable List<CharSequence> description, @Nullable Uri contextUri,
             @Nullable CharSequence contextDescription,
             @Nullable PersistableBundle content, @NonNull SparseArray<Rect> cropHints,
-            float sampleSize) {
+            @Nullable String optionsName, float sampleSize) {
         this.mComponent = component;
         this.mId = id;
         this.mThumbnail = thumbnail;
@@ -97,6 +98,7 @@ public final class WallpaperDescription implements Parcelable {
         this.mContextDescription = contextDescription;
         this.mContent = (content != null) ? content : new PersistableBundle();
         this.mCropHints = cropHints;
+        this.mOptionsName = optionsName;
         this.mSampleSize = sampleSize;
     }
 
@@ -160,6 +162,16 @@ public final class WallpaperDescription implements Parcelable {
     }
 
     /**
+     * @return the options name of the PersistableBundle key for the user configurable options, or
+     *     null for none
+     */
+    @Hide
+    @Nullable
+    public String getOptionsName() {
+        return mOptionsName;
+    }
+
+    /**
      * @return the subsamling size as described in {@link Builder#setSampleSize(float)}.
      */
     @Hide
@@ -213,6 +225,7 @@ public final class WallpaperDescription implements Parcelable {
             out.attributeInt(null, "cropRight" + attrName, cropHint.right);
             out.attributeInt(null, "cropBottom" + attrName, cropHint.bottom);
         }
+        if (mOptionsName != null) out.attribute(null, "optionsName", mOptionsName);
         out.attributeFloat(null, "sampleSize", mSampleSize);
 
         out.startTag(null, XML_TAG_DESCRIPTION);
@@ -258,6 +271,7 @@ public final class WallpaperDescription implements Parcelable {
                     in.getAttributeInt(null, "cropBottom" + attrName, 0));
             if (!crop.isEmpty()) cropHints.put(orientation, crop);
         });
+        String optionsName = in.getAttributeValue(null, "optionsName");
         float sampleSize = in.getAttributeFloat(null, "sampleSize", 1f);
 
         List<CharSequence> description = new ArrayList<>();
@@ -279,7 +293,7 @@ public final class WallpaperDescription implements Parcelable {
         }
 
         return new WallpaperDescription(componentName, id, thumbnail, title, description,
-                contextUri, contextDescription, content, cropHints, sampleSize);
+                contextUri, contextDescription, content, cropHints, optionsName, sampleSize);
     }
 
     private static String toHtml(@NonNull CharSequence c) {
@@ -326,6 +340,7 @@ public final class WallpaperDescription implements Parcelable {
             if (crop != null) mCropHints.put(orientation, crop);
         });
         mSampleSize = in.readFloat();
+        mOptionsName = in.readString8();
     }
 
     @NonNull
@@ -361,6 +376,7 @@ public final class WallpaperDescription implements Parcelable {
             dest.writeTypedObject(mCropHints.get(orientation), flags);
         });
         dest.writeFloat(mSampleSize);
+        dest.writeString8(mOptionsName);
     }
 
     ////// Builder
@@ -381,7 +397,8 @@ public final class WallpaperDescription implements Parcelable {
                 .setContextDescription(mContextDescription)
                 .setContent(mContent)
                 .setCropHints(mCropHints)
-                .setSampleSize(mSampleSize);
+                .setSampleSize(mSampleSize)
+                .setOptionsName(mOptionsName);
     }
 
     /** Builder for the immutable {@link WallpaperDescription} class */
@@ -396,6 +413,7 @@ public final class WallpaperDescription implements Parcelable {
         @NonNull private PersistableBundle mContent = new PersistableBundle();
         @NonNull
         private SparseArray<Rect> mCropHints = new SparseArray<>();
+        @Nullable private String mOptionsName;
         private float mSampleSize = 1f;
 
         /** Creates a new, empty {@link Builder}. */
@@ -536,6 +554,19 @@ public final class WallpaperDescription implements Parcelable {
         }
 
         /**
+         * Specifies the key of the PersistableBundle value containing the user configurable
+         * options, or null for none.
+         *
+         * @param optionsName the options name, or {@code null} for none
+         */
+        @Hide
+        @NonNull
+        public Builder setOptionsName(@Nullable String optionsName) {
+            mOptionsName = optionsName;
+            return this;
+        }
+
+        /**
          * How much the crop is sub-sampled. A value > 1 means that the image quality was reduced.
          * This is the ratio between the cropHint height and the actual stored crop file height.
          * height.
@@ -553,7 +584,8 @@ public final class WallpaperDescription implements Parcelable {
         @NonNull
         public WallpaperDescription build() {
             return new WallpaperDescription(mComponent, mId, mThumbnail, mTitle, mDescription,
-                    mContextUri, mContextDescription, mContent, mCropHints, mSampleSize);
+                    mContextUri, mContextDescription, mContent, mCropHints, mOptionsName,
+                    mSampleSize);
         }
     }
 

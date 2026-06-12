@@ -27,10 +27,12 @@ per-file */api/*current.txt = *
 # Test mapping changes can be made by anyone
 per-file */TEST_MAPPING = *
 
+# Anyone can add new aconfig declaration files.
+per-file AconfigFlags.bp = *
+
 # Support bulk translation updates
 per-file */res*/values*/*.xml = byi@google.com, delphij@google.com
 
-per-file AconfigFlags.bp=file:platform/build/release:main:/OWNERS
 per-file **.bp,**.mk=file:platform/build/soong:main:/OWNERS_lastresort
 per-file TestProtoLibraries.bp = file:platform/platform_testing:/libraries/health/OWNERS
 per-file TestProtoLibraries.bp = file:platform/tools/tradefederation:/OWNERS
@@ -63,3 +65,6 @@ per-file SECURITY_STATE_OWNERS = file:/SECURITY_STATE_OWNERS
 per-file MEMORY_OWNERS = file:/MEMORY_OWNERS
 per-file HAPTICS_OWNERS = file:/HAPTICS_OWNERS
 per-file SUPERVISION_OWNERS = file:/SUPERVISION_OWNERS
+
+# Mainline Modularization team ownership of root METADATA
+per-file METADATA = file:platform/packages/modules/common:main:/OWNERS

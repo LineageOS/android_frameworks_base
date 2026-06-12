@@ -179,7 +179,7 @@ class InputMethodManagerServiceSystemUiTest : InputMethodManagerServiceTestBase(
             subtypeConfigs = listOf(listOf(false), listOf(false), listOf(false))
         )
 
-        mInputMethodManagerService.getUserData(mUserId).mImeSwitcherMenuVisible = true
+        mInputMethodManagerService.getUserData(mUserId).mImeSwitcherMenuDisplayId = 1
 
         InputMethodManagerInternal.get()
             .updateImeWindowStatus(/* disableImeIcon= */ false, DEFAULT_DISPLAY)

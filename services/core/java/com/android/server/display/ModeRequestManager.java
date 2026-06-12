@@ -434,6 +434,7 @@ public class ModeRequestManager {
                         deviceToDowngradeId, mDowngradeCounter.get(deviceToDowngradeId, 0) + 1);
                 setAllStatuses(RequestStatus.DEVICE_INFO_CREATED);
                 updateStatus(deviceToDowngradeId, RequestStatus.WAITING_FOR_DEVICE_INFO, true);
+                mActiveApplyToken = new Binder(); // reset the apply token
             }
 
             deviceForDowngrade.setDowngradedPreferredModeLocked(modeForDowngrade);

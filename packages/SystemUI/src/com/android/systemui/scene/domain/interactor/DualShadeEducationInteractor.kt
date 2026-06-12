@@ -322,7 +322,7 @@ constructor(
                     Overlays.QuickSettingsShade -> DualShadeEducationModel.ForQuickSettingsShade
                     else -> DualShadeEducationModel.None
                 }
-        } catch (e: CancellationException) {
+        } catch (_: CancellationException) {
             logD(TAG) {
                 "Canceled education for ${overlayToEducateAbout.debugName}, resetting state"
             }

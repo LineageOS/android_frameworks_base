@@ -28,4 +28,9 @@ import java.util.UUID;
 public interface Component {
     /** Returns the identifier for this component. */
     UUID getComponentId();
+
+    /** Releases this component and guarantees it will never be used again. */
+    default void release() {
+        // By default do nothing.
+    }
 }

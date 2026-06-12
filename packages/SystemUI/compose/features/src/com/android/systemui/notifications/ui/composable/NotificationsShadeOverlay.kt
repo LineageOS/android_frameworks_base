@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -44,12 +45,14 @@ import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.ContainerState
 import com.android.compose.ui.graphics.container
 import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.blur.ui.composable.blur
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.lifecycle.rememberViewModel
@@ -70,6 +73,7 @@ import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
+import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import dagger.Lazy
 import javax.inject.Inject
@@ -199,9 +203,10 @@ constructor(
 
             Column(
                 modifier =
-                    Modifier.focusRequester(focusRequester).focusable().semantics {
-                        paneTitle = accessibilityTitle
-                    }
+                    Modifier.focusRequester(focusRequester)
+                        .focusable()
+                        .semantics { paneTitle = accessibilityTitle }
+                        .sysuiResTag("notifications_container")
             ) {
                 if (isFullWidth) {
                     Box(
@@ -262,6 +267,16 @@ constructor(
                                 )
                             }
                         }
+
+                        // Empty shade is placed in scrollable content here so that the NSSL
+                        // (which contains the footer) is positioned below it when empty.
+                        if (EmptyShadeInCompose.isEnabled) {
+                            AnimatedEmptyNotificationShade(
+                                viewModel = placeholderViewModel,
+                                modifier = Modifier.fillMaxWidth().animateContentSizeNoClip(),
+                            )
+                        }
+
                         StackPlaceholder(
                             tag = "NotifShadeOverlay",
                             viewModel = placeholderViewModel,
@@ -271,13 +286,20 @@ constructor(
                         )
                     },
                     fixedContent = {
-                        NonScrollingNotificationShadeContent(
+                        HeadsUpNotificationPlaceholder(
                             tag = "NotifShadeOverlay",
-                            viewModel = placeholderViewModel,
                             stackScrollView = stackScrollView,
-                            notificationRulesParentViewModel = notificationRulesParentViewModel,
-                            stackTopPadding = notificationStackPadding,
+                            viewModel = placeholderViewModel,
+                            modifier = Modifier.padding(top = notificationStackPadding),
                         )
+
+                        if (NotificationRulesUi.isEnabled) {
+                            NotificationRulesEntryPoint(
+                                notificationRulesParentViewModel = notificationRulesParentViewModel,
+                                modifier =
+                                    Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
+                            )
+                        }
                     },
                     isEmptySpaceClickable = false,
                     onEmptySpaceClick = {},

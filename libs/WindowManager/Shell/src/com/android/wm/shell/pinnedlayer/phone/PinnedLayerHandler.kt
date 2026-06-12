@@ -23,7 +23,9 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.app.TaskInfo
 import android.app.TaskWindowingLayerRequestHandler.RESULT_FAILED_BAD_STATE
 import android.os.IBinder
+import android.os.RemoteException
 import android.view.SurfaceControl
+import android.window.IWindowingLayerChangeCallback
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.TransitionRequestInfo.WindowingLayerChange
@@ -39,6 +41,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOWING_LAYER
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.transition.WindowingLayerRequestHandler
 
 /**
  * A [WINDOWING_LAYER_PINNED] [Transitions.TransitionHandler] that handles incoming transition
@@ -53,7 +56,7 @@ class PinnedLayerHandler(
     private val desktopUserRepositories: DesktopUserRepositories?,
     private val desktopTasksController: DesktopTasksController?,
     private val deskExitPolicy: DeskExitPolicy?,
-) : Transitions.TransitionHandler {
+) : Transitions.TransitionHandler, WindowingLayerRequestHandler {
 
     init {
         shellInit.addInitCallback(this::onInit, this)
@@ -61,6 +64,7 @@ class PinnedLayerHandler(
 
     private fun onInit() {
         transitions.addHandler(this)
+        transitions.setWindowingLayerRequestHandler(this)
     }
 
     override fun handleRequest(
@@ -149,6 +153,29 @@ class PinnedLayerHandler(
         }
 
         return wct
+    }
+
+    override fun handleWindowingLayerChange(
+        transition: IBinder,
+        taskInfo: RunningTaskInfo,
+        change: TransitionRequestInfo.WindowingLayerChange,
+        callback: IWindowingLayerChangeCallback,
+    ): Boolean {
+        if (change.windowingLayer != WINDOWING_LAYER_PINNED) {
+            return false
+        }
+        val wct = WindowContainerTransaction()
+        val pinWct = pinnedLayerController.pinTask(transition, taskInfo, change.remoteCallback)
+        if (pinWct != null) {
+            cleanUpDesktopIfNeeded(transition, taskInfo, pinWct)
+            wct.merge(pinWct, true)
+        }
+        try {
+            callback.onResult(wct)
+        } catch (e: RemoteException) {
+            ProtoLog.w(WM_SHELL_WINDOWING_LAYER, "Failed to invoke callback, error=%s", e)
+        }
+        return true
     }
 
     private fun cleanUpDesktopIfNeeded(

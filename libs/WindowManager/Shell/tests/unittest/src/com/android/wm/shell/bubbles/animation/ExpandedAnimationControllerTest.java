@@ -38,6 +38,7 @@ import androidx.test.filters.SmallTest;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.BubblePositioner;
 import com.android.wm.shell.bubbles.BubbleStackView;
+import com.android.wm.shell.bubbles.TestableBubblePositioner;
 
 import org.junit.After;
 import org.junit.Before;
@@ -72,7 +73,7 @@ public class ExpandedAnimationControllerTest extends PhysicsAnimationLayoutTestC
     public void setUp() throws Exception {
         super.setUp();
 
-        mPositioner = new BubblePositioner(getContext(),
+        mPositioner = new TestableBubblePositioner(getContext(),
                 getContext().getSystemService(WindowManager.class));
         mPositioner.updateInternal(Insets.of(0, 0, 0, 0),
                 new Rect(0, 0, 500, 1000));

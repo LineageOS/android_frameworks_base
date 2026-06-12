@@ -45,7 +45,7 @@ public class ContextInsightTest {
 
         final BundleInsight insight = (BundleInsight) new BundleInsight.Builder()
                 .build()
-                .convertToPublishedInsight(publisherId);
+                .attachPublisherInfo(publisherId);
 
         ContextInsight outputInsight = assertParcelUnparcel(insight);
         assertThat(insight.getInsightId()).isEqualTo(outputInsight.getInsightId());

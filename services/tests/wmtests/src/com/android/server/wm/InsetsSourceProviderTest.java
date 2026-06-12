@@ -45,13 +45,13 @@ import android.view.SurfaceControl;
 import androidx.annotation.NonNull;
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice;
+
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import perfetto.protos.Windowmanagerservice;
 
 @SmallTest
 @Presubmit

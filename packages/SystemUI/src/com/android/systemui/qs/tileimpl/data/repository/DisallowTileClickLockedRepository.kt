@@ -21,7 +21,10 @@ import androidx.annotation.WorkerThread
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.flags.QSGlobalLock
 import com.android.systemui.qs.pipeline.shared.TileSpec
-import com.android.systemui.statusbar.policy.PolicyModule
+import com.android.systemui.qs.tiles.AirplaneModeTile
+import com.android.systemui.qs.tiles.BluetoothTile
+import com.android.systemui.qs.tiles.MobileDataTile
+import com.android.systemui.qs.tiles.WifiTile
 import com.android.systemui.util.settings.SecureSettings
 import javax.inject.Inject
 
@@ -29,16 +32,21 @@ import javax.inject.Inject
 class DisallowTileClickLockedRepository
 @Inject
 constructor(private val secureSettings: SecureSettings) {
-    /** Only cares about the setting and allowlist. Not the device state. */
+    /** Only cares about the setting and blockedList. Not the device state. */
     @WorkerThread
     fun isTileClickDisallowedWhenDeviceIsLocked(forUser: Int, tileSpec: TileSpec): Boolean {
         return !QSGlobalLock.isUnexpectedlyInLegacyMode() &&
-            tileSpec !in allowList &&
+            tileSpec in blockedList &&
             secureSettings.getBoolForUser(Settings.Secure.QS_TILES_DISALLOW_LOCKED, false, forUser)
     }
 
     private companion object {
-        // always available for click even when other tiles are locked
-        val allowList = setOf(TileSpec.create(PolicyModule.FLASHLIGHT_TILE_SPEC))
+        val blockedList =
+            setOf(
+                TileSpec.create(BluetoothTile.TILE_SPEC),
+                TileSpec.create(WifiTile.TILE_SPEC),
+                TileSpec.create(MobileDataTile.TILE_SPEC),
+                TileSpec.create(AirplaneModeTile.TILE_SPEC),
+            )
     }
 }

@@ -952,6 +952,20 @@ public abstract class WallpaperService extends Service {
         }
 
         /**
+         * Updates the wallpaper description for a preview engine.
+         *
+         * Only valid for preview engines, will throw an error for applied engines.
+         *
+         * @param description The new wallpaper description.
+         */
+        @Hide
+        public void updateDescription(WallpaperDescription description) {
+            if (!isPreview()) {
+                throw new IllegalStateException("Only valid for preview engines.");
+            }
+        }
+
+        /**
          * Notifies the engine that wallpaper colors changed significantly.
          * This will trigger a {@link #onComputeColors()} call.
          */
@@ -2737,6 +2751,12 @@ public abstract class WallpaperService extends Service {
         @Nullable
         public WallpaperDescription onApplyWallpaper(@SetWallpaperFlags int which) {
             return mEngine != null ? mEngine.onApplyWallpaper(which) : null;
+        }
+
+        public void updateDescription(@NonNull WallpaperDescription description) {
+            if (mEngine != null) {
+                mEngine.updateDescription(description);
+            }
         }
 
         private void doAttachEngine() {

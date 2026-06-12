@@ -37,7 +37,7 @@ import org.junit.runner.RunWith
 
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
-
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -62,6 +62,7 @@ class SecureContentErrorDetectorTest : WindowTestsBase() {
     val setFlagsRule = SetFlagsRule(SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT)
 
     private val showToast = mock<BiConsumer<Context, Int>>()
+    private val clock = FakeSystemClock()
 
     private lateinit var detector: SecureContentErrorDetector
     private lateinit var task: Task
@@ -89,7 +90,8 @@ class SecureContentErrorDetectorTest : WindowTestsBase() {
             displayManager,
             ImmediateHandler.create(),
             mContext,
-            showToast
+            showToast,
+            clock,
         )
         detector.onSystemReady()
     }
@@ -112,6 +114,23 @@ class SecureContentErrorDetectorTest : WindowTestsBase() {
     fun testProtectedLayer_showsUI() {
         notifyNewSecureLayer(isProtected = true)
 
+        verifyUIShown()
+    }
+
+    @Test
+    fun testSecureLayer_showsUIoften_getsThrottled() {
+        notifyNewSecureLayer(isSecure = true)
+        verifyUIShown()
+        clearInvocations(showToast)
+
+        clock.advanceTime(2000)
+        notifyNewSecureLayer(isSecure = true)
+        // throttled, only 2 seconds have passed since the last toast
+        verifyNoUIShown()
+
+        clock.advanceTime(3000)
+        notifyNewSecureLayer(isSecure = true)
+        // 5 seconds passed, toast can be shown again
         verifyUIShown()
     }
 

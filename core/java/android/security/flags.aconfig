@@ -1,13 +1,6 @@
 package: "android.security"
 container: "system"
 
-flag {
-    name: "certificate_transparency_configuration"
-    is_exported: true
-    namespace: "network_security"
-    description: "Enable certificate transparency setting in the network security config"
-    bug: "28746284"
-}
 
 flag {
     name: "conscrypt_network_security_config"
@@ -66,6 +59,13 @@ flag {
     metadata {
       purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "synthetic_password_v4"
+    namespace: "security"
+    description: "Upgrade synthetic password KDF from HMAC-SHA256 to HMAC-SHA512"
+    bug: "520353285"
 }
 
 flag {
@@ -295,6 +295,14 @@ flag {
     namespace: "security"
     description: "Improve debugability of resume-on-reboot capabilities (like dumpys support and logcat messages)."
     bug: "511221858"
+}
+
+flag {
+    name: "sim_pin_auto_management_additions"
+    namespace: "security"
+    description: "Adds new necessary APIs for automatic management of SIM PIN"
+    bug: "381850338"
+    is_exported: true
 }
 
 flag {

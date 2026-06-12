@@ -25,6 +25,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performMouseInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.SceneTransitionLayout
@@ -42,9 +45,11 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import android.platform.test.annotations.EnableFlags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.android.systemui.Flags
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -313,6 +318,40 @@ class TileTest : SysuiTestCase() {
 
         composeRule.onNodeWithContentDescription("smallDualTargetTile").performTouchInput {
             longClick()
+        }
+
+        assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.LONG_CLICK)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMAP_MOUSE_RIGHT_CLICK_TO_LONG_PRESS)
+    fun mouseSecondaryClick_largeTile_shouldReceiveLongClick() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
+
+        composeRule.setContent { TestTile(viewModel, iconOnly = false) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("largeTile").performMouseInput {
+            click(button = MouseButton.Secondary)
+        }
+
+        assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.LONG_CLICK)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REMAP_MOUSE_RIGHT_CLICK_TO_LONG_PRESS)
+    fun mouseSecondaryClick_smallTile_shouldReceiveLongClick() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(QSTile.State().apply { contentDescription = "smallTile" })
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
+
+        composeRule.setContent { TestTile(viewModel, iconOnly = true) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("smallTile").performMouseInput {
+            click(button = MouseButton.Secondary)
         }
 
         assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.LONG_CLICK)

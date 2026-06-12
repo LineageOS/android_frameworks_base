@@ -22,6 +22,7 @@
 #include <aidl/android/se/omapi/ISecureElementSession.h>
 
 #include <VtsCoreUtil.h>
+#include <OmapiVtsUtil.h>
 #include <aidl/Gtest.h>
 #include <aidl/Vintf.h>
 #include <android-base/logging.h>
@@ -37,6 +38,7 @@
 using namespace std;
 using namespace ::testing;
 using namespace android;
+using namespace android::se::omapi::vts;
 
 int main(int argc, char** argv) {
     InitGoogleTest(&argc, argv);
@@ -173,9 +175,7 @@ class OMAPISEServiceHalTest : public TestWithParam<std::string> {
         ASSERT_TRUE(res.isOk()) << "failed to transmit";
     }
 
-    bool supportOMAPIReaders() {
-        return (deviceSupportsFeature(FEATURE_SE_OMAPI_ESE.c_str()));
-    }
+
 
     std::optional<std::string> getUuidMappingFile() {
         char value[PROPERTY_VALUE_MAX] = {0};
@@ -197,6 +197,23 @@ class OMAPISEServiceHalTest : public TestWithParam<std::string> {
     }
 
     void SetUp() override {
+        if (!supportsHardware()) {
+            GTEST_SKIP() << "Hardware not supported, skipping test.";
+            return;
+        }
+        int32_t apiLevel;
+        if (!getFirstApiLevel(&apiLevel)) {
+            GTEST_SKIP() << "Unable to determine first API level, skipping test.";
+            return;
+        }
+        if (apiLevel <= 27) {
+            GTEST_SKIP() << "API level is 27 or less, skipping test.";
+            return;
+        }
+        if (!supportOMAPIReaders()) {
+            GTEST_SKIP() << "OMAPI readers not supported, skipping test.";
+            return;
+        }
         LOG(INFO) << "get OMAPI service with name:" << GetParam();
         ::ndk::SpAIBinder ks2Binder(AServiceManager_getService(GetParam().c_str()));
         mOmapiSeService = aidl::android::se::omapi::ISecureElementService::fromBinder(ks2Binder);
@@ -247,8 +264,7 @@ class OMAPISEServiceHalTest : public TestWithParam<std::string> {
         return mOmapiSeService;
     }
 
-    static inline std::string const ESE_READER_PREFIX = "eSE";
-    static inline std::string const FEATURE_SE_OMAPI_ESE = "android.hardware.se.omapi.ese";
+
 
     std::vector<uint8_t> SELECTABLE_AID = {0xA0, 0x00, 0x00, 0x04, 0x76, 0x41, 0x6E, 0x64,
                                            0x72, 0x6F, 0x69, 0x64, 0x43, 0x54, 0x53, 0x31};
@@ -363,7 +379,6 @@ TEST_P(OMAPISEServiceHalTest, TestGetReaders) {
 
 /** Tests OpenBasicChannel API when aid is null */
 TEST_P(OMAPISEServiceHalTest, TestOpenBasicChannelNullAid) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     std::vector<uint8_t> aid = {};
     auto seListener = ndk::SharedRefBase::make<::OMAPISEServiceHalTest::SEListener>();
 
@@ -396,7 +411,6 @@ TEST_P(OMAPISEServiceHalTest, TestOpenBasicChannelNullAid) {
 
 /** Tests OpenBasicChannel API when aid is provided */
 TEST_P(OMAPISEServiceHalTest, TestOpenBasicChannelNonNullAid) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     auto seListener = ndk::SharedRefBase::make<::OMAPISEServiceHalTest::SEListener>();
 
     if (mVSReaders.size() > 0) {
@@ -428,7 +442,6 @@ TEST_P(OMAPISEServiceHalTest, TestOpenBasicChannelNonNullAid) {
 
 /** Tests Select API */
 TEST_P(OMAPISEServiceHalTest, TestSelectableAid) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             std::vector<uint8_t> selectResponse = {};
@@ -439,7 +452,6 @@ TEST_P(OMAPISEServiceHalTest, TestSelectableAid) {
 
 /** Tests Select API */
 TEST_P(OMAPISEServiceHalTest, TestLongSelectResponse) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             std::vector<uint8_t> selectResponse = {};
@@ -451,7 +463,6 @@ TEST_P(OMAPISEServiceHalTest, TestLongSelectResponse) {
 
 /** Test to fail open channel with wrong aid */
 TEST_P(OMAPISEServiceHalTest, TestWrongAid) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             testNonSelectableAid(reader, NON_SELECTABLE_AID);
@@ -461,7 +472,6 @@ TEST_P(OMAPISEServiceHalTest, TestWrongAid) {
 
 /** Tests with invalid cmds in Transmit */
 TEST_P(OMAPISEServiceHalTest, TestSecurityExceptionInTransmit) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             std::shared_ptr<aidl::android::se::omapi::ISecureElementSession> session;
@@ -510,7 +520,6 @@ TEST_P(OMAPISEServiceHalTest, TestSecurityExceptionInTransmit) {
  * response.
  */
 TEST_P(OMAPISEServiceHalTest, TestTransmitApdu) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             for (auto apdu : NO_DATA_APDU) {
@@ -542,7 +551,6 @@ TEST_P(OMAPISEServiceHalTest, TestTransmitApdu) {
  * - the verify that the application layer can fetch the additionnal data (when present)
  */
 TEST_P(OMAPISEServiceHalTest, testStatusWordTransmit) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             for (auto apdu : SW_62xx_NO_DATA_APDU) {
@@ -589,7 +597,6 @@ TEST_P(OMAPISEServiceHalTest, testStatusWordTransmit) {
 
 /** Test if the responses are segmented by the underlying implementation */
 TEST_P(OMAPISEServiceHalTest, TestSegmentedResponseTransmit) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             for (auto apdu : SEGMENTED_RESP_APDU) {
@@ -611,7 +618,6 @@ TEST_P(OMAPISEServiceHalTest, TestSegmentedResponseTransmit) {
  * Verifies that the default P2 value (0x00) is not modified by the underlying implementation.
  */
 TEST_P(OMAPISEServiceHalTest, TestP2Value) {
-    ASSERT_TRUE(supportOMAPIReaders() == true);
     if (mVSReaders.size() > 0) {
         for (const auto& [name, reader] : mVSReaders) {
             std::vector<uint8_t> response = {};

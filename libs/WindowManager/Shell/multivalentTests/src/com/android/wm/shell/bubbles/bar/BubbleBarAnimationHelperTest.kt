@@ -41,6 +41,7 @@ import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.Flags
+import com.android.wm.shell.R
 import com.android.wm.shell.bubbles.Bubble
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager
 import com.android.wm.shell.bubbles.BubbleOverflow
@@ -51,6 +52,7 @@ import com.android.wm.shell.bubbles.FakeBubbleTaskViewFactory
 import com.android.wm.shell.bubbles.logging.BubbleLogger
 import com.android.wm.shell.common.TestShellExecutor
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -95,6 +97,7 @@ class BubbleBarAnimationHelperTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     private lateinit var animationHelper: BubbleBarAnimationHelper
+    private val bubbleFeatureConfig = FakeBubbleFeatureConfig()
     private lateinit var bubblePositioner: BubblePositioner
     private lateinit var expandedViewManager: BubbleExpandedViewManager
     private lateinit var bubbleLogger: BubbleLogger
@@ -110,7 +113,7 @@ class BubbleBarAnimationHelperTest {
         activityScenario = ActivityScenario.launch(TestActivity::class.java)
         activityScenario.onActivity { activity -> container = activity.container }
         val windowManager = context.getSystemService(WindowManager::class.java)
-        bubblePositioner = BubblePositioner(context, windowManager)
+        bubblePositioner = BubblePositioner(context, windowManager, bubbleFeatureConfig)
         bubblePositioner.setShowingInBubbleBar(true)
         val deviceConfig =
             DeviceConfig(
@@ -399,6 +402,55 @@ class BubbleBarAnimationHelperTest {
     }
 
     @Test
+    fun animateExpansion_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        val bubble = createBubble(key = "b1").initialize(container)
+        bubble.bubbleBarExpandedView!!.applyThemeAttrs()
+
+        val semaphore = Semaphore(0)
+        val after = Runnable { semaphore.release() }
+
+        activityScenario.onActivity {
+            bubble.bubbleBarExpandedView!!.onTaskCreated()
+            animationHelper.animateExpansion(bubble, after)
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(semaphore.tryAcquire(5, TimeUnit.SECONDS)).isTrue()
+
+        verifyBubbleIncludesFocusOutline(bubble)
+    }
+
+    @Test
+    fun animateSwitch_focusOutlineEnabled() {
+        bubbleFeatureConfig.isFocusOutlineEnabled = true
+        val fromBubble = createBubble(key = "from").initialize(container)
+        fromBubble.bubbleBarExpandedView!!.applyThemeAttrs()
+        val toBubble = createBubble(key = "to").initialize(container)
+        toBubble.bubbleBarExpandedView!!.applyThemeAttrs()
+
+        val semaphore = Semaphore(0)
+        val after = Runnable { semaphore.release() }
+
+        activityScenario.onActivity {
+            toBubble.bubbleBarExpandedView!!.onTaskCreated()
+            animationHelper.animateSwitch(
+                fromBubble,
+                toBubble,
+                /* shouldApplyAsJumpcut= */ false,
+                after,
+            )
+            animatorTestRule.advanceTimeBy(1000)
+        }
+        getInstrumentation().waitForIdleSync()
+
+        assertThat(semaphore.tryAcquire(5, TimeUnit.SECONDS)).isTrue()
+
+        verifyBubbleIncludesFocusOutline(toBubble)
+    }
+
+    @Test
     fun animateExpansion_cancelCallsEndCallback() {
         val bubble = createBubble(key = "b1").initialize(container)
         val bbev = bubble.bubbleBarExpandedView!!
@@ -618,13 +670,14 @@ class BubbleBarAnimationHelperTest {
             bubble,
             bubbleTaskView,
             bubbleLogger,
+            bubbleFeatureConfig,
         )
         return bubble
     }
 
     private fun createOverflow(): BubbleOverflow {
         val overflow = BubbleOverflow(context, bubblePositioner)
-        overflow.initializeForBubbleBar(expandedViewManager, bubblePositioner)
+        overflow.initializeForBubbleBar(expandedViewManager, bubblePositioner, bubbleFeatureConfig)
         return overflow
     }
 
@@ -638,6 +691,34 @@ class BubbleBarAnimationHelperTest {
     private fun BubbleOverflow.initialize(container: ViewGroup): BubbleOverflow {
         activityScenario.onActivity { container.addView(bubbleBarExpandedView) }
         return this
+    }
+
+    private fun verifyBubbleIncludesFocusOutline(toBubble: Bubble) {
+        val borderWidth =
+            context.resources.getDimensionPixelSize(R.dimen.bubble_bar_expanded_view_border_width)
+        val baseWidth = bubblePositioner.getExpandedViewWidthForBubbleBar(false)
+        val baseHeight = bubblePositioner.getExpandedViewHeightForBubbleBar(false)
+
+        val lp = toBubble.bubbleBarExpandedView!!.layoutParams as FrameLayout.LayoutParams
+        assertThat(lp.width).isEqualTo(baseWidth + 2 * borderWidth)
+        assertThat(lp.height).isEqualTo(baseHeight + 2 * borderWidth)
+
+        val expectedBounds = Rect()
+        bubblePositioner.getBubbleBarExpandedViewBounds(
+            bubblePositioner.isBubbleBarOnLeft,
+            false /* isOverflow */,
+            expectedBounds,
+        )
+        assertThat(toBubble.bubbleBarExpandedView!!.isTaskFocused).isTrue()
+        assertThat(toBubble.bubbleBarExpandedView!!.x).isEqualTo(expectedBounds.left.toFloat())
+        assertThat(toBubble.bubbleBarExpandedView!!.y).isEqualTo(expectedBounds.top.toFloat())
+
+        // Verify TaskView is inset to leave room for the focus outline, with the original size.
+        val taskView = toBubble.taskView!!
+        assertThat(taskView.left).isEqualTo(borderWidth)
+        assertThat(taskView.top).isEqualTo(borderWidth)
+        assertThat(taskView.right).isEqualTo(baseWidth + borderWidth)
+        assertThat(taskView.bottom).isEqualTo(baseHeight + borderWidth)
     }
 
     class TestActivity : Activity() {

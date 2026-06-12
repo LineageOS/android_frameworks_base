@@ -20,7 +20,7 @@
     android:maxHeight="@dimen/volume_dialog_slider_height">
 
     <androidx.compose.ui.platform.ComposeView
-        android:id="@+id/volume_dialog_slider_horizontal"
+        android:id="@+id/volume_dialog_slider"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"

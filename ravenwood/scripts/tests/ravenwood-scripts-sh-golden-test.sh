@@ -121,49 +121,70 @@ run_all_commands() {
     run_test "Help (long option)" run-ravenwood-tests-wrapper-no-dry --help
 
     run_test "Smoke tests" run-ravenwood-tests-wrapper -s
+    run_test "Smoke tests (long option)" run-ravenwood-tests-wrapper --smoke
 
     run_test "Exclude large tests" run-ravenwood-tests-wrapper -L
+    run_test "Exclude large tests (long option)" run-ravenwood-tests-wrapper --exclude-large
 
     # This would just change the "list test" option.
     run_test "With -r" run-ravenwood-tests-wrapper -r
+    run_test "With -r (long option)" run-ravenwood-tests-wrapper --only-fbr
 
     run_test "-r with smoke tests" run-ravenwood-tests-wrapper -r -s
+    run_test "-r with smoke tests (long option)" run-ravenwood-tests-wrapper --only-fbr --smoke
 
     run_test "Run specific tests" run-ravenwood-tests-wrapper -s TestX TestY
+    run_test "Run specific tests (long option)" run-ravenwood-tests-wrapper --smoke TestX TestY
 
     run_test "Run specific tests with -s" run-ravenwood-tests-wrapper -s TestX TestY
+    run_test "Run specific tests with -s (long option)" run-ravenwood-tests-wrapper --smoke TestX TestY
 
     run_test "Run specific tests with -m with more flags" run-ravenwood-tests-wrapper -m TestX -m "TestY TestZ" -t
+    run_test "Run specific tests with -m with more flags (long option)" run-ravenwood-tests-wrapper --test-module TestX --test-module "TestY TestZ" --no-build
 
     run_test "Inclusion" run-ravenwood-tests-wrapper -f '(Test[2345])'
+    run_test "Inclusion (long option)" run-ravenwood-tests-wrapper --include-re '(Test[2345])'
 
     run_test "Exclusion" run-ravenwood-tests-wrapper -x '(Test[2345])'
+    run_test "Exclusion (long option)" run-ravenwood-tests-wrapper --exclude-re '(Test[2345])'
 
     ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) " run-ravenwood-tests-wrapper -D
+    ALL_TESTS="DeviceTest1 DeviceTest2" run_test "Run device tests (-D) (long option)" run-ravenwood-tests-wrapper --device-only
 
     run_test "Run with disabled tests" run-ravenwood-tests-wrapper -R
+    run_test "Run with disabled tests (long option)" run-ravenwood-tests-wrapper --run-disabled
 
     run_test "Run with disabled tests with ...SKIP=1" run-ravenwood-tests-wrapper -S
+    run_test "Run with disabled tests with ...SKIP=1 (long option)" run-ravenwood-tests-wrapper --run-disabled-as-skip
 
     RAVENWOOD_RUN_DISABLED_TESTS=xxx RAVENWOOD_FORCE_FILTER_REGEX=yyy run_test "Make sure env vars are printed" run-ravenwood-tests-wrapper
 
     run_test "Run only disabled tests" run-ravenwood-tests-wrapper -X
+    run_test "Run only disabled tests (long option)" run-ravenwood-tests-wrapper --only-disabled
 
     run_test "Clean output" run-ravenwood-tests-wrapper -c
+    run_test "Clean output (long option)" run-ravenwood-tests-wrapper --clean-output
 
     run_test "Live logcat" run-ravenwood-tests-wrapper -t
+    run_test "Live logcat (long option)" run-ravenwood-tests-wrapper --no-build
 
     RAVENWOOD_LOG_OUT=- run_test "No live logcat" run-ravenwood-tests-wrapper -T
+    RAVENWOOD_LOG_OUT=- run_test "No live logcat (long option)" run-ravenwood-tests-wrapper --no-live-log
 
     run_test "Wait for debugger" run-ravenwood-tests-wrapper -w
+    run_test "Wait for debugger (long option)" run-ravenwood-tests-wrapper --wait-for-debugger
 
     run_test "Dump only" run-ravenwood-tests-wrapper -P
+    run_test "Dump only (long option)" run-ravenwood-tests-wrapper --dump-tests-only
 
     run_test "Filter" run-ravenwood-tests-wrapper -F FilterRegex
+    run_test "Filter (long option)" run-ravenwood-tests-wrapper --filter-re FilterRegex
 
     run_test "Impatient" run-ravenwood-tests-wrapper -I FilterRegex
+    run_test "Impatient (long option)" run-ravenwood-tests-wrapper --impatient FilterRegex
 
     run_test "Even more impatient" run-ravenwood-tests-wrapper -II FilterRegex
+    run_test "Even more impatient (long option)" run-ravenwood-tests-wrapper --impatient --impatient FilterRegex
 
     # Replace "atest" with a touch command to pretend a bugreport was
     # generated. Note it's not a dry-run, so that touch is actually
@@ -173,10 +194,16 @@ run_all_commands() {
     RRT_START_TIME=20300102-030405 ATEST="touch_bugreport" run_test "Generate bugreport" run-ravenwood-tests-wrapper-no-dry
 
     run_test "No experimental API" run-ravenwood-tests-wrapper -E
+    run_test "No experimental API (long option)" run-ravenwood-tests-wrapper --no-experimental
 
     # Run the `false` command to get exit code 1. (`false` would conveniently ignore the arguments like --class-level-report)
     # We actually need to run it, so disable dry-run.
     ATEST="false" run_test "Atest returned 1" run-ravenwood-tests-wrapper-no-dry -m TestX
+    ATEST="false" run_test "Atest returned 1 (long option)" run-ravenwood-tests-wrapper-no-dry --test-module TestX
+
+    run_test "Flags after test modules" run-ravenwood-tests-wrapper TestX TestY TestZ -t --wait-for-debugger
+
+    run_test "Bash completion" bash -c ". <($target_script --bash-completion) && declare -f _run_ravenwood_tests > /dev/null && echo 'Function _run_ravenwood_tests is defined'"
 
     echo "== All commands finished =="
 }
@@ -195,7 +222,9 @@ command_out=/tmp/$$.tmp
 output_filter() {
     # RAVENWOOD_TEST_ENABLEMENT_POLICY has full paths filenames,
     # which is unstable. Let's just remove the value...
-    sed -e "/^RAVENWOOD_TEST_ENABLEMENT_POLICY/{s/=.*/=.../}"
+    sed -e "/^RAVENWOOD_TEST_ENABLEMENT_POLICY/{s/=.*/=.../}" \
+        -e "s/[[:space:]]*$//" \
+        -e "s|[^ <(]*/run-ravenwood-tests.sh|run-ravenwood-tests.sh|g"
 }
 
 cat <<'EOF'

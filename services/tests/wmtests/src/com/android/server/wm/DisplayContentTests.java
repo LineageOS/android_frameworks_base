@@ -165,6 +165,9 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.DisplayContentProto;
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.DisplayFramesProto;
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice.WindowContainerChildProto;
 import com.android.server.LocalServices;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.wm.utils.WmDisplayCutout;
@@ -176,10 +179,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
-
-import perfetto.protos.Windowmanagerservice.DisplayContentProto;
-import perfetto.protos.Windowmanagerservice.DisplayFramesProto;
-import perfetto.protos.Windowmanagerservice.WindowContainerChildProto;
 
 import java.util.ArrayList;
 import java.util.Arrays;

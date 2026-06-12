@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.desktopmode.homescreenpeeking
 
-import android.animation.AnimatorTestRule
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
@@ -47,15 +46,16 @@ import com.android.wm.shell.TestShellExecutor
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.shared.animation.PhysicsAnimatorTestUtils
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
 import java.util.function.Supplier
 import kotlin.test.assertFalse
+import org.junit.After
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -76,7 +76,6 @@ import org.mockito.kotlin.whenever
 @RunWithLooper
 @RunWith(AndroidTestingRunner::class)
 class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
-    @JvmField @Rule val animatorTestRule = AnimatorTestRule(this)
     private val desktopHomeScreenPeekState = mock<DesktopHomeScreenPeekState>()
     private val mainExecutor = TestShellExecutor()
     private val transitions = mock<Transitions>()
@@ -95,6 +94,9 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
+        PhysicsAnimatorTestUtils.prepareForTest()
+        PhysicsAnimatorTestUtils.setAllAnimationsBlock(true)
+
         whenever(transactionSupplier.get()).thenReturn(transaction)
         stubTransaction(transaction)
 
@@ -121,6 +123,11 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 handler,
                 shellInit,
             )
+    }
+
+    @After
+    fun tearDown() {
+        PhysicsAnimatorTestUtils.tearDown()
     }
 
     private fun stubTransaction(t: SurfaceControl.Transaction) {
@@ -183,7 +190,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         syncedFinishCbCaptor.firstValue.onTransitionFinished(null)
 
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
 
         verify(finishCallback).onTransitionFinished(any())
     }
@@ -210,7 +216,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
 
         assertTrue(result)
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
         verify(finishCallback).onTransitionFinished(anyOrNull())
     }
 
@@ -310,7 +315,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
                 finishCallback,
             )
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
 
         assertTrue(result)
         // desktop task was animated
@@ -365,7 +369,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         verify(startTransaction).setAlpha(eq(homeChange.leash), eq(0f))
         verify(startTransaction).setAlpha(eq(wallpaperChange.leash), eq(1f))
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
         // Assert finish states
         verify(finishTransaction).setAlpha(eq(homeChange.leash), eq(1f))
         verify(finishTransaction).setAlpha(eq(wallpaperChange.leash), eq(0f))
@@ -415,7 +418,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         // Unpeeking: start states
         verify(startTransaction).setAlpha(eq(wallpaperChange.leash), eq(0f))
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
         // Assert finish states
         verify(finishTransaction).setAlpha(eq(wallpaperChange.leash), eq(1f))
         verify(finishCallback).onTransitionFinished(null)
@@ -472,7 +474,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         verify(startTransaction).setAlpha(eq(homeChange1.leash), eq(0f))
         verify(startTransaction).setAlpha(eq(wallpaperChange1.leash), eq(1f))
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
         verify(finishTransaction).setAlpha(eq(homeChange0.leash), eq(1f))
         verify(finishTransaction).setAlpha(eq(wallpaperChange0.leash), eq(0f))
         verify(finishTransaction).setAlpha(eq(homeChange1.leash), eq(1f))
@@ -529,7 +530,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         verify(startTransaction).setAlpha(eq(wallpaperChange0.leash), eq(0f))
         verify(startTransaction).setAlpha(eq(wallpaperChange1.leash), eq(0f))
         mainExecutor.flushAll()
-        animatorTestRule.advanceTimeBy(TIME_MS)
         verify(finishTransaction).setAlpha(eq(wallpaperChange0.leash), eq(1f))
         verify(finishTransaction).setAlpha(eq(wallpaperChange1.leash), eq(1f))
         verify(finishCallback).onTransitionFinished(null)
@@ -648,7 +648,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         mainExecutor.flushAll()
 
         verify(interactionJankMonitor).begin(any())
-        animatorTestRule.advanceTimeBy(TIME_MS)
         verify(interactionJankMonitor).end(eq(CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK))
     }
 
@@ -673,7 +672,6 @@ class DesktopHomeScreenPeekTransitionHandlerTest : ShellTestCase() {
         mainExecutor.flushAll()
 
         verify(interactionJankMonitor).begin(any())
-        animatorTestRule.advanceTimeBy(TIME_MS)
         verify(interactionJankMonitor).end(eq(CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK))
     }
 

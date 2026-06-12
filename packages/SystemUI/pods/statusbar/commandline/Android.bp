@@ -21,9 +21,11 @@ java_library {
     name: "com.android.systemui.statusbar.commandline_api",
     defaults: ["sysui_api"],
     static_libs: [
+        // go/keep-sorted start
         "androidx.annotation_annotation",
         "androidx.core_core",
         "androidx.core_core-ktx",
+        // go/keep-sorted end
     ],
 }
 
@@ -31,10 +33,8 @@ java_library {
     name: "com.android.systemui.statusbar.commandline_testlib",
     defaults: ["sysui_testlib"],
     static_libs: [
-        "androidx.test.ext.junit-nodeps",
-        "androidx.test.runner-nodeps",
+        // go/keep-sorted start
         "com.android.systemui.statusbar.commandline_api",
-        "junit",
-        "mockito",
+        // go/keep-sorted end
     ],
 }

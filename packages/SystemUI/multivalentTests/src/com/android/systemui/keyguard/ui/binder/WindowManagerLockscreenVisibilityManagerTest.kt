@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.binder
 
 import android.app.IActivityTaskManager
+import android.app.trust.TrustManager
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
@@ -30,6 +31,7 @@ import com.android.internal.widget.LockPatternUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.WindowManagerLockscreenVisibilityManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardShowWhileAwakeInteractor
@@ -80,6 +82,7 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
     @Mock private lateinit var keyguardShowWhileAwakeInteractor: KeyguardShowWhileAwakeInteractor
     @Mock private lateinit var selectedUserInteractor: SelectedUserInteractor
     @Mock private lateinit var deviceEntryInteractor: DeviceEntryInteractor
+    @Mock private lateinit var trustManager: TrustManager
 
     @Before
     fun setUp() {
@@ -100,6 +103,7 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
                 lockPatternUtils = lockPatternUtils,
                 keyguardShowWhileAwakeInteractor = keyguardShowWhileAwakeInteractor,
                 deviceEntryInteractor = { deviceEntryInteractor },
+                trustManager = trustManager,
             )
     }
 
@@ -402,5 +406,43 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
         // Shouldn't be anything left in the queue.
         uiBgExecutor.runAllReady()
         verifyNoMoreInteractions(activityTaskManagerService)
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun setLockscreenShowing_trustManagerReportKeyguardShowingChanged() {
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        verify(trustManager).reportKeyguardShowingChanged()
+
+        underTest.setLockscreenShowing(false)
+        uiBgExecutor.runAllReady()
+        verify(trustManager, times(2)).reportKeyguardShowingChanged()
+
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        verify(trustManager, times(3)).reportKeyguardShowingChanged()
+
+        // no change in state will NOT call reportKeyguardShowingChanged
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        verify(trustManager, times(3)).reportKeyguardShowingChanged()
+
+        underTest.setLockscreenShowing(false)
+        uiBgExecutor.runAllReady()
+        verify(trustManager, times(4)).reportKeyguardShowingChanged()
+
+        // no change in state will NOT call reportKeyguardShowingChanged
+        underTest.setLockscreenShowing(false)
+        uiBgExecutor.runAllReady()
+        verify(trustManager, times(4)).reportKeyguardShowingChanged()
+    }
+
+    @Test
+    @EnableSceneContainer
+    fun setLockscreenShowingFalse_trustManagerReportKeyguardShowingChanged() {
+        underTest.setLockscreenShowing(false)
+        uiBgExecutor.runAllReady()
+        verify(trustManager).reportKeyguardShowingChanged()
     }
 }

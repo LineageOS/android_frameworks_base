@@ -1,8 +1,8 @@
 policy_metadata {
   identifier {
     field_name: "APP_INSTALL"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "ApplicationManagement"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -12,13 +12,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.PolicyIdentifier.AppInstallValue"
-      documentation: "Possible values {@link APP_INSTALL}\n\n@hide"
+      int_def_name: "android.app.admin.policy.ApplicationManagement.AppInstallValue"
+      documentation: "Possible values {@link #APP_INSTALL} "
       values {
         field_name {
           field_name: "APP_INSTALL_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "ApplicationManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Installing Apps is allowed."
@@ -26,8 +26,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "APP_INSTALL_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "ApplicationManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Installing Apps is disallowed."
@@ -53,8 +53,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "APP_UNINSTALL"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "ApplicationManagement"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -64,13 +64,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 1
-      int_def_name: "android.app.admin.PolicyIdentifier.AppUninstallValue"
-      documentation: "Possible values {@link APP_UNINSTALL}\n\n@hide"
+      int_def_name: "android.app.admin.policy.ApplicationManagement.AppUninstallValue"
+      documentation: "Possible values {@link #APP_UNINSTALL} "
       values {
         field_name {
           field_name: "APP_UNINSTALL_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "ApplicationManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Uninstalling Apps is allowed."
@@ -78,8 +78,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "APP_UNINSTALL_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "ApplicationManagement"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Uninstalling Apps is disallowed."
@@ -117,7 +117,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.AssistContentValue"
-      documentation: "Possible values for {@link #ASSIST_CONTENT}.\n\n@hide"
+      documentation: "Possible values for {@link #ASSIST_CONTENT}. "
       values {
         field_name {
           field_name: "ASSIST_CONTENT_DISALLOWED"
@@ -170,7 +170,7 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       int_def_name: "android.app.admin.policy.DateTime.AutoTimeValue"
-      documentation: "Possible values {@link AUTO_TIME}\n\n@hide"
+      documentation: "Possible values {@link AUTO_TIME}"
       values {
         field_name {
           field_name: "AUTO_TIME_USER_CHOICE"
@@ -244,7 +244,7 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       int_def_name: "android.app.admin.policy.DateTime.AutoTimeZoneValue"
-      documentation: "Possible values {@link #AUTO_TIME_ZONE}\n\n@hide"
+      documentation: "Possible values {@link #AUTO_TIME_ZONE}"
       values {
         field_name {
           field_name: "AUTO_TIME_ZONE_USER_CHOICE"
@@ -319,7 +319,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.BluetoothSharingValue"
-      documentation: "Possible values {@link BLUETOOTH_SHARING}\n\n@hide"
+      documentation: "Possible values {@link BLUETOOTH_SHARING} "
       values {
         field_name {
           field_name: "BLUETOOTH_SHARING_DISALLOWED"
@@ -359,8 +359,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "CONTENT_SAFETY_APPS"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "ApplicationManagement"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "List<android.app.admin.PackageIdentifier>"
@@ -398,7 +398,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.EasterEggsValue"
-      documentation: "Possible values {@link EASTER_EGGS}\n\n@hide"
+      documentation: "Possible values {@link EASTER_EGGS} "
       values {
         field_name {
           field_name: "EASTER_EGGS_DISALLOWED"
@@ -449,7 +449,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.FactoryResetValue"
-      documentation: "Possible values {@link FACTORY_RESET}\n\n@hide"
+      documentation: "Possible values {@link FACTORY_RESET} "
       values {
         field_name {
           field_name: "FACTORY_RESET_DISALLOWED"
@@ -527,7 +527,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.PolicyIdentifier.ManagedEsimOutgoingTransfer"
-      documentation: "@hide "
+      documentation: "TODO: Document this properly. "
       values {
         field_name {
           field_name: "MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED"
@@ -567,6 +567,61 @@ policy_metadata {
 }
 policy_metadata {
   identifier {
+    field_name: "NETWORK_LOGGING"
+    class_name: "Reporting"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether network logging is enabled or disabled.\n\n<p> Network logs contain DNS lookup and connect() library call events. The following library\n    functions are recorded while network logging is active:\n    <ul>\n      <li>{@code getaddrinfo()}</li>\n      <li>{@code gethostbyname()}</li>\n      <li>{@code connect()}</li>\n    </ul>\n\n<p> Network logging is a low-overhead tool for forensics but it is not guaranteed to use\n    full system call logging; event reporting is enabled by default for all processes but not\n    strongly enforced.\n    Events from applications using alternative implementations of libc, making direct kernel\n    calls, or deliberately obfuscating traffic may not be recorded.\n\n<p> Some common network events may not be reported. For example:\n    <ul>\n      <li>Applications may hardcode IP addresses to reduce the number of DNS lookups, or use\n          an alternative system for name resolution, and so avoid calling\n          {@code getaddrinfo()} or {@code gethostbyname}.</li>\n      <li>Applications may use datagram sockets for performance reasons, for example\n          for a game client. Calling {@code connect()} is unnecessary for this kind of\n          socket, so it will not trigger a network event.</li>\n    </ul>\n\n<p> It is possible to directly intercept layer 3 traffic leaving the device using an\n    always-on VPN service.\n    See {@link DevicePolicyManager#setAlwaysOnVpnPackage}\n    and {@link android.net.VpnService} for details.\n\n<p><strong>Note:</strong> The device owner won't be able to retrieve network logs if there\nare unaffiliated secondary users or profiles on the device, regardless of whether the\nfeature is enabled. Logs will be discarded if the internal buffer fills up while waiting for\nall users to become affiliated. Therefore it's recommended that affiliation ids are set for\nnew users as soon as possible after provisioning via\n{@link DevicePolicyManager#setAffiliationIds}.\n\n@see DevicePolicyManager#setAffiliationIds\n@see DevicePolicyManager#retrieveNetworkLogs"
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.policy.Reporting.NetworkLoggingValue"
+      documentation: "Possible values for {@link #NETWORK_LOGGING}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "NETWORK_LOGGING_ENABLED"
+          class_name: "Reporting"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Network logging is enabled."
+      }
+      values {
+        field_name {
+          field_name: "NETWORK_LOGGING_DISABLED"
+          class_name: "Reporting"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Network logging is disabled."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_NETWORK_LOGGING"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_network_logging_enabled"
+}
+policy_metadata {
+  identifier {
     field_name: "PHYSICAL_SIM"
     class_name: "DeviceConnectivityManagement"
     package_name: "android.app.admin.policy"
@@ -580,7 +635,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.PhysicalSimValue"
-      documentation: "@hide "
+      documentation: "TODO: Document this properly. "
       values {
         field_name {
           field_name: "PHYSICAL_SIM_ALLOWED"
@@ -631,7 +686,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.SafeBootValue"
-      documentation: "Possible values {@link SAFE_BOOT}\n\n@hide"
+      documentation: "Possible values {@link SAFE_BOOT} "
       values {
         field_name {
           field_name: "SAFE_BOOT_DISALLOWED"
@@ -681,7 +736,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.ScreenCaptureValue"
-      documentation: "Possible values {@link SCREEN_CAPTURE}\n\n@hide"
+      documentation: "Possible values {@link SCREEN_CAPTURE} "
       values {
         field_name {
           field_name: "SCREEN_CAPTURE_DISALLOWED"
@@ -733,7 +788,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.UniversalClipboardValue"
-      documentation: "Possible values {@link UNIVERSAL_CLIPBOARD}\n\n@hide"
+      documentation: "Possible values {@link UNIVERSAL_CLIPBOARD} "
       values {
         field_name {
           field_name: "UNIVERSAL_CLIPBOARD_DISALLOWED"
@@ -787,7 +842,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.UntrustedAppsValue"
-      documentation: "Possible values for {@link #UNTRUSTED_APPS}.\n\n@hide"
+      documentation: "Possible values for {@link #UNTRUSTED_APPS}. "
       values {
         field_name {
           field_name: "UNTRUSTED_APPS_ALLOWED"
@@ -841,7 +896,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.PolicyIdentifier.UserConfiguredVpnValue"
-      documentation: "Possible values {@link #USER_CONFIGURED_VPN}\n\n@hide"
+      documentation: "Possible values {@link #USER_CONFIGURED_VPN} "
       values {
         field_name {
           field_name: "USER_CONFIGURED_VPN_DISALLOWED"
@@ -897,7 +952,7 @@ policy_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.VerifyAppsValue"
-      documentation: "Possible values {@link #VERIFY_APPS}\n\n@hide"
+      documentation: "Possible values {@link #VERIFY_APPS} "
       values {
         field_name {
           field_name: "VERIFY_APPS_ENFORCED"
@@ -950,7 +1005,7 @@ policy_metadata {
     enum_metadata {
       default_value: 1
       int_def_name: "android.app.admin.PolicyIdentifier.WifiNetworkSelectionValue"
-      documentation: "Possible values for {@link #WIFI_NETWORK_SELECTION}\n\n@hide"
+      documentation: "Possible values for {@link #WIFI_NETWORK_SELECTION} "
       values {
         field_name {
           field_name: "WIFI_NETWORK_SELECTION_NO_RESTRICTION"
@@ -1002,6 +1057,20 @@ policy_groups {
     package_name: "android.app.admin"
   }
   documentation: "Represents a type safe identifier for a policy. Use it as a key for {@link\nDevicePolicyManager#setPolicy setPolicy} and related APIs.\n\n<p>Policies should be structured as:\n\n<pre>{@code\n{@literal @}TypePolicyDefinition\nprivate static final PolicyIdentifier<Type> POLICY_NAME =\n    new PolicyIdentifier<>(\"POLICY_NAME\");\n}</pre>\n\n<p>Currently policy definitions are restricted to fields of {@link PolicyIdentifier}. This\nrestriction might be lifted in the future.\n\n@param <T> Represents the type of the value that is associated with this identifier."
+}
+policy_groups {
+  class_name {
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Advanced security settings. These policies could make a managed device less secure, so DPCs might\nwant to consider always setting these policies."
+}
+policy_groups {
+  class_name {
+    class_name: "ApplicationManagement"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Class containing application management policies."
 }
 policy_groups {
   class_name {

@@ -23,7 +23,6 @@ package {
 
 cc_defaults {
     name: "idmap2_defaults",
-    cpp_std: "gnu++2b",
     tidy: true,
     tidy_checks: [
         "modernize-*",

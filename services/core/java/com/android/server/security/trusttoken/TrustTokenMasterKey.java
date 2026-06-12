@@ -25,12 +25,9 @@ import android.security.trusttoken.TrustTokenUnavailableException;
 import android.util.Pair;
 import android.util.Slog;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
-import java.security.KeyFactory;
-import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -39,15 +36,12 @@ import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
 import java.security.PrivateKey;
 import java.security.ProviderException;
-import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
 import java.security.UnrecoverableEntryException;
 import java.security.cert.CertificateException;
 import java.security.spec.AlgorithmParameterSpec;
-import java.security.spec.InvalidKeySpecException;
 import java.security.spec.InvalidParameterSpecException;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -61,11 +55,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
-
-import co.nstant.in.cbor.CborBuilder;
-import co.nstant.in.cbor.CborEncoder;
-import co.nstant.in.cbor.CborException;
-import co.nstant.in.cbor.model.DataItem;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Represents the master key that's used to encrypt and attest per-TrustToken keys.
@@ -77,16 +67,17 @@ import co.nstant.in.cbor.model.DataItem;
 final class TrustTokenMasterKey {
     private static final String TAG = "TrustTokenMasterKey";
     private static final String ANDROID_KEY_STORE = "AndroidKeyStore";
+    private static final int MINI_BATCH_SIZE = 50;
 
     @NonNull private final String mKeyPrefix;
     @NonNull private final KeyStoreHelper mHelper;
-    @NonNull private final SecretKey mEncryptionKey;
+    @NonNull private final SecretKey mMasterKey;
     private AtomicLong mAttestationKeySequence = new AtomicLong(0);
 
     @NonNull
     static TrustTokenMasterKey generateMasterKey(@NonNull String keyPrefix) {
         var helper = new KeyStoreHelper();
-        var encryptionKey = helper.generateEncryptionKey(encryptionKeyAlias(keyPrefix));
+        var encryptionKey = helper.generateMasterEncryptionKey(encryptionKeyAlias(keyPrefix));
         return new TrustTokenMasterKey(keyPrefix, helper, encryptionKey);
     }
 
@@ -108,29 +99,54 @@ final class TrustTokenMasterKey {
 
     @NonNull
     byte[] sign(@NonNull TrustTokenKey key, @NonNull byte[] message) {
-        PrivateKey privateKey =
-                mHelper.unwrap(mEncryptionKey, key.getPrivateKey(), key.getPublicKey());
-        return mHelper.sign(privateKey, message);
+        // The wrapping key itself is wrapped by the master key.
+        SecretKey wrappingKey;
+        try {
+            wrappingKey = mHelper.unwrap(mMasterKey, key.getWrappingKey());
+        } catch (InvalidKeyException e) {
+            throw new TrustTokenUnavailableException(
+                    TrustTokenUnavailableException.ERROR_MASTER_KEY, "master key invalidated", e);
+        }
+        return new com.google.android.security.trusttoken.TrustTokenKey(
+                        key.getPublicKey(), key.getPrivateKey())
+                .signChallenge(wrappingKey, message);
     }
 
     @NonNull
     Pair<List<TrustTokenKey>, TrustTokenBatchAttestation> generatePerTokenKeys(
-            int num, CancellationSignal cancellation) {
+            int num, CancellationSignal cancellation) throws TrustTokenUnavailableException {
         var keys = new ArrayList<TrustTokenKey>(num);
         MessageDigest digest = mHelper.sha256Digest();
-        for (int i = 0; i < num; i += 1) {
-            // It takes ~10ms to generate one key. Check for cancellation every 50 keys
-            // to balance between the cancellation latency and the performance.
-            if (i % 50 == 0) {
-                cancellation.throwIfCanceled();
+        KeyGenerator wrappingKeyGenerator;
+        try {
+            wrappingKeyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES);
+            wrappingKeyGenerator.init(256);
+        } catch (NoSuchAlgorithmException impossible) {
+            // CTS guarantees AES is supported.
+            throw new AssertionError(impossible);
+        }
+        for (int i = 0; i < num; i += MINI_BATCH_SIZE) {
+            cancellation.throwIfCanceled();
+            SecretKey wrappingKey = wrappingKeyGenerator.generateKey();
+            // Wrap the wrapping key with the master key to anchor it to the hardware Keystore.
+            byte[] wrappingKeyWrapped;
+            try {
+                wrappingKeyWrapped = mHelper.wrap(mMasterKey, wrappingKey);
+            } catch (InvalidKeyException e) {
+                throw new TrustTokenUnavailableException(
+                        TrustTokenUnavailableException.ERROR_MASTER_KEY,
+                        "master key invalidated",
+                        e);
             }
-            KeyPair key = mHelper.generateKeyPair();
-            byte[] publicKey = mHelper.encodePublic(key.getPublic());
-            // Use the public key as the AAD so that we can easily verify that the public key and
-            // the private key are a pair.
-            byte[] privateKey = mHelper.wrap(mEncryptionKey, key.getPrivate(), publicKey);
-            digest.update(publicKey);
-            keys.add(new TrustTokenKey(publicKey, privateKey));
+            int batchSize = Math.min(MINI_BATCH_SIZE, num - i);
+            for (var key :
+                    com.google.android.security.trusttoken.TrustTokenKey.batchGenerateAndWrap(
+                            wrappingKey, batchSize)) {
+                digest.update(key.getPublicKey());
+                keys.add(
+                        new TrustTokenKey(
+                                key.getPublicKey(), wrappingKeyWrapped, key.getPrivateKey()));
+            }
         }
         // The attestation certificate chain contains short-lived certificates. Since we have little
         // insights into their lifecycles, we generate a new attestation key each time.
@@ -156,7 +172,7 @@ final class TrustTokenMasterKey {
             @NonNull SecretKey encryptionKey) {
         mKeyPrefix = keyPrefix;
         mHelper = helper;
-        mEncryptionKey = encryptionKey;
+        mMasterKey = encryptionKey;
     }
 
     @NonNull
@@ -173,25 +189,12 @@ final class TrustTokenMasterKey {
     }
 
     private static class KeyStoreHelper {
-        private static final String ED25519 = "Ed25519";
-        // COSE IANA IDs needed for Ed25519 CoseKey
-        private static final int KEY_PARAMETER_KEY_TYPE = 1;
-        private static final int KEY_TYPE_OKP = 1;
-        private static final int KEY_PARAMETER_CURVE = -1;
-        private static final int KEY_PARAMETER_X = -2;
-        private static final int CURVE_OKP_ED25519 = 6;
-
         @NonNull private final KeyStore mKeyStore;
-        @NonNull private final KeyPairGenerator mPerTokenKeyGenerator;
-        @NonNull private final KeyFactory mKeyFactory;
 
         KeyStoreHelper() {
             try {
                 mKeyStore = KeyStore.getInstance(ANDROID_KEY_STORE);
                 mKeyStore.load(null);
-                mPerTokenKeyGenerator = KeyPairGenerator.getInstance(ED25519);
-                mPerTokenKeyGenerator.initialize(255);
-                mKeyFactory = KeyFactory.getInstance(ED25519);
             } catch (KeyStoreException
                     | CertificateException
                     | IOException
@@ -220,54 +223,14 @@ final class TrustTokenMasterKey {
             }
         }
 
-        KeyPair generateKeyPair() {
-            return mPerTokenKeyGenerator.generateKeyPair();
-        }
-
-        byte[] encodePublic(PublicKey key) {
-            byte[] rawKey;
-            try {
-                rawKey = mKeyFactory.getKeySpec(key, RawEncodedKeySpec.class).getEncoded();
-            } catch (InvalidKeySpecException impossible) {
-                // This method only encodes the public key, and RawEncodedKeySpec is valid.
-                throw new AssertionError(impossible);
-            }
-            // This must comply with RFC9052 Section 4.1, so that we can match keys by bytes.
-            // TODO(b/418280383): Explore if we can use cose_lib.
-            List<DataItem> items =
-                    new CborBuilder()
-                            .addMap()
-                            .put(KEY_PARAMETER_KEY_TYPE, KEY_TYPE_OKP)
-                            .put(KEY_PARAMETER_CURVE, CURVE_OKP_ED25519)
-                            .put(KEY_PARAMETER_X, rawKey)
-                            .end()
-                            .build();
-            var output = new ByteArrayOutputStream();
-            var encoder = new CborEncoder(output);
-            try {
-                encoder.encode(items);
-            } catch (CborException impossible) {
-                // We should always be able to encode an Ed25519 key.
-                throw new AssertionError(impossible);
-            }
-            return output.toByteArray();
-        }
-
         @NonNull
-        byte[] wrap(SecretKey masterKey, PrivateKey toWrap, byte[] aad) {
+        byte[] wrap(SecretKey masterKey, SecretKey toWrap) throws InvalidKeyException {
             // Use ENCRYPT_MODE instead of WRAP_MODE so that we can do AEAD.
             Cipher cipher = getCipher(Cipher.ENCRYPT_MODE, masterKey, null);
-            cipher.updateAAD(aad);
             byte[] wrapped;
             try {
-                wrapped =
-                        cipher.doFinal(
-                                mKeyFactory
-                                        .getKeySpec(toWrap, PKCS8EncodedKeySpec.class)
-                                        .getEncoded());
-            } catch (IllegalBlockSizeException
-                    | InvalidKeySpecException
-                    | BadPaddingException impossible) {
+                wrapped = cipher.doFinal(toWrap.getEncoded());
+            } catch (IllegalBlockSizeException | BadPaddingException impossible) {
                 // The block size, the key spec and the padding are known to be valid.
                 throw new AssertionError(impossible);
             }
@@ -281,7 +244,7 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        PrivateKey unwrap(SecretKey masterKey, byte[] wrapped, byte[] aad) {
+        SecretKey unwrap(SecretKey masterKey, byte[] wrapped) throws InvalidKeyException {
             EncryptedPrivateKeyInfo encryptedKey;
             try {
                 encryptedKey = new EncryptedPrivateKeyInfo(wrapped);
@@ -297,11 +260,11 @@ final class TrustTokenMasterKey {
                 throw new IllegalArgumentException("invalid key", e);
             }
             Cipher cipher = getCipher(Cipher.DECRYPT_MODE, masterKey, params);
-            cipher.updateAAD(aad);
             try {
-                return mKeyFactory.generatePrivate(
-                        new PKCS8EncodedKeySpec(cipher.doFinal(encryptedKey.getEncryptedData())));
-            } catch (InvalidKeySpecException | BadPaddingException | IllegalBlockSizeException e) {
+                return new SecretKeySpec(
+                        cipher.doFinal(encryptedKey.getEncryptedData()),
+                        KeyProperties.KEY_ALGORITHM_AES);
+            } catch (BadPaddingException | IllegalBlockSizeException e) {
                 throw new IllegalArgumentException("invalid key", e);
             }
         }
@@ -338,7 +301,7 @@ final class TrustTokenMasterKey {
         }
 
         @NonNull
-        SecretKey generateEncryptionKey(@NonNull String alias) {
+        SecretKey generateMasterEncryptionKey(@NonNull String alias) {
             // Since AndroidKeyStore overwrites existing key with the same alias, we remove the key
             // manually to avoid any incompatibility error.
             try {
@@ -408,7 +371,8 @@ final class TrustTokenMasterKey {
 
         @NonNull
         private static Cipher getCipher(
-                int mode, @NonNull SecretKey key, @Nullable AlgorithmParameterSpec params) {
+                int mode, @NonNull SecretKey key, @Nullable AlgorithmParameterSpec params)
+                throws InvalidKeyException {
             Cipher cipher;
             try {
                 cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -418,7 +382,7 @@ final class TrustTokenMasterKey {
             }
             try {
                 cipher.init(mode, key, params);
-            } catch (InvalidKeyException | InvalidAlgorithmParameterException e) {
+            } catch (InvalidAlgorithmParameterException e) {
                 throw new IllegalStateException("invalid key", e);
             }
             return cipher;

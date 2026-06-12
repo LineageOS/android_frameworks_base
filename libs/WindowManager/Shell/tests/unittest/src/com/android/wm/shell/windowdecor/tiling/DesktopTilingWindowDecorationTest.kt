@@ -228,7 +228,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         )
 
         verify(toggleResizeDesktopTaskTransitionHandler)
-            .startTransition(capture(wctCaptor), any(), any(), eq(true), anyOrNull())
+            .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
             val leftBounds = getLeftTaskBounds()
@@ -300,7 +300,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         )
 
         verify(toggleResizeDesktopTaskTransitionHandler)
-            .startTransition(capture(wctCaptor), any(), any(), eq(true), anyOrNull())
+            .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
             val leftBounds = getRightTaskBounds()
@@ -338,7 +338,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         )
 
         verify(toggleResizeDesktopTaskTransitionHandler, times(1))
-            .startTransition(capture(wctCaptor), any(), any(), eq(true), anyOrNull())
+            .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         verify(returnToDragStartAnimator, times(1)).start(any(), any(), any(), any(), any())
         for (change in wctCaptor.value.changes) {
             val bounds = change.value.configuration.windowConfiguration.bounds
@@ -439,6 +439,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             .startTransition(
                 capture(wctCaptor),
                 any(),
+                any(),
                 capture(callbackCaptor),
                 eq(true),
                 anyOrNull(),
@@ -495,6 +496,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             .startTransition(
                 capture(wctCaptor),
                 any(),
+                any(),
                 capture(callbackCaptor),
                 eq(true),
                 anyOrNull(),
@@ -541,6 +543,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         verify(toggleResizeDesktopTaskTransitionHandler, times(2))
             .startTransition(
                 capture(wctCaptor),
+                any(),
                 any(),
                 capture(callbackCaptor),
                 eq(true),
@@ -589,6 +592,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
         verify(toggleResizeDesktopTaskTransitionHandler, times(2))
             .startTransition(
                 capture(wctCaptor),
+                any(),
                 any(),
                 capture(callbackCaptor),
                 eq(true),
@@ -960,6 +964,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
             .startTransition(
                 capture(wctCaptor),
                 any(),
+                any(),
                 capture(callbackCaptor),
                 eq(true),
                 anyOrNull(),
@@ -1325,7 +1330,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         verify(desksOrganizer).moveTaskToDesk(any(), eq(deskId), eq(task1), any(), any())
         verify(toggleResizeDesktopTaskTransitionHandler)
-            .startTransition(capture(wctCaptor), any(), any(), eq(true), anyOrNull())
+            .startTransition(capture(wctCaptor), any(), any(), any(), eq(true), anyOrNull())
         val wct = wctCaptor.value
         // Ensure reorder is called including parents
         val reorderOp =
@@ -1497,7 +1502,7 @@ class DesktopTilingWindowDecorationTest : ShellTestCase() {
 
         // The callback is passed to toggleResizeDesktopTaskTransitionHandler, invoke it.
         verify(toggleResizeDesktopTaskTransitionHandler, times(2))
-            .startTransition(any(), any(), capture(callbackCaptor), any(), anyOrNull())
+            .startTransition(any(), any(), any(), capture(callbackCaptor), any(), anyOrNull())
         callbackCaptor.allValues[1].invoke()
 
         verify(desktopScrimController).onTilingDividerBarStateChanged(displayId, isVisible = true)

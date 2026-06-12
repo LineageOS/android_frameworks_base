@@ -80,6 +80,7 @@ import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_LOCKTASK;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_PACKAGE_UPDATE;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_TASKS;
+import static com.android.server.wm.ActivityRecord.shouldSkipSavingToXml;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.PAUSING;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
@@ -405,7 +406,7 @@ class Task extends TaskFragment {
     String mCallingFeatureId;
 
     // If the activity that started this task has caption insets excluded from its app bounds.
-    private boolean mIsCaptionInsetsExcluded;
+    private Boolean mIsCaptionInsetsExcluded;
 
     // The aspect ratio of the non-resizeable activity that started this task.
     private float mCompatAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
@@ -1027,8 +1028,11 @@ class Task extends TaskFragment {
             mCallingFeatureId = r.launchedFromFeatureId;
             setIntent(intent != null ? intent : r.intent, info != null ? info : r.info);
             if (!Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
-                updateAppCompatProperties(r);
+                updateAppCompatProperties(r, true /* forceUpdate */);
             }
+        }
+        if (Flags.updateAppCompatPropertiesOnRootChangeBugfix() && r != null) {
+            updateAppCompatProperties(r, updateIdentity);
         }
         setLockTaskAuth(r);
     }
@@ -1235,23 +1239,8 @@ class Task extends TaskFragment {
             cleanUpResourcesForDestroy(oldParent);
         }
 
-        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
-            final TaskDisplayArea oldTda = (oldParent != null)
-                    ? oldParent.asTaskDisplayArea() : null;
-            if (oldTda != null) {
-                final int topLeafTaskUserId = getTopLeafTask().mUserId;
-                if (mRootWindowContainer.shouldTrackBgUserVisibleTasks(topLeafTaskUserId,
-                        oldTda.getDisplayId())) {
-                    // Prune the task from tracking if it is detached, no longer a root task
-                    // (e.g. reparented to an organized task), or moved to a different display.
-                    if (newParent == null || !isRootTask()
-                            || oldTda.getDisplayId() != getDisplayId()) {
-                        mRootWindowContainer.removeBgUserVisibleRootTask(topLeafTaskUserId,
-                                oldTda.getDisplayId(), mTaskId);
-                    }
-                }
-            }
-        }
+        mRootWindowContainer.mTaskRestorationController.onTaskParentChanged(
+                this, oldParent, newParent);
 
         if (display != null) {
             // TODO(b/168037178): Chat with the erosky@ of this code to see if this really makes
@@ -1698,9 +1687,6 @@ class Task extends TaskFragment {
             // Clamp to [1, max].
             maxRecents = Math.min(Math.max(r.info.maxRecents, 1),
                     ActivityTaskManager.getMaxAppRecentsLimitStatic());
-            if (Flags.updateAppCompatPropertiesOnRootChangeBugfix()) {
-                updateAppCompatProperties(r);
-            }
         } else {
             // Otherwise make all added activities match this one.
             r.setActivityType(activityType);
@@ -2062,7 +2048,10 @@ class Task extends TaskFragment {
         mForceNonResizeOverride = resizeOverrides.shouldOverrideForceNonResizeApp();
     }
 
-    private void updateAppCompatProperties(@NonNull ActivityRecord r) {
+    private void updateAppCompatProperties(@NonNull ActivityRecord r, boolean forceUpdate) {
+        if (mIsCaptionInsetsExcluded != null  && !forceUpdate) {
+            return;
+        }
         updateForceResizeOverrides(r);
         mIsCaptionInsetsExcluded = r.mAppCompatController.getSandboxingPolicy()
                 .isCaptionExcludedFromAppBounds(isResizeable());
@@ -2336,13 +2325,11 @@ class Task extends TaskFragment {
             return;
         }
 
-        // 1. Remove from old user if it was tracked.
+        // Remove from old user if it was tracked.
         if (oldUserId != UserHandle.USER_NULL) {
-            mRootWindowContainer.removeBgUserVisibleRootTask(oldUserId, tda.getDisplayId(),
-                    mTaskId);
+            mRootWindowContainer.mTaskRestorationController.removeBgUserVisibleRootTask(
+                    oldUserId, tda.getDisplayId(), mTaskId);
         }
-
-
     }
 
     @Override
@@ -3174,7 +3161,7 @@ class Task extends TaskFragment {
      * app bounds.
      */
     boolean getIsCaptionInsetsExcluded() {
-        return mIsCaptionInsetsExcluded;
+        return mIsCaptionInsetsExcluded != null && mIsCaptionInsetsExcluded;
     }
 
     /**
@@ -4170,12 +4157,8 @@ class Task extends TaskFragment {
     }
 
     private static boolean saveActivityToXml(
-            ActivityRecord r, ActivityRecord first, TypedXmlSerializer out) {
-        if (r.info.persistableMode == ActivityInfo.PERSIST_ROOT_ONLY || !r.isPersistable()
-                || ((r.intent.getFlags() & FLAG_ACTIVITY_NEW_DOCUMENT
-                | FLAG_ACTIVITY_RETAIN_IN_RECENTS) == FLAG_ACTIVITY_NEW_DOCUMENT)
-                && r != first) {
-            // Stop at first non-persistable or first break in task (CLEAR_WHEN_TASK_RESET).
+            ActivityRecord r, ActivityRecord bottomMostActivity, TypedXmlSerializer out) {
+        if (shouldSkipSavingToXml(r, bottomMostActivity)) {
             return true;
         }
         try {

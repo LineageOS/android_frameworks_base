@@ -18,10 +18,29 @@ package com.android.settingslib.metadata.preferencesapi.preconditions
 
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 
-/** Verifies the state of a specific application. */
-class PackageIsEnabled(private val packageName: String) : Precondition {
+/**
+ * Verifies the state of a specific application.
+ *
+ * Supports:
+ * - Instantiation with package name only: `PackageIsEnabled("com.example.app")`
+ * - Instantiation with custom reason resource: `PackageIsEnabled("com.example.app", R.string.custom_reason)`
+ * - Instantiation with custom reason string: `PackageIsEnabled("com.example.app", "custom reason")`
+ */
+class PackageIsEnabled private constructor(
+    private val packageName: String,
+    @StringRes private val reasonRes: Int? = null,
+    private val reasonString: String? = null
+) : Precondition {
+
+    constructor(packageName: String) : this(packageName, null, null)
+
+    constructor(packageName: String, @StringRes reasonRes: Int) : this(packageName, reasonRes, null)
+
+    constructor(packageName: String, reasonString: String) : this(packageName, null, reasonString)
+
     override fun getDescription(context: Context) = "The package '$packageName' must be enabled."
 
     override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
@@ -33,10 +52,18 @@ class PackageIsEnabled(private val packageName: String) : Precondition {
             if (appInfo.enabled) {
                 Allowed
             } else {
-                HardwareUnsupported(getDescription(apiContext.context))
+                buildDisallowed(apiContext.context)
             }
         } catch (e: PackageManager.NameNotFoundException) {
-            HardwareUnsupported(getDescription(apiContext.context))
+            buildDisallowed(apiContext.context)
+        }
+    }
+
+    private fun buildDisallowed(context: Context): ApiPreconditions {
+        return if (reasonRes != null) {
+            HardwareUnsupported(reasonRes)
+        } else {
+            HardwareUnsupported(reasonString ?: getDescription(context))
         }
     }
 }

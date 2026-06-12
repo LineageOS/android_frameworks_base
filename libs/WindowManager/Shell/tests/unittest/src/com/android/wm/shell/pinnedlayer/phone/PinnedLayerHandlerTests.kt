@@ -35,6 +35,7 @@ import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.view.WindowManager.TransitionType
+import android.window.IWindowingLayerChangeCallback
 import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_NONE
 import android.window.TransitionRequestInfo
@@ -873,6 +874,43 @@ class PinnedLayerHandlerTests : ShellTestCase() {
                     .bounds
             )
             .isEqualTo(newBounds)
+    }
+
+    @Test
+    fun handleWindowingLayerChange_pinnedLayer_returnsWctRecordsActiveTransitionAndTriggersDesktopExitCleanup() {
+        val task = sendTransitionRequest(TRANSIT_CHANGE, TASK_ID_0).triggerTask!!
+        val transition = mock<IBinder>()
+        val callback = mock<IWindowingLayerChangeCallback>()
+        val remoteCallback = mock<IRemoteCallback>()
+        val change =
+            TransitionRequestInfo.WindowingLayerChange(WINDOWING_LAYER_PINNED, remoteCallback)
+
+        pinnedLayerHandler.handleWindowingLayerChange(transition, task, change, callback)
+
+        val wctCaptor = ArgumentCaptor.forClass(WindowContainerTransaction::class.java)
+        verify(callback).onResult(wctCaptor.capture())
+
+        val wct = wctCaptor.value
+        assertNotNull(wct, "Result callback should receive WCT, but it's null")
+
+        val active = pinnedLayerController.getActiveTransitions(transition)
+        assertFalse(active.isEmpty(), "activeTransitions should record the pinned task")
+
+        verify(desktopTasksController)
+            .performDesktopExitCleanUp(
+                any(),
+                eq(DESK_ID_0),
+                eq(DISPLAY_ID_0),
+                eq(USER_ID_0),
+                any(),
+                eq(TASK_ID_0),
+                eq(true),
+                eq(false),
+                eq(false),
+                eq(ExitReason.TASK_MOVED_FROM_DESK),
+                eq(true),
+                eq(false),
+            )
     }
 
     private fun verifyCallbackResult(callback: IRemoteCallback, expected: Int) {

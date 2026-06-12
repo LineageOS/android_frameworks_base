@@ -8400,7 +8400,7 @@ public class ActivityManagerService extends IActivityManager.Stub
         final Uri uri = Uri.parse(uriString);
         String name = uri.getAuthority();
         ContentProviderHolder cph = mCpHelper.getContentProviderExternalUnchecked(name, null,
-                Binder.getCallingUid(), "*opencontent*", userId);
+                Binder.getCallingUid(), Binder.getCallingPid(), "*opencontent*", userId);
         ParcelFileDescriptor pfd = null;
         if (cph != null) {
             try {

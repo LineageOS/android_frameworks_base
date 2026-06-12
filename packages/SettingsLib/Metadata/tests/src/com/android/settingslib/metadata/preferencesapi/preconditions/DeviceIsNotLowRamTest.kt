@@ -28,24 +28,25 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.`when` as whenever
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
 class DeviceIsNotLowRamTest {
 
     private val realContext = ApplicationProvider.getApplicationContext<Context>()
-    private val mockContext = mock(Context::class.java)
-    private val mockActivityManager = mock(ActivityManager::class.java)
-    private val apiContext = mock(ApiContext::class.java)
+    private val mockContext = mock<Context>()
+    private val mockActivityManager = mock<ActivityManager>()
+    private val apiContext = mock<ApiContext>()
 
     private lateinit var apiOperationContext: ApiOperationContext
-    private val precondition = DeviceIsNotLowRam()
 
     @Before
     fun setUp() {
-        whenever(mockContext.getSystemService(ActivityManager::class.java))
-            .thenReturn(mockActivityManager)
+        mockContext.stub {
+            on { getSystemService(ActivityManager::class.java) } doReturn mockActivityManager
+        }
         apiOperationContext = ApiOperationContext(
             context = mockContext,
             apiContext = apiContext,
@@ -55,24 +56,28 @@ class DeviceIsNotLowRamTest {
 
     @Test
     fun getDescription_returnsCorrectString() {
-        assertThat(precondition.getDescription(realContext))
+        assertThat(DeviceIsNotLowRam.getDescription(realContext))
             .isEqualTo("The device must not be a low-RAM device.")
     }
 
     @Test
     fun evaluate_whenNotLowRam_returnsAllowed() = runTest {
-        whenever(mockActivityManager.isLowRamDevice).thenReturn(false)
+        mockActivityManager.stub {
+            on { isLowRamDevice } doReturn false
+        }
 
-        val result = precondition.evaluate(apiOperationContext)
+        val result = DeviceIsNotLowRam.evaluate(apiOperationContext)
 
         assertThat(result).isEqualTo(Allowed)
     }
 
     @Test
-    fun evaluate_whenLowRam_returnsHardwareUnsupported() = runTest {
-        whenever(mockActivityManager.isLowRamDevice).thenReturn(true)
+    fun evaluate_whenLowRam_returnsHardwareUnsupported_withDefaultReason() = runTest {
+        mockActivityManager.stub {
+            on { isLowRamDevice } doReturn true
+        }
 
-        val result = precondition.evaluate(apiOperationContext)
+        val result = DeviceIsNotLowRam.evaluate(apiOperationContext)
 
         assertThat(result).isInstanceOf(HardwareUnsupported::class.java)
         assertThat((result as HardwareUnsupported).getReason(mockContext))
@@ -80,10 +85,43 @@ class DeviceIsNotLowRamTest {
     }
 
     @Test
-    fun evaluate_whenActivityManagerNull_returnsHardwareUnsupported() = runTest {
-        whenever(mockContext.getSystemService(ActivityManager::class.java)).thenReturn(null)
+    fun evaluate_whenLowRam_returnsHardwareUnsupported_withCustomReasonRes() = runTest {
+        mockActivityManager.stub {
+            on { isLowRamDevice } doReturn true
+        }
+        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
+        val preconditionWithCustomReason = DeviceIsNotLowRam(reasonRes = customReasonRes)
 
-        val result = precondition.evaluate(apiOperationContext)
+        mockContext.stub {
+            on { getString(customReasonRes) } doReturn "Custom Reason"
+        }
+
+        val result = preconditionWithCustomReason.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(HardwareUnsupported::class.java)
+        assertThat((result as HardwareUnsupported).getReason(mockContext)).isEqualTo("Custom Reason")
+    }
+
+    @Test
+    fun evaluate_whenLowRam_returnsHardwareUnsupported_withCustomReasonString() = runTest {
+        mockActivityManager.stub {
+            on { isLowRamDevice } doReturn true
+        }
+        val preconditionWithCustomReason = DeviceIsNotLowRam(reasonString = "Custom Reason String")
+
+        val result = preconditionWithCustomReason.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(HardwareUnsupported::class.java)
+        assertThat((result as HardwareUnsupported).getReason(mockContext)).isEqualTo("Custom Reason String")
+    }
+
+    @Test
+    fun evaluate_whenActivityManagerNull_returnsHardwareUnsupported() = runTest {
+        mockContext.stub {
+            on { getSystemService(ActivityManager::class.java) } doReturn null
+        }
+
+        val result = DeviceIsNotLowRam.evaluate(apiOperationContext)
 
         assertThat(result).isInstanceOf(HardwareUnsupported::class.java)
     }

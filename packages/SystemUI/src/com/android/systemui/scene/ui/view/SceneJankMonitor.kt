@@ -17,7 +17,6 @@
 package com.android.systemui.scene.ui.view
 
 import android.view.View
-import androidx.compose.runtime.getValue
 import com.android.compose.animation.scene.ContentKey
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.Cuj.CujType

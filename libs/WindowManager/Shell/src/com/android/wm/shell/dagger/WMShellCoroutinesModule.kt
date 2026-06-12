@@ -18,6 +18,7 @@ package com.android.wm.shell.dagger
 
 import android.os.Handler
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.shared.annotations.ShellAnimationThread
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -64,6 +65,12 @@ class WMShellCoroutinesModule {
     ): MainCoroutineDispatcher = desktopHandler.asCoroutineDispatcher()
 
     @Provides
+    @ShellAnimationThread
+    fun provideAnimationDispatcher(
+        @ShellAnimationThread animationHandler: Handler
+    ): MainCoroutineDispatcher = animationHandler.asCoroutineDispatcher()
+
+    @Provides
     @WMSingleton
     @ShellMainThread
     fun provideApplicationScope(
@@ -83,6 +90,13 @@ class WMShellCoroutinesModule {
     fun provideBackgroundCoroutineScope(
         @ShellBackgroundThread backgroundDispatcher: MainCoroutineDispatcher
     ): CoroutineScope = CoroutineScope(backgroundDispatcher)
+
+    @Provides
+    @WMSingleton
+    @ShellAnimationThread
+    fun provideAnimationCoroutineScope(
+        @ShellAnimationThread animationDispatcher: MainCoroutineDispatcher
+    ): CoroutineScope = CoroutineScope(animationDispatcher)
 
     @Provides
     @WMSingleton

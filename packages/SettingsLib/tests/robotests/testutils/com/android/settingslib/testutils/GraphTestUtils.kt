@@ -98,7 +98,8 @@ object GraphTestUtils {
         val isEnabled: Boolean = true,
         val isUiOnly: Boolean = false,
         val sensitivityLevel: @SensitivityLevel Int = SensitivityLevel.NO_SENSITIVITY,
-        val summary: Int = 0
+        val summary: Int = 0,
+        val delegateKey: String? = null
     )
 
     /**
@@ -178,7 +179,7 @@ object GraphTestUtils {
         ): PreferenceHierarchy = preferenceHierarchy(context) {
             for (preference in screenConfig.preferences) {
                 // use string syntax for screens since that is the common one
-                if(preference is PreferenceScreenMetadata)
+                if (preference is PreferenceScreenMetadata)
                     +(preference.key)
                 else +preference
             }
@@ -202,7 +203,7 @@ object GraphTestUtils {
     fun <T : Any> createMagicScreen(
         persistentPreferenceConfig: PersistentPreferenceConfig,
         preferences: List<PreferenceMetadata>
-    ) : PreferenceScreenMetadata = object : PreferenceScreenMetadata, PersistentPreference<T>,
+    ): PreferenceScreenMetadata = object : PreferenceScreenMetadata, PersistentPreference<T>,
         PreferenceAvailabilityProvider, PreferenceRestrictionProvider {
 
         override fun fragmentClass(): Class<out Fragment>? = null
@@ -211,7 +212,7 @@ object GraphTestUtils {
             coroutineScope: CoroutineScope
         ): PreferenceHierarchy = preferenceHierarchy(context) {
             for (preference in preferences) {
-                if(preference is PreferenceScreenMetadata)
+                if (preference is PreferenceScreenMetadata)
                     +(preference.key)
                 else +preference
             }
@@ -287,7 +288,7 @@ object GraphTestUtils {
         for (category in categories) {
             +PreferenceCategory(category.key, purpose, 0) += {
                 for (preference in category.preferences) {
-                    if(preference is PreferenceScreenMetadata)
+                    if (preference is PreferenceScreenMetadata)
                         +(preference.key)
                     else +preference
                 }
@@ -307,6 +308,9 @@ object GraphTestUtils {
     ): PreferenceMetadata = object : PreferenceMetadata,
         PreferenceAvailabilityProvider,
         PreferenceRestrictionProvider {
+
+        override val delegateKey: String?
+            get() = preferenceConfig.delegateKey
 
         override val key: String
             get() = preferenceConfig.key
@@ -350,6 +354,9 @@ object GraphTestUtils {
     ): PreferenceMetadata = object : PersistentPreference<T>,
         PreferenceAvailabilityProvider,
         PreferenceRestrictionProvider {
+
+        override val delegateKey: String?
+            get() = persistentPreferenceConfig.preferenceConfig.delegateKey
 
         @Suppress("UNCHECKED_CAST")
         override val valueType: Class<T>
@@ -529,10 +536,9 @@ object GraphTestUtils {
         fun callPrepareScreenExtrasService() {
             prepareScreenExtrasServiceCalls++
         }
-
     }
 
-    object WrappedPreferenceType: DirectFiniteOptionsType<Boolean> by AnyBoolean {
+    object WrappedPreferenceType : DirectFiniteOptionsType<Boolean> by AnyBoolean {
         override suspend fun getOptions(
             context: Context,
             apiContext: ApiContext
@@ -542,7 +548,7 @@ object GraphTestUtils {
         }
     }
 
-    object WrappedParameterType: DirectFiniteOptionsType<Boolean> by AnyBoolean {
+    object WrappedParameterType : DirectFiniteOptionsType<Boolean> by AnyBoolean {
         override suspend fun getOptions(
             context: Context,
             apiContext: ApiContext
@@ -569,7 +575,7 @@ object GraphTestUtils {
         purpose: Int,
         preferenceKey: String,
         preferenceKey2: String,
-    ): PreferencesApiScreen = object: PreferencesApiScreen(
+    ): PreferencesApiScreen = object : PreferencesApiScreen(
         key = key,
         topLevelSettingsCategory = Category.ABOUT_DEVICE,
         fragment = Fragment::class,

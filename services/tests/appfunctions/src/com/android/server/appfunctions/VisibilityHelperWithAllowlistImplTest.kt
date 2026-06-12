@@ -1,0 +1,138 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.appfunctions
+
+import android.Manifest
+import android.annotation.NonNull
+import android.app.appfunctions.AppFunctionActivityState
+import android.app.appfunctions.AppFunctionActivityId
+import android.app.appfunctions.AppFunctionName
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.pm.PackageManagerInternal
+import android.os.IBinder
+import android.os.UserHandle
+import android.util.ArraySet
+import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader
+import com.google.common.truth.Truth.assertThat
+import org.junit.Before
+import org.junit.Test
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+import java.util.concurrent.CompletableFuture
+
+class VisibilityHelperWithAllowlistImplTest {
+    private lateinit var context: Context
+    private lateinit var pmInternal: PackageManagerInternal
+    private lateinit var allowlistReader: AppFunctionAllowlistReader
+    private lateinit var visibilityHelper: VisibilityHelper
+
+    @Before
+    fun setUp() {
+        context = mock(Context::class.java)
+        pmInternal = mock(PackageManagerInternal::class.java)
+        allowlistReader = mock(AppFunctionAllowlistReader::class.java)
+
+        `when`(context.checkPermission(anyString(), anyInt(), anyInt())).thenReturn(PackageManager.PERMISSION_DENIED)
+        `when`(context.checkPermission(eq(Manifest.permission.EXECUTE_APP_FUNCTIONS), anyInt(), anyInt()))
+            .thenReturn(PackageManager.PERMISSION_GRANTED)
+        `when`(pmInternal.canQueryPackage(anyInt(), anyString())).thenReturn(true)
+
+        visibilityHelper = VisibilityHelperWithAllowlistImpl(context, pmInternal, allowlistReader)
+    }
+
+    @Test
+    fun isPackageVisible_allowlisted_returnsTrue() {
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target", 0))
+            .thenReturn(CompletableFuture.completedFuture(true))
+
+        val result = visibilityHelper.isPackageVisible("com.target", "com.caller", 1001, 1001).get()
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun isPackageVisible_notAllowlisted_returnsFalse() {
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target", 0))
+            .thenReturn(CompletableFuture.completedFuture(false))
+
+        val result = visibilityHelper.isPackageVisible("com.target", "com.caller", 1001, 1001).get()
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
+    fun filterVisiblePackages_allowlisted_returnsVisiblePackages() {
+        val callerIdentity = CallerIdentity("com.caller", UserHandle.of(0), 1001, 1001)
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target1", 0))
+            .thenReturn(CompletableFuture.completedFuture(true))
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target2", 0))
+            .thenReturn(CompletableFuture.completedFuture(false))
+
+        val filtered = visibilityHelper.filterVisiblePackages(setOf("com.target1", "com.target2", "com.caller"), callerIdentity).get()
+
+        assertThat(filtered).containsExactly("com.caller", "com.target1")
+    }
+
+    @Test
+    fun filterVisibleAppFunctions_allowlisted_returnsVisibleFunctions() {
+        val callerIdentity = CallerIdentity("com.caller", UserHandle.of(0), 1001, 1001)
+        val funcCaller = AppFunctionName("com.caller", "id0")
+        val funcTarget1 = AppFunctionName("com.target1", "id1")
+        val funcTarget2 = AppFunctionName("com.target2", "id2")
+
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target1", 0))
+            .thenReturn(CompletableFuture.completedFuture(true))
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target2", 0))
+            .thenReturn(CompletableFuture.completedFuture(false))
+
+        val filtered = visibilityHelper.filterVisibleAppFunctions(setOf(funcCaller, funcTarget1, funcTarget2), callerIdentity).get()
+
+        assertThat(filtered).containsExactly(funcCaller, funcTarget1)
+    }
+
+    @Test
+    fun filterVisibleAppFunctionActivityStates_allowlisted_returnsVisibleStates() {
+        val mockBinder = mock(IBinder::class.java)
+        val activityId = AppFunctionActivityId(mockBinder)
+
+        val funcCaller = AppFunctionName("com.caller", "id0")
+        val funcTarget1 = AppFunctionName("com.target1", "id1")
+        val funcTarget2 = AppFunctionName("com.target2", "id2")
+
+        val stateCaller = AppFunctionActivityState(activityId, ArraySet(setOf(funcCaller)))
+        val stateTarget1 = AppFunctionActivityState(activityId, ArraySet(setOf(funcTarget1)))
+        val stateTarget2 = AppFunctionActivityState(activityId, ArraySet(setOf(funcTarget2)))
+
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target1", 0))
+            .thenReturn(CompletableFuture.completedFuture(true))
+        `when`(allowlistReader.isAllowlisted("com.caller", "com.target2", 0))
+            .thenReturn(CompletableFuture.completedFuture(false))
+
+        val filtered = visibilityHelper.filterVisibleAppFunctionActivityStates(
+            listOf(stateCaller, stateTarget1, stateTarget2),
+            "com.caller",
+            1001,
+            1001
+        ).get()
+
+        assertThat(filtered).containsExactly(stateCaller, stateTarget1)
+    }
+}

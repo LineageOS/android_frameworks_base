@@ -11,7 +11,7 @@ package {
 java_library_host {
     name: "protologtool-protos",
     static_libs: [
-        "perfetto_trace-full",
+        "frameworks-base-tracing-winscope-lite-java-protos",
     ],
     // Jarjar rules to rewrite Protobuf paths to avoid conflicts with the version
     // embedded in lint-classpath used in protologtool-lib.

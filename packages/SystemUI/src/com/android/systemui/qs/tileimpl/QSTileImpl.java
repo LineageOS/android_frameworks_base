@@ -694,8 +694,20 @@ public abstract class QSTileImpl<TState extends State> implements QSTile, Lifecy
         private void handleExpandableAction(Message msg, Consumer<Expandable> action) {
             final Expandable e = (Expandable) msg.obj;
             if (mHost.isTileClickDisallowed(getCurrentTileUser(), TileSpec.create(mTileSpec))) {
+                mUiEventLogger.logWithInstanceId(
+                        QSEvent.QS_GLOBAL_LOCK_BOUNCER_SHOWN,
+                        0,
+                        getMetricsSpec(),
+                        getInstanceId());
                 mActivityStarter.postQSRunnableDismissingKeyguard(
-                        () -> this.post(() -> action.accept(e)));
+                        () -> {
+                            mUiEventLogger.logWithInstanceId(
+                                    QSEvent.QS_GLOBAL_LOCK_AUTHENTICATED,
+                                    0,
+                                    getMetricsSpec(),
+                                    getInstanceId());
+                            this.post(() -> action.accept(e));
+                        });
             } else {
                 action.accept(e);
             }

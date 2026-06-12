@@ -1904,6 +1904,11 @@ class MediaRouter2ServiceImpl {
                         "releaseSessionWithRouter2 | router: %s(id: %d), session: %s",
                         routerRecord.mPackageName, routerRecord.mRouterId, uniqueSessionId));
 
+        mMediaRouterMetricLogger.logOperationTriggered(
+                EVENT_TYPE_RELEASE_SESSION,
+                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED,
+                /* routingChangeInfo= */ null);
+
         routerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::releaseSessionOnHandler,
                         routerRecord.mUserRecord.mHandler,
@@ -2394,6 +2399,8 @@ class MediaRouter2ServiceImpl {
                 .findRouterWithSessionLocked(uniqueSessionId);
 
         long uniqueRequestId = toUniqueRequestId(managerRecord.mManagerId, requestId);
+        mMediaRouterMetricLogger.addRequestInfo(
+                uniqueRequestId, EVENT_TYPE_RELEASE_SESSION, /* routingChangeInfo= */ null);
         managerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::releaseSessionOnHandler,
                         managerRecord.mUserRecord.mHandler,
@@ -4100,7 +4107,7 @@ class MediaRouter2ServiceImpl {
             }
 
             provider.releaseSession(uniqueRequestId, sessionId);
-            mMediaRouterMetricLogger.notifySessionEnd(sessionId);
+            mMediaRouterMetricLogger.notifySessionEnd(sessionId, uniqueRequestId);
         }
 
         private void onSessionCreatedOnHandler(

@@ -1,6 +1,8 @@
 package com.android.systemui.biometrics.ui.viewmodel
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.hardware.biometrics.PromptContentView
 import android.text.InputType
@@ -15,9 +17,9 @@ import com.android.systemui.biometrics.shared.model.FallbackOptionModel
 import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.WatchRangingState
 import com.android.systemui.biometrics.ui.BiometricPromptLogoProvider
+import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
-import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.google.android.msdl.data.model.MSDLToken
@@ -45,11 +47,15 @@ constructor(
     private val msdlPlayer: MSDLPlayer,
     displayStateInteractor: DisplayStateInteractor,
     promptLogoProvider: BiometricPromptLogoProvider,
+    private val configurationRepository: ConfigurationRepository,
 ) {
     @AssistedFactory
     interface Factory {
         fun create(): CredentialViewModel
     }
+
+    private val isDesktop =
+        applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
 
     val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
 
@@ -189,12 +195,26 @@ constructor(
 
     /** Whether the UI should use the Two Pane layout */
     val isTwoPane: Flow<Boolean> =
-        combine(displayStateInteractor.isLargeScreen, displayStateInteractor.currentRotation) {
-            isLargeScreen,
-            rotation ->
-            val isLandscape =
-                rotation == DisplayRotation.ROTATION_90 || rotation == DisplayRotation.ROTATION_270
-            isLandscape && !isLargeScreen
+        combine(
+            displayStateInteractor.isLargeScreen,
+            configurationRepository.configurationValues,
+        ) { isLargeScreen, configuration ->
+            val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val screenHeightDp = configuration.screenHeightDp
+            val maxHeight =
+                applicationContext.resources.getInteger(
+                    R.integer.biometric_prompt_desktop_two_pane_max_height
+                )
+            if (isLandscape) {
+                if (isLargeScreen) {
+                    // Switch to two-pane on desktop if height is constrained
+                    isDesktop && screenHeightDp < maxHeight
+                } else {
+                    true // Phone landscape: always two-pane
+                }
+            } else {
+                false
+            }
         }
 
     /** Enable transition animations. */

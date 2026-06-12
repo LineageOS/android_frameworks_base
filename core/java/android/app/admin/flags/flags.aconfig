@@ -393,15 +393,6 @@ flag {
   }
 }
 
-flag {
-  name: "remove_device_admin_feature_checks"
-  namespace: "enterprise"
-  description: "Remove device_admin feature checks for coexistence enabled APIs."
-  bug: "420867009"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
 
 flag {
   name: "cross_profile_widget_provider_bulk_apis"
@@ -982,4 +973,20 @@ flag {
   namespace: "enterprise"
   description: "Enable the reporting for multi user management mode. When enable, this would also shift DO/COPE/BYOD to use the new flow."
   bug: "489599556"
+}
+
+flag {
+  name: "use_admin_record"
+  is_exported: false
+  namespace: "enterprise"
+  description: "Use the AdminRecord instead of the ActiveAdmin."
+  bug: "390162247"
+}
+
+flag {
+  name: "policy_streamlining_network_logging_enabled"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Redirect set/isNetworkLoggingEnabled to the generic set/getPolicy APIs."
+  bug: "491048428"
 }

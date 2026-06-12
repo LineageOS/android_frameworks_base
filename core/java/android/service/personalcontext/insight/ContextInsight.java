@@ -305,17 +305,17 @@ public abstract class ContextInsight {
 
     /**
      * Return the {@link Bundle} representation of this insight's data.
-     * @hide
      */
+    @Hide
     @NonNull
     public Bundle toBundle() {
         return toBundle(/* includeHints= */ true);
     }
 
-    /** Converts this insight into a published insight. */
+    /** Rebuilds the insight with publisher info. */
     @Hide
     @NonNull
-    public ContextInsight convertToPublishedInsight(@NonNull UUID publisherComponentId) {
+    public ContextInsight attachPublisherInfo(@NonNull UUID publisherComponentId) {
         final Bundle bundle = toBundle();
         bundle.putString(KEY_PUBLISHING_COMPONENT_ID, publisherComponentId.toString());
         bundle.putLong(KEY_PUBLISHED_TIMESTAMP, Instant.now().toEpochMilli());
@@ -372,8 +372,8 @@ public abstract class ContextInsight {
 
     /**
      * Unbundles an insight into the correct subclass of insight based on the insight type.
-     * @hide
      */
+    @Hide
     @NonNull
     public static ContextInsight createInsightFromBundle(@Nullable Bundle bundle) {
         if (bundle == null) {

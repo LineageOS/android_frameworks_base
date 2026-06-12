@@ -3525,12 +3525,6 @@ public interface WindowManager extends ViewManager {
         public static final int PRIVATE_FLAG_OPTIMIZE_MEASURE = 1 << 9;
 
         /**
-         * Flag that prevents the wallpaper behind the current window from receiving touch events.
-         */
-        @Hide
-        public static final int PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS = 1 << 10;
-
-        /**
          * Flag to indicate that the window is forcibly to go edge-to-edge.
          */
         @Hide
@@ -3700,7 +3694,6 @@ public interface WindowManager extends ViewManager {
                 PRIVATE_FLAG_APP_PROGRESS_GENERATION_ALLOWED,
                 PRIVATE_FLAG_SYSTEM_ERROR,
                 PRIVATE_FLAG_OPTIMIZE_MEASURE,
-                PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS,
                 PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED,
                 PRIVATE_FLAG_LAYOUT_SIZE_EXTENDED_BY_CUTOUT,
                 PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME,
@@ -3752,10 +3745,6 @@ public interface WindowManager extends ViewManager {
                         mask = PRIVATE_FLAG_OPTIMIZE_MEASURE,
                         equals = PRIVATE_FLAG_OPTIMIZE_MEASURE,
                         name = "OPTIMIZE_MEASURE"),
-                @ViewDebug.FlagToString(
-                        mask = PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS,
-                        equals = PRIVATE_FLAG_DISABLE_WALLPAPER_TOUCH_EVENTS,
-                        name = "DISABLE_WALLPAPER_TOUCH_EVENTS"),
                 @ViewDebug.FlagToString(
                         mask = PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED,
                         equals = PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED,
@@ -3874,8 +3863,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Flag to indicate that this window should not use IPC rendering (OOPR).
-         * @hide
          */
+        @Hide
         public static final int RENDERING_HINT_DISABLE_IPC_RENDERING = 1 << 5;
 
         @Hide
@@ -3926,8 +3915,8 @@ public interface WindowManager extends ViewManager {
 
         /**
          * Returns whether this window disables IPC rendering (OOPR).
-         * @hide
          */
+        @Hide
         public boolean isIpcRenderingDisabled() {
             return (renderingHints & RENDERING_HINT_DISABLE_IPC_RENDERING) != 0;
         }

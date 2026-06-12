@@ -37,6 +37,7 @@ license {
 
 java_library {
     name: "SystemUI-proto",
+    strict_deps: "error",
 
     srcs: ["src/**/*.proto"],
 
@@ -48,6 +49,7 @@ java_library {
 
 java_library {
     name: "SystemUI-tags",
+    strict_deps: "error",
     srcs: ["src/com/android/systemui/EventLogTags.logtags"],
 }
 
@@ -621,34 +623,6 @@ android_library {
         "clipboard_flags_lib",
         "com.android.systemui.bundle.phone_api",
         "com.android.systemui.dump_dagger",
-        "com.android.systemui.media.remedia_api",
-        "com.android.systemui.notifications.content.icon_api",
-        "com.android.systemui.notifications.content.shared_api",
-        "com.android.systemui.notifications.data_api",
-        "com.android.systemui.notifications.intelligence.rules_api",
-        "com.android.systemui.notifications.intelligence.rules.ui_api",
-        "com.android.systemui.notifications.shared_api",
-        "com.android.systemui.notifications.stack.emptyshade.ui_api",
-        "com.android.systemui.notifications.stack.shared_api",
-        "com.android.systemui.notifications.util.extensions_api",
-        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
-        "com.android.systemui.notifications.visualalerts.briefs.shared_api",
-        "com.android.systemui.notifications.visualalerts.headsup_api",
-        "com.android.systemui.notifications.visualalerts_api",
-        "com.android.systemui.qs.panels.data_api",
-        "com.android.systemui.qs.panels.domain_api",
-        "com.android.systemui.qs.panels.shared_api",
-        "com.android.systemui.qs.panels.ui_api",
-        "com.android.systemui.retail_api",
-        "com.android.systemui.scene.ui_api",
-        "com.android.systemui.scene_api",
-        "com.android.systemui.shade_api",
-        "com.android.systemui.statusbar.chips.ui_api",
-        "com.android.systemui.statusbar.pipeline.airplane_api",
-        "com.android.systemui.user.data_api",
-        "com.android.systemui.user.domain_api",
-        "com.android.systemui.user.useraware.ui_api",
-        "com.android.systemui.util.dimens_api",
         "com.android.systemui.util.time_dagger",
         "com.android.tunable",
         "com.google.android.material_material",
@@ -731,6 +705,7 @@ android_library {
 
 java_library {
     name: "kosmos",
+    strict_deps: "error",
     host_supported: true,
     srcs: ["tests/utils/kosmos/src/**/*.kt"],
     static_libs: [
@@ -766,17 +741,9 @@ filegroup {
     path: "multivalentTests/src",
 }
 
-filegroup {
-    name: "SystemUI-tests-multivalent-pods",
-    srcs: [
-        "pods/multivalentTests/src/**/*.kt",
-        "pods/multivalentTests/src/**/*.java",
-    ],
-    path: "pods/multivalentTests/src",
-}
-
 java_library {
     name: "SystemUI-tests-concurrency",
+    strict_deps: "error",
     srcs: [
         "src/com/android/systemui/util/concurrency/DelayableExecutor.java",
         "tests/utils/src/com/android/systemui/util/concurrency/FakeExecutor.java",
@@ -907,7 +874,6 @@ android_library {
         "tests/src/**/*.java",
         ":ReleaseJavaFiles",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     static_libs: [
         "//frameworks/libs/systemui:SystemUI-compile-constants",
@@ -1027,8 +993,6 @@ android_library {
         "androidx.window_window",
         "androidx.window_window-core",
         "com.android.systemui.bundle.phone_api",
-        "com.android.systemui.media.remedia_api",
-        "com.android.systemui.util.dimens_api",
         "com.google.android.material_material-nodeps",
         "com_android_systemui_flags_lib",
         "com_android_systemui_shared_flags_lib",
@@ -1175,7 +1139,6 @@ android_robolectric_test {
         "tests/robolectric/src/**/*.kt",
         "tests/robolectric/src/**/*.java",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     defaults: ["systemui-non-platform-apis-defaults"],
     static_libs: [
@@ -1207,7 +1170,6 @@ android_robolectric_test {
         "tests/robolectric/src/**/*.kt",
         "tests/robolectric/src/**/*.java",
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
         ":SystemUI-tests-robofiles",
     ],
     exclude_srcs: [
@@ -1266,7 +1228,6 @@ android_ravenwood_test {
     data: ["ravenwood.sysprop"],
     srcs: [
         ":SystemUI-tests-multivalent-monolith",
-        ":SystemUI-tests-multivalent-pods",
     ],
     static_libs: [
         "SystemUI-application",

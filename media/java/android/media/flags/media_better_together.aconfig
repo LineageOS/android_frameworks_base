@@ -188,15 +188,15 @@ flag {
 }
 
 flag {
-    name: "enable_use_of_singleton_audio_manager_route_controller"
-    is_exported: true
+    name: "enable_all_user_handle_for_bluetooth_route_controller"
     namespace: "media_better_together"
-    description: "Use singleton AudioManagerRouteController shared across all users."
-    bug: "372868909"
+    description: "Use UserHandle.ALL for BluetoothRouteController to support multi-user routing updates."
+    bug: "409805379"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
+
 
 flag {
     name: "enable_waiting_state_for_system_session_creation_request"

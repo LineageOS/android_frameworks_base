@@ -41,6 +41,8 @@ import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
 import com.android.systemui.res.R;
+import com.android.systemui.statusbar.notification.shared.AlphaPropagationHelper;
+import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
 import com.android.systemui.util.DrawableDumpKt;
 
@@ -51,7 +53,7 @@ import java.util.Arrays;
  * A view that can be used for both the dimmed and normal background of an notification.
  */
 public class NotificationBackgroundView extends View implements Dumpable,
-        ExpandableNotificationRow.DismissButtonTargetVisibilityListener {
+        ExpandableNotificationRow.DismissButtonTargetVisibilityListener, ParentAlphaListener {
 
     private final boolean mDontModifyCorners;
     private Drawable mBackground;
@@ -84,6 +86,12 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final int mBlurRadius;
     private BackgroundBlurDrawable mBlurDrawable;
     private boolean mShouldBlurBehind;
+    private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(
+            combinedAlpha -> {
+                if (mBlurDrawable != null) {
+                    mBlurDrawable.setAlpha((int) (255 * combinedAlpha));
+                }
+            });
 
     public NotificationBackgroundView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -163,6 +171,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
 
             canvas.restore();
         }
+    }
+
+    @Override
+    public void onParentAlphaChanged(float alpha) {
+        mAlphaPropagationHelper.setParentAlpha(alpha);
     }
 
     private Path calculateDismissButtonCutoutPath(Rect backgroundBounds) {
@@ -460,9 +473,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
             return;
         }
         mBackground.setAlpha(drawableAlpha);
-        if (mBlurDrawable != null) {
-            mBlurDrawable.setAlpha(drawableAlpha);
-        }
+        mAlphaPropagationHelper.setSelfAlpha(drawableAlpha / 255.0f);
     }
 
     /**

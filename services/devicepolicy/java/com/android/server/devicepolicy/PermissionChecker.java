@@ -97,6 +97,7 @@ import static android.app.admin.DevicePolicyManager.DEVICE_OWNER;
 import static android.app.admin.DevicePolicyManager.DELEGATION_APP_RESTRICTIONS;
 import static android.app.admin.DevicePolicyManager.DELEGATION_BLOCK_UNINSTALL;
 import static android.app.admin.DevicePolicyManager.DELEGATION_CERT_INSTALL;
+import static android.app.admin.DevicePolicyManager.DELEGATION_CERT_SELECTION;
 import static android.app.admin.DevicePolicyManager.DELEGATION_PACKAGE_ACCESS;
 import static android.app.admin.DevicePolicyManager.DELEGATION_PERMISSION_GRANT;
 import static android.app.admin.DevicePolicyManager.DELEGATION_SECURITY_LOGGING;
@@ -130,6 +131,14 @@ import java.util.List;
  * is needed to check the permissions of a new caller.
  */
 public class PermissionChecker implements IPermissionChecker {
+    // Internal-only permission-like strings used to map delegation scopes.
+    // They are not real platform permissions.
+    static final String MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION =
+            "com.android.server.devicepolicy.permission."
+                    + "MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION";
+    static final String MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION =
+            "com.android.server.devicepolicy.permission."
+                    + "MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION";
     private final Context mContext;
     private final Delegate mDelegate;
 
@@ -144,7 +153,10 @@ public class PermissionChecker implements IPermissionChecker {
     static {
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_APP_RESTRICTIONS, DELEGATION_APP_RESTRICTIONS);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_BLOCK_UNINSTALL, DELEGATION_BLOCK_UNINSTALL);
-        DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_CERTIFICATES, DELEGATION_CERT_INSTALL);
+        DELEGATE_SCOPES.put(
+                MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION, DELEGATION_CERT_INSTALL);
+        DELEGATE_SCOPES.put(
+                MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION, DELEGATION_CERT_SELECTION);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_PACKAGE_STATE, DELEGATION_PACKAGE_ACCESS);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_RUNTIME_PERMISSIONS, DELEGATION_PERMISSION_GRANT);
         DELEGATE_SCOPES.put(MANAGE_DEVICE_POLICY_SECURITY_LOGGING, DELEGATION_SECURITY_LOGGING);
@@ -312,7 +324,8 @@ public class PermissionChecker implements IPermissionChecker {
             MANAGE_DEVICE_POLICY_APP_RESTRICTIONS, MANAGE_DEVICE_POLICY_AUDIO_OUTPUT,
             MANAGE_DEVICE_POLICY_AUTOFILL, MANAGE_DEVICE_POLICY_BLUETOOTH,
             MANAGE_DEVICE_POLICY_CALLS, MANAGE_DEVICE_POLICY_CAMERA,
-            MANAGE_DEVICE_POLICY_CERTIFICATES, MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE,
+            MANAGE_DEVICE_POLICY_CERTIFICATES,
+            MANAGE_DEVICE_POLICY_COMMON_CRITERIA_MODE,
             MANAGE_DEVICE_POLICY_CONTENT_PROTECTION, MANAGE_DEVICE_POLICY_DEBUGGING_FEATURES,
             MANAGE_DEVICE_POLICY_DEFAULT_SMS, MANAGE_DEVICE_POLICY_DISPLAY,
             MANAGE_DEVICE_POLICY_FACTORY_RESET, MANAGE_DEVICE_POLICY_FUN,

@@ -22,6 +22,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.graphics.Rect;
 import android.os.DeadObjectException;
 import android.os.Handler;
 import android.os.IBinder;
@@ -33,6 +34,7 @@ import android.util.Log;
 import com.android.internal.R;
 
 import java.util.ArrayDeque;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -100,6 +102,51 @@ public class SelectionToolbarProviderFactory {
 
             mSerialExecutor.execute(
                     () -> openSessionSerialized(request, clientExecutor, client));
+        }
+
+        void updateSession(@NonNull SelectionToolbarClientWrapper clientWrapper,
+                boolean isLayoutRequired, List<ToolbarMenuItem> menuItems,
+                Rect contentRect, int suggestedWidth) {
+            mSerialExecutor.execute(() -> {
+                if (mService != null) {
+                    try {
+                        mService.updateSession(clientWrapper, isLayoutRequired, menuItems,
+                                contentRect, suggestedWidth);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "Failed to call updateSession", e);
+                    }
+                } else {
+                    Log.w(LOG_TAG, "updateSession: service is null");
+                }
+            });
+        }
+
+        void hideSession(@NonNull SelectionToolbarClientWrapper clientWrapper) {
+            mSerialExecutor.execute(() -> {
+                if (mService != null) {
+                    try {
+                        mService.hideSession(clientWrapper);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "Failed to call hideSession", e);
+                    }
+                } else {
+                    Log.w(LOG_TAG, "hideSession: service is null");
+                }
+            });
+        }
+
+        void closeSession(@NonNull SelectionToolbarClientWrapper clientWrapper) {
+            mSerialExecutor.execute(() -> {
+                if (mService != null) {
+                    try {
+                        mService.closeSession(clientWrapper);
+                    } catch (RemoteException e) {
+                        Log.e(LOG_TAG, "Failed to call closeSession", e);
+                    }
+                } else {
+                    Log.w(LOG_TAG, "closeSession: service is null");
+                }
+            });
         }
 
         private void openSessionSerialized(@NonNull SelectionToolbarRequest request,
@@ -269,11 +316,6 @@ public class SelectionToolbarProviderFactory {
             for (int i = 0; i < mOpenSessions.size(); i++) {
                 SelectionToolbarClient client = mOpenSessions.keyAt(i);
                 SelectionToolbarSessionRecord sessionWrapper = mOpenSessions.valueAt(i);
-                try {
-                    sessionWrapper.selectionToolbarSession.close();
-                } catch (RemoteException e) {
-                    // ignore the error.
-                }
                 sessionWrapper.clientExecutor.execute(() -> client.onSessionError(cause));
             }
             mOpenSessions.clear();
@@ -428,7 +470,7 @@ public class SelectionToolbarProviderFactory {
         }
 
         @Override
-        public synchronized void execute(Runnable r) {
+        public synchronized void execute(@NonNull Runnable r) {
             mTasks.add(() -> {
                 try {
                     r.run();
@@ -449,7 +491,6 @@ public class SelectionToolbarProviderFactory {
     }
 
     record SelectionToolbarSessionRecord(
-            @NonNull ISelectionToolbarSession selectionToolbarSession,
             @NonNull Executor clientExecutor) {
     }
 }

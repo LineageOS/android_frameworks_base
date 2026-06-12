@@ -104,7 +104,7 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         val transition = mock<IBinder>()
         whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
 
-        transitionHandler.startTransition(mock(), isUserResize = true)
+        transitionHandler.startTransition(mock(), taskId = 1, isUserResize = true)
 
         org.mockito.kotlin
             .verify(desktopTasksTransitionObserver)
@@ -118,13 +118,52 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun startAnimation_twoRelevantChanges_returnsFalse() {
+    fun startAnimation_twoRelevantChanges_matchingOne_returnsTrue() {
+        val changeToAnimate = createTaskChange()
+        val otherChange = createTaskChange()
         val info =
             TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE)
-                .addChange(createTaskChange())
-                .addChange(createTaskChange())
+                .addChange(changeToAnimate)
+                .addChange(otherChange)
                 .build()
-        assertThat(startAnimation(info)).isFalse()
+        val transition = mock<IBinder>()
+        transitionHandler.setPendingTransitionForTest(transition, changeToAnimate.taskInfo!!.taskId)
+        assertThat(
+                transitionHandler.startAnimation(
+                    transition,
+                    info,
+                    transaction,
+                    transaction,
+                    mock<Transitions.TransitionFinishCallback>(),
+                )
+            )
+            .isTrue()
+    }
+
+    @Test
+    fun startAnimation_twoRelevantChanges_matchingNone_returnsFalse() {
+        val change1 = createTaskChange()
+        val change2 = createTaskChange()
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE)
+                .addChange(change1)
+                .addChange(change2)
+                .build()
+        val transition = mock<IBinder>()
+        transitionHandler.setPendingTransitionForTest(
+            transition,
+            999,
+        ) // does not match change1 or change2
+        assertThat(
+                transitionHandler.startAnimation(
+                    transition,
+                    info,
+                    transaction,
+                    transaction,
+                    mock<Transitions.TransitionFinishCallback>(),
+                )
+            )
+            .isFalse()
     }
 
     @Test
@@ -199,13 +238,9 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         val taskId = taskChange.taskInfo!!.taskId
         val finishCallback = mock<Transitions.TransitionFinishCallback>()
 
-        transitionHandler.startAnimation(
-            mock<IBinder>(),
-            info,
-            transaction,
-            transaction,
-            finishCallback,
-        )
+        val transition = mock<IBinder>()
+        transitionHandler.setPendingTransitionForTest(transition, taskId)
+        transitionHandler.startAnimation(transition, info, transaction, transaction, finishCallback)
 
         // Advance animation to the end with large margin for duration scales
         animatorTestRule.advanceTimeBy(100000L)
@@ -225,13 +260,26 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         val taskId = taskChange.taskInfo!!.taskId
         val mockCallback = mock<(Int, SurfaceControl.Transaction) -> Unit>()
 
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
         transitionHandler.startTransition(
             mock(),
+            taskId = taskId,
             callback = null,
             isUserResize = false,
             onAnimationStartCallback = mockCallback,
         )
-        startAnimation(info)
+        // startAnimation test helper populates its own spec if we call startAnimation(info),
+        // but here we already called startTransition which populated the map with 'transition'.
+        // We should call transitionHandler.startAnimation directly with this transition!
+        transitionHandler.startAnimation(
+            transition,
+            info,
+            transaction,
+            transaction,
+            mock<Transitions.TransitionFinishCallback>(),
+        )
 
         verify(mockCallback).invoke(eq(taskId), eq(transaction))
     }
@@ -245,25 +293,42 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         val taskId = taskChange.taskInfo!!.taskId
         val mockCallback = mock<(Int, SurfaceControl.Transaction) -> Unit>()
 
+        val transition = mock<IBinder>()
+        whenever(transitions.startTransition(anyInt(), any(), any())).thenReturn(transition)
+
         transitionHandler.startTransition(
             mock(),
+            taskId = taskId,
             callback = null,
             isUserResize = false,
             onAnimationStartCallback = mockCallback,
         )
-        startAnimation(info)
-
-        verify(mockCallback, never()).invoke(any(), any())
-    }
-
-    private fun startAnimation(info: TransitionInfo) =
         transitionHandler.startAnimation(
-            mock<IBinder>(),
+            transition,
             info,
             transaction,
             transaction,
             mock<Transitions.TransitionFinishCallback>(),
         )
+
+        verify(mockCallback, never()).invoke(any(), any())
+    }
+
+    private fun startAnimation(info: TransitionInfo): Boolean {
+        val transition = mock<IBinder>()
+        info.changes
+            .firstOrNull { it.taskInfo != null }
+            ?.taskInfo
+            ?.taskId
+            ?.let { transitionHandler.setPendingTransitionForTest(transition, it) }
+        return transitionHandler.startAnimation(
+            transition,
+            info,
+            transaction,
+            transaction,
+            mock<Transitions.TransitionFinishCallback>(),
+        )
+    }
 
     private fun createTaskChange(startBounds: Rect? = null, endBounds: Rect? = null) =
         TransitionInfo.Change(mock<WindowContainerToken>(), mock<SurfaceControl>()).apply {

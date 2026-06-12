@@ -40,6 +40,7 @@ import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_RE
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_NETWORK_ERROR;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_REJECTED;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTE_NOT_AVAILABLE;
+import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_SUCCESS;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNIMPLEMENTED;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNKNOWN_ERROR;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED;
@@ -384,7 +385,7 @@ final class MediaRouterMetricLogger {
      *
      * @param sessionId id of the session which has ended
      */
-    public void notifySessionEnd(String sessionId) {
+    public void notifySessionEnd(String sessionId, long uniqueRequestId) {
         OngoingRoutingChange ongoingRoutingChange = mOngoingRoutingChangeCache.get(sessionId);
         if (ongoingRoutingChange == null) {
             Slog.e(TAG, "Unable to get routing change logging info for the specified sessionId.");
@@ -420,6 +421,7 @@ final class MediaRouterMetricLogger {
                 ongoingRoutingChange.isSuggestedByMediaApp,
                 ongoingRoutingChange.isSuggestedByAnotherApp);
 
+        logRequestResult(uniqueRequestId, MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_SUCCESS);
         mOngoingRoutingChangeCache.remove(sessionId);
     }
 

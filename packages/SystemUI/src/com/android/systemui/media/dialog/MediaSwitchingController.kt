@@ -847,6 +847,12 @@ constructor(
         mMetricLogger.logInteractionAdjustVolume(device)
     }
 
+    fun logInteractionDismissWithButton() {
+        if (Flags.enableOutputSwitcherInteractionLogging()) {
+            mMetricLogger.logInteractionDismissWithButton()
+        }
+    }
+
     fun hasAdjustVolumeUserRestriction(): Boolean = mHasAdjustVolumeUserRestriction
 
     private fun checkIfAdjustVolumeRestrictionEnforced(): Boolean {

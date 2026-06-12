@@ -32,6 +32,9 @@ import java.util.Objects;
 /**
  * Represents a query for application usage duration statistics. Used by {@link
  * UsageStatsManager#queryAppUsageDuration(AppUsageDurationQuery)} call.
+ *
+ * <p>This class only supports queries for the past 30 days. Start times older than 30 days will
+ * result in an empty list.
  */
 @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
 public final class AppUsageDurationQuery implements Parcelable {

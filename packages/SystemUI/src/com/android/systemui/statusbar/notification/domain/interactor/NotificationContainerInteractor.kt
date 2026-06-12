@@ -38,8 +38,8 @@ constructor(
 ) : ExclusiveActivatable() {
 
     override suspend fun onActivated() {
-        // Unpin all HUNs as soon as the shade or QS expands past 40% fraction.
-        shadeInteractor.anyExpansion
+        // Unpin all HUNs as soon as the shade expands past 40% fraction.
+        shadeInteractor.shadeExpansionFlow
             .map { it > 0.4f }
             .distinctUntilChanged()
             .pairwise()

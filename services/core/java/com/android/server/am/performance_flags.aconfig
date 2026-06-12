@@ -16,6 +16,13 @@ flag {
 }
 
 flag {
+    name: "memory_limiter_uid"
+    namespace: "system_performance"
+    description: "The memory limiter configures uid cgroups, not process cgroups."
+    bug: "514269464"
+}
+
+flag {
     name: "report_uncompressed_zram_pages"
     namespace: "system_performance"
     description: "Whether to report the number of uncompressed pages on zram disk."

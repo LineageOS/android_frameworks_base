@@ -44,14 +44,6 @@ flag {
 
 flag {
     namespace: "virtual_devices"
-    name: "default_device_camera_access_policy"
-    description: "API for default device camera access policy"
-    bug: "371173368"
-    is_exported: true
-}
-
-flag {
-    namespace: "virtual_devices"
     name: "viewconfiguration_apis"
     description: "APIs for setting ViewConfiguration attributes on virtual devices"
     bug: "370720522"
@@ -326,4 +318,11 @@ flag {
     namespace: "virtual_devices"
     description: "Add support for the ComputerControl v6 APIs"
     bug: "514575789"
+}
+
+flag {
+    name: "remote_submix_improvements"
+    namespace: "virtual_devices"
+    description: "Latency improvements, timestamp propagation and multichannel support for remote submix as prerequisites for virtual audio devices"
+    bug: "446623678"
 }

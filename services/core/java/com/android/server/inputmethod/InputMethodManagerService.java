@@ -421,7 +421,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     try {
                         synchronized (ImfLock.class) {
                             final var userData = getUserData(userId);
-                            userData.mImeSwitcherMenuVisible = visible;
+                            userData.mImeSwitcherMenuDisplayId =
+                                    visible ? displayId : Display.INVALID_DISPLAY;
                             updateSystemUiLocked(userId);
                             sendOnNavButtonFlagsChangedLocked(userData);
                         }
@@ -438,7 +439,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     final long ident = Binder.clearCallingIdentity();
                     try {
                         synchronized (ImfLock.class) {
-                            switchToInputMethodLocked(imeId, subtypeIndex, userId);
+                            switchToInputMethodLocked(imeId, subtypeIndex, userId,
+                                    /*fromImeSwitcherMenu=*/true);
                         }
                     } finally {
                         Binder.restoreCallingIdentity(ident);
@@ -1305,7 +1307,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
             mImeSwitcherMenuDeathRecipient = () -> {
                 synchronized (ImfLock.class) {
-                    mUserDataRepository.forAllUserData((u -> u.mImeSwitcherMenuVisible = false));
+                    mUserDataRepository.forAllUserData(
+                            (u -> u.mImeSwitcherMenuDisplayId = Display.INVALID_DISPLAY));
                     mImeSwitcherMenu = null;
                 }
             };
@@ -2761,7 +2764,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private boolean shouldShowImeSwitcherButtonLocked(@UserIdInt int userId) {
         // When the IME Switcher Menu is shown, the IME Switcher button should be hidden.
         final var userData = getUserData(userId);
-        if (userData.mImeSwitcherMenuVisible) {
+        if (userData.isImeSwitcherMenuVisible()) {
             return false;
         }
         // When we are switching IMEs, the IME Switcher button should be hidden.
@@ -2932,7 +2935,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (windowPerceptible != null && !windowPerceptible) {
                 vis &= ~InputMethodService.IME_VISIBLE;
             }
-            if (userData.mImeSwitcherMenuVisible || !Objects.equals(bindingController.getCurImeId(),
+            if (userData.isImeSwitcherMenuVisible()
+                    || !Objects.equals(bindingController.getCurImeId(),
                     bindingController.getSelectedImeId())) {
                 // When the IME Switcher Menu is shown, or we are switching IMEs,
                 // the back button should be in the default state (as if the IME is not shown).
@@ -3049,11 +3053,24 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
     @GuardedBy("ImfLock.class")
     void setInputMethodLocked(String id, int subtypeIndex, @UserIdInt int userId) {
-        setInputMethodLocked(id, subtypeIndex, DEVICE_ID_DEFAULT, userId);
+        setInputMethodLocked(id, subtypeIndex, DEVICE_ID_DEFAULT, userId,
+                /*fromImeSwitcherMenu=*/false);
+    }
+
+    @GuardedBy("ImfLock.class")
+    void setInputMethodLocked(String id, int subtypeIndex, @UserIdInt int userId,
+            boolean fromImeSwitcherMenu) {
+        setInputMethodLocked(id, subtypeIndex, DEVICE_ID_DEFAULT, userId, fromImeSwitcherMenu);
     }
 
     @GuardedBy("ImfLock.class")
     void setInputMethodLocked(String id, int subtypeIndex, int deviceId, @UserIdInt int userId) {
+        setInputMethodLocked(id, subtypeIndex, deviceId, userId, /*fromImeSwitcherMenu=*/false);
+    }
+
+    @GuardedBy("ImfLock.class")
+    void setInputMethodLocked(String id, int subtypeIndex, int deviceId,
+            @UserIdInt int userId, boolean fromImeSwitcherMenu) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final InputMethodInfo imi = settings.getMethodMap().get(id);
         if (imi == null) {
@@ -3088,7 +3105,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 }
             }
             if (!Objects.equals(newSubtype, oldSubtype)) {
-                setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, true, userId);
+                setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, true, userId,
+                        fromImeSwitcherMenu);
                 final IInputMethodInvoker curIme = bindingController.getCurIme();
                 if (curIme != null) {
                     updateSystemUiLocked(bindingController.getImeWindowVis(),
@@ -3114,7 +3132,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
         final long ident = Binder.clearCallingIdentity();
         try {
-            setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, false, userId);
+            setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, false, userId,
+                    fromImeSwitcherMenu);
             // setSelectedInputMethodAndSubtypeLocked saves the selectedImeId in the history, so it
             // must be updated after the call.
             bindingController.setSelectedImeId(id);
@@ -4287,7 +4306,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @IInputMethodManagerImpl.PermissionVerified(Manifest.permission.TEST_INPUT_METHOD)
     public boolean isInputMethodPickerShownForTest(@UserIdInt int userId) {
         synchronized (ImfLock.class) {
-            return getUserData(userId).mImeSwitcherMenuVisible;
+            return getUserData(userId).isImeSwitcherMenuVisible();
         }
     }
 
@@ -5206,7 +5225,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     private void toggleInputMethodPickerLocked(int auxiliarySubtypeMode,
             @IMPickerEntryPoint int entryPoint, int displayId, @UserIdInt int userId) {
-        if (getUserData(userId).mImeSwitcherMenuVisible) {
+        UserData userData = getUserData(userId);
+
+        if (userData.isImeSwitcherMenuVisible()
+                && userData.mImeSwitcherMenuDisplayId == displayId) {
             hideInputMethodPickerLocked(userId);
         } else {
             showInputMethodPickerLocked(auxiliarySubtypeMode, entryPoint, displayId, userId);
@@ -5748,6 +5770,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     private void setSelectedInputMethodAndSubtypeLocked(InputMethodInfo imi, int subtypeIndex,
             boolean setSubtypeOnly, @UserIdInt int userId) {
+        setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, setSubtypeOnly, userId,
+                /*fromImeSwitcherMenu=*/false);
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void setSelectedInputMethodAndSubtypeLocked(InputMethodInfo imi, int subtypeIndex,
+            boolean setSubtypeOnly, @UserIdInt int userId, boolean fromImeSwitcherMenu) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final var bindingController = getInputMethodBindingController(userId);
         settings.saveCurrentInputMethodAndSubtypeToHistory(bindingController.getSelectedImeId(),
@@ -5781,8 +5810,22 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             settings.putSelectedInputMethod(imi != null ? imi.getId() : "");
         }
 
-        getUserData(userId).mSwitchingController.onInputMethodSubtypeChanged();
-        if (mImeSwitcherMenu != null) {
+        UserData userData = getUserData(userId);
+        userData.mSwitchingController.onInputMethodSubtypeChanged();
+
+        // Unnecessary notifications to ImeSwitcherMenu had better be skipped, to avoid potential
+        // race conditions causing unexpected re-opening of the Menu (see b/519471097 for details).
+        boolean shouldNotifyImeSwitcherMenu =
+                // IPC connection to IME Switcher Menu (in System UI) is active.
+                mImeSwitcherMenu != null
+                // IME Switcher Menu is known to be visible. To avoid potential race condition that
+                // may unexpectedly re-open the Menu upon e.g. Ctrl+Space shortcut.
+                && userData.isImeSwitcherMenuVisible()
+                // Change does NOT originate from IME Switcher Menu itself. To avoid bounce back
+                // that may incur race condition and unexpected Menu re-opening upon user selection.
+                && !fromImeSwitcherMenu;
+
+        if (shouldNotifyImeSwitcherMenu) {
             final var imeId = imi != null ? imi.getId() : null;
             final int newSubtypeIndex = newSubtype != null
                     ? SubtypeUtils.getSubtypeIndexFromHashCode(imi, newSubtype.hashCode())
@@ -5849,12 +5892,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     boolean switchToInputMethodLocked(@NonNull String imeId, int subtypeIndex,
             @UserIdInt int userId) {
+        return switchToInputMethodLocked(imeId, subtypeIndex, userId,
+                /*fromImeSwitcherMenu=*/false);
+    }
+
+    @GuardedBy("ImfLock.class")
+    boolean switchToInputMethodLocked(@NonNull String imeId, int subtypeIndex,
+            @UserIdInt int userId, boolean fromImeSwitcherMenu) {
         final var settings = InputMethodSettingsRepository.get(userId);
         final var enabledImes = settings.getEnabledInputMethodList();
         if (!CollectionUtils.any(enabledImes, imi -> imi.getId().equals(imeId))) {
             return false; // IME is not found or not enabled.
         }
-        setInputMethodLocked(imeId, subtypeIndex, userId);
+        setInputMethodLocked(imeId, subtypeIndex, userId, fromImeSwitcherMenu);
         return true;
     }
 
@@ -6588,7 +6638,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             p.println("      enabledSession=" + u.mEnabledSession);
             p.println("      inFullscreenMode=" + u.mInFullscreenMode);
             p.println("      imeDrawsNavBar=" + u.mImeDrawsNavBar.get());
-            p.println("      imeSwitcherMenuVisible=" + u.mImeSwitcherMenuVisible);
+            p.println("      imeSwitcherMenuDisplayId=" + u.mImeSwitcherMenuDisplayId);
+            p.println("      imeSwitcherMenuVisible=" + u.isImeSwitcherMenuVisible());
             p.println("      switchingController:");
             u.mSwitchingController.dump(p, "        ");
             p.println("      mLastEnabledInputMethodsStr=" + u.mLastEnabledInputMethodsStr);

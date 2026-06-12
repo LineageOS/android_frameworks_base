@@ -544,10 +544,6 @@ static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong native
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
 }
 
-static jboolean ImageDecoder_nIsF16Supported(JNIEnv* /*env*/, jobject /*clazz*/) {
-     return uirenderer::HardwareBitmapUploader::hasFP16Support();
-}
-
 // clang-format off
 static const JNINativeMethod gImageDecoderMethods[] = {
     { "nCreate",        "(JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;",    (void*) ImageDecoder_nCreateAsset },
@@ -559,7 +555,6 @@ static const JNINativeMethod gImageDecoderMethods[] = {
                                                                  (void*) ImageDecoder_nDecodeBitmap },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
-    { "nIsF16Supported", "()Z",                                  (void*) ImageDecoder_nIsF16Supported },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {

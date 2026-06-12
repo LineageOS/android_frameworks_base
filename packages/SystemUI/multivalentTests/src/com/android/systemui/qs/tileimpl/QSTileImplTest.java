@@ -179,6 +179,39 @@ public class QSTileImplTest extends SysuiTestCase {
         mTestableLooper.processAllMessages();
 
         verify(mActivityStarter).postQSRunnableDismissingKeyguard(any());
+        assertEquals(2, mUiEventLoggerFake.numLogs());
+        assertEquals(
+                QSEvent.QS_ACTION_CLICK.getId(),
+                mUiEventLoggerFake.get(0).eventId);
+        assertEquals(
+                QSEvent.QS_GLOBAL_LOCK_BOUNCER_SHOWN.getId(),
+                mUiEventLoggerFake.get(1).eventId);
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileDisallowed_logsAuthenticationOnSuccess() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(true);
+
+        mTile.click(null);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mActivityStarter).postQSRunnableDismissingKeyguard(captor.capture());
+
+        captor.getValue().run();
+        mTestableLooper.processAllMessages();
+
+        assertEquals(3, mUiEventLoggerFake.numLogs());
+        assertEquals(
+                QSEvent.QS_ACTION_CLICK.getId(),
+                mUiEventLoggerFake.get(0).eventId);
+        assertEquals(
+                QSEvent.QS_GLOBAL_LOCK_BOUNCER_SHOWN.getId(),
+                mUiEventLoggerFake.get(1).eventId);
+        assertEquals(
+                QSEvent.QS_GLOBAL_LOCK_AUTHENTICATED.getId(),
+                mUiEventLoggerFake.get(2).eventId);
     }
 
     @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)

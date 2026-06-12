@@ -252,6 +252,7 @@ class AppHeaderControllerTests : ShellTestCase() {
                     any(),
                     any(),
                     any(),
+                    any(),
                 )
             )
             .thenReturn(mockLayoutMenu)
@@ -487,6 +488,7 @@ class AppHeaderControllerTests : ShellTestCase() {
             syncQueue = mock(),
             focusTransitionObserver = mock(),
             decorThemeUtilFactory = DecorThemeUtil.Factory(),
+            bubbleFeatureConfig = mock(),
         )
 
     private fun AppHeaderController.relayout(taskInfo: RunningTaskInfo) {

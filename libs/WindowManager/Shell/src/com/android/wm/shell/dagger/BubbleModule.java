@@ -101,8 +101,9 @@ public abstract class BubbleModule {
 
     @WMSingleton
     @Provides
-    static BubblePositioner provideBubblePositioner(Context context, WindowManager windowManager) {
-        return new BubblePositioner(context, windowManager);
+    static BubblePositioner provideBubblePositioner(Context context, WindowManager windowManager,
+            BubbleFeatureConfig featureConfig) {
+        return new BubblePositioner(context, windowManager, featureConfig);
     }
 
     @WMSingleton

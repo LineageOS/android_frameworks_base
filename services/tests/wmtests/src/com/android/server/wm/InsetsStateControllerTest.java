@@ -58,14 +58,13 @@ import android.view.WindowInsets.Type.InsetsType;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.tracing.winscope.protos.lite.Windowmanagerservice;
 import com.android.internal.util.function.TriFunction;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import perfetto.protos.Windowmanagerservice;
 
 @SmallTest
 @Presubmit

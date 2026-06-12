@@ -20,6 +20,7 @@ package com.android.systemui.keyguard.ui.binder
 import android.content.res.ColorStateList
 import android.view.View
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
@@ -29,6 +30,8 @@ import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 
 object AlternateBouncerUdfpsViewBinder {
 
@@ -51,7 +54,9 @@ object AlternateBouncerUdfpsViewBinder {
             coroutineContext = coroutineContext,
             assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeatOnLifecycleOrRunInCoroutineScope(
+                canRepeatOnLifecycle = !Flags.alternateBouncerHandlerThread()
+            ) {
                 view.alpha = 0f
 
                 launch("$TAG#viewModel.accessibilityDelegateHint") {
@@ -77,7 +82,9 @@ object AlternateBouncerUdfpsViewBinder {
             coroutineContext = coroutineContext,
             assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeatOnLifecycleOrRunInCoroutineScope(
+                canRepeatOnLifecycle = !Flags.alternateBouncerHandlerThread()
+            ) {
                 viewModel.fgViewModel.collect { fgViewModel ->
                     fgIconView.setImageState(
                         view.getIconState(fgViewModel.type, fgViewModel.useAodVariant),
@@ -99,7 +106,9 @@ object AlternateBouncerUdfpsViewBinder {
             coroutineContext = coroutineContext,
             assertOnUiThread = coroutineContext == EmptyCoroutineContext,
         ) {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            repeatOnLifecycleOrRunInCoroutineScope(
+                canRepeatOnLifecycle = !Flags.alternateBouncerHandlerThread()
+            ) {
                 launch("$TAG#viewModel.bgColor") {
                     viewModel.bgColor.collect { color ->
                         bgView.imageTintList = ColorStateList.valueOf(color)
@@ -109,6 +118,18 @@ object AlternateBouncerUdfpsViewBinder {
                     viewModel.bgAlpha.collect { alpha -> bgView.alpha = alpha }
                 }
             }
+        }
+    }
+
+    private suspend inline fun LifecycleOwner.repeatOnLifecycleOrRunInCoroutineScope(
+        canRepeatOnLifecycle: Boolean,
+        crossinline block: suspend CoroutineScope.() -> Unit,
+    ) {
+        // Never call repeatOnLifecycle from a non-main thread. It is not thread-safe.
+        if (canRepeatOnLifecycle) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { block() }
+        } else {
+            coroutineScope { block() }
         }
     }
 

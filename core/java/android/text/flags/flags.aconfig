@@ -256,3 +256,10 @@ flag {
   description: "Provide API to update the supplemental font at the bottom of the font fallback list."
   bug: "515127683"
 }
+
+flag {
+  name: "default_font_customization"
+  namespace: "text"
+  description: "Enable device vendor to customize the default font of the device."
+  bug: "492383702"
+}

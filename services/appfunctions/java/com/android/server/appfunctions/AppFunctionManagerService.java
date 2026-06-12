@@ -89,6 +89,13 @@ public class AppFunctionManagerService extends SystemService {
     }
 
     @Override
+    public void onBootPhase(int phase) {
+        if (phase == SystemService.PHASE_SYSTEM_SERVICES_READY) {
+            mServiceImpl.onSystemServicesReady();
+        }
+    }
+
+    @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
         mServiceImpl.onUserUnlocked(user);
     }

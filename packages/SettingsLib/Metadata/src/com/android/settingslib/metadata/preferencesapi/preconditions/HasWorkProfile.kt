@@ -20,10 +20,28 @@ import android.content.Context
 import android.os.Build
 import android.os.UserManager
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
 
-/** Passes if a managed profile exists on the device. */
-data object HasWorkProfile : Precondition {
+/**
+ * Passes if a managed profile exists on the device.
+ *
+ * Supports:
+ * - Object-like usage in DSL: `precondition(HasWorkProfile)`
+ * - Instantiation with a custom reason resource: `precondition(HasWorkProfile(R.string.custom_reason))`
+ * - Instantiation with a custom reason string: `precondition(HasWorkProfile("custom reason"))`
+ */
+class HasWorkProfile private constructor(
+    @StringRes private val reasonRes: Int? = null,
+    private val reasonString: String? = null
+) : Precondition {
+
+    constructor() : this(null, null)
+
+    constructor(@StringRes reasonRes: Int) : this(reasonRes, null)
+
+    constructor(reasonString: String) : this(null, reasonString)
+
     override fun getDescription(context: Context) = "The device must have a work profile."
 
     @RequiresApi(Build.VERSION_CODES.N)
@@ -33,7 +51,25 @@ data object HasWorkProfile : Precondition {
         return if (hasWorkProfile) {
             Allowed
         } else {
-            EnterpriseRestriction(getDescription(apiContext.context))
+            if (reasonRes != null) {
+                EnterpriseRestriction(reasonRes)
+            } else {
+                EnterpriseRestriction(reasonString ?: getDescription(apiContext.context))
+            }
         }
+    }
+
+    companion object : Precondition {
+        private val defaultInstance = HasWorkProfile()
+
+        override val descriptionRes: Int?
+            get() = defaultInstance.descriptionRes
+
+        override fun getDescription(context: Context): String =
+            defaultInstance.getDescription(context)
+
+        @RequiresApi(Build.VERSION_CODES.N)
+        override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions =
+            defaultInstance.evaluate(apiContext)
     }
 }

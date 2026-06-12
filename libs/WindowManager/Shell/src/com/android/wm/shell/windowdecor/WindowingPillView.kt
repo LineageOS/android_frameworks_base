@@ -38,6 +38,7 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.common.split.SplitScreenUtils
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
@@ -94,6 +95,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         get() = if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
 
     private lateinit var decorThemeUtil: DecorThemeUtil
+    private lateinit var bubbleFeatureConfig: BubbleFeatureConfig
     private lateinit var style: MenuStyle
 
     private val fullscreenBtn: ImageButton
@@ -118,19 +120,13 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         desktopBtn = requireViewById(R.id.desktop_button)
     }
 
-    /**
-     * Initializes the view. This method must be called unless the view is invisible.
-     *
-     * @param windowDecorationActions The [WindowDecorationActions] to perform windowing actions.
-     * @param desktopModeUiEventLogger The logger for desktop mode UI events.
-     * @param shouldShowDesktopModeButton Whether to show the desktop mode button.
-     * @param onPillItemClicked A lambda to be invoked when any pill item is clicked.
-     */
+    /** Initializes the view. This method must be called unless the view is invisible */
     fun initialize(
         windowDecorationActions: WindowDecorationActions,
         desktopModeUiEventLogger: DesktopModeUiEventLogger,
         shouldShowDesktopModeButton: Boolean,
         decorThemeUtilFactory: DecorThemeUtil.Factory,
+        bubbleFeatureConfig: BubbleFeatureConfig,
         onPillItemClicked: () -> Unit,
     ) {
         this.windowDecorationActions = windowDecorationActions
@@ -138,6 +134,7 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
         this.shouldShowDesktopModeButton = shouldShowDesktopModeButton
         this.onPillItemClicked = onPillItemClicked
         this.decorThemeUtil = decorThemeUtilFactory.create(context)
+        this.bubbleFeatureConfig = bubbleFeatureConfig
 
         listOf(fullscreenBtn, splitscreenBtn, desktopBtn, bubbleBtn).forEach {
             it.setOnClickListener(this)
@@ -272,7 +269,10 @@ class WindowingPillView(private val context: Context, attrs: AttributeSet) :
 
         background.setTint(style.backgroundColor)
 
-        if (!BubbleFlagHelper.enableBubbleToFullscreen() || taskInfo.isFreeform) {
+        val isBubbleFeatureSupported =
+            BubbleFlagHelper.enableBubbleToFullscreen() &&
+                bubbleFeatureConfig.areAppBubblesSupported()
+        if (!isBubbleFeatureSupported || taskInfo.isFreeform) {
             bubbleBtn.visibility = View.GONE
         }
 

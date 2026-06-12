@@ -113,25 +113,46 @@
             android:gravity="center_vertical"
             android:background="@drawable/notification_guts_promoted_explain_bg"
             >
-            <TextView
-                android:id="@+id/bridged_label"
-                android:text="@string/notification_bridged_title"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
-                android:gravity="start|center_vertical"
-                android:importantForAccessibility="yes"
-                style="@style/TextAppearance.NotificationImportanceButton"/>
-            <TextView
-                android:id="@+id/bridged_summary"
-                android:text="@string/notification_channel_summary_bridged"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_below="@id/bridged_label"
-                android:gravity="start|center_vertical"
-                android:maxWidth="200dp"
-                android:importantForAccessibility="yes"
-                style="@style/TextAppearance.NotificationImportanceDetail"/>
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:id="@+id/transparent_pkg_icon"
+                    android:layout_width="@*android:dimen/notification_icon_circle_size"
+                    android:layout_height="@*android:dimen/notification_icon_circle_size"
+                    android:layout_marginEnd="@*android:dimen/notification_margin" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@*android:dimen/notification_margin"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical">
+                        <TextView
+                            android:id="@+id/bridged_label"
+                            android:text="@string/notification_bridged_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentStart="true"
+                            android:gravity="start|center_vertical"
+                            android:importantForAccessibility="yes"
+                            style="@style/TextAppearance.NotificationImportanceButton"/>
+                        <TextView
+                            android:id="@+id/bridged_summary"
+                            android:text="@string/notification_channel_summary_bridged"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_below="@id/bridged_label"
+                            android:gravity="start|center_vertical"
+                            android:maxWidth="200dp"
+                            android:importantForAccessibility="yes"
+                            style="@style/TextAppearance.NotificationImportanceDetail"/>
+                </LinearLayout>
+            </LinearLayout>
         </RelativeLayout>
 
         <RelativeLayout

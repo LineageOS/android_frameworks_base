@@ -40,10 +40,10 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.PublishedContextInsight;
-import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
+import android.service.personalcontext.insight.destination.LegacyCatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
@@ -98,8 +98,12 @@ import java.util.concurrent.Executor;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public abstract class ContextUnderstanderService extends Service {
-    private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs =
-            Set.of(LegacyRenderTokenDestinationSpec.class, CatchAllDestinationSpec.class);
+    // TODO(b/516534291): Make this public.
+
+    private static final Set<Class<? extends DestinationSpec>> sLegacyDestinationSpecs = Set.of(
+            LegacyRenderTokenDestinationSpec.class,
+            LegacyCatchAllDestinationSpec.class,
+            CatchAllDestinationSpec.class);
 
     private UUID mComponentId = null;
     private Executor mBinderExecutor = null;
@@ -254,6 +258,7 @@ public abstract class ContextUnderstanderService extends Service {
     @SystemApi
     public void onHandleUserFeedback(@NonNull PublishedContextInsight insight,
             @NonNull Bundle feedback) {
+        // TODO(b/516534291): Deprecate this.
         // Do nothing by default.
     }
 
@@ -302,18 +307,6 @@ public abstract class ContextUnderstanderService extends Service {
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
                             opCallback, serviceInstance -> serviceInstance.onHandleEvent(
                             packageName, event)
-                    ).setComponentId(componentId).build());
-        }
-
-        @Override
-        public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
-                Bundle feedback, IOpCallback opCallback) {
-            mRequestProcessor.execute(
-                    new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
-                            opCallback, serviceInstance ->
-                            serviceInstance.onHandleUserFeedback(
-                                    insight.getPublishedContextInsight(),
-                                    feedback)
                     ).setComponentId(componentId).build());
         }
     }

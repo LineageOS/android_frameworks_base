@@ -16,9 +16,11 @@
 
 package android.window;
 
+import android.app.ActivityManager;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
+import android.window.IWindowingLayerChangeCallback;
 import android.window.StartingWindowRemovalInfo;
 
 /**
@@ -70,4 +72,20 @@ oneway interface ITransitionPlayer {
      * request is invoked after onTransitionReady.
      */
     void removeStartingWindow(in StartingWindowRemovalInfo removalInfo);
+
+    /**
+     * Requests the Shell to calculate the necessary WindowContainerTransaction
+     * for a windowing layer change (e.g. entering pinned layer).
+     *
+     * Unlike requestStartTransition, this method returns returns the calculated WCT
+     * via the provided callback. This allows Core to apply the changes directly.
+     *
+     * @param transitionToken An identifying token for the transition to obtain the WCT for.
+     * @param taskInfo The runtime metadata of the requesting task.
+     * @param change The window layer change to calculate. Currently only supports pinned layer.
+     */
+    void requestWindowingLayerChange(in IBinder transitionToken,
+          in ActivityManager.RunningTaskInfo taskInfo,
+          in TransitionRequestInfo.WindowingLayerChange change,
+          in IWindowingLayerChangeCallback callback);
 }

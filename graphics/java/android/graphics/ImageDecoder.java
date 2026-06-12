@@ -1724,9 +1724,8 @@ public final class ImageDecoder implements AutoCloseable {
         public static final int PREFER_RAM_OVER_QUALITY = 1 << 2;
         public static final int HAS_POST_PROCESS = 1 << 3;
         public static final int P10_SUPPORTED = 1 << 4;
-        public static final int F16_HARDWARE_SUPPORTED = 1 << 5;
-        public static final int MUTABLE_REQUIRED = 1 << 6;
-        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 7;
+        public static final int MUTABLE_REQUIRED = 1 << 5;
+        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 6;
     }
 
     @WorkerThread
@@ -1758,9 +1757,6 @@ public final class ImageDecoder implements AutoCloseable {
                 flags |= DecodeOptions.P10_SUPPORTED;
             }
         }
-        if (nIsF16Supported()) {
-            flags |= DecodeOptions.F16_HARDWARE_SUPPORTED;
-        }
         if (mMutable) {
             flags |= DecodeOptions.MUTABLE_REQUIRED;
         }
@@ -1791,7 +1787,6 @@ public final class ImageDecoder implements AutoCloseable {
      * {@link #setDefaultProcessListener(OnHeaderDecodedListener)} to be skipped on that thread.
      * The listener passed to {@link #decodeDrawable} will always run.
      */
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static void setDefaultThreadListener(@Nullable OnHeaderDecodedListener listener) {
         sDefaultThreadListener.set(listener);
     }
@@ -1800,7 +1795,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Return the thread-level default {@link OnHeaderDecodedListener}.
      */
     @Nullable
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static OnHeaderDecodedListener getDefaultThreadListener() {
         return sDefaultThreadListener.get();
     }
@@ -1819,7 +1813,6 @@ public final class ImageDecoder implements AutoCloseable {
      * default to be skipped on that thread. The listener passed to {@link #decodeDrawable} will
      * always run.
      */
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static void setDefaultProcessListener(@Nullable OnHeaderDecodedListener listener) {
         synchronized (sListenerLock) {
             sDefaultProcessListener = listener;
@@ -1830,7 +1823,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Return the process-level default {@link OnHeaderDecodedListener}.
      */
     @Nullable
-    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
     public static OnHeaderDecodedListener getDefaultProcessListener() {
         synchronized (sListenerLock) {
             return sDefaultProcessListener;
@@ -1840,13 +1832,8 @@ public final class ImageDecoder implements AutoCloseable {
     private void callHeaderDecoded(@Nullable OnHeaderDecodedListener listener,
             @NonNull Source src) {
 
-        OnHeaderDecodedListener threadListener = null;
-        OnHeaderDecodedListener processListener = null;
-
-        if (Flags.imageDecoderDefaultListener()) {
-            threadListener = getDefaultThreadListener();
-            processListener = getDefaultProcessListener();
-        }
+        OnHeaderDecodedListener threadListener = getDefaultThreadListener();
+        OnHeaderDecodedListener processListener = getDefaultProcessListener();
 
         if (listener != null || threadListener != null || processListener != null) {
             ImageInfo info =
@@ -2362,6 +2349,5 @@ public final class ImageDecoder implements AutoCloseable {
         throws IOException;
     private static native Size nGetSampledSize(long nativePtr,
                                                int sampleSize);
-    private static native boolean nIsF16Supported();
     private static native void nClose(long nativePtr);
 }

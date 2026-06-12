@@ -54,6 +54,7 @@ import com.android.wm.shell.shared.FocusTransitionListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
@@ -143,6 +144,7 @@ class FullscreenHeaderController(
     private val layoutMenuFactory: LayoutMenuFactory = DefaultLayoutMenuFactory,
     private val handleMenuFactory: HandleMenuFactory = HandleMenuFactory,
     private val decorThemeUtilFactory: DecorThemeUtil.Factory,
+    private val bubbleFeatureConfig: BubbleFeatureConfig,
     private val fullscreenHeaderViewHolderFactory: FullscreenHeaderViewHolder.Factory =
         FullscreenHeaderViewHolder.DefaultFactory(),
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
@@ -433,6 +435,7 @@ class FullscreenHeaderController(
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     splitScreenController = splitScreenController,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(
@@ -574,7 +577,7 @@ class FullscreenHeaderController(
                     // TODO(b/409648813): Have handle menus use [CaptionType]
                     layoutResId = R.layout.desktop_mode_fullscreen_header,
                     splitScreenController = splitScreenController,
-                    shouldShowAppInfoPill = false,
+                    shouldShowAppPill = false,
                     shouldShowWindowingPill =
                         !Flags.enableConsolidatedWindowOptions() &&
                             desktopState.canEnterDesktopModeOrShowAppHandle,
@@ -601,6 +604,7 @@ class FullscreenHeaderController(
                     // actual contents of the caption, ignoring padding.
                     captionY = captionLayoutResult.captionY + captionLayoutResult.captionTopPadding,
                     decorThemeUtilFactory = decorThemeUtilFactory,
+                    bubbleFeatureConfig = bubbleFeatureConfig,
                 )
                 .apply {
                     show(

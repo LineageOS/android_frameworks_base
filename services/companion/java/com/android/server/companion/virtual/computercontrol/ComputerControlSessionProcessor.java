@@ -717,6 +717,7 @@ public final class ComputerControlSessionProcessor {
                 && mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(
                         request.ownerUid(), request.attributionSource().getDeviceId())) {
             if (!android.companion.virtualdevice.flags.Flags.computerControlFromVirtualDevices()) {
+                Slog.e(TAG, "Caller from a virtual device is not allowed.");
                 dispatchSessionCreationFailed(
                         request, ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return false;
@@ -736,12 +737,10 @@ public final class ComputerControlSessionProcessor {
 
         if (request.params().getTargetComputerControlVersion()
                 >= MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
-            // Enforce that the caller has a visible non-toast Window on any display AND that the
-            // reported deviceId is valid.
-            // This returns true only if the uid has a visible non-toast window on any display.
-            if (!isUidForeground(request.ownerUid(), request.attributionSource().getDeviceId())) {
+            // Enforce that the caller is in foreground on the device.
+            if (!isUidForeground(request.ownerUid(), deviceId)) {
                 Slog.e(TAG, "Agent app " + request.ownerPackageName()
-                        + " does not have a non-toast visible window on any display.");
+                        + " does not have a non-toast visible window on the default device.");
                 dispatchSessionCreationFailed(request,
                         ComputerControlSession.ERROR_PERMISSION_DENIED);
                 return false;
@@ -767,16 +766,14 @@ public final class ComputerControlSessionProcessor {
     }
 
     private boolean isUidForeground(int ownerUid, int deviceId) {
-        // TODO(b/493529664)
-        // 1) If deviceId is a VirtualDevice, enforce display is owned by the device
-        // 2) Enforce that uid is visible on THAT display (make isUidForeground display-aware)
-        // 3) If deviceID is a VirtualDevice and the above 2 failed,
-        //    check service binding from VirtualDevice owner to ownerUid
-
-        if (deviceId != Context.DEVICE_ID_DEFAULT) {
-            return mVirtualDeviceManagerInternal.isDeviceIdAssociationValid(ownerUid, deviceId);
-        }
-        return mActivityTaskManagerInternal.isUidForeground(ownerUid);
+        // If the caller is associated with a non-default device, then the caller is already in
+        // foreground for the device or has other privileges such as being the device owner or
+        // having a service binding with a device owner (checked as part of the deviceId
+        // association validation). Otherwise, check if the caller is in foreground for the default
+        // device.
+        return deviceId != Context.DEVICE_ID_DEFAULT
+                || mActivityTaskManagerInternal.isUidForegroundForDevice(
+                        ownerUid, Context.DEVICE_ID_DEFAULT);
     }
 
     /** Notifies the client that session creation failed. */
@@ -986,14 +983,15 @@ public final class ComputerControlSessionProcessor {
             @NonNull String ownerPackageName,
             @UserIdInt int ownerUserId,
             int ownerUid,
+            int deviceId,
             @NonNull ComputerControlSessionParams params,
             int failureReason,
             long timestamp) {
 
         FailedRequest(ComputerControlSessionRequest request, int failureReason) {
             this(request.name(), request.ownerPackageName(), request.ownerUserId(),
-                    request.ownerUid(), request.params(), failureReason,
-                    System.currentTimeMillis());
+                    request.ownerUid(), request.attributionSource().getDeviceId(),
+                    request.params(), failureReason, System.currentTimeMillis());
         }
 
         @Override
@@ -1004,6 +1002,7 @@ public final class ComputerControlSessionProcessor {
                     + ", ownerPackageName='" + ownerPackageName + '\''
                     + ", ownerUserId=" + ownerUserId
                     + ", ownerUid=" + ownerUid
+                    + ", deviceId=" + deviceId
                     + ", params=" + params
                     + "} - reason: " + failureReason;
         }

@@ -204,13 +204,18 @@ public class BroadcastConstants {
 
     /**
      * For {@link BroadcastQueueImpl}: Maximum number of pending
-     * broadcasts to hold for a UID before we start dropping new broadcasts.
+     * broadcasts to hold for a process before we start dropping new broadcasts.
+     *
+     * <p>Note: Although the queue limits broadcasts per sender process rather than per
+     * sender UID, the underlying DeviceConfig key string literal is left unchanged as
+     * {@code "bcast_max_pending_broadcasts_per_sender_uid"} to avoid breaking
+     * compatibility with server-side flagging.
      */
-    public int MAX_PENDING_BROADCASTS_PER_SENDER_UID =
-            DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_UID;
-    private static final String KEY_MAX_PENDING_BROADCASTS_PER_SENDER_UID =
+    public int MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS =
+            DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS;
+    private static final String KEY_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS =
             "bcast_max_pending_broadcasts_per_sender_uid";
-    private static final int DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_UID = 10_000;
+    private static final int DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS = 10_000;
 
     /**
      * For {@link BroadcastQueueImpl}: Delay to apply to normal
@@ -451,9 +456,9 @@ public class BroadcastConstants {
             MAX_PENDING_BROADCASTS = getDeviceConfigInt(properties,
                     KEY_MAX_PENDING_BROADCASTS,
                     DEFAULT_MAX_PENDING_BROADCASTS);
-            MAX_PENDING_BROADCASTS_PER_SENDER_UID = getDeviceConfigInt(properties,
-                    KEY_MAX_PENDING_BROADCASTS_PER_SENDER_UID,
-                    DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_UID);
+            MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS = getDeviceConfigInt(properties,
+                    KEY_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS,
+                    DEFAULT_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS);
             DELAY_NORMAL_MILLIS = getDeviceConfigLong(properties,
                     KEY_DELAY_NORMAL_MILLIS,
                     DEFAULT_DELAY_NORMAL_MILLIS);
@@ -513,7 +518,8 @@ public class BroadcastConstants {
             case KEY_CORE_MAX_RUNNING_NON_BLOCKING_BROADCASTS ->
                     MAX_CORE_RUNNING_NON_BLOCKING_BROADCASTS;
             case KEY_MAX_PENDING_BROADCASTS -> MAX_PENDING_BROADCASTS;
-            case KEY_MAX_PENDING_BROADCASTS_PER_SENDER_UID -> MAX_PENDING_BROADCASTS_PER_SENDER_UID;
+            case KEY_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS ->
+                    MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS;
             case KEY_DELAY_NORMAL_MILLIS -> DELAY_NORMAL_MILLIS;
             case KEY_DELAY_CACHED_MILLIS -> DELAY_CACHED_MILLIS;
             case KEY_DELAY_URGENT_MILLIS -> DELAY_URGENT_MILLIS;
@@ -561,8 +567,8 @@ public class BroadcastConstants {
             pw.print(KEY_CORE_MAX_RUNNING_NON_BLOCKING_BROADCASTS,
                     MAX_CORE_RUNNING_NON_BLOCKING_BROADCASTS).println();
             pw.print(KEY_MAX_PENDING_BROADCASTS, MAX_PENDING_BROADCASTS).println();
-            pw.print(KEY_MAX_PENDING_BROADCASTS_PER_SENDER_UID,
-                    MAX_PENDING_BROADCASTS_PER_SENDER_UID).println();
+            pw.print(KEY_MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS,
+                    MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS).println();
             pw.print(KEY_DELAY_NORMAL_MILLIS,
                     TimeUtils.formatDuration(DELAY_NORMAL_MILLIS)).println();
             pw.print(KEY_DELAY_CACHED_MILLIS,

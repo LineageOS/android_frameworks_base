@@ -17,17 +17,20 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
-android_library {
+java_library {
     name: "com.android.systemui.notifications.stack.emptyshade.ui_api",
     defaults: ["sysui_api"],
-    package_name: "com.android.systemui.notifications.stack.emptyshade.ui",
-    static_libs: ["androidx.compose.runtime_runtime"],
     libs: [
         // go/keep-sorted start
         "PlatformAnimationLib",
         "PlatformComposeCore",
         "androidx.compose.ui_ui",
         "com.android.systemui.common.shared.model_api",
+        // go/keep-sorted end
+    ],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.runtime_runtime",
         // go/keep-sorted end
     ],
 }

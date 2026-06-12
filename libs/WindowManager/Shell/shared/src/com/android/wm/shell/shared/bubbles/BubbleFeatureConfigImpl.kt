@@ -51,4 +51,11 @@ class BubbleFeatureConfigImpl(
     override fun isScrimEnabled(displayId: Int): Boolean {
         return !(Flags.noBubbleScrim() && desktopState.isDesktopModeSupportedOnDisplay(displayId))
     }
+
+    override fun isFocusOutlineEnabled(displayId: Int): Boolean {
+        // The focus outline should only be applied when the scrim is also removed.
+        return Flags.enableBubbleFocusOutline() &&
+            Flags.noBubbleScrim() &&
+            desktopState.isDesktopModeSupportedOnDisplay(displayId)
+    }
 }

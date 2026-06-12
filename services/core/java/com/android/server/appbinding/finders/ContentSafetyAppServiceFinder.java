@@ -16,8 +16,6 @@
 package com.android.server.appbinding.finders;
 
 import android.app.admin.DevicePolicyManagerInternal;
-import android.app.contentsafety.ContentSafetyAppService;
-import android.app.contentsafety.IContentSafetyAppService;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
 import android.content.Context;
@@ -25,6 +23,8 @@ import android.content.pm.ServiceInfo;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
+import android.service.contentsafety.ContentSafetyAppService;
+import android.service.contentsafety.IContentSafetyAppService;
 
 import androidx.annotation.NonNull;
 

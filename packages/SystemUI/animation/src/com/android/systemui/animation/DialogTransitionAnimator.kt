@@ -1140,13 +1140,7 @@ class AnimatedDialog(
                 controller,
                 { endController.createAnimatorState() },
                 windowBackgroundColor = backgroundColor,
-                startVelocity =
-                    if (Flags.enableDialogSpringAnimation()) {
-                        // initial speed would be 0, if flag is set
-                        PointF(0f, 0f)
-                    } else {
-                        null
-                    },
+                startVelocity = PointF(0f, 0f),
                 springParams = if (isLaunching) LAUNCH_SPRING_PARAMS else COLLAPSE_SPRING_PARAMS,
                 useDynamicPivot = true,
             )

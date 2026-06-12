@@ -81,7 +81,7 @@ import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState
 import com.android.wm.shell.recents.LayerPropertyTargetHelper
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -193,8 +193,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
     private val mockUserProfileContexts = mock<UserProfileContexts>()
     private val mockRecentTasksController = mock<RecentTasksController>()
     protected val mockLayerPropertyTargetHelper = mock<LayerPropertyTargetHelper>()
-    private val mockRecentsTransitionStateListener =
-        mock<PerDisplayRecentsTransitionStateListener>()
+    private val mockRecentsTransitionStateTracker = mock<RecentsTransitionStateTracker>()
 
     protected val mockPinnedLayerController = mock<PinnedLayerController>()
     protected val mockPinnedLayerUiState = mock<PinnedLayerUiState>()
@@ -244,6 +243,8 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
         whenever(mockUserProfileContexts[anyInt()]).thenReturn(spyContext)
         whenever(mockUserProfileContexts.getOrCreate(anyInt())).thenReturn(spyContext)
         whenever(mockLockTaskChangeListener.isTaskLocked).thenReturn(false)
+        whenever(bubbleHelper.isBubbleTask(any())).thenReturn(false)
+        whenever(bubbleController.bubbleHelper).thenReturn(bubbleHelper)
         desktopModeCompatPolicy = spy(DesktopModeCompatPolicy(spyContext))
         captionVisibilityHelper =
             CaptionVisibilityHelper(
@@ -301,7 +302,7 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mock<DesktopModeUiEventLogger>(),
                 mock<WindowDecorTaskResourceLoader>(),
                 Optional.of(mockRecentTasksController),
-                mockRecentsTransitionStateListener,
+                mockRecentsTransitionStateTracker,
                 desktopModeCompatPolicy,
                 mockTilingWindowDecoration,
                 mockMultiDisplayDragMoveIndicatorController,
@@ -318,6 +319,8 @@ open class DesktopModeWindowDecorViewModelTestsBase : ShellTestCase() {
                 mockMultiDisplayTaskMover,
                 snapController,
                 decorThemeUtilFactory,
+                Optional.of(bubbleController),
+                mock(),
             )
         desktopModeWindowDecorViewModel.setSplitScreenController(mockSplitScreenController)
         desktopModeWindowDecorViewModel.setFreeformTaskTransitionStarter(

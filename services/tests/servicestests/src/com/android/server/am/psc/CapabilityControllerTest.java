@@ -37,6 +37,7 @@ import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT;
 import static android.app.ActivityManager.PROCESS_STATE_PERSISTENT_UI;
 import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
 import static android.app.ActivityManager.PROCESS_STATE_TOP;
+import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_NONE;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION;
 import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
@@ -960,7 +961,7 @@ public class CapabilityControllerTest {
         edges.add(edge);
         reachableNodes.add(target);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
 
         // Target capabilities should be cleared, then updated from its incoming edge.
         assertThat(target.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_LOCATION);
@@ -1001,7 +1002,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_CPU_TIME
                 | PROCESS_CAPABILITY_IMPLICIT_CPU_TIME);
@@ -1052,7 +1053,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);
@@ -1126,7 +1127,7 @@ public class CapabilityControllerTest {
         final @ProcessCapability int expectedCapC = capL | capC | capM;
         final @ProcessCapability int expectedCapD = capM | capA;
 
-        mCapabilityController.partialUpdate(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
 
         // Verify partial update result.
         assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
@@ -1140,7 +1141,7 @@ public class CapabilityControllerTest {
         nodeC.clearCapability();
         nodeD.clearCapability();
 
-        mCapabilityController.fullUpdate(system);
+        mCapabilityController.fullUpdate(system, OOM_ADJ_REASON_NONE);
 
         // Verify full update result, which should be the same as partial update result.
         assertThat(nodeA.getCapability()).isEqualTo(expectedCapA);
@@ -1181,7 +1182,7 @@ public class CapabilityControllerTest {
         reachableNodes.add(nodeB);
         reachableNodes.add(nodeC);
 
-        mCapabilityController.partialUpdate(edges, reachableNodes);
+        mCapabilityController.partialUpdate(edges, reachableNodes, OOM_ADJ_REASON_NONE);
 
         assertThat(nodeA.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_CAMERA);
         assertThat(nodeB.getCapability()).isEqualTo(PROCESS_CAPABILITY_FOREGROUND_MICROPHONE);

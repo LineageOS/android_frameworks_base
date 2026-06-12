@@ -53,16 +53,15 @@ public final class PublishedContextInsight {
         if (insight.getPublisherComponentId() != null) {
             mInsight = insight;
         } else {
-            mInsight = insight.convertToPublishedInsight(publisherComponentId);
+            mInsight = insight.attachPublisherInfo(publisherComponentId);
         }
     }
 
     /**
      * Default constructor for {@link PublishedContextInsight}
      * @param insight the {@link ContextInsight} being published
-     *
-     * @hide
      */
+    @Hide
     public PublishedContextInsight(@NonNull ContextInsight insight) {
         assert insight.getPublisherComponentId() != null;
         mInsight = insight;

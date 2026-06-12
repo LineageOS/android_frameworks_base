@@ -274,6 +274,8 @@ import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_MEDIUM;
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_NONE;
 import static com.android.server.devicepolicy.DevicePolicyStatsLog.DEVICE_POLICY_STATE__PASSWORD_COMPLEXITY__COMPLEXITY_UNSPECIFIED;
+import static com.android.server.devicepolicy.PermissionChecker.MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION;
+import static com.android.server.devicepolicy.PermissionChecker.MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION;
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
 import static com.android.server.devicepolicy.PolicyDefinition.KEYGUARD_DISABLED_FEATURES;
 import static com.android.server.devicepolicy.PolicyDefinition.PASSWORD_COMPLEXITY;
@@ -528,7 +530,6 @@ import com.android.server.SystemService;
 import com.android.server.SystemServiceManager;
 import com.android.server.accounts.AccountManagerService;
 import com.android.server.devicepolicy.ActiveAdmin.TrustAgentInfo;
-import com.android.server.devicepolicy.handlers.EnumStoredAsBooleanPolicyHandler;
 import com.android.server.devicepolicy.handlers.PolicyDefinitionFactory;
 import com.android.server.devicepolicy.handlers.PolicyHandler;
 import com.android.server.devicepolicy.handlers.PolicyHandlerFactory;
@@ -713,7 +714,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     // to decide whether an existing policy in the {@link #DEVICE_POLICIES_XML} needs to
     // be upgraded. See {@link PolicyVersionUpgrader} on instructions how to add an upgrade
     // step.
-    static final int DPMS_VERSION = 6;
+    static final int DPMS_VERSION;
 
     static {
         SECURE_SETTINGS_ALLOWLIST = new ArraySet<>();
@@ -749,6 +750,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_BRIGHTNESS);
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_BRIGHTNESS_MODE);
         SYSTEM_SETTINGS_ALLOWLIST.add(Settings.System.SCREEN_OFF_TIMEOUT);
+
+        if (Flags.useAdminRecord()) {
+            DPMS_VERSION = 7;
+        } else {
+            DPMS_VERSION = 6;
+        }
     }
 
     /**
@@ -1500,7 +1507,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean shouldEnableForRetailDemoPackage(String packageName) {
-        if (!Flags.removeDeviceAdminFeatureChecks() || TextUtils.isEmpty(packageName)) {
+        if (TextUtils.isEmpty(packageName)) {
             return false;
         }
 
@@ -1811,9 +1818,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         // Policy version upgrade must not depend on mDeviceAdmins,
         //  so mDeviceAdmins is initialized only after performing the upgrade.
-        if (!isDeviceAdminFeatureDisabled()) {
-            performPolicyVersionUpgrade();
-        }
+        performPolicyVersionUpgrade();
 
         mDeviceAdmins = new DeviceAdmins(mLock, mInjector,
                 makeOwners(injector, pathProvider), this);
@@ -1827,12 +1832,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         );
         mRcsArchivalAppTracker = new RcsArchivalAppTracker(injector, mDevicePolicyEngine, mHandler);
 
-        if (isDeviceAdminFeatureDisabled()) {
-            // Skip the rest of the initialization
-            mSetupContentObserver = null;
-            mContactSystemRoleHolders = Collections.emptySet();
-            return;
-        }
+
 
         loadOwners();
 
@@ -2849,9 +2849,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @VisibleForTesting
     void systemReady(int phase) {
-        if(isDeviceAdminFeatureDisabled()) {
-            return;
-        }
         switch (phase) {
             case SystemService.PHASE_LOCK_SETTINGS_READY:
                 onLockSettingsReady();
@@ -3475,9 +3472,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public boolean isAdminActive(ComponentName adminReceiver, int userHandle) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
 
         final CallerIdentity caller = getCallerIdentity();
@@ -3488,9 +3482,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public boolean isRemovingAdmin(ComponentName adminReceiver, int userHandle) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
 
         final CallerIdentity caller = getCallerIdentity();
@@ -3528,9 +3519,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     @SuppressWarnings("unchecked")
     public List<ComponentName> getActiveAdmins(int userHandle) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return Collections.EMPTY_LIST;
-        }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
 
         final CallerIdentity caller = getCallerIdentity();
@@ -3760,8 +3748,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public void setPasswordQuality(ComponentName who, int quality, boolean parent) {
-        if (isDeviceAdminFeatureDisabled() ||
-                notSupportedOnAutomotive("setPasswordQuality")) {
+        if (notSupportedOnAutomotive("setPasswordQuality")) {
             return;
         }
         Objects.requireNonNull(who, "ComponentName is null");
@@ -3918,9 +3905,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public int getPasswordQuality(ComponentName who, int userHandle, boolean parent) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return PASSWORD_QUALITY_UNSPECIFIED;
-        }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
 
         final CallerIdentity caller = getCallerIdentity();
@@ -5375,9 +5359,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setMaximumTimeToLock(ComponentName who, String callerPackageName,
             long timeMs, boolean parent) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
 
         Objects.requireNonNull(who, "ComponentName is null");
 
@@ -5451,9 +5432,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public long getMaximumTimeToLock(ComponentName who, int userHandle, boolean parent) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return 0;
-        }
         Preconditions.checkArgumentNonnegative(userHandle, "Invalid userId");
 
         final CallerIdentity caller = getCallerIdentity();
@@ -5830,12 +5808,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             byte[] cert, byte[] chain, String alias, boolean requestAccess,
             boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(!isUserSelectable, "The credential "
                     + "management app is not allowed to install a user selectable key pair");
@@ -5861,7 +5840,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.INSTALL_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setStrings(isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                         .write();
@@ -5893,12 +5873,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public boolean removeKeyPair(ComponentName who, String callerPackage, String alias) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(
                     isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -5914,7 +5895,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.REMOVE_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setStrings(isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                         .write();
@@ -6032,13 +6014,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     private boolean canInstallCertificates(CallerIdentity caller) {
-        return mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
+                || mPermissions.hasPermission(
+                        MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION, caller);
     }
 
     private boolean canChooseCertificates(CallerIdentity caller) {
-        return mDeviceAdmins.isProfileOwner(caller) || mDeviceAdmins.isDefaultDeviceOwner(caller)
-                || isCallerDelegate(caller, DELEGATION_CERT_SELECTION);
+        return mPermissions.hasPermission(MANAGE_DEVICE_POLICY_CERTIFICATES, caller)
+                || mPermissions.hasPermission(
+                        MANAGE_DEVICE_POLICY_CERTIFICATES_SELECTION, caller);
     }
 
     @Override
@@ -6092,10 +6076,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         Preconditions.checkStringNotEmpty(packageName, "Package to grant to cannot be empty");
 
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                        || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && isCallerDelegate(caller, DELEGATION_CERT_SELECTION)));
+        Preconditions.checkCallAuthorization(canChooseCertificates(caller));
 
         final int granteeUid;
         try {
@@ -6220,17 +6201,18 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "Requested Device ID attestation but challenge is empty");
 
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
         if (deviceIdAttestationRequired && attestationUtilsFlags.length > 0) {
             Preconditions.checkCallAuthorization(hasDeviceIdAccessUnchecked(
                     caller.getPackageName(), caller.getUid()));
             enforceIndividualAttestationSupportedIfRequested(attestationUtilsFlags);
         } else {
-            Preconditions.checkCallAuthorization(
-                    (caller.hasAdminComponent() && (mDeviceAdmins.isProfileOwner(caller)
-                            || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                    || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+            Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                    || isCredentialManagementApp);
+            if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                    && !caller.hasAdminComponent()) {
+                throw new SecurityException("DPC must specify ComponentName");
+            }
             if (isCredentialManagementApp) {
                 Preconditions.checkCallAuthorization(
                         isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -6316,7 +6298,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 DevicePolicyEventLogger
                         .createEvent(DevicePolicyEnums.GENERATE_KEY_PAIR)
                         .setAdmin(caller.getPackageName())
-                        .setBoolean(/* isDelegate */ isCallerDelegate)
+                        .setBoolean(/* isDelegate */
+                                isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                         .setInt(idAttestationFlags)
                         .setStrings(algorithm, isCredentialManagementApp
                                 ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
@@ -6496,12 +6479,13 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean setKeyPairCertificate(ComponentName who, String callerPackage, String alias,
             byte[] cert, byte[] chain, boolean isUserSelectable) {
         final CallerIdentity caller = getCallerIdentity(who, callerPackage);
-        final boolean isCallerDelegate = isCallerDelegate(caller, DELEGATION_CERT_INSTALL);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
-        Preconditions.checkCallAuthorization((caller.hasAdminComponent()
-                && (mDeviceAdmins.isProfileOwner(caller)
-                        || mDeviceAdmins.isDefaultDeviceOwner(caller)))
-                || (caller.hasPackage() && (isCallerDelegate || isCredentialManagementApp)));
+        Preconditions.checkCallAuthorization(canInstallCertificates(caller)
+                || isCredentialManagementApp);
+        if (mDeviceAdmins.getDpcType(caller) != DevicePolicyManager.NOT_A_DPC
+                && !caller.hasAdminComponent()) {
+            throw new SecurityException("DPC must specify ComponentName");
+        }
         if (isCredentialManagementApp) {
             Preconditions.checkCallAuthorization(
                     isAliasInCredentialManagementAppPolicy(caller, alias),
@@ -6519,7 +6503,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             DevicePolicyEventLogger
                     .createEvent(DevicePolicyEnums.SET_KEY_PAIR_CERTIFICATE)
                     .setAdmin(caller.getPackageName())
-                    .setBoolean(/* isDelegate */ isCallerDelegate)
+                    .setBoolean(/* isDelegate */
+                            isCallerDelegate(caller, DELEGATION_CERT_INSTALL))
                     .setStrings(isCredentialManagementApp
                             ? CREDENTIAL_MANAGEMENT_APP : NOT_CREDENTIAL_MANAGEMENT_APP)
                     .write();
@@ -7305,9 +7290,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public void wipeDataWithReason(String callerPackageName, int flags,
             @NonNull String wipeReasonForUser, boolean calledOnParentInstance,
             boolean factoryReset) {
-        if (isDeviceAdminFeatureDisabled() && !hasCallingOrSelfPermission(MASTER_CLEAR)) {
-            return;
-        }
+
         CallerIdentity caller = getCallerIdentity(callerPackageName);
 
         boolean calledByProfileOwnerOnOrgOwnedDevice =
@@ -7731,9 +7714,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public FactoryResetProtectionPolicy getFactoryResetProtectionPolicy(
             @Nullable ComponentName who) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
 
         final CallerIdentity caller = getCallerIdentity(who);
         final int frpManagementAgentUid = getFrpManagementAgentUidOrThrow();
@@ -8686,9 +8666,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setAutoTimeEnabled(@Nullable ComponentName who, String callerPackageName,
             boolean enabled) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
         CallerIdentity caller = getCallerIdentity(who);
         Objects.requireNonNull(who, "ComponentName is null");
         Preconditions.checkCallAuthorization(mDeviceAdmins.isProfileOwnerOnUser0(caller)
@@ -8708,9 +8685,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public boolean getAutoTimeEnabled(@Nullable ComponentName who, String callerPackageName) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         CallerIdentity caller = getCallerIdentity(who);
 
         if (Flags.setAutoTimeEnabledCoexistence()) {
@@ -8730,9 +8704,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public void setAutoTimePolicy(String callerPackageName, int policy) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
 
         final Set<Integer> allowedValues =
                 Set.of(
@@ -8765,9 +8736,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public int getAutoTimePolicy(String callerPackageName) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return DevicePolicyManager.AUTO_TIME_NOT_CONTROLLED_BY_POLICY;
-        }
 
         CallerIdentity caller = getCallerIdentity(callerPackageName);
         // The effect of this policy is device-wide.
@@ -8798,9 +8766,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setAutoTimeZoneEnabled(@Nullable ComponentName who, String callerPackageName,
             boolean enabled) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
 
         CallerIdentity caller = getCallerIdentity(who);
         Objects.requireNonNull(who, "ComponentName is null");
@@ -8822,9 +8787,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public boolean getAutoTimeZoneEnabled(@Nullable ComponentName who, String callerPackageName) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
 
         CallerIdentity caller = getCallerIdentity(who);
         if (Flags.setAutoTimeZoneEnabledCoexistence()) {
@@ -8843,9 +8805,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public void setAutoTimeZonePolicy(String callerPackageName, int policy) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
 
         CallerIdentity caller = getCallerIdentity(callerPackageName);
         // The effect of this policy is device-wide.
@@ -8871,9 +8830,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public int getAutoTimeZonePolicy(String callerPackageName) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return DevicePolicyManager.AUTO_TIME_ZONE_NOT_CONTROLLED_BY_POLICY;
-        }
 
         CallerIdentity caller = getCallerIdentity(callerPackageName);
         // The effect of this policy is device-wide.
@@ -8914,9 +8870,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public boolean requestBugreport(ComponentName who) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         Objects.requireNonNull(who, "ComponentName is null");
         // TODO: If an unaffiliated user is removed, the admin will be able to request a bugreport
         // which could still contain data related to that user. Should we disallow that, e.g. until
@@ -9629,9 +9582,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 + "MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE to call "
                 + "clearMultiuserDeviceManagement");
 
-        ComponentName adminReceiver = findDeviceAdminComponent(deviceControllerPackageName);
-        Objects.requireNonNull(
-                adminReceiver, "Admin receiver not found for " + deviceControllerPackageName);
+        ComponentName adminReceiver;
+        if (Flags.useAdminRecord()) {
+            adminReceiver = null;
+        } else {
+            adminReceiver = findDeviceAdminComponent(deviceControllerPackageName);
+            Objects.requireNonNull(
+                    adminReceiver,
+                    String.format("Admin receiver not found for %s", deviceControllerPackageName));
+        }
 
         Preconditions.checkCallAuthorization(
                 isPackageTestOnly(deviceControllerPackageName, UserHandle.USER_SYSTEM),
@@ -9641,13 +9600,21 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             mDeviceAdmins.getOwners().setMultiuserManagedDeviceProvisioningState(
                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
             mDeviceAdmins.getOwners().setDeviceControllerPackageName(null);
+
+            if (Flags.useAdminRecord()) {
+                DevicePolicyData policy = mDeviceAdmins.getUserData(UserHandle.USER_SYSTEM);
+                policy.mAdminRecordMap.remove(deviceControllerPackageName);
+                saveSettingsLocked(UserHandle.USER_SYSTEM);
+            }
             if (Flags.managedDeviceDefinitionExtended()) {
                 invalidateBinderCaches();
             }
         }
-        mInjector.binderWithCleanCallingIdentity(() -> {
-            forceRemoveActiveAdminUnchecked(adminReceiver, UserHandle.USER_SYSTEM);
-        });
+        if (!Flags.useAdminRecord()) {
+            mInjector.binderWithCleanCallingIdentity(() -> {
+                forceRemoveActiveAdminUnchecked(adminReceiver, UserHandle.USER_SYSTEM);
+            });
+        }
     }
 
     private boolean isPackage(CallerIdentity caller, String packageName) {
@@ -9656,9 +9623,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public ComponentName getDeviceOwnerComponent(boolean callingUserOnly) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
         if (!callingUserOnly) {
             Preconditions.checkCallAuthorization(canManageUsers(getCallerIdentity())
                     || hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
@@ -9677,9 +9641,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public ComponentName getDeviceOwnerComponentOnUser(int userId) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
         if (mInjector.userHandleGetCallingUserId() != userId) {
             Preconditions.checkCallAuthorization(canManageUsers(getCallerIdentity())
                     || hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
@@ -9697,9 +9658,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public int getDeviceOwnerUserId() {
-        if (isDeviceAdminFeatureDisabled()) {
-            return UserHandle.USER_NULL;
-        }
         Preconditions.checkCallAuthorization(canManageUsers(getCallerIdentity()));
         return mDeviceAdmins.getDeviceOwnerUserIdUnchecked();
     }
@@ -10131,17 +10089,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     // completing Setup Wizard, and pairing involves transferring user data, calling
     // logic may want to check mIsWatch or mPaired in addition to hasUserSetupCompleted().
     private boolean hasUserSetupCompleted(int userHandle) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return true;
-        }
         return mInjector.hasUserSetupCompleted(mDeviceAdmins.getUserData(userHandle));
     }
 
     @Override
     public int getUserProvisioningState(int userHandle) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return STATE_USER_UNMANAGED;
-        }
         final CallerIdentity caller = getCallerIdentity();
         Preconditions.checkCallAuthorization(canManageUsers(caller)
                 || hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
@@ -10156,11 +10108,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public void setUserProvisioningState(int newState, int userId) {
-        if (isDeviceAdminFeatureDisabled()) {
-            logMissingFeatureAction("Cannot set provisioning state " + newState + " for user "
-                    + userId);
-            return;
-        }
+
         Preconditions.checkCallAuthorization(
                 hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
 
@@ -10326,9 +10274,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public ComponentName getProfileOwnerAsUser(int userId) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
         Preconditions.checkArgumentNonnegative(userId, "Invalid userId");
 
         CallerIdentity caller = getCallerIdentity();
@@ -11477,13 +11422,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         });
     }
 
-    /**
-     * This method should be used only for approved APIs that are in transition of removing the
-     * Device Admin feature checks.
-     */
-    private boolean isDeviceAdminFeatureDisabled() {
-        return !mHasFeature && !Flags.removeDeviceAdminFeatureChecks();
-    }
+
 
     @Override
     public void setTrustAgentConfiguration(
@@ -15838,6 +15777,11 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         }
 
         @Override
+        public void enforceNetworkLoggingPolicy(int userId, boolean enabled) {
+            //TODO: Implement in the following cl with DPE migration.
+        }
+
+        @Override
         public void setInternalEventsCallback(
                 @Nullable Consumer<List<SecurityEvent>> callback) {
             mSecurityLogMonitor.setInternalEventsCallback(callback);
@@ -17304,6 +17248,15 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_SETUP_COMPLETED;
         }
 
+        // Check that there are no incompatible accounts on the device. Although users that have not
+        // completed setup (above check) should not have any accounts, this can happen in testing
+        // since we can reset the flag that indicates that the user has completed setup. To ensure
+        // that this cannot be used on devices with real user data, we only allow provisioning if
+        // there are no incompatible accounts on any user.
+        if (hasIncompatibleAccountsOnAnyUser()) {
+            return STATUS_ACCOUNTS_NOT_EMPTY;
+        }
+
         return STATUS_OK;
     }
 
@@ -17500,9 +17453,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setShortSupportMessage(@Nullable ComponentName who, String callerPackageName,
             CharSequence message) {
-        if(isDeviceAdminFeatureDisabled()) {
-            return;
-        }
 
         message = PolicySizeVerifier.truncateIfLonger(message, MAX_SHORT_SUPPORT_MESSAGE_LENGTH);
 
@@ -17526,9 +17476,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public CharSequence getShortSupportMessage(@Nullable ComponentName who,
             String callerPackageName) {
-        if(isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
 
         CallerIdentity caller = getCallerIdentity(who);
         Objects.requireNonNull(who, "ComponentName is null");
@@ -17573,9 +17520,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public CharSequence getShortSupportMessageForUser(@NonNull ComponentName who, int userHandle) {
-        if(isDeviceAdminFeatureDisabled()) {
-            return null;
-        }
         Objects.requireNonNull(who, "ComponentName is null");
         Preconditions.checkCallAuthorization(isSystemUid(getCallerIdentity()),
                 String.format(NOT_SYSTEM_CALLER_MSG, "query support message for user"));
@@ -18019,9 +17963,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public void setAffiliationIds(ComponentName admin, List<String> ids) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return;
-        }
         if (ids == null) {
             throw new IllegalArgumentException("ids must not be null");
         }
@@ -18073,9 +18014,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public List<String> getAffiliationIds(ComponentName admin) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return Collections.emptyList();
-        }
 
         Objects.requireNonNull(admin);
         final CallerIdentity caller = getCallerIdentity(admin);
@@ -18096,9 +18034,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public boolean isAffiliatedUser(@UserIdInt int userId) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         final CallerIdentity caller = getCallerIdentity();
         Preconditions.checkCallAuthorization(hasCrossUsersPermission(caller, userId));
 
@@ -18575,9 +18510,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             @NonNull ComponentName admin, @NonNull IApplicationThread caller,
             @Nullable IBinder activtiyToken, @NonNull Intent serviceIntent,
             @NonNull IServiceConnection connection, long flags, @UserIdInt int targetUserId) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return false;
-        }
         Objects.requireNonNull(admin);
         Objects.requireNonNull(caller);
         Objects.requireNonNull(serviceIntent);
@@ -18623,9 +18555,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
     @Override
     public @NonNull List<UserHandle> getBindDeviceAdminTargetUsers(@NonNull ComponentName admin) {
-        if (isDeviceAdminFeatureDisabled()) {
-            return Collections.emptyList();
-        }
         Objects.requireNonNull(admin);
         final CallerIdentity caller = getCallerIdentity(admin);
         Preconditions.checkCallAuthorization(
@@ -18753,7 +18682,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Nullable
-    private volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
+    @VisibleForTesting
+    volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
 
     class CalculateHasIncompatibleAccountsTask extends AsyncTask<
             Void, Void, Map<Integer, Boolean>> {
@@ -19207,7 +19137,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             byte[] token) {
         boolean missingDeviceAdminFeature =
                 enableRemoveDeviceAdminChecksForResetPasswordToken()
-                        ? isDeviceAdminFeatureDisabled() : !mHasFeature;
+                        ? false : !mHasFeature;
         if (missingDeviceAdminFeature || !mLockPatternUtils.hasSecureLockScreen()) {
             return false;
         }
@@ -19268,7 +19198,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean clearResetPasswordToken(ComponentName admin, String callerPackageName) {
         boolean missingDeviceAdminFeature =
                 enableRemoveDeviceAdminChecksForResetPasswordToken()
-                        ? isDeviceAdminFeatureDisabled() : !mHasFeature;
+                        ? false : !mHasFeature;
         if (missingDeviceAdminFeature || !mLockPatternUtils.hasSecureLockScreen()) {
             return false;
         }
@@ -19315,7 +19245,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     public boolean isResetPasswordTokenActive(ComponentName admin, String callerPackageName) {
         boolean missingDeviceAdminFeature =
                 enableRemoveDeviceAdminChecksForResetPasswordToken()
-                        ? isDeviceAdminFeatureDisabled() : !mHasFeature;
+                        ? false : !mHasFeature;
         if (missingDeviceAdminFeature || !mLockPatternUtils.hasSecureLockScreen()) {
             return false;
         }
@@ -19382,7 +19312,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             int flags) {
         boolean missingDeviceAdminFeature =
                 enableRemoveDeviceAdminChecksForResetPasswordToken()
-                        ? isDeviceAdminFeatureDisabled() : !mHasFeature;
+                        ? false : !mHasFeature;
         if (missingDeviceAdminFeature || !mLockPatternUtils.hasSecureLockScreen()) {
             return false;
         }
@@ -21343,12 +21273,21 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
 
         final CallerIdentity caller = getCallerIdentity(callerPackage);
 
-        mPermissions.enforce(MANAGE_DEVICE_POLICY_CERTIFICATES, caller);
-        ActiveAdmin requiredAdmin = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
-        if (Flags.multiUserManagementDeviceProvisioning() && requiredAdmin == null) {
-            // STOPSHIP(b/488989968): Update logic after fully migrating to AdminRecord.
-            requiredAdmin = mDeviceAdmins.getActiveAdminUnchecked(caller);
+        mPermissions.enforce(new String[] {
+                MANAGE_DEVICE_POLICY_CERTIFICATES,
+                MANAGE_DEVICE_POLICY_CERTIFICATES_INSTALLATION
+        }, caller);
+
+        if (Flags.useAdminRecord()) {
+            AdminRecord adminRecord =
+                    mDeviceAdmins.getOrCreateAdminRecord(callerPackage, caller.getUserId());
+            return adminRecord.mEnrollmentSpecificId != null
+                    ? adminRecord.mEnrollmentSpecificId
+                    : "";
         }
+
+        final ActiveAdmin requiredAdmin =
+                        mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
         final String esid = requiredAdmin != null ? requiredAdmin.mEnrollmentSpecificId : null;
         return esid != null ? esid : "";
     }
@@ -21356,7 +21295,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     @Override
     public void setOrganizationIdForUser(
             @NonNull String callerPackage, @NonNull String organizationId, int userId) {
-        if (!mHasFeature) {
+        if (!mHasFeature && !Flags.multiUserManagementDeviceProvisioning()) {
             return;
         }
         Objects.requireNonNull(callerPackage);
@@ -21391,38 +21330,47 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             }
         }
 
-        final String ownerPackage;
+        final String adminPackage;
         synchronized (getLockObject()) {
-            ActiveAdmin owner = null;
-            if (Flags.multiUserManagementDeviceProvisioning()) {
-                owner = mDeviceAdmins.getActiveAdminUnchecked(caller);
+            if (Flags.useAdminRecord()) {
+                final AdminRecord adminRecord =
+                        mDeviceAdmins.getOrCreateAdminRecord(callerPackage, userId);
+                Preconditions.checkState(
+                        TextUtils.isEmpty(adminRecord.mOrganizationId)
+                                || adminRecord.mOrganizationId.equals(organizationId),
+                        "The organization ID has been previously set to a different value and"
+                            + " cannot be changed");
+                adminPackage = adminRecord.mPackageName;
+                adminRecord.mOrganizationId = organizationId;
+                adminRecord.mEnrollmentSpecificId =
+                        mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
+                saveSettingsLocked(userId);
             } else {
-                owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                final ActiveAdmin owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                // As the caller is the system, it must specify the component name of the profile
+                // owner as a safety check.
+                Preconditions.checkCallAuthorization(
+                        owner != null && owner.getUserHandle().getIdentifier() == userId,
+                        String.format(
+                                "The Profile Owner or Device Owner may only set the Organization ID"
+                                    + " on its own user, called on user %d but owner user is %d",
+                                userId, owner.getUserHandle().getIdentifier()));
+                Preconditions.checkState(
+                        TextUtils.isEmpty(owner.mOrganizationId)
+                                || owner.mOrganizationId.equals(organizationId),
+                        "The organization ID has been previously set to a different value and"
+                            + " cannot be changed");
+                adminPackage = owner.info.getPackageName();
+                owner.mOrganizationId = organizationId;
+                owner.mEnrollmentSpecificId =
+                        mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
+                saveSettingsLocked(userId);
             }
-            // As the caller is the system, it must specify the component name of the profile owner
-            // as a safety check.
-            Preconditions.checkCallAuthorization(
-                    owner != null && owner.getUserHandle().getIdentifier() == userId,
-                    String.format("The Profile Owner or Device Owner may only set the Organization"
-                            + " ID on its own user, called on user %d but owner user is %d", userId,
-                            owner.getUserHandle().getIdentifier()));
-            ownerPackage = owner.info.getPackageName();
-            Preconditions.checkState(
-                    TextUtils.isEmpty(owner.mOrganizationId) || owner.mOrganizationId.equals(
-                            organizationId),
-                    "The organization ID has been previously set to a different value and cannot "
-                            + "be changed");
-            final String dpcPackage = owner.info.getPackageName();
-            final String esid = mEsidCalculator.calculateEnterpriseId(dpcPackage,
-                    organizationId);
-            owner.mOrganizationId = organizationId;
-            owner.mEnrollmentSpecificId = esid;
-            saveSettingsLocked(userId);
         }
 
         DevicePolicyEventLogger
                 .createEvent(DevicePolicyEnums.SET_ORGANIZATION_ID)
-                .setAdmin(ownerPackage)
+                .setAdmin(adminPackage)
                 .setBoolean(isManagedProfile(userId))
                 .write();
     }
@@ -22266,6 +22214,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void onProvisionFullyManagedDeviceCompleted(
             FullyManagedDeviceProvisioningParams provisioningParams) {}
 
+    // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
     private @Nullable ComponentName findDeviceAdminComponent(String deviceControllerPackageName) {
         final PackageInfo packageInfo = mInjector.binderWithCleanCallingIdentity(() -> {
             try {
@@ -22324,24 +22273,26 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                 "Provided device controller package %s is not installed",
                 provisioningParams.deviceControllerPackageName);
 
-        // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
-        ComponentName deviceAdmin =
-                findDeviceAdminComponent(provisioningParams.deviceControllerPackageName);
-        Objects.requireNonNull(
-                deviceAdmin,
-                "device admin component not found for deviceControllerPackageName package");
-
+        final String dcPackageName = provisioningParams.deviceControllerPackageName;
+        ComponentName deviceAdmin;
+        if (!Flags.useAdminRecord()) {
+            deviceAdmin = findDeviceAdminComponent(dcPackageName);
+            Objects.requireNonNull(
+                    deviceAdmin,
+                    "device admin component not found for deviceControllerPackageName package");
+        } else {
+            deviceAdmin = null;
+        }
         final CallerIdentity caller = getCallerIdentity(callerPackage);
         Preconditions.checkCallAuthorization(
                 hasCallingOrSelfPermission(MANAGE_PROFILE_AND_DEVICE_OWNERS));
 
         final long identity = Binder.clearCallingIdentity();
         try {
-            int result = checkMultiuserManagedDeviceProvisioningPreCondition(
-                    provisioningParams.deviceControllerPackageName);
+            int result = checkMultiuserManagedDeviceProvisioningPreCondition(dcPackageName);
             if (result != STATUS_OK) {
                 Slogf.d(LOG_TAG, "provisionMultiuserManagedDevice("
-                        + provisioningParams.deviceControllerPackageName
+                        + dcPackageName
                         + ") pre-conditions failed: "
                         + computeProvisioningErrorString(result, UserHandle.USER_SYSTEM));
                 try {
@@ -22361,10 +22312,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             // continueProvisionMultiuserManagedDevice().
             // This allows us to be sure if the role assignment fails, then we fail gracefully
             // without additional changes to the system.
-            Slogf.d(
-                    LOG_TAG,
-                    "setDeviceControllerRole(packageName=%s)",
-                    provisioningParams.deviceControllerPackageName);
+            Slogf.d(LOG_TAG, "setDeviceControllerRole(packageName=%s)", dcPackageName);
             Consumer<Boolean> addRoleCallback =
                     successful -> {
                         try {
@@ -22373,10 +22321,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                                         provisioningParams, deviceAdmin);
                                 deviceProvisioningCallback.onSuccess();
                             } else {
-                                Slogf.e(
-                                        LOG_TAG,
-                                        "Role assignment failed for %s",
-                                        provisioningParams.deviceControllerPackageName);
+                                Slogf.e(LOG_TAG, "Role assignment failed for %s", dcPackageName);
                                 deviceProvisioningCallback.onFailure(
                                         ProvisioningException.ERROR_SET_DEVICE_CONTROLLER_FAILED);
                             }
@@ -22394,7 +22339,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     };
             mInjector.roleManagerAddRoleHolderAsUser(
                     RoleManager.ROLE_DEVICE_CONTROLLER,
-                    provisioningParams.deviceControllerPackageName,
+                    dcPackageName,
                     /* grantFlags= */ 0,
                     UserHandle.of(UserHandle.USER_SYSTEM),
                     AsyncTask.THREAD_POOL_EXECUTOR,
@@ -22412,8 +22357,10 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     private void continueProvisionMultiuserManagedDevice(
             MultiuserManagedDeviceProvisioningParamsTransport provisioningParams,
             ComponentName deviceAdmin) {
-        // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
-        enableAndSetActiveAdmin(UserHandle.USER_SYSTEM, UserHandle.USER_SYSTEM, deviceAdmin);
+        if (!Flags.useAdminRecord()) {
+            // TODO(b/390162247): Remove this after fully migrating to AdminRecord.
+            enableAndSetActiveAdmin(UserHandle.USER_SYSTEM, UserHandle.USER_SYSTEM, deviceAdmin);
+        }
 
         synchronized (getLockObject()) {
             mDeviceAdmins.getOwners().setDeviceManaged(true);

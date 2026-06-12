@@ -318,6 +318,9 @@ public class HdmiControlService extends SystemService {
     @GuardedBy("mLock")
     private Map<AudioDeviceAttributes, Integer> mAudioDeviceVolumeBehaviors = new HashMap<>();
 
+    // Tracks the latest mute state of the System Audio device.
+    private boolean mSystemAudioMute = false;
+
     // Maximum volume of AudioManager.STREAM_MUSIC. Set upon gaining access to system services.
     private int mStreamMusicMaxVolume;
 
@@ -4626,10 +4629,19 @@ public class HdmiControlService extends SystemService {
     void onDeviceVolumeBehaviorChanged(AudioDeviceAttributes device, int volumeBehavior) {
         assertRunOnServiceThread();
         if (AVB_AUDIO_OUTPUT_DEVICES.contains(device)) {
+            boolean wasAbsolute = isAbsoluteVolumeBehaviorEnabled();
             synchronized (mLock) {
                 mAudioDeviceVolumeBehaviors.put(device, volumeBehavior);
             }
             checkAndUpdateAbsoluteVolumeBehavior();
+            boolean isAbsolute = isAbsoluteVolumeBehaviorEnabled();
+
+            // Synchronize the mute state when Absolute Volume Behavior is successfully enabled
+            // (since AudioService ignores mute state when setting behavior, and processes it
+            // asynchronously)
+            if (!wasAbsolute && isAbsolute) {
+                notifyAvbMuteChange(mSystemAudioMute);
+            }
         }
     }
 
@@ -4876,7 +4888,6 @@ public class HdmiControlService extends SystemService {
         // AudioService sets the volume of the stream and device based on the input VolumeInfo
         // when enabling absolute volume behavior, but not the mute state
         notifyAvbMuteChange(audioStatus.getMute());
-
     }
 
     private AbsoluteVolumeChangedListener mAbsoluteVolumeChangedListener;
@@ -5031,6 +5042,7 @@ public class HdmiControlService extends SystemService {
      * effect if AVB is disabled, or the audio output device for AVB is not playing for STREAM_MUSIC
      */
     void notifyAvbMuteChange(boolean mute) {
+        mSystemAudioMute = mute;
         if (!isAbsoluteVolumeBehaviorEnabled()) return;
         List<AudioDeviceAttributes> streamMusicDevices =
                 getAudioManager().getDevicesForAttributes(STREAM_MUSIC_ATTRIBUTES);

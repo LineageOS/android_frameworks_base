@@ -39,7 +39,7 @@ import org.xmlpull.v1.XmlPullParser
 class AdminRecordTest {
     @Test
     fun testWriteToXml() {
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
         record.mOrganizationId = "org-id-123"
         record.mEnrollmentSpecificId = "enrollment-id-456"
         val stream = ByteArrayOutputStream()
@@ -65,7 +65,7 @@ class AdminRecordTest {
 
     @Test
     fun testWriteToXml_oneField() {
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
         record.mOrganizationId = "org-id-123"
         val stream = ByteArrayOutputStream()
         val serializer = Xml.newFastSerializer()
@@ -89,7 +89,7 @@ class AdminRecordTest {
 
     @Test
     fun testWriteToXml_emptyFields() {
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
         val stream = ByteArrayOutputStream()
         val serializer = Xml.newFastSerializer()
         serializer.setOutput(stream, StandardCharsets.UTF_8.name())
@@ -120,10 +120,11 @@ class AdminRecordTest {
         while (parser.eventType != XmlPullParser.START_TAG) {
             parser.next()
         }
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
 
         record.readFromXml(parser)
 
+        assertThat(record.mUserId).isEqualTo(0)
         assertThat(record.mPackageName).isEqualTo("com.android.test")
         assertThat(record.mOrganizationId).isEqualTo("org-id-123")
         assertThat(record.mEnrollmentSpecificId).isEqualTo("enrollment-id-456")
@@ -141,10 +142,11 @@ class AdminRecordTest {
         while (parser.eventType != XmlPullParser.START_TAG) {
             parser.next()
         }
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
 
         record.readFromXml(parser)
 
+        assertThat(record.mUserId).isEqualTo(0)
         assertThat(record.mPackageName).isEqualTo("com.android.test")
         assertThat(record.mOrganizationId).isEqualTo("org-id-123")
         assertThat(record.mEnrollmentSpecificId).isNull()
@@ -161,10 +163,11 @@ class AdminRecordTest {
         while (parser.eventType != XmlPullParser.START_TAG) {
             parser.next()
         }
-        val record = AdminRecord("com.android.test")
+        val record = AdminRecord(0, "com.android.test")
 
         record.readFromXml(parser)
 
+        assertThat(record.mUserId).isEqualTo(0)
         assertThat(record.mPackageName).isEqualTo("com.android.test")
         assertThat(record.mOrganizationId).isNull()
         assertThat(record.mEnrollmentSpecificId).isNull()
@@ -172,7 +175,7 @@ class AdminRecordTest {
 
     @Test
     fun testDump() {
-        val record = AdminRecord("com.android.test.dumper")
+        val record = AdminRecord(0, "com.android.test.dumper")
         record.mOrganizationId = "org-id-dump"
         record.mEnrollmentSpecificId = "enrollment-id-dump"
         val stringWriter = StringWriter()
@@ -183,7 +186,7 @@ class AdminRecordTest {
         assertThat(stringWriter.toString())
             .isEqualTo(
                 "\n" +
-                    "AdminRecord (package: com.android.test.dumper):\n" +
+                    "AdminRecord (user id: 0, package: com.android.test.dumper):\n" +
                     "  mOrganizationId=org-id-dump\n" +
                     "  mEnrollmentSpecificId=enrollment-id-dump\n"
             )

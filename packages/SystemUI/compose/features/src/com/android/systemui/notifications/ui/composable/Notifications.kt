@@ -19,9 +19,6 @@ package com.android.systemui.notifications.ui.composable
 
 import android.util.Log
 import androidx.annotation.VisibleForTesting
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,7 +26,9 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,16 +36,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.withoutVisualEffect
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +67,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMaxOf
@@ -90,6 +82,7 @@ import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
+import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.noOpScrollable
 import com.android.compose.modifiers.onUnplaced
@@ -104,15 +97,14 @@ import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_ROW_EXPAND
 import com.android.internal.jank.Cuj.CUJ_NOTIFICATION_SHADE_SCROLL_FLING
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.DejankUtils
+import com.android.systemui.Flags
+import com.android.systemui.Flags.enableShortContentOverscrollUnconditionally
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
-import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.YSpace
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.session.ui.composable.sessionCoroutineScope
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.statusbar.notification.shared.EmptyShadeInCompose
 import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
@@ -122,7 +114,6 @@ import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScr
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationTransitionThresholds.EXPANSION_FOR_MAX_SCRIM_ALPHA
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.max
-import kotlin.math.roundToInt
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 
@@ -237,10 +228,12 @@ fun ContentScope.ScrollingNotificationPanel(
         },
     isEmptySpaceClickable: Boolean = false,
     onEmptySpaceClick: (TransitionState) -> Unit = {},
-    scrollableContent: @Composable () -> Unit,
-    fixedContent: @Composable () -> Unit = {},
+    scrollableContent: @Composable ColumnScope.() -> Unit,
+    fixedContent: @Composable BoxScope.() -> Unit = {},
 ) {
-    val scrollingContentOverscrollEffect = rememberOffsetOverscrollEffect()
+    val scrollingContentOverscrollEffect =
+        if (enableShortContentOverscrollUnconditionally()) null
+        else rememberOffsetOverscrollEffect()
     val shortContentOverscrollEffect = rememberOffsetOverscrollEffect()
 
     if (isActivated && isAlwaysComposedContentVisible()) {
@@ -304,7 +297,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
     stackTopPadding: Dp,
     stackBottomPadding: () -> Dp,
     contentScrollState: ScrollState,
-    scrollingContentOverscrollEffect: OffsetOverscrollEffect,
+    scrollingContentOverscrollEffect: OffsetOverscrollEffect?,
     shortContentOverscrollEffect: OffsetOverscrollEffect,
     modifier: Modifier = Modifier,
     shouldContentFillMaxSize: Boolean,
@@ -316,9 +309,14 @@ fun ContentScope.NestedScrollingNotificationPanel(
     isEmptySpaceClickable: Boolean,
     onEmptySpaceClick: (TransitionState) -> Unit,
     allowSwipeToExpandChildren: () -> Boolean = { contentScrollState.value == 0 },
-    scrollableContent: @Composable () -> Unit,
-    fixedContent: @Composable () -> Unit = {},
+    scrollableContent: @Composable ColumnScope.() -> Unit,
+    fixedContent: @Composable BoxScope.() -> Unit = {},
 ) {
+    if (enableShortContentOverscrollUnconditionally()) {
+        require(scrollingContentOverscrollEffect == null)
+    } else {
+        requireNotNull(scrollingContentOverscrollEffect)
+    }
     /**
      * Space available for the notification stack on the screen. These bounds don't scroll off the
      * screen, and respect the scrim paddings, scrim clipping.
@@ -420,11 +418,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
     val expansionFraction by viewModel.expandFraction.collectAsStateWithLifecycle(0f)
     val screenHeight = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
 
-    /** Total vertical stack padding in pixels. */
-    val stackVerticalPaddingPx = {
-        with(density) { (stackTopPadding + stackBottomPadding()).toPx() }.roundToInt()
-    }
-
     val scrimRounding =
         viewModel.shadeScrimRounding.collectAsStateWithLifecycle(ShadeScrimRounding())
 
@@ -509,12 +502,18 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 .element(Notifications.Elements.NotificationScrim)
                 // Only apply visual effects when the background is drawn.
                 .thenIf(shouldDrawScrimBackground) {
-                    // Apply overscroll visuals (visuals only, no event handling):
-                    Modifier.thenIf(useVerticalOverscrollEffect) {
+                    // When the background is not drawn, this tag is applied to the outer container.
+                    Modifier.sysuiResTag("notifications_container")
+                        // Apply overscroll visuals (visuals only, no event handling):
+                        .thenIf(useVerticalOverscrollEffect) {
                             // SceneContainer transitions
                             Modifier.overscroll(verticalOverscrollEffect)
                         }
-                        .overscroll(scrollingContentOverscrollEffect) // Content scrolling
+                        .thenIf(scrollingContentOverscrollEffect != null) {
+                            // Content scrolling, obsolete once
+                            // `com.android.systemui.short_content_overscroll` is enabled
+                            Modifier.overscroll(scrollingContentOverscrollEffect)
+                        }
                         .overscroll(shortContentOverscrollEffect) // Short/Empty content swipes
                         .overscroll(expansionOverscrollEffect) // Child swipe-to-expand gesture
                 }
@@ -526,16 +525,29 @@ fun ContentScope.NestedScrollingNotificationPanel(
                 ),
         shouldBackgroundFillMaxHeight = shouldScrimBackgroundFillMaxHeight,
         content = {
-            /** Whether the content is tall enough to use [verticalScroll]. */
-            val isScrollable by
-                remember(contentScrollState) { derivedStateOf { contentScrollState.maxValue > 0 } }
+            /**
+             * Whether the is too short use [verticalScroll], in which case the short content
+             * scrollable workaround is enabled. Always enabled with
+             * scrollingContentOverscrollEffect
+             */
+            val enableShortContentScrollable by
+                remember(contentScrollState) {
+                    derivedStateOf {
+                        enableShortContentOverscrollUnconditionally() ||
+                            contentScrollState.maxValue == 0
+                    }
+                }
 
             var layoutCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
             val composeViewRoot = LocalView.current
 
             // NotificationPanel content
-            Box {
+            Box(
+                Modifier.thenIf(Flags.notificationPanelAnimateSize() && !shouldContentFillMaxSize) {
+                    Modifier.animateContentSizeNoClip()
+                }
+            ) {
                 Column(
                     modifier =
                         Modifier.then(
@@ -580,7 +592,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 contentScrollState,
                                 // Disable visuals; The effect applies to the scrim.
                                 overscrollEffect =
-                                    scrollingContentOverscrollEffect.withoutVisualEffect(),
+                                    scrollingContentOverscrollEffect?.withoutVisualEffect(),
                             )
                             // Workaround: Separate scrollable to enable overscroll on short
                             // content that fits in the vertical bounds (b/295810376).
@@ -589,7 +601,7 @@ fun ContentScope.NestedScrollingNotificationPanel(
                                 // This node doesn't apply visuals; No wrapper needed.
                                 overscrollEffect = shortContentOverscrollEffect,
                                 // Active only when the content is non-scrollable.
-                                enabled = !isScrollable,
+                                enabled = enableShortContentScrollable,
                             )
                             .thenIf(NsslTouchDispatchFix.isEnabled) {
                                 Modifier.swipeToExpandNotification(
@@ -681,75 +693,6 @@ fun ContentScope.NestedScrollingNotificationPanel(
             )
         },
     )
-}
-
-/** Contents of the NotificationShade that are not scrollable. */
-@Composable
-internal fun ContentScope.NonScrollingNotificationShadeContent(
-    tag: String,
-    viewModel: NotificationsPlaceholderViewModel,
-    stackScrollView: NotificationScrollView,
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
-    stackTopPadding: Dp,
-    modifier: Modifier = Modifier,
-    shouldIncludeHeadsUpSpace: Boolean = true,
-) {
-    Box(modifier) {
-        if (EmptyShadeInCompose.isEnabled) {
-            val isEmptyShadeVisible by
-                viewModel.isEmptyShadeVisible.collectAsStateWithLifecycle(initialValue = false)
-            AnimatedVisibility(
-                visible = isEmptyShadeVisible,
-                modifier = Modifier.align(Alignment.Center),
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                viewModel.emptyShadeComposer.Content(
-                    viewModelFactory = viewModel.emptyShadeViewModelFactory,
-                    modifier =
-                        Modifier.element(Notifications.Elements.EmptyShadeContent)
-                            .sysuiResTag("empty_shade_content"),
-                )
-            }
-        }
-        if (shouldIncludeHeadsUpSpace) {
-            HeadsUpNotificationPlaceholder(
-                tag = tag,
-                stackScrollView = stackScrollView,
-                viewModel = viewModel,
-                modifier = Modifier.padding(top = stackTopPadding),
-            )
-        }
-        if (NotificationRulesUi.isEnabled) {
-            NotificationRulesEntryPoint(
-                notificationRulesParentViewModel = notificationRulesParentViewModel,
-                modifier = Modifier.fillMaxWidth().align(alignment = Alignment.BottomStart),
-            )
-        }
-    }
-}
-
-/** Composable showing an entry point into the notification rules page. */
-@Composable
-private fun NotificationRulesEntryPoint(
-    notificationRulesParentViewModel: NotificationRulesParentViewModel?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    if (!NotificationRulesUi.isEnabled || notificationRulesParentViewModel == null) {
-        return
-    }
-    Box(modifier = modifier) {
-        Button(
-            onClick = { notificationRulesParentViewModel.launchNotificationRulesActivity(context) }
-        ) {
-            Icon(
-                imageVector = Icons.Filled.FilterList,
-                contentDescription = stringResource(R.string.notification_rules_activity_title),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
 }
 
 /**

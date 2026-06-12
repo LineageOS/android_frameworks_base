@@ -17,13 +17,6 @@ flag {
 }
 
 flag {
-     namespace: "personal_context"
-     name: "enable_gboard_allowlist"
-     description: "Enable GBoard hint and insight for new features"
-     bug: "504492085"
-}
-
-flag {
     namespace: "communal"
     name: "enable_personal_context_security_checks"
     description: "Enables security checks for Personal Context components and services"
@@ -138,4 +131,31 @@ flag {
     is_exported: true
     description: "Expose APIs to the public"
     bug: "513263677"
+}
+
+flag {
+    namespace: "personal_context"
+    name: "visualizer_executor_bugfix"
+    description: "Move visualizer package work to the executor"
+    bug: "513263677"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "personal_context"
+    name: "surface_notification_renderer"
+    description: "Adds a surface-based notification renderer"
+    bug: "521210090"
+}
+
+flag {
+    namespace: "personal_context"
+    name: "unbind_on_unregister"
+    description: "Unbinds from components when they are unregistered"
+    bug: "501888724"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }

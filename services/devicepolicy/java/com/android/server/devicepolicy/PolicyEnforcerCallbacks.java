@@ -35,6 +35,7 @@ import android.app.admin.PolicyKey;
 import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.flags.Flags;
 import android.app.admin.policy.DateTime;
+import android.app.admin.policy.Reporting;
 import android.app.usage.UsageStatsManagerInternal;
 import android.content.ComponentName;
 import android.content.Context;
@@ -184,6 +185,20 @@ public final class PolicyEnforcerCallbacks {
             @NonNull PolicyKey policyKey) {
         final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
         dpmi.enforceSecurityLoggingPolicy(Boolean.TRUE.equals(value));
+        return AndroidFuture.completedFuture(true);
+    }
+
+    /**
+     * Enforces the network logging policy.
+     */
+    public static CompletableFuture<Boolean> enforceNetworkLogging(
+            @Nullable Integer value, @NonNull Context context, int userId,
+            @NonNull PolicyKey policyKey) {
+        final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
+        dpmi.enforceNetworkLoggingPolicy(
+                userId,
+                value != null
+                        && value == Reporting.NETWORK_LOGGING_ENABLED);
         return AndroidFuture.completedFuture(true);
     }
 

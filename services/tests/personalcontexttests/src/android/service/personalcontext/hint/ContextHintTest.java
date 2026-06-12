@@ -81,7 +81,7 @@ public class ContextHintTest {
         final BundleHint hint1 = new BundleHint.Builder().build();
         final BundleHint hint2 = new BundleHint.Builder().build();
 
-        final ContextHint outputHint = assertParcelUnparcel(hint1.convertToPublishedHint(
+        final ContextHint outputHint = assertParcelUnparcel(hint1.attachPublisherInfo(
                 packageName, Set.of(hint2), Set.of()));
 
         assertThat(outputHint).isInstanceOf(BundleHint.class);

@@ -84,6 +84,9 @@ constructor(
 
     val brightnessOverriddenByWindow = screenBrightnessInteractor.brightnessOverriddenByWindow
 
+    val connectedDisplayUnsupported by
+        screenBrightnessInteractor.connectedDisplayUnsupported.hydratedStateOf(false)
+
     fun showToast(viewContext: Context, @StringRes resId: Int) {
         if (brightnessWarningToast.isToastActive()) {
             return
