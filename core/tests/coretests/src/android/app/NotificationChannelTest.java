@@ -16,6 +16,8 @@
 
 package android.app;
 
+import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static junit.framework.TestCase.assertEquals;
@@ -56,12 +58,14 @@ import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.util.Xml;
 
+import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 
 import com.google.common.base.Strings;
+import com.google.common.truth.Expect;
 
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -93,6 +97,9 @@ public class NotificationChannelTest {
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.allCombinationsOf();
     }
+
+    @Rule
+    public final Expect expect = Expect.create();
 
     @Rule
     public final SetFlagsRule mSetFlagsRule;
@@ -240,7 +247,9 @@ public class NotificationChannelTest {
 
         channel.setSound(Uri.parse("content://" + Strings.repeat("A",65536)),
                 Notification.AUDIO_ATTRIBUTES_DEFAULT);
-        channel.setVibrationPattern(new long[65550/2]);
+        long[] pattern = new long[65550 / 2];
+        Arrays.fill(pattern, 1);
+        channel.setVibrationPattern(pattern);
 
         Parcel parcel = Parcel.obtain();
         channel.writeToParcel(parcel, 0);
@@ -256,7 +265,7 @@ public class NotificationChannelTest {
     @Test
     public void testSetId_longStringIsTrimmed() {
         NotificationChannel channel =
-                new NotificationChannel("id", "name", NotificationManager.IMPORTANCE_DEFAULT);
+                new NotificationChannel("id", "name", IMPORTANCE_DEFAULT);
         String longId = Strings.repeat("A", NotificationChannel.MAX_TEXT_LENGTH + 10);
 
         channel.setId(longId);
@@ -269,7 +278,7 @@ public class NotificationChannelTest {
     @Test
     public void testSetConversationId_longStringsAreTrimmed() {
         NotificationChannel channel =
-                new NotificationChannel("id", "name", NotificationManager.IMPORTANCE_DEFAULT);
+                new NotificationChannel("id", "name", IMPORTANCE_DEFAULT);
         String longParentId = Strings.repeat("P", NotificationChannel.MAX_TEXT_LENGTH + 10);
         String longConversationId = Strings.repeat("C", NotificationChannel.MAX_TEXT_LENGTH + 10);
 
@@ -384,6 +393,161 @@ public class NotificationChannelTest {
 
         NotificationChannel restoredFromXml = backUpAndRestore(unparceled);
         assertThat(restoredFromXml.getVibrationEffect()).isNull(); // But not actually written
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationPattern_null() {
+        setVibrationPattern_updatesShouldVibrateAndEffect(
+                /* pattern= */ null,
+                /* expectedShouldVibrate= */ false,
+                /* expectedPattern= */ null,
+                /* expectedEffect= */ null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationPattern_empty() {
+        setVibrationPattern_updatesShouldVibrateAndEffect(
+                /* pattern= */ new long[0],
+                /* expectedShouldVibrate= */ false,
+                /* expectedPattern= */ null,
+                /* expectedEffect= */ null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationPattern_invalidPattern() {
+        setVibrationPattern_updatesShouldVibrateAndEffect(
+                /* pattern= */ new long[] { 0 },
+                /* expectedShouldVibrate= */ false,
+                /* expectedPattern= */ null,
+                /* expectedEffect= */ null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationPattern_validPattern() {
+        long[] pattern = new long[] { 1000 };
+        VibrationEffect effect = VibrationEffect.createWaveform(pattern, -1);
+        setVibrationPattern_updatesShouldVibrateAndEffect(
+                /* pattern= */ pattern,
+                /* expectedShouldVibrate= */ true,
+                /* expectedPattern= */ pattern,
+                /* expectedEffect= */ effect);
+    }
+
+    private void setVibrationPattern_updatesShouldVibrateAndEffect(@Nullable long[] pattern,
+            boolean expectedShouldVibrate, @Nullable long[] expectedPattern,
+            @Nullable VibrationEffect expectedEffect) {
+        NotificationChannel channel = new NotificationChannel("id", "name", IMPORTANCE_DEFAULT);
+        channel.enableVibration(!expectedShouldVibrate); // Start with opposite to verify update.
+
+        channel.setVibrationPattern(pattern);
+
+        // Check immediate result
+        expect.that(channel.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(channel.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(channel.getVibrationEffect()).isEqualTo(expectedEffect);
+
+        // Check that parceling doesn't affect result.
+        NotificationChannel fromParcel = writeToAndReadFromParcel(channel);
+        expect.that(fromParcel.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromParcel.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromParcel.getVibrationEffect()).isEqualTo(expectedEffect);
+
+        // Check that serialization doesn't affect result.
+        NotificationChannel fromXml = writeToAndReadFromXml(channel, false);
+        expect.that(fromXml.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromXml.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromXml.getVibrationEffect()).isEqualTo(expectedEffect);
+
+        // Check that serialization for B&R doesn't affect result.
+        NotificationChannel fromRestore = writeToAndReadFromXml(channel, true);
+        expect.that(fromRestore.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromRestore.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromRestore.getVibrationEffect()).isEqualTo(expectedEffect);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationEffect_null() {
+        setVibrationEffect_updatesShouldVibrateAndPattern(
+                /* effect= */ null,
+                /* expectedShouldVibrate= */ false,
+                /* expectedPattern= */ null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationEffect_withPatternRepresentation() {
+        VibrationEffect effect = VibrationEffect.createWaveform(new long[] { 1, 2 },
+                /* repeatIndex= */ -1);
+        setVibrationEffect_updatesShouldVibrateAndPattern(
+                /* effect= */ effect,
+                /* expectedShouldVibrate= */ true,
+                /* expectedPattern= */ new long[] { 1, 2 });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void setVibrationPattern_withoutPatternRepresentation() {
+        VibrationEffect effect = VibrationEffect.createWaveform(new long[] { 1, 2 },
+                /* repeatIndex= */ 0); // Repeating, so no pattern equivalent.
+        setVibrationEffect_updatesShouldVibrateAndPattern(
+                /* effect= */ effect,
+                /* expectedShouldVibrate= */ true,
+                /* expectedPattern= */ null);
+    }
+
+    private void setVibrationEffect_updatesShouldVibrateAndPattern(@Nullable VibrationEffect effect,
+            boolean expectedShouldVibrate, @Nullable long[] expectedPattern) {
+        NotificationChannel channel = new NotificationChannel("id", "name", IMPORTANCE_DEFAULT);
+        channel.enableVibration(!expectedShouldVibrate); // Start with opposite to verify update.
+
+        channel.setVibrationEffect(effect);
+
+        // Check immediate result
+        expect.that(channel.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(channel.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(channel.getVibrationEffect()).isEqualTo(effect);
+
+        // Check that parceling doesn't affect result.
+        NotificationChannel fromParcel = writeToAndReadFromParcel(channel);
+        expect.that(fromParcel.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromParcel.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromParcel.getVibrationEffect()).isEqualTo(effect);
+
+        // Check that serialization doesn't affect result.
+        NotificationChannel fromXml = writeToAndReadFromXml(channel, false);
+        expect.that(fromXml.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromXml.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromXml.getVibrationEffect()).isEqualTo(effect);
+
+        // Check that serialization for B&R doesn't affect result.
+        NotificationChannel fromRestore = writeToAndReadFromXml(channel, true);
+        expect.that(fromRestore.shouldVibrate()).isEqualTo(expectedShouldVibrate);
+        expect.that(fromRestore.getVibrationPattern()).isEqualTo(expectedPattern);
+        expect.that(fromRestore.getVibrationEffect()).isEqualTo(effect);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INVALID_CHANNEL_VIBRATION_CLEANUP)
+    public void populateFromXml_discardsInvalidVibrationPattern() throws Exception {
+        // To simulate that this was serialized before setVibrationPattern started rejecting them,
+        // use reflection to skip the setter checks, then write that to XML.
+        long[] invalidPattern = new long[] { 0 };
+        NotificationChannel channel = new NotificationChannel("id", "name", IMPORTANCE_DEFAULT);
+        Field patternField = Class.forName(CLASS).getDeclaredField("mVibrationPattern");
+        patternField.setAccessible(true);
+
+        channel.enableVibration(true);
+        patternField.set(channel, invalidPattern);
+        NotificationChannel fromXml = writeToAndReadFromXml(channel, false);
+
+        assertThat(fromXml.shouldVibrate()).isFalse();
+        assertThat(fromXml.getVibrationPattern()).isNull();
+        assertThat(fromXml.getVibrationEffect()).isNull();
     }
 
     @Test
@@ -769,25 +933,43 @@ public class NotificationChannelTest {
 
     /** Backs up a given channel to an XML, and returns the channel read from the XML. */
     private NotificationChannel backUpAndRestore(NotificationChannel channel) throws Exception {
-        TypedXmlSerializer serializer = Xml.newFastSerializer();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
-        serializer.startDocument(null, true);
+        return writeToAndReadFromXml(channel, true);
+    }
 
-        channel.writeXmlForBackup(serializer, mContext);
-        serializer.endDocument();
-        serializer.flush();
+    private NotificationChannel writeToAndReadFromXml(NotificationChannel channel,
+            boolean useBackupRestore) {
+        try {
+            TypedXmlSerializer serializer = Xml.newFastSerializer();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            serializer.setOutput(new BufferedOutputStream(baos), "utf-8");
+            serializer.startDocument(null, true);
 
-        TypedXmlPullParser parser = Xml.newFastPullParser();
-        byte[] byteArray = baos.toByteArray();
-        parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
-        parser.nextTag();
+            if (useBackupRestore) {
+                channel.writeXmlForBackup(serializer, mContext);
+            } else {
+                channel.writeXml(serializer);
+            }
 
-        NotificationChannel restoredChannel =
-                new NotificationChannel("default_id", "default_name", 3);
-        restoredChannel.populateFromXmlForRestore(parser, true, mContext);
+            serializer.endDocument();
+            serializer.flush();
 
-        return restoredChannel;
+            TypedXmlPullParser parser = Xml.newFastPullParser();
+            byte[] byteArray = baos.toByteArray();
+            parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
+            parser.nextTag();
+
+            NotificationChannel readChannel =
+                    new NotificationChannel("default_id", "default_name", 3);
+            if (useBackupRestore) {
+                readChannel.populateFromXmlForRestore(parser, true, mContext);
+            } else {
+                readChannel.populateFromXml(parser);
+            }
+
+            return readChannel;
+        } catch (Exception e) {
+            throw new RuntimeException("Error during write/read XML of channel " + channel, e);
+        }
     }
 
     private NotificationChannel writeToAndReadFromParcel(NotificationChannel channel) {
