@@ -2842,14 +2842,17 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 packageName
         );
 
+        checkCallingUidPackage(packageName, callingUid, resolvedUserId);
+
         // Check URI permissions for any icons in the request on behalf of resolvedUserId
         checkAgentTaskUpdateUriPermissions(request, callingUid, resolvedUserId);
 
-        // TODO(b/517544544) check policy before sending request to SystemUI
-
-        if (!Flags.statusBarAgentIcon()) {
+        // Called with the Binder caller identity as this method is part of the aidl interface
+        if (!canSetAgentTask(packageName, userId)) {
             try {
-                callback.onError("Flag android.app.status_bar_agent_icon disabled");
+                callback.onError(
+                        "Package " + packageName + " cannot currently set agent tasks for user "
+                                + userId);
             } catch (RemoteException e) {
                 // ignore
             }
@@ -2874,12 +2877,39 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         }
     }
 
+
     @Override
     public boolean canSetAgentTask(String packageName, int userId) {
-        if (!Flags.statusBarAgentIcon()) {
+        if (!isAgentTaskFeatureSupported()) {
             return false;
         }
-        return isAgentTaskFeatureSupported();
+
+        int callingUid = Binder.getCallingUid();
+
+        int resolvedUserId = mActivityManagerInternal.handleIncomingUser(
+                Binder.getCallingPid(),
+                callingUid,
+                userId,
+                false, /* allowAll */
+                ActivityManagerInternal.ALLOW_NON_FULL,
+                "canSetAgentTask",
+                packageName
+        );
+
+        checkCallingUidPackage(packageName, callingUid, resolvedUserId);
+
+        // TODO(b/517544544) check policy before sending request to SystemUI
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            return Settings.Secure.getIntForUser(
+                    mContext.getContentResolver(),
+                    Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                    /* default= */ 1,
+                    resolvedUserId
+            ) != 0;
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
     }
 
     @Override

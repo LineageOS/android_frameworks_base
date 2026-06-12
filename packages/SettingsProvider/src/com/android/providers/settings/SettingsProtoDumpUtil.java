@@ -2678,6 +2678,12 @@ class SettingsProtoDumpUtil {
                 SecureSettingsProto.Sounds.CHARGING_VIBRATION_ENABLED);
         p.end(soundsToken);
 
+        final long statusBarToken = p.start(SecureSettingsProto.STATUS_BAR);
+        dumpSetting(s, p,
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                SecureSettingsProto.StatusBar.AGENT_ICON_ENABLED);
+        p.end(statusBarToken);
+
         dumpSetting(s, p,
                 Settings.Secure.STYLUS_POINTER_ICON_ENABLED,
                 SecureSettingsProto.STYLUS_POINTER_ICON_ENABLED);

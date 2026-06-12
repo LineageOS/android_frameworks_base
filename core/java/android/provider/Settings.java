@@ -12433,6 +12433,17 @@ public final class Settings {
         public static final String STATUS_BAR_SHOW_VIBRATE_ICON = "status_bar_show_vibrate_icon";
 
         /**
+         * Whether the agent task feature (both state and events) is enabled to show in the
+         * status bar. (default true)
+         *
+         * Type: int (0 for false, 1 for true)
+         * @see android.app.StatusBarManager#canSetAgentTask
+         */
+        @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        @Hide
+        public static final String STATUS_BAR_AGENT_ICON_ENABLED = "status_bar_agent_icon_enabled";
+
+        /**
          * Specifies whether the web action API is enabled.
          */
         @SystemApi
