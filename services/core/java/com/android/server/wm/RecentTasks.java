@@ -603,7 +603,7 @@ class RecentTasks {
                 // Read task files from storage.
                 final SparseBooleanArray persistedTaskIds =
                         mTaskPersister.readPersistedTaskIdsFromFileForUser(userId);
-                final TaskPersister.RecentTaskFiles taskFiles = TaskPersister.loadTasksForUser(
+                final TaskPersister.RecentTaskFiles taskFiles = mTaskPersister.loadTasksForUser(
                         userId);
                 synchronized (mService.mGlobalLock) {
                     restoreRecentTasksLocked(userId, persistedTaskIds, taskFiles);

@@ -20,6 +20,7 @@ import static com.android.server.wm.ActivityRecord.shouldSkipSavingToXml;
 import static com.android.server.wm.RootWindowContainer.MATCH_ATTACHED_TASK_OR_RECENT_TASKS;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Debug;
@@ -60,6 +61,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.function.Function;
 
 /**
  * Persister that saves recent tasks into disk.
@@ -69,8 +71,10 @@ public class TaskPersister implements PersisterQueue.Listener {
     static final boolean DEBUG = false;
     static final String IMAGE_EXTENSION = ".png";
 
-    private static final String TASKS_DIRNAME = "recent_tasks";
-    private static final String TASK_FILENAME_SUFFIX = "_task.xml";
+    @VisibleForTesting
+    static final String TASKS_DIRNAME = "recent_tasks";
+    @VisibleForTesting
+    static final String TASK_FILENAME_SUFFIX = "_task.xml";
     private static final String IMAGES_DIRNAME = "recent_images";
     private static final String PERSISTED_TASK_IDS_FILENAME = "persisted_taskIds.txt";
 
@@ -90,6 +94,7 @@ public class TaskPersister implements PersisterQueue.Listener {
     // To lock file operations in TaskPersister
     private final Object mIoLock = new Object();
     private final PersisterQueue mPersisterQueue;
+    private final Function<Integer, File> mUserTasksDirProvider;
 
     private final ArraySet<Integer> mTmpTaskIds = new ArraySet<>();
 
@@ -117,26 +122,30 @@ public class TaskPersister implements PersisterQueue.Listener {
         mRecentTasks = recentTasks;
         mPersisterQueue = persisterQueue;
         mPersisterQueue.addListener(this);
+        mUserTasksDirProvider = userId -> new File(
+                Environment.getDataSystemCeDirectory(userId), TASKS_DIRNAME);
     }
 
     @VisibleForTesting
     TaskPersister(File workingDir) {
+        this(workingDir, null /* atms */, userId -> new File(workingDir, TASKS_DIRNAME));
+    }
+
+    @VisibleForTesting
+    TaskPersister(File workingDir, ActivityTaskManagerService atms,
+            Function<Integer, File> userTasksDirProvider) {
         mTaskIdsDir = workingDir;
         mTaskSupervisor = null;
-        mService = null;
+        mService = atms;
         mRecentTasks = null;
         mPersisterQueue = new PersisterQueue();
         mPersisterQueue.addListener(this);
+        mUserTasksDirProvider = userTasksDirProvider;
     }
 
     @VisibleForTesting
     TaskPersister(File workingDir, ActivityTaskManagerService service) {
-        mTaskIdsDir = workingDir;
-        mTaskSupervisor = null;
-        mService = service;
-        mRecentTasks = null;
-        mPersisterQueue = new PersisterQueue();
-        mPersisterQueue.addListener(this);
+        this(workingDir, service, userId -> new File(workingDir, TASKS_DIRNAME));
     }
 
     private void removeThumbnails(Task task) {
@@ -238,7 +247,8 @@ public class TaskPersister implements PersisterQueue.Listener {
                 }
 
                 if (item == null && task.isPersistable) {
-                    mPersisterQueue.addItem(new TaskWriteQueueItem(task, mService), flush);
+                    mPersisterQueue.addItem(new TaskWriteQueueItem(task, mService,
+                            mUserTasksDirProvider.apply(task.mUserId)), flush);
                 }
             } else {
                 // Placeholder. Ensures removeObsoleteFiles is called when LazyTaskThreadWriter is
@@ -316,9 +326,9 @@ public class TaskPersister implements PersisterQueue.Listener {
     }
 
     /** Loads task files from disk. This should not be called in lock. */
-    static RecentTaskFiles loadTasksForUser(int userId) {
+    RecentTaskFiles loadTasksForUser(int userId) {
         final ArrayList<RecentTaskFile> taskFiles = new ArrayList<>();
-        final File userTasksDir = getUserTasksDir(userId);
+        final File userTasksDir = mUserTasksDirProvider.apply(userId);
         final File[] recentFiles = userTasksDir.listFiles();
         if (recentFiles == null) {
             Slog.i(TAG, "loadTasksForUser: Unable to list files from " + userTasksDir
@@ -605,16 +615,19 @@ public class TaskPersister implements PersisterQueue.Listener {
         }
     }
 
-    private static class TaskWriteQueueItem implements PersisterQueue.WriteQueueItem {
+    @VisibleForTesting
+    static class TaskWriteQueueItem implements PersisterQueue.WriteQueueItem {
         private final ActivityTaskManagerService mService;
         private final Task mTask;
+        private final File mUserTasksDir;
 
-        TaskWriteQueueItem(Task task, ActivityTaskManagerService service) {
+        TaskWriteQueueItem(Task task, ActivityTaskManagerService service, File userTasksDir) {
             mTask = task;
             mService = service;
+            mUserTasksDir = userTasksDir;
         }
 
-        private byte[] saveToXml(Task task) throws Exception {
+        byte[] saveToXml(Task task) throws Exception {
             if (DEBUG) Slog.d(TAG, "saveToXml: task=" + task);
             final ByteArrayOutputStream os = new ByteArrayOutputStream();
             final TypedXmlSerializer xmlSerializer = Xml.resolveSerializer(os);
@@ -639,72 +652,95 @@ public class TaskPersister implements PersisterQueue.Listener {
 
         @Override
         public void process() {
+            saveXmlDataToFile(writeTaskToXmlDataIfValid());
+        }
+
+        /**
+         * Generates XML data for a task if it is valid for persistence (checking
+         * recents and bundle size limits).
+         */
+        @VisibleForTesting
+        @Nullable
+        byte[] writeTaskToXmlDataIfValid() {
             // Write out one task.
-            byte[] data = null;
-            Task task = mTask;
+            final Task task = mTask;
             synchronized (mService.mGlobalLock) {
                 if (DEBUG) Slog.d(TAG, "Writing task=" + task);
-                if (task.inRecents) {
-                    // Still there.
-                    // Skip saving if the total size of persistable bundles exceeds the limit.
-                    // Large bundles are the primary contributor to bloated task XML files.
-                    final int[] totalBundleSize = {0};
-                    final ActivityRecord bottomMostActivity = task.getBottomMostActivity();
-                    task.forAllActivities(r -> {
-                        if (shouldSkipSavingToXml(r, bottomMostActivity)) {
-                            return true;
-                        }
-                        PersistableBundle bundle = r.getPersistentSavedState();
-                        if (bundle != null) {
-                            totalBundleSize[0] += bundle.getSize();
-                        }
-                        return totalBundleSize[0] > MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK;
-                    });
-                    boolean exceeded = totalBundleSize[0] > MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK;
-
-                    if (exceeded) {
-                        Slog.e(TAG, "Exceeded max persistable bundle size per task "
-                                + "(" + MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK + " bytes) for task#"
-                                + task.mTaskId + ". Dropping persistence.");
-                        return;
-                    }
-
-                    try {
-                        if (DEBUG) Slog.d(TAG, "Saving task=" + task);
-                        data = saveToXml(task);
-                    } catch (Exception e) {
-                    }
+                if (!task.inRecents) {
+                    return null;
                 }
-            }
-            if (data != null) {
-                if (data.length > MAX_TASK_FILE_SIZE) {
-                    Slog.w(TAG, "Task file size exceeds limit for task " + task.mTaskId
-                            + ": " + data.length + " bytes. Dropping persistence.");
-                    return;
+                // Skip saving if the total size of persistable bundles exceeds the limit.
+                // Large bundles are the primary contributor to bloated task XML files.
+                final int[] totalBundleSize = {0};
+                final ActivityRecord bottomMostActivity = task.getBottomMostActivity();
+                task.forAllActivities(r -> {
+                    if (shouldSkipSavingToXml(r, bottomMostActivity)) {
+                        return true;
+                    }
+                    PersistableBundle bundle = r.getPersistentSavedState();
+                    if (bundle != null) {
+                        totalBundleSize[0] += bundle.getSize();
+                    }
+                    return totalBundleSize[0] > MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK;
+                });
+                boolean exceeded = totalBundleSize[0] > MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK;
+
+                if (exceeded) {
+                    Slog.e(TAG, "Exceeded max persistable bundle size per task "
+                            + "(" + MAX_PERSISTABLE_BUNDLE_SIZE_PER_TASK + " bytes) for task#"
+                            + task.mTaskId + ". Dropping persistence.");
+                    return null;
                 }
-                // Write out xml file while not holding mService lock.
-                FileOutputStream file = null;
-                AtomicFile atomicFile = null;
+
                 try {
-                    File userTasksDir = getUserTasksDir(task.mUserId);
-                    if (!userTasksDir.isDirectory() && !userTasksDir.mkdirs()) {
-                        Slog.e(TAG, "Failure creating tasks directory for user " + task.mUserId
-                                + ": " + userTasksDir + " Dropping persistence for task " + task);
-                        return;
-                    }
-                    atomicFile = new AtomicFile(new File(userTasksDir,
-                            String.valueOf(task.mTaskId) + TASK_FILENAME_SUFFIX));
-                    file = atomicFile.startWrite();
-                    file.write(data);
-                    atomicFile.finishWrite(file);
-                } catch (IOException e) {
-                    if (file != null) {
-                        atomicFile.failWrite(file);
-                    }
-                    Slog.e(TAG,
-                            "Unable to open " + atomicFile + " for persisting. " + e);
+                    if (DEBUG) Slog.d(TAG, "Saving task=" + task);
+                    return saveToXml(task);
+                } catch (Exception e) {
+                    return null;
                 }
             }
+        }
+
+        /**
+         * Saves the XML data to a file if it doesn't exceed the file size limit.
+         */
+        @VisibleForTesting
+        @Nullable
+        File saveXmlDataToFile(byte[] data) {
+            if (data == null) {
+                return null;
+            }
+
+            final Task task = mTask;
+            if (data.length > MAX_TASK_FILE_SIZE) {
+                Slog.w(TAG, "Task file size exceeds limit for task " + task.mTaskId
+                        + ": " + data.length + " bytes. Dropping persistence.");
+                return null;
+            }
+            // Write out xml file while not holding mService lock.
+            FileOutputStream file = null;
+            AtomicFile atomicFile = null;
+            try {
+                final File userTasksDir = mUserTasksDir;
+                if (!userTasksDir.isDirectory() && !userTasksDir.mkdirs()) {
+                    Slog.e(TAG, "Failure creating tasks directory for user " + task.mUserId
+                            + ": " + userTasksDir + " Dropping persistence for task " + task);
+                    return null;
+                }
+                atomicFile = new AtomicFile(new File(userTasksDir,
+                        String.valueOf(task.mTaskId) + TASK_FILENAME_SUFFIX));
+                file = atomicFile.startWrite();
+                file.write(data);
+                atomicFile.finishWrite(file);
+            } catch (IOException e) {
+                if (file != null) {
+                    atomicFile.failWrite(file);
+                }
+                Slog.e(TAG,
+                        "Unable to open " + atomicFile + " for persisting. " + e);
+                return null;
+            }
+            return atomicFile.getBaseFile();
         }
 
         @Override
