@@ -216,6 +216,13 @@ flag {
 }
 
 flag {
+  name: "perfetto_tracking_dedupe_ashmem_bitmaps"
+  namespace: "system_performance"
+  description: "Deduplicate ashmem-backed bitmap memory tracking within a process."
+  bug: "494534833"
+}
+
+flag {
   name: "bigger_shader_cache"
   namespace: "core_graphics"
   description: "Increase shader cache limits"

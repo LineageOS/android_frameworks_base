@@ -1,0 +1,402 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package android.graphics;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Instrumentation;
+import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
+import android.os.ParcelFileDescriptor.AutoCloseInputStream;
+import android.os.ParcelFileDescriptor.AutoCloseOutputStream;
+import android.os.SystemClock;
+import android.platform.test.annotations.DisabledOnRavenwood;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.util.Log;
+
+import androidx.test.filters.LargeTest;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.AndroidJUnit4;
+
+import com.android.compatibility.common.util.SystemUtil;
+import com.android.graphics.flags.Flags;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import perfetto.protos.DataSourceConfigOuterClass.DataSourceConfig;
+import perfetto.protos.FtraceConfigOuterClass.FtraceConfig;
+import perfetto.protos.FtraceEventOuterClass.FtraceEvent;
+import perfetto.protos.TraceConfigOuterClass.TraceConfig;
+import perfetto.protos.TraceConfigOuterClass.TraceConfig.BufferConfig;
+import perfetto.protos.TraceConfigOuterClass.TraceConfig.BufferConfig.FillPolicy;
+import perfetto.protos.TraceConfigOuterClass.TraceConfig.DataSource;
+import perfetto.protos.TracePacketOuterClass.TracePacket;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Tests for process-local deduplication of shared ashmem and hardware bitmaps.
+ *
+ * To run:
+ * atest FrameworksCoreTests:android.graphics.BitmapDeduplicationTest
+ */
+@RunWith(AndroidJUnit4.class)
+@LargeTest
+public class BitmapDeduplicationTest {
+    private static final String TAG = "BitmapDeduplicationTest";
+
+    // Constants for test bitmaps (8,000,000 bytes ~7.63 MB each)
+    private static final int TEST_WIDTH = 1000;
+    private static final int TEST_HEIGHT = 2000;
+    private static final int CLONE_COUNT = 10;
+    private static final long EXPECTED_SINGLE_SIZE_BYTES = 8_000_000;
+    private static final long EXPECTED_SINGLE_SIZE_KB = EXPECTED_SINGLE_SIZE_BYTES / 1024;
+
+    // Thresholds for deduplication validation
+    private static final long MAX_ALLOWED_DEDUPE_SIZE_BYTES = 20 * 1024 * 1024;
+    private static final long MIN_EXPECTED_DEDUPE_SIZE_BYTES = 5 * 1024 * 1024;
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    private Instrumentation mInstrumentation;
+
+    @Before
+    public void setup() {
+        mInstrumentation = InstrumentationRegistry.getInstrumentation();
+    }
+
+    /**
+     * Verifies that shared bitmaps correctly report their identity.
+     */
+    @Test
+    @DisabledOnRavenwood
+    public void testAshmemDeduplicationIdentity() throws Exception {
+        Bitmap source = null;
+        Bitmap clone = null;
+        Parcel p = null;
+        try {
+            source = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888).asShared();
+            long sourceId = source.getSharedId();
+
+            // Ensure sourceId is valid
+            assertNotEquals("Source ID should not be undefined", -1L, sourceId);
+
+            // Create a "clone" by parcelling and unparcelling
+            p = Parcel.obtain();
+            source.writeToParcel(p, 0);
+            p.setDataPosition(0);
+            clone = Bitmap.CREATOR.createFromParcel(p);
+
+            long cloneId = clone.getSharedId();
+            assertEquals("Clone should share the same ID", sourceId, cloneId);
+        } finally {
+            if (p != null) p.recycle();
+            if (source != null) source.recycle();
+            if (clone != null) clone.recycle();
+        }
+    }
+
+    /**
+     * Verifies Java-side memory deduplication via dumpsys meminfo.
+     */
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS)
+    public void testAshmemDeduplicationJavaMemory() throws Exception {
+        // 1. Baseline cleanup
+        System.gc();
+        mInstrumentation.waitForIdleSync();
+
+        Bitmap source = null;
+        List<Bitmap> clones = new ArrayList<>();
+        try {
+            // 2. Create shared bitmaps
+            source = Bitmap.createBitmap(TEST_WIDTH, TEST_HEIGHT,
+                    Bitmap.Config.ARGB_8888).asShared();
+            for (int i = 0; i < CLONE_COUNT; i++) {
+                Parcel p = Parcel.obtain();
+                try {
+                    source.writeToParcel(p, 0);
+                    p.setDataPosition(0);
+                    clones.add(Bitmap.CREATOR.createFromParcel(p));
+                } finally {
+                    p.recycle();
+                }
+            }
+
+            // 3. Verify via dumpsys
+            String meminfo = SystemUtil.runShellCommand(
+                    "dumpsys meminfo " + mInstrumentation.getContext().getPackageName());
+            long reportedSizeKb = parseNonMallocedBitmapSize(meminfo);
+
+            Log.i(TAG, "Reported Bitmap (nonmalloced) size: " + reportedSizeKb + " KB");
+
+            // If deduplication is working, reported size should be roughly 1x the size,
+            // even though we have 11 instances (1 source + 10 clones).
+            assertTrue("Reported size " + reportedSizeKb + " KB is too high! Deduplication failed.",
+                    reportedSizeKb < (EXPECTED_SINGLE_SIZE_KB * 3));
+        } finally {
+            for (Bitmap b : clones) b.recycle();
+            if (source != null) source.recycle();
+        }
+    }
+
+    /**
+     * Verifies that memory accounting is correctly released when shared bitmaps are GC'ed.
+     */
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS)
+    public void testAshmemDeduplicationCleanup() throws Exception {
+        // 1. Baseline cleanup
+        System.gc();
+        mInstrumentation.waitForIdleSync();
+
+        String packageName = mInstrumentation.getContext().getPackageName();
+        String meminfoBaseline = SystemUtil.runShellCommand("dumpsys meminfo " + packageName);
+        long baselineSizeKb = parseNonMallocedBitmapSize(meminfoBaseline);
+        Log.i(TAG, "Baseline Bitmap (nonmalloced) size: " + baselineSizeKb + " KB");
+
+        {
+            // 2. Create shared bitmaps and hold them in a local scope
+            Bitmap source = Bitmap.createBitmap(TEST_WIDTH, TEST_HEIGHT,
+                    Bitmap.Config.ARGB_8888).asShared();
+            List<Bitmap> clones = new ArrayList<>();
+            try {
+                for (int i = 0; i < CLONE_COUNT; i++) {
+                    Parcel p = Parcel.obtain();
+                    try {
+                        source.writeToParcel(p, 0);
+                        p.setDataPosition(0);
+                        clones.add(Bitmap.CREATOR.createFromParcel(p));
+                    } finally {
+                        p.recycle();
+                    }
+                }
+
+                // Verify size is registered (roughly 1x size)
+                String meminfoActive = SystemUtil.runShellCommand("dumpsys meminfo " + packageName);
+                long activeSizeKb = parseNonMallocedBitmapSize(meminfoActive);
+                Log.i(TAG, "Active Bitmap (nonmalloced) size: " + activeSizeKb + " KB");
+                assertTrue("Memory should be registered (Active: " + activeSizeKb
+                        + " KB, Baseline: " + baselineSizeKb + " KB)",
+                        activeSizeKb > baselineSizeKb);
+            } finally {
+                // We DON'T recycle here to test the GC/Cleaner path
+                source = null;
+                clones.clear();
+            }
+        }
+
+        // 3. Force GC and wait for Cleaners to run
+        for (int i = 0; i < 5; i++) {
+            System.gc();
+            System.runFinalization();
+            mInstrumentation.waitForIdleSync();
+            SystemClock.sleep(200); // Small sleep to let Async cleaners catch up
+        }
+
+        // 4. Verify memory dropped back to baseline
+        String meminfoPost = SystemUtil.runShellCommand("dumpsys meminfo " + packageName);
+        long finalSizeKb = parseNonMallocedBitmapSize(meminfoPost);
+        Log.i(TAG, "Final Bitmap (nonmalloced) size: " + finalSizeKb + " KB");
+
+        // Use a small delta for flakiness (other bitmaps might be created by system)
+        long deltaKb = Math.abs(finalSizeKb - baselineSizeKb);
+        assertTrue("Memory leak detected! Size did not drop back to baseline. Delta: "
+                + deltaKb + " KB", deltaKb < (EXPECTED_SINGLE_SIZE_KB / 2));
+    }
+
+    /**
+     * Verifies native tracing deduplication via Perfetto traces.
+     */
+    @Test
+    @RequiresFlagsEnabled(com.android.graphics.hwui.flags.Flags
+            .FLAG_PERFETTO_TRACKING_DEDUPE_ASHMEM_BITMAPS)
+    public void testAshmemDeduplicationTraceCounters_Perfetto() throws Exception {
+        final int pid = android.os.Process.myPid();
+        int perfettoPid = -1;
+
+        String sessionName = "bitmap_dedupe_trace_" + System.nanoTime();
+        String tracePath = "/data/misc/perfetto-traces/" + sessionName + ".perfetto-trace";
+
+        Bitmap source = null;
+        List<Bitmap> clones = new ArrayList<>();
+
+        try {
+            byte[] configBytes = getTraceConfig(sessionName);
+
+            // Start Perfetto session
+            String cmd = "perfetto -c - -o " + tracePath + " --background-wait";
+            ParcelFileDescriptor[] fds = mInstrumentation.getUiAutomation()
+                    .executeShellCommandRw(cmd);
+
+            try (FileOutputStream out = new AutoCloseOutputStream(fds[1])) {
+                out.write(configBytes);
+            }
+
+            // Read the PID of the background perfetto process
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(
+                    new AutoCloseInputStream(fds[0])))) {
+                String pidStr = reader.readLine();
+                if (pidStr != null && !pidStr.isEmpty()) {
+                    perfettoPid = Integer.parseInt(pidStr.trim());
+                }
+            }
+
+            // Perform allocations
+            source = Bitmap.createBitmap(TEST_WIDTH, TEST_HEIGHT,
+                    Bitmap.Config.ARGB_8888).asShared();
+            for (int i = 0; i < CLONE_COUNT; i++) {
+                Parcel p = Parcel.obtain();
+                try {
+                    source.writeToParcel(p, 0);
+                    p.setDataPosition(0);
+                    clones.add(Bitmap.CREATOR.createFromParcel(p));
+                } finally {
+                    p.recycle();
+                }
+            }
+
+            // Wait a bit for events to hit the trace buffer
+            SystemClock.sleep(2000);
+
+            // Stop session and wait for it to flush.
+            stopPerfetto(perfettoPid);
+            SystemClock.sleep(1000); // Wait for flush
+
+            byte[] traceBytes = SystemUtil.runShellCommandByteOutput(
+                    mInstrumentation.getUiAutomation(), "cat " + tracePath);
+            Log.i(TAG, "Retrieved trace size: "
+                    + (traceBytes != null ? traceBytes.length : 0) + " bytes");
+
+            verifyTrace(traceBytes, pid);
+
+        } finally {
+            stopPerfetto(perfettoPid);
+            SystemUtil.runShellCommand("rm -f " + tracePath);
+            for (Bitmap b : clones) b.recycle();
+            if (source != null) source.recycle();
+        }
+    }
+
+    private byte[] getTraceConfig(String sessionName) {
+        BufferConfig bufferConfig = BufferConfig.newBuilder()
+                .setSizeKb(16384)
+                .setFillPolicy(FillPolicy.DISCARD)
+                .build();
+
+        FtraceConfig ftraceConfig = FtraceConfig.newBuilder()
+                .addAtraceCategories("gfx")
+                .addAtraceApps("*")
+                .addFtraceEvents("ftrace/print")
+                .build();
+
+        DataSourceConfig dsFtraceConfig = DataSourceConfig.newBuilder()
+                .setName("linux.ftrace")
+                .setFtraceConfig(ftraceConfig)
+                .build();
+
+        return TraceConfig.newBuilder()
+                .addBuffers(bufferConfig)
+                .addDataSources(DataSource.newBuilder().setConfig(dsFtraceConfig))
+                .setUniqueSessionName(sessionName)
+                .setDurationMs(30_000)
+                .build()
+                .toByteArray();
+    }
+
+    private void stopPerfetto(int perfettoPid) throws Exception {
+        if (perfettoPid <= 0) return;
+
+        // Try graceful stop first
+        SystemUtil.runShellCommand("kill -INT " + perfettoPid);
+
+        // Poll for process exit using /proc filesystem (efficient)
+        long startTimeMillis = System.currentTimeMillis();
+        File procDir = new File("/proc/" + perfettoPid);
+        while (System.currentTimeMillis() - startTimeMillis < 5_000) {
+            if (!procDir.exists()) {
+                return;
+            }
+            SystemClock.sleep(100);
+        }
+
+        // Force kill if still running
+        if (procDir.exists()) {
+            SystemUtil.runShellCommand("kill -9 " + perfettoPid);
+        }
+    }
+
+    private void verifyTrace(byte[] traceBytes, int pid) throws Exception {
+        perfetto.protos.TraceOuterClass.Trace trace =
+                perfetto.protos.TraceOuterClass.Trace.parseFrom(traceBytes);
+
+        long peakMemory = 0;
+        String pattern = "C|" + pid + "|Bitmap Memory|";
+        Log.i(TAG, "Searching for trace pattern: " + pattern);
+
+        for (TracePacket packet : trace.getPacketList()) {
+            if (packet.hasFtraceEvents()) {
+                for (FtraceEvent ftraceEvent : packet.getFtraceEvents().getEventList()) {
+                    if (ftraceEvent.hasPrint()) {
+                        String buf = ftraceEvent.getPrint().getBuf();
+                        if (buf.contains(pattern)) {
+                            int idx = buf.lastIndexOf('|');
+                            if (idx != -1) {
+                                try {
+                                    long val = Long.parseLong(buf.substring(idx + 1).trim());
+                                    if (val > peakMemory) peakMemory = val;
+                                } catch (NumberFormatException e) {
+                                    Log.w(TAG, "Failed to parse trace counter value", e);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Log.i(TAG, "Peak Bitmap Memory in trace: " + peakMemory + " bytes");
+
+        assertTrue("Peak trace memory " + peakMemory + " is too high! Deduplication failed.",
+                peakMemory < MAX_ALLOWED_DEDUPE_SIZE_BYTES);
+        assertTrue("Peak trace memory " + peakMemory + " is too low! Counters not found.",
+                peakMemory >= MIN_EXPECTED_DEDUPE_SIZE_BYTES);
+    }
+
+    private long parseNonMallocedBitmapSize(String meminfo) {
+        for (String line : meminfo.split("\n")) {
+            if (line.contains("Bitmap (nonmalloced)")) {
+                String[] parts = line.trim().split("\\s+");
+                return Long.parseLong(parts[parts.length - 1]);
+            }
+        }
+        return 0;
+    }
+}

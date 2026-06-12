@@ -89,7 +89,6 @@ flag {
     description: "Enable allocator hints for Icons."
     bug: "488984571"
 }
-
 flag {
     name: "scale_type_data_icons"
     namespace: "system_performance"
@@ -97,3 +96,9 @@ flag {
     bug: "492170372"
 }
 
+flag {
+    name: "native_allocation_registry_dedupe_ashmem_bitmaps"
+    namespace: "system_performance"
+    description: "Deduplicate ashmem-backed bitmap memory tracking within a process."
+    bug: "494534833"
+}
