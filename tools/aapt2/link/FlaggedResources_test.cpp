@@ -489,7 +489,7 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsBeforeAvailable) {
       "error: style resource "
       "'com.aapt.command.test:style/style1' contains flagged elements, "
       "which requires minSdkVersion or resource config version >= "
-      "10000 (current minSdkVersion is 36 and resource config version is 0)"));
+      "10000 (current minSdkVersion is 36 and resource config version is 0.0)"));
 }
 
 TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsConfigSDKHighEnough) {
@@ -497,6 +497,29 @@ TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsConfigSDKHighEnough) {
   const std::string compiled_files_dir = GetTestPath("compiled");
   auto path =
       android::base::StringPrintf("res/values-V%d/styles.xml", MIN_FLAGGED_BAG_ELEMENTS_SDK);
+  std::string xml =
+      BuildResourcesXml({{.type = "string", .name = "text2", .value = "foobar"},
+                         {.type = "style",
+                          .name = "style1",
+                          .style_items = {{"android:enabled", "true", "test.package.rwFlag"}}}});
+  ASSERT_TRUE(CompileFile(GetTestPath(path), xml, compiled_files_dir, &diagnostics,
+                          {"--feature-flags", "test.package.rwFlag"}));
+  const std::string out_apk = GetTestPath("out.apk");
+  std::vector<std::string> link_args = {
+      "--manifest",
+      GetDefaultManifest(),
+      "-o",
+      out_apk,
+  };
+
+  ASSERT_TRUE(Link(link_args, compiled_files_dir, &noop_diag));
+}
+
+TEST_F(FlaggedResourcesTest, ReadWriteFlagOnStyleElementsConfigMinorSDKHighEnough) {
+  aapt::StdErrDiagnostics diagnostics;
+  const std::string compiled_files_dir = GetTestPath("compiled");
+  auto path =
+      android::base::StringPrintf("res/values-v%d.1/styles.xml", MIN_FLAGGED_BAG_ELEMENTS_SDK);
   std::string xml =
       BuildResourcesXml({{.type = "string", .name = "text2", .value = "foobar"},
                          {.type = "style",
