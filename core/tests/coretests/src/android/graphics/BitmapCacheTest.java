@@ -47,13 +47,10 @@ public class BitmapCacheTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private LruCache<?,?> sharedBitmapCache;
-    private LruCache<?,?> receivedBitmapCache;
-
 
     @Before
     public void setUp() throws Exception {
         sharedBitmapCache = BitmapCache.getSharedBitmapCache();
-        receivedBitmapCache = BitmapCache.getReceivedBitmapCache();
     }
 
     @DisabledOnRavenwood(reason = "Ashmem unsupported")
@@ -117,103 +114,6 @@ public class BitmapCacheTest {
         BitmapCache.getShared(src);
 
         size = sharedBitmapCache.size();
-        assertEquals(1, size);
-    }
-
-    @DisabledOnRavenwood(reason = "Ashmem unsupported")
-    @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS_IN_PARCELS)
-    @Test
-    public void testParcelAndUnparcel() {
-        Bitmap source = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888);
-
-        // only immutable ashmem bitmaps received are cached
-        Bitmap received = source.asShared();
-        BitmapCache.putReceived(123456, received);
-
-        Bitmap bm = BitmapCache.getReceived(123456);
-        assertEquals("reference equality", received, bm);
-
-        // small bitmaps are parcelled and unparcelled in place and are not cached
-        Bitmap smallBitmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
-        Parcel p = Parcel.obtain();
-        smallBitmap.writeToParcel(p, 0);
-
-        assertTrue(p.dataPosition() > 10 * 10 * 4); // should be parcelled in place
-
-        p.setDataPosition(0);
-        Bitmap bm1 = Bitmap.CREATOR.createFromParcel(p);
-
-        p.setDataPosition(0);
-        Bitmap bm2 = Bitmap.CREATOR.createFromParcel(p);
-
-        assertNotEquals(bm1, bm2);
-
-        // bitmaps created from the same parcel should have reference equality
-        Parcel p1 = Parcel.obtain();
-        source.writeToParcel(p1, 0);
-        p1.setDataPosition(0);
-        bm1 = Bitmap.CREATOR.createFromParcel(p1);
-
-        p1.setDataPosition(0);
-        bm2 = Bitmap.CREATOR.createFromParcel(p1);
-        p1.recycle();
-
-        assertEquals("reference equality", bm1, bm2);
-
-        // bitmaps created from different parcels but with the same source
-        // should have reference equality
-        Parcel p2 = Parcel.obtain();
-        source.writeToParcel(p2, 0);
-        p2.setDataPosition(0);
-        Bitmap bm3 = Bitmap.CREATOR.createFromParcel(p2);
-        p2.recycle();
-
-        assertEquals("reference equality", bm1, bm3);
-
-        // bitmaps with gainmap are not cached
-        Bitmap gainmap = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
-        source.setGainmap(new Gainmap(gainmap));
-
-        p1 = Parcel.obtain();
-        source.writeToParcel(p1, 0);
-        p1.setDataPosition(0);
-        bm1 = Bitmap.CREATOR.createFromParcel(p1);
-
-        p1.setDataPosition(0);
-        bm2 = Bitmap.CREATOR.createFromParcel(p1);
-        p1.recycle();
-
-        assertNotEquals("reference equality", bm1, bm2);
-
-        p2 = Parcel.obtain();
-        source.writeToParcel(p2, 0);
-        p2.setDataPosition(0);
-        bm3 = Bitmap.CREATOR.createFromParcel(p2);
-        p2.recycle();
-
-        assertNotEquals("reference equality", bm1, bm3);
-    }
-
-    @DisabledOnRavenwood(reason = "Ashmem unsupported")
-    @RequiresFlagsEnabled(Flags.FLAG_CACHE_ASHMEM_BITMAPS_IN_PARCELS)
-    @Test
-    public void testGC2() {
-        Bitmap src = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888);
-
-        for (int i = 0; i < receivedBitmapCache.maxSize(); i++) {
-            BitmapCache.putReceived(123456 + i, BitmapCache.getShared(src, 10 + i, 20 + i));
-        }
-
-        int size = receivedBitmapCache.size();
-        assertEquals(receivedBitmapCache.maxSize(), size);
-
-        // After GC, those created and cached ashmem bitmaps are expected to be
-        // released as they are weakly referenced. The next call to putReceived()
-        // will have those previous entries removed.
-        System.gc();
-        BitmapCache.putReceived(567890, BitmapCache.getShared(src));
-
-        size = receivedBitmapCache.size();
         assertEquals(1, size);
     }
 }

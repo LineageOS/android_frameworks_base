@@ -2619,28 +2619,12 @@ public final class Bitmap implements Parcelable {
                  */
                 public Bitmap createFromParcel(Parcel p) {
                     long sourceId = p.readLong();
-                    boolean hasGainmap = p.readBoolean();
-
-                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
-                        Bitmap received = BitmapCache.getReceived(sourceId);
-                        if (received != null) {
-                            // we still need to read the parcel to skip the content
-                            // in the case of a match, we do this by passing -1 as
-                            // the sourceId
-                            nativeCreateFromParcel(p, -1);
-                            return received;
-                        }
-                    }
-
                     Bitmap bm = nativeCreateFromParcel(p, sourceId);
                     if (bm == null) {
                         throw new RuntimeException("Failed to unparcel Bitmap");
                     }
-                    if (hasGainmap) {
+                    if (p.readBoolean()) {
                         bm.setGainmap(p.readTypedObject(Gainmap.CREATOR));
-                    }
-                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
-                        BitmapCache.putReceived(sourceId, bm);
                     }
                     bm.mSourceId = sourceId;
                     return bm;
@@ -2670,19 +2654,19 @@ public final class Bitmap implements Parcelable {
         checkRecycled("Can't parcel a recycled bitmap");
         noteHardwareBitmapSlowCall();
 
-        boolean hasGainmap = this.hasGainmap();
-        Bitmap b = (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap() &&
+        Bitmap b = (Flags.cacheAshmemBitmaps() && !isShared() &&
                     getAllocationByteCount() > BLOB_INPLACE_LIMIT) ?
                 BitmapCache.getShared(this) : this;
 
         p.writeLong(b.mId);
-        p.writeBoolean(hasGainmap);
-
         if (!nativeWriteToParcel(b.mNativePtr, b.mDensity, p)) {
             throw new RuntimeException("native writeToParcel failed");
         }
-        if (hasGainmap) {
+        if (b.hasGainmap()) {
+            p.writeBoolean(true);
             p.writeTypedObject(b.mGainmap, flags);
+        } else {
+            p.writeBoolean(false);
         }
     }
 
