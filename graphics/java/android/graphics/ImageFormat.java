@@ -859,7 +859,6 @@ public class ImageFormat {
      * @see android.media.ImageReader
      * @see android.hardware.camera2.CameraDevice
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_RAW14_FORMAT)
     public static final int RAW14 = 0x2C;
 
     /**
@@ -1096,7 +1095,7 @@ public class ImageFormat {
                 return true;
             }
         }
-        if (Flags.cameraRaw14Format() && format == RAW14) {
+        if (format == RAW14) {
             return true;
         }
         return false;
