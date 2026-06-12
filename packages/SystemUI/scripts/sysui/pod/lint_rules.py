@@ -70,10 +70,12 @@ class ModuleTypeRule(ModuleRule):
                 lint_collector.add_error(result_factory(
                     f"Module with manifest and/or resources should be 'android_library', but "
                     "is '{module.module_type}'"))
-        elif module.module_type != "java_library":
-            lint_collector.add_error(result_factory(
-                f"Module without resources or manifest should be 'java_library', but is "
-                f"'{module.module_type}'"))
+        ## We Can't properly test for "should be java" currently, as any android_libraries in our
+        ## static_libs make the "should be android" property transitive, which we don't test for.
+        # elif module.module_type != "java_library":
+        #     lint_collector.add_error(result_factory(
+        #         f"Module without resources or manifest should be 'java_library', but is "
+        #         f"'{module.module_type}'"))
 
     def has_fix(self):
         return True
@@ -82,11 +84,13 @@ class ModuleTypeRule(ModuleRule):
         new_module = copy.deepcopy(module)
         if self.should_be_android(new_module):
             new_module.module_type = "android_library"
-        else:
-            new_module.module_type = "java_library"
-            new_module = bp.parser.Module(
-                "java_library",
-                (prop for prop in new_module if not isinstance(prop, bp.parser.Property) or prop.name.value != "package_name"))
+        ## We Can't properly test for "should be java" currently, as any android_libraries in our
+        ## static_libs make the "should be android" property transitive, which we don't test for.
+        # else:
+        #     new_module.module_type = "java_library"
+        #     new_module = bp.parser.Module(
+        #         "java_library",
+        #         (prop for prop in new_module if not isinstance(prop, bp.parser.Property) or prop.name.value != "package_name"))
         return new_module
 
 class AlphabetizeListRule(ModuleRule):

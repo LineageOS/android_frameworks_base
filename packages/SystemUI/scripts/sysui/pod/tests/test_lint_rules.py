@@ -13,6 +13,7 @@ from bp.parser import BlankLine, EndComment, Module, Property, String, List
 class FakeLintCollector:
     def __init__(self):
         self.errors = []
+
     def add_error(self, result):
         self.errors.append(result)
 
@@ -122,6 +123,7 @@ class TestLintRules(unittest.TestCase):
         self.assertEqual(new_module.module_type, "android_library")
         self.assertEqual(module.module_type, "java_library")
 
+    @unittest.skip("Do not convert android to java at this time.")
     def test_ModuleTypeRule_fix_javaLibrary(self):
         rule = ModuleTypeRule()
         module = Module("android_library", [
@@ -130,7 +132,6 @@ class TestLintRules(unittest.TestCase):
         new_module = rule.fix(module)
         self.assertEqual(new_module.module_type, "java_library")
         self.assertEqual(module.module_type, "android_library")
-
 
     def test_ApiNameRule_passes(self):
         rule = ApiNameRule("expected_api_name")
