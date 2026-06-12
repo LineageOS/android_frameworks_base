@@ -35,10 +35,18 @@ import com.android.server.job.StateControllerProto;
 import java.io.PrintWriter;
 
 /**
- * CarIdlenessTracker determines that a car is in idle state when 1) garage mode is started, or
- * 2) screen is off and idle maintenance is triggered.
- * If idleness is forced or garage mode is running, the car is considered idle regardless of screen
- * on/off.
+ * CarIdlenessTracker determines if a car is in an idle state.
+ *
+ * A car enters idle if any of the following conditions are met:
+ * 1.  Idleness is forced (e.g., via {@link #ACTION_FORCE_IDLE}).
+ * 2.  Garage Mode is active (indicated by {@link #ACTION_GARAGE_MODE_ON}).
+ * 3.  The device has received an idle trigger ({@link ActivityManagerService#ACTION_TRIGGER_IDLE})
+ *     while the screen was off.
+ *
+ * A car exits idle when *none* of the above conditions are met. Specifically:
+ * 1.  Idleness is no longer forced (via {@link #ACTION_UNFORCE_IDLE}).
+ * 2.  Garage Mode is exited (indicated by {@link #ACTION_GARAGE_MODE_OFF}).
+ * 3.  If idle due to a trigger, the screen turning on will cause it to exit idle.
  */
 public final class CarIdlenessTracker extends BroadcastReceiver implements IdlenessTracker {
     private static final String TAG = "JobScheduler.CarIdlenessTracker";
@@ -59,6 +67,7 @@ public final class CarIdlenessTracker extends BroadcastReceiver implements Idlen
     private boolean mGarageModeOn;
     private boolean mForced;
     private boolean mScreenOn;
+    private boolean mIdleTriggered;
     private IdlenessListener mIdleListener;
 
     public CarIdlenessTracker() {
@@ -68,6 +77,7 @@ public final class CarIdlenessTracker extends BroadcastReceiver implements Idlen
         mGarageModeOn = false;
         mForced = false;
         mScreenOn = true;
+        mIdleTriggered = false;
     }
 
     @Override
@@ -113,6 +123,7 @@ public final class CarIdlenessTracker extends BroadcastReceiver implements Idlen
         pw.print("  mGarageModeOn: "); pw.println(mGarageModeOn);
         pw.print("  mForced: "); pw.println(mForced);
         pw.print("  mScreenOn: "); pw.println(mScreenOn);
+        pw.print("  mIdleTriggered: "); pw.println(mIdleTriggered);
     }
 
     @Override
@@ -121,11 +132,18 @@ public final class CarIdlenessTracker extends BroadcastReceiver implements Idlen
         final long ciToken = proto.start(
                 StateControllerProto.IdleController.IdlenessTracker.CAR_IDLENESS_TRACKER);
 
-        proto.write(StateControllerProto.IdleController.IdlenessTracker.CarIdlenessTracker.IS_IDLE,
+        proto.write(
+                StateControllerProto.IdleController.IdlenessTracker
+                        .CarIdlenessTracker.IS_IDLE,
                 mIdle);
         proto.write(
-                StateControllerProto.IdleController.IdlenessTracker.CarIdlenessTracker.IS_GARAGE_MODE_ON,
+                StateControllerProto.IdleController.IdlenessTracker
+                        .CarIdlenessTracker.IS_GARAGE_MODE_ON,
                 mGarageModeOn);
+        proto.write(
+                StateControllerProto.IdleController.IdlenessTracker
+                        .CarIdlenessTracker.IS_IDLE_TRIGGERED,
+                mIdleTriggered);
 
         proto.end(ciToken);
         proto.end(token);
@@ -140,85 +158,70 @@ public final class CarIdlenessTracker extends BroadcastReceiver implements Idlen
         final String action = intent.getAction();
         logIfDebug("Received action: " + action);
 
-        // Check for forced actions
+        // Mutate raw orthogonal state variables based on incoming events.
         if (action.equals(ACTION_FORCE_IDLE)) {
             logIfDebug("Forcing idle...");
-            setForceIdleState(true);
+            mForced = true;
         } else if (action.equals(ACTION_UNFORCE_IDLE)) {
             logIfDebug("Unforcing idle...");
-            setForceIdleState(false);
+            mForced = false;
         } else if (action.equals(Intent.ACTION_SCREEN_ON)) {
             logIfDebug("Screen is on...");
-            handleScreenOn();
-        } else if (action.equals(intent.ACTION_SCREEN_OFF)) {
+            mScreenOn = true;
+            // Interaction reset: turning the screen on always invalidates and clears
+            // any previously triggered ambient idleness.
+            mIdleTriggered = false;
+        } else if (action.equals(Intent.ACTION_SCREEN_OFF)) {
             logIfDebug("Screen is off...");
             mScreenOn = false;
+            // Note: Screen-off alone does NOT trigger idleness. We must wait for
+            // a maintenance idle trigger event from the system.
         } else if (action.equals(ACTION_GARAGE_MODE_ON)) {
             logIfDebug("GarageMode is on...");
             mGarageModeOn = true;
-            updateIdlenessState();
         } else if (action.equals(ACTION_GARAGE_MODE_OFF)) {
             logIfDebug("GarageMode is off...");
             mGarageModeOn = false;
-            updateIdlenessState();
         } else if (action.equals(ActivityManagerService.ACTION_TRIGGER_IDLE)) {
-            if (!mGarageModeOn) {
-                logIfDebug("Idle trigger fired...");
-                triggerIdleness();
-            } else {
-                logIfDebug("TRIGGER_IDLE received but not changing state; mIdle="
-                        + mIdle + " mGarageModeOn=" + mGarageModeOn);
+            logIfDebug("Idle trigger fired...");
+            // Latch the ambient idleness trigger.
+            // This represents a request to enter idleness once, which persists
+            // until the screen turns back on. We only capture this if the screen is
+            // off (user is not interacting).
+            if (!mScreenOn) {
+                mIdleTriggered = true;
             }
         }
-    }
 
-    private void setForceIdleState(boolean forced) {
-        mForced = forced;
+        // Re-evaluate the consolidated idle state
         updateIdlenessState();
     }
 
     private void updateIdlenessState() {
-        final boolean newState = (mForced || mGarageModeOn);
-        if (mIdle != newState) {
-            // State of idleness changed. Notifying idleness controller
-            logIfDebug("Device idleness changed. New idle=" + newState);
-            mIdle = newState;
-            mIdleListener.reportNewIdleState(mIdle);
-        } else {
-            // Nothing changed, device idleness is in the same state as new state
-            logIfDebug("Device idleness is the same. Current idle=" + newState);
-        }
-    }
+        // Core Logic Gate Formula:
+        // The car is considered idle if:
+        // - Idleness is forced manually for debugging OR
+        // - Garage Mode is active (keeps system awake for updates) OR
+        // - We have received an idle trigger and the screen is still off (ambient idle).
+        final boolean nextIdle = mForced || mGarageModeOn || (mIdleTriggered && !mScreenOn);
 
-    private void triggerIdleness() {
-        // This is simply triggering idleness once until some constraint will switch it back off
-        if (mIdle) {
-            // Already in idle state. Nothing to do
-            logIfDebug("Device is already idle");
-        } else if (!mScreenOn) {
-            // Going idle once
-            logIfDebug("Device is going idle");
-            mIdle = true;
-            mIdleListener.reportNewIdleState(mIdle);
-        } else {
-            logIfDebug("TRIGGER_IDLE received but not changing state: mIdle = " + mIdle
-                    + ", mScreenOn = " + mScreenOn);
+        if (DEBUG) {
+            Slog.d(TAG, String.format(
+                    "Idleness evaluation: [Forced=%b, GarageMode=%b, "
+                            + "IdleTriggered=%b, ScreenOn=%b] "
+                            + "-> Target Idle=%b (Current Idle=%b)",
+                    mForced, mGarageModeOn, mIdleTriggered, mScreenOn,
+                    nextIdle, mIdle));
         }
-    }
 
-    private void handleScreenOn() {
-        mScreenOn = true;
-        if (mForced || mGarageModeOn) {
-            // Even though screen is on, the device remains idle
-            logIfDebug("Screen is on, but device cannot exit idle");
-        } else if (mIdle) {
-            // Exiting idle
-            logIfDebug("Device is exiting idle");
-            mIdle = false;
+        // Apply state changes and notify the listener only when the final
+        // evaluated state actually transitions.
+        if (mIdle != nextIdle) {
+            logIfDebug("Device idleness transitioned. New idle=" + nextIdle);
+            mIdle = nextIdle;
             mIdleListener.reportNewIdleState(mIdle);
         } else {
-            // Already in non-idle state. Nothing to do
-            logIfDebug("Device is already non-idle");
+            logIfDebug("Device idleness is unchanged. Current idle=" + nextIdle);
         }
     }
 
