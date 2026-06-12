@@ -997,6 +997,13 @@ flag {
 }
 
 flag {
+    name: "large_screen_screenshot_auto_copy"
+    namespace: "systemui"
+    description: "Enables automatic copying of screenshots to the clipboard"
+    bug: "489859376"
+}
+
+flag {
     name: "large_screen_screenshot_save_location"
     namespace: "systemui"
     description: "Enables ability to specify a custom save location for screenshots within settings menu on large screen devices."
