@@ -1671,6 +1671,44 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+    /** Called by the Binder stub. */
+    List<AppUsageDuration> queryAppUsageDuration(
+            int userId, AppUsageDurationQuery query, boolean obfuscateInstantApps) {
+        synchronized (mLock) {
+            if (!mUserUnlockedStates.contains(userId)) {
+                Slog.w(TAG, "Failed to fetch app usage durations for locked user " + userId);
+                return null;
+            }
+
+            final UserUsageStatsService service = getUserUsageStatsServiceLocked(userId);
+            if (service == null) {
+                return null; // user was stopped or removed.
+            }
+            List<AppUsageDuration> list = service.queryAppUsageDuration(query);
+            if (list == null) {
+                return null;
+            }
+            if (obfuscateInstantApps) {
+                for (int i = list.size() - 1; i >= 0; i--) {
+                    final AppUsageDuration usageDuration = list.get(i);
+                    if (isInstantApp(usageDuration.getPackageName(), userId)) {
+                        // Note that if there are multiple distinct instant apps, this will result
+                        // in multiple entries with {@link UsageEvents.INSTANT_APP_PACKAGE_NAME} in
+                        // the returned list.
+                        list.set(
+                                i,
+                                new AppUsageDuration(
+                                        UsageEvents.INSTANT_APP_PACKAGE_NAME,
+                                        usageDuration.getTotalUsageDurationMillis(),
+                                        usageDuration.getStartTimeMillis(),
+                                        usageDuration.getEndTimeMillis()));
+                    }
+                }
+            }
+            return list;
+        }
+    }
+
     @Nullable
     private UsageEvents queryEarliestAppEvents(int userId, long beginTime, long endTime,
             int eventType) {
@@ -3395,18 +3433,41 @@ public class UsageStatsService extends SystemService implements
 
         @Override
         public ParceledListSlice<AppUsageDuration> queryAppUsageDuration(
-                AppUsageDurationQuery query, int userId) {
+                AppUsageDurationQuery query, int userId, String callingPackage) {
+            Objects.requireNonNull(query);
+            Objects.requireNonNull(callingPackage);
+
             if (!enableSupervisionPackageUsageApis()) {
                 return ParceledListSlice.emptyList();
             }
 
             if (!hasPermissions(android.Manifest.permission.QUERY_APP_USAGE)) {
-                throw new SecurityException(
-                        "Caller doesn't have QUERY_APP_USAGE permission");
+                throw new SecurityException("Caller doesn't have QUERY_APP_USAGE permission");
             }
 
-            // TODO: b/487304918 - Validate call via `handleIncomingUser`.
-            // TODO: b/487304918 - Implement this.
+            final int callingUid = mInjector.getCallingUid();
+            userId = ActivityManager.handleIncomingUser(
+                            mInjector.getCallingPid(),
+                            callingUid,
+                            userId,
+                            false,
+                            true,
+                            "queryAppUsageDuration",
+                            callingPackage);
+            final boolean obfuscateInstantApps =
+                    shouldObfuscateInstantAppsForCaller(callingUid, userId);
+
+            final long token = Binder.clearCallingIdentity();
+            try {
+                final List<AppUsageDuration> results =
+                        UsageStatsService.this.queryAppUsageDuration(
+                                userId, query, obfuscateInstantApps);
+                if (results != null) {
+                    return new ParceledListSlice<>(results);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
             return ParceledListSlice.emptyList();
         }
     }
