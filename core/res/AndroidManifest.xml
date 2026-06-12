@@ -5170,6 +5170,12 @@
     <permission android:name="android.permission.REQUEST_COMPANION_PROFILE_COMPUTER"
                 android:protectionLevel="signature|privileged" />
 
+    <!-- Allows an application to access all virtual devices, including the ones that are system managed.
+         <p>This is meant for system-internal components only.
+     @hide -->
+    <permission android:name="android.permission.ACCESS_ALL_VIRTUAL_DEVICES"
+        android:protectionLevel="internal" />
+
     <!-- Allows an application to create a "self-managed" association.
     -->
     <permission android:name="android.permission.REQUEST_COMPANION_SELF_MANAGED"
