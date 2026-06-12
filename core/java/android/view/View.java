@@ -66,7 +66,6 @@ import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
 
 import static com.android.hardware.input.Flags.pointerCaptureModes;
 import static com.android.hardware.input.Flags.relativeCaptureModeByDefault;
-import static com.android.server.display.feature.flags.Flags.frameRateMappingApi;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__DEEP_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__LONG_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__SINGLE_TAP;
@@ -34900,15 +34899,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     private float convertVelocityToFrameRate(float velocityPps) {
         float density = mAttachInfo.mDensity;
 
-        if (frameRateMappingApi()) {
-            // Getting the frame rate / velocity mapping values
-            // from Display#getFrameRateVelocityMapping.
-            Display display = getDisplay();
-            List<FrameRateVelocityPoint> mapping = display != null
-                    ? display.getFrameRateVelocityMapping() : Collections.emptyList();
-            if (!mapping.isEmpty()) {
-                return getFrameRateByVelocity(mapping, velocityPps / density);
-            }
+        // Getting the frame rate / velocity mapping values
+        // from Display#getFrameRateVelocityMapping.
+        Display display = getDisplay();
+        List<FrameRateVelocityPoint> mapping = display != null
+                ? display.getFrameRateVelocityMapping() : Collections.emptyList();
+        if (!mapping.isEmpty()) {
+            return getFrameRateByVelocity(mapping, velocityPps / density);
         }
 
         if (sFrameRateMappings != null && sFrameRateMappings.length > 0) {

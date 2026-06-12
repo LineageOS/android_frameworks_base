@@ -53283,7 +53283,7 @@ package android.view {
     method @Nullable public android.hardware.display.DeviceProductInfo getDeviceProductInfo();
     method public int getDisplayId();
     method public int getFlags();
-    method @FlaggedApi("com.android.server.display.feature.flags.frame_rate_mapping_api") @NonNull public java.util.List<android.view.FrameRateVelocityPoint> getFrameRateVelocityMapping();
+    method @NonNull public java.util.List<android.view.FrameRateVelocityPoint> getFrameRateVelocityMapping();
     method @Nullable public android.view.Display.HdrCapabilities getHdrCapabilities();
     method public float getHdrSdrRatio();
     method @Deprecated public int getHeight();
@@ -53455,7 +53455,7 @@ package android.view {
     field public static final int VSYNC_TIMESTAMP = 11; // 0xb
   }
 
-  @FlaggedApi("com.android.server.display.feature.flags.frame_rate_mapping_api") public final class FrameRateVelocityPoint implements android.os.Parcelable {
+  public final class FrameRateVelocityPoint implements android.os.Parcelable {
     ctor public FrameRateVelocityPoint(float, float);
     method public int describeContents();
     method public float getDpPerSecond();
