@@ -70,16 +70,13 @@ import java.util.Set;
 
 import javax.inject.Inject;
 
-/**
- * Tracks and reports on {@link StatusBarState}.
- */
+/** Tracks and reports on {@link StatusBarState}. */
 @SysUISingleton
-public class StatusBarStateControllerImpl implements
-        SysuiStatusBarStateController,
-        CallbackController<StateListener> {
+public class StatusBarStateControllerImpl
+        implements SysuiStatusBarStateController, CallbackController<StateListener> {
     private static final String TAG = "SbStateController";
 
-    // Must be a power of 2
+    // Must be a power of 2.
     private static final int HISTORY_SIZE = 32;
 
     private static final int MAX_STATE = StatusBarState.SHADE_LOCKED;
@@ -119,50 +116,34 @@ public class StatusBarStateControllerImpl implements
     private boolean mLeaveOpenOnKeyguardHide;
     private boolean mKeyguardRequested;
 
-    // Record the HISTORY_SIZE most recent states
+    // Record the HISTORY_SIZE most recent states.
     private int mHistoryIndex = 0;
-    private HistoricalState[] mHistoricalRecords = new HistoricalState[HISTORY_SIZE];
+    private final HistoricalState[] mHistoricalRecords = new HistoricalState[HISTORY_SIZE];
     // These views are used by InteractionJankMonitor to get callback from HWUI.
     private View mView;
 
-    /**
-     * If the device is currently pulsing (AOD2).
-     */
+    /** If the device is currently pulsing (AOD2). */
     private boolean mPulsing;
 
-    /**
-     * If the device is currently dozing or not.
-     */
+    /** If the device is currently dozing or not. */
     private boolean mIsDozing;
 
-    /**
-     * If the device is currently dreaming or not.
-     */
+    /** If the device is currently dreaming or not. */
     private boolean mIsDreaming;
 
-    /**
-     * If the status bar is currently expanded or not.
-     */
+    /** If the status bar is currently expanded or not. */
     private boolean mIsExpanded;
 
-    /**
-     * Current {@link #mDozeAmount} animator.
-     */
+    /** Current {@link #mDozeAmount} animator. */
     private ValueAnimator mDarkAnimator;
 
-    /**
-     * Current doze amount in this frame.
-     */
+    /** Current doze amount in this frame. */
     private float mDozeAmount;
 
-    /**
-     * Where the animator will stop.
-     */
+    /** Where the animator will stop. */
     private float mDozeAmountTarget;
 
-    /**
-     * The type of interpolator that should be used to the doze animation.
-     */
+    /** The type of interpolator that should be used to the doze animation. */
     private Interpolator mDozeInterpolator = Interpolators.FAST_OUT_SLOW_IN;
 
     @Inject
@@ -207,31 +188,31 @@ public class StatusBarStateControllerImpl implements
 
             mJavaAdapter.alwaysCollectFlow(
                     combineFlows(
-                        mDeviceUnlockedInteractorLazy.get().getDeviceUnlockStatus(),
-                        mSceneInteractorLazy.get().getCurrentScene(),
-                        mSceneInteractorLazy.get().getCurrentOverlays(),
-                        mSceneBackInteractorLazy.get().getBackStack(),
-                        mAlternateBouncerInteractorLazy.get().isVisible(),
-                        mSceneInteractorLazy.get().getTransitionStateFlow(),
-                        this::calculateStateFromSceneFramework),
+                            mDeviceUnlockedInteractorLazy.get().getDeviceUnlockStatus(),
+                            mSceneInteractorLazy.get().getCurrentScene(),
+                            mSceneInteractorLazy.get().getCurrentOverlays(),
+                            mSceneBackInteractorLazy.get().getBackStack(),
+                            mAlternateBouncerInteractorLazy.get().isVisible(),
+                            mSceneInteractorLazy.get().getTransitionStateFlow(),
+                            this::calculateStateFromSceneFramework),
                     this::onStatusBarStateChanged);
 
             mJavaAdapter.alwaysCollectFlow(
-                    mKeyguardInteractorLazy.get().getDozeAmount(),
-                    this::setDozeAmountInternal);
+                    mKeyguardInteractorLazy.get().getDozeAmount(), this::setDozeAmountInternal);
 
-            mJavaAdapter.alwaysCollectFlow(mShadeInteractorLazy.get().isAnyExpanded(),
-                    this::onShadeOrQsExpanded);
+            mJavaAdapter.alwaysCollectFlow(
+                    mShadeInteractorLazy.get().isAnyExpanded(), this::onShadeOrQsExpanded);
         } else {
-            // Use getAnyExpansion instead of isAnyExpanded, as the latter will trigger when
-            // opening/closing the bouncer
-            mJavaAdapter.alwaysCollectFlow(mShadeInteractorLazy.get().getAnyExpansion(),
-                    this::onShadeOrQsExpanded);
+            // Use `getAnyExpansion()` instead of `isAnyExpanded()`, as the latter will trigger when
+            // opening/closing the bouncer.
+            mJavaAdapter.alwaysCollectFlow(
+                    mShadeInteractorLazy.get().getAnyExpansion(), this::onShadeOrQsExpanded);
 
             mJavaAdapter.alwaysCollectFlowInBackground(
-                    mKeyguardTransitionInteractorLazy.get().isFinishedIn(
-                            /* scene */ Scenes.Gone,
-                            /* stateWithoutSceneContainer */ GONE),
+                    mKeyguardTransitionInteractorLazy
+                            .get()
+                            .isFinishedIn(
+                                    /* scene */ Scenes.Gone, /* stateWithoutSceneContainer */ GONE),
                     (Boolean isFinishedInState) -> {
                         if (isFinishedInState) {
                             setLeaveOpenOnKeyguardHide(false);
@@ -266,15 +247,17 @@ public class StatusBarStateControllerImpl implements
         return true;
     }
 
-    /**
-     * Updates the {@link StatusBarState} and notifies registered listeners, if needed.
-     */
+    /** Updates the {@link StatusBarState} and notifies registered listeners, if needed. */
     private void updateStateAndNotifyListeners(int state) {
         if (state != mUpcomingState && !SceneContainerFlag.isEnabled()) {
-            Log.d(TAG, "setState: requested state " + StatusBarState.toString(state)
-                    + "!= upcomingState: " + StatusBarState.toString(mUpcomingState) + ". "
-                    + "This usually means the status bar state transition was interrupted before "
-                    + "the upcoming state could be applied.");
+            Log.d(
+                    TAG,
+                    "setState: requested state "
+                            + StatusBarState.toString(state)
+                            + " != upcomingState: "
+                            + StatusBarState.toString(mUpcomingState)
+                            + ". This usually means the status bar state transition was interrupted"
+                            + " before the upcoming state could be applied.");
         }
 
         if (mState == StatusBarState.SHADE && state == StatusBarState.SHADE_LOCKED) {
@@ -285,7 +268,7 @@ public class StatusBarStateControllerImpl implements
             Log.e(TAG, "Invalid state transition: SHADE -> SHADE_LOCKED", new Throwable());
         }
 
-        // Record the to-be mState and mLastState
+        // Record the to-be mState and mLastState.
         recordHistoricalState(state /* newState */, mState /* lastState */, false);
 
         synchronized (mListeners) {
@@ -450,9 +433,10 @@ public class StatusBarStateControllerImpl implements
     private void startDozeAnimation() {
         SceneContainerFlag.assertInLegacyMode();
         if (mDozeAmount == 0f || mDozeAmount == 1f) {
-            mDozeInterpolator = mIsDozing
-                    ? Interpolators.FAST_OUT_SLOW_IN
-                    : Interpolators.TOUCH_RESPONSE_REVERSE;
+            mDozeInterpolator =
+                    mIsDozing
+                            ? Interpolators.FAST_OUT_SLOW_IN
+                            : Interpolators.TOUCH_RESPONSE_REVERSE;
         }
         if (mDozeAmount == 1f && !mIsDozing) {
             // Workaround to force relayoutWindow to be called a frame earlier. Otherwise, if
@@ -468,8 +452,8 @@ public class StatusBarStateControllerImpl implements
     @VisibleForTesting
     protected ObjectAnimator createDarkAnimator() {
         SceneContainerFlag.assertInLegacyMode();
-        ObjectAnimator darkAnimator = ObjectAnimator.ofFloat(
-                this, SET_DARK_AMOUNT_PROPERTY, mDozeAmountTarget);
+        ObjectAnimator darkAnimator =
+                ObjectAnimator.ofFloat(this, SET_DARK_AMOUNT_PROPERTY, mDozeAmountTarget);
         darkAnimator.setInterpolator(Interpolators.LINEAR);
         darkAnimator.setDuration(StackStateAnimator.ANIMATION_DURATION_WAKEUP);
         darkAnimator.start();
@@ -492,11 +476,10 @@ public class StatusBarStateControllerImpl implements
         }
     }
 
-    /** Returns the id of the currently rendering clock */
+    /** Returns the id of the currently rendering clock. */
     public String getClockId() {
         return mKeyguardClockInteractorLazy.get().getRenderedClockId();
     }
-
 
     @Override
     public boolean goingToFullShade() {
@@ -526,15 +509,15 @@ public class StatusBarStateControllerImpl implements
     }
 
     /**
-     * Add a listener and a rank based on the priority of this message
-     * @param listener the listener
-     * @param rank the order in which you'd like to be called. Ranked listeners will be
-     * notified before unranked, and we will sort ranked listeners from low to high
+     * Add a listener and a rank based on the priority of this message.
      *
-     * @deprecated This method exists only to solve latent inter-dependencies from refactoring
-     * StatusBarState out of CentralSurfaces.java. Any new listeners should be built not to need
-     * ranking (i.e., they are non-dependent on the order of operations of StatusBarState
-     * listeners).
+     * @param listener the listener
+     * @param rank the order in which you'd like to be called. Ranked listeners will be notified
+     *     before unranked, and we will sort ranked listeners from low to high.
+     * @deprecated This method exists only to solve latent interdependencies from refactoring
+     *     StatusBarState out of CentralSurfaces.java. Any new listeners should be built not to need
+     *     ranking (i.e., they are non-dependent on the order of operations of StatusBarState
+     *     listeners).
      */
     @Deprecated
     @Override
@@ -546,7 +529,7 @@ public class StatusBarStateControllerImpl implements
 
     @GuardedBy("mListeners")
     private void addListenerInternalLocked(StateListener listener, int rank) {
-        // Protect against double-subscribe
+        // Protect against double-subscribe.
         for (RankedListener rl : mListeners) {
             if (rl.mListener.equals(listener)) {
                 return;
@@ -557,7 +540,6 @@ public class StatusBarStateControllerImpl implements
         mListeners.add(rl);
         mListeners.sort(sComparator);
     }
-
 
     @Override
     public void removeCallback(@NonNull StateListener listener) {
@@ -588,9 +570,7 @@ public class StatusBarStateControllerImpl implements
         }
     }
 
-    /**
-     * Returns String readable state of status bar from {@link StatusBarState}
-     */
+    /** Returns String readable state of status bar from {@link StatusBarState}. */
     public static String describe(int state) {
         return StatusBarState.toString(state);
     }
@@ -609,15 +589,19 @@ public class StatusBarStateControllerImpl implements
             pw.println("    " + rl.mListener);
         }
         pw.println(" Historical states:");
-        // Ignore records without a timestamp
+        // Ignore records without a timestamp.
         int size = 0;
         for (int i = 0; i < HISTORY_SIZE; i++) {
             if (mHistoricalRecords[i].mTimestamp != 0) size++;
         }
         for (int i = mHistoryIndex + HISTORY_SIZE;
-                i >= mHistoryIndex + HISTORY_SIZE - size + 1; i--) {
-            pw.println("  (" + (mHistoryIndex + HISTORY_SIZE - i + 1) + ")"
-                    + mHistoricalRecords[i & (HISTORY_SIZE - 1)]);
+                i >= mHistoryIndex + HISTORY_SIZE - size + 1;
+                i--) {
+            pw.println(
+                    "  ("
+                            + (mHistoryIndex + HISTORY_SIZE - i + 1)
+                            + ")"
+                            + mHistoricalRecords[i & (HISTORY_SIZE - 1)]);
         }
     }
 
@@ -658,15 +642,27 @@ public class StatusBarStateControllerImpl implements
         final boolean overlaidQuickSettings = currentOverlays.contains(Overlays.QuickSettingsShade);
 
         final boolean isUnlocked = deviceUnlockStatus.isUnlocked();
-        final boolean isTransitioningFromLockscreen = transitionState.isTransitioningSets(
-                Set.of(Scenes.Lockscreen),
-                Set.of(Scenes.Dream, Scenes.Gone, Scenes.Occluded));
 
-        final String inputLogString = "currentScene=" + currentScene.getTestTag()
-                + " currentOverlays=" + currentOverlays + " backStack=" + backStack
-                + " isUnlocked=" + isUnlocked + " occluded=" + (onOccluded || overOccluded)
-                + " alternateBouncerIsVisible=" + alternateBouncerIsVisible
-                + " isTransitioningFromLockscreen=" + isTransitioningFromLockscreen;
+        final boolean isTransitioningFromLockscreen =
+                transitionState.isTransitioningSets(
+                        Set.of(Scenes.Lockscreen),
+                        Set.of(Scenes.Dream, Scenes.Gone, Scenes.Occluded));
+
+        final String inputLogString =
+                "currentScene="
+                        + currentScene.getTestTag()
+                        + " currentOverlays="
+                        + currentOverlays
+                        + " backStack="
+                        + backStack
+                        + " isUnlocked="
+                        + isUnlocked
+                        + " occluded="
+                        + (onOccluded || overOccluded)
+                        + " alternateBouncerIsVisible="
+                        + alternateBouncerIsVisible
+                        + " isTransitioningFromLockscreen="
+                        + isTransitioningFromLockscreen;
 
         int newState;
 
@@ -674,7 +670,7 @@ public class StatusBarStateControllerImpl implements
         // 1. deviceUnlockStatus.isUnlocked changes from false to true.
         // 2. Lockscreen changes to Gone, either in currentScene or in backStack.
         // 3. Bouncer is removed from currentScene or backStack, if it was present.
-        // 4. the alternate bouncer is hidden, if it was visible.
+        // 4. The alternate bouncer is hidden, if it was visible.
         //
         // From this function's perspective, though, deviceUnlockStatus, currentScene, and backStack
         // each update separately, and the relative order of those updates is not well-defined. This
@@ -710,8 +706,8 @@ public class StatusBarStateControllerImpl implements
         } else if (isUnlocked || onGone || onUserSelection) {
             newState = StatusBarState.SHADE;
         } else if (onShade || onQuickSettings) {
-            // We get here if deviceUnlockStatus.isUnlocked is false but we are no longer on or over
-            // a keyguardish scene; we want to return SHADE_LOCKED until isUnlocked is also true.
+            // We get here if isUnlocked is false, but we are no longer on or over a keyguardish
+            // scene. In this case, we want to return SHADE_LOCKED until isUnlocked is also true.
             newState = StatusBarState.SHADE_LOCKED;
         } else if (onDream) {
             newState = StatusBarState.SHADE_LOCKED;
@@ -721,8 +717,12 @@ public class StatusBarStateControllerImpl implements
         }
 
         if (Compile.IS_DEBUG) {
-            Log.v(TAG, "calculateStateFromSceneFramework: "
-                    + inputLogString + " -> " + StatusBarState.toString(newState));
+            Log.v(
+                    TAG,
+                    "calculateStateFromSceneFramework: "
+                            + inputLogString
+                            + " -> "
+                            + StatusBarState.toString(newState));
         }
 
         return newState;
@@ -739,9 +739,7 @@ public class StatusBarStateControllerImpl implements
         updateStateAndNotifyListeners(newState);
     }
 
-    /**
-     * For keeping track of our previous state to help with debugging
-     */
+    /** For keeping track of our previous state to help with debugging. */
     private static class HistoricalState {
         int mNewState;
         int mLastState;
@@ -755,12 +753,17 @@ public class StatusBarStateControllerImpl implements
                 if (mUpcoming) {
                     sb.append("upcoming-");
                 }
-                sb.append("newState=").append(mNewState)
-                        .append("(").append(describe(mNewState)).append(")");
-                sb.append(" lastState=").append(mLastState).append("(").append(describe(mLastState))
+                sb.append("newState=")
+                        .append(mNewState)
+                        .append("(")
+                        .append(describe(mNewState))
                         .append(")");
-                sb.append(" timestamp=")
-                        .append(DateFormat.format("MM-dd HH:mm:ss", mTimestamp));
+                sb.append(" lastState=")
+                        .append(mLastState)
+                        .append("(")
+                        .append(describe(mLastState))
+                        .append(")");
+                sb.append(" timestamp=").append(DateFormat.format("MM-dd HH:mm:ss", mTimestamp));
 
                 return sb.toString();
             }
