@@ -24,12 +24,9 @@ per-file framework/java/com/android/server/deviceidle/** = file:/apex/jobschedul
 
 # For Desktop Job Scheduler changes, DESKTOP_IDLE_OWNERS
 per-file DESKTOP_IDLE_OWNERS = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
-per-file DESKTOP_IDLE_OWNERS = file:/apex/jobscheduler/JOB_OWNERS
 
 suprabh@google.com #{LAST_RESORT_SUGGESTION}
 rajekumar@google.com #{LAST_RESORT_SUGGESTION}
 
 # Desktop Idleness Tracker
-per-file service/java/com/android/server/job/controllers/idle/DesktopIdlenessTracker.java = set noparent
-per-file service/java/com/android/server/job/controllers/idle/DesktopIdlenessTracker.java = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
-per-file service/java/com/android/server/job/controllers/idle/DesktopIdlenessTracker.java = file:/apex/jobscheduler/JOB_OWNERS
+per-file *DesktopIdlenessTracker* = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
