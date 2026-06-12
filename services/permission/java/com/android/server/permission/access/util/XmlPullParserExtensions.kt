@@ -22,7 +22,6 @@ import org.xmlpull.v1.XmlPullParserException
 /**
  * Iterate through child tags of the current tag.
  *
- * <p>
  * Attributes for the current tag needs to be accessed before this method is called because this
  * method will advance the parser past the start tag of the current tag. The code inspecting each
  * child tag may access the attributes of the child tag, and/or call [forEachTag] recursively to
@@ -88,7 +87,7 @@ inline fun XmlPullParser.forEachTag(block: XmlPullParser.() -> Unit) {
 
 /**
  * Advance the parser until the current event is one of [XmlPullParser.START_TAG],
- * [XmlPullParser.START_TAG] and [XmlPullParser.START_TAG]
+ * [XmlPullParser.END_TAG] and [XmlPullParser.END_DOCUMENT]
  *
  * @see XmlPullParser.next
  */
