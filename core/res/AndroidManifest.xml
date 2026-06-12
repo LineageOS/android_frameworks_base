@@ -1203,6 +1203,15 @@
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.app.privatecompute.flags.enable_pcc_framework_support" />
 
+    <!-- Allows a system application to bind to the Private Compute Core egress proxy service.
+         <p>Protection level: internal
+         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    -->
+    <permission
+        android:name="android.permission.BIND_PCC_EGRESS_PROXY"
+        android:protectionLevel="internal"
+        android:featureFlag="android.app.privatecompute.flags.enable_pcc_assistant_egress" />
+
     <!--
         @SystemApi
         @FlaggedApi("android.media.tv.flags.media_quality_fw")
