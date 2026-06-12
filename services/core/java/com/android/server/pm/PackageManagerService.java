@@ -235,7 +235,6 @@ import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.Installer.InstallerException;
 import com.android.server.pm.Settings.VersionInfo;
 import com.android.server.pm.dex.ArtManagerService;
-import com.android.server.pm.dex.DynamicCodeLogger;
 import com.android.server.pm.local.PackageManagerLocalImpl;
 import com.android.server.pm.parsing.PackageCacher;
 import com.android.server.pm.parsing.PackageInfoUtils;
@@ -831,8 +830,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
 
     final PackageInstallerService mInstallerService;
     final ArtManagerService mArtManagerService;
-
-    private final DynamicCodeLogger mDynamicCodeLogger;
 
     private final AtomicInteger mNextMoveId = new AtomicInteger();
     final MovePackageHelper.MoveCallbacks mMoveCallbacks;
@@ -1765,7 +1762,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                         i.getLocalService(PackageManagerInternal.class)),
                 (i, pm) -> (PlatformCompat) ServiceManager.getService("platform_compat"),
                 (i, pm) -> SystemConfig.getInstance(),
-                (i, pm) -> new DynamicCodeLogger(i.getInstaller()),
                 (i, pm) -> new ArtManagerService(i.getContext()),
                 (i, pm) -> ApexManager.getInstance(),
                 (i, pm) -> (IncrementalManager)
@@ -1946,7 +1942,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         mDefParseFlags = testParams.defParseFlags;
         mDefaultAppProvider = testParams.defaultAppProvider;
         mLegacyPermissionManager = testParams.legacyPermissionManagerInternal;
-        mDynamicCodeLogger = testParams.dynamicCodeLogger;
         mFactoryTest = testParams.factoryTest;
         mIncrementalManager = testParams.incrementalManager;
         mInstallerService = testParams.installerService;
@@ -2164,7 +2159,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             mSeparateProcesses = null;
         }
 
-        mDynamicCodeLogger = injector.getDynamicCodeLogger();
         mArtManagerService = injector.getArtManagerService();
         mMoveCallbacks = new MovePackageHelper.MoveCallbacks(FgThread.get().getLooper());
         mSharedLibraries = mInjector.getSharedLibrariesImpl();
@@ -2587,21 +2581,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 mInstantAppResolverSettingsComponent = null;
             }
             updateInstantAppInstallerLocked(null);
-
-            // Read and update the usage of dex files.
-            // Do this at the end of PM init so that all the packages have their
-            // data directory reconciled.
-            // At this point we know the code paths of the packages, so we can validate
-            // the disk file and build the internal cache.
-            // The usage file is expected to be small so loading and verifying it
-            // should take a fairly small time compare to the other activities (e.g. package
-            // scanning).
-            final Map<Integer, List<PackageInfo>> userPackages = new HashMap<>();
-            for (int userId : userIds) {
-                userPackages.put(userId, computer.getInstalledPackages(/*flags*/ 0, userId)
-                        .getList());
-            }
-            mDynamicCodeLogger.load(userPackages);
             if (mIsUpgrade) {
                 FrameworkStatsLog.write(
                         FrameworkStatsLog.BOOT_TIME_EVENT_DURATION_REPORTED,
@@ -3151,13 +3130,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         return mDexOptHelper;
     }
 
-    /*package*/ DynamicCodeLogger getDynamicCodeLogger() {
-        return mDynamicCodeLogger;
-    }
-
     public void shutdown() {
-        mDynamicCodeLogger.writeNow();
-
         synchronized (mLock) {
             mPackageUsage.writeNow(mSettings.getPackagesLocked());
 
@@ -7225,12 +7198,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         @Override
         protected ApexManager getApexManager() {
             return mApexManager;
-        }
-
-        @NonNull
-        @Override
-        public DynamicCodeLogger getDynamicCodeLogger() {
-            return mDynamicCodeLogger;
         }
 
         @Override
