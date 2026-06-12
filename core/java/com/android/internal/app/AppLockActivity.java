@@ -24,10 +24,12 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
 import android.app.KeyguardManager;
 import android.app.admin.DevicePolicyManager;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -41,10 +43,15 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.UserHandle;
+import android.provider.Settings;
+import android.transition.Slide;
+import android.transition.TransitionManager;
 import android.util.Log;
 import android.util.Slog;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.ScrollView;
@@ -52,6 +59,7 @@ import android.widget.Toast;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.widget.ResolverDrawerLayout;
 
 import java.util.List;
 import java.util.Objects;
@@ -292,7 +300,8 @@ public class AppLockActivity extends Activity {
             };
             mScrollView.getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
         } else {
-            Slog.w(TAG, "mScrollView is null, cannot toggle divider visibility.");
+            Slog.w(TAG, "mScrollView for add screen lock dialog is null, cannot toggle"
+                    + " divider visibility.");
         }
 
         final View.OnClickListener addScreenLockClickListener = v -> {
@@ -337,7 +346,12 @@ public class AppLockActivity extends Activity {
                         final boolean success = getPackageManager()
                                 .setPackageAppLockEnabled(packageName, newAppLockEnabled);
                         showResultToast(success, packageName, packageLabel, newAppLockEnabled);
-                        finish();
+                        if (!showSettingsPromoIfNeeded(success, newAppLockEnabled)) {
+                            if (DEBUG) {
+                                Slog.d(TAG, "Finishing, promo was not shown");
+                            }
+                            finish();
+                        }
                     }
 
                     @Override
@@ -394,6 +408,112 @@ public class AppLockActivity extends Activity {
 
         startActivityForResult(appLockPermissionReviewActivityIntent,
                 REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG);
+    }
+
+    /**
+     * Checks the current discovery state and displays the promotion dialog if the user has enabled
+     * App Lock for enough apps to meet the
+     * {@link Settings.Secure#APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD}.
+     *
+     * @return {@code true} if the settings promotion dialog was shown, {@code false} otherwise. If
+     *         {@code true}, the caller must not finish the activity to allow user interaction with
+     *         the dialog.
+     */
+    private boolean showSettingsPromoIfNeeded(boolean success, boolean newAppLockEnabled) {
+        if (DEBUG) {
+            Slog.d(TAG, "showSettingsPromoIfNeeded() called with success=" + success
+                    + ", newAppLockEnabled=" + newAppLockEnabled);
+        }
+        // Only proceed if the App Lock enablement was successful
+        if (!newAppLockEnabled || !success) {
+            return false;
+        }
+
+        final int userId = UserHandle.myUserId();
+        final ContentResolver contentResolver = getContentResolver();
+        final int discoveredState = Settings.Secure.getIntForUser(contentResolver,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL, userId);
+
+        // Stop if the user is already aware of the Settings page
+        if (discoveredState == Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED) {
+            if (DEBUG) {
+                Slog.d(TAG, "App Lock settings already discovered. Not showing promo dialog.");
+            }
+            return false;
+        }
+
+        final int nextState = discoveredState + 1;
+        if (nextState >= Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD) {
+            if (DEBUG) {
+                Slog.d(TAG, "Enablement count threshold reached, showing settings promo dialog.");
+            }
+            Settings.Secure.putIntForUser(contentResolver,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED, userId);
+            showSettingsPromoDialog();
+            return true;
+        } else {
+            // Increment enablement count
+            if (DEBUG) {
+                Slog.d(TAG, "Incrementing APP_LOCK_SETTINGS_DISCOVERED state to "
+                        + (nextState));
+            }
+            Settings.Secure.putIntForUser(contentResolver,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED, nextState, userId);
+            return false;
+        }
+    }
+
+    /**
+     * Inflates the bottom-sheet promotion dialog UI into the current activity.
+     */
+    private void showSettingsPromoDialog() {
+        // Apply a slide-up transition for the promotion dialog to ensure a smooth visual transition
+        // after the biometric authentication prompt is dismissed.
+        // Disable the transition in test environment.
+        if (!ActivityManager.isRunningInTestHarness()) {
+            final ViewGroup root = (ViewGroup) getWindow().getDecorView();
+            TransitionManager.beginDelayedTransition(root, new Slide(Gravity.BOTTOM));
+        }
+
+        setContentView(R.layout.app_lock_settings_promo_dialog);
+
+        // Dismiss App Lock settings promotion dialog when the transparent background is tapped.
+        final View rootLayout = findViewById(R.id.app_lock_promo_activity_layout);
+        if (rootLayout instanceof ResolverDrawerLayout) {
+            ((ResolverDrawerLayout) rootLayout).setOnDismissListener(this::onBackPressed);
+        } else {
+            rootLayout.setOnClickListener(view -> onBackPressed());
+        }
+
+        // Show the divider only when content is scrollable.
+        mScrollView = findViewById(R.id.app_lock_promo_dialog_scroll_view);
+        if (mScrollView != null) {
+            mGlobalLayoutListener = () -> {
+                final boolean canScroll = mScrollView.canScrollVertically(/* direction= */ 1);
+                findViewById(R.id.app_lock_promo_dialog_bottom_sheet_divider)
+                        .setVisibility(canScroll ? View.VISIBLE : View.GONE);
+            };
+            mScrollView.getViewTreeObserver().addOnGlobalLayoutListener(mGlobalLayoutListener);
+        } else {
+            Slog.w(TAG, "mScrollView for promo dialog is null, cannot toggle divider visibility.");
+        }
+
+        findViewById(R.id.app_lock_settings_promo_dialog_negative_button)
+                .setOnClickListener(view -> {
+                    finish();
+                });
+        findViewById(R.id.app_lock_settings_promo_dialog_positive_button)
+                .setOnClickListener(view -> {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Launching App Lock settings page.");
+                    }
+                    final Intent intent = new Intent(Settings.ACTION_APP_LOCK_SETTINGS);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    finish();
+                });
     }
 
     @SuppressLint("AndroidFrameworkRequiresPermission")

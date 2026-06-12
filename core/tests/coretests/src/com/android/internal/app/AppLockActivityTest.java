@@ -55,10 +55,13 @@ import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
+import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.security.Flags;
+import android.testing.TestableContext;
 import android.widget.Toast;
 
 import androidx.lifecycle.Lifecycle;
@@ -101,13 +104,19 @@ public class AppLockActivityTest {
     private static final int ADD_SCREEN_LOCK_BUTTON_RES_ID =
             R.id.app_lock_dialog_add_screen_lock_button;
     private static final int CANCEL_BUTTON_RES_ID = R.id.app_lock_dialog_cancel_button;
+    private static final int APP_LOCK_SETTINGS_PROMO_DIALOG_POSITIVE_BUTTON_RES_ID =
+            R.id.app_lock_settings_promo_dialog_positive_button;
+    private static final int APP_LOCK_SETTINGS_PROMO_DIALOG_NEGATIVE_BUTTON_RES_ID =
+            R.id.app_lock_settings_promo_dialog_negative_button;
     private static final int EXPECTED_RESULT_TOAST_DURATION = Toast.LENGTH_SHORT;
     private static final int INVALID_TOAST_DURATION = -1;
     private static final int REQUEST_CODE_SET_SCREEN_LOCK = 1;
     private static final int REQUEST_CODE_USER_EDUCATION_DIALOG = 2;
     private static final int REQUEST_CODE_APP_PERMISSION_REVIEW_DIALOG = 3;
 
-    private final Context mContext = ApplicationProvider.getApplicationContext();
+    @Rule
+    public final TestableContext mContext = new TestableContext(
+            ApplicationProvider.getApplicationContext());
 
     private ApplicationInfo mApplicationInfo;
     @Mock
@@ -144,6 +153,11 @@ public class AppLockActivityTest {
                 mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.setLogoBitmap(any())).thenReturn(mBiometricPromptBuilder);
         when(mBiometricPromptBuilder.build()).thenReturn(mBiometricPrompt);
+
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                UserHandle.myUserId());
 
         TestAppLockActivity.sPackageManager = mPackageManager;
         TestAppLockActivity.sKeyguardManager = mKeyguardManager;
@@ -412,11 +426,7 @@ public class AppLockActivityTest {
     public void testAuthenticationSuccess_changesAppLockState_showsSuccessToastAndFinishes(
             @TestParameter boolean newAppLockEnabled) {
         final Intent intent = createTestAppLockActivityIntent(newAppLockEnabled);
-        mApplicationInfo.isAppLockSupported = true;
-        mApplicationInfo.isAppLockEnabled = !newAppLockEnabled;
-        when(mPackageManager.setPackageAppLockEnabled(TEST_PACKAGE_NAME, newAppLockEnabled))
-                .thenReturn(true);
-        when(mKeyguardManager.isDeviceSecure(anyInt())).thenReturn(true);
+        prepareForAppLockStateChange(newAppLockEnabled, /* success= */ true);
         final int expectedToastResId = newAppLockEnabled
                 ? R.string.enable_app_lock_success_toast_message
                 : R.string.disable_app_lock_success_toast_message;
@@ -591,6 +601,173 @@ public class AppLockActivityTest {
         }
     }
 
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testAppLockSettingsDiscoveredStatesAreValid() {
+        assertThat(Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD)
+                .isAtLeast(Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL);
+        assertThat(Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL)
+                .isGreaterThan(Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED);
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void
+            testSettingsPageNotDiscovered_enablAppAtThresholdMinusOne_onAuthSuccess_launchPromo() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD - 1,
+                UserHandle.myUserId());
+
+        final String expectedPromoDialogTitle = mContext.getString(
+                R.string.app_lock_settings_promo_dialog_title);
+        final String expectedPromoDialogMessage = mContext.getString(
+                R.string.app_lock_settings_promo_dialog_description);
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+            });
+
+            onView(withText(expectedPromoDialogTitle)).check(matches(isDisplayed()));
+            onView(withText(expectedPromoDialogMessage)).check(matches(isDisplayed()));
+            onView(withId(APP_LOCK_SETTINGS_PROMO_DIALOG_POSITIVE_BUTTON_RES_ID))
+                    .check(matches(isDisplayed()));
+            onView(withId(APP_LOCK_SETTINGS_PROMO_DIALOG_NEGATIVE_BUTTON_RES_ID))
+                    .check(matches(isDisplayed()));
+            int discoveredState = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                    UserHandle.myUserId());
+            assertThat(discoveredState).isEqualTo(
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testSettingsPageNotDiscovered_enableAppLockAtInitialState_onAuthSuccess_finishes() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+                assertThat(activity.isFinishing()).isTrue();
+            });
+
+            int discoveredState = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                    UserHandle.myUserId());
+            assertThat(discoveredState).isEqualTo(
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL + 1);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testAppLockSettingsDiscovered_enablingAppLock_onAuthenticationSuccess_finishes() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED,
+                UserHandle.myUserId());
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+                assertThat(activity.isFinishing()).isTrue();
+            });
+
+            int discoveredState = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                    UserHandle.myUserId());
+            assertThat(discoveredState).isEqualTo(
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void clickSettingButtonOnAppLockSettingsPromoDialog_startsAppLockSettingsActivity() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD - 1,
+                UserHandle.myUserId());
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+            });
+
+            onView(withId(APP_LOCK_SETTINGS_PROMO_DIALOG_POSITIVE_BUTTON_RES_ID)).perform(click());
+
+            scenario.onActivity(activity -> {
+                assertThat(activity.mStartedIntent).isNotNull();
+                assertThat(activity.mStartedIntent.getAction()).isEqualTo(
+                        Settings.ACTION_APP_LOCK_SETTINGS);
+                assertThat(activity.mStartedIntent.getFlags()).isEqualTo(
+                        Intent.FLAG_ACTIVITY_NEW_TASK);
+                assertThat(activity.isFinishing()).isTrue();
+            });
+            int discoveredState = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                    UserHandle.myUserId());
+            assertThat(discoveredState).isEqualTo(
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED);
+        }
+    }
+
+    @EnableFlags({Flags.FLAG_APP_LOCK_APIS, Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void clickCloseButtonOnAppLockSettingsPromoDialog_finishesActivity() {
+        final Intent intent = createTestAppLockActivityIntent(/* newAppLockEnabled= */ true);
+        prepareForAppLockStateChange(/* newAppLockEnabled= */ true, /* success= */ true);
+        Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD - 1,
+                UserHandle.myUserId());
+
+        try (ActivityScenario<TestAppLockActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                activity.onActivityResult(REQUEST_CODE_USER_EDUCATION_DIALOG,
+                        Activity.RESULT_OK, null);
+                captureAuthenticationCallback().onAuthenticationSucceeded(mock(
+                        BiometricPrompt.AuthenticationResult.class));
+            });
+
+            onView(withId(APP_LOCK_SETTINGS_PROMO_DIALOG_NEGATIVE_BUTTON_RES_ID)).perform(click());
+
+            scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
+            int discoveredState = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED,
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL,
+                    UserHandle.myUserId());
+            assertThat(discoveredState).isEqualTo(
+                    Settings.Secure.APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED);
+        }
+    }
+
     private Intent createTestAppLockActivityIntentWithoutExtras() {
         return new Intent(mContext, TestAppLockActivity.class).setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
@@ -600,6 +777,14 @@ public class AppLockActivityTest {
         return createTestAppLockActivityIntentWithoutExtras()
                 .putExtra(Intent.EXTRA_PACKAGE_NAME, TEST_PACKAGE_NAME)
                 .putExtra(PackageManager.EXTRA_APP_LOCK_NEW_STATE, newAppLockEnabled);
+    }
+
+    private void prepareForAppLockStateChange(boolean newAppLockEnabled, boolean success) {
+        mApplicationInfo.isAppLockSupported = true;
+        mApplicationInfo.isAppLockEnabled = !newAppLockEnabled;
+        when(mKeyguardManager.isDeviceSecure(anyInt())).thenReturn(true);
+        when(mPackageManager.setPackageAppLockEnabled(TEST_PACKAGE_NAME, newAppLockEnabled))
+                .thenReturn(success);
     }
 
     private void verifyBiometricPromptDisplayed(boolean newAppLockEnabled) {
@@ -642,6 +827,7 @@ public class AppLockActivityTest {
 
         int mLastRequestCode = -1;
         boolean mBiometricPromptShown = false;
+        Intent mStartedIntent;
         Intent mStartedIntentForResult;
 
         @Override
@@ -667,6 +853,11 @@ public class AppLockActivityTest {
         public void startActivityForResult(Intent intent, int requestCode) {
             mStartedIntentForResult = intent;
             mLastRequestCode = requestCode;
+        }
+
+        @Override
+        public void startActivity(Intent intent) {
+            mStartedIntent = intent;
         }
 
         @Override
