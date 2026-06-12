@@ -464,12 +464,10 @@ public final class NotificationRecord {
             return null;
         }
 
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            final VibrationEffect vibration = channel.getVibrationEffect();
-            if (vibration != null && helper.areEffectComponentsSupported(vibration)) {
-                // Adjust the vibration's repeat behavior based on the `insistent` property.
-                return vibration.applyRepeatingIndefinitely(insistent, /* loopDelayMs= */ 0);
-            }
+        final VibrationEffect vibration = channel.getVibrationEffect();
+        if (vibration != null && helper.areEffectComponentsSupported(vibration)) {
+            // Adjust the vibration's repeat behavior based on the `insistent` property.
+            return vibration.applyRepeatingIndefinitely(insistent, /* loopDelayMs= */ 0);
         }
 
         VibrationEffect vibrationFromPattern = VibratorHelper.createWaveformVibration(
