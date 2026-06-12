@@ -52,6 +52,7 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
 
     private val mPreferenceGroup = preferenceGroup
     private var mItemPositionStates = intArrayOf()
+    private var mPreferenceIdToStateMap = emptyMap<Long, Int>()
     private var mNormalPaddingStart = 0
     private var mGroupPaddingStart = 0
     private var mNormalPaddingEnd = 0
@@ -119,28 +120,26 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
             return
         }
 
-        val oldItemPositionStates = mItemPositionStates
+        val oldMap = mPreferenceIdToStateMap
         mItemPositionStates = buildItemPositionStates()
-        if (!(mItemPositionStates contentEquals oldItemPositionStates)) {
-            notifyOnlyChangedItems(oldItemPositionStates, mItemPositionStates)
+
+        val newMap = mutableMapOf<Long, Int>()
+        for (position in 0 until itemCount) {
+            val itemId = getItemId(position)
+            val state = mItemPositionStates[position]
+            newMap[itemId] = state
         }
-    }
+        mPreferenceIdToStateMap = newMap
 
-    /** Notify any registered observers if the new list's items changed. */
-    private fun notifyOnlyChangedItems(oldList: IntArray, newList: IntArray) {
-        val minLength = minOf(oldList.size, newList.size)
+        /** Notify any registered observers if the new list's items changed. */
+        for (position in 0 until itemCount) {
+            val itemId = getItemId(position)
+            val newState = newMap[itemId]
+            val oldState = oldMap[itemId]
 
-        for (position in 0 until minLength) {
-            if (oldList[position] != newList[position]) {
+            if (oldState != null && oldState != newState) {
                 notifyItemChanged(position)
             }
-        }
-
-        // If the remaining items are from the new list, notify about all of them
-        val remainingItems = newList.size - minLength
-
-        if (remainingItems > 0) {
-            notifyItemRangeChanged(minLength, remainingItems)
         }
     }
 
