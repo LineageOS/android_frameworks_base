@@ -89,13 +89,6 @@ java_library {
         "com.android.systemui.qs.panels.ui_main",
         // go/keep-sorted end
     ],
-    // TODO: This transitive export is a temporary compatibility bridge.
-    // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
-    // private classes from this pod. Ideally, those monolithic tests should be refactored
-    // to use Proper Fakes so we can stop exporting this private implementation.
-    exported_static_libs: [
-        "com.android.systemui.qs.panels.ui_main",
-    ],
 }
 
 android_library {
