@@ -21,6 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
+import android.annotation.UiThread;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -102,17 +103,23 @@ public interface WebViewProvider {
     // Deprecated - should never be called
     public boolean overlayVerticalScrollbar();
 
+    @UiThread
     public int getVisibleTitleHeight();
 
+    @UiThread
     public SslCertificate getCertificate();
 
+    @UiThread
     public void setCertificate(SslCertificate certificate);
 
+    @UiThread
     public void savePassword(String host, String username, String password);
 
+    @UiThread
     public void setHttpAuthUsernamePassword(String host, String realm,
             String username, String password);
 
+    @UiThread
     public String[] getHttpAuthUsernamePassword(String host, String realm);
 
     /**
@@ -121,136 +128,198 @@ public interface WebViewProvider {
      * the provider should null all references it holds on the WebView proxy class, and ensure
      * no further method calls are made to it.
      */
+    @UiThread
     public void destroy();
 
+    @UiThread
     public void setNetworkAvailable(boolean networkUp);
 
+    @UiThread
     public WebBackForwardList saveState(Bundle outState);
 
+    @UiThread
     public boolean savePicture(Bundle b, final File dest);
 
+    @UiThread
     public boolean restorePicture(Bundle b, File src);
 
+    @UiThread
     public WebBackForwardList restoreState(Bundle inState);
 
+    @UiThread
     public void loadUrl(String url, Map<String, String> additionalHttpHeaders);
 
+    @UiThread
     public void loadUrl(String url);
 
+    @UiThread
     public void postUrl(String url, byte[] postData);
 
+    @UiThread
     public void loadData(String data, String mimeType, String encoding);
 
+    @UiThread
     public void loadDataWithBaseURL(String baseUrl, String data,
             String mimeType, String encoding, String historyUrl);
 
+    @UiThread
     public void evaluateJavaScript(String script, ValueCallback<String> resultCallback);
 
+    @UiThread
     public void saveWebArchive(String filename);
 
+    @UiThread
     public void saveWebArchive(String basename, boolean autoname, ValueCallback<String> callback);
 
+    @UiThread
     public void stopLoading();
 
+    @UiThread
     public void reload();
 
+    @UiThread
     public boolean canGoBack();
 
+    @UiThread
     public void goBack();
 
+    @UiThread
     public boolean canGoForward();
 
+    @UiThread
     public void goForward();
 
+    @UiThread
     public boolean canGoBackOrForward(int steps);
 
+    @UiThread
     public void goBackOrForward(int steps);
 
+    @UiThread
     public boolean isPrivateBrowsingEnabled();
 
+    @UiThread
     public boolean pageUp(boolean top);
 
+    @UiThread
     public boolean pageDown(boolean bottom);
 
+    @UiThread
     public void insertVisualStateCallback(long requestId, VisualStateCallback callback);
 
+    @UiThread
     public void clearView();
 
+    @UiThread
     public Picture capturePicture();
 
+    @UiThread
     public PrintDocumentAdapter createPrintDocumentAdapter(String documentName);
 
+    @UiThread
     public float getScale();
 
+    @UiThread
     public void setInitialScale(int scaleInPercent);
 
+    @UiThread
     public void invokeZoomPicker();
 
+    @UiThread
     public HitTestResult getHitTestResult();
 
+    @UiThread
     public void requestFocusNodeHref(Message hrefMsg);
 
+    @UiThread
     public void requestImageRef(Message msg);
 
+    @UiThread
     public String getUrl();
 
+    @UiThread
     public String getOriginalUrl();
 
+    @UiThread
     public String getTitle();
 
+    @UiThread
     public Bitmap getFavicon();
 
     public String getTouchIconUrl();
 
+    @UiThread
     public int getProgress();
 
+    @UiThread
     public int getContentHeight();
 
     public int getContentWidth();
 
+    @UiThread
     public void pauseTimers();
 
+    @UiThread
     public void resumeTimers();
 
+    @UiThread
     public void onPause();
 
+    @UiThread
     public void onResume();
 
     public boolean isPaused();
 
+    @UiThread
     public void freeMemory();
 
+    @UiThread
     public void clearCache(boolean includeDiskFiles);
 
+    @UiThread
     public void clearFormData();
 
+    @UiThread
     public void clearHistory();
 
+    @UiThread
     public void clearSslPreferences();
 
+    @UiThread
     public WebBackForwardList copyBackForwardList();
 
+    @UiThread
     public void setFindListener(WebView.FindListener listener);
 
+    @UiThread
     public void findNext(boolean forward);
 
+    @UiThread
     public int findAll(String find);
 
+    @UiThread
     public void findAllAsync(String find);
 
+    @UiThread
     public boolean showFindDialog(String text, boolean showIme);
 
+    @UiThread
     public void clearMatches();
 
+    @UiThread
     public void documentHasImages(Message response);
 
+    @UiThread
     public void setWebViewClient(WebViewClient client);
 
+    @UiThread
     public WebViewClient getWebViewClient();
 
+    @UiThread
     @Nullable
     public WebViewRenderProcess getWebViewRenderProcess();
 
+    @UiThread
     public void setWebViewRenderProcessClient(
             @Nullable Executor executor,
             @Nullable WebViewRenderProcessClient client);
@@ -258,38 +327,55 @@ public interface WebViewProvider {
     @Nullable
     public WebViewRenderProcessClient getWebViewRenderProcessClient();
 
+    @UiThread
     public void setDownloadListener(DownloadListener listener);
 
+    @UiThread
     public void setWebChromeClient(WebChromeClient client);
 
+    @UiThread
     public WebChromeClient getWebChromeClient();
 
+    @UiThread
     public void setPictureListener(PictureListener listener);
 
+    @UiThread
     public void addJavascriptInterface(Object obj, String interfaceName);
 
+    @UiThread
     public void removeJavascriptInterface(String interfaceName);
 
+    @UiThread
     public WebMessagePort[] createWebMessageChannel();
 
+    @UiThread
     public void postMessageToMainFrame(WebMessage message, Uri targetOrigin);
 
+    @UiThread
     public WebSettings getSettings();
 
+    @UiThread
     public void setMapTrackballToArrowKeys(boolean setMap);
 
+    @UiThread
     public void flingScroll(int vx, int vy);
 
+    @UiThread
     public View getZoomControls();
 
+    @UiThread
     public boolean canZoomIn();
 
+    @UiThread
     public boolean canZoomOut();
 
+    @UiThread
     public boolean zoomBy(float zoomFactor);
 
+    @UiThread
     public boolean zoomIn();
 
+    @UiThread
     public boolean zoomOut();
 
     public void dumpViewHierarchyWithProperties(BufferedWriter out, int level);
