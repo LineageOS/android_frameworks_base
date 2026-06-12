@@ -29,6 +29,9 @@ import androidx.compose.foundation.overscroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import com.android.systemui.bouncer.ui.BouncerColors.surfaceColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -107,7 +110,12 @@ private fun ContentScope.BouncerOverlay(
     dialogFactory: SystemUIDialog.Factory,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = viewModel.backgroundColor
+    val isBlurSupported = viewModel.isBlurCurrentlySupported
+    val context = LocalContext.current
+    val config = LocalConfiguration.current
+    val backgroundColor = remember(isBlurSupported, config) {
+        Color(context.surfaceColor(isBlurSupported))
+    }
 
     DisposableEffect(Unit) { onDispose { viewModel.onUiDestroyed() } }
     val containerLayout = calculateContainerLayout()

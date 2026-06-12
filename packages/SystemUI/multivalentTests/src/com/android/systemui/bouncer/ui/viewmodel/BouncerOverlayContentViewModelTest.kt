@@ -349,17 +349,17 @@ class BouncerOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun backgroundColor_changesBasedOnWhetherBlurIsSupported() =
+    fun isBlurCurrentlySupported_changesBasedOnWhetherBlurIsSupported() =
         kosmos.runTest {
             fakeWindowRootViewBlurRepository.isBlurSupported.value = false
             runCurrent()
 
-            assertThat(underTest.backgroundColor.alpha).isEqualTo(1.0f)
+            assertThat(underTest.isBlurCurrentlySupported).isFalse()
 
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
             runCurrent()
 
-            assertThat(underTest.backgroundColor.alpha).isLessThan(1.0f)
+            assertThat(underTest.isBlurCurrentlySupported).isTrue()
         }
 
     @Test
