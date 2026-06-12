@@ -404,3 +404,13 @@ flag {
 }
 
 # End: Flags that have been cleaned up in code but need to remain for CTS
+
+flag {
+  name: "fix_expanded_notification_a11y_traversal"
+  namespace: "notifications"
+  description: "Fix expanded notification accessibility traversal order"
+  bug: "434604376"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}

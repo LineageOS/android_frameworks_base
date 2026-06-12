@@ -15,7 +15,9 @@
   ~ limitations under the License
   -->
 
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Use NotificationFrameLayout to maintain accessibility traversal order (b/434604376) -->
+<com.android.internal.widget.NotificationFrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/status_bar_latest_event_content"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -133,4 +135,4 @@
         <include layout="@layout/notification_action_list" />
     </LinearLayout>
     <include layout="@layout/notification_right_icon" />
-</FrameLayout>
+</com.android.internal.widget.NotificationFrameLayout>

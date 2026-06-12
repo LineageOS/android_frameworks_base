@@ -53,7 +53,6 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RemoteViews;
@@ -73,7 +72,7 @@ import java.util.Objects;
  * messages and adapts the layout accordingly.
  */
 @RemoteViews.RemoteView
-public class ConversationLayout extends FrameLayout
+public class ConversationLayout extends NotificationFrameLayout
         implements ImageMessageConsumer, IMessagingLayout {
 
     public static final Interpolator LINEAR_OUT_SLOW_IN = new PathInterpolator(0f, 0f, 0.2f, 1f);
