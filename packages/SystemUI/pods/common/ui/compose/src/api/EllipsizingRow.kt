@@ -51,14 +51,14 @@ import kotlin.math.max
 import kotlinx.coroutines.launch
 
 /**
- * A row that lays out icons horizontally, prioritizing those at the end of the list (right side).
- * If the content exceeds the available width, it replaces the first non-fitting icon with an
- * animated overflow indicator dot on the far left.
+ * A row that lays out icons horizontally, collapsing non-fitting items into an animated overflow
+ * indicator dot based on the specified [fillDirection].
  */
 @Composable
 fun EllipsizingRow(
     spacing: Dp,
     modifier: Modifier = Modifier,
+    fillDirection: FillDirection = FillDirection.FromEnd,
     overflowColor: Color = LocalContentColor.current,
     overflowDotSize: TextUnit = 4.sp,
     overflowDotLayoutSpace: TextUnit = 12.sp,
@@ -106,6 +106,7 @@ fun EllipsizingRow(
                 constraints = constraints,
                 spacingPx = spacingPx,
                 dotLayoutSpacePx = dotLayoutSpacePx,
+                fillDirection = fillDirection,
             )
 
         // Define the layout boundaries.
@@ -147,53 +148,102 @@ fun EllipsizingRow(
 
             var xPosition = 0
 
-            // Place the overflow dot on the far left.
-            measureResult.overflowTargetIndex?.let { index ->
-                val placeable = allPlaceables[index]
-                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+            when (fillDirection) {
+                FillDirection.FromEnd -> {
+                    // Place dot on far left, then visible icons sequentially
+                    measureResult.overflowTargetIndex?.let { index ->
+                        val placeable = allPlaceables[index]
+                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
 
-                val xOffset = xPosition + (dotLayoutSpacePx - placeable.width) / 2
-                placeable.placeRelative(x = xOffset, y = y)
+                        val xOffset = xPosition + (dotLayoutSpacePx - placeable.width) / 2
+                        placeable.placeRelative(x = xOffset, y = y)
 
-                xPosition += dotLayoutSpacePx
+                        xPosition += dotLayoutSpacePx
 
-                if (measureResult.visibleIconIndices.isNotEmpty()) {
-                    xPosition += spacingPx
+                        if (measureResult.visibleIconIndices.isNotEmpty()) {
+                            xPosition += spacingPx
+                        }
+                    }
+
+                    // Place the visible icons sequentially.
+                    measureResult.visibleIconIndices.forEachIndexed { listIndex, childIndex ->
+                        val placeable = allPlaceables[childIndex]
+                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+
+                        placeable.placeRelative(x = xPosition, y = y)
+
+                        xPosition += placeable.width
+
+                        if (listIndex < measureResult.visibleIconIndices.size - 1) {
+                            xPosition += spacingPx
+                        }
+                    }
                 }
-            }
 
-            // Place the visible icons sequentially.
-            measureResult.visibleIconIndices.forEachIndexed { listIndex, childIndex ->
-                val placeable = allPlaceables[childIndex]
-                val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
-                placeable.placeRelative(x = xPosition, y = y)
-                xPosition += placeable.width
+                FillDirection.FromStart -> {
+                    // Place visible icons starting at x = 0, then dot on far right
+                    measureResult.visibleIconIndices.forEachIndexed { listIndex, childIndex ->
+                        val placeable = allPlaceables[childIndex]
+                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
 
-                if (listIndex < measureResult.visibleIconIndices.size - 1) {
-                    xPosition += spacingPx
+                        placeable.placeRelative(x = xPosition, y = y)
+
+                        xPosition += placeable.width
+
+                        if (
+                            listIndex < measureResult.visibleIconIndices.size - 1 ||
+                                measureResult.overflowTargetIndex != null
+                        ) {
+                            xPosition += spacingPx
+                        }
+                    }
+                    measureResult.overflowTargetIndex?.let { index ->
+                        val placeable = allPlaceables[index]
+                        val y = Alignment.CenterVertically.align(placeable.height, layoutHeight)
+
+                        val xOffset = xPosition + (dotLayoutSpacePx - placeable.width) / 2
+
+                        placeable.placeRelative(x = xOffset, y = y)
+                    }
                 }
             }
         }
     }
 }
 
+enum class FillDirection {
+    /** Prioritize items at the end; overflow dot appears at the start. */
+    FromEnd,
+
+    /** Prioritize items at the start; overflow dot appears at the end. */
+    FromStart,
+}
+
 /**
  * Determines which icons fit within the constraints, prioritizing icons from the end of the list
- * (right-to-left priority). Also accounts for the width required by the overflow indicator.
+ * (based on [fillDirection]). Also accounts for the width required by the overflow indicator.
  */
 private fun measureIcons(
     iconPlaceables: List<Placeable>,
     constraints: Constraints,
     spacingPx: Int,
     dotLayoutSpacePx: Int,
+    fillDirection: FillDirection,
 ): MeasureResult {
     var remainingWidth = constraints.maxWidth
     // Stores indices of icons that fit, sorted from left to right.
     val visibleIconIndices = mutableListOf<Int>()
     var overflowTargetIndex: Int? = null
 
-    // Greedy fitting: Iterate from the end (right) to the start (left).
-    for (index in iconPlaceables.indices.reversed()) {
+    val iterationIndices =
+        if (fillDirection == FillDirection.FromEnd) {
+            // Greedy fitting: Iterate from the end (right) to the start (left).
+            iconPlaceables.indices.reversed()
+        } else {
+            iconPlaceables.indices
+        }
+
+    for (index in iterationIndices) {
         val placeable = iconPlaceables[index]
         // Calculate width needed, including spacing if it's not the very first icon (rightmost).
         val requiredWidth =
@@ -205,8 +255,12 @@ private fun measureIcons(
 
         if (remainingWidth >= requiredWidth) {
             remainingWidth -= requiredWidth
-            // Add to the start of the list to maintain correct LTR order.
-            visibleIconIndices.add(0, index)
+            if (fillDirection == FillDirection.FromEnd) {
+                // Add to the start of the list to maintain correct LTR order.
+                visibleIconIndices.add(0, index)
+            } else {
+                visibleIconIndices.add(index)
+            }
         } else {
             // This is the first icon (from the right) that doesn't fit.
             overflowTargetIndex = index
@@ -225,7 +279,12 @@ private fun measureIcons(
         // If there isn't enough leftover space for the dot slot, greedily drop visible icons from
         // the left.
         while (remainingWidth < spaceRequiredForOverflow && visibleIconIndices.isNotEmpty()) {
-            val droppedIndex = visibleIconIndices.removeAt(0)
+            val droppedIndex =
+                if (fillDirection == FillDirection.FromEnd) {
+                    visibleIconIndices.removeAt(0)
+                } else {
+                    visibleIconIndices.removeAt(visibleIconIndices.size - 1)
+                }
             overflowTargetIndex = droppedIndex
             val droppedPlaceable = iconPlaceables[droppedIndex]
 
