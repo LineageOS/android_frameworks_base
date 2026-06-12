@@ -36575,10 +36575,13 @@ package android.os {
 
   public class Process {
     ctor public Process();
+    method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final boolean areEquivalentUids(int, int);
+    method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final int getAppUidForPrivateComputeCoreUid(int);
     method public static final int getAppUidForSdkSandboxUid(int);
     method public static final long getElapsedCpuTime();
     method public static final int[] getExclusiveCores();
     method public static final int getGidForName(String);
+    method @FlaggedApi("android.app.privatecompute.flags.pcc_caller_checks_changes") public static final int getPrivateComputeCoreUidForAppUid(int);
     method @FlaggedApi("com.android.sdksandbox.flags.sdk_sandbox_uid_to_app_uid_api") public static final int getSdkSandboxUidForAppUid(int);
     method public static long getStartElapsedRealtime();
     method public static long getStartRequestedElapsedRealtime();

@@ -70,6 +70,7 @@ flag {
 
 flag {
     name: "pcc_caller_checks_changes"
+    is_exported: true
     namespace: "private_compute"
     description: "Expose APIs needed for PCC caller checks as public APIs and flag guard related caller check fixes"
     bug: "507736524"
