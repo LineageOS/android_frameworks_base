@@ -5356,6 +5356,15 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         final IBinder token = win != null ? win.mClient.asBinder() : null;
         // Note: not allowed to call into IMMS with the WM lock held, hence the post.
         mWmService.mH.post(() -> InputMethodManagerInternal.get().reportImeControl(token));
+
+        // It is possible that the IME control target for fallback display is null, so we should
+        // recompute it if the current DC uses a fallback display to show IME.
+        if (getImePolicy() == DISPLAY_IME_POLICY_FALLBACK_DISPLAY) {
+            final DisplayContent fallbackDc = getImeFallbackDisplayContent();
+            if (fallbackDc != this) {
+                fallbackDc.updateImeControlTarget(false /* forceUpdateImeParent */);
+            }
+        }
     }
 
     /**
