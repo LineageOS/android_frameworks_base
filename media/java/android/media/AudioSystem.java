@@ -404,12 +404,7 @@ public class AudioSystem
             case AUDIO_FORMAT_SBC -> BluetoothCodecType.CODEC_ID_SBC;
             case AUDIO_FORMAT_APTX -> BluetoothCodecType.CODEC_ID_APTX;
             case AUDIO_FORMAT_APTX_HD -> BluetoothCodecType.CODEC_ID_APTX_HD;
-            case AUDIO_FORMAT_LDAC -> {
-                if (com.android.bluetooth.flags.Flags.a2dpLdacApi()) {
-                    yield BluetoothCodecType.CODEC_ID_SONY_LDAC;
-                }
-                yield BluetoothCodecType.CODEC_ID_LDAC;
-            }
+            case AUDIO_FORMAT_LDAC -> BluetoothCodecType.CODEC_ID_SONY_LDAC;
             case AUDIO_FORMAT_OPUS -> BluetoothCodecType.CODEC_ID_OPUS;
             case AUDIO_FORMAT_LHDC -> BluetoothCodecType.CODEC_ID_LHDCV5;
             default -> {
@@ -460,11 +455,7 @@ public class AudioSystem
         if (codecId == BluetoothCodecType.CODEC_ID_APTX_HD) {
             return AudioSystem.AUDIO_FORMAT_APTX_HD;
         }
-        if (com.android.bluetooth.flags.Flags.a2dpLdacApi()) {
-            if (codecId == BluetoothCodecType.CODEC_ID_SONY_LDAC) {
-                return AudioSystem.AUDIO_FORMAT_LDAC;
-            }
-        } else if (codecId == (BluetoothCodecType.CODEC_ID_LDAC & 0xFFFFFFFFL)) {
+        if (codecId == BluetoothCodecType.CODEC_ID_SONY_LDAC) {
             return AudioSystem.AUDIO_FORMAT_LDAC;
         }
         if (codecId == BluetoothCodecType.CODEC_ID_OPUS) {
