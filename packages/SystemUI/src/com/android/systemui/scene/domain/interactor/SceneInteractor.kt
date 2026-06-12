@@ -39,6 +39,21 @@ interface SceneInteractor {
         get() = transitionState.currentOverlays
 
     /**
+     * The current content that has the highest z-order out of all currently shown scenes and
+     * overlays.
+     */
+    val topmostContentAsState: ContentKey
+        get() =
+            if (currentOverlaysAsState.isEmpty()) {
+                currentSceneAsState
+            } else {
+                checkNotNull(allContentKeys.findLast { it in currentOverlaysAsState }) {
+                    "Could not find unknown content $currentOverlaysAsState " +
+                        "in allContentKeys $allContentKeys"
+                }
+            }
+
+    /**
      * Whether the scene container is visible.
      *
      * This is snapshot-state backed; it will have new values as appropriate, after any of its

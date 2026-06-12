@@ -36,6 +36,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConnectionsRepository
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.util.mockito.mock
 
 val Kosmos.faceAuthLogger by Kosmos.Fixture { mock<FaceAuthenticationLogger>() }
@@ -63,5 +64,6 @@ val Kosmos.deviceEntryFaceAuthInteractor by
             cameraSensorPrivacyInteractor = cameraSensorPrivacyInteractor,
             mobileConnectionsRepository = mobileConnectionsRepository,
             selectedUserInteractor = selectedUserInteractor,
+            snapshotFlowBuilder = snapshotFlowBuilder,
         )
     }

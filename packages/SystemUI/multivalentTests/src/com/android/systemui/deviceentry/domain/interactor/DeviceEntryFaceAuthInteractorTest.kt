@@ -77,6 +77,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.util.mockito.eq
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -131,6 +132,7 @@ class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTes
                     cameraSensorPrivacyInteractor,
                     mobileConnectionsRepository,
                     selectedUserInteractor,
+                    snapshotFlowBuilder,
                 )
             }
     }

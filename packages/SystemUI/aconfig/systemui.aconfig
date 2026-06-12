@@ -139,6 +139,13 @@ flag {
 }
 
 flag {
+    name: "bouncer_transition_state_to_snapshotflow"
+    namespace: "systemui"
+    description: "In bouncer, use snapshotFlow instead of transitionStateFlow"
+    bug: "496580457"
+}
+
+flag {
     name: "bouncer_ui_revamp"
     namespace: "systemui"
     description: "Updates to background (blur) for bouncer"

@@ -29,10 +29,12 @@ import com.android.compose.animation.scene.ObservableTransitionState.Transition
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.Flags.bouncerTransitionStateToSnapshotflow
 import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.lifecycle.ExclusiveActivatable
@@ -65,6 +67,7 @@ import com.android.systemui.statusbar.notification.stack.shared.model.Notificati
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimClipping
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.ActivatableFlowDumper
 import com.android.systemui.util.kotlin.ActivatableFlowDumperImpl
 import com.android.systemui.util.state.ObservableState
@@ -110,6 +113,7 @@ constructor(
     keyguardInteractor: Lazy<KeyguardInteractor>,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     @ShadeDisplayAware private val context: Context,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) :
     ActivatableFlowDumper by ActivatableFlowDumperImpl(dumpManager, "NotificationScrollViewModel"),
     ExclusiveActivatable() {
@@ -157,32 +161,66 @@ constructor(
 
     /** Are notification stack height updates suppressed? */
     val suppressHeightUpdates: Flow<HeightSuppressionState> =
-        sceneInteractor.transitionStateFlow
-            .map { state: ObservableTransitionState ->
-                when (state) {
-                    is Idle -> {
-                        if (
-                            state.currentScene == Scenes.QuickSettings ||
-                                Overlays.QuickSettingsShade in state.currentOverlays
-                        ) {
-                            HeightSuppressionState.EndHeightOnly
-                        } else HeightSuppressionState.None
+        if (bouncerTransitionStateToSnapshotflow()) {
+                snapshotFlowBuilder.snapshotFlow {
+                    val state = sceneInteractor.transitionState
+                    when (state) {
+                        is TransitionState.Idle -> {
+                            if (
+                                state.currentScene == Scenes.QuickSettings ||
+                                    Overlays.QuickSettingsShade in state.currentOverlays
+                            ) {
+                                HeightSuppressionState.EndHeightOnly
+                            } else HeightSuppressionState.None
+                        }
+                        is TransitionState.Transition -> {
+                            when {
+                                state.fromContent == Scenes.Lockscreen &&
+                                    (state.toContent == Overlays.Bouncer ||
+                                        state.toContent == Scenes.Gone) ->
+                                    HeightSuppressionState.All
+
+                                state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
+                                    !state.isTransitioning(to = Scenes.Shade) ->
+                                    HeightSuppressionState.EndHeightOnly
+
+                                state.isTransitioningFromOrTo(Overlays.QuickSettingsShade) &&
+                                    !state.isTransitioning(to = Overlays.NotificationsShade) ->
+                                    HeightSuppressionState.EndHeightOnly
+
+                                else -> HeightSuppressionState.None
+                            }
+                        }
                     }
-                    is Transition -> {
-                        when {
-                            state.fromContent == Scenes.Lockscreen &&
-                                (state.toContent == Overlays.Bouncer ||
-                                    state.toContent == Scenes.Gone) -> HeightSuppressionState.All
-
-                            state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
-                                !state.isTransitioning(to = Scenes.Shade) ->
+                }
+            } else {
+                sceneInteractor.transitionStateFlow.map { state: ObservableTransitionState ->
+                    when (state) {
+                        is ObservableTransitionState.Idle -> {
+                            if (
+                                state.currentScene == Scenes.QuickSettings ||
+                                    Overlays.QuickSettingsShade in state.currentOverlays
+                            ) {
                                 HeightSuppressionState.EndHeightOnly
+                            } else HeightSuppressionState.None
+                        }
+                        is ObservableTransitionState.Transition -> {
+                            when {
+                                state.fromContent == Scenes.Lockscreen &&
+                                    (state.toContent == Overlays.Bouncer ||
+                                        state.toContent == Scenes.Gone) ->
+                                    HeightSuppressionState.All
 
-                            state.isTransitioningFromOrTo(Overlays.QuickSettingsShade) &&
-                                !state.isTransitioning(to = Overlays.NotificationsShade) ->
-                                HeightSuppressionState.EndHeightOnly
+                                state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
+                                    !state.isTransitioning(to = Scenes.Shade) ->
+                                    HeightSuppressionState.EndHeightOnly
 
-                            else -> HeightSuppressionState.None
+                                state.isTransitioningFromOrTo(Overlays.QuickSettingsShade) &&
+                                    !state.isTransitioning(to = Overlays.NotificationsShade) ->
+                                    HeightSuppressionState.EndHeightOnly
+
+                                else -> HeightSuppressionState.None
+                            }
                         }
                     }
                 }

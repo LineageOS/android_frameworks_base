@@ -28,6 +28,7 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.shade.data.repository.FakeShadeRepository
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
@@ -60,6 +61,7 @@ object KeyguardInteractorFactory {
         fromDreamingTransitionInteractor: FromDreamingTransitionInteractor = mock(),
         fromAlternateBouncerTransitionInteractor: FromAlternateBouncerTransitionInteractor = mock(),
         testScope: CoroutineScope = TestScope(),
+        snapshotFlowBuilder: SnapshotFlowBuilder = SnapshotFlowBuilder.Main,
     ): WithDependencies {
         // Mock these until they are replaced by kosmos
         val currentKeyguardStateFlow = MutableStateFlow(KeyguardState.OFF)
@@ -94,6 +96,7 @@ object KeyguardInteractorFactory {
                 applicationScope = testScope,
                 lockPatternUtils = lockPatternUtils,
                 wallpaperFocalAreaInteractor = wallpaperFocalAreaInteractor,
+                snapshotFlowBuilder = snapshotFlowBuilder,
             ),
         )
     }
