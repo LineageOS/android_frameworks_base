@@ -53,6 +53,13 @@ import com.android.server.backup.internal.BackupHandler;
 import com.android.server.backup.transport.BackupTransportClient;
 import com.android.server.backup.transport.TransportConnection;
 import com.android.server.backup.transport.TransportNotAvailableException;
+import android.content.pm.PackageManager;
+import com.android.server.backup.BackupAgentTimeoutParameters;
+import com.android.server.backup.OperationStorage;
+import android.app.backup.IRestoreObserver;
+import android.app.backup.IBackupManagerMonitor;
+import com.android.server.backup.internal.OnTaskFinishedListener;
+import com.android.server.backup.utils.BackupEligibilityRules;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -429,6 +436,58 @@ public class PerformUnifiedRestoreTaskTest {
 
         verify(mBackupManagerService)
                 .clearApplicationDataAfterRestoreFailure(eq(testPackageInfo.packageName));
+    }
+
+    @Test
+    public void testConstructor_preservesPackageOrder() throws Exception {
+        String[] packagesToRestore = new String[] {
+                "package.c",
+                SYSTEM_PACKAGE_NAME,
+                "package.a",
+                UserBackupManagerService.SETTINGS_PACKAGE,
+                "package.b"
+        };
+
+        PackageManager packageManager = Mockito.mock(PackageManager.class);
+        when(mBackupManagerService.getPackageManager()).thenReturn(packageManager);
+        when(mBackupManagerService.getUserId()).thenReturn(0);
+
+        BackupEligibilityRules eligibilityRules = Mockito.mock(BackupEligibilityRules.class);
+        when(eligibilityRules.appIsEligibleForBackup(any())).thenReturn(true);
+        // Ensure packages aren't skipped if the Flag.enableSkippingRestoreLaunchedApps() is on.
+        when(eligibilityRules.isAppEligibleForRestore(any())).thenReturn(true);
+
+        for (String pkg : packagesToRestore) {
+            PackageInfo pi = new PackageInfo();
+            pi.packageName = pkg;
+            pi.applicationInfo = new ApplicationInfo();
+            pi.applicationInfo.packageName = pkg;
+            when(packageManager.getPackageInfoAsUser(eq(pkg), anyInt(), anyInt())).thenReturn(pi);
+        }
+
+        when(mBackupManagerService.getAgentTimeoutParameters())
+                .thenReturn(Mockito.mock(BackupAgentTimeoutParameters.class));
+
+        PerformUnifiedRestoreTask task = new PerformUnifiedRestoreTask(
+                mBackupManagerService,
+                Mockito.mock(OperationStorage.class),
+                mTransportConnection,
+                Mockito.mock(IRestoreObserver.class),
+                Mockito.mock(IBackupManagerMonitor.class),
+                123L,   /* restoreSetToken */
+                null,   /* targetPackage */
+                0,      /* pmToken */
+                false,  /* isFullSystemRestore */
+                packagesToRestore,
+                Mockito.mock(OnTaskFinishedListener.class),
+                eligibilityRules
+        );
+
+        List<String> actualPackageNames = new ArrayList<>();
+        for (PackageInfo info : task.getAcceptedPackagesForTesting()) {
+            actualPackageNames.add(info.packageName);
+        }
+        assertEquals(Arrays.asList(packagesToRestore), actualPackageNames);
     }
 
     private void setupForRestoreKeyValueState(int transportStatus)
