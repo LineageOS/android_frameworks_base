@@ -17,15 +17,12 @@
 package com.android.systemui.scene.domain.interactor
 
 import android.app.StatusBarManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
@@ -77,8 +74,7 @@ class DisabledContentInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_BLOCK_SHADE_ON_LOCKSCREEN_DURING_PROVISIONING)
-    fun isDisabled_expandDisabled_flagEnabled() =
+    fun isDisabled_expandDisabled() =
         kosmos.runTest {
             fakeDisableFlagsRepository.disableFlags.value =
                 DisableFlagsModel(disable1 = StatusBarManager.DISABLE_NONE)
@@ -89,21 +85,6 @@ class DisabledContentInteractorTest : SysuiTestCase() {
                 DisableFlagsModel(disable1 = StatusBarManager.DISABLE_EXPAND)
             assertThat(underTest.isDisabled(Overlays.NotificationsShade)).isTrue()
             assertThat(underTest.isDisabled(Overlays.QuickSettingsShade)).isTrue()
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BLOCK_SHADE_ON_LOCKSCREEN_DURING_PROVISIONING)
-    fun isDisabled_expandDisabled_flagDisabled() =
-        kosmos.runTest {
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(disable1 = StatusBarManager.DISABLE_NONE)
-            assertThat(underTest.isDisabled(Overlays.NotificationsShade)).isFalse()
-            assertThat(underTest.isDisabled(Overlays.QuickSettingsShade)).isFalse()
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(disable1 = StatusBarManager.DISABLE_EXPAND)
-            assertThat(underTest.isDisabled(Overlays.NotificationsShade)).isFalse()
-            assertThat(underTest.isDisabled(Overlays.QuickSettingsShade)).isFalse()
         }
 
     @Test
@@ -146,7 +127,6 @@ class DisabledContentInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_BLOCK_SHADE_ON_LOCKSCREEN_DURING_PROVISIONING)
     fun filteredUserActions_flagEnabled() =
         kosmos.runTest {
             val map =
@@ -183,23 +163,5 @@ class DisabledContentInteractorTest : SysuiTestCase() {
             fakeDisableFlagsRepository.disableFlags.value =
                 DisableFlagsModel(disable1 = StatusBarManager.DISABLE_EXPAND)
             assertThat(filtered).isEqualTo(emptyMap<UserAction, UserActionResult>())
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BLOCK_SHADE_ON_LOCKSCREEN_DURING_PROVISIONING)
-    fun filteredUserActions_flagDisabled() =
-        kosmos.runTest {
-            val map =
-                mapOf<UserAction, UserActionResult>(
-                    Swipe.Up to UserActionResult.ShowOverlay(Overlays.NotificationsShade),
-                    Swipe.Down to UserActionResult.ShowOverlay(Overlays.QuickSettingsShade),
-                )
-            val unfiltered = MutableStateFlow(map)
-            val filtered by collectLastValue(underTest.filteredUserActions(unfiltered))
-            assertThat(filtered).isEqualTo(map)
-
-            fakeDisableFlagsRepository.disableFlags.value =
-                DisableFlagsModel(disable1 = StatusBarManager.DISABLE_EXPAND)
-            assertThat(filtered).isEqualTo(map)
         }
 }
