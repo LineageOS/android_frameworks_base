@@ -30,7 +30,7 @@ def initialize_cmd(subparsers):
         formatter_class=argparse.RawTextHelpFormatter,  # Allows newlines in help text.
     )
 
-    plugin_parser.set_defaults(func=lambda args: plugin(plugin_parser, args))
+    plugin_parser.set_defaults(func=lambda args, logger: plugin(plugin_parser, args, logger))
 
     plugin_subparser = plugin_parser.add_subparsers()
 
@@ -67,13 +67,13 @@ def initialize_cmd(subparsers):
 
     plugin_distribute_parser.set_defaults(func=plugin_distribute)
 
-def plugin(parser, args):
+def plugin(parser, args, logger):
     parser.print_help()
 
-def plugin_distribute(args):
+def plugin_distribute(args, logger):
     print("plugin distribute")
 
-def plugin_install(args):
+def plugin_install(args, logger):
     target = args.target
     result = subprocess.run("m {target}".format(target=target), shell=True)
     if result.returncode != 0:
@@ -101,7 +101,7 @@ def plugin_install(args):
     if result.returncode != 0:
         sys.exit(result.returncode)
 
-def plugin_uninstall(args):
+def plugin_uninstall(args, logger):
     target = args.target
 
     (bp_file, module) = bp.parser.find_module_with_name_in_files(

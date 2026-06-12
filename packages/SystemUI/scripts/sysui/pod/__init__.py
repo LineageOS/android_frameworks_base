@@ -29,5 +29,5 @@ def initialize_cmd(subparsers):
     create.initialize_cmd(pod_subparser)
     lint.initialize_cmd(pod_subparser)
 
-def pod(parser, args):
+def pod(parser, args, logger):
     parser.print_help()

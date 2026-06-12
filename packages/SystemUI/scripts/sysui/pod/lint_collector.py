@@ -6,8 +6,9 @@ import bp
 
 class LintCollector:
     """Collects and groups lint errors by pod base directory, file, and module."""
-    def __init__(self):
+    def __init__(self, logger):
         self.errors = []
+        self.logger = logger
 
     def add_error(self, result):
         self.errors.append(result)
@@ -77,7 +78,7 @@ class LintCollector:
 
     def print_all(self):
         """Prints all collected lint errors grouped by pod, file, and module."""
-        print(self.formatted_results())
+        self.logger.warn(self.formatted_results())
 
 class LintResult(abc.ABC):
     """Encapsulates the context and message of a lint error."""

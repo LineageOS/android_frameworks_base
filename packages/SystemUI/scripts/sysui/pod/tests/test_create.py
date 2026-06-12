@@ -1,7 +1,7 @@
 import io
+import logging
 import pathlib
 import tempfile
-import unittest
 import unittest.mock
 
 from bp import parser
@@ -19,6 +19,7 @@ class TestPodCreate(unittest.TestCase):
         self.pod_dir = self.working_dir / self.TEST_SUBPACKAGE
         self.src_dir = self.pod_dir / "src"
         self.android_bp = self.pod_dir / "Android.bp"
+        self.logger = logging.getLogger(__name__)
 
     def test_CreateNoModules(self):
         self.assertFalse(self.pod_dir.exists())
@@ -515,7 +516,7 @@ class TestPodCreate(unittest.TestCase):
             buganizer_component=(
                 self.TEST_BUGANIZER_COMPONENT if not (self.pod_dir / "OWNERS").exists() else None)
         )
-        _create(pod_info, modules)
+        _create(pod_info, modules, self.logger)
 
     def _parsed_android_bp(self):
         return parser.parse(self.android_bp)

@@ -59,7 +59,7 @@ def initialize_cmd(subparsers):
         help="Arbitrary Android.bp files to validate."
     )
 
-def lint(args):
+def lint(args, logger):
     bps = []
     build_top = pathlib.Path(os.environ["ANDROID_BUILD_TOP"]).resolve()
 
@@ -67,15 +67,20 @@ def lint(args):
     if args.bps:
         for f in args.bps:
             if not f.endswith(".bp"):
-                print(f"Error: Argument '{f}' does not end in '.bp'", file=sys.stderr)
-                sys.exit(-1)
+                logger.debug(f"Argument '{f}' does not end in '.bp'")
+                continue
 
             abs_path = pathlib.Path(f).resolve()
+
+            if not any((abs_path.is_relative_to(pod_dir.resolve()) for pod_dir in POD_DIRECTORIES.values())):
+                # Only analyze bps in our pod directories.
+                continue
+
             try:
                 rel_path = abs_path.relative_to(build_top)
                 bps.append(rel_path)
             except ValueError:
-                print(f"Error: File '{f}' is not under ANDROID_BUILD_TOP ({build_top})", file=sys.stderr)
+                logger.error(f"Error: File '{f}' is not under ANDROID_BUILD_TOP ({build_top})")
                 sys.exit(-1)
     # else try to detect changed bp files
     elif not args.all:
@@ -102,30 +107,44 @@ def lint(args):
         bps = bp.locate.find_bp_files(*dirs)
 
     if not bps:
-        print("No Android.bp to lint")
+        logger.info("No Android.bp to lint")
         sys.exit(0)
 
-    lint_collector = LintCollector()
+    lint_collector = LintCollector(logger)
     parsed_bps = {}
     for android_bp in bps:
         parsed_bps[android_bp] = _lint_bp(pathlib.Path(android_bp), lint_collector)
-    print(f"{len(bps)} files checked:")
+    logger.info(f"{len(bps)} files checked:")
     for android_bp in bps:
-        print(f"    {android_bp}")
+        logger.info(f"    {android_bp}")
     lint_collector.print_all()
-    if not lint_collector.has_findings():
-        print("Everything checks out!")
 
-    if not args.no_fix and lint_collector.fixes_available():
-        apply_fixes = args.fix
-        if not apply_fixes:
-            yn = input("Fixes available. Would you like to apply them? (Y/n) ") or 'y'
-            apply_fixes = yn.lower() == 'y'
-        if apply_fixes:
-            (num_fixes, fixed_bps) = lint_collector.apply_fixes(parsed_bps)
-            for android_bp, parsed_bp in fixed_bps.items():
-                pathlib.Path(android_bp).write_text(bp.writer.write(parsed_bp))
-            print(f"{num_fixes} fixes applied across {len(fixed_bps)} files.")
+    if lint_collector.fixes_available():
+        if args.no_fix:
+            if args.all:
+                bp_arg = "-a"
+            else:
+                bp_arg = ' '.join([str(bp) for bp in bps])
+            logger.warn(
+                f"Errors found. Fix these by running: \n"
+                f"{sys.argv[0]} pod lint -f {bp_arg}")
+        else:
+            apply_fixes = args.fix
+            if not apply_fixes:
+                yn = input("Fixes available. Would you like to apply them? (Y/n) ") or 'y'
+                apply_fixes = yn.lower() == 'y'
+            if apply_fixes:
+                (num_fixes, fixed_bps) = lint_collector.apply_fixes(parsed_bps)
+                for android_bp, parsed_bp in fixed_bps.items():
+                    pathlib.Path(android_bp).write_text(bp.writer.write(parsed_bp))
+                logger.info(f"{num_fixes} fixes applied across {len(fixed_bps)} files.")
+
+    if not lint_collector.has_findings():
+        logger.info("Everything checks out!")
+    else:
+        # Exit with error even if fixes were applied since we might not have fixed
+        # everything.
+        sys.exit(1)
 
 def _get_changed_bp_files(build_top, search_path):
     """Finds modified, added, or untracked .bp files in the Git repository under search_path."""
