@@ -59,6 +59,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSess
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ActivityRecordProto.MIN_ASPECT_RATIO;
 import static com.android.internal.util.FrameworkStatsLog.APP_COMPAT_STATE_CHANGED__STATE__LETTERBOXED_FOR_ASPECT_RATIO;
 import static com.android.internal.util.FrameworkStatsLog.APP_COMPAT_STATE_CHANGED__STATE__LETTERBOXED_FOR_FIXED_ORIENTATION;
 import static com.android.internal.util.FrameworkStatsLog.APP_COMPAT_STATE_CHANGED__STATE__LETTERBOXED_FOR_SIZE_COMPAT_MODE;
@@ -816,8 +817,7 @@ public class SizeCompatTests extends WindowTestsBase {
 
         // Verify that the cached value (2.0f) was written to the proto, not the new value (3.0f)
         verify(proto).write(
-                eq(android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto
-                        .MIN_ASPECT_RATIO),
+                eq(MIN_ASPECT_RATIO),
                 eq(2.0f));
     }
 

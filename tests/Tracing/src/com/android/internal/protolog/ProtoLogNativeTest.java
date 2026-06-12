@@ -16,17 +16,18 @@
 
 package com.android.internal.protolog;
 
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.GROUPS;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.ID;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.NAME;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.TAG;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MESSAGES;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.GROUP_ID;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.LEVEL;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE_ID;
 import static android.tools.traces.Utils.busyWaitForDataSourceRegistration;
 import static android.tracing.perfetto.TestUtils.createTempWriter;
+
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.GROUPS;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.ID;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.NAME;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.TAG;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MESSAGES;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.GROUP_ID;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.LEVEL;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE_ID;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 

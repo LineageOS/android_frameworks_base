@@ -17,12 +17,13 @@
 package android.app;
 
 import static android.app.ActivityThread.isSystem;
-import static android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto.ACTIVITY_TYPE;
-import static android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto.APP_BOUNDS;
-import static android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto.BOUNDS;
-import static android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto.MAX_BOUNDS;
-import static android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto.WINDOWING_MODE;
 import static android.view.Surface.rotationToString;
+
+import static com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto.ACTIVITY_TYPE;
+import static com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto.APP_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto.BOUNDS;
+import static com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto.MAX_BOUNDS;
+import static com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto.WINDOWING_MODE;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -755,7 +756,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
     /**
      * Write to a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto}
      *
      * @param protoOutputStream Stream to write the WindowConfiguration object to.
      * @param fieldId           Field Id of the WindowConfiguration as defined in the parent message
@@ -776,7 +777,7 @@ public class WindowConfiguration implements Parcelable, Comparable<WindowConfigu
     /**
      * Read from a protocol buffer input stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.WindowConfiguration.WindowConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.WindowConfiguration.WindowConfigurationProto}
      *
      * @param proto   Stream to read the WindowConfiguration object from.
      * @param fieldId Field Id of the WindowConfiguration as defined in the parent message

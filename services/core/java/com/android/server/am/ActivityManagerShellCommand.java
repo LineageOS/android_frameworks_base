@@ -99,8 +99,6 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
-import android.internal.perfetto.protos.Configuration.DeviceConfigurationProto;
-import android.internal.perfetto.protos.Configuration.GlobalConfigurationProto;
 import android.opengl.GLES10;
 import android.os.Binder;
 import android.os.Build;
@@ -134,6 +132,8 @@ import android.view.Display;
 import android.window.SplashScreen;
 
 import com.android.internal.compat.CompatibilityChangeConfig;
+import com.android.internal.tracing.winscope.protos.Configuration.DeviceConfigurationProto;
+import com.android.internal.tracing.winscope.protos.Configuration.GlobalConfigurationProto;
 import com.android.internal.util.MemInfoReader;
 import com.android.server.LocalServices;
 import com.android.server.am.LowMemDetector.MemFactor;

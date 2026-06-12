@@ -16,12 +16,12 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.TITLE;
-import static android.internal.perfetto.protos.Windowmanagerservice.IdentifierProto.USER_ID;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_IME;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.HASH_CODE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.TITLE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.IdentifierProto.USER_ID;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;

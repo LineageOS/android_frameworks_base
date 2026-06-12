@@ -16,25 +16,27 @@
 
 package com.android.internal.protolog;
 
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.GROUPS;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.ID;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.NAME;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.Group.TAG;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MESSAGES;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.GROUP_ID;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.LEVEL;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.LOCATION;
-import static android.internal.perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE;
-import static android.internal.perfetto.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket.PROTOLOG_VIEWER_CONFIG;
 import static android.internal.perfetto.protos.TracePacketOuterClass.TracePacket.TIMESTAMP;
 
+import static com.android.internal.tracing.winscope.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket.PROTOLOG_VIEWER_CONFIG;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.GROUPS;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.ID;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.NAME;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.Group.TAG;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MESSAGES;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.GROUP_ID;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.LEVEL;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.LOCATION;
+import static com.android.internal.tracing.winscope.protos.Protolog.ProtoLogViewerConfig.MessageData.MESSAGE;
+
 import android.annotation.NonNull;
-import android.internal.perfetto.protos.Protolog;
 import android.os.SystemClock;
 import android.tracing.perfetto.DataSource;
 import android.util.Log;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
+
+import com.android.internal.tracing.winscope.protos.Protolog;
 
 import java.io.IOException;
 

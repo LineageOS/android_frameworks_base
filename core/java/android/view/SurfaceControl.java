@@ -22,9 +22,10 @@ import static android.graphics.Matrix.MSKEW_X;
 import static android.graphics.Matrix.MSKEW_Y;
 import static android.graphics.Matrix.MTRANS_X;
 import static android.graphics.Matrix.MTRANS_Y;
-import static android.internal.perfetto.protos.Surfacecontrol.SurfaceControlProto.HASH_CODE;
-import static android.internal.perfetto.protos.Surfacecontrol.SurfaceControlProto.LAYER_ID;
-import static android.internal.perfetto.protos.Surfacecontrol.SurfaceControlProto.NAME;
+
+import static com.android.internal.tracing.winscope.protos.Surfacecontrol.SurfaceControlProto.HASH_CODE;
+import static com.android.internal.tracing.winscope.protos.Surfacecontrol.SurfaceControlProto.LAYER_ID;
+import static com.android.internal.tracing.winscope.protos.Surfacecontrol.SurfaceControlProto.NAME;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -1884,7 +1885,7 @@ public final class SurfaceControl implements Parcelable {
 
     /**
      * Write to a protocol buffer output stream. Protocol buffer message definition is at {@link
-     * android.internal.perfetto.protos.Surfacecontrol.SurfaceControlProto}.
+     * com.android.internal.tracing.winscope.protos.Surfacecontrol.SurfaceControlProto}.
      *
      * @param proto Stream to write the SurfaceControl object to.
      * @param fieldId Field Id of the SurfaceControl as defined in the parent message.

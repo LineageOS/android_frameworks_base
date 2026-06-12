@@ -1,10 +1,5 @@
 package com.android.server.policy.keyguard;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardServiceDelegateProto.INTERACTIVE_STATE;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardServiceDelegateProto.OCCLUDED;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SCREEN_STATE;
-import static android.internal.perfetto.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SHOWING;
-
 import static com.android.internal.policy.KeyguardState.INTERACTIVE_STATE_AWAKE;
 import static com.android.internal.policy.KeyguardState.INTERACTIVE_STATE_GOING_TO_SLEEP;
 import static com.android.internal.policy.KeyguardState.INTERACTIVE_STATE_SLEEP;
@@ -13,6 +8,10 @@ import static com.android.internal.policy.KeyguardState.SCREEN_STATE_OFF;
 import static com.android.internal.policy.KeyguardState.SCREEN_STATE_ON;
 import static com.android.internal.policy.KeyguardState.SCREEN_STATE_TURNING_OFF;
 import static com.android.internal.policy.KeyguardState.SCREEN_STATE_TURNING_ON;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.INTERACTIVE_STATE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.OCCLUDED;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SCREEN_STATE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.KeyguardServiceDelegateProto.SHOWING;
 import static com.android.server.flags.Flags.resetKeyguardFirstStateDispatchOnServiceConnected;
 
 import android.annotation.NonNull;

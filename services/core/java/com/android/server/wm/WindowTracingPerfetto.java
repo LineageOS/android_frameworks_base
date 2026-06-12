@@ -17,8 +17,6 @@
 package com.android.server.wm;
 
 import android.annotation.Nullable;
-import android.internal.perfetto.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeExtensions;
-import android.internal.perfetto.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
 import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
 import android.os.Handler;
 import android.os.Looper;
@@ -31,6 +29,8 @@ import android.util.proto.ProtoOutputStream;
 import android.view.Choreographer;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.tracing.winscope.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeExtensions;
+import com.android.internal.tracing.winscope.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;

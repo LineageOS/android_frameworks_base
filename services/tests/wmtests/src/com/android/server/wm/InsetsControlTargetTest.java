@@ -16,7 +16,7 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsPolicyProto.FAKE_NAV_CONTROL_TARGET;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsPolicyProto.FAKE_NAV_CONTROL_TARGET;
 
 import static org.junit.Assert.assertEquals;
 

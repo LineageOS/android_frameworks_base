@@ -39,7 +39,6 @@ import android.app.IApplicationThread;
 import android.app.WindowConfiguration;
 import android.graphics.Point;
 import android.graphics.Rect;
-import android.internal.perfetto.protos.Windowmanagerservice.AppTransitionProto;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IRemoteCallback;
@@ -70,6 +69,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.protolog.WmProtoLogGroups;
+import com.android.internal.tracing.winscope.protos.Windowmanagerservice.AppTransitionProto;
 import com.android.server.FgThread;
 import com.android.window.flags.Flags;
 

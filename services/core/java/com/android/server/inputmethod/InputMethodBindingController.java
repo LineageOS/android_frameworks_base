@@ -19,16 +19,17 @@ package com.android.server.inputmethod;
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEFAULT;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.BACK_DISPOSITION;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_METHOD_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_SEQ;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN_DISPLAY_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.HAVE_CONNECTION;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.IME_WINDOW_VISIBILITY;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.view.Display.INVALID_DISPLAY;
+
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.BACK_DISPOSITION;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_ID;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_METHOD_ID;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_SEQ;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN_DISPLAY_ID;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.HAVE_CONNECTION;
+import static com.android.internal.tracing.winscope.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.IME_WINDOW_VISIBILITY;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.NonNull;

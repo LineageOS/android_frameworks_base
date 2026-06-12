@@ -16,10 +16,11 @@
 
 package com.android.internal.inputmethod;
 
-import static android.internal.perfetto.protos.Inputconnection.InputConnectionProto.CURSOR_CAPS_MODE;
-import static android.internal.perfetto.protos.Inputconnection.InputConnectionProto.SELECTED_TEXT_END;
-import static android.internal.perfetto.protos.Inputconnection.InputConnectionProto.SELECTED_TEXT_START;
 import static android.view.accessibility.Flags.a11yTextChangeTypesApi;
+
+import static com.android.internal.tracing.winscope.protos.Inputconnection.InputConnectionProto.CURSOR_CAPS_MODE;
+import static com.android.internal.tracing.winscope.protos.Inputconnection.InputConnectionProto.SELECTED_TEXT_END;
+import static com.android.internal.tracing.winscope.protos.Inputconnection.InputConnectionProto.SELECTED_TEXT_START;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.NonNull;

@@ -21,11 +21,6 @@ import static android.tracing.perfetto.DataSourceParams.PERFETTO_DS_BUFFER_EXHAU
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.internal.perfetto.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeExtensions;
-import android.internal.perfetto.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
-import android.internal.perfetto.protos.Inputmethodeditor.InputMethodClientsTraceProto;
-import android.internal.perfetto.protos.Inputmethodeditor.InputMethodManagerServiceTraceProto;
-import android.internal.perfetto.protos.Inputmethodeditor.InputMethodServiceTraceProto;
 import android.internal.perfetto.protos.TracePacketOuterClass.TracePacket;
 import android.os.SystemClock;
 import android.os.Trace;
@@ -35,6 +30,12 @@ import android.tracing.perfetto.InitArguments;
 import android.tracing.perfetto.Producer;
 import android.util.proto.ProtoOutputStream;
 import android.view.inputmethod.InputMethodManager;
+
+import com.android.internal.tracing.winscope.protos.FrameworksBaseWinscope.FrameworksBaseWinscopeExtensions;
+import com.android.internal.tracing.winscope.protos.FrameworksNativeWinscope.FrameworksNativeWinscopeTracePacket;
+import com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodClientsTraceProto;
+import com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodManagerServiceTraceProto;
+import com.android.internal.tracing.winscope.protos.Inputmethodeditor.InputMethodServiceTraceProto;
 
 import java.io.PrintWriter;
 import java.util.concurrent.atomic.AtomicBoolean;

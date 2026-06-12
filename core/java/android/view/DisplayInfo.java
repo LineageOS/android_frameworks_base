@@ -17,14 +17,15 @@
 package android.view;
 
 import static android.view.Display.Mode.INVALID_MODE_ID;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.APP_HEIGHT;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.APP_WIDTH;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.CUTOUT;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.FLAGS;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.LOGICAL_HEIGHT;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.LOGICAL_WIDTH;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.NAME;
-import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.TYPE;
+
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.APP_HEIGHT;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.APP_WIDTH;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.CUTOUT;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.FLAGS;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.LOGICAL_HEIGHT;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.LOGICAL_WIDTH;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.NAME;
+import static com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto.TYPE;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
@@ -1237,7 +1238,7 @@ public final class DisplayInfo implements Parcelable {
     /**
      * Write to a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.Displayinfo.DisplayInfoProto}
+     * {@link com.android.internal.tracing.winscope.protos.Displayinfo.DisplayInfoProto}
      *
      * @param protoOutputStream Stream to write the Rect object to.
      * @param fieldId           Field Id of the DisplayInfoProto as defined in the parent message

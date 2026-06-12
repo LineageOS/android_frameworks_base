@@ -16,8 +16,9 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto.SAFE_REGION_BOUNDS;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_SAFE_REGION_LETTERBOXING;
+
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.ActivityRecordProto.SAFE_REGION_BOUNDS;
 
 import android.annotation.NonNull;
 import android.content.pm.PackageManager;

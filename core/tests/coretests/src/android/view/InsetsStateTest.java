@@ -18,7 +18,6 @@ package android.view;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
-import static android.internal.perfetto.protos.Windowmanagerservice.InsetsStateControllerProto.INSETS_STATE;
 import static android.server.wm.ProtoExtractors.extract;
 import static android.view.InsetsSource.FLAG_FORCE_CONSUMING;
 import static android.view.InsetsSource.FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
@@ -48,6 +47,8 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIF
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
 import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
+
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.InsetsStateControllerProto.INSETS_STATE;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

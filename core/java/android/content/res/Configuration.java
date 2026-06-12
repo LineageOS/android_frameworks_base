@@ -16,32 +16,32 @@
 
 package android.content.res;
 
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.COLOR_MODE;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.DENSITY_DPI;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.FONT_SCALE;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.FONT_WEIGHT_ADJUSTMENT;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.GRAMMATICAL_GENDER;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.HARD_KEYBOARD_HIDDEN;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.KEYBOARD;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.KEYBOARD_HIDDEN;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.LOCALES;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.LOCALE_LIST;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.MCC;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.MNC;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.NAVIGATION;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.NAVIGATION_HIDDEN;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.ORIENTATION;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.SCREEN_HEIGHT_DP;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.SCREEN_LAYOUT;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.SCREEN_WIDTH_DP;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.SMALLEST_SCREEN_WIDTH_DP;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.TOUCHSCREEN;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.UI_MODE;
-import static android.internal.perfetto.protos.Configuration.ConfigurationProto.WINDOW_CONFIGURATION;
-import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.CONFIGURATION;
-import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.SCREEN_HEIGHT_PX;
-import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.SCREEN_WIDTH_PX;
-import static android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto.SDK_VERSION;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.COLOR_MODE;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.DENSITY_DPI;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.FONT_SCALE;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.FONT_WEIGHT_ADJUSTMENT;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.GRAMMATICAL_GENDER;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.HARD_KEYBOARD_HIDDEN;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.KEYBOARD;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.KEYBOARD_HIDDEN;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.LOCALES;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.LOCALE_LIST;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.MCC;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.MNC;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.NAVIGATION;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.NAVIGATION_HIDDEN;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.ORIENTATION;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.SCREEN_HEIGHT_DP;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.SCREEN_LAYOUT;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.SCREEN_WIDTH_DP;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.SMALLEST_SCREEN_WIDTH_DP;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.TOUCHSCREEN;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.UI_MODE;
+import static com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto.WINDOW_CONFIGURATION;
+import static com.android.internal.tracing.winscope.protos.Configuration.ResourcesConfigurationProto.CONFIGURATION;
+import static com.android.internal.tracing.winscope.protos.Configuration.ResourcesConfigurationProto.SCREEN_HEIGHT_PX;
+import static com.android.internal.tracing.winscope.protos.Configuration.ResourcesConfigurationProto.SCREEN_WIDTH_PX;
+import static com.android.internal.tracing.winscope.protos.Configuration.ResourcesConfigurationProto.SDK_VERSION;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
@@ -54,7 +54,6 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ActivityInfo.Config;
 import android.graphics.Typeface;
-import android.internal.perfetto.protos.Locale.LocaleProto;
 import android.os.Build;
 import android.os.LocaleList;
 import android.os.Parcel;
@@ -68,6 +67,7 @@ import android.util.proto.ProtoOutputStream;
 import android.util.proto.WireTypeMismatchException;
 import android.view.View;
 
+import com.android.internal.tracing.winscope.protos.Locale.LocaleProto;
 import com.android.internal.util.XmlUtils;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -1390,7 +1390,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Write to a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.Configuration.ConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto}
      * Has the option to ignore fields that don't need to be persisted to disk.
      *
      * @param protoOutputStream Stream to write the Configuration object to.
@@ -1436,7 +1436,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Write to a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.Configuration.ConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto}
      *
      * @param protoOutputStream Stream to write the Configuration object to.
      * @param fieldId           Field Id of the Configuration as defined in the parent message
@@ -1449,7 +1449,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Write to a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.Configuration.ConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto}
      *
      * @param protoOutputStream Stream to write the Configuration object to.
      * @param fieldId           Field Id of the Configuration as defined in the parent message
@@ -1463,7 +1463,7 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     /**
      * Read from a protocol buffer output stream.
      * Protocol buffer message definition at
-     * {@link android.internal.perfetto.protos.Configuration.ConfigurationProto}
+     * {@link com.android.internal.tracing.winscope.protos.Configuration.ConfigurationProto}
      *
      * @param protoInputStream Stream to read the Configuration object from.
      * @param fieldId          Field Id of the Configuration as defined in the parent message
@@ -1611,7 +1611,8 @@ public final class Configuration implements Parcelable, Comparable<Configuration
     }
 
     /**
-     * Write full {@link android.internal.perfetto.protos.Configuration.ResourcesConfigurationProto}
+     * Write full
+     * {@link com.android.internal.tracing.winscope.protos.Configuration.ResourcesConfigurationProto}
      * to protocol buffer output stream.
      *
      * @param protoOutputStream Stream to write the Configuration object to.
