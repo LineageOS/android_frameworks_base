@@ -28,7 +28,6 @@ import android.content.Context;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.SystemProperties;
-import android.tracing.Flags;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -303,17 +302,13 @@ public class SurfaceControlRegistry {
         sCallStackDebuggingInitialized = true;
         updateCallStackDebuggingParams();
         if (sCallStackDebuggingEnabled) {
-            if (Flags.surfaceControlRegistryProtolog()) {
-                ProtoLog.d(SURFACE_CONTROL_REGISTRY, "Enabling transaction call stack debugging:"
-                        + " matchCall=%s matchName=%s logCallsWithApply=%b",
-                        sCallStackDebuggingMatchCall, sCallStackDebuggingMatchName,
-                        sLogAllTxCallsOnApply);
-            } else {
-                Log.d(TAG, "Enabling transaction call stack debugging:"
-                    + " matchCall=" + sCallStackDebuggingMatchCall
-                    + " matchName=" + sCallStackDebuggingMatchName
-                    + " logCallsWithApply=" + sLogAllTxCallsOnApply);
-            }
+            ProtoLog.d(
+                    SURFACE_CONTROL_REGISTRY,
+                    "Enabling transaction call stack debugging:"
+                            + " matchCall=%s matchName=%s logCallsWithApply=%b",
+                    sCallStackDebuggingMatchCall,
+                    sCallStackDebuggingMatchName,
+                    sLogAllTxCallsOnApply);
         }
     }
 
@@ -348,14 +343,8 @@ public class SurfaceControlRegistry {
                 // Log the apply and dump the calls on that transaction
                 logCallStack(call, txId, scName, detailMsg);
                 if (tx.mCalls != null) {
-                    if (Flags.surfaceControlRegistryProtolog()) {
-                        for (int i = 0; i < tx.mCalls.size(); i++) {
-                            ProtoLog.d(SURFACE_CONTROL_REGISTRY, "        %s", tx.mCalls.get(i));
-                        }
-                    } else {
-                        for (int i = 0; i < tx.mCalls.size(); i++) {
-                            Log.d(TAG, "        " + tx.mCalls.get(i));
-                        }
+                    for (int i = 0; i < tx.mCalls.size(); i++) {
+                        ProtoLog.d(SURFACE_CONTROL_REGISTRY, "        %s", tx.mCalls.get(i));
                     }
                 }
             } else if (matchesForCallStackDebugging(sc != null ? sc.getName() : null, call)) {
@@ -378,15 +367,10 @@ public class SurfaceControlRegistry {
 
     private static void logCallStack(String call, @NonNull String tx, @NonNull String sc,
             @NonNull String details) {
-        if (Flags.surfaceControlRegistryProtolog()) {
-            String stackTrace = Log.getStackTraceString(new Throwable());
-            ProtoLog.e(SURFACE_CONTROL_REGISTRY,
-                    DEBUG_CALL_FORMAT_STRING + " \nStack:\n%s",
-                    call, tx, sc, details, stackTrace);
-        } else {
-            String msg = String.format(DEBUG_CALL_FORMAT_STRING, call, tx, sc, details);
-            Log.e(TAG, msg, new Throwable());
-        }
+        String stackTrace = Log.getStackTraceString(new Throwable());
+        ProtoLog.e(SURFACE_CONTROL_REGISTRY,
+                DEBUG_CALL_FORMAT_STRING + " \nStack:\n%s",
+                call, tx, sc, details, stackTrace);
     }
 
     /**
@@ -441,12 +425,10 @@ public class SurfaceControlRegistry {
     private static void runGcAndFinalizers() {
         long t = SystemClock.elapsedRealtime();
         GcUtils.runGcAndFinalizersSync();
-        if (Flags.surfaceControlRegistryProtolog()) {
-            ProtoLog.i(SURFACE_CONTROL_REGISTRY, "Ran gc and finalizers (%dms)",
-                    (SystemClock.elapsedRealtime() - t));
-        } else {
-            Log.i(TAG, "Ran gc and finalizers (" + (SystemClock.elapsedRealtime() - t) + "ms)");
-        }
+        ProtoLog.i(
+                SURFACE_CONTROL_REGISTRY,
+                "Ran gc and finalizers (%dms)",
+                (SystemClock.elapsedRealtime() - t));
     }
 
     /**
