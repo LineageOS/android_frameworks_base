@@ -68,6 +68,16 @@ flag {
 }
 
 flag {
+    name: "face_unlock_retry_button_on_bouncer"
+    namespace: "users_and_accounts"
+    description: "Add a 'Retry unlock with face' button to Bouncer"
+    bug: "514238762"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "hide_navigation_bars_on_lockscreen_if_bouncer_has_back_button"
     namespace: "users_and_accounts"
     description: "If Bouncer is displaying its own Back button, hide navigation bars on the lockscreen."
