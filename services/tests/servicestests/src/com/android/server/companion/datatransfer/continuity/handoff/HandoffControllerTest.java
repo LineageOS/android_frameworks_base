@@ -17,6 +17,9 @@
 package com.android.server.companion.datatransfer.continuity.handoff;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -33,12 +36,9 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
-import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
@@ -53,25 +53,30 @@ import java.util.List;
 public class HandoffControllerTest extends TaskContinuityTest {
 
     @Mock private TaskBroadcaster mMockTaskBroadcaster;
-    @Mock private InboundHandoffRequestHandler mMockInboundHandoffRequestHandler;
     @Mock private OutboundHandoffRequestHandler mMockOutboundHandoffRequestHandler;
     @Mock private LocalTaskStore mMockLocalTaskStore;
-    @Mock private HandoffActivityStarter mMockHandoffActivityStarter;
+    @Mock private InboundHandoffRequestHandlerFactory mMockInboundHandoffRequestHandlerFactory;
+    @Mock private InboundHandoffRequestHandler mMockInboundHandoffRequestHandler;
+    private RemoteTaskListenerHolder mRemoteTaskListenerHolder;
 
     private HandoffController mHandoffController;
 
     @Before
     public void setUp() {
+        mRemoteTaskListenerHolder = new RemoteTaskListenerHolder();
         mHandoffController =
                 new HandoffController(
                         USER_ID,
                         mMockContext,
                         mMockTaskContinuityMessenger,
                         mMockLocalTaskStore,
-                        mMockHandoffActivityStarter);
-        mHandoffController.mInboundHandoffRequestHandler.set(mMockInboundHandoffRequestHandler);
-        mHandoffController.mOutboundHandoffRequestHandler.set(mMockOutboundHandoffRequestHandler);
+                        mMockInboundHandoffRequestHandlerFactory,
+                        mMockOutboundHandoffRequestHandler,
+                        mRemoteTaskListenerHolder);
         mHandoffController.mTaskBroadcaster.set(mMockTaskBroadcaster);
+
+        when(mMockInboundHandoffRequestHandlerFactory.startRequest(anyInt(), anyInt(), any()))
+                .thenReturn(mMockInboundHandoffRequestHandler);
     }
 
     @Test
@@ -98,7 +103,7 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void testOnHandoffRequestMessageReceived_callsInboundHandoffRequestHandler() {
+    public void testOnHandoffRequestMessageReceived_startsInboundHandoffRequest() {
         int associationId = 1;
         int taskId = 1;
         HandoffRequestMessage handoffRequestMessage = new HandoffRequestMessage(taskId);
@@ -107,17 +112,20 @@ public class HandoffControllerTest extends TaskContinuityTest {
                 new TaskContinuityMessage.Builder()
                         .setHandoffRequestMessage(handoffRequestMessage)
                         .build());
-        verify(mMockInboundHandoffRequestHandler).pushTaskToAssociation(associationId, taskId);
+
+        verify(mMockInboundHandoffRequestHandlerFactory)
+                .startRequest(eq(associationId), eq(taskId), any());
     }
 
     @Test
-    public void testPushTaskToAssociation_callsInboundHandoffRequestHandler() {
+    public void testPushTaskToAssociation_startsInboundHandoffRequest() {
         int associationId = 1;
         int taskId = 2;
 
         mHandoffController.pushTaskToAssociation(associationId, taskId);
 
-        verify(mMockInboundHandoffRequestHandler).pushTaskToAssociation(associationId, taskId);
+        verify(mMockInboundHandoffRequestHandlerFactory)
+                .startRequest(eq(associationId), eq(taskId), any());
     }
 
     @Test

@@ -44,8 +44,10 @@ import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBr
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class HandoffController extends FeatureController {
@@ -53,18 +55,15 @@ public class HandoffController extends FeatureController {
     @GuardedBy("this")
     private boolean mIsRegistered = false;
 
-    private final RemoteTaskListenerHolder mRemoteTaskListenerHolder =
-            new RemoteTaskListenerHolder();
-
+    private final RemoteTaskListenerHolder mRemoteTaskListenerHolder;
     private final Context mContext;
     private final LocalTaskStore mLocalTaskStore;
-    private final HandoffActivityStarter mHandoffActivityStarter;
+    private final InboundHandoffRequestHandlerFactory mInboundHandoffRequestHandlerFactory;
+    private final OutboundHandoffRequestHandler mOutboundHandoffRequestHandler;
 
-    @VisibleForTesting
-    final AtomicReference<InboundHandoffRequestHandler> mInboundHandoffRequestHandler;
-
-    @VisibleForTesting
-    final AtomicReference<OutboundHandoffRequestHandler> mOutboundHandoffRequestHandler;
+    @GuardedBy("mInboundHandoffRequestHandlers")
+    private final Set<InboundHandoffRequestHandler> mInboundHandoffRequestHandlers =
+            new HashSet<>();
 
     @VisibleForTesting final AtomicReference<TaskBroadcaster> mTaskBroadcaster;
 
@@ -73,13 +72,16 @@ public class HandoffController extends FeatureController {
             @NonNull Context context,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
             @NonNull LocalTaskStore localTaskStore,
-            @NonNull HandoffActivityStarter handoffActivityStarter) {
+            @NonNull InboundHandoffRequestHandlerFactory inboundHandoffRequestHandlerFactory,
+            @NonNull OutboundHandoffRequestHandler outboundHandoffRequestHandler,
+            @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder) {
         super(userId, Objects.requireNonNull(taskContinuityMessenger));
         mContext = Objects.requireNonNull(context);
         mLocalTaskStore = Objects.requireNonNull(localTaskStore);
-        mHandoffActivityStarter = Objects.requireNonNull(handoffActivityStarter);
-        mInboundHandoffRequestHandler = new AtomicReference<>(null);
-        mOutboundHandoffRequestHandler = new AtomicReference<>(null);
+        mInboundHandoffRequestHandlerFactory =
+                Objects.requireNonNull(inboundHandoffRequestHandlerFactory);
+        mOutboundHandoffRequestHandler = Objects.requireNonNull(outboundHandoffRequestHandler);
+        mRemoteTaskListenerHolder = Objects.requireNonNull(remoteTaskListenerHolder);
         mTaskBroadcaster = new AtomicReference<>(null);
     }
 
@@ -110,8 +112,8 @@ public class HandoffController extends FeatureController {
         }
 
         Slog.v(getTag(), "Requesting handoff from association " + associationId);
-        getOutboundHandoffRequestHandler()
-                .requestHandoff(associationId, remoteTaskId, Objects.requireNonNull(callback));
+        mOutboundHandoffRequestHandler.requestHandoff(
+                associationId, remoteTaskId, Objects.requireNonNull(callback));
     }
 
     @Override
@@ -123,11 +125,7 @@ public class HandoffController extends FeatureController {
     @Override
     public void onDisabled() {
         Slog.v(getTag(), "Cancelling all outbound handoff requests.");
-        OutboundHandoffRequestHandler outboundHandoffRequestHandler =
-                mOutboundHandoffRequestHandler.getAndSet(null);
-        if (outboundHandoffRequestHandler != null) {
-            outboundHandoffRequestHandler.cancelAllOutboundRequests();
-        }
+        mOutboundHandoffRequestHandler.cancelAllOutboundRequests();
 
         Slog.v(getTag(), "Unregistering listeners from ActivityTaskManager");
         unlistenFromActivityTaskManager();
@@ -144,9 +142,8 @@ public class HandoffController extends FeatureController {
     protected void onHandoffRequestMessageReceived(
             int associationId, @NonNull HandoffRequestMessage handoffRequestMessage) {
         Slog.v(getTag(), "Handoff request message received from association " + associationId);
-        getInboundHandoffRequestHandler()
-                .pushTaskToAssociation(
-                        associationId, Objects.requireNonNull(handoffRequestMessage).taskId());
+        pushTaskToAssociation(
+                associationId, Objects.requireNonNull(handoffRequestMessage).taskId());
     }
 
     /**
@@ -157,7 +154,18 @@ public class HandoffController extends FeatureController {
      */
     public void pushTaskToAssociation(int associationId, int taskId) {
         Slog.v(getTag(), "Pushing task " + taskId + " to association " + associationId);
-        getInboundHandoffRequestHandler().pushTaskToAssociation(associationId, taskId);
+        InboundHandoffRequestHandler handler =
+                mInboundHandoffRequestHandlerFactory.startRequest(
+                        associationId, taskId, this::onHandoffFinished);
+        synchronized (mInboundHandoffRequestHandlers) {
+            mInboundHandoffRequestHandlers.add(handler);
+        }
+    }
+
+    private void onHandoffFinished(InboundHandoffRequestHandler handler) {
+        synchronized (mInboundHandoffRequestHandlers) {
+            mInboundHandoffRequestHandlers.remove(handler);
+        }
     }
 
     /** Returns a list of {@link RemoteTaskInfo} for available tasks on the local device. */
@@ -224,9 +232,8 @@ public class HandoffController extends FeatureController {
         Slog.v(
                 getTag(),
                 "Handoff request result message received from association " + associationId);
-        getOutboundHandoffRequestHandler()
-                .onHandoffRequestResultMessageReceived(
-                        associationId, Objects.requireNonNull(handoffRequestResultMessage));
+        mOutboundHandoffRequestHandler.onHandoffRequestResultMessageReceived(
+                associationId, Objects.requireNonNull(handoffRequestResultMessage));
     }
 
     private void maybeListenToActivityTaskManager() {
@@ -252,29 +259,6 @@ public class HandoffController extends FeatureController {
                 mIsRegistered = false;
             }
         }
-    }
-
-    private InboundHandoffRequestHandler getInboundHandoffRequestHandler() {
-        return mInboundHandoffRequestHandler.updateAndGet(
-                (handler) -> {
-                    if (handler == null) {
-                        return new InboundHandoffRequestHandler(mTaskContinuityMessenger);
-                    }
-                    return handler;
-                });
-    }
-
-    private OutboundHandoffRequestHandler getOutboundHandoffRequestHandler() {
-        return mOutboundHandoffRequestHandler.updateAndGet(
-                (handler) -> {
-                    if (handler == null) {
-                        return new OutboundHandoffRequestHandler(
-                                mTaskContinuityMessenger,
-                                mRemoteTaskListenerHolder,
-                                mHandoffActivityStarter);
-                    }
-                    return handler;
-                });
     }
 
     private TaskBroadcaster getTaskBroadcaster() {
