@@ -43,7 +43,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.clipScrollableContainer
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -130,7 +129,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -1102,12 +1100,22 @@ fun LazyGridScope.EditTiles(
                         largeTilesSpan = listState.largeTilesSpan,
                     )
                 }
-            is SpacerGridCell ->
+            is SpacerGridCell -> {
+                val placeTileLabel =
+                    stringResource(R.string.accessibility_qs_edit_place_tile_action)
                 SpacerGridCell(
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onTap = { selectionState.onTap(index) })
+                    Modifier.thenIf(selectionState.placementEnabled) {
+                        Modifier.clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClickLabel = placeTileLabel,
+                            ) {
+                                selectionState.onTap(index)
+                            }
+                            .semantics { contentDescription = placeTileLabel }
                     }
                 )
+            }
         }
     }
 }
@@ -1283,6 +1291,21 @@ private fun LazyGridItemScope.TileGridCell(
                         )
 
                     if (isSelectable) {
+                        val clickLabel =
+                            when {
+                                selectionState.placementEnabled &&
+                                    tileState == TileState.Placeable -> disablePlacementModeLabel
+                                selectionState.placementEnabled -> placeTileLabel
+                                tileState == TileState.Selected -> null
+                                else -> selectActionLabel
+                            }
+                        if (clickLabel != null) {
+                            onClick(label = clickLabel) {
+                                selectionState.onTap(cell.tile.tileSpec)
+                                true
+                            }
+                        }
+
                         val actions = mutableListOf<CustomAccessibilityAction>()
 
                         if (selectionState.placementEnabled) {

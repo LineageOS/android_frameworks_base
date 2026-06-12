@@ -26,11 +26,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -64,6 +67,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.textFeedbackContentViewModelFactory
 import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
@@ -353,6 +357,32 @@ class InfiniteGridLayoutEditTileGridTest(
             composeRule.onNodeWithContentDescription("Settings").assertExists()
             composeRule.onNodeWithContentDescription("Reset").assertDoesNotExist()
             composeRule.onNodeWithContentDescription("Options").assertDoesNotExist()
+        }
+
+    @Test
+    fun tilesAndSpacers_haveClickActionsForAccessibility() =
+        kosmos.runTest {
+            composeRule.setContent { TestEditTileGrid() }
+            composeRule.waitForIdle()
+
+            // Assert that a regular tile has an accessibility click action
+            composeRule.onCurrentTile("bt").assertHasClickAction()
+
+            // Enter placement mode by double clicking "bt"
+            composeRule.onCurrentTile("bt").performTouchInput { doubleClick() }
+            composeRule.waitForIdle()
+
+            // Assert that spacer grid cells now have an accessibility click action
+            val placeTileLabel =
+                testableContext.getString(R.string.accessibility_qs_edit_place_tile_action)
+            composeRule.onAllNodesWithContentDescription(placeTileLabel)[0].assertHasClickAction()
+
+            // Exit placement mode by double clicking "bt" again
+            composeRule.onCurrentTile("bt").performTouchInput { doubleClick() }
+            composeRule.waitForIdle()
+
+            // Assert that a selected tile does NOT have an accessibility click action
+            composeRule.onCurrentTile("bt").assertHasNoClickAction()
         }
 
     private fun ComposeContentTestRule.removeTile(label: String) {
