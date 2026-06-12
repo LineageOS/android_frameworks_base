@@ -523,6 +523,14 @@ class DesktopDisplayEventHandler(
             logV("shouldCreateOrWarmUpDesk skipping displayId=%d reason: has desk(s)", displayId)
             return false
         }
+        if (desksOrganizer.isDeskCreationInProgress(displayId, repository.userId)) {
+            // TODO: b/406890311 - remove this once desk creation is synchronous.
+            logV(
+                "shouldCreateOrWarmUpDesk skipping displayId=%d reason: desk creation in progress",
+                displayId,
+            )
+            return false
+        }
         return true
     }
 

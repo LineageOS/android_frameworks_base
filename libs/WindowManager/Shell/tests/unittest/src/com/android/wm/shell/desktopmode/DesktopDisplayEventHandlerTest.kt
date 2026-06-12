@@ -292,6 +292,25 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         }
 
     @Test
+    fun testDisplayAreaAppeared_desktopRepositoryInitialized_deskCreationInProgress_doesNotCreateDeskOrWarmsUp() =
+        testScope.runTest {
+            setUpDisplayDesktopSupport(DEFAULT_DISPLAY)
+            whenever(mockDesktopRepository.getNumberOfDesks(DEFAULT_DISPLAY)).thenReturn(0)
+            whenever(mockDesksOrganizer
+                .isDeskCreationInProgress(DEFAULT_DISPLAY, mockDesktopRepository.userId))
+                .thenReturn(true)
+
+            addDisplay(DEFAULT_DISPLAY, withTda = true)
+            desktopRepositoryInitializer.initialize(mockDesktopUserRepositories)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .createDesk(eq(DEFAULT_DISPLAY), any(), any(), any(), any(), any())
+            verify(mockDesksOrganizer, never())
+                .warmUpDefaultDesk(DEFAULT_DISPLAY, mockDesktopRepository.userId)
+        }
+
+    @Test
     fun testDisplayAreaAppeared_desktopNotSupported_doesNotCreateDeskOrWarmsUp() =
         testScope.runTest {
             setUpDisplayDesktopSupport(DEFAULT_DISPLAY, supportsDesktop = false)

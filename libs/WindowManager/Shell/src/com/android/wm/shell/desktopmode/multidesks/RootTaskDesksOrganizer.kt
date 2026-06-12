@@ -85,6 +85,13 @@ class RootTaskDesksOrganizer(
         shellInit.addInitCallback({ shellCommandHandler.addDumpCallback(this::dump, this) }, this)
     }
 
+    override fun isDeskCreationInProgress(displayId: Int, userId: Int): Boolean {
+        return createDeskRootRequests.any { request ->
+            request.displayId == displayId &&
+                (!Flags.uniqueGlobalDeskIds() || request.userId == userId)
+        }
+    }
+
     override fun warmUpDefaultDesk(displayId: Int, userId: Int) {
         logV("warmUpDefaultDesk in displayId=%d userId=%d", displayId, userId)
         // Check if a desk in this display is already created.
@@ -98,12 +105,7 @@ class RootTaskDesksOrganizer(
                 return
             }
         }
-        val requestInProgress =
-            createDeskRootRequests.any { request ->
-                request.displayId == displayId &&
-                    (!Flags.uniqueGlobalDeskIds() || request.userId == userId)
-            }
-        if (requestInProgress) {
+        if (isDeskCreationInProgress(displayId, userId)) {
             // There isn't one ready yet, but a request for one is already in progress.
             logV("warmUpDefaultDesk found existing request in progress, ignoring")
             return
