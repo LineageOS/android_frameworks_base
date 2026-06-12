@@ -319,6 +319,11 @@ fun StatusBarRoot(
             derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
         }
 
+        if (StatusBarAgentIcon.isEnabled || StatusBarHeadline.isEnabled) {
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
+        }
+
         AndroidView(
             factory = { context ->
                 val inflater = LayoutInflater.from(context)
@@ -475,8 +480,6 @@ fun StatusBarRoot(
         }
 
         if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
             headlineComposer.Content(headlineViewModel, modifier = Modifier)
         }
     }

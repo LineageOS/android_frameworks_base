@@ -68,8 +68,8 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
 
             val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.WhisperText::class.java)
-            assertThat((state as AgentIconModel.WhisperText).text).isEqualTo("Hello")
+            assertThat(state).isInstanceOf(AgentIconModel.Whisper::class.java)
+            assertThat((state as AgentIconModel.Whisper).text).isEqualTo("Hello")
         }
 
     @Test
@@ -81,9 +81,8 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
 
             val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.IconOnly::class.java)
-            assertThat((state as AgentIconModel.IconOnly).icon.icon.resId)
-                .isEqualTo(R.drawable.ic_cake)
+            assertThat(state).isInstanceOf(AgentIconModel.Icon::class.java)
+            assertThat((state as AgentIconModel.Icon).icon.icon.resId).isEqualTo(R.drawable.ic_cake)
         }
 
     @Test
@@ -117,7 +116,7 @@ class AgentIconDemoCommandRepositoryTest : SysuiTestCase() {
             executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
 
             val state = underTest.demoAgentIconState
-            assertThat(state).isInstanceOf(AgentIconModel.WhisperText::class.java)
-            assertThat((state as AgentIconModel.WhisperText).text).isEqualTo("Hello")
+            assertThat(state).isInstanceOf(AgentIconModel.Whisper::class.java)
+            assertThat((state as AgentIconModel.Whisper).text).isEqualTo("Hello")
         }
 }

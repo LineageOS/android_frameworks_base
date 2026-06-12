@@ -17,7 +17,7 @@
 package com.android.systemui.agenticon.shared.model
 
 import android.app.PendingIntent
-import android.graphics.drawable.Icon
+import android.graphics.drawable.Icon as AndroidIcon
 
 /** Represents the current agent icon indicator state. */
 sealed interface AgentIconModel {
@@ -30,7 +30,7 @@ sealed interface AgentIconModel {
      * @param animateIndefinitely true if this icon has a finite animation but the animation should
      *   be repeated indefinitely until a new icon is sent.
      */
-    data class IconOnly(
+    data class Icon(
         val icon: UntrustedIconModel,
         val animateIndefinitely: Boolean,
         val clickAction: PendingIntent,
@@ -41,7 +41,7 @@ sealed interface AgentIconModel {
      *
      * @param background null if a default background should be used.
      */
-    data class WhisperText(
+    data class Whisper(
         val text: String,
         val background: UntrustedIconModel?,
         val clickAction: PendingIntent,
@@ -50,7 +50,7 @@ sealed interface AgentIconModel {
 
 /** Represents an icon coming from an untrusted package. */
 data class UntrustedIconModel(
-    val icon: Icon,
+    val icon: AndroidIcon,
     val contentDescription: String?,
     val appPackageName: String,
 )

@@ -20,6 +20,10 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.data.repository.AgentIconDemoCommandRepository
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractorImpl
+import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.IconSceneInteractorImpl
+import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
+import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractorImpl
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.ClassKey
@@ -28,6 +32,10 @@ import dagger.multibindings.IntoMap
 @Module
 interface AgentIconModule {
     @Binds fun bindInteractor(impl: AgentIconInteractorImpl): AgentIconInteractor
+
+    @Binds fun bindIconSceneInteractor(impl: IconSceneInteractorImpl): IconSceneInteractor
+
+    @Binds fun bindWhisperSceneInteractor(impl: WhisperSceneInteractorImpl): WhisperSceneInteractor
 
     @Binds
     @IntoMap
