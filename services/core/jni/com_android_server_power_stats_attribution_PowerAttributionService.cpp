@@ -23,8 +23,10 @@
 #include <nativehelper/ScopedLocalRef.h>
 #include <nativehelper/ScopedPrimitiveArray.h>
 
+#include <algorithm>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include "jni.h"
 
@@ -108,9 +110,13 @@ static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
     if (!gSocMap.isValid()) return;
 
     ScopedIntArrayRO cpuToPolicy(env, jCpuToPolicy);
-    if (cpuToPolicy.get() == nullptr || cpuToPolicy.size() < MAX_CPUS) {
+    if (cpuToPolicy.get() == nullptr) {
         jniThrowException(env, "java/lang/IllegalArgumentException", "invalid cpuToPolicy array");
         return;
+    }
+    jsize numCpus = cpuToPolicy.size();
+    if (numCpus > MAX_CPUS) {
+        numCpus = MAX_CPUS;
     }
 
     uint32_t zero = 0;
@@ -120,8 +126,25 @@ static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
         soc = read_res.value();
     }
 
-    for (int i = 0; i < MAX_CPUS; i++) {
-        soc.cpu_to_policy[i] = static_cast<uint32_t>(cpuToPolicy[i]);
+    std::vector<uint32_t> unique_policies;
+    for (int i = 0; i < numCpus; i++) {
+        uint32_t policy = (uint32_t)cpuToPolicy[i];
+        if (std::find(unique_policies.begin(), unique_policies.end(), policy) ==
+            unique_policies.end()) {
+            unique_policies.push_back(policy);
+        }
+    }
+    std::sort(unique_policies.begin(), unique_policies.end());
+
+    for (int i = 0; i < numCpus; i++) {
+        uint32_t raw_policy = (uint32_t)cpuToPolicy[i];
+        auto it = std::find(unique_policies.begin(), unique_policies.end(), raw_policy);
+        uint32_t contiguous_idx = std::distance(unique_policies.begin(), it);
+        if (contiguous_idx >= MAX_POLICIES) {
+            contiguous_idx = MAX_POLICIES - 1;
+        }
+
+        soc.cpu_to_policy[i] = contiguous_idx;
     }
     soc.initialized = 1;
 
