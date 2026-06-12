@@ -21,11 +21,9 @@ import static android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
 import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
 import static android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.GenericDocument;
 import android.content.Intent;
 import android.net.Uri;
@@ -62,7 +60,6 @@ import java.util.Objects;
  * android.content.ContentResolver#takePersistableUriPermission}. The {@link Uri} owner may consider
  * clearing data associated with these URIs after a reboot.
  */
-@FlaggedApi(Flags.FLAG_ENABLE_APP_FUNCTION_PERMISSION_V2)
 public final class AppFunctionUriGrant implements Parcelable {
     @NonNull
     public static final Creator<AppFunctionUriGrant> CREATOR =

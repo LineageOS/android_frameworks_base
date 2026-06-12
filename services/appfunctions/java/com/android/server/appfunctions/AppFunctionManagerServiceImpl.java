@@ -291,8 +291,7 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
         // consider doing a diff or use a version to decide when to update the schema.
         trySyncRuntimeMetadata(
                 user,
-                /* shouldSetRuntimeMetadataSchemaUnconditionally= */ android.app.appfunctions.flags
-                        .Flags.enableAppFunctionPermissionV2());
+                /* shouldSetRuntimeMetadataSchemaUnconditionally= */ true);
         PackageMonitor pkgMonitorForUser =
                 AppFunctionPackageMonitor.registerPackageMonitorForUser(
                         mContext,
@@ -1359,8 +1358,6 @@ public class AppFunctionManagerServiceImpl extends IAppFunctionManager.Stub {
             @NonNull ExecuteAppFunctionAidlRequest requestInternal,
             @NonNull ExecuteAppFunctionResponse response,
             int callingUid) {
-        if (!android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) return;
-
         final int uriReceiverUserId = UserHandle.getUserId(callingUid);
         final int targetUserId = requestInternal.getUserHandle().getIdentifier();
         final String uriOwnerPackageName =

@@ -55,10 +55,8 @@ public class AppFunctionManagerService extends SystemService {
         if (Flags.enableAppInteractionApi()) {
             mAppInteractionService = new AppInteractionServiceImpl(context);
         }
-        AppFunctionAllowlistReader allowlistReader = null;
-        if (Flags.enableAppFunctionPermissionV2()) {
-            allowlistReader = SystemAppFunctionAllowlistReader.getInstance(context);
-        }
+        AppFunctionAllowlistReader allowlistReader =
+                SystemAppFunctionAllowlistReader.getInstance(context);
         mServiceImpl =
                 new AppFunctionManagerServiceImpl(
                         context,
