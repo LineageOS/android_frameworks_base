@@ -689,6 +689,19 @@ public class TaskViewTest extends ShellTestCase {
         verify(mTaskViewBase).setBackgroundLayerEnabled(any(), eq(true));
     }
 
+    @Test
+    public void onTaskInfoChanged_shouldUpdateTaskInfo() {
+        final ActivityManager.RunningTaskInfo newTaskInfo = new ActivityManager.RunningTaskInfo();
+        newTaskInfo.token = mTaskInfo.token;
+        newTaskInfo.taskId = 123;
+        newTaskInfo.taskDescription = mTaskInfo.taskDescription;
+        newTaskInfo.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+
+        mTaskViewTaskController.onTaskInfoChanged(newTaskInfo);
+
+        assertThat(mTaskView.getTaskInfo().taskId).isEqualTo(123);
+    }
+
     @NonNull
     private WindowContainerTransaction prepareOpenAnimation(boolean newTask) {
         final WindowContainerTransaction wct = new WindowContainerTransaction();
