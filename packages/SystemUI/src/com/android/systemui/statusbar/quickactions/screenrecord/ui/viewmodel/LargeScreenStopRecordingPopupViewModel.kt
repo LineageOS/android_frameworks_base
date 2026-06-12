@@ -17,9 +17,11 @@
 package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 
 import android.media.projection.StopReason
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
+import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.statusbar.quickactions.popups.ui.viewmodel.StatusBarPopupViewModel
 import dagger.assisted.AssistedFactory
@@ -31,6 +33,7 @@ class LargeScreenStopRecordingPopupViewModel
 constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
+    private val uiEventLogger: UiEventLogger,
 ) : StatusBarPopupViewModel {
 
     fun dismiss() {
@@ -38,6 +41,7 @@ constructor(
     }
 
     fun onStopButtonTapped() {
+        uiEventLogger.log(ScreenRecordEvent.SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_POPUP)
         screenRecordingServiceInteractor.stopRecording(StopReason.STOP_HOST_APP)
         dismiss()
     }

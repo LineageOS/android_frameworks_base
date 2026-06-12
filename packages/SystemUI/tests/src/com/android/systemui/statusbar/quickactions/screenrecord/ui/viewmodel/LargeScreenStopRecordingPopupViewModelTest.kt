@@ -19,14 +19,17 @@ package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 import android.media.projection.StopReason
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
 import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
+import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.testKosmos
+import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -68,5 +71,10 @@ class LargeScreenStopRecordingPopupViewModelTest : SysuiTestCase() {
 
             verify(screenRecordingServiceInteractor).stopRecording(StopReason.STOP_HOST_APP)
             verify(screenCaptureUiInteractor).hide(ScreenCaptureType.RECORD)
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenRecordEvent.SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_POPUP.id
+                )
         }
 }
