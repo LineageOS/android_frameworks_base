@@ -78,6 +78,7 @@ import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
+import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderViewHolder.HeaderData
 import com.android.wm.shell.windowdecor.caption.util.DefaultHeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
@@ -207,6 +208,8 @@ class FullscreenHeaderController(
     private var isFullscreenHeaderExitFullscreenButtonHovered = false
 
     private val isInitialPersistenceActive = MutableStateFlow(true)
+    private val hasCustomHeader: MutableStateFlow<Boolean> =
+        MutableStateFlow(HeaderThemeResolver.isCustomHeader(taskInfo))
 
     private val isStatusBarHovered: MutableStateFlow<Boolean> =
         MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
@@ -240,11 +243,14 @@ class FullscreenHeaderController(
             )
 
     private val shouldShowCaptionFlow: StateFlow<Boolean> =
-        combine(isHoveredState, visibleByTransientSwipe, isInitialPersistenceActive) {
-                hovered,
-                swipe,
-                initialPersistence ->
-                (Flags.enableCustomHeaderInFullscreen() && initialPersistence) ||
+        combine(
+                isHoveredState,
+                visibleByTransientSwipe,
+                isInitialPersistenceActive,
+                hasCustomHeader,
+            ) { hovered, swipe, initialPersistence, customHeader ->
+                customHeader ||
+                    (Flags.enableCustomHeaderInFullscreen() && initialPersistence) ||
                     hovered ||
                     (Flags.enableSwipeDownToShowFullscreenHeader() && swipe)
             }
@@ -301,6 +307,7 @@ class FullscreenHeaderController(
                 onLayoutButtonHoverExit()
             }
 
+            hasCustomHeader.value = HeaderThemeResolver.isCustomHeader(params.runningTaskInfo)
             val captionLayout =
                 super.relayout(
                     params,
@@ -734,7 +741,13 @@ class FullscreenHeaderController(
     override fun getCaptionWidth(): Int =
         taskInfo.getConfiguration().windowConfiguration.bounds.width()
 
-    override val occludingElements: List<OccludingElement> = emptyList()
+    override val occludingElements: List<OccludingElement>
+        get() =
+            if (Flags.enableCustomHeaderInFullscreen() && this::viewHolder.isInitialized) {
+                viewHolder.getOccludingElements()
+            } else {
+                emptyList()
+            }
 
     /**
      * Announces that the app window is now being focused for accessibility. This is used after a
@@ -779,13 +792,15 @@ class FullscreenHeaderController(
         // Force-show the caption to allow apps to see the insets and request
         // customization.
         // TODO: b/519778856 - remove once insets ignoring visibility are reported.
-        return (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
+        return hasCustomHeader.value ||
+            (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
             isHoveredState.value ||
             (Flags.enableSwipeDownToShowFullscreenHeader() && visibleByTransientSwipe.value)
     }
 
     private fun calculateInitialLastShowCaption(initialShowCaption: Boolean): Boolean =
-        (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
+        hasCustomHeader.value ||
+            (Flags.enableCustomHeaderInFullscreen() && isInitialPersistenceActive.value) ||
             initialShowCaption
 
     companion object {
