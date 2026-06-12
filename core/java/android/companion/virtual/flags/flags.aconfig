@@ -326,3 +326,13 @@ flag {
     description: "Latency improvements, timestamp propagation and multichannel support for remote submix as prerequisites for virtual audio devices"
     bug: "446623678"
 }
+
+flag {
+    name: "computer_control_disable_device_config"
+    namespace: "virtual_devices"
+    description: "Disable DeviceConfig for ComputerControl"
+    bug: "484906380"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

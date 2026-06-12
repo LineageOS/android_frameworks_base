@@ -58,6 +58,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.Function;
 
 /**
  * Manages allowlists/denylists for computer control.
@@ -71,6 +72,7 @@ public final class ComputerControlAllowlistController {
     private static final String AUTOMATABLE_APP_DENYLIST_FILE_NAME = "automatable_app_denylist.txt";
 
     private final Context mContext;
+    @Nullable
     private final DeviceConfigAllowlistBackend mDeviceConfigBackend;
     @Nullable
     private final AllowlistManagerBackend mAllowlistManagerBackend;
@@ -103,8 +105,12 @@ public final class ComputerControlAllowlistController {
         mPermissionManager = permissionManager;
         mBuildIsDebuggable = buildIsDebuggable;
 
-        mDeviceConfigBackend = new DeviceConfigAllowlistBackend(executor,
-                agentAllowlistFile, automatableAppsAllowlistFile, automatableAppsDenylistFile);
+        if (Flags.computerControlDisableDeviceConfig()) {
+            mDeviceConfigBackend = null;
+        } else {
+            mDeviceConfigBackend = new DeviceConfigAllowlistBackend(executor,
+                    agentAllowlistFile, automatableAppsAllowlistFile, automatableAppsDenylistFile);
+        }
 
         if (Flags.computerControlAllowlistFromAllowlistManager() && allowlistManager != null) {
             mAllowlistManagerBackend = new AllowlistManagerBackend(allowlistManager,
@@ -128,7 +134,9 @@ public final class ComputerControlAllowlistController {
     }
 
     public void monitor() {
-        mDeviceConfigBackend.monitor();
+        if (mDeviceConfigBackend != null) {
+            mDeviceConfigBackend.monitor();
+        }
         if (mAllowlistManagerBackend != null) {
             mAllowlistManagerBackend.monitor();
         }
@@ -136,7 +144,9 @@ public final class ComputerControlAllowlistController {
 
     public void initialize() {
         Slog.v(TAG, "Initialize called");
-        mDeviceConfigBackend.initialize();
+        if (mDeviceConfigBackend != null) {
+            mDeviceConfigBackend.initialize();
+        }
         if (mAllowlistManagerBackend != null) {
             mAllowlistManagerBackend.initialize();
         }
@@ -147,7 +157,9 @@ public final class ComputerControlAllowlistController {
      */
     @VisibleForTesting
     void close() {
-        mDeviceConfigBackend.close();
+        if (mDeviceConfigBackend != null) {
+            mDeviceConfigBackend.close();
+        }
         if (mAllowlistManagerBackend != null) {
             mAllowlistManagerBackend.close();
         }
@@ -241,18 +253,7 @@ public final class ComputerControlAllowlistController {
                     + packageName);
             return false;
         }
-        if (isSuperAgent(packageName, signingDetails)) {
-            Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
-            return true;
-        }
-        final boolean isInAllowlist =
-                mDeviceConfigBackend.isSessionOwnerAllowlisted(packageName, signingDetails)
-                || (mAllowlistManagerBackend != null
-                        && mAllowlistManagerBackend.isSessionOwnerAllowlisted(packageName,
-                                signingDetails));
-        Slog.i(TAG, "isPackageAllowedToCreateSession: Is there any allowlist entry for "
-                + packageName + " : " + isInAllowlist);
-        return isInAllowlist;
+        return isPackageApprovedToRunAutomation(packageName, signingDetails);
     }
 
     /**
@@ -360,11 +361,7 @@ public final class ComputerControlAllowlistController {
             return false;
         }
 
-        if (mDeviceConfigBackend.isSessionOwnerAllowlisted(targetPackage,
-                targetPackageSigningDetails)
-                || (mAllowlistManagerBackend != null
-                        && mAllowlistManagerBackend.isSessionOwnerAllowlisted(targetPackage,
-                                targetPackageSigningDetails))) {
+        if (isPackageApprovedToRunAutomation(targetPackage, targetPackageSigningDetails)) {
             Slog.i(
                     TAG,
                     "isPackageAutomatable: Cannot automate an approved agent application: "
@@ -373,24 +370,39 @@ public final class ComputerControlAllowlistController {
         }
 
         // Check if the app is denylisted first.
-        if (mDeviceConfigBackend.isAutomatableAppDenylisted(targetPackage,
-                targetPackageSigningDetails)
-                || (mAllowlistManagerBackend != null
-                        && mAllowlistManagerBackend.isAutomatableAppDenylisted(targetPackage,
-                                targetPackageSigningDetails))) {
+        if (fetchBackendValue(
+                backend ->
+                        backend.isAutomatableAppDenylisted(
+                                targetPackage, targetPackageSigningDetails))) {
             Slog.i(TAG, "isPackageAutomatable: Found denylist entry for " + targetPackage);
             return false;
         }
         final ApplicationInfo appInfo = getApplicationInfo(targetPackage, packageManager);
         final boolean isPreinstalled = isPreInstalledApp(appInfo);
         final boolean isInAllowlist =
-                mDeviceConfigBackend.isAutomatableAppAllowlisted(targetPackage,
-                        targetPackageSigningDetails, isPreinstalled)
-                || (mAllowlistManagerBackend != null
-                        && mAllowlistManagerBackend.isAutomatableAppAllowlisted(targetPackage,
-                                targetPackageSigningDetails, isPreinstalled));
+                fetchBackendValue(
+                        backend ->
+                                backend.isAutomatableAppAllowlisted(
+                                        targetPackage,
+                                        targetPackageSigningDetails,
+                                        isPreinstalled));
         Slog.i(TAG, "isPackageAutomatable: Is there any allowlist entry for " + targetPackage
                 + " : " + isInAllowlist);
+        return isInAllowlist;
+    }
+
+    private boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
+            @NonNull SigningDetails signingDetails) {
+        if (isSuperAgent(packageName, signingDetails)) {
+            Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
+            return true;
+        }
+
+        final boolean isInAllowlist =
+                fetchBackendValue(
+                        backend -> backend.isSessionOwnerAllowlisted(packageName, signingDetails));
+        Slog.i(TAG, "isPackageAllowedToCreateSession: Is there any allowlist entry for "
+                + packageName + " : " + isInAllowlist);
         return isInAllowlist;
     }
 
@@ -438,6 +450,12 @@ public final class ComputerControlAllowlistController {
             return false;
         }
         return mSuperAgentPackages.anyMatch(packageName, signingDetails);
+    }
+
+    private boolean fetchBackendValue(
+            @NonNull Function<AllowlistBackend, Boolean> function) {
+        return (mDeviceConfigBackend != null && function.apply(mDeviceConfigBackend))
+                || (mAllowlistManagerBackend != null && function.apply(mAllowlistManagerBackend));
     }
 
     private static boolean isPreInstalledApp(@Nullable ApplicationInfo applicationInfo) {
