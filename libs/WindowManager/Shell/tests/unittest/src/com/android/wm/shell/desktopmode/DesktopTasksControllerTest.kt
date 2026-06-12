@@ -4187,6 +4187,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
     fun tilingBroken_onTaskMinimised() {
         val task = setUpFreeformTask()
         val transition = Binder()
@@ -4202,6 +4203,25 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.minimizeTask(task, MinimizeReason.TASK_LIMIT)
 
         verify(snapEventHandler, times(1)).removeTaskIfTiled(task.displayId, task.taskId)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun tilingNotBroken_onTaskMinimised() {
+        val task = setUpFreeformTask()
+        val transition = Binder()
+        whenever(
+                freeformTaskTransitionStarter.startMinimizedModeTransition(
+                    any(),
+                    anyInt(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.minimizeTask(task, MinimizeReason.TASK_LIMIT)
+
+        verify(snapEventHandler, never()).removeTaskIfTiled(task.displayId, task.taskId)
     }
 
     @Test
@@ -4735,6 +4755,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
     fun onDesktopWindowMinimize_triesToStopTiling() {
         val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         val transition = Binder()
@@ -4750,6 +4771,25 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.minimizeTask(task, MinimizeReason.MINIMIZE_BUTTON)
 
         verify(snapEventHandler).removeTaskIfTiled(eq(DEFAULT_DISPLAY), eq(task.taskId))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RESTORE_TILING_ON_UNMINIMIZE)
+    fun onDesktopWindowMinimize_doesntTryToStopTiling() {
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+        val transition = Binder()
+        whenever(
+                freeformTaskTransitionStarter.startMinimizedModeTransition(
+                    any(),
+                    anyInt(),
+                    anyBoolean(),
+                )
+            )
+            .thenReturn(transition)
+
+        controller.minimizeTask(task, MinimizeReason.MINIMIZE_BUTTON)
+
+        verify(snapEventHandler, never()).removeTaskIfTiled(eq(DEFAULT_DISPLAY), eq(task.taskId))
     }
 
     @Test
