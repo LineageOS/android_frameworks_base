@@ -22,7 +22,6 @@ import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
 import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
@@ -40,9 +39,10 @@ import org.junit.runner.RunWith
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class NotificationRulesInteractorTest : SysuiTestCase() {
+
     private val kosmos = testKosmosNew()
 
-    private val Kosmos.underTest by Kosmos.Fixture { kosmos.notificationRulesInteractor }
+    private val underTest = kosmos.notificationRulesInteractor as NotificationRulesInteractorImpl
 
     @Test
     @EnableNotificationRulesUi

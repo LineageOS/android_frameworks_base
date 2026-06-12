@@ -20,9 +20,9 @@ import android.content.pm.UserInfo
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
 import android.os.UserManager
+import android.os.testableLooper
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.view.ContextThemeWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,6 +37,11 @@ import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.advanceUntilIdle
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.qs.FakeFgsManagerController
 import com.android.systemui.qs.QSSecurityFooterUtils
 import com.android.systemui.qs.QsEventLoggerFake
@@ -53,9 +58,9 @@ import com.android.systemui.statusbar.policy.FakeSecurityController
 import com.android.systemui.statusbar.policy.FakeUserInfoController
 import com.android.systemui.statusbar.policy.FakeUserInfoController.FakeInfo
 import com.android.systemui.statusbar.policy.MockUserSwitcherControllerWrapper
-import com.android.systemui.user.data.repository.FakeUserRepository
-import com.android.systemui.user.data.repository.UserIconProvider
-import com.android.systemui.user.domain.interactor.SelectedUserInteractorImpl
+import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.nullable
 import com.android.systemui.util.settings.FakeGlobalSettings
@@ -64,8 +69,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -78,337 +81,351 @@ import org.mockito.kotlin.any
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@RunWithLooper
+@RunWithLooper(setAsMainLooper = true)
 class FooterActionsViewModelTest : SysuiTestCase() {
-    private val testDispatcher = StandardTestDispatcher()
-    private val testScope = TestScope(testDispatcher)
+    private val kosmos = testKosmos()
+
+    private val testDispatcher = kosmos.testDispatcher
+    private val testScope = kosmos.testScope
     private val userManager = mock<UserManager>()
-    private val userRepository =
-        FakeUserRepository(context, UserIconProvider(context, userManager, testDispatcher))
-    private val selectedUserInteractor =
-        SelectedUserInteractorImpl(userRepository, testScope.backgroundScope)
+
+    private val userRepository = kosmos.fakeUserRepository
+    private val selectedUserInteractor = kosmos.selectedUserInteractor
+
     private lateinit var utils: FooterActionsTestUtils
 
     private val themedContext = ContextThemeWrapper(context, R.style.Theme_SystemUI_QuickSettings)
 
     @Before
     fun setUp() {
-        utils = FooterActionsTestUtils(context, TestableLooper.get(this), testScope.testScheduler)
+        utils = FooterActionsTestUtils(context, kosmos.testableLooper, testScope.testScheduler)
         userRepository.setUserInfos(USER_INFOS)
-    }
-
-    private fun runTest(block: suspend TestScope.() -> Unit) {
-        testScope.runTest(testBody = block)
     }
 
     @Test
     @DisableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
-    fun settingsButton() = runTest {
-        val underTest =
-            utils.footerActionsViewModel(
-                showPowerButton = false,
-                selectedUserInteractor = selectedUserInteractor,
-            )
-        runBlocking { userRepository.setSelectedUserInfo(USER) }
-
-        val settings by collectLastValue(underTest.settings)
-
-        assertThat(settings).isNotNull()
-        assertThat(settings?.icon)
-            .isEqualTo(
-                Icon.Resource(
-                    R.drawable.ic_qs_footer_settings,
-                    ContentDescription.Resource(R.string.accessibility_quick_settings_settings),
+    fun settingsButton() =
+        kosmos.runTest {
+            val underTest =
+                utils.footerActionsViewModel(
+                    showPowerButton = false,
+                    selectedUserInteractor = selectedUserInteractor,
                 )
-            )
-        assertThat(settings?.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
-        assertThat(settings?.iconTintFallback)
-            .isEqualTo(Utils.getColorAttrDefaultColor(themedContext, R.attr.onShadeInactiveVariant))
-    }
+            runBlocking { userRepository.setSelectedUserInfo(USER) }
+
+            val settings by collectLastValue(underTest.settings)
+
+            assertThat(settings).isNotNull()
+            assertThat(settings?.icon)
+                .isEqualTo(
+                    Icon.Resource(
+                        R.drawable.ic_qs_footer_settings,
+                        ContentDescription.Resource(R.string.accessibility_quick_settings_settings),
+                    )
+                )
+            assertThat(settings?.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
+            assertThat(settings?.iconTintFallback)
+                .isEqualTo(
+                    Utils.getColorAttrDefaultColor(themedContext, R.attr.onShadeInactiveVariant)
+                )
+        }
 
     @Test
     @EnableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
-    fun settingsButton_hideForHeadlessSystemUser() = runTest {
-        userRepository.setIsCurrentUserHeadlessSystemUser(true)
-        val underTest =
-            utils.footerActionsViewModel(
-                showPowerButton = false,
-                selectedUserInteractor = selectedUserInteractor,
-            )
-        runBlocking { userRepository.setSelectedUserInfo(USER) }
+    fun settingsButton_hideForHeadlessSystemUser() =
+        kosmos.runTest {
+            userRepository.setIsCurrentUserHeadlessSystemUser(true)
+            val underTest =
+                utils.footerActionsViewModel(
+                    showPowerButton = false,
+                    selectedUserInteractor = selectedUserInteractor,
+                )
+            runBlocking { userRepository.setSelectedUserInfo(USER) }
 
-        val settings by collectLastValue(underTest.settings)
+            val settings by collectLastValue(underTest.settings)
 
-        assertThat(settings).isNull()
-    }
+            assertThat(settings).isNull()
+        }
 
     @Test
     @EnableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
-    fun settingsButton_showWhenNotHeadlessSystemUser() = runTest {
-        userRepository.setIsCurrentUserHeadlessSystemUser(false)
-        val underTest =
-            utils.footerActionsViewModel(
-                showPowerButton = false,
-                selectedUserInteractor = selectedUserInteractor,
-            )
-        runBlocking { userRepository.setSelectedUserInfo(USER) }
-
-        val settings by collectLastValue(underTest.settings)
-
-        assertThat(settings).isNotNull()
-    }
-
-    @Test
-    fun powerButton() = runTest {
-        // Without power button.
-        val underTestWithoutPower = utils.footerActionsViewModel(showPowerButton = false)
-        assertThat(underTestWithoutPower.power).isNull()
-
-        // With power button.
-        val underTestWithPower = utils.footerActionsViewModel(showPowerButton = true)
-        assertThat(underTestWithPower.power).isNotNull()
-        assertThat(checkNotNull(underTestWithPower.power).icon)
-            .isEqualTo(
-                Icon.Resource(
-                    R.drawable.ic_qs_footer_power,
-                    ContentDescription.Resource(R.string.accessibility_quick_settings_power_menu),
+    fun settingsButton_showWhenNotHeadlessSystemUser() =
+        kosmos.runTest {
+            userRepository.setIsCurrentUserHeadlessSystemUser(false)
+            val underTest =
+                utils.footerActionsViewModel(
+                    showPowerButton = false,
+                    selectedUserInteractor = selectedUserInteractor,
                 )
-            )
-        assertThat(checkNotNull(underTestWithPower.power).backgroundColorFallback)
-            .isEqualTo(R.attr.shadeActive)
-        assertThat(checkNotNull(underTestWithPower.power).iconTintFallback)
-            .isEqualTo(Utils.getColorAttrDefaultColor(themedContext, R.attr.onShadeActive))
-    }
+            runBlocking { userRepository.setSelectedUserInfo(USER) }
+
+            val settings by collectLastValue(underTest.settings)
+
+            assertThat(settings).isNotNull()
+        }
 
     @Test
-    fun userSwitcher() = runTest {
-        val picture: Drawable = mock()
-        val userInfoController = FakeUserInfoController(FakeInfo(picture = picture))
-        val settings = FakeGlobalSettings(testDispatcher)
-        val userSwitcherControllerWrapper =
-            MockUserSwitcherControllerWrapper(currentUserName = "foo")
-        var isUserSwitcherEnabled = false
-        var isGuestUser = false
-        whenever(userManager.isUserSwitcherEnabled(any())).thenAnswer { isUserSwitcherEnabled }
-        whenever(userManager.isGuestUser(any())).thenAnswer { isGuestUser }
+    fun powerButton() =
+        kosmos.runTest {
+            // Without power button.
+            val underTestWithoutPower = utils.footerActionsViewModel(showPowerButton = false)
+            assertThat(underTestWithoutPower.power).isNull()
 
-        val underTest =
-            utils.footerActionsViewModel(
-                showPowerButton = false,
-                footerActionsInteractor =
-                    utils.footerActionsInteractor(
-                        userSwitcherRepository =
-                            utils.userSwitcherRepository(
-                                settings = settings,
-                                userManager = userManager,
-                                userInfoController = userInfoController,
-                                userSwitcherController = userSwitcherControllerWrapper.controller,
-                            )
-                    ),
-            )
-
-        // Collect the user switcher into currentUserSwitcher.
-        val currentUserSwitcher = collectLastValue(underTest.userSwitcher)
-
-        // The user switcher is disabled.
-        assertThat(currentUserSwitcher()).isNull()
-
-        // Make the user manager return that the User Switcher is enabled. A change of the setting
-        // for the current user will be fired to notify us of that change.
-        isUserSwitcherEnabled = true
-
-        // Update the setting for the observed user: now we will be notified and the button should
-        // be there.
-        utils.setUserSwitcherEnabled(settings, true)
-        val userSwitcher = currentUserSwitcher()
-        assertThat(userSwitcher).isNotNull()
-        assertThat(userSwitcher!!.icon)
-            .isEqualTo(Icon.Loaded(picture, ContentDescription.Loaded("Signed in as foo")))
-        assertThat(userSwitcher.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
-
-        // Change the current user name.
-        userSwitcherControllerWrapper.currentUserName = "bar"
-        assertThat(currentUserSwitcher()?.icon?.contentDescription)
-            .isEqualTo(ContentDescription.Loaded("Signed in as bar"))
-
-        fun iconTint(): Int? = currentUserSwitcher()!!.iconTintFallback
-
-        // We tint the icon if the current user is not the guest.
-        assertThat(iconTint()).isNull()
-
-        // Make the UserManager return that the current user is the guest. A change of the user
-        // info will be fired to notify us of that change.
-        isGuestUser = true
-
-        // At this point, there was no change of the user info yet so we still didn't pick the
-        // UserManager change.
-        assertThat(iconTint()).isNull()
-
-        // Make sure we don't tint the icon if it is a user image (and not the default image), even
-        // in guest mode.
-        userInfoController.updateInfo { this.picture = mock<UserIconDrawable>() }
-        assertThat(iconTint()).isNull()
-    }
-
-    @Test
-    fun security() = runTest {
-        val securityController = FakeSecurityController()
-        val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
-
-        // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
-        // logic in securityToConfig.
-        mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
-
-        val underTest =
-            utils.footerActionsViewModel(
-                footerActionsInteractor =
-                    utils.footerActionsInteractor(
-                        qsSecurityFooterUtils = qsSecurityFooterUtils,
-                        securityRepository =
-                            utils.securityRepository(securityController = securityController),
+            // With power button.
+            val underTestWithPower = utils.footerActionsViewModel(showPowerButton = true)
+            assertThat(underTestWithPower.power).isNotNull()
+            assertThat(checkNotNull(underTestWithPower.power).icon)
+                .isEqualTo(
+                    Icon.Resource(
+                        R.drawable.ic_qs_footer_power,
+                        ContentDescription.Resource(
+                            R.string.accessibility_quick_settings_power_menu
+                        ),
                     )
-            )
-
-        // Collect the security model into currentSecurity.
-        val currentSecurity = collectLastValue(underTest.security)
-
-        // By default, we always return a null SecurityButtonConfig.
-        assertThat(currentSecurity()).isNull()
-
-        // Map any SecurityModel into a non-null SecurityButtonConfig.
-        val buttonConfig =
-            SecurityButtonConfig(
-                icon = Icon.Resource(resId = 0, contentDescription = null),
-                text = "foo",
-                isClickable = true,
-            )
-        mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { buttonConfig })
-
-        // There was no change of the security info yet, so the mapper was not called yet.
-        assertThat(currentSecurity()).isNull()
-
-        // Trigger a SecurityModel change, which will call the mapper and add a button.
-        securityController.updateState {}
-        var security = currentSecurity()
-        assertThat(security).isNotNull()
-        assertThat(security!!.model.icon).isEqualTo(buttonConfig.icon)
-        assertThat(security.model.text).isEqualTo(buttonConfig.text)
-        assertThat(security.onClick).isNotNull()
-
-        // If the config.clickable = false, then onClick should be null.
-        mockButtonConfig(
-            qsSecurityFooterUtils,
-            securityToConfig = { buttonConfig.copy(isClickable = false) },
-        )
-        securityController.updateState {}
-        security = currentSecurity()
-        assertThat(security).isNotNull()
-        assertThat(security!!.onClick).isNull()
-    }
+                )
+            assertThat(checkNotNull(underTestWithPower.power).backgroundColorFallback)
+                .isEqualTo(R.attr.shadeActive)
+            assertThat(checkNotNull(underTestWithPower.power).iconTintFallback)
+                .isEqualTo(Utils.getColorAttrDefaultColor(themedContext, R.attr.onShadeActive))
+        }
 
     @Test
-    fun foregroundServices() = runTest {
-        val securityController = FakeSecurityController()
-        val fgsManagerController =
-            FakeFgsManagerController(showFooterDot = false, numRunningPackages = 0)
-        val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
+    fun userSwitcher() =
+        kosmos.runTest {
+            val picture: Drawable = mock()
+            val userInfoController = FakeUserInfoController(FakeInfo(picture = picture))
+            val settings = FakeGlobalSettings(testDispatcher)
+            val userSwitcherControllerWrapper =
+                MockUserSwitcherControllerWrapper(currentUserName = "foo")
+            var isUserSwitcherEnabled = false
+            var isGuestUser = false
+            whenever(userManager.isUserSwitcherEnabled(any())).thenAnswer { isUserSwitcherEnabled }
+            whenever(userManager.isGuestUser(any())).thenAnswer { isGuestUser }
 
-        // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
-        // logic in securityToConfig.
-        mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
+            val underTest =
+                utils.footerActionsViewModel(
+                    showPowerButton = false,
+                    footerActionsInteractor =
+                        utils.footerActionsInteractor(
+                            userSwitcherRepository =
+                                utils.userSwitcherRepository(
+                                    settings = settings,
+                                    userManager = userManager,
+                                    userInfoController = userInfoController,
+                                    userSwitcherController =
+                                        userSwitcherControllerWrapper.controller,
+                                )
+                        ),
+                )
 
-        val underTest =
-            utils.footerActionsViewModel(
-                footerActionsInteractor =
-                    utils.footerActionsInteractor(
-                        qsSecurityFooterUtils = qsSecurityFooterUtils,
-                        securityRepository = utils.securityRepository(securityController),
-                        foregroundServicesRepository =
-                            utils.foregroundServicesRepository(fgsManagerController),
-                    )
-            )
+            // Collect the user switcher into currentUserSwitcher.
+            val currentUserSwitcher = collectLastValue(underTest.userSwitcher)
 
-        // Collect the security model into currentSecurity.
-        val currentForegroundServices = collectLastValue(underTest.foregroundServices)
+            // The user switcher is disabled.
+            assertThat(currentUserSwitcher()).isNull()
 
-        // We don't show the foreground services button if the number of running packages is not
-        // > 1.
-        assertThat(currentForegroundServices()).isNull()
+            // Make the user manager return that the User Switcher is enabled. A change of the
+            // setting
+            // for the current user will be fired to notify us of that change.
+            isUserSwitcherEnabled = true
 
-        // We show it at soon as the number of services is at least 1. Given that there is no
-        // security, it should be displayed with text.
-        fgsManagerController.numRunningPackages = 1
-        val foregroundServices = currentForegroundServices()
-        assertThat(foregroundServices).isNotNull()
-        assertThat(foregroundServices!!.model.foregroundServicesCount).isEqualTo(1)
-        assertThat(foregroundServices.model.text).isEqualTo("1 app is active")
-        assertThat(foregroundServices.model.displayText).isTrue()
-        assertThat(foregroundServices.onClick).isNotNull()
+            // Update the setting for the observed user: now we will be notified and the button
+            // should
+            // be there.
+            utils.setUserSwitcherEnabled(settings, true)
+            val userSwitcher = currentUserSwitcher()
+            assertThat(userSwitcher).isNotNull()
+            assertThat(userSwitcher!!.icon)
+                .isEqualTo(Icon.Loaded(picture, ContentDescription.Loaded("Signed in as foo")))
+            assertThat(userSwitcher.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
 
-        // We handle plurals correctly.
-        fgsManagerController.numRunningPackages = 3
-        assertThat(currentForegroundServices()?.model?.text).isEqualTo("3 apps are active")
+            // Change the current user name.
+            userSwitcherControllerWrapper.currentUserName = "bar"
+            assertThat(currentUserSwitcher()?.icon?.contentDescription)
+                .isEqualTo(ContentDescription.Loaded("Signed in as bar"))
 
-        // Showing new changes (the footer dot) is currently disabled.
-        assertThat(foregroundServices.model.hasNewChanges).isFalse()
+            fun iconTint(): Int? = currentUserSwitcher()!!.iconTintFallback
 
-        // Enabling it will show the new changes.
-        fgsManagerController.showFooterDot.value = true
-        assertThat(currentForegroundServices()?.model?.hasNewChanges).isTrue()
+            // We tint the icon if the current user is not the guest.
+            assertThat(iconTint()).isNull()
 
-        // Dismissing the dialog should remove the new changes dot.
-        fgsManagerController.simulateDialogDismiss()
-        assertThat(currentForegroundServices()?.model?.hasNewChanges).isFalse()
+            // Make the UserManager return that the current user is the guest. A change of the user
+            // info will be fired to notify us of that change.
+            isGuestUser = true
 
-        // Showing the security button will make this show as a simple button without text.
-        assertThat(foregroundServices.model.displayText).isTrue()
-        mockButtonConfig(
-            qsSecurityFooterUtils,
-            securityToConfig = {
+            // At this point, there was no change of the user info yet so we still didn't pick the
+            // UserManager change.
+            assertThat(iconTint()).isNull()
+
+            // Make sure we don't tint the icon if it is a user image (and not the default image),
+            // even
+            // in guest mode.
+            userInfoController.updateInfo { this.picture = mock<UserIconDrawable>() }
+            assertThat(iconTint()).isNull()
+        }
+
+    @Test
+    fun security() =
+        kosmos.runTest {
+            val securityController = FakeSecurityController()
+            val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
+
+            // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
+            // logic in securityToConfig.
+            mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
+
+            val underTest =
+                utils.footerActionsViewModel(
+                    footerActionsInteractor =
+                        utils.footerActionsInteractor(
+                            qsSecurityFooterUtils = qsSecurityFooterUtils,
+                            securityRepository =
+                                utils.securityRepository(securityController = securityController),
+                        )
+                )
+
+            // Collect the security model into currentSecurity.
+            val currentSecurity = collectLastValue(underTest.security)
+
+            // By default, we always return a null SecurityButtonConfig.
+            assertThat(currentSecurity()).isNull()
+
+            // Map any SecurityModel into a non-null SecurityButtonConfig.
+            val buttonConfig =
                 SecurityButtonConfig(
                     icon = Icon.Resource(resId = 0, contentDescription = null),
                     text = "foo",
                     isClickable = true,
                 )
-            },
-        )
-        securityController.updateState {}
-        assertThat(currentForegroundServices()?.model?.displayText).isFalse()
-    }
+            mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { buttonConfig })
 
-    @Test
-    fun observeDeviceMonitoringDialogRequests() = runTest {
-        val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
-        val broadcastDispatcher = mock<BroadcastDispatcher>()
+            // There was no change of the security info yet, so the mapper was not called yet.
+            assertThat(currentSecurity()).isNull()
 
-        // Return a fake broadcastFlow that emits 3 fake events when collected.
-        val broadcastFlow = flowOf(Unit, Unit, Unit)
-        whenever(broadcastDispatcher.broadcastFlow(any(), nullable(), anyInt(), nullable()))
-            .thenAnswer { broadcastFlow }
+            // Trigger a SecurityModel change, which will call the mapper and add a button.
+            securityController.updateState {}
+            var security = currentSecurity()
+            assertThat(security).isNotNull()
+            assertThat(security!!.model.icon).isEqualTo(buttonConfig.icon)
+            assertThat(security.model.text).isEqualTo(buttonConfig.text)
+            assertThat(security.onClick).isNotNull()
 
-        // Increment nDialogRequests whenever a request to show the dialog is made by the
-        // FooterActionsInteractor.
-        var nDialogRequests = 0
-        whenever(qsSecurityFooterUtils.showDeviceMonitoringDialog(any(), nullable())).then {
-            nDialogRequests++
+            // If the config.clickable = false, then onClick should be null.
+            mockButtonConfig(
+                qsSecurityFooterUtils,
+                securityToConfig = { buttonConfig.copy(isClickable = false) },
+            )
+            securityController.updateState {}
+            security = currentSecurity()
+            assertThat(security).isNotNull()
+            assertThat(security!!.onClick).isNull()
         }
 
-        val underTest =
-            utils.footerActionsViewModel(
-                footerActionsInteractor =
-                    utils.footerActionsInteractor(
-                        qsSecurityFooterUtils = qsSecurityFooterUtils,
-                        broadcastDispatcher = broadcastDispatcher,
+    @Test
+    fun foregroundServices() =
+        kosmos.runTest {
+            val securityController = FakeSecurityController()
+            val fgsManagerController =
+                FakeFgsManagerController(showFooterDot = false, numRunningPackages = 0)
+            val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
+
+            // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
+            // logic in securityToConfig.
+            mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
+
+            val underTest =
+                utils.footerActionsViewModel(
+                    footerActionsInteractor =
+                        utils.footerActionsInteractor(
+                            qsSecurityFooterUtils = qsSecurityFooterUtils,
+                            securityRepository = utils.securityRepository(securityController),
+                            foregroundServicesRepository =
+                                utils.foregroundServicesRepository(fgsManagerController),
+                        )
+                )
+
+            // Collect the security model into currentSecurity.
+            val currentForegroundServices = collectLastValue(underTest.foregroundServices)
+
+            // We don't show the foreground services button if the number of running packages is not
+            // > 1.
+            assertThat(currentForegroundServices()).isNull()
+
+            // We show it at soon as the number of services is at least 1. Given that there is no
+            // security, it should be displayed with text.
+            fgsManagerController.numRunningPackages = 1
+            val foregroundServices = currentForegroundServices()
+            assertThat(foregroundServices).isNotNull()
+            assertThat(foregroundServices!!.model.foregroundServicesCount).isEqualTo(1)
+            assertThat(foregroundServices.model.text).isEqualTo("1 app is active")
+            assertThat(foregroundServices.model.displayText).isTrue()
+            assertThat(foregroundServices.onClick).isNotNull()
+
+            // We handle plurals correctly.
+            fgsManagerController.numRunningPackages = 3
+            assertThat(currentForegroundServices()?.model?.text).isEqualTo("3 apps are active")
+
+            // Showing new changes (the footer dot) is currently disabled.
+            assertThat(foregroundServices.model.hasNewChanges).isFalse()
+
+            // Enabling it will show the new changes.
+            fgsManagerController.showFooterDot.value = true
+            assertThat(currentForegroundServices()?.model?.hasNewChanges).isTrue()
+
+            // Dismissing the dialog should remove the new changes dot.
+            fgsManagerController.simulateDialogDismiss()
+            assertThat(currentForegroundServices()?.model?.hasNewChanges).isFalse()
+
+            // Showing the security button will make this show as a simple button without text.
+            assertThat(foregroundServices.model.displayText).isTrue()
+            mockButtonConfig(
+                qsSecurityFooterUtils,
+                securityToConfig = {
+                    SecurityButtonConfig(
+                        icon = Icon.Resource(resId = 0, contentDescription = null),
+                        text = "foo",
+                        isClickable = true,
                     )
+                },
             )
+            securityController.updateState {}
+            assertThat(currentForegroundServices()?.model?.displayText).isFalse()
+        }
 
-        val job = launch { underTest.observeDeviceMonitoringDialogRequests(mock()) }
+    @Test
+    fun observeDeviceMonitoringDialogRequests() =
+        kosmos.runTest {
+            val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
+            val broadcastDispatcher = mock<BroadcastDispatcher>()
 
-        advanceUntilIdle()
-        assertThat(nDialogRequests).isEqualTo(3)
+            // Return a fake broadcastFlow that emits 3 fake events when collected.
+            val broadcastFlow = flowOf(Unit, Unit, Unit)
+            whenever(broadcastDispatcher.broadcastFlow(any(), nullable(), anyInt(), nullable()))
+                .thenAnswer { broadcastFlow }
 
-        job.cancel()
-    }
+            // Increment nDialogRequests whenever a request to show the dialog is made by the
+            // FooterActionsInteractor.
+            var nDialogRequests = 0
+            whenever(qsSecurityFooterUtils.showDeviceMonitoringDialog(any(), nullable())).then {
+                nDialogRequests++
+            }
+
+            val underTest =
+                utils.footerActionsViewModel(
+                    footerActionsInteractor =
+                        utils.footerActionsInteractor(
+                            qsSecurityFooterUtils = qsSecurityFooterUtils,
+                            broadcastDispatcher = broadcastDispatcher,
+                        )
+                )
+
+            val job = testScope.launch { underTest.observeDeviceMonitoringDialogRequests(mock()) }
+
+            advanceUntilIdle()
+            assertThat(nDialogRequests).isEqualTo(3)
+
+            job.cancel()
+        }
 
     @Test
     fun alpha_inSplitShade_followsExpansion() {
@@ -493,56 +510,57 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun textFeedback() = runTest {
-        val qsTileConfigProvider = createAndPopulateQsTileConfigProvider()
-        val textFeedbackInteractor =
-            utils.textFeedbackInteractor(qsTileConfigProvider = qsTileConfigProvider)
-        val securityController = FakeSecurityController()
+    fun textFeedback() =
+        kosmos.runTest {
+            val qsTileConfigProvider = createAndPopulateQsTileConfigProvider()
+            val textFeedbackInteractor =
+                utils.textFeedbackInteractor(qsTileConfigProvider = qsTileConfigProvider)
+            val securityController = FakeSecurityController()
 
-        // We need Security so the combined flow will have at least one value
-        val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
+            // We need Security so the combined flow will have at least one value
+            val qsSecurityFooterUtils = mock<QSSecurityFooterUtils>()
 
-        // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
-        // logic in securityToConfig.
-        mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
-        val fgsManagerController =
-            FakeFgsManagerController(showFooterDot = false, numRunningPackages = 1)
+            // Mock QSSecurityFooter to map a SecurityModel into a SecurityButtonConfig using the
+            // logic in securityToConfig.
+            mockButtonConfig(qsSecurityFooterUtils, securityToConfig = { null })
+            val fgsManagerController =
+                FakeFgsManagerController(showFooterDot = false, numRunningPackages = 1)
 
-        val underTest =
-            utils.footerActionsViewModel(
-                textFeedbackInteractor = textFeedbackInteractor,
-                footerActionsInteractor =
-                    utils.footerActionsInteractor(
-                        foregroundServicesRepository =
-                            utils.foregroundServicesRepository(fgsManagerController),
-                        securityRepository = utils.securityRepository(securityController),
-                        qsSecurityFooterUtils = qsSecurityFooterUtils,
-                    ),
-            )
-
-        val textFeedback by collectLastValue(underTest.textFeedback)
-        val foregroundServices by collectLastValue(underTest.foregroundServices)
-
-        assertThat(textFeedback).isEqualTo(TextFeedbackViewModel.NoFeedback)
-        assertThat(foregroundServices!!.model.displayText).isTrue()
-
-        textFeedbackInteractor.requestShowFeedback(AIRPLANE_MODE_TILE_SPEC)
-
-        val config = qsTileConfigProvider.getConfig(AIRPLANE_MODE_TILE_SPEC.spec)
-        assertThat(textFeedback)
-            .isEqualTo(
-                TextFeedbackViewModel.LoadedTextFeedback(
-                    text = context.getString(config.uiConfig.labelRes),
-                    icon =
-                        Icon.Loaded(
-                            drawable = context.getDrawable(config.uiConfig.iconRes)!!,
-                            contentDescription = null,
-                            resId = config.uiConfig.iconRes,
+            val underTest =
+                utils.footerActionsViewModel(
+                    textFeedbackInteractor = textFeedbackInteractor,
+                    footerActionsInteractor =
+                        utils.footerActionsInteractor(
+                            foregroundServicesRepository =
+                                utils.foregroundServicesRepository(fgsManagerController),
+                            securityRepository = utils.securityRepository(securityController),
+                            qsSecurityFooterUtils = qsSecurityFooterUtils,
                         ),
                 )
-            )
-        assertThat(foregroundServices!!.model.displayText).isFalse()
-    }
+
+            val textFeedback by collectLastValue(underTest.textFeedback)
+            val foregroundServices by collectLastValue(underTest.foregroundServices)
+
+            assertThat(textFeedback).isEqualTo(TextFeedbackViewModel.NoFeedback)
+            assertThat(foregroundServices!!.model.displayText).isTrue()
+
+            textFeedbackInteractor.requestShowFeedback(AIRPLANE_MODE_TILE_SPEC)
+
+            val config = qsTileConfigProvider.getConfig(AIRPLANE_MODE_TILE_SPEC.spec)
+            assertThat(textFeedback)
+                .isEqualTo(
+                    TextFeedbackViewModel.LoadedTextFeedback(
+                        text = context.getString(config.uiConfig.labelRes),
+                        icon =
+                            Icon.Loaded(
+                                drawable = context.getDrawable(config.uiConfig.iconRes)!!,
+                                contentDescription = null,
+                                resId = config.uiConfig.iconRes,
+                            ),
+                    )
+                )
+            assertThat(foregroundServices!!.model.displayText).isFalse()
+        }
 
     private fun mockButtonConfig(
         qsSecurityFooterUtils: QSSecurityFooterUtils,

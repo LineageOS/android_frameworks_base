@@ -20,4 +20,5 @@ import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 
-var Kosmos.imageLoader by Kosmos.Fixture { ImageLoaderImpl(testableContext, testDispatcher) }
+var Kosmos.imageLoader: ImageLoader by
+    Kosmos.Fixture { ImageLoaderImpl(testableContext, testDispatcher) }

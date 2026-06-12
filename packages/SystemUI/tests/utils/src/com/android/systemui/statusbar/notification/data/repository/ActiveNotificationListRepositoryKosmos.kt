@@ -18,7 +18,8 @@ package com.android.systemui.statusbar.notification.data.repository
 
 import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.notifications.data.repository.ActiveNotificationListRepositoryImpl
 
-val Kosmos.activeNotificationListRepository by
+val Kosmos.activeNotificationListRepository: ActiveNotificationListRepository by
     Kosmos.Fixture { ActiveNotificationListRepositoryImpl(dumpManager) }

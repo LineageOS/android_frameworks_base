@@ -19,4 +19,4 @@ package com.android.systemui.qs.panels.ui.compose.infinitegrid
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 
-val Kosmos.editModeLayoutTab by Fixture { EditModeLayoutTabImpl() }
+val Kosmos.editModeLayoutTab: EditModeLayoutTab by Fixture { EditModeLayoutTabImpl() }
