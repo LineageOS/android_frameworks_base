@@ -32,7 +32,9 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
+import com.android.systemui.keyboard.shortcut.appsShortcutCategoryRepository
 import com.android.systemui.keyboard.shortcut.customShortcutCategoriesRepository
+import com.android.systemui.keyboard.shortcut.data.repository.FakeAppsShortcutCategoryRepository
 import com.android.systemui.keyboard.shortcut.data.source.TestShortcuts
 import com.android.systemui.keyboard.shortcut.defaultShortcutCategoriesRepository
 import com.android.systemui.keyboard.shortcut.fakeCustomShortcutCategoriesRepository
@@ -88,6 +90,7 @@ class ShortcutHelperViewModelTest : SysuiTestCase() {
         testKosmos().useUnconfinedTestDispatcher().also {
             it.defaultShortcutCategoriesRepository = it.fakeDefaultShortcutCategoriesRepository
             it.customShortcutCategoriesRepository = it.fakeCustomShortcutCategoriesRepository
+            it.appsShortcutCategoryRepository = FakeAppsShortcutCategoryRepository()
             it.userTracker = FakeUserTracker(onCreateCurrentUserContext = { mockUserContext })
         }
 

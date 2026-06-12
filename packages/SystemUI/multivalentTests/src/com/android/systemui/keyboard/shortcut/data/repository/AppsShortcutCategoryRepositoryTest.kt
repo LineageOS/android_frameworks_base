@@ -88,7 +88,7 @@ class AppsShortcutCategoryRepositoryTest : SysuiTestCase() {
             val categories by collectLastValue(repo.categories)
             helper.hideFromActivity()
 
-            assertThat(categories).isEmpty()
+            assertThat(categories).isNull()
         }
     }
 

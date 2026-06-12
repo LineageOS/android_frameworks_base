@@ -20,5 +20,5 @@ import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategory
 import kotlinx.coroutines.flow.Flow
 
 interface ShortcutCategoriesRepository {
-    val categories: Flow<List<ShortcutCategory>>
+    val categories: Flow<List<ShortcutCategory>?>
 }
