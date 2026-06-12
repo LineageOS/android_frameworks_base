@@ -32,6 +32,7 @@ import android.os.multisensory.IMultisensoryPlayer;
 import android.os.multisensory.IMultisensoryPlayerCapabilitiesCallback;
 import android.os.multisensory.IMultisensoryPlayerLoadCallback;
 import android.os.multisensory.MultisensoryManager;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
@@ -41,6 +42,8 @@ import com.android.server.multisensory.logging.MultisensoryPlaybackRecord;
 import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.playback.MultisensoryRemotePlayerScope;
 import com.android.server.multisensory.repository.MultisensoryRepository;
+
+import java.util.Locale;
 
 /**
  * The scope under which the {@link MultisensoryService} operates. It serves as an environment that
@@ -299,5 +302,34 @@ public class MultisensoryServiceScope {
     @VisibleForTesting
     MultisensoryPlaybackRecord[] getPlaybackRecords() {
         return mRecords.toArray();
+    }
+
+    /** Dump the service scope state. */
+    public void dump(IndentingPrintWriter ipw) {
+        synchronized (mLock) {
+            ipw.println("MultisensoryServiceScope State:");
+            ipw.increaseIndent();
+            ipw.println(
+                    "Remote player registered: " + mRemotePlayerScope.isRemotePlayerConfigured());
+
+            mDefaultPlayer.dump(ipw);
+            mRemotePlayerScope.dump(ipw);
+
+            ipw.println();
+            ipw.println("Recent Playback Records (Limit: 100):");
+            MultisensoryPlaybackRecord[] records = mRecords.toArray();
+            if (records.length == 0) {
+                ipw.increaseIndent();
+                ipw.println("None");
+                ipw.decreaseIndent();
+            } else {
+                ipw.increaseIndent();
+                for (int i = 0; i < records.length; i++) {
+                    ipw.println(String.format(Locale.US, "[%02d] %s", i, records[i].toString()));
+                }
+                ipw.decreaseIndent();
+            }
+            ipw.decreaseIndent();
+        }
     }
 }
