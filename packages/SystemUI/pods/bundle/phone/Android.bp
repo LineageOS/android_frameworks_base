@@ -63,7 +63,6 @@ phone_api_modules = [
     "com.android.systemui.agenticon_api",
     "com.android.systemui.apps.data_api",
     "com.android.systemui.brightness_api",
-    "com.android.systemui.commandqueue_api",
     "com.android.systemui.common.shared.colors_api",
     "com.android.systemui.common.shared.model_api",
     "com.android.systemui.common.ui.compose.gestures_api",

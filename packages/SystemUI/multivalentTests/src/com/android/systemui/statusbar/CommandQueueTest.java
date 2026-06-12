@@ -27,8 +27,6 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -57,7 +55,6 @@ import com.android.internal.statusbar.LetterboxDetails;
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.view.AppearanceRegion;
 import com.android.systemui.SysuiTestCase;
-import com.android.systemui.commandqueue.CommandQueuePodCallback;
 import com.android.systemui.settings.FakeDisplayTracker;
 import com.android.systemui.statusbar.CommandQueue.Callbacks;
 
@@ -83,7 +80,6 @@ public class CommandQueueTest extends SysuiTestCase {
     private CommandQueue mCommandQueue;
     private FakeDisplayTracker mDisplayTracker = new FakeDisplayTracker(mContext);
     private Callbacks mCallbacks;
-    private CommandQueuePodCallback mPodCallback;
     private static final int SECONDARY_DISPLAY = 1;
 
     @Before
@@ -92,9 +88,6 @@ public class CommandQueueTest extends SysuiTestCase {
         mCallbacks = mock(Callbacks.class);
         mCommandQueue.addCallback(mCallbacks);
         verify(mCallbacks).disable(anyInt(), eq(0), eq(0), eq(false));
-
-        mPodCallback = mock(CommandQueuePodCallback.class);
-        mCommandQueue.addPodCallback(mPodCallback);
     }
 
     @After
@@ -633,17 +626,6 @@ public class CommandQueueTest extends SysuiTestCase {
         mCommandQueue.setAgentTask(update, callback, packageName, userId);
         waitForIdleSync();
 
-        verify(mPodCallback).setAgentTask(eq(update), eq(callback), eq(packageName), eq(userId));
-
-        // WHEN the callback is removed
-        reset(mPodCallback);
-        mCommandQueue.removePodCallback(mPodCallback);
-
-        // THEN it doesn't get subsequent updates
-        mCommandQueue.setAgentTask(update, callback, packageName, userId);
-        waitForIdleSync();
-
-        verify(mPodCallback, never())
-                .setAgentTask(eq(update), eq(callback), eq(packageName), eq(userId));
+        verify(mCallbacks).setAgentTask(eq(update), eq(callback), eq(packageName), eq(userId));
     }
 }
