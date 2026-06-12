@@ -23,20 +23,23 @@
     android:paddingStart="14dip"
     android:paddingEnd="15dip"
     android:orientation="vertical">
-    
+
     <CheckBox
         android:id="@+id/alwaysUse"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="48dip"
+        android:gravity="center_vertical"
         android:focusable="true"
         android:clickable="true" />
-    
-    <TextView 
+
+    <TextView
         android:id="@+id/clearDefaultHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:paddingStart="36dip"
         android:visibility="gone"
-        android:text="@string/clearDefaultHintMsg" />
+        android:text="@string/clearDefaultHintMsg"
+        android:contentDescription="@string/clearDefaultHintMsg_accessibility" />
 </LinearLayout>
