@@ -1098,6 +1098,22 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         assertEquals(0, relayoutParams.inputFeatures and INPUT_FEATURE_SPY)
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS)
+    fun getRelayoutParams_fluidResizing_usesBaseIntent() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        task.baseIntent =
+            android.content
+                .Intent()
+                .setComponent(
+                    android.content.ComponentName("com.google.android.youtube", "Activity")
+                )
+        task.baseActivity = android.content.ComponentName("", "")
+        val decoration = setUpWindowDecoration(task)
+        val relayoutParams = decoration.getRelayoutParams(task)
+        assertNotNull(relayoutParams)
+    }
+
     companion object {
         private const val DEFAULT_DESK_ID = 0
     }
