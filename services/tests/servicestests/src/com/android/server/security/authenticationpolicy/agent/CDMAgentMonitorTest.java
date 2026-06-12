@@ -18,23 +18,29 @@ package com.android.server.security.authenticationpolicy.agent;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static com.google.common.truth.Truth.assertThat;
 
+import android.companion.ActionRequest;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.DevicePresenceEvent;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnAssociationsChangedListener;
 import android.companion.IOnDevicePresenceEventListener;
+import android.companion.DeviceId;
+import android.companion.IOnTransportsChangedListener;
 import android.content.Context;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import org.mockito.Mockito;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -65,22 +71,28 @@ public class CDMAgentMonitorTest {
     private ICompanionDeviceManager mMockService;
     @Mock
     private CDMAgentMonitor.Listener mMockListener;
+
     private CompanionDeviceManager mCompanionDeviceManager;
     private Handler mHandler;
     private CDMAgentMonitor mMonitor;
 
+    private TestableLooper mTestableLooper;
+
     @Before
-    public void setUp() throws RemoteException {
+    public void setUp() throws Exception {
         when(mMockContext.getUserId()).thenReturn(USER_ID);
+        when(mMockContext.getOpPackageName()).thenReturn("pkg");
         when(mMockService.getAllAssociationsForUser(anyInt())).thenReturn(Collections.emptyList());
 
         mCompanionDeviceManager = new CompanionDeviceManager(mMockService, mMockContext);
-        mHandler = new Handler(TestableLooper.get(this).getLooper());
+        mTestableLooper = TestableLooper.get(this);
+        mHandler = new Handler(mTestableLooper.getLooper());
 
-        mMonitor = new CDMAgentMonitor(mHandler, USER_ID, mCompanionDeviceManager, mMockListener);
+        mMonitor = new CDMAgentMonitor(
+                mHandler, USER_ID, mCompanionDeviceManager, mMockListener);
 
         mMonitor.start();
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
     }
 
     @Test
@@ -97,7 +109,7 @@ public class CDMAgentMonitorTest {
         AssociationInfo association = createAssociation(1, true);
 
         captor.getValue().onAssociationsChanged(List.of(association));
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         verify(mMockService).setOnDevicePresenceEventListener(
                 eq(new int[]{1}), eq(SERVICE_NAME), any(), eq(USER_ID));
@@ -112,7 +124,7 @@ public class CDMAgentMonitorTest {
         AssociationInfo association = createAssociation(1, false);
 
         captor.getValue().onAssociationsChanged(List.of(association));
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         // Should NOT call setOnDevicePresenceEventListener, but instead remove any existing ones
         verify(mMockService, atLeastOnce()).removeOnDevicePresenceEventListener(eq(SERVICE_NAME),
@@ -130,7 +142,7 @@ public class CDMAgentMonitorTest {
         AssociationInfo nonAgent = createAssociation(2, false);
 
         captor.getValue().onAssociationsChanged(List.of(agent, nonAgent));
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         // Verify that only the agent's ID is passed to the presence listener
         verify(mMockService).setOnDevicePresenceEventListener(
@@ -147,7 +159,7 @@ public class CDMAgentMonitorTest {
         AssociationInfo association = createAssociation(associationId, true);
 
         assocCaptor.getValue().onAssociationsChanged(List.of(association));
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
                 ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
@@ -160,7 +172,7 @@ public class CDMAgentMonitorTest {
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(event);
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         verify(mMockListener).onAgentConnectionStarted(associationId);
     }
@@ -175,7 +187,7 @@ public class CDMAgentMonitorTest {
         AssociationInfo association = createAssociation(associationId, true);
 
         assocCaptor.getValue().onAssociationsChanged(List.of(association));
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
                 ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
@@ -188,7 +200,7 @@ public class CDMAgentMonitorTest {
                 .build();
 
         presenceCaptor.getValue().onDevicePresence(event);
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         verify(mMockListener).onAgentConnectionStopped(associationId);
     }
@@ -200,10 +212,91 @@ public class CDMAgentMonitorTest {
         verify(mMockService).addOnAssociationsChangedListener(captor.capture(), eq(USER_ID));
 
         mMonitor.stop();
-        TestableLooper.get(this).processAllMessages();
+        mTestableLooper.processAllMessages();
 
         verify(mMockService).removeOnAssociationsChangedListener(eq(captor.getValue()),
                 eq(USER_ID));
+    }
+
+    @Test
+    public void testPresenceEvent_Connected_requestsTransportActivation() throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        DevicePresenceEvent event = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(event);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+
+        ActionRequest request = actionCaptor.getValue();
+        assertThat(request.getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(request.getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+    }
+
+    @Test
+    public void testPresenceEvent_Disconnected_requestsTransportDeactivation() throws Exception {
+        ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
+                ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
+        verify(mMockService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
+
+        int associationId = 123;
+        AssociationInfo association = createAssociation(associationId, true);
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID))).thenReturn(List.of(association));
+
+        assocCaptor.getValue().onAssociationsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<IOnDevicePresenceEventListener> presenceCaptor =
+                ArgumentCaptor.forClass(IOnDevicePresenceEventListener.class);
+        verify(mMockService).setOnDevicePresenceEventListener(
+                any(), eq(SERVICE_NAME), presenceCaptor.capture(), eq(USER_ID));
+
+        // 1. First trigger connection
+        DevicePresenceEvent connectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_CONNECTED)
+                .build();
+        presenceCaptor.getValue().onDevicePresence(connectEvent);
+        mTestableLooper.processAllMessages();
+
+        // 2. Now disconnect
+        DevicePresenceEvent disconnectEvent = new DevicePresenceEvent.Builder()
+                .setAssociationId(associationId)
+                .setEvent(DevicePresenceEvent.EVENT_BT_DISCONNECTED)
+                .build();
+
+        presenceCaptor.getValue().onDevicePresence(disconnectEvent);
+        mTestableLooper.processAllMessages();
+
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService, Mockito.times(2)).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+
+        List<ActionRequest> requests = actionCaptor.getAllValues();
+        assertThat(requests.get(0).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(0).getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+        assertThat(requests.get(1).getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(requests.get(1).getOperation()).isEqualTo(ActionRequest.OP_DEACTIVATE);
     }
 
     private AssociationInfo createAssociation(int id, boolean isAgent) {
@@ -211,5 +304,70 @@ public class CDMAgentMonitorTest {
                 .setDisplayName("Device")
                 .setRemoteAiAgentSupported(isAgent)
                 .build();
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_transportReady_sendsMessage() throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(true);
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(deviceId, payload);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{associationId})
+        );
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_transportNotReady_queuesAndFlushes() throws Exception {
+        final int associationId = 123;
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAssociationByDeviceId(eq(USER_ID), eq(deviceId)))
+                .thenReturn(association);
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(false);
+
+        // Capture transport listener
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(deviceId, payload);
+        mTestableLooper.processAllMessages();
+
+        // Verify message NOT sent yet
+        verify(mMockService, Mockito.never()).sendMessage(anyInt(), any(), any());
+
+        // Verify transport activation requested
+        ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+        assertThat(actionCaptor.getValue().getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(actionCaptor.getValue().getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+
+        // Simulate transport connected
+        transportsListener.onTransportsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        // Verify message is now sent (flushed)
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{associationId})
+        );
     }
 }

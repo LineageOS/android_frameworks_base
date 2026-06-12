@@ -629,7 +629,6 @@ public final class AuthenticationPolicyManager {
      * @param testSourceDevice the test source device information to use instead of the device
      *                         under test
      * @param deviceId the ID of the device where this request will be processed
-     * @param requestingPackageName the package name of the app requesting authentication
      * @param callbackExecutor the executor on which to invoke the callback
      * @param callback the receiver for the encrypted request on success, or an exception on failure
      */
@@ -642,72 +641,19 @@ public final class AuthenticationPolicyManager {
     public void createTestCrossDeviceAuthenticationRequest(
             @NonNull CrossDeviceAuthenticationSourceDeviceInfo testSourceDevice,
             @NonNull DeviceId deviceId,
-            @NonNull String requestingPackageName,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
         Objects.requireNonNull(testSourceDevice, "testSourceDevice cannot be null");
         Objects.requireNonNull(deviceId, "deviceId cannot be null");
-        Objects.requireNonNull(requestingPackageName, "requestingPackageName cannot be null");
         Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
         Objects.requireNonNull(callback, "callback cannot be null");
 
         try {
             mAuthenticationPolicyService.createTestCrossDeviceAuthenticationRequest(
-                    testSourceDevice, deviceId, requestingPackageName,
+                    testSourceDevice, deviceId,
                     new ICreateCrossDeviceAuthenticationCallback.Stub() {
                         @Override
                         public void onSuccess(byte[] result) {
-                            final long identity = Binder.clearCallingIdentity();
-                            try {
-                                callbackExecutor.execute(() -> callback.onResult(result));
-                            } finally {
-                                Binder.restoreCallingIdentity(identity);
-                            }
-                        }
-
-                        @Override
-                        public void onError(int errorCode, String errorMessage) {
-                            final long identity = Binder.clearCallingIdentity();
-                            try {
-                                callbackExecutor.execute(() -> callback.onError(
-                                        new CrossDeviceAuthenticationException(
-                                            errorCode, errorMessage)));
-                            } finally {
-                                Binder.restoreCallingIdentity(identity);
-                            }
-                        }
-                    });
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Deserializes a cross device authentication request for testing.
-     *
-     * @param encryptedRequest the encrypted request
-     * @return the deserialized device info
-     */
-    @TestApi
-    @RequiresPermission(allOf = {
-            android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES,
-            android.Manifest.permission.TEST_BIOMETRIC
-    })
-    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
-    public void deserializeTestCrossDeviceAuthenticationRequest(
-            @NonNull byte[] encryptedRequest,
-            @NonNull @CallbackExecutor Executor callbackExecutor,
-            @NonNull OutcomeReceiver<CrossDeviceAuthenticationSourceDeviceInfo, CrossDeviceAuthenticationException> callback) {
-        Objects.requireNonNull(encryptedRequest, "encryptedRequest cannot be null");
-        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
-        Objects.requireNonNull(callback, "callback cannot be null");
-
-        try {
-            mAuthenticationPolicyService.deserializeTestCrossDeviceAuthenticationRequest(
-                    encryptedRequest,
-                    new IDeserializeCrossDeviceAuthenticationCallback.Stub() {
-                        @Override
-                        public void onSuccess(CrossDeviceAuthenticationSourceDeviceInfo result) {
                             final long identity = Binder.clearCallingIdentity();
                             try {
                                 callbackExecutor.execute(() -> callback.onResult(result));

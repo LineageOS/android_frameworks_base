@@ -3357,16 +3357,19 @@ package android.security {
 package android.security.authenticationpolicy {
 
   @FlaggedApi("android.security.secure_lockdown") public final class AuthenticationPolicyManager {
-    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES, android.Manifest.permission.TEST_BIOMETRIC}) public void createTestCrossDeviceAuthenticationRequest(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo, @NonNull android.companion.DeviceId, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
-    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES, android.Manifest.permission.TEST_BIOMETRIC}) public void deserializeTestCrossDeviceAuthenticationRequest(@NonNull byte[], @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo, android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES, android.Manifest.permission.TEST_BIOMETRIC}) public void createTestCrossDeviceAuthenticationRequest(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo, @NonNull android.companion.DeviceId, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setSecureLockDeviceTestStatus(boolean);
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public final class CrossDeviceAuthenticationSourceDeviceInfo implements android.os.Parcelable {
     method public int describeContents();
+    method @NonNull public static byte[] getBytesFromUuid(@NonNull java.util.UUID);
     method @NonNull public String getPackageName();
     method @NonNull public java.util.List<android.content.pm.Signature> getSignatures();
     method @NonNull public java.time.Instant getTimestamp();
+    method @NonNull public java.util.UUID getUuid();
+    method @NonNull public byte[] getUuidBytes();
+    method @NonNull public static java.util.UUID getUuidFromBytes(@NonNull byte[]);
     method public boolean isDeviceAutomotive();
     method public boolean isDeviceLocked();
     method public boolean isDevicePc();
@@ -3379,7 +3382,8 @@ package android.security.authenticationpolicy {
   }
 
   @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") public static final class CrossDeviceAuthenticationSourceDeviceInfo.Builder {
-    ctor public CrossDeviceAuthenticationSourceDeviceInfo.Builder();
+    ctor public CrossDeviceAuthenticationSourceDeviceInfo.Builder(@NonNull byte[]);
+    ctor public CrossDeviceAuthenticationSourceDeviceInfo.Builder(@NonNull java.util.UUID);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo build();
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceAutomotive(boolean);
     method @NonNull public android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo.Builder setDeviceLocked(boolean);

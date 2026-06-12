@@ -20,7 +20,10 @@ import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import android.annotation.TestApi;
 import android.content.pm.Signature;
 import android.os.Parcel;
@@ -29,6 +32,7 @@ import android.os.Parcelable;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Represents the fully populated cross-device payload, forming a superset
@@ -39,6 +43,7 @@ import java.util.Objects;
 @SuppressLint("MissingGetterMatchingBuilder")
 // LINT.IfChange
 public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelable {
+    private final byte[] mUuidBytes;
     private final String mPackageName;
     private final List<Signature> mSignatures;
     private final boolean mWasCallingPackageInForeground;
@@ -51,6 +56,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     private final boolean mIsDeviceLocked;
 
     private CrossDeviceAuthenticationSourceDeviceInfo(
+            @NonNull byte[] uuid,
             @NonNull String packageName,
             @NonNull List<Signature> signatures,
             boolean wasCallingPackageInForeground,
@@ -61,6 +67,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             boolean isXrPeripheral,
             boolean isDeviceSecure,
             boolean isDeviceLocked) {
+        mUuidBytes = Objects.requireNonNull(uuid).clone();
         mPackageName = Objects.requireNonNull(packageName);
         mSignatures = List.copyOf(signatures);
         mWasCallingPackageInForeground = wasCallingPackageInForeground;
@@ -74,6 +81,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     }
 
     private CrossDeviceAuthenticationSourceDeviceInfo(Parcel in) {
+        mUuidBytes = in.createByteArray();
         mPackageName = in.readString();
         mSignatures = in.createTypedArrayList(Signature.CREATOR);
         mWasCallingPackageInForeground = in.readBoolean();
@@ -84,6 +92,16 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
         mIsXrPeripheral = in.readBoolean();
         mIsDeviceSecure = in.readBoolean();
         mIsDeviceLocked = in.readBoolean();
+    }
+
+    @NonNull
+    public byte[] getUuidBytes() {
+        return mUuidBytes;
+    }
+
+    @NonNull
+    public UUID getUuid() {
+        return getUuidFromBytes(mUuidBytes);
     }
 
     @NonNull
@@ -136,6 +154,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeByteArray(mUuidBytes);
         dest.writeString(mPackageName);
         dest.writeTypedList(mSignatures);
         dest.writeBoolean(mWasCallingPackageInForeground);
@@ -165,18 +184,25 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
     @TestApi
     @SuppressLint("MissingGetterMatchingBuilder")
     public static final class Builder {
-        private String mPackageName;
+        private final byte[] mUuid;
+        private String mPackageName = "";
         private List<Signature> mSignatures = List.of();
-        private boolean mWasCallingPackageInForeground;
+        private boolean mWasCallingPackageInForeground = false;
         private Instant mTimestamp = Instant.now();
-        private boolean mIsPc;
-        private boolean mIsWatch;
-        private boolean mIsAutomotive;
-        private boolean mIsXrPeripheral;
-        private boolean mIsDeviceSecure;
-        private boolean mIsDeviceLocked;
+        private boolean mIsPc = false;
+        private boolean mIsWatch = false;
+        private boolean mIsAutomotive = false;
+        private boolean mIsXrPeripheral = false;
+        private boolean mIsDeviceSecure = false;
+        private boolean mIsDeviceLocked = false;
 
-        public Builder() {}
+        public Builder(@NonNull UUID uuid) {
+            mUuid = getBytesFromUuid(Objects.requireNonNull(uuid));
+        }
+
+        public Builder(@NonNull byte[] uuidBytes) {
+            mUuid = Objects.requireNonNull(uuidBytes).clone();
+        }
 
         @NonNull
         public Builder setPackageName(@NonNull String packageName) {
@@ -244,6 +270,7 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
             Objects.requireNonNull(mPackageName, "packageName cannot be null");
             Objects.requireNonNull(mTimestamp, "timestamp cannot be null");
             return new CrossDeviceAuthenticationSourceDeviceInfo(
+                    mUuid,
                     mPackageName,
                     mSignatures,
                     mWasCallingPackageInForeground,
@@ -256,6 +283,37 @@ public final class CrossDeviceAuthenticationSourceDeviceInfo implements Parcelab
                     mIsDeviceLocked
             );
         }
+    }
+
+    /**
+     * Converts a UUID to a byte array.
+     *
+     * @param uuid the UUID to convert
+     * @return the byte array representation of the UUID
+     */
+    public static @NonNull byte[] getBytesFromUuid(@NonNull UUID uuid) {
+        ByteBuffer bytes = ByteBuffer.allocate(16);
+        bytes.order(ByteOrder.BIG_ENDIAN);
+        bytes.putLong(uuid.getMostSignificantBits());
+        bytes.putLong(uuid.getLeastSignificantBits());
+        return bytes.array();
+    }
+
+    /**
+     * Converts a byte array to a UUID.
+     *
+     * @param bytes the byte array representation of the UUID
+     * @return the UUID
+     * @throws IllegalArgumentException if the byte array is not 16 bytes
+     */
+    public static @NonNull UUID getUuidFromBytes(@NonNull byte[] bytes) {
+        if (bytes.length != 16) {
+            throw new IllegalArgumentException("Must be 16 bytes to be a valid UUID.");
+        }
+
+        ByteBuffer buffer = ByteBuffer.wrap(bytes);
+        buffer.order(ByteOrder.BIG_ENDIAN);
+        return new UUID(buffer.getLong(), buffer.getLong());
     }
 }
 // LINT.ThenChange(frameworks/base/core/proto/android/server/cross_device_authenticated_payload.proto)

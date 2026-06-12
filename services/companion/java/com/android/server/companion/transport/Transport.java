@@ -17,6 +17,7 @@
 package com.android.server.companion.transport;
 
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_CROSS_DEVICE_SYNC;
+import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_FROM_WEARABLE;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PCC;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PING;
@@ -379,7 +380,8 @@ public abstract class Transport {
             case MESSAGE_ONEWAY_FROM_WEARABLE:
             case MESSAGE_ONEWAY_TO_WEARABLE:
             case MESSAGE_ONEWAY_TASK_CONTINUITY:
-            case MESSAGE_ONEWAY_CROSS_DEVICE_SYNC: {
+            case MESSAGE_ONEWAY_CROSS_DEVICE_SYNC:
+            case MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION: {
                 callback(message, data);
                 break;
             }

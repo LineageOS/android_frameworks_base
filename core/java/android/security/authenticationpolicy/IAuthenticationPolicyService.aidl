@@ -64,14 +64,18 @@ interface IAuthenticationPolicyService {
     void isWatchRangingAvailable(in IProximityResultCallback resultCallback);
 
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
-    void createCrossDeviceAuthenticationRequest(in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
+    void createCrossDeviceAuthenticationRequest(in DeviceId deviceId,
+            in String requestingPackageName,
+            in ICreateCrossDeviceAuthenticationCallback callback);
 
     @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
-    void parseCrossDeviceAuthenticationRequest(in byte[] encryptedRequest, in String originatingPackage, in IParseCrossDeviceAuthenticationCallback callback);
+    void parseCrossDeviceAuthenticationRequest(in byte[] encryptedRequest,
+            in String originatingPackage,
+            in IParseCrossDeviceAuthenticationCallback callback);
 
     @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
-    void createTestCrossDeviceAuthenticationRequest(in CrossDeviceAuthenticationSourceDeviceInfo deviceProps, in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
-
-    @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
-    void deserializeTestCrossDeviceAuthenticationRequest(in byte[] encryptedRequest, in IDeserializeCrossDeviceAuthenticationCallback callback);
+    void createTestCrossDeviceAuthenticationRequest(
+            in CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
+            in DeviceId deviceId,
+            in ICreateCrossDeviceAuthenticationCallback callback);
 }

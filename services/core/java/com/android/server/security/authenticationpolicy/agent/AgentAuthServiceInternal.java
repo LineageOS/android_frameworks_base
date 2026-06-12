@@ -35,13 +35,7 @@ public interface AgentAuthServiceInternal {
     void createTestCrossDeviceAuthenticationRequest(
             CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
             DeviceId deviceId,
-            String requestingPackageName,
             ICreateCrossDeviceAuthenticationCallback callback);
-
-    /** Deserializes a test cross-device authentication request. */
-    void deserializeTestCrossDeviceAuthenticationRequest(
-            byte[] encryptedRequest,
-            IDeserializeCrossDeviceAuthenticationCallback callback);
 
     /** Parses a cross-device authentication request. */
     void parseCrossDeviceAuthenticationRequest(
