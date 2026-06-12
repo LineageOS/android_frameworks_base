@@ -314,3 +314,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "read_serviceability_device_identifiers_permission_enabled"
+    namespace: "security"
+    description: "Enable READ_SERVICEABILITY_DEVICE_IDENTIFIERS permission"
+    bug: "520409202"
+}
