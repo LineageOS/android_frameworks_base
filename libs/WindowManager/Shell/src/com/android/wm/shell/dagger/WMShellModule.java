@@ -197,7 +197,6 @@ import com.android.wm.shell.pip.PipTransitionController;
 import com.android.wm.shell.pip2.phone.PipDisplayTransferHandler;
 import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
 import com.android.wm.shell.recents.RecentsTransitionStateTracker;
@@ -859,11 +858,13 @@ public abstract class WMShellModule {
             ShellTaskOrganizer shellTaskOrganizer,
             @ShellMainThread ShellExecutor mainExecutor,
             ShellInit shellInit,
-            DesktopHomeScreenPeekState desktopHomeScreenPeekState) {
+            DesktopHomeScreenPeekState desktopHomeScreenPeekState,
+            Transitions transitions) {
         return new DesktopScrimController(
                 desktopRemoteListener, shellController, rootTaskDisplayAreaOrganizer,
                 keyguardManager, displayController, desktopUserRepositories,
-                shellTaskOrganizer, mainExecutor, shellInit, desktopHomeScreenPeekState);
+                shellTaskOrganizer, mainExecutor, shellInit, desktopHomeScreenPeekState,
+                transitions);
     }
 
     @WMSingleton

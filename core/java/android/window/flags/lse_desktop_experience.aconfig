@@ -159,6 +159,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_transition_observer_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Registers DesktopScrimController as transition observer to update scrim on transition finished."
+    bug: "519857304"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_use_divider_bar_signal"
     namespace: "lse_desktop_experience"
     description: "Uses the tiling divider bar visibility as the signal for applying desktop scrim for tiled tasks."
