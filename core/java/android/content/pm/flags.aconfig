@@ -411,3 +411,9 @@ flag {
     bug: "518919028"
 }
 
+flag {
+    name: "use_three_button_sideloading_app_screen"
+    namespace: "package_manager_service"
+    description: "Flag used to enable/disable three button sideloading app screen"
+    bug: "522233838"
+}
