@@ -424,3 +424,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "min_brightness_override_enabled"
+    namespace: "display_manager"
+    description: "Enables the min brightness override."
+    bug: "522683316"
+}
