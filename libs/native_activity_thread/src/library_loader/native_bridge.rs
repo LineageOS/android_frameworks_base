@@ -21,6 +21,11 @@ use native_activity_thread_bindgen::{
 use rustutils::android::system_properties;
 use std::ffi::CString;
 
+pub fn native_bridge_initialized() -> bool {
+    // SAFETY: This function safely returns a boolean state from the native library.
+    unsafe { NativeBridgeInitialized() }
+}
+
 /// # Safety
 ///
 /// Users must call this function in a single-threaded process.
@@ -63,8 +68,7 @@ pub fn pre_initialize_native_bridge(instruction_set: Option<&str>, app_data_dir:
         "pre-initializing native bridge isa: {:?}, app_data_dir: {:?}",
         instruction_set, app_data_dir
     );
-    // SAFETY: This function safely returns a boolean state from the native library.
-    if unsafe { NativeBridgeInitialized() } {
+    if native_bridge_initialized() {
         // This process is forked from an app zygote. Skip re-initializing the library.
         return;
     }
@@ -88,8 +92,7 @@ pub fn pre_initialize_native_bridge(instruction_set: Option<&str>, app_data_dir:
 
 pub fn initialize_native_bridge(instruction_set: Option<&str>) {
     debug!("Initializing native bridge isa: {:?}", instruction_set);
-    // SAFETY: This function safely returns a boolean state from the native library.
-    if unsafe { NativeBridgeInitialized() } {
+    if native_bridge_initialized() {
         info!("Native bridge already initialized, skipping initialization");
         return;
     }

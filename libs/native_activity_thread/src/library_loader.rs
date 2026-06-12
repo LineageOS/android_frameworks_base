@@ -18,7 +18,7 @@ use libc::{RTLD_GLOBAL, RTLD_LOCAL, RTLD_NOW, dlopen};
 use log::debug;
 use native_activity_thread_bindgen::{
     ANDROID_NAMESPACE_TYPE_EXEMPT_LIST_ENABLED, ANDROID_NAMESPACE_TYPE_ISOLATED,
-    ANDROID_NAMESPACE_TYPE_SHARED,
+    ANDROID_NAMESPACE_TYPE_SHARED, NativeBridgeLoadLibraryExt,
 };
 use nix::{
     fcntl::{OFlag, open},
@@ -41,8 +41,8 @@ mod utils_tests;
 
 pub use namespace::{LinkerNamespace, NamespaceType, last_dl_error};
 pub use native_bridge::{
-    initialize_native_bridge, load_native_bridge_library, pre_initialize_native_bridge,
-    prefork_native_bridge,
+    initialize_native_bridge, load_native_bridge_library, native_bridge_initialized,
+    pre_initialize_native_bridge, prefork_native_bridge,
 };
 
 use crate::library_loader::utils::*;
@@ -115,16 +115,35 @@ impl NamespaceFactory {
     fn load_denylist_once() {
         static LOAD_DENYLIST_ONCE: Once = Once::new();
         LOAD_DENYLIST_ONCE.call_once(|| {
-            // SAFETY: `libandroid_native_denylist.so` is a system library, and
-            //         remains loaded for the lifetime of the process.
-            let library_handle = unsafe {
-                dlopen(c"libandroid_native_denylist.so".as_ptr(), RTLD_GLOBAL | RTLD_NOW)
+            let ns_type = if native_bridge_initialized() {
+                NamespaceType::Bridged
+            } else {
+                NamespaceType::Native
             };
+            let library_handle = match ns_type {
+                NamespaceType::Native => {
+                    // SAFETY: `libandroid_native_denylist.so` is a system library, and
+                    //         remains loaded for the lifetime of the process.
+                    unsafe {
+                        dlopen(c"libandroid_native_denylist.so".as_ptr(), RTLD_GLOBAL | RTLD_NOW)
+                    }
+                }
+                NamespaceType::Bridged => {
+                    // SAFETY: `libandroid_native_denylist.so` is a system library, and
+                    //         remains loaded for the lifetime of the process.
+                    //         We pass `ns = null_mut()` to load it into the default guest namespace.
+                    unsafe {
+                        NativeBridgeLoadLibraryExt(
+                            c"libandroid_native_denylist.so".as_ptr(),
+                            RTLD_GLOBAL | RTLD_NOW,
+                            std::ptr::null_mut(),
+                        )
+                    }
+                }
+            };
+
             if library_handle.is_null() {
-                panic!(
-                    "Failed to preload the denylist library: {}",
-                    last_dl_error(NamespaceType::Native)
-                );
+                panic!("Failed to preload the denylist library: {}", last_dl_error(ns_type));
             }
         });
     }
