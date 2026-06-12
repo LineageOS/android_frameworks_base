@@ -21278,8 +21278,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     : "";
         }
 
-        final ActiveAdmin requiredAdmin =
+        ActiveAdmin requiredAdmin =
                         mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
+        if (Flags.multiUserManagementDeviceProvisioning() && requiredAdmin == null) {
+            // STOPSHIP(b/488989968): Update logic after fully migrating to AdminRecord.
+            requiredAdmin = mDeviceAdmins.getActiveAdminUnchecked(caller);
+        }
         final String esid = requiredAdmin != null ? requiredAdmin.mEnrollmentSpecificId : null;
         return esid != null ? esid : "";
     }
@@ -21338,7 +21342,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
                 saveSettingsLocked(userId);
             } else {
-                final ActiveAdmin owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                final ActiveAdmin owner = Flags.multiUserManagementDeviceProvisioning()
+                        ? mDeviceAdmins.getActiveAdminUnchecked(caller)
+                        : mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
                 // As the caller is the system, it must specify the component name of the profile
                 // owner as a safety check.
                 Preconditions.checkCallAuthorization(
@@ -21346,7 +21352,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         String.format(
                                 "The Profile Owner or Device Owner may only set the Organization ID"
                                     + " on its own user, called on user %d but owner user is %d",
-                                userId, owner.getUserHandle().getIdentifier()));
+                                userId,
+                                owner != null ? owner.getUserHandle().getIdentifier() : -1));
                 Preconditions.checkState(
                         TextUtils.isEmpty(owner.mOrganizationId)
                                 || owner.mOrganizationId.equals(organizationId),
