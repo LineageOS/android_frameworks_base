@@ -34,7 +34,16 @@ public final class SingleCompactionStats {
     private final long[] mRssAfterCompaction;
     public @CachedAppOptimizer.CompactSource int mSourceType;
     public String mProcessName;
+    /**
+     * The process name used for stats logging.
+     * To save space:
+     * - Empty string if the process name is null or matches the package name.
+     * - The suffix (e.g. ":isolated") if it starts with the package name.
+     * - The full process name otherwise.
+     */
+    public final String mProcessNameForStats;
     public final int mUid;
+    public final int mPid;
     public long mDeltaAnonRssKBs;
     public long mZramConsumedKBs;
     public long mAnonMemFreedKBs;
@@ -45,14 +54,22 @@ public final class SingleCompactionStats {
     public @ActivityManagerInternal.OomAdjReason int mOomAdjReason;
 
     SingleCompactionStats(long[] rss, @CachedAppOptimizer.CompactSource int source,
-            String processName,
+            String processName, String packageName,
             long deltaAnonRss, long zramConsumed, long anonMemFreed, long origAnonRss,
             long cpuTimeMillis, int procState, int oomAdj,
-            @ActivityManagerInternal.OomAdjReason int oomAdjReason, int uid) {
+            @ActivityManagerInternal.OomAdjReason int oomAdjReason, int uid, int pid) {
         mRssAfterCompaction = rss;
         mSourceType = source;
         mProcessName = processName;
+        if (processName == null || processName.equals(packageName)) {
+            mProcessNameForStats = "";
+        } else if (packageName != null && processName.startsWith(packageName + ":")) {
+            mProcessNameForStats = processName.substring(packageName.length());
+        } else {
+            mProcessNameForStats = processName;
+        }
         mUid = uid;
+        mPid = pid;
         mDeltaAnonRssKBs = deltaAnonRss;
         mZramConsumedKBs = zramConsumed;
         mAnonMemFreedKBs = anonMemFreed;
@@ -91,7 +108,7 @@ public final class SingleCompactionStats {
         if (mRandom.nextFloat() < STATSD_SAMPLE_RATE || Flags.unsampledCompactAtomLogging()) {
             FrameworkStatsLog.write(FrameworkStatsLog.APP_COMPACTED_V2, mUid, mProcState,
                     mOomAdj, mDeltaAnonRssKBs, mZramConsumedKBs, mCpuTimeMillis, mOrigAnonRss,
-                    mOomAdjReason);
+                    mOomAdjReason, mPid, mProcessNameForStats);
         }
     }
 }
