@@ -132,9 +132,6 @@ public final class Bitmap implements Parcelable {
 
     private static final long UNDEFINED_SOURCE_ID = -1;
 
-    private static final boolean sNativeAllocationRegistryDedupeEnabled =
-            Flags.nativeAllocationRegistryDedupeAshmemBitmaps();
-
     private long mId;
 
     // source id of the bitmap where this bitmap was created from, e.g.
@@ -306,7 +303,7 @@ public final class Bitmap implements Parcelable {
     private void registerNativeAllocation(boolean malloc) {
         final int size = getAllocationByteCount();
 
-        boolean isShared = sNativeAllocationRegistryDedupeEnabled &&
+        boolean isShared = Flags.nativeAllocationRegistryDedupeAshmemBitmaps() &&
                            (isShared() ||
                             (nativeIsImmutable(mNativePtr) && getConfig() == Config.HARDWARE));
 
