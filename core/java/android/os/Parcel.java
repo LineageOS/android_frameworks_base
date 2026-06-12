@@ -22,7 +22,7 @@ import static com.android.internal.util.Preconditions.checkArgument;
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.FlaggedApi;
+
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -861,7 +861,7 @@ public final class Parcel {
      * @throws ReadOnlyBufferException if the buffer is read-only.
      * @throws BufferOverflowException if the buffer is too small.
      */
-    @FlaggedApi(Flags.FLAG_PARCEL_MARSHALL_BYTEBUFFER)
+
     public final void marshall(@NonNull ByteBuffer buffer) {
         if (buffer == null) {
             throw new NullPointerException();
@@ -898,7 +898,7 @@ public final class Parcel {
      *
      * @param buffer will read buffer.remaining() bytes from the buffer.
      */
-    @FlaggedApi(Flags.FLAG_PARCEL_MARSHALL_BYTEBUFFER)
+
     public final void unmarshall(@NonNull ByteBuffer buffer) {
         if (buffer == null) {
             throw new NullPointerException();
