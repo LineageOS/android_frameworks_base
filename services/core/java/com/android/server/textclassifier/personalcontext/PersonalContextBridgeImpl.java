@@ -67,7 +67,9 @@ public class PersonalContextBridgeImpl extends PersonalContextBridge {
             @NonNull String sessionId,
             @NonNull TextClassification.Request request,
             @NonNull ITextClassifierCallback callback) {
-        if (!isPersonalContextEnabled()) {
+        if (!isPersonalContextEnabled()
+                || LocalServices.getService(PersonalContextManagerInternal.class) == null) {
+            Slog.w(TAG, "Personal context not enabled. Skipping wrapping callback.");
             return callback;
         }
         return new MergeCallback(new TextClassificationKey(sessionId, request), callback);
