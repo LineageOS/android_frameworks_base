@@ -2119,7 +2119,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 clientProcState = PROCESS_STATE_CACHED_EMPTY;
             }
             // LINT.ThenChange(
-            //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_Cached)
+            //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_Cached|
+            //     ProcStateController.java:ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
             String adjType = null;
 
             // LINT.IfChange(computeServiceHostOomAdjLSP_BindAllowOomManagement)
@@ -2352,11 +2353,7 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
         }
 
-        // b/475982338 Inconsistent behavior in ProcStateController:
-        // ProcStateController makes the BIND_WAIVE_PRIORITY flag waive the effect of
-        // BIND_TREAT_LIKE_ACTIVITY.
-        // The rationale: the BIND_WAIVE_PRIORITY and BIND_TREAT_LIKE_ACTIVITY flags shouldn't be
-        // set at the same time. So the behavior change should be safe.
+        // LINT.IfChange(computeServiceHostOomAdjLSP_TreatLikeActivity)
         if (cr.hasFlag(Context.BIND_TREAT_LIKE_ACTIVITY)) {
             if (!dryRun) {
                 app.getServices().setTreatLikeActivity(true);
@@ -2369,6 +2366,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                 app.setAdjType("cch-as-act");
             }
         }
+        // LINT.ThenChange(
+        //     ProcStateController.java:ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
         if (cr.hasFlag(Context.BIND_ADJUST_WITH_ACTIVITY)) {
             if (adj > FOREGROUND_APP_ADJ && cr.isClientActivityVisible()) {
                 adj = FOREGROUND_APP_ADJ;

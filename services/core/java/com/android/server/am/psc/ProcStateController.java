@@ -42,6 +42,7 @@ import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
 import static android.content.Context.BIND_IMPORTANT;
+import static android.content.Context.BIND_TREAT_LIKE_ACTIVITY;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -868,6 +869,7 @@ final class ProcStateController {
 
         // TODO: b/479360024 - Implement the method.
         @ProcessState int procState = evaluatePersistentPolicy(edge);
+        procState = Math.min(procState, evaluateTreatLikeActivityPolicy(edge));
         return procState;
     }
 
@@ -907,6 +909,36 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAboveClient)
+
+    /**
+     * Evaluates the propagated process state based on the
+     * {@link android.content.Context#BIND_TREAT_LIKE_ACTIVITY} flag.
+     *
+     * @param edge The service binding edge representing the connection.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY} if the binding
+     *         has the {@link android.content.Context#BIND_TREAT_LIKE_ACTIVITY} flag, otherwise
+     *         {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    @GuardedBy("edge.getSource().mProcLock")
+    // b/475982338 Inconsistent behavior with OomAdjusterImpl:
+    // In OomAdjusterImpl, the BIND_TREAT_LIKE_ACTIVITY flag is not waived when the
+    // BIND_WAIVE_PRIORITY flag is set. In contrast, ProcStateController allows BIND_WAIVE_PRIORITY
+    // to waive the effect of BIND_TREAT_LIKE_ACTIVITY via an early exit in evaluateProcState().
+    // This behavior change should be safe because BIND_WAIVE_PRIORITY and BIND_TREAT_LIKE_ACTIVITY
+    // should not be set simultaneously.
+    // LINT.IfChange(ServiceBindingEdge_evaluateTreatLikeActivityPolicy)
+    static @ProcessState int evaluateTreatLikeActivityPolicy(@NonNull ServiceBindingEdge edge) {
+        if (edge.getSource().getProcState() > PROCESS_STATE_CACHED_ACTIVITY) {
+            return MAX_PROCESS_STATE;
+        }
+        return edge.hasFlags(BIND_TREAT_LIKE_ACTIVITY)
+                ? PROCESS_STATE_CACHED_ACTIVITY
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeServiceHostOomAdjLSP_TreatLikeActivity|
+    //     OomAdjusterImpl.java:computeServiceHostOomAdjLSP_Cached)
 
     /**
      * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to
