@@ -77,6 +77,7 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.model.StatusBarDisableFlagsVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.ChipsVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.SystemInfoCombinedVisibilityModel
 import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
@@ -89,6 +90,7 @@ import com.android.systemui.statusbar.systemstatusicons.domain.interactor.System
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.user.domain.interactor.UserLogoutInteractor
+import com.android.systemui.util.kotlin.pairwise
 import com.android.wm.shell.windowdecor.WindowDecorations
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -104,9 +106,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -603,9 +607,13 @@ constructor(
             ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
                 val showClock = shouldStatusBarBeVisible && visibilityViaDisableFlags.isClockAllowed
                 // Always use View.INVISIBLE here, so that animations work
-                VisibilityModel(showClock.toVisibleOrInvisible(), visibilityViaDisableFlags.animate)
+                VisibilityInputs(
+                    visibility = showClock.toVisibleOrInvisible(),
+                    allowedByPolicy = shouldStatusBarBeVisible,
+                    disableFlags = visibilityViaDisableFlags,
+                )
             }
-            .distinctUntilChanged()
+            .toVisibilityModel()
             .logDiffsForTable(
                 tableLogBuffer = tableLogger,
                 columnPrefix = COL_PREFIX_CLOCK,
@@ -619,19 +627,16 @@ constructor(
                 isAnyChipVisible,
                 homeStatusBarInteractor.visibilityViaDisableFlags,
             ) { shouldStatusBarBeVisible, anyChipVisible, visibilityViaDisableFlags ->
+                val allowedByPolicy = shouldStatusBarBeVisible && !anyChipVisible
                 val showNotificationIconContainer =
-                    if (anyChipVisible) {
-                        false
-                    } else {
-                        shouldStatusBarBeVisible &&
-                            visibilityViaDisableFlags.areNotificationIconsAllowed
-                    }
-                VisibilityModel(
-                    showNotificationIconContainer.toVisibleOrGone(),
-                    visibilityViaDisableFlags.animate,
+                    allowedByPolicy && visibilityViaDisableFlags.areNotificationIconsAllowed
+                VisibilityInputs(
+                    visibility = showNotificationIconContainer.toVisibleOrGone(),
+                    allowedByPolicy = allowedByPolicy,
+                    disableFlags = visibilityViaDisableFlags,
                 )
             }
-            .distinctUntilChanged()
+            .toVisibilityModel()
             .logDiffsForTable(
                 tableLogBuffer = tableLogger,
                 columnPrefix = COL_PREFIX_NOTIF_CONTAINER,
@@ -641,13 +646,18 @@ constructor(
 
     private val isSystemInfoVisible =
         combine(
-            homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
-            homeStatusBarInteractor.visibilityViaDisableFlags,
-        ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
-            val showSystemInfo =
-                shouldStatusBarBeVisible && visibilityViaDisableFlags.isSystemInfoAllowed
-            VisibilityModel(showSystemInfo.toVisibleOrGone(), visibilityViaDisableFlags.animate)
-        }
+                homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
+                homeStatusBarInteractor.visibilityViaDisableFlags,
+            ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
+                val showSystemInfo =
+                    shouldStatusBarBeVisible && visibilityViaDisableFlags.isSystemInfoAllowed
+                VisibilityInputs(
+                    visibility = showSystemInfo.toVisibleOrGone(),
+                    allowedByPolicy = shouldStatusBarBeVisible,
+                    disableFlags = visibilityViaDisableFlags,
+                )
+            }
+            .toVisibilityModel()
 
     override val systemInfoCombinedVis =
         combine(isSystemInfoVisible, animations.animationState) { sysInfoVisible, animationState ->
@@ -767,3 +777,34 @@ constructor(
 fun interface StatusBarTintColor {
     @ColorInt fun tint(viewBounds: Rect): Int
 }
+
+/**
+ * Extension to convert a flow of visibility inputs into a flow of [VisibilityModel].
+ *
+ * It uses [pairwise] to keep track of the previous state and determine if the visibility change
+ * should be animated. Specifically:
+ * - We do NOT animate if the change was triggered by a policy change (e.g. shade open/close).
+ * - We DO animate if the change was triggered only by disable flags changes, and the flags
+ *   request animation.
+ */
+private fun Flow<VisibilityInputs>.toVisibilityModel(): Flow<VisibilityModel> {
+    return this.pairwise(initialValue = null)
+        .map { (previous, current) ->
+            if (previous == null) {
+                VisibilityModel(current.visibility, shouldAnimateChange = false)
+            } else {
+                val policyChanged = current.allowedByPolicy != previous.allowedByPolicy
+                val disableFlagsChanged = current.disableFlags != previous.disableFlags
+                // Only animate if policy didn't change, but disable flags did, and they request it.
+                val animate = !policyChanged && disableFlagsChanged && current.disableFlags.animate
+                VisibilityModel(current.visibility, animate)
+            }
+        }
+        .distinctUntilChanged()
+}
+
+private data class VisibilityInputs(
+    val visibility: Int,
+    val allowedByPolicy: Boolean,
+    val disableFlags: StatusBarDisableFlagsVisibilityModel,
+)
