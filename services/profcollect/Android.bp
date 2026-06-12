@@ -44,3 +44,10 @@ java_library_static {
     static_libs: ["services.core"],
     libs: ["service-art.stubs.system_server"],
 }
+
+aconfig_declarations {
+    name: "profcollect_flags",
+    package: "com.android.server.profcollect",
+    container: "system",
+    srcs: ["flags.aconfig"],
+}
