@@ -38,6 +38,7 @@ import android.app.supervision.SupervisionRecoveryInfo
 import android.app.supervision.SupervisionRecoveryInfo.STATE_PENDING
 import android.app.supervision.SupervisionRecoveryInfo.STATE_VERIFIED
 import android.app.supervision.flags.Flags
+import android.app.usage.UsageStatsManagerInternal
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -154,6 +155,7 @@ class SupervisionServiceTest {
     @Mock private lateinit var mockDpm: DevicePolicyManager
     @Mock private lateinit var mockRoleManager: RoleManager
     @Mock private lateinit var mockStatsManager: StatsManager
+    @Mock private lateinit var mockUsageStatsManagerInternal: UsageStatsManagerInternal
 
     private lateinit var context: SupervisionContextWrapper
     private lateinit var injector: TestInjector
@@ -189,6 +191,12 @@ class SupervisionServiceTest {
 
         LocalServices.removeServiceForTest(AppBindingService::class.java)
         LocalServices.addService(AppBindingService::class.java, mockAppBindingService)
+
+        LocalServices.removeServiceForTest(UsageStatsManagerInternal::class.java)
+        LocalServices.addService(
+            UsageStatsManagerInternal::class.java,
+            mockUsageStatsManagerInternal,
+        )
 
         // Creating a temporary folder to enable access to SupervisionSettings.
         SupervisionSettings.getInstance()
@@ -1249,7 +1257,10 @@ class SupervisionServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
     fun clearPackageSuspensions_noSupervisionPackages_unsuspendsSystemEntityPackages() {
         setSupervisionEnabledForUser(USER_ID, false)
 
@@ -1303,7 +1314,11 @@ class SupervisionServiceTest {
         Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
     )
     fun setPolicy_packagePolicyTypeBlocked_unsuspendsAndHidesPackage() {
-        setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
     }
 
     @Test
@@ -1312,7 +1327,11 @@ class SupervisionServiceTest {
         Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
     )
     fun setPolicy_packagePolicyTypeAllowed_unsuspendsAndUnhidesPackage() {
-        setAndVerifyPackagePolicy(PACKAGE_POLICY_ALLOWED)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
     }
 
     @Test
@@ -1322,8 +1341,12 @@ class SupervisionServiceTest {
     )
     fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
         mockApplicationInfo(PACKAGE_NAME)
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(2).toMillis())
         setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_TIME_LIMIT_BUILDER.setTimeLimit(Duration.ofHours(1)).build()
+            PACKAGE_POLICY_TIME_LIMIT_BUILDER.setTimeLimit(Duration.ofHours(1)).build(),
+            expectedSuspended = true,
+            expectedHidden = false,
         )
     }
 
@@ -1331,14 +1354,22 @@ class SupervisionServiceTest {
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeBlocked_withoutPackageUsageApis_doesNotUnsuspendPackage() {
-        setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
     }
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
     fun setPolicy_packagePolicyTypeAllowed_withoutPackageUsageApis_doesNotUnsuspendPackage() {
-        setAndVerifyPackagePolicy(PACKAGE_POLICY_ALLOWED)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
     }
 
     @Test
@@ -1350,7 +1381,12 @@ class SupervisionServiceTest {
         setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
 
         // The policy is set to blocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
 
         // After the policy is set, the app is hidden.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1372,7 +1408,12 @@ class SupervisionServiceTest {
         setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
 
         // The policy is set to blocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
 
         // Verify that hasPendingNotification is true, then manually set it to false.
         val policyData = getPolicyData(policy)
@@ -1396,7 +1437,12 @@ class SupervisionServiceTest {
         val launchIntent = mockPackageLaunchIntent(PACKAGE_NAME)
 
         // The policy is set to unblocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_ALLOWED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
 
         // After the policy is set, the app is unhidden.
         simulatePackageAppeared(PACKAGE_NAME, USER_ID)
@@ -1419,7 +1465,12 @@ class SupervisionServiceTest {
         mockPackageLaunchIntent(PACKAGE_NAME, launchIntent = null)
 
         // The policy is set to unblocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_ALLOWED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
 
         // After the policy is set, the app is unhidden.
         simulatePackageAppeared(PACKAGE_NAME, USER_ID)
@@ -1446,7 +1497,12 @@ class SupervisionServiceTest {
             .thenThrow(PackageManager.NameNotFoundException())
 
         // The policy is set to blocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
 
         // The package disappeared callback is received for some reason.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1465,7 +1521,12 @@ class SupervisionServiceTest {
         setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
 
         // The policy is set to unblocked.
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_ALLOWED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
 
         // The package disappeared callback is received for some reason.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1483,7 +1544,12 @@ class SupervisionServiceTest {
         val policies = service.getPolicies(USER_ID)
         assertThat(policies).isEmpty()
 
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
 
         val policiesAfterInsertion = service.getPolicies(USER_ID)
         assertThat(policiesAfterInsertion).containsExactly(policy)
@@ -1547,40 +1613,55 @@ class SupervisionServiceTest {
         assertThat(service.hasValidRecoveryMethod(USER_ID)).isTrue()
     }
 
-    private fun setAndVerifyPackagePolicy(policy: PackageUsagePolicy): PackageUsagePolicy {
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        service.setPolicy(USER_ID, policy)
+    private fun setAndVerifyPackagePolicy(
+        policy: PackageUsagePolicy,
+        expectedSuspended: Boolean,
+        expectedHidden: Boolean,
+        userId: Int = USER_ID,
+    ): PackageUsagePolicy {
+        setSupervisionEnabledForUserInternal(userId, true)
+        service.setPolicy(userId, policy)
         awaitServiceThreadIdle()
 
-        val expectedSuspended = policy.type == PackageUsagePolicy.TYPE_TIME_LIMIT
         if (Flags.enableSupervisionPackageUsageApis()) {
-            verifyPackageSuspendedBySystem(expectedSuspended)
+            verifyPackageSuspendedBySystem(expectedSuspended, userId)
+            if (
+                expectedSuspended ||
+                    (policy.type == PackageUsagePolicy.TYPE_ALLOWED ||
+                        policy.type == PackageUsagePolicy.TYPE_BLOCKED)
+            ) {
+                verify(mockUsageStatsManagerInternal)
+                    .removeAppUsageLimit(
+                        eq(userId),
+                        eq(policy.packageName),
+                        eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                    )
+            }
         } else {
             verifyPackageSuspendedBySystemNotCalled()
         }
 
-        val expectedHidden = policy.type == PackageUsagePolicy.TYPE_BLOCKED
         verify(mockDpmInternal)
             .setApplicationHiddenBySystem(
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
                 eq(policy.packageName),
-                eq(USER_ID),
+                eq(userId),
                 eq(expectedHidden),
             )
 
-        verifySupervisionAppServiceEvent(USER_ID) {
-            verify(it).onSetSupervisionEnabled(eq(USER_ID), eq(true))
+        verifySupervisionAppServiceEvent(userId) {
+            verify(it).onSetSupervisionEnabled(eq(userId), eq(true))
             // Supervision apps are notified of the policy change.
             verify(it).onPolicyChanged(eq(policy))
         }
         return policy
     }
 
-    private fun verifyPackageSuspendedBySystem(suspended: Boolean) {
+    private fun verifyPackageSuspendedBySystem(suspended: Boolean, userId: Int = USER_ID) {
         val captor = argumentCaptor<SuspendDialogInfo>()
         verify(mockPackageManagerInternal)
             .setPackagesSuspendedBySystemEntity(
-                eq(USER_ID),
+                eq(userId),
                 eq(arrayOf(PACKAGE_NAME)),
                 eq(suspended),
                 eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
@@ -1594,6 +1675,27 @@ class SupervisionServiceTest {
             assertThat(dialogInfo.dialogMessage).isNotNull()
             assertThat(dialogInfo.neutralButtonText).isNotNull()
         }
+    }
+
+    private fun captureAppUsageLimitListener(): UsageStatsManagerInternal.AppUsageLimitListener {
+        val listenerCaptor = argumentCaptor<UsageStatsManagerInternal.AppUsageLimitListener>()
+        verify(mockUsageStatsManagerInternal)
+            .registerAppUsageLimitListener(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                listenerCaptor.capture(),
+            )
+        return listenerCaptor.firstValue
+    }
+
+    private fun verifyAppUsageLimitAdded(userId: Int, timeLimit: Duration) {
+        verify(mockUsageStatsManagerInternal)
+            .addAppUsageLimit(
+                eq(userId),
+                eq(PACKAGE_NAME),
+                eq(timeLimit.toMillis()),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(SupervisionService.APP_USAGE_LIMIT_THRESHOLD_MILLIS),
+            )
     }
 
     private fun verifyPackageSuspendedBySystemNotCalled() {
@@ -1751,7 +1853,12 @@ class SupervisionServiceTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun onDisableSupervision_clearsPolicies() {
-        val policy = setAndVerifyPackagePolicy(PACKAGE_POLICY_BLOCKED)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
 
         assertThat(service.getUserDataLocked(USER_ID).policies).isNotEmpty()
 
@@ -2163,6 +2270,323 @@ class SupervisionServiceTest {
 
         assertThat(result).isEqualTo(StatsManager.PULL_SUCCESS)
         assertThat(data).hasSize(2) // Expecting 2 atoms, one for each full user
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_affectsOnlyTargetUser() {
+        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
+        val limitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+        val limitPolicy2 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            limitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID,
+        )
+        setAndVerifyPackagePolicy(
+            limitPolicy2,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID_SECONDARY,
+        )
+
+        // 3. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // 4. Stub getDailyUsageMillis to reflect limit exhaustion only for USER_ID
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), eq(PACKAGE_NAME)))
+            .thenReturn(Duration.ofHours(1).toMillis())
+        whenever(
+                mockUsageStatsManagerInternal.getDailyUsageMillis(
+                    eq(USER_ID_SECONDARY),
+                    eq(PACKAGE_NAME),
+                )
+            )
+            .thenReturn(Duration.ofMinutes(10).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+
+        // 5. Trigger threshold exhaustion event for USER_ID
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        awaitServiceThreadIdle()
+
+        // 6. Assert USER_ID is suspended
+        verify(mockPackageManagerInternal)
+            .setPackagesSuspendedBySystemEntity(
+                eq(USER_ID),
+                eq(arrayOf(PACKAGE_NAME)),
+                eq(true), // Suspended
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                any(),
+            )
+
+        // 7. Assert USER_ID_SECONDARY is NOT suspended
+        verify(mockPackageManagerInternal, never())
+            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_warningTime_doesNotSuspend() {
+        // 1. Set a 10-minute time-limit policy
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofMinutes(10))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+        awaitServiceThreadIdle()
+
+        // 2. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // 3. Clear existing mock invocations from setup phase
+        clearInvocations(mockPackageManagerInternal)
+
+        // 4. Simulate a threshold of 5 minutes warning remaining
+        val warningRemainingMillis = Duration.ofMinutes(5).toMillis()
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, 0L, warningRemainingMillis)
+        awaitServiceThreadIdle()
+
+        // 5. Assert that no package suspension occurred
+        verifyPackageSuspendedBySystemNotCalled()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_zeroRemaining_suspendsApp() {
+        // 1. Set a 1-hour time-limit policy
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+        awaitServiceThreadIdle()
+
+        // 2. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // Mock that daily usage has reached the 1-hour limit
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+
+        // 3. Trigger limit reached event (0 ms remaining)
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        awaitServiceThreadIdle()
+
+        // 4. Assert that the package is correctly suspended
+        verifyPackageSuspendedBySystem(suspended = true)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onDailyUsageReset_unsuspendsAndRegistersLimits() {
+        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
+        val limitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+        val limitPolicy2 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            limitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID,
+        )
+        setAndVerifyPackagePolicy(
+            limitPolicy2,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID_SECONDARY,
+        )
+        awaitServiceThreadIdle()
+
+        // 2. Capture the listener
+        val listener = captureAppUsageLimitListener()
+
+        // 3. Force both apps into a suspended state by exhausting their time limits
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        listener.onUsageThresholdReached(
+            USER_ID_SECONDARY,
+            PACKAGE_NAME,
+            Duration.ofHours(1).toMillis(),
+            0L,
+        )
+        awaitServiceThreadIdle()
+        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID)
+        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID_SECONDARY)
+
+        // 4. Simulate a new day where USER_ID is running but USER_ID_SECONDARY is not running
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(0L)
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
+            .thenReturn(0L)
+
+        // 5. Mock that USER_ID is running but USER_ID_SECONDARY is not running
+        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID))).thenReturn(true)
+        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID_SECONDARY))).thenReturn(false)
+
+        clearInvocations(mockPackageManagerInternal)
+        clearInvocations(mockUsageStatsManagerInternal)
+
+        listener.onDailyUsageReset()
+        awaitServiceThreadIdle()
+
+        // 6. Verify that USER_ID (running) is unsuspended and its limit re-registered
+        verifyPackageSuspendedBySystem(suspended = false, userId = USER_ID)
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
+
+        // 7. Verify that USER_ID_SECONDARY (not running) is NOT unsuspended or re-registered
+        verify(mockPackageManagerInternal, never())
+            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+        verify(mockUsageStatsManagerInternal, never())
+            .addAppUsageLimit(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onSupervisionDisabled_ensuresUsageLimitsAreRemoved() {
+        // 1. Set a time-limit policy
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+        awaitServiceThreadIdle()
+
+        // 2. Disable supervision for the user
+        clearInvocations(mockUsageStatsManagerInternal)
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+        awaitServiceThreadIdle()
+
+        // 3. Verify that the app usage limit is cleaned up
+        verify(mockUsageStatsManagerInternal)
+            .removeAppUsageLimit(
+                eq(USER_ID),
+                eq(PACKAGE_NAME),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+            )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onPackageUsagePolicyUpdate_updatesUsageLimits() {
+        // 1. Set first time-limit policy (1 hour)
+        val timeLimitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+        awaitServiceThreadIdle()
+
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
+
+        // 2. Update to a new time-limit policy (2 hours)
+        val timeLimitPolicy2 =
+            PackageUsagePolicy.Builder(timeLimitPolicy1).setTimeLimit(Duration.ofHours(2)).build()
+
+        clearInvocations(mockUsageStatsManagerInternal)
+        service.setPolicy(USER_ID, timeLimitPolicy2)
+        awaitServiceThreadIdle()
+
+        // 3. Verify that the app usage limit is updated
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(2))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUserStarting_appUsage_suspendsAppIfLimitReached() {
+        // 1. Set up a time limit policy before user is logged on
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+        awaitServiceThreadIdle()
+
+        // 2. Mock that daily usage has already reached the 1-hour limit
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+        clearInvocations(mockUsageStatsManagerInternal)
+
+        // 3. Simulate user starting lifecycle
+        simulateUserStarting(USER_ID)
+        awaitServiceThreadIdle()
+
+        // 4. Verify that user starting suspends the package and removes the app usage limit
+        verifyPackageSuspendedBySystem(suspended = true)
+        verify(mockUsageStatsManagerInternal)
+            .removeAppUsageLimit(
+                eq(USER_ID),
+                eq(PACKAGE_NAME),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+            )
     }
 
     private companion object {

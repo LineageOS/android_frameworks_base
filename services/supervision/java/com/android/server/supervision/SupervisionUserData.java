@@ -106,5 +106,10 @@ public class SupervisionUserData {
         public List<Policy> getPolicies() {
             return values().stream().map(d -> d.policy).collect(Collectors.toList());
         }
+
+        public Policy getPolicy(PolicyKey k) {
+            PolicyData data = get(k);
+            return (data != null) ? data.policy : null;
+        }
     }
 }
