@@ -1914,9 +1914,13 @@ final class InstallPackageHelper {
                                         + " doesn't support runtime permissions but the old"
                                         + " target SDK " + oldTargetSdk + " does.");
                     }
-                    // Prevent persistent apps from being updated
+                    // Prevent persistent apps from being updated unless explicitly bypassed on
+                    // "debug" builds
+                    final boolean allowPersistentAppInstall = Build.IS_DEBUGGABLE
+                            && ((installFlags & PackageManager.INSTALL_PERSISTENT_APP) != 0);
                     if (ps.isPersistent()
-                            && ((installFlags & PackageManager.INSTALL_STAGED) == 0)) {
+                            && ((installFlags & PackageManager.INSTALL_STAGED) == 0)
+                            && !allowPersistentAppInstall) {
                         throw new PrepareFailure(PackageManager.INSTALL_FAILED_INVALID_APK,
                                 "Package " + pkgName + " is a persistent app. "
                                         + "Persistent apps are not updateable.");
