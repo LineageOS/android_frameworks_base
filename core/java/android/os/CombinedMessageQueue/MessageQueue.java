@@ -240,14 +240,14 @@ public final class MessageQueue {
 
     private void decAndTraceMessageCount() {
         mMessageCount.decrementAndGet();
-        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             traceMessageCount();
         }
     }
 
     private void incAndTraceMessageCount(Message msg, long when) {
         mMessageCount.incrementAndGet();
-        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             msg.sendingThreadName = Thread.currentThread().getName();
             final long eventId = msg.eventId =
                     com.android.internal.dev.perfetto.sdk.PerfettoTrace.getFlowId();
@@ -269,7 +269,7 @@ public final class MessageQueue {
     }
 
     private void traceMessageCount() {
-        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .counter(PerfettoCategories.MQ_CATEGORY, mMessageCount.get())
                     .usingThreadCounterTrackWithDynamicName(mTid, mThreadName)

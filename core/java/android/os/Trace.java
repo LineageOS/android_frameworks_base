@@ -605,8 +605,6 @@ public final class Trace {
      */
     @Hide
     public static void registerWithPerfetto() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoCategories.registerCategories();
-        }
+        PerfettoCategories.registerCategories();
     }
 }

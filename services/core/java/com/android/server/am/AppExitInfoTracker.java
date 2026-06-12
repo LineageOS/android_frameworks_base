@@ -1082,28 +1082,26 @@ public final class AppExitInfoTracker {
             return;
         }
         info.setLoggedInStatsd(true);
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrackEventBuilder builder =
-                    PerfettoTrace.instant(PROC_LIFECYCLE_CATEGORY, "process_died")
-                            .usingProcessNamedTrack(
-                                    PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
-                            .beginProto()
-                            .beginNested(PROCESS_DIED_EVENT);
+        PerfettoTrackEventBuilder builder =
+                PerfettoTrace.instant(PROC_LIFECYCLE_CATEGORY, "process_died")
+                        .usingProcessNamedTrack(
+                                PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(PROCESS_DIED_EVENT);
 
-            if (info.getRss() != 0) {
-                builder = builder.addField(RSS_KB, info.getRss());
-            }
-            builder.addField(UID, info.getPackageUid())
-                    .addField(PID, info.getPid())
-                    .addField(PROCESS_NAME, info.getProcessName())
-                    .addField(REASON, info.getReason())
-                    .addField(SUB_REASON, info.getSubReason())
-                    .addField(IMPORTANCE, info.getImportance())
-                    .addField(HAS_FOREGROUND_SERVICES, info.hasForegroundServices() ? 1 : 0)
-                    .endNested()
-                    .endProto()
-                    .emit();
+        if (info.getRss() != 0) {
+            builder = builder.addField(RSS_KB, info.getRss());
         }
+        builder.addField(UID, info.getPackageUid())
+                .addField(PID, info.getPid())
+                .addField(PROCESS_NAME, info.getProcessName())
+                .addField(REASON, info.getReason())
+                .addField(SUB_REASON, info.getSubReason())
+                .addField(IMPORTANCE, info.getImportance())
+                .addField(HAS_FOREGROUND_SERVICES, info.hasForegroundServices() ? 1 : 0)
+                .endNested()
+                .endProto()
+                .emit();
         FrameworkStatsLog.write(FrameworkStatsLog.APP_PROCESS_DIED,
                 info.getPackageUid(), info.getProcessName(), info.getReason(),
                 info.getSubReason(), info.getImportance(), (int) info.getPss(),

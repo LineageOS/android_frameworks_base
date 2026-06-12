@@ -1057,29 +1057,25 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
      * Emits a trace event indicating the start of an attempt to acquire the main PMS lock.
      */
     public static void traceBeforePmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(BIG_LOCKS_CATEGORY,
-                    "pms_lock_acquire").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(BIG_LOCKS_CATEGORY, "pms_lock_acquire")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating that the main PMS lock has been acquired and is now held.
      */
     public static void traceAfterPmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(BIG_LOCKS_CATEGORY,
-                    "pms_lock_held").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .begin(BIG_LOCKS_CATEGORY, "pms_lock_held")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating the end of the critical section protected by the PMS lock.
      */
     public static void traceAfterPmsUnlock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
     /**

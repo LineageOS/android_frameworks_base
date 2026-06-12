@@ -56,9 +56,9 @@ import android.view.WindowManager;
 import android.webkit.WebViewFactory;
 import android.widget.TextView;
 
+import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.Preconditions;
-import com.android.internal.compat.CompatibilityRules;
 
 import dalvik.system.VMRuntime;
 import dalvik.system.ZygoteHooks;
@@ -198,9 +198,7 @@ public class ZygoteInit {
         Log.i(TAG, "Preloading shared libraries...");
         System.loadLibrary("android");
         System.loadLibrary("jnigraphics");
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            System.loadLibrary("perfetto_framework_jni");
-        }
+        System.loadLibrary("perfetto_framework_jni");
 
         // TODO(b/206676167): This library is only used for renderscript today. When renderscript is
         // removed, this load can be removed as well.

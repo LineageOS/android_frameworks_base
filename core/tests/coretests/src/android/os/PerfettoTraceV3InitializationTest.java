@@ -19,9 +19,6 @@ package android.os;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.ArraySet;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -30,7 +27,6 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 
 import org.junit.Before;
 import org.junit.BeforeClass;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -53,13 +49,7 @@ import java.util.Set;
  */
 @RunWith(AndroidJUnit4.class)
 @DisabledOnRavenwood(blockedBy = PerfettoTrace.class)
-@RequiresFlagsEnabled({
-    android.os.Flags.FLAG_PERFETTO_SDK_TRACING_V3
-})
 public class PerfettoTraceV3InitializationTest {
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
     private final Set<String> mCategoryNames = new ArraySet<>();
     private final Set<String> mEventNames = new ArraySet<>();
     private final Set<String> mDebugAnnotationNames = new ArraySet<>();

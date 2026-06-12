@@ -84,10 +84,7 @@ public abstract class JobPerfettoTracer {
      */
     @VisibleForTesting
     protected boolean isTraceEnabled() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            return PerfettoCategories.JOB_SCHEDULER_CATEGORY.isEnabled();
-        }
-        return false;
+        return PerfettoCategories.JOB_SCHEDULER_CATEGORY.isEnabled();
     }
 
     static final class JobPerfettoTracerV3 extends JobPerfettoTracer {

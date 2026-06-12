@@ -1365,9 +1365,7 @@ public abstract class OomAdjuster {
             }
         }
 
-        if (android.os.Flags.perfettoSdkTracingV3()
-                && PROC_STATE_COUNTER_CATEGORY != null
-                && PROC_STATE_COUNTER_CATEGORY.isEnabled()) {
+        if (PROC_STATE_COUNTER_CATEGORY != null && PROC_STATE_COUNTER_CATEGORY.isEnabled()) {
             for (int i = 0; i < STATE_COUNT; i++) {
                 try {
                     int count;
@@ -2345,30 +2343,26 @@ public abstract class OomAdjuster {
 
         if (oldOomAdj != state.getCurAdj() || oldProcState != state.getCurProcState()
                 || oldCapability != state.getCurCapability()) {
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(PROC_STATE_CATEGORY, "process_state_changed")
-                        .usingProcessNamedTrack(
-                                PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(PROCESS_STATE_CHANGED_EVENT)
-                        .addField(UID, state.uid)
-                        .addField(PID, state.getPid())
-                        .addField(PREV_PROC_STATE,
-                                ActivityManager.processStateAmToProto(oldProcState))
-                        .addField(CUR_PROC_STATE,
-                                ActivityManager.processStateAmToProto(state.getCurProcState()))
-                        .addField(PREV_OOM_SCORE, oldOomAdj)
-                        .addField(CUR_OOM_SCORE, state.getCurAdj())
-                        .addField(PREV_CAPABILITY_FLAGS, oldCapability)
-                        .addField(CUR_CAPABILITY_FLAGS, state.getCurCapability())
-                        .addField(REASON, oomAdjReason)
-                        .addField(SEQ_ID, mAdjSeq)
-                        .addField(CPU_TIME_REASONS, state.getCurCpuTimeReasons())
-                        .addField(IMPLICIT_CPU_TIME_REASONS, state.getCurImplicitCpuTimeReasons())
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(PROC_STATE_CATEGORY, "process_state_changed")
+                    .usingProcessNamedTrack(PROC_STATE_TRACK_NAME.hashCode(), PROC_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROCESS_STATE_CHANGED_EVENT)
+                    .addField(UID, state.uid)
+                    .addField(PID, state.getPid())
+                    .addField(PREV_PROC_STATE, ActivityManager.processStateAmToProto(oldProcState))
+                    .addField(CUR_PROC_STATE,
+                            ActivityManager.processStateAmToProto(state.getCurProcState()))
+                    .addField(PREV_OOM_SCORE, oldOomAdj)
+                    .addField(CUR_OOM_SCORE, state.getCurAdj())
+                    .addField(PREV_CAPABILITY_FLAGS, oldCapability)
+                    .addField(CUR_CAPABILITY_FLAGS, state.getCurCapability())
+                    .addField(REASON, oomAdjReason)
+                    .addField(SEQ_ID, mAdjSeq)
+                    .addField(CPU_TIME_REASONS, state.getCurCpuTimeReasons())
+                    .addField(IMPLICIT_CPU_TIME_REASONS, state.getCurImplicitCpuTimeReasons())
+                    .endNested()
+                    .endProto()
+                    .emit();
         }
 
         final boolean curBoundByNonBgRestrictedApp = state.isCurBoundByNonBgRestrictedApp();

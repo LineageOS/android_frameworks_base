@@ -2447,47 +2447,45 @@ class BroadcastQueueImpl extends BroadcastQueue {
                     ActivityManager.processStateAmToProto(receiverProcessState),
                     queue.getActiveFirstLaunch(), 0L /* TODO: stoppedDuration */,
                     receiverProcessName, senderProcessName, isSelfBroadcast);
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrackEventBuilder builder =
-                        PerfettoTrace.instant(BROADCAST_CATEGORY, "broadcast_delivered")
-                                .usingProcessNamedTrack(
-                                        BROADCAST_TRACK_NAME.hashCode(), BROADCAST_TRACK_NAME)
-                                .beginProto()
-                                .beginNested(BROADCAST_EVENT);
+            PerfettoTrackEventBuilder builder =
+                    PerfettoTrace.instant(BROADCAST_CATEGORY, "broadcast_delivered")
+                            .usingProcessNamedTrack(
+                                    BROADCAST_TRACK_NAME.hashCode(), BROADCAST_TRACK_NAME)
+                            .beginProto()
+                            .beginNested(BROADCAST_EVENT);
 
-                // Receiver Info
-                if (app != null) {
-                    builder = builder.addField(RECEIVER_PID, app.getPid());
-                }
-                builder.addField(ACTION_NAME, actionName)
-                        .addField(RECEIVER_UID, uid)
-                        .addField(RECEIVER_TYPE, receiverType)
-                        .addField(RECEIVER_PROCESS_STATE,
-                                  ActivityManager.processStateAmToProto(receiverProcessState))
-
-                        // Sender Info
-                        .addField(SENDER_UID, senderUid)
-                        .addField(SENDER_PID, r.callingPid)
-                        .addField(SENDER_PROCESS_STATE,
-                                  ActivityManager.processStateAmToProto(r.callerProcState))
-
-                        // Timing/Latency Info
-                        .addField(DISPATCH_DELAY_MS, dispatchDelay)
-                        .addField(RECEIVE_DELAY_MS, receiveDelay)
-                        .addField(FINISH_DELAY_MS, finishDelay)
-
-                        // Additional State
-                        .addField(PROC_START_TYPE, type)
-                        .addField(INTENT_FLAGS, r.intent.getFlags())
-                        .addField(PACKAGE_STOPPED_STATE, packageState)
-                        .addField(FIRST_LAUNCH, queue.getActiveFirstLaunch() ? 1 : 0)
-                        .addField(FILTER_PRIORITY, BroadcastRecord.getReceiverPriority(receiver))
-                        .addField(BROADCAST_TYPE, broadcastType)
-                        .addField(DELIVERY_GROUP_POLICY, r.getDeliveryGroupPolicy())
-                        .endNested()
-                        .endProto()
-                        .emit();
+            // Receiver Info
+            if (app != null) {
+                builder = builder.addField(RECEIVER_PID, app.getPid());
             }
+            builder.addField(ACTION_NAME, actionName)
+                    .addField(RECEIVER_UID, uid)
+                    .addField(RECEIVER_TYPE, receiverType)
+                    .addField(RECEIVER_PROCESS_STATE,
+                            ActivityManager.processStateAmToProto(receiverProcessState))
+
+                    // Sender Info
+                    .addField(SENDER_UID, senderUid)
+                    .addField(SENDER_PID, r.callingPid)
+                    .addField(SENDER_PROCESS_STATE,
+                            ActivityManager.processStateAmToProto(r.callerProcState))
+
+                    // Timing/Latency Info
+                    .addField(DISPATCH_DELAY_MS, dispatchDelay)
+                    .addField(RECEIVE_DELAY_MS, receiveDelay)
+                    .addField(FINISH_DELAY_MS, finishDelay)
+
+                    // Additional State
+                    .addField(PROC_START_TYPE, type)
+                    .addField(INTENT_FLAGS, r.intent.getFlags())
+                    .addField(PACKAGE_STOPPED_STATE, packageState)
+                    .addField(FIRST_LAUNCH, queue.getActiveFirstLaunch() ? 1 : 0)
+                    .addField(FILTER_PRIORITY, BroadcastRecord.getReceiverPriority(receiver))
+                    .addField(BROADCAST_TYPE, broadcastType)
+                    .addField(DELIVERY_GROUP_POLICY, r.getDeliveryGroupPolicy())
+                    .endNested()
+                    .endProto()
+                    .emit();
             // Reset the states after logging
             queue.setActiveFirstLaunch(false);
             queue.setActiveWasStopped(false);
