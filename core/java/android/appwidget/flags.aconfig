@@ -105,3 +105,11 @@ flag {
   description: "Guards the changes which make RemoteComposePlayer replaceable in RemoteViews"
   bug: "501484215"
 }
+
+flag {
+  name: "remote_compose_frame_limiting"
+  namespace: "app_widgets"
+  description: "enable frame limiting for remote compose widgets in launcher"
+  bug: "521520995"
+}
+
