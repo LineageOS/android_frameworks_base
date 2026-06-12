@@ -119,6 +119,7 @@ public class Account implements Parcelable {
         }
     }
 
+    @SuppressWarnings("unused")
     private static void onAccountAccessed$ravenwood(String accessId) {
         // No AccountManager to communicate with; ignored
     }

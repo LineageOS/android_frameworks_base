@@ -307,7 +307,7 @@ public class ChooseTypeAndAccountActivity extends Activity
             final Intent data) {
         if (Log.isLoggable(TAG, Log.VERBOSE)) {
             if (data != null && data.getExtras() != null) data.getExtras().keySet();
-            Bundle extras = data != null ? data.getExtras() : null;
+
             Log.v(TAG, "ChooseTypeAndAccountActivity.onActivityResult(reqCode=" + requestCode
                     + ", resCode=" + resultCode + ")");
         }
