@@ -102,7 +102,6 @@ import static org.testng.Assert.assertTrue;
 import static java.util.Collections.emptyList;
 
 import android.Manifest.permission;
-import android.accounts.Account;
 import android.annotation.UserIdInt;
 import android.app.Activity;
 import android.app.AppOpsManager;
@@ -9882,7 +9881,6 @@ public class DevicePolicyManagerTest extends DpmTestBase {
         UserInfo su = mock(UserInfo.class);
         when(su.supportsSwitchTo()).thenReturn(true);
         when(getServices().userManagerInternal.getUserInfo(UserHandle.USER_SYSTEM)).thenReturn(su);
-        when(getServices().accountManager.getAccounts()).thenReturn(new Account[0]);
 
         dpms.provisionMultiuserManagedDevice(
                 params, callerPackage, mock(IDeviceProvisioningCallback.class));

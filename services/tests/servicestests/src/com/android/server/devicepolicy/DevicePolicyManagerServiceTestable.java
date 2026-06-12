@@ -82,7 +82,6 @@ public class DevicePolicyManagerServiceTestable extends DevicePolicyManagerServi
         super(unregisterLocalServices(injector), pathProvider);
         mMockInjector = injector;
         this.context = injector.context;
-        this.mHasIncompatibleAccounts = new java.util.HashMap<Integer, Boolean>();
     }
 
     /**
