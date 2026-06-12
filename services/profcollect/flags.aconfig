@@ -1,0 +1,9 @@
+package: "com.android.server.profcollect"
+container: "system"
+
+flag {
+    name: "enable_profcollect_service_uploader"
+    namespace: "llvm_and_toolchains"
+    description: "Enable routing Profcollect profiles through a generic bound service uploader instead of the legacy broadcast."
+    bug: "478733452"
+}
