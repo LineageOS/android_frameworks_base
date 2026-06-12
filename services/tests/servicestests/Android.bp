@@ -798,17 +798,6 @@ test_module_config {
 }
 
 test_module_config {
-    name: "FrameworksServicesTests_android_server_pm_dex",
-    base: "FrameworksServicesTests",
-    test_suites: [
-        "automotive-tests",
-        "device-tests",
-    ],
-
-    include_filters: ["com.android.server.pm.dex"],
-}
-
-test_module_config {
     name: "FrameworksServicesTests_android_server_policy_Presubmit",
     base: "FrameworksServicesTests",
     test_suites: [

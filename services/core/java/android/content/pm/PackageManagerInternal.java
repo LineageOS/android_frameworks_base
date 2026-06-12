@@ -55,7 +55,6 @@ import com.android.server.pm.KnownPackages;
 import com.android.server.pm.PackageArchiver;
 import com.android.server.pm.PackageList;
 import com.android.server.pm.PackageSetting;
-import com.android.server.pm.dex.DynamicCodeLogger;
 import com.android.server.pm.permission.LegacyPermissionSettings;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
@@ -1477,8 +1476,6 @@ public abstract class PackageManagerInternal {
     public abstract int getAppUidForPrivateComputeCoreUid(int pccUid);
 
     public abstract void shutdown();
-
-    public abstract DynamicCodeLogger getDynamicCodeLogger();
 
     /**
      * Compare the signatures of two packages that are installed in different users.
