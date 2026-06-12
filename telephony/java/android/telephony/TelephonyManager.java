@@ -12137,7 +12137,22 @@ public class TelephonyManager {
         if (SubscriptionManager.isValidPhoneId(phoneId)) {
             List<String> newList = updateTelephonyProperty(
                     TelephonyProperties.icc_operator_alpha(), phoneId, name);
-            TelephonyProperties.icc_operator_alpha(newList);
+            try {
+                TelephonyProperties.icc_operator_alpha(newList);
+            } catch (IllegalArgumentException e) {
+                Log.e(TAG, "setSimOperatorNameForPhone failed, truncating: ", e);
+                int numberOfEntries = newList.size();
+                int maxOperatorLength =
+                        (SystemProperties.PROP_VALUE_MAX - numberOfEntries) / numberOfEntries;
+                for (int i = 0; i < newList.size(); i++) {
+                    if (newList.get(i) != null) {
+                        newList.set(i, TextUtils.truncateStringForUtf8Storage(
+                                newList.get(i), maxOperatorLength));
+                    }
+                }
+                TelephonyProperties.icc_operator_alpha(newList);
+                Log.i(TAG, "Successfully set truncated icc_operator_alpha: " + newList);
+            }
         }
     }
 
