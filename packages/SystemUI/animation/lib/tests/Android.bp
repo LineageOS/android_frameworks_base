@@ -58,6 +58,7 @@ android_test {
 
 android_test {
     name: "PlatformAnimationLibServerTests",
+    strict_deps: "error",
 
     defaults: [
         "platform_app_defaults",
@@ -70,11 +71,18 @@ android_test {
     platform_apis: true,
     test_suites: ["device-tests"],
     static_libs: [
+        // go/keep-sorted start
+        "PlatformAnimationLib-aidl",
         "PlatformAnimationLib-server",
         "WindowManager-Shell-shared",
-        "PlatformAnimationLib-aidl",
+        "androidx.test.monitor-nodeps",
+        "androidx.test.runner-nodeps",
+        "compatibility-device-util-axt",
+        "junit",
         "platform-test-rules",
         "testables",
+        "truth",
+        // go/keep-sorted end
     ],
     compile_multilib: "both",
     libs: [
