@@ -248,3 +248,10 @@ flag {
   description: "Use hardware accelerated canvas for RippleDrawable mask when Picture requires it"
   bug: "267286561"
 }
+
+flag {
+  name: "set_backdrop_render_effect_api"
+  namespace: "core_graphics"
+  description: "Enables setBackdropRenderEffect API"
+  bug: "424498240"
+}
