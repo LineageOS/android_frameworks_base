@@ -62,6 +62,9 @@ public interface KinematicScrollerSystem {
      * @param velocityDecelerationThreshold Above this threshold, velocity decays as a laminar flow.
      *     Below the threshold, an additional constant deceleration is applied. It is given in units
      *     of [U/second].
+     * @param slowFlingVelocityThreshold Below this threshold, a fling is considered slow as a
+     *     result of a micro gesture. The model then applies a stronger drag force to avoid
+     *     traversing a large distance.
      * @param velocityAccumulationThreshold The minimum velocity that this model would accept to be
      *     accumulated when initiating velocity accumulation. It is given in units of [U/second] and
      *     ust be a positive magnitude.
@@ -76,6 +79,7 @@ public interface KinematicScrollerSystem {
             float laminarDecelerationFactor,
             float finalApproachDeceleration,
             float velocityDecelerationThreshold,
+            float slowFlingVelocityThreshold,
             float velocityAccumulationThreshold,
             float maximumAccumulatedVelocity,
             long velocityAccumulationTimeMillis) {
@@ -83,6 +87,7 @@ public interface KinematicScrollerSystem {
                 laminarDecelerationFactor,
                 finalApproachDeceleration,
                 velocityDecelerationThreshold,
+                slowFlingVelocityThreshold,
                 velocityAccumulationThreshold,
                 maximumAccumulatedVelocity,
                 velocityAccumulationTimeMillis);
@@ -104,6 +109,7 @@ public interface KinematicScrollerSystem {
                 vc.getFlingLaminarDeceleration(),
                 vc.getScaledFlingFinalApproachDeceleration(),
                 vc.getScaledFlingDecelerationThreshold(),
+                vc.getScaledFlingSlowVelocityThreshold(),
                 vc.getScaledFlingAccumulationThreshold(),
                 vc.getScaledFlingMaximumAccumulatedVelocity(),
                 vc.getFlingAccumulationTimeMillis());
