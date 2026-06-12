@@ -44,7 +44,8 @@ final class StringSetIntersection extends ResolutionMechanism<Set<String>> {
         }
         // Note that the resulting set below may be empty, but that's fine:
         // particular policy should decide what is the meaning of an empty set.
-        return new ResolvedPolicy<>(new PackageSetPolicyValue(intersectionOfPolicies),
+        return new ResolvedPolicy<>(
+                new PackageSetPolicyValue(intersectionOfPolicies),
                 // All admins who set a value will be included in the enforcing admins list as
                 // the intersection value will contain the items that is set by all admins.
                 adminPolicies.keySet());

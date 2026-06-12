@@ -30,9 +30,11 @@ import java.io.IOException;
  * AB</a> devices.
  */
 class NonAbUpdateInstaller extends UpdateInstaller {
-    NonAbUpdateInstaller(Context context,
+    NonAbUpdateInstaller(
+            Context context,
             ParcelFileDescriptor updateFileDescriptor,
-            StartInstallingUpdateCallback callback, Injector injector,
+            StartInstallingUpdateCallback callback,
+            Injector injector,
             DevicePolicyConstants constants) {
         super(context, updateFileDescriptor, callback, injector, constants);
     }
@@ -45,8 +47,7 @@ class NonAbUpdateInstaller extends UpdateInstaller {
         } catch (IOException e) {
             Log.w(TAG, "IO error while trying to install non AB update.", e);
             notifyCallbackOnError(
-                    InstallSystemUpdateCallback.UPDATE_ERROR_UNKNOWN,
-                    Log.getStackTraceString(e));
+                    InstallSystemUpdateCallback.UPDATE_ERROR_UNKNOWN, Log.getStackTraceString(e));
         }
     }
 }

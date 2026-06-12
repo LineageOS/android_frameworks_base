@@ -37,18 +37,18 @@ import java.util.Set;
  * Implementation of {@link DevicePolicyCache}, to which {@link DevicePolicyManagerService} pushes
  * policies.
  *
- * TODO Move other copies of policies into this class too.
+ * <p>TODO Move other copies of policies into this class too.
  */
 public class DevicePolicyCacheImpl extends DevicePolicyCache {
     /**
-     * Lock object. For simplicity we just always use this as the lock. We could use each object
-     * as a lock object to make it more fine-grained, but that'd make copy-paste error-prone.
+     * Lock object. For simplicity we just always use this as the lock. We could use each object as
+     * a lock object to make it more fine-grained, but that'd make copy-paste error-prone.
      */
     private final Object mLock = new Object();
 
     /**
-     * Indicates if screen capture is disallowed on a specific user or all users if
-     * it contains {@link UserHandle#USER_ALL}.
+     * Indicates if screen capture is disallowed on a specific user or all users if it contains
+     * {@link UserHandle#USER_ALL}.
      */
     @GuardedBy("mLock")
     private final Set<Integer> mScreenCaptureDisallowedUsers = new HashSet<>();
@@ -98,8 +98,8 @@ public class DevicePolicyCacheImpl extends DevicePolicyCache {
     @Override
     public int getPasswordQuality(@UserIdInt int userHandle) {
         synchronized (mLock) {
-            return mPasswordQuality.get(userHandle,
-                    DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED);
+            return mPasswordQuality.get(
+                    userHandle, DevicePolicyManager.PASSWORD_QUALITY_UNSPECIFIED);
         }
     }
 
@@ -113,8 +113,7 @@ public class DevicePolicyCacheImpl extends DevicePolicyCache {
     @Override
     public int getPermissionPolicy(@UserIdInt int userHandle) {
         synchronized (mLock) {
-            return mPermissionPolicy.get(userHandle,
-                    DevicePolicyManager.PERMISSION_POLICY_PROMPT);
+            return mPermissionPolicy.get(userHandle, DevicePolicyManager.PERMISSION_POLICY_PROMPT);
         }
     }
 
@@ -161,9 +160,9 @@ public class DevicePolicyCacheImpl extends DevicePolicyCache {
     }
 
     /**
-     * Sets a map of packages names to package names, for which all launcher shortcuts which
-     * match a key package name should be modified to launch the corresponding value package
-     * name in the managed profile. The overridden shortcut should be badged accordingly.
+     * Sets a map of packages names to package names, for which all launcher shortcuts which match a
+     * key package name should be modified to launch the corresponding value package name in the
+     * managed profile. The overridden shortcut should be badged accordingly.
      */
     public void setLauncherShortcutOverrides(ArrayMap<String, String> launcherShortcutOverrides) {
         synchronized (mLock) {

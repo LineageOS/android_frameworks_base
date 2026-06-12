@@ -26,7 +26,6 @@ import android.app.admin.ProvisioningException;
 import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.os.Binder;
-import android.os.ServiceSpecificException;
 import android.os.ShellCommand;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -140,70 +139,89 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
         pw.printf("  %s <REASON_ID>\n", CMD_IS_SAFE_OPERATION_BY_REASON);
         pw.printf("    Checks if the operations are safe for the given reason\n\n");
         pw.printf("  %s <OPERATION_ID> <REASON_ID>\n", CMD_SET_SAFE_OPERATION);
-        pw.printf("    Emulates the result of the next call to check if the given operation is safe"
-                + " \n\n");
+        pw.printf(
+                "    Emulates the result of the next call to check if the given operation is safe"
+                        + " \n\n");
         pw.printf("  %s\n", CMD_LIST_OWNERS);
         pw.printf("    Lists the device / profile owners per user \n\n");
         pw.printf("  %s\n", CMD_LIST_POLICY_EXEMPT_APPS);
         pw.printf("    Lists the apps that are exempt from policies\n\n");
         if (Flags.provisioningContextParameter()) {
-            pw.printf("  %s [ %s <USER_ID> | current ] [ %s <PROVISIONING_CONTEXT>] <COMPONENT>\n",
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current ] [ %s <PROVISIONING_CONTEXT>] <COMPONENT>\n",
                     CMD_SET_ACTIVE_ADMIN, USER_OPTION, PROVISIONING_CONTEXT_OPTION);
             pw.printf("    Sets the given component as active admin for an existing user.\n\n");
-            pw.printf("  %s [ %s <USER_ID> | current *EXPERIMENTAL* ] [ %s ]"
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current *EXPERIMENTAL* ] [ %s ]"
                             + " [ %s <PROVISIONING_CONTEXT>] <COMPONENT>\n",
                     CMD_SET_DEVICE_OWNER, USER_OPTION, DO_ONLY_OPTION, PROVISIONING_CONTEXT_OPTION);
-            pw.printf("    Sets the given component as active admin, and its package as device"
-                    + " owner.\n\n");
-            pw.printf("  %s [ %s <USER_ID> | current ] [ %s <PROVISIONING_CONTEXT>] <COMPONENT>\n",
+            pw.printf(
+                    "    Sets the given component as active admin, and its package as device"
+                            + " owner.\n\n");
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current ] [ %s <PROVISIONING_CONTEXT>] <COMPONENT>\n",
                     CMD_SET_PROFILE_OWNER, USER_OPTION, PROVISIONING_CONTEXT_OPTION);
         } else {
-            pw.printf("  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
                     CMD_SET_ACTIVE_ADMIN, USER_OPTION);
             pw.printf("    Sets the given component as active admin for an existing user.\n\n");
-            pw.printf("  %s [ %s <USER_ID> | current *EXPERIMENTAL* ] [ %s ]"
-                    + "<COMPONENT>\n", CMD_SET_DEVICE_OWNER, USER_OPTION, DO_ONLY_OPTION);
-            pw.printf("    Sets the given component as active admin, and its package as device"
-                    + " owner.\n\n");
-            pw.printf("  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current *EXPERIMENTAL* ] [ %s ]" + "<COMPONENT>\n",
+                    CMD_SET_DEVICE_OWNER, USER_OPTION, DO_ONLY_OPTION);
+            pw.printf(
+                    "    Sets the given component as active admin, and its package as device"
+                            + " owner.\n\n");
+            pw.printf(
+                    "  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
                     CMD_SET_PROFILE_OWNER, USER_OPTION);
         }
-        pw.printf("    Sets the given component as active admin and profile owner for an existing "
-                + "user.\n\n");
+        pw.printf(
+                "    Sets the given component as active admin and profile owner for an existing "
+                        + "user.\n\n");
 
         if (Flags.multiUserManagementDeviceProvisioning()) {
             pw.printf("  %s <PACKAGE>\n", CMD_PROVISION_MULTI_USER_MANAGED_DEVICE);
             pw.printf("    Sets the given package as device controller.\n\n");
         }
 
-        pw.printf("  %s [ %s <USER_ID> | current ] <COMPONENT>\n", CMD_REMOVE_ACTIVE_ADMIN,
-                USER_OPTION);
-        pw.printf("    Disables an active admin, the admin must have declared android:testOnly in "
-                + "the application in its manifest. This will also remove device and profile "
-                + "owners.\n\n");
+        pw.printf(
+                "  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
+                CMD_REMOVE_ACTIVE_ADMIN, USER_OPTION);
+        pw.printf(
+                "    Disables an active admin, the admin must have declared android:testOnly in the"
+                        + " application in its manifest. This will also remove device and profile"
+                        + " owners.\n\n");
         pw.printf("  %s\n", CMD_CLEAR_FREEZE_PERIOD_RECORD);
-        pw.printf("    Clears framework-maintained record of past freeze periods that the device "
-                + "went through. For use during feature development to prevent triggering "
-                + "restriction on setting freeze periods.\n\n");
+        pw.printf(
+                "    Clears framework-maintained record of past freeze periods that the device "
+                        + "went through. For use during feature development to prevent triggering "
+                        + "restriction on setting freeze periods.\n\n");
         pw.printf("  %s\n", CMD_FORCE_NETWORK_LOGS);
-        pw.printf("    Makes all network logs available to the DPC and triggers "
-                + "DeviceAdminReceiver.onNetworkLogsAvailable() if needed.\n\n");
+        pw.printf(
+                "    Makes all network logs available to the DPC and triggers "
+                        + "DeviceAdminReceiver.onNetworkLogsAvailable() if needed.\n\n");
         pw.printf("  %s\n", CMD_FORCE_SECURITY_LOGS);
-        pw.printf("    Makes all security logs available to the DPC and triggers "
-                + "DeviceAdminReceiver.onSecurityLogsAvailable() if needed.\n\n");
-        pw.printf("  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
+        pw.printf(
+                "    Makes all security logs available to the DPC and triggers "
+                        + "DeviceAdminReceiver.onSecurityLogsAvailable() if needed.\n\n");
+        pw.printf(
+                "  %s [ %s <USER_ID> | current ] <COMPONENT>\n",
                 CMD_MARK_PO_ON_ORG_OWNED_DEVICE, USER_OPTION);
-        pw.printf("    Marks the profile owner of the given user as managing an organization-owned"
-                + "device. That will give it access to device identifiers (such as serial number, "
-                + "IMEI and MEID), as well as other privileges.\n\n");
+        pw.printf(
+                "    Marks the profile owner of the given user as managing an"
+                    + " organization-owneddevice. That will give it access to device identifiers"
+                    + " (such as serial number, IMEI and MEID), as well as other privileges.\n\n");
     }
 
     private int runIsSafeOperation(PrintWriter pw) {
         int operation = Integer.parseInt(getNextArgRequired());
         int reason = mService.getUnsafeOperationReason(operation);
         boolean safe = reason == DevicePolicyManager.OPERATION_SAFETY_REASON_NONE;
-        pw.printf("Operation %s is %s. Reason: %s\n",
-                DevicePolicyManager.operationToString(operation), safeToString(safe),
+        pw.printf(
+                "Operation %s is %s. Reason: %s\n",
+                DevicePolicyManager.operationToString(operation),
+                safeToString(safe),
                 DevicePolicyManager.operationSafetyReasonToString(reason));
         return 0;
     }
@@ -211,7 +229,8 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
     private int runIsSafeOperationByReason(PrintWriter pw) {
         int reason = Integer.parseInt(getNextArgRequired());
         boolean safe = mService.isSafeOperation(reason);
-        pw.printf("Operations affected by %s are %s\n",
+        pw.printf(
+                "Operations affected by %s are %s\n",
                 DevicePolicyManager.operationSafetyReasonToString(reason), safeToString(safe));
         return 0;
     }
@@ -224,7 +243,8 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
         int operation = Integer.parseInt(getNextArgRequired());
         int reason = Integer.parseInt(getNextArgRequired());
         mService.setNextOperationSafety(operation, reason);
-        pw.printf("Next call to check operation %s will return %s\n",
+        pw.printf(
+                "Next call to check operation %s will return %s\n",
                 DevicePolicyManager.operationToString(operation),
                 DevicePolicyManager.operationSafetyReasonToString(reason));
         return 0;
@@ -271,22 +291,20 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
         boolean isAdminAdded = false;
         try {
             mService.setActiveAdmin(
-                    mComponent,
-                    /* refreshing= */ false,
-                    mUserId,
-                    mProvisioningContext
-            );
+                    mComponent, /* refreshing= */ false, mUserId, mProvisioningContext);
             isAdminAdded = true;
         } catch (IllegalArgumentException e) {
-            pw.printf("%s was already an admin for user %d. No need to set it again.\n",
+            pw.printf(
+                    "%s was already an admin for user %d. No need to set it again.\n",
                     mComponent.flattenToShortString(), mUserId);
         }
 
         try {
-            if (!mService.setDeviceOwner(mComponent, mUserId,
+            if (!mService.setDeviceOwner(
+                    mComponent,
+                    mUserId,
                     /* setProfileOwnerOnCurrentUserIfNecessary= */ !mSetDoOnly)) {
-                throw new RuntimeException(
-                        "Can't set package " + mComponent + " as device owner.");
+                throw new RuntimeException("Can't set package " + mComponent + " as device owner.");
             }
         } catch (Exception e) {
             if (isAdminAdded) {
@@ -296,8 +314,7 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
             throw e;
         }
 
-        mService.setUserProvisioningState(
-                DevicePolicyManager.STATE_USER_SETUP_FINALIZED, mUserId);
+        mService.setUserProvisioningState(DevicePolicyManager.STATE_USER_SETUP_FINALIZED, mUserId);
 
         pw.printf("Success: Device owner set to package %s\n", mComponent.flattenToShortString());
         pw.printf("Active admin set to component %s\n", mComponent.flattenToShortString());
@@ -312,15 +329,17 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
                 new MultiuserManagedDeviceProvisioningParamsTransport();
         paramsTransport.deviceControllerPackageName = packageName;
 
-        final int provisioningPreconditionResult = mService.checkProvisioningPrecondition(
-                DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE, packageName);
+        final int provisioningPreconditionResult =
+                mService.checkProvisioningPrecondition(
+                        DevicePolicyManager.ACTION_PROVISION_MULTIUSER_MANAGED_DEVICE, packageName);
 
         if (provisioningPreconditionResult != STATUS_OK) {
             int callingUserId = UserHandle.getUserId(Binder.getCallingUid());
-            pw.printf("Failed to provision multiuser managed device: %s%s",
+            pw.printf(
+                    "Failed to provision multiuser managed device: %s%s",
                     DevicePolicyManagerService.PROVISIONING_PRECONDITIONS_FAILED_WITH_RESULT,
-                    mService.computeProvisioningErrorString(provisioningPreconditionResult,
-                            callingUserId));
+                    mService.computeProvisioningErrorString(
+                            provisioningPreconditionResult, callingUserId));
             return 1;
         }
 
@@ -328,8 +347,8 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
         MultiuserDeviceProvisioningCompletion completion =
                 new MultiuserDeviceProvisioningCompletion();
         try {
-            mService.provisionMultiuserManagedDevice(paramsTransport,
-                    mService.mContext.getPackageName(), completion);
+            mService.provisionMultiuserManagedDevice(
+                    paramsTransport, mService.mContext.getPackageName(), completion);
             completion.waitForCompletion(/* timeoutSeconds= */ 30);
         } catch (ProvisioningException e) {
             pw.printf("Failed to provision multiuser managed device: %s", e.getMessage());
@@ -355,9 +374,11 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
 
         try {
             if (!mService.setProfileOwner(mComponent, mUserId)) {
-                throw new RuntimeException("Can't set component "
-                        + mComponent.flattenToShortString() + " as profile owner for user "
-                        + mUserId);
+                throw new RuntimeException(
+                        "Can't set component "
+                                + mComponent.flattenToShortString()
+                                + " as profile owner for user "
+                                + mUserId);
             }
         } catch (Exception e) {
             // Need to remove the admin that we just added.
@@ -365,10 +386,10 @@ final class DevicePolicyManagerServiceShellCommand extends ShellCommand {
             throw e;
         }
 
-        mService.setUserProvisioningState(
-                DevicePolicyManager.STATE_USER_SETUP_FINALIZED, mUserId);
+        mService.setUserProvisioningState(DevicePolicyManager.STATE_USER_SETUP_FINALIZED, mUserId);
 
-        pw.printf("Success: Active admin and profile owner set to %s for user %d\n",
+        pw.printf(
+                "Success: Active admin and profile owner set to %s for user %d\n",
                 mComponent.flattenToShortString(), mUserId);
         return 0;
     }

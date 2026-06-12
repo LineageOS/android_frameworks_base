@@ -43,26 +43,22 @@ import java.util.Objects;
 /**
  * Handles reading and writing of the owner transfer metadata file.
  *
- * Before we perform a device or profile owner transfer, we save this xml file with information
+ * <p>Before we perform a device or profile owner transfer, we save this xml file with information
  * about the current admin, target admin, user id and admin type (device owner or profile owner).
  * After {@link DevicePolicyManager#transferOwnership} completes, we delete the file. If after
  * device boot the file is still there, this indicates that the transfer was interrupted by a
  * reboot.
  *
- * Note that this class is not thread safe.
+ * <p>Note that this class is not thread safe.
  */
 class TransferOwnershipMetadataManager {
-    final static String ADMIN_TYPE_DEVICE_OWNER = "device-owner";
-    final static String ADMIN_TYPE_PROFILE_OWNER = "profile-owner";
-    @VisibleForTesting
-    final static String TAG_USER_ID = "user-id";
-    @VisibleForTesting
-    final static String TAG_SOURCE_COMPONENT = "source-component";
-    @VisibleForTesting
-    final static String TAG_TARGET_COMPONENT = "target-component";
-    @VisibleForTesting
-    final static String TAG_ADMIN_TYPE = "admin-type";
-    private final static String TAG = TransferOwnershipMetadataManager.class.getName();
+    static final String ADMIN_TYPE_DEVICE_OWNER = "device-owner";
+    static final String ADMIN_TYPE_PROFILE_OWNER = "profile-owner";
+    @VisibleForTesting static final String TAG_USER_ID = "user-id";
+    @VisibleForTesting static final String TAG_SOURCE_COMPONENT = "source-component";
+    @VisibleForTesting static final String TAG_TARGET_COMPONENT = "target-component";
+    @VisibleForTesting static final String TAG_ADMIN_TYPE = "admin-type";
+    private static final String TAG = TransferOwnershipMetadataManager.class.getName();
     public static final String OWNER_TRANSFER_METADATA_XML = "owner-transfer-metadata.xml";
 
     private final Injector mInjector;
@@ -77,8 +73,8 @@ class TransferOwnershipMetadataManager {
     }
 
     boolean saveMetadataFile(Metadata params) {
-        final File transferOwnershipMetadataFile = new File(mInjector.getOwnerTransferMetadataDir(),
-                OWNER_TRANSFER_METADATA_XML);
+        final File transferOwnershipMetadataFile =
+                new File(mInjector.getOwnerTransferMetadataDir(), OWNER_TRANSFER_METADATA_XML);
         final AtomicFile atomicFile = new AtomicFile(transferOwnershipMetadataFile);
         FileOutputStream stream = null;
         try {
@@ -86,17 +82,21 @@ class TransferOwnershipMetadataManager {
             final TypedXmlSerializer serializer = Xml.resolveSerializer(stream);
             serializer.startDocument(null, true);
             insertSimpleTag(serializer, TAG_USER_ID, Integer.toString(params.userId));
-            insertSimpleTag(serializer,
-                    TAG_SOURCE_COMPONENT, params.sourceComponent.flattenToString());
-            insertSimpleTag(serializer,
-                    TAG_TARGET_COMPONENT, params.targetComponent.flattenToString());
+            insertSimpleTag(
+                    serializer, TAG_SOURCE_COMPONENT, params.sourceComponent.flattenToString());
+            insertSimpleTag(
+                    serializer, TAG_TARGET_COMPONENT, params.targetComponent.flattenToString());
             insertSimpleTag(serializer, TAG_ADMIN_TYPE, params.adminType);
             serializer.endDocument();
             atomicFile.finishWrite(stream);
             return true;
         } catch (IOException e) {
-            Slog.e(TAG, "Caught exception while trying to save Owner Transfer "
-                    + "Params to file " + transferOwnershipMetadataFile, e);
+            Slog.e(
+                    TAG,
+                    "Caught exception while trying to save Owner Transfer "
+                            + "Params to file "
+                            + transferOwnershipMetadataFile,
+                    e);
             transferOwnershipMetadataFile.delete();
             atomicFile.failWrite(stream);
         }
@@ -117,14 +117,19 @@ class TransferOwnershipMetadataManager {
         if (!transferOwnershipMetadataFile.exists()) {
             return null;
         }
-        Slog.d(TAG, "Loading TransferOwnershipMetadataManager from "
-                + transferOwnershipMetadataFile);
+        Slog.d(
+                TAG,
+                "Loading TransferOwnershipMetadataManager from " + transferOwnershipMetadataFile);
         try (FileInputStream stream = new FileInputStream(transferOwnershipMetadataFile)) {
             final TypedXmlPullParser parser = Xml.resolvePullParser(stream);
             return parseMetadataFile(parser);
         } catch (IOException | XmlPullParserException | IllegalArgumentException e) {
-            Slog.e(TAG, "Caught exception while trying to load the "
-                    + "owner transfer params from file " + transferOwnershipMetadataFile, e);
+            Slog.e(
+                    TAG,
+                    "Caught exception while trying to load the "
+                            + "owner transfer params from file "
+                            + transferOwnershipMetadataFile,
+                    e);
         }
         return null;
     }
@@ -169,8 +174,8 @@ class TransferOwnershipMetadataManager {
     }
 
     boolean metadataFileExists() {
-        return new File(mInjector.getOwnerTransferMetadataDir(),
-                OWNER_TRANSFER_METADATA_XML).exists();
+        return new File(mInjector.getOwnerTransferMetadataDir(), OWNER_TRANSFER_METADATA_XML)
+                .exists();
     }
 
     static class Metadata {
@@ -179,8 +184,11 @@ class TransferOwnershipMetadataManager {
         final ComponentName targetComponent;
         final String adminType;
 
-        Metadata(@NonNull ComponentName sourceComponent, @NonNull ComponentName targetComponent,
-                @NonNull int userId, @NonNull String adminType) {
+        Metadata(
+                @NonNull ComponentName sourceComponent,
+                @NonNull ComponentName targetComponent,
+                @NonNull int userId,
+                @NonNull String adminType) {
             this.sourceComponent = sourceComponent;
             this.targetComponent = targetComponent;
             Objects.requireNonNull(sourceComponent);
@@ -190,10 +198,16 @@ class TransferOwnershipMetadataManager {
             this.adminType = adminType;
         }
 
-        Metadata(@NonNull String flatSourceComponent, @NonNull String flatTargetComponent,
-                @NonNull int userId, @NonNull String adminType) {
-            this(unflattenComponentUnchecked(flatSourceComponent),
-                    unflattenComponentUnchecked(flatTargetComponent), userId, adminType);
+        Metadata(
+                @NonNull String flatSourceComponent,
+                @NonNull String flatTargetComponent,
+                @NonNull int userId,
+                @NonNull String adminType) {
+            this(
+                    unflattenComponentUnchecked(flatSourceComponent),
+                    unflattenComponentUnchecked(flatTargetComponent),
+                    userId,
+                    adminType);
         }
 
         private static ComponentName unflattenComponentUnchecked(String flatComponent) {

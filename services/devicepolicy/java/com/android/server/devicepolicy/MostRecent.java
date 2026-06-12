@@ -16,7 +16,6 @@
 
 package com.android.server.devicepolicy;
 
-
 import android.annotation.NonNull;
 import android.app.admin.PolicyValue;
 

@@ -43,8 +43,10 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
             return null;
         }
         for (String authority : mHighestToLowestPriorityAuthorities) {
-            Optional<EnforcingAdmin> admin = adminPolicies.keySet().stream()
-                    .filter(a -> a.hasAuthority(authority)).findFirst();
+            Optional<EnforcingAdmin> admin =
+                    adminPolicies.keySet().stream()
+                            .filter(a -> a.hasAuthority(authority))
+                            .findFirst();
             if (admin.isPresent()) {
                 return new ResolvedPolicy<>(adminPolicies.get(admin.get()), Set.of(admin.get()));
             }
@@ -69,6 +71,7 @@ public final class TopPriority<V> extends ResolutionMechanism<V> {
     @Override
     public String toString() {
         return "TopPriority { mHighestToLowestPriorityAuthorities= "
-                + mHighestToLowestPriorityAuthorities + " }";
+                + mHighestToLowestPriorityAuthorities
+                + " }";
     }
 }

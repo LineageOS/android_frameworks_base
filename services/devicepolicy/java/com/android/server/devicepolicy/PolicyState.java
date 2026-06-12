@@ -32,9 +32,7 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 
-/**
- * Class containing all values set for a certain policy by different admins.
- */
+/** Class containing all values set for a certain policy by different admins. */
 final class PolicyState<V> {
 
     private static final String TAG = "PolicyState";
@@ -64,13 +62,11 @@ final class PolicyState<V> {
         mCurrentResolvedPolicy = currentEnforcedPolicy;
     }
 
-    /**
-     * Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
-     */
+    /** Returns {@code true} if the resolved policy has changed, {@code false} otherwise. */
     boolean addPolicy(@NonNull EnforcingAdmin admin, @Nullable PolicyValue<V> policy) {
         Objects.requireNonNull(admin);
 
-        //LinkedHashMap doesn't update the insertion order of existing keys, removing the existing
+        // LinkedHashMap doesn't update the insertion order of existing keys, removing the existing
         // key will cause it to update.
         mPoliciesSetByAdmins.remove(admin);
         mPoliciesSetByAdmins.put(admin, policy);
@@ -82,22 +78,21 @@ final class PolicyState<V> {
      * Takes into account global policies set by the admin when resolving the policy, this is only
      * relevant to local policies that can be applied globally as well.
      *
-     * <p> Note that local policies set by an admin takes precedence over global policies set by the
+     * <p>Note that local policies set by an admin takes precedence over global policies set by the
      * same admin.
      *
-     * Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
+     * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
     boolean addPolicy(
-            @NonNull EnforcingAdmin admin, @Nullable PolicyValue<V> policy,
+            @NonNull EnforcingAdmin admin,
+            @Nullable PolicyValue<V> policy,
             LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
         mPoliciesSetByAdmins.put(Objects.requireNonNull(admin), policy);
 
         return resolvePolicy(globalPoliciesSetByAdmins);
     }
 
-    /**
-     * Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
-     */
+    /** Returns {@code true} if the resolved policy has changed, {@code false} otherwise. */
     boolean removePolicy(@NonNull EnforcingAdmin admin) {
         Objects.requireNonNull(admin);
 
@@ -112,10 +107,10 @@ final class PolicyState<V> {
      * Takes into account global policies set by the admin when resolving the policy, this is only
      * relevant to local policies that can be applied globally as well.
      *
-     * <p> Note that local policies set by an admin takes precedence over global policies set by the
+     * <p>Note that local policies set by an admin takes precedence over global policies set by the
      * same admin.
      *
-     * Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
+     * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
     boolean removePolicy(
             @NonNull EnforcingAdmin admin,
@@ -133,13 +128,13 @@ final class PolicyState<V> {
      * Takes into account global policies set by the admin when resolving the policy, this is only
      * relevant to local policies that can be applied globally as well.
      *
-     * <p> Note that local policies set by an admin takes precedence over global policies set by the
+     * <p>Note that local policies set by an admin takes precedence over global policies set by the
      * same admin.
      *
-     * Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
+     * <p>Returns {@code true} if the resolved policy has changed, {@code false} otherwise.
      */
     boolean resolvePolicy(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> globalPoliciesSetByAdmins) {
-        //Non coexistable policies don't need resolving
+        // Non coexistable policies don't need resolving
         if (mPolicyDefinition.isNonCoexistablePolicy()) {
             return false;
         }
@@ -148,8 +143,7 @@ final class PolicyState<V> {
                 new LinkedHashMap<>(globalPoliciesSetByAdmins);
         mergedPolicies.putAll(mPoliciesSetByAdmins);
 
-        ResolvedPolicy<V> resolvedPolicy = mPolicyDefinition.resolvePolicy(
-                mergedPolicies);
+        ResolvedPolicy<V> resolvedPolicy = mPolicyDefinition.resolvePolicy(mergedPolicies);
         PolicyValue<V> resolvedPolicyValue =
                 resolvedPolicy == null ? null : resolvedPolicy.getResolvedPolicyValue();
         boolean policyChanged = !Objects.equals(resolvedPolicyValue, mCurrentResolvedPolicy);
@@ -164,12 +158,11 @@ final class PolicyState<V> {
     }
 
     private boolean resolvePolicy() {
-        //Non coexistable policies don't need resolving
+        // Non coexistable policies don't need resolving
         if (mPolicyDefinition.isNonCoexistablePolicy()) {
             return false;
         }
-        ResolvedPolicy<V> resolvedPolicy = mPolicyDefinition.resolvePolicy(
-                mPoliciesSetByAdmins);
+        ResolvedPolicy<V> resolvedPolicy = mPolicyDefinition.resolvePolicy(mPoliciesSetByAdmins);
         PolicyValue<V> resolvedPolicyValue =
                 resolvedPolicy == null ? null : resolvedPolicy.getResolvedPolicyValue();
         boolean policyChanged = !Objects.equals(resolvedPolicyValue, mCurrentResolvedPolicy);
@@ -179,8 +172,9 @@ final class PolicyState<V> {
     }
 
     boolean isPolicyApplied(@NonNull PolicyValue<V> policyValue) {
-        return mPolicyDefinition.getResolutionMechanism().isPolicyApplied(policyValue,
-                mCurrentResolvedPolicy);
+        return mPolicyDefinition
+                .getResolutionMechanism()
+                .isPolicyApplied(policyValue, mCurrentResolvedPolicy);
     }
 
     @Nullable
@@ -194,16 +188,23 @@ final class PolicyState<V> {
         for (EnforcingAdmin admin : mPoliciesSetByAdmins.keySet()) {
             adminPolicies.put(admin.getParcelableAdmin(), mPoliciesSetByAdmins.get(admin));
         }
-        return new android.app.admin.PolicyState<>(adminPolicies, mCurrentResolvedPolicy,
+        return new android.app.admin.PolicyState<>(
+                adminPolicies,
+                mCurrentResolvedPolicy,
                 mPolicyDefinition.getResolutionMechanism().getParcelableResolutionMechanism());
     }
 
     @Override
     public String toString() {
-        return "\nPolicyKey - " + mPolicyDefinition.getPolicyKey()
-                + "\nmPolicyDefinition= \n\t" + mPolicyDefinition
-                + "\nmPoliciesSetByAdmins= \n\t" + mPoliciesSetByAdmins
-                + ",\nmCurrentResolvedPolicy= \n\t" + mCurrentResolvedPolicy + " }";
+        return "\nPolicyKey - "
+                + mPolicyDefinition.getPolicyKey()
+                + "\nmPolicyDefinition= \n\t"
+                + mPolicyDefinition
+                + "\nmPoliciesSetByAdmins= \n\t"
+                + mPoliciesSetByAdmins
+                + ",\nmCurrentResolvedPolicy= \n\t"
+                + mCurrentResolvedPolicy
+                + " }";
     }
 
     public void dump(IndentingPrintWriter pw) {
@@ -224,7 +225,8 @@ final class PolicyState<V> {
         }
         pw.decreaseIndent();
 
-        pw.printf("Resolved Policy (%s):\n",
+        pw.printf(
+                "Resolved Policy (%s):\n",
                 mPolicyDefinition.getResolutionMechanism().getClass().getSimpleName());
         pw.increaseIndent();
         pw.println(mCurrentResolvedPolicy);
@@ -236,8 +238,7 @@ final class PolicyState<V> {
     void saveToXml(TypedXmlSerializer serializer) throws IOException {
         if (mCurrentResolvedPolicy != null) {
             serializer.startTag(/* namespace= */ null, TAG_RESOLVED_VALUE_ENTRY);
-            mPolicyDefinition.savePolicyValueToXml(
-                    serializer, mCurrentResolvedPolicy.getValue());
+            mPolicyDefinition.savePolicyValueToXml(serializer, mCurrentResolvedPolicy.getValue());
             serializer.endTag(/* namespace= */ null, TAG_RESOLVED_VALUE_ENTRY);
         }
 
@@ -280,15 +281,19 @@ final class PolicyState<V> {
                             case TAG_ENFORCING_ADMIN_ENTRY:
                                 admin = EnforcingAdmin.readFromXml(parser);
                                 if (admin == null) {
-                                    Slogf.wtf(TAG, "Error Parsing TAG_ENFORCING_ADMIN_ENTRY, "
-                                            + "EnforcingAdmin is null");
+                                    Slogf.wtf(
+                                            TAG,
+                                            "Error Parsing TAG_ENFORCING_ADMIN_ENTRY, "
+                                                    + "EnforcingAdmin is null");
                                 }
                                 break;
                             case TAG_POLICY_VALUE_ENTRY:
                                 value = policyDefinition.readPolicyValueFromXml(parser);
                                 if (value == null) {
-                                    Slogf.wtf(TAG, "Error Parsing TAG_POLICY_VALUE_ENTRY, "
-                                            + "PolicyValue is null");
+                                    Slogf.wtf(
+                                            TAG,
+                                            "Error Parsing TAG_POLICY_VALUE_ENTRY, "
+                                                    + "PolicyValue is null");
                                 }
                                 break;
                         }
@@ -296,26 +301,37 @@ final class PolicyState<V> {
                     if (admin != null && value != null) {
                         policiesSetByAdmins.put(admin, value);
                     } else {
-                        Slogf.wtf(TAG, "Error Parsing TAG_ADMIN_POLICY_ENTRY for "
-                                + (policyDefinition == null ? "unknown policy" : "policy with "
-                                + "definition " + policyDefinition) + ", EnforcingAdmin is: "
-                                + (admin == null ? "null" : admin) + ", value is : "
-                                + (value == null ? "null" : value));
+                        Slogf.wtf(
+                                TAG,
+                                "Error Parsing TAG_ADMIN_POLICY_ENTRY for "
+                                        + (policyDefinition == null
+                                                ? "unknown policy"
+                                                : "policy with " + "definition " + policyDefinition)
+                                        + ", EnforcingAdmin is: "
+                                        + (admin == null ? "null" : admin)
+                                        + ", value is : "
+                                        + (value == null ? "null" : value));
                     }
                     break;
 
                 case TAG_RESOLVED_VALUE_ENTRY:
                     if (policyDefinition == null) {
-                        Slogf.wtf(TAG, "Error Parsing TAG_RESOLVED_VALUE_ENTRY, "
-                                + "policyDefinition is null");
+                        Slogf.wtf(
+                                TAG,
+                                "Error Parsing TAG_RESOLVED_VALUE_ENTRY, "
+                                        + "policyDefinition is null");
                         break;
                     }
                     currentResolvedPolicy = policyDefinition.readPolicyValueFromXml(parser);
                     if (currentResolvedPolicy == null) {
-                        Slogf.wtf(TAG, "Error Parsing TAG_RESOLVED_VALUE_ENTRY for "
-                                + (policyDefinition == null ? "unknown policy" : "policy with "
-                                + "definition " + policyDefinition) + ", "
-                                + "currentResolvedPolicy is null");
+                        Slogf.wtf(
+                                TAG,
+                                "Error Parsing TAG_RESOLVED_VALUE_ENTRY for "
+                                        + (policyDefinition == null
+                                                ? "unknown policy"
+                                                : "policy with " + "definition " + policyDefinition)
+                                        + ", "
+                                        + "currentResolvedPolicy is null");
                     }
                     break;
                 default:
@@ -329,8 +345,6 @@ final class PolicyState<V> {
             return null;
         }
     }
-
-
 
     PolicyDefinition<V> getPolicyDefinition() {
         return mPolicyDefinition;

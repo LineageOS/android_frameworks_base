@@ -25,33 +25,24 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * An interface for providing the {@code PolicyVersionUpgrader} with all the data necessary
- * to go through the upgrade process.
+ * An interface for providing the {@code PolicyVersionUpgrader} with all the data necessary to go
+ * through the upgrade process.
  */
 public interface PolicyUpgraderDataProvider {
-    /**
-     * Returns the journaled policies file for a given user.
-     */
+    /** Returns the journaled policies file for a given user. */
     JournaledFile makeDevicePoliciesJournaledFile(int userId);
 
-    /**
-     * Returns the journaled policy version file for a given user.
-     */
+    /** Returns the journaled policy version file for a given user. */
     JournaledFile makePoliciesVersionJournaledFile(int userId);
 
     /**
-     * Returns a function which provides the component name and device admin info for a given
-     * user.
+     * Returns a function which provides the component name and device admin info for a given user.
      */
     Function<ComponentName, DeviceAdminInfo> getAdminInfoSupplier(int userId);
 
-    /**
-     * Returns the users to upgrade.
-     */
+    /** Returns the users to upgrade. */
     int[] getUsersForUpgrade();
 
-    /**
-     * Returns packages suspended by platform for a given user.
-     */
+    /** Returns packages suspended by platform for a given user. */
     List<String> getPlatformSuspendedPackages(int userId);
 }

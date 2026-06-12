@@ -45,8 +45,7 @@ public final class LongPolicySerializer extends PolicySerializer<Long> {
     @Override
     LongPolicyValue readFromXml(TypedXmlPullParser parser) {
         try {
-            return new LongPolicyValue(
-                    parser.getAttributeLong(/* namespace= */ null, ATTR_VALUE));
+            return new LongPolicyValue(parser.getAttributeLong(/* namespace= */ null, ATTR_VALUE));
         } catch (XmlPullParserException e) {
             Log.e(TAG, "Error parsing Long policy value", e);
             return null;

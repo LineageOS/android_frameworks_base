@@ -25,8 +25,8 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
 /**
- * BroadcastReceiver that listens to {@link Intent#ACTION_USER_UNLOCKED} in order to provide
- * a blocking wait until the managed profile has been started and unlocked.
+ * BroadcastReceiver that listens to {@link Intent#ACTION_USER_UNLOCKED} in order to provide a
+ * blocking wait until the managed profile has been started and unlocked.
  */
 class UserUnlockedBlockingReceiver extends BroadcastReceiver {
     private static final int WAIT_FOR_USER_UNLOCKED_TIMEOUT_SECONDS = 120;
@@ -50,8 +50,7 @@ class UserUnlockedBlockingReceiver extends BroadcastReceiver {
 
     public boolean waitForUserUnlocked() {
         try {
-            return mSemaphore.tryAcquire(
-                    WAIT_FOR_USER_UNLOCKED_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            return mSemaphore.tryAcquire(WAIT_FOR_USER_UNLOCKED_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException ie) {
             return false;
         }

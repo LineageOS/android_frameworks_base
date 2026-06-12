@@ -28,20 +28,15 @@ import java.util.Objects;
  * treated as the same entity by DevicePolicyEngine.
  */
 public sealed interface AdminKey permits AdminKey.System, AdminKey.Package, AdminKey.Legacy {
-    /**
-     * Returns user id of the admin, USER_SYSTEM for system entities.
-     */
-    @UserIdInt int getUserId();
+    /** Returns user id of the admin, USER_SYSTEM for system entities. */
+    @UserIdInt
+    int getUserId();
 
-    /**
-     * Returns package name for package based admin, empty string otherwise.
-     */
+    /** Returns package name for package based admin, empty string otherwise. */
     // Ideally it should return null, but keeping the existing behavior to avoid causing NPEs.
     String getPackageName();
 
-    /**
-     * Returns system entity for system admins, null otherwise.
-     */
+    /** Returns system entity for system admins, null otherwise. */
     String getSystemEntity();
 
     record System(@NonNull String systemEntity) implements AdminKey {
