@@ -1904,6 +1904,26 @@ public class ShellTransitionTests extends ShellTestCase {
         verify(startT, never()).setWindowCrop(any(), anyInt(), anyInt());
     }
 
+    @Test
+    public void testInvisibleChangeRemoved() {
+        Transitions transitions = createTestTransitions();
+        transitions.replaceDefaultHandlerForTest(mDefaultHandler);
+
+        IBinder transitToken = new Binder();
+        transitions.requestStartTransition(transitToken,
+                new TransitionRequestInfo(TRANSIT_CLOSE, null /* trigger */, null /* remote */));
+
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CLOSE)
+                .addChange(TRANSIT_CLOSE)
+                .build();
+        info.getChanges().get(0).setFlags(TransitionInfo.FLAG_INVISIBLE);
+
+        transitions.onTransitionReady(transitToken, info, new StubTransaction(),
+                new StubTransaction());
+
+        assertTrue(info.getChanges().isEmpty());
+    }
+
     class TestTransitionHandler implements Transitions.TransitionHandler {
         ArrayList<Pair<IBinder, Transitions.TransitionFinishCallback>> mFinishes =
                 new ArrayList<>();
