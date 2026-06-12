@@ -27,11 +27,18 @@ import android.os.BatteryManager;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.service.dreams.DreamPolicy;
-
+import android.text.TextUtils;
 import android.util.Slog;
+
+import com.android.internal.util.RingBuffer;
+
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Internal state for the dream manager policy.
@@ -41,6 +48,7 @@ import java.lang.annotation.RetentionPolicy;
 final class DreamPolicyState {
     private static final boolean DEBUG = false;
     private static final String TAG = "DreamPolicyState";
+    private static final int POLICY_HISTORY_BUFFER_SIZE = 20;
 
     private static final int DREAM_DISABLED = 0;
     private static final int DREAM_ON_DOCK = 1 << 0;
@@ -51,6 +59,22 @@ final class DreamPolicyState {
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({DREAM_DISABLED, DREAM_ON_DOCK, DREAM_ON_CHARGE, DREAM_ON_POSTURED})
     public @interface WhenToDream {}
+
+    private record PolicyChangeRecord(long timestamp, DreamPolicy dreamPolicy) {
+        PolicyChangeRecord() {
+            this(System.currentTimeMillis(), new DreamPolicy());
+        }
+
+        /** Returns a short single-line string with stable formatting for debugging. */
+        String toShortString(String indentation, DateTimeFormatter formatter) {
+            return TextUtils.formatSimple("%s%s %s", indentation,
+                    formatter.format(Instant.ofEpochMilli(timestamp)),
+                    dreamPolicy.toShortString());
+        }
+    }
+
+    private final RingBuffer<PolicyChangeRecord> mPolicyHistory = new RingBuffer<>(
+            PolicyChangeRecord::new, PolicyChangeRecord[]::new, POLICY_HISTORY_BUFFER_SIZE);
 
     interface DreamPolicyCallback {
         void onDreamPolicyChanged(DreamPolicy dreamPolicy);
@@ -271,8 +295,6 @@ final class DreamPolicyState {
         pw.println("    mDreamsActivateOnPosturedSetting=" + mDreamsActivateOnPosturedSetting);
         pw.println("    mDreamsOnlyWhileWirelessChargingSetting="
                 + mDreamsOnlyWhileWirelessChargingSetting);
-        pw.println("  Dream Policy:");
-        pw.println("    mDreamPolicy=" + mDreamPolicy);
         pw.println("  Device State:");
         pw.println("    mWhenToDream=" + mWhenToDream);
         pw.println("    mIsDocked=" + mIsDocked);
@@ -282,6 +304,15 @@ final class DreamPolicyState {
         pw.println("    mHasSystemDreamComponent=" + mHasSystemDreamComponent);
         pw.println("    mBatteryLevel=" + mBatteryLevel);
         pw.println("    mDreamsBatteryLevelDrain=" + mDreamsBatteryLevelDrain);
+        pw.println("  Dream Policy:");
+        pw.println("    mDreamPolicy=" + mDreamPolicy.toShortString());
+        pw.println("  Dream Policy History:");
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS", Locale.US)
+                .withZone(ZoneId.systemDefault());
+        PolicyChangeRecord[] records = mPolicyHistory.toArray();
+        for (PolicyChangeRecord record : records) {
+            pw.println(record.toShortString("    ", formatter));
+        }
     }
 
     private boolean isWirelessRestrictionEnabled() {
@@ -352,6 +383,7 @@ final class DreamPolicyState {
             Slog.d(TAG, "Dream policy changed from " + mDreamPolicy + " to " + newDreamPolicy);
         }
         mDreamPolicy = newDreamPolicy;
+        mPolicyHistory.append(new PolicyChangeRecord(System.currentTimeMillis(), newDreamPolicy));
         mDreamPolicyCallback.onDreamPolicyChanged(newDreamPolicy);
     }
 

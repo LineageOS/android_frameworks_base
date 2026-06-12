@@ -18,6 +18,7 @@ package android.service.dreams;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.text.TextUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -105,6 +106,14 @@ public record DreamPolicy(
             + ", isDreamEnabled=" + isDreamEnabled
             + ", dreamRestrictions=" + restrictionToString(dreamRestrictions)
             + '}';
+    }
+
+    /** Returns a short single-line string with stable formatting for debugging. */
+    public String toShortString() {
+        return TextUtils.formatSimple("dreamWhenScreenTimeout=%5s | keepDreamingWhenUnplugged=%5s"
+                        + " | enabled=%5s | restrictions=%s",
+                shouldRequestOnScreenTimeout, shouldKeepDreamingWhenUnplugged, isDreamEnabled,
+                restrictionToString(dreamRestrictions));
     }
 
     /**
