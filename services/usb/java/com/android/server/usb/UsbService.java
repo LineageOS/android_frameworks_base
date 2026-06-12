@@ -1310,14 +1310,14 @@ public class UsbService extends IUsbManager.Stub {
      *
      * If enable = true, exclude UID from update list.
      * If enable = false, include UID in update list.
-     * Return false if enable = true and the list is empty (no updates).
+     * Return false if enable = true and the list is not empty (no updates).
      * Return true otherwise (let downstream decide on updates).
      */
     private boolean shouldUpdateUsbSignaling(String portId, boolean enable,
         int requester, boolean isInternalRequest) {
         if(isInternalRequest &&
                !android.hardware.usb.flags.Flags.enableUsbDataSignalStakingInternal())
-          return false;
+            return false;
         synchronized (mUsbDisableRequesters) {
             if (!mUsbDisableRequesters.containsKey(portId)) {
                 mUsbDisableRequesters.put(portId, new UsbDataSignalDisableRequesters());
@@ -1333,7 +1333,13 @@ public class UsbService extends IUsbManager.Stub {
                 }
                 // re-enable USB port (return true) if there are no other
                 // disable requesters
-                return disableRequests.isEmpty();
+                if (!disableRequests.isEmpty()) {
+                    Slog.w(TAG, "shouldUpdateUsbSignaling: blocked enable request for " + portId
+                            + ", remaining internal reasons=" + disableRequests.mInternalReasons
+                            + ", remaining external UIDs=" + disableRequests.mExternalUids);
+                    return false;
+                }
+                return true;
             } else {
                 if(isInternalRequest) {
                     disableRequests.mInternalReasons.add(requester);
