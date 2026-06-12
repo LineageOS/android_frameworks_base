@@ -164,12 +164,14 @@ class TaskRestorationController {
                             "switchUserOnDisplay", display.getDefaultTaskDisplayArea());
                 }
             });
-            final Task topFocusedTask =
-                    mRootWindowContainer.getTopDisplayFocusedRootTask();
-            // Check if the top task is type home
-            homeInFront = topFocusedTask != null && topFocusedTask.isActivityTypeHome();
             // Clear the stored state after it has been restored.
             mUserVisibleRootTasksPerDisplay.remove(userId);
+            // When per-display task restoration is enabled, any fallback Home launches
+            // are already handled individually per display during the restoration phase.
+            // Returning false prevents WindowManagerService#moveUserToForeground from
+            // triggering an additional, redundant Home launch on the default display,
+            // which could incorrectly obscure restored tasks.
+            return false;
         } else {
             final IntArray rootTaskIdsToRestore = mUserVisibleRootTasks.get(userId);
             if (rootTaskIdsToRestore == null || rootTaskIdsToRestore.size() == 0) {
