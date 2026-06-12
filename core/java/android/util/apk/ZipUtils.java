@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.util.Pair;
 
 import java.io.IOException;
@@ -29,19 +30,32 @@ import java.nio.ByteOrder;
  * <p>NOTE: Most helper methods operating on {@code ByteBuffer} instances expect that the byte
  * order of these buffers is little-endian.
  */
-abstract class ZipUtils {
+@Hide
+public abstract class ZipUtils {
     private ZipUtils() {}
 
-    private static final int ZIP_EOCD_REC_MIN_SIZE = 22;
-    private static final int ZIP_EOCD_REC_SIG = 0x06054b50;
-    private static final int ZIP_EOCD_CENTRAL_DIR_SIZE_FIELD_OFFSET = 12;
-    private static final int ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET = 16;
-    private static final int ZIP_EOCD_COMMENT_LENGTH_FIELD_OFFSET = 20;
+    public static final int ZIP_EOCD_REC_MIN_SIZE = 22;
+    public static final int ZIP_EOCD_REC_SIG = 0x06054b50;
+    public static final int ZIP_EOCD_NUM_RECORDS_FIELD_OFFSET = 10;
+    public static final int ZIP_EOCD_CENTRAL_DIR_SIZE_FIELD_OFFSET = 12;
+    public static final int ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET = 16;
+    public static final int ZIP_EOCD_COMMENT_LENGTH_FIELD_OFFSET = 20;
 
-    private static final int ZIP64_EOCD_LOCATOR_SIZE = 20;
-    private static final int ZIP64_EOCD_LOCATOR_SIG_REVERSE_BYTE_ORDER = 0x504b0607;
+    public static final int ZIP64_EOCD_LOCATOR_SIZE = 20;
+    public static final int ZIP64_EOCD_LOCATOR_SIG = 0x07064b50;
+    public static final int ZIP64_EOCD_LOCATOR_SIG_REVERSE_BYTE_ORDER = 0x504b0607;
+    public static final int ZIP64_EOCD_LOCATOR_OFFSET_FIELD_OFFSET = 8;
 
-    private static final int UINT16_MAX_VALUE = 0xffff;
+    public static final int ZIP64_EOCD_REC_SIG = 0x06064b50;
+    public static final int ZIP64_EOCD_REC_MIN_SIZE = 56;
+    public static final int ZIP64_EOCD_SIZE_OFFSET = 4;
+    public static final int ZIP64_EOCD_REC_HEADER_SIZE = 12;
+    public static final int ZIP64_EOCD_REC_CD_SIZE_FIELD_OFFSET = 40;
+    public static final int ZIP64_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET = 48;
+
+    public static final int UINT16_MAX_VALUE = 0xffff;
+    public static final long UINT32_MAX_VALUE = 0xffffffffL;
+    public static final int ZIP64_EOCD_MAX_SIZE = 1024 * 1024;
 
     /**
      * Returns the ZIP End of Central Directory record of the provided ZIP file.
@@ -179,6 +193,66 @@ abstract class ZipUtils {
     }
 
     /**
+     * Returns the ZIP64 End of Central Directory record of the provided ZIP file.
+     */
+    public static Pair<ByteBuffer, Long> findZip64EndOfCentralDirectoryRecord(
+            RandomAccessFile zip, long eocdOffset)
+            throws IOException, SignatureNotFoundException {
+        long locatorPosition = eocdOffset - ZIP64_EOCD_LOCATOR_SIZE;
+        if (locatorPosition < 0) {
+            throw new SignatureNotFoundException(
+                    "ZIP64 End of Central Directory Locator not found");
+        }
+        ByteBuffer locatorOffsetBuf = ByteBuffer.allocate(8);
+        locatorOffsetBuf.order(ByteOrder.LITTLE_ENDIAN);
+        zip.seek(locatorPosition + ZIP64_EOCD_LOCATOR_OFFSET_FIELD_OFFSET);
+        zip.readFully(locatorOffsetBuf.array(), locatorOffsetBuf.arrayOffset(),
+                locatorOffsetBuf.capacity());
+
+        long zip64EocdOffset = locatorOffsetBuf.getLong(0);
+        // Verify that the ZIP64 EOCD offset is valid and starts before the locator position.
+        if (zip64EocdOffset < 0 || zip64EocdOffset >= locatorPosition) {
+            throw new SignatureNotFoundException(
+                    "Invalid ZIP64 End of Central Directory offset: " + zip64EocdOffset);
+        }
+
+        ByteBuffer header = ByteBuffer.allocate(ZIP64_EOCD_REC_HEADER_SIZE);
+        header.order(ByteOrder.LITTLE_ENDIAN);
+        zip.seek(zip64EocdOffset);
+        zip.readFully(header.array(), header.arrayOffset(), header.capacity());
+        if (header.getInt(0) != ZIP64_EOCD_REC_SIG) {
+            throw new SignatureNotFoundException(
+                    "ZIP64 End of Central Directory record not found");
+        }
+        long zip64EocdLength =
+                header.getLong(ZIP64_EOCD_SIZE_OFFSET) + ZIP64_EOCD_REC_HEADER_SIZE;
+        if (zip64EocdLength < ZIP64_EOCD_REC_MIN_SIZE) {
+            throw new SignatureNotFoundException(
+                    "ZIP64 End of Central Directory record size is too small: " + zip64EocdLength);
+        }
+        // Verify that the ZIP64 EOCD record ends exactly where the locator begins.
+        if (zip64EocdOffset + zip64EocdLength != locatorPosition) {
+            throw new SignatureNotFoundException(
+                    "ZIP64 End of Central Directory record size does not match locator offset");
+        }
+
+        long size = zip.length() - zip64EocdOffset;
+        // Cap the size to 1MB. Although the ZIP64 specification allows an arbitrary size,
+        // in practice it is small (a few KB). Enforcing a 1MB ceiling prevents
+        // Denial of Service (system_server crash) during APK verification.
+        if (size > ZIP64_EOCD_MAX_SIZE) {
+            throw new SignatureNotFoundException(
+                    "ZIP64 End of Central Directory record exceeds 1MB safety limit: "
+                            + size);
+        }
+        ByteBuffer zip64Eocd = ByteBuffer.allocate((int) size);
+        zip64Eocd.order(ByteOrder.LITTLE_ENDIAN);
+        zip.seek(zip64EocdOffset);
+        zip.readFully(zip64Eocd.array(), zip64Eocd.arrayOffset(), zip64Eocd.capacity());
+        return Pair.create(zip64Eocd, zip64EocdOffset);
+    }
+
+    /**
      * Returns {@code true} if the provided file contains a ZIP64 End of Central Directory
      * Locator.
      *
@@ -204,15 +278,55 @@ abstract class ZipUtils {
     }
 
     /**
+     * Returns whether the standard ZIP EOCD record contains any ZIP64 sentinel values,
+     * indicating that the archive should be parsed as a ZIP64 archive.
+     */
+    public static boolean isZip64SentinelPresent(ByteBuffer eocd) {
+        assertByteOrderLittleEndian(eocd);
+        int position = eocd.position();
+        return (getUnsignedInt16(eocd, position + ZIP_EOCD_NUM_RECORDS_FIELD_OFFSET)
+                        == UINT16_MAX_VALUE)
+                || (getUnsignedInt32(eocd, position + ZIP_EOCD_CENTRAL_DIR_SIZE_FIELD_OFFSET)
+                        == UINT32_MAX_VALUE)
+                || (getUnsignedInt32(eocd, position + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET)
+                        == UINT32_MAX_VALUE);
+    }
+
+    /**
+     * Returns whether the provided {@code zipEndOfCentralDirectory} is a zip64 End of Central
+     * Directory based on the signature in the buffer's first four bytes.
+     *
+     * <p>Note: This method should only be called after verifying that the provided {@link
+     * ByteBuffer} is in little-endian byte order.
+     */
+    public static boolean isEocdZip64(ByteBuffer zipEndOfCentralDirectory) {
+        int eocdSig = zipEndOfCentralDirectory.getInt(zipEndOfCentralDirectory.position());
+        if (eocdSig == ZIP64_EOCD_REC_SIG) {
+            return true;
+        } else if (eocdSig == ZIP_EOCD_REC_SIG) {
+            return false;
+        } else {
+            throw new IllegalArgumentException(
+                    "ByteBuffer is not a valid EoCD: signature=" + Integer.toHexString(eocdSig));
+        }
+    }
+
+    /**
      * Returns the offset of the start of the ZIP Central Directory in the archive.
      *
      * <p>NOTE: Byte order of {@code zipEndOfCentralDirectory} must be little-endian.
      */
     public static long getZipEocdCentralDirectoryOffset(ByteBuffer zipEndOfCentralDirectory) {
         assertByteOrderLittleEndian(zipEndOfCentralDirectory);
-        return getUnsignedInt32(
-                zipEndOfCentralDirectory,
-                zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET);
+        if (isEocdZip64(zipEndOfCentralDirectory)) {
+            return zipEndOfCentralDirectory.getLong(
+                    zipEndOfCentralDirectory.position()
+                            + ZIP64_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET);
+        } else {
+            return getUnsignedInt32(
+                    zipEndOfCentralDirectory,
+                    zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET);
+        }
     }
 
     /**
@@ -223,10 +337,52 @@ abstract class ZipUtils {
     public static void setZipEocdCentralDirectoryOffset(
             ByteBuffer zipEndOfCentralDirectory, long offset) {
         assertByteOrderLittleEndian(zipEndOfCentralDirectory);
-        setUnsignedInt32(
-                zipEndOfCentralDirectory,
-                zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET,
-                offset);
+        if (isEocdZip64(zipEndOfCentralDirectory)) {
+            int position = zipEndOfCentralDirectory.position();
+            long zip64EocdLength =
+                    zipEndOfCentralDirectory.getLong(position + ZIP64_EOCD_SIZE_OFFSET)
+                            + ZIP64_EOCD_REC_HEADER_SIZE;
+            if ((zip64EocdLength < 0) || (zip64EocdLength > Integer.MAX_VALUE)) {
+                throw new IllegalArgumentException(
+                        "Provided buffer is a zip64 EoCD, but the record length is invalid: "
+                                + zip64EocdLength);
+            }
+            if (zipEndOfCentralDirectory.remaining()
+                    < (zip64EocdLength + ZIP64_EOCD_LOCATOR_SIZE)) {
+                throw new IllegalArgumentException(
+                        "Provided buffer is a zip64 EoCD, but it does not contain the expected "
+                                + "zip64 EoCD locator; remaining: "
+                                + zipEndOfCentralDirectory.remaining());
+            }
+            int eocdLocatorSig =
+                    zipEndOfCentralDirectory.getInt(position + (int) zip64EocdLength);
+            if (eocdLocatorSig != ZIP64_EOCD_LOCATOR_SIG) {
+                throw new IllegalArgumentException(
+                        "Provided buffer is a zip64 EoCD, but the locator signature is invalid: "
+                                + Integer.toHexString(eocdLocatorSig));
+            }
+            long delta =
+                    zipEndOfCentralDirectory.getLong(
+                            position + ZIP64_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET)
+                            - offset;
+            long zip64EocdOffset =
+                    zipEndOfCentralDirectory.getLong(
+                            position
+                                    + (int) zip64EocdLength
+                                    + ZIP64_EOCD_LOCATOR_OFFSET_FIELD_OFFSET);
+            zipEndOfCentralDirectory.putLong(
+                    position
+                            + (int) zip64EocdLength
+                            + ZIP64_EOCD_LOCATOR_OFFSET_FIELD_OFFSET,
+                    zip64EocdOffset - delta);
+            zipEndOfCentralDirectory.putLong(
+                    position + ZIP64_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET, offset);
+        } else {
+            setUnsignedInt32(
+                    zipEndOfCentralDirectory,
+                    zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_OFFSET_FIELD_OFFSET,
+                    offset);
+        }
     }
 
     /**
@@ -236,9 +392,14 @@ abstract class ZipUtils {
      */
     public static long getZipEocdCentralDirectorySizeBytes(ByteBuffer zipEndOfCentralDirectory) {
         assertByteOrderLittleEndian(zipEndOfCentralDirectory);
-        return getUnsignedInt32(
-                zipEndOfCentralDirectory,
-                zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_SIZE_FIELD_OFFSET);
+        if (isEocdZip64(zipEndOfCentralDirectory)) {
+            return zipEndOfCentralDirectory.getLong(
+                    zipEndOfCentralDirectory.position() + ZIP64_EOCD_REC_CD_SIZE_FIELD_OFFSET);
+        } else {
+            return getUnsignedInt32(
+                    zipEndOfCentralDirectory,
+                    zipEndOfCentralDirectory.position() + ZIP_EOCD_CENTRAL_DIR_SIZE_FIELD_OFFSET);
+        }
     }
 
     private static void assertByteOrderLittleEndian(ByteBuffer buffer) {
