@@ -54,6 +54,8 @@ fun <T : AppRecord> AppListPage(
     header: @Composable () -> Unit = {},
     footer: @Composable () -> Unit = {},
     appList: @Composable AppListInput<T>.() -> Unit = { AppList() },
+    supportProfiles: Boolean = true,
+    customAppInfoFlags: Long = 0L,
 ) {
     var showSystem by rememberSaveable { mutableStateOf(showSystemAppsInitially) }
     SearchScaffold(
@@ -67,21 +69,13 @@ fun <T : AppRecord> AppListPage(
             }
         },
     ) { bottomPadding, searchQuery ->
-        UserProfilePager { userGroup ->
-            val userIds = remember(userGroup) {
-                userGroup.userInfos.map { it.id }.toMutableList().apply {
-                    val myUserId = android.os.Process.myUserHandle().identifier
-                    // In Headless System User Mode, show system user apps when "Show System" is on.
-                    if (android.multiuser.Flags.hsuAppManagement() && contains(myUserId) && UserManager.isHeadlessSystemUserMode() && !contains(UserHandle.USER_SYSTEM)) {
-                        add(UserHandle.USER_SYSTEM)
-                    }
-                }
-            }
+        val content = @Composable { userIds: List<Int> ->
             val appListInput = AppListInput(
                 config = AppListConfig(
                     userIds = userIds,
                     showInstantApps = showInstantApps,
                     matchAnyUserForAdmin = matchAnyUserForAdmin,
+                    customAppInfoFlags = customAppInfoFlags,
                 ),
                 listModel = listModel,
                 state = AppListState(
@@ -94,6 +88,32 @@ fun <T : AppRecord> AppListPage(
                 noItemMessage = noItemMessage,
             )
             appList(appListInput)
+        }
+
+        val myUserId = remember { android.os.Process.myUserHandle().identifier }
+        if (supportProfiles) {
+            UserProfilePager { userGroup ->
+                val userIds = remember(userGroup) {
+                    getTargetUserIds(myUserId, userGroup.userInfos.map { it.id })
+                }
+                content(userIds)
+            }
+        } else {
+            val userIds = remember(myUserId) {
+                getTargetUserIds(myUserId, listOf(myUserId))
+            }
+            content(userIds)
+        }
+    }
+}
+
+private fun getTargetUserIds(myUserId: Int, initialUserIds: List<Int>): List<Int> {
+    return initialUserIds.toMutableList().apply {
+        if (android.multiuser.Flags.hsuAppManagement() && contains(myUserId)
+            && UserManager.isHeadlessSystemUserMode()
+            && !contains(UserHandle.USER_SYSTEM)
+        ) {
+            add(UserHandle.USER_SYSTEM)
         }
     }
 }
