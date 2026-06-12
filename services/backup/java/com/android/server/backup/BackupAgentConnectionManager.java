@@ -373,10 +373,6 @@ public class BackupAgentConnectionManager {
             return false;
         }
 
-        if (!Flags.enableRestrictedModeChanges()) {
-            return true;
-        }
-
         try {
             PackageManager.Property property = mPackageManager.getPropertyAsUser(
                     PackageManager.PROPERTY_USE_RESTRICTED_BACKUP_MODE,
