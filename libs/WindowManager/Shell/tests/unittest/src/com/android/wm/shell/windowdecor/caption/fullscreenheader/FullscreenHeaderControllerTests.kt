@@ -79,6 +79,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -368,6 +369,58 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+        Flags.FLAG_REDUCE_HEADER_AND_TASKBAR_REVEAL_DELAY,
+    )
+    fun shouldShowCaption_flagOn_reflectsStatusBarHover_withReduceDelay() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverPositionProvider = {
+                    if (statusBarHovered) Optional.of(PointF(0f, 0f)) else Optional.empty()
+                },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Advance past initial visibility delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        onCaptionVisibilityChangedCalled = false
+
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        // Test that caption becomes visible when status bar is hovered
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged(true, 0f, 0f)
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // Test that caption becomes hidden when status bar is not hovered
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged(false, 0f, 0f)
+        runCurrent()
+
+        // Immediately after, caption is hidden (0ms delay)
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
     fun createCaptionView_usesMainScopeImmediate() = runTest {
         val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
         val immediateScope = TestScope(immediateDispatcher)
@@ -541,6 +594,56 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
         // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_CUSTOM_HEADER_IN_FULLSCREEN,
+        Flags.FLAG_REDUCE_HEADER_AND_TASKBAR_REVEAL_DELAY,
+    )
+    fun shouldShowCaption_flagOn_reflectsCaptionHover_withReduceDelay() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        val controller =
+            spy(
+                createFullscreenHeaderController(
+                    taskInfo,
+                    onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+                )
+            )
+
+        // Advance past initial visibility delay
+        testScheduler.advanceTimeBy(
+            FullscreenHeaderController.INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS + 50
+        )
+        clearInvocations(mockOnCaptionVisibilityChangedListener)
+
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        // Test that caption becomes visible when caption is hovered
+        whenever(controller.isHovered()).thenReturn(true)
+        controller.onCaptionHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+
+        clearInvocations(mockOnCaptionVisibilityChangedListener)
+
+        // Test that caption becomes hidden when caption is not hovered
+        whenever(controller.isHovered()).thenReturn(false)
+        controller.onCaptionHoverChanged()
+        runCurrent()
+
+        // Immediately after, caption is hidden (0ms delay)
         assertFalse(controller.shouldShowCaption())
         verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
     }
