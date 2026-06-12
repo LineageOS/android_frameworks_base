@@ -475,7 +475,12 @@ fun StatusBarRoot(
                 isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
                 modifier = Modifier.padding(start = paddingStart).align(Alignment.CenterStart),
             ) { tint ->
-                agentIconComposer.Content(agentIconViewModel, iconColor = tint, modifier = Modifier)
+                agentIconComposer.Content(
+                    viewModel = agentIconViewModel,
+                    iconColor = tint,
+                    onAgentIconWidthChanged = {},
+                    modifier = Modifier,
+                )
             }
         }
 

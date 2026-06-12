@@ -28,7 +28,7 @@ interface AgentIcon {
     fun Content(
         viewModel: AgentIconViewModel,
         iconColor: Color,
-        onAgentIconWidthChanged: (Dp) -> Unit = {},
+        onAgentIconWidthChanged: (Dp) -> Unit,
         modifier: Modifier,
     )
 }
