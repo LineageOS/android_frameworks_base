@@ -25,8 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.CollectionItemInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -225,7 +230,7 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule
             .onCurrentTile("tileE")
             .performCustomAccessibilityActionWithLabel(
-                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
+                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action, "tileE")
             )
 
         // Double tap "tileA" to enable placement mode
@@ -236,7 +241,10 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
             composeRule
                 .onCurrentTile("tileE")
                 .performCustomAccessibilityActionWithLabel(
-                    context.getString(R.string.accessibility_qs_edit_increase_tile_size_action)
+                    context.getString(
+                        R.string.accessibility_qs_edit_increase_tile_size_action,
+                        "tileE",
+                    )
                 )
         }
     }
@@ -258,7 +266,10 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
         composeRule
             .onCurrentTile("tileE")
             .assertHasCustomAccessibilityActions(
-                context.getString(R.string.accessibility_qs_edit_increase_tile_size_action),
+                context.getString(
+                    R.string.accessibility_qs_edit_increase_tile_size_action,
+                    "tileE",
+                ),
                 context.getString(R.string.accessibility_qs_edit_enable_placement_mode),
                 context.getString(R.string.accessibility_qs_edit_select),
             )
@@ -372,6 +383,97 @@ class EditModeTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         // 3. Check CenterAlignedTopAppBar is used
         composeRule.onNodeWithTag("CenterAlignedTopAppBar").assertExists()
+    }
+
+    @Test
+    fun tile_unselectedSmall_hasCorrectCollectionItemInfo() {
+        composeRule.setContent { EditTileGridUnderTest() }
+        composeRule.waitForIdle()
+
+        composeRule
+            .onCurrentTile("tileA")
+            .assert(
+                hasCollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+            )
+            .assert(hasStateDescription("small"))
+    }
+
+    @Test
+    fun tile_unselectedLarge_hasCorrectCollectionItemInfo() {
+        composeRule.setContent { EditTileGridUnderTest() }
+        composeRule.waitForIdle()
+
+        composeRule
+            .onCurrentTile("tileD_large")
+            .assert(
+                hasCollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 4, columnSpan = 1)
+            )
+            .assert(hasStateDescription("large"))
+    }
+
+    @Test
+    fun tile_selectedSmall_hasCorrectStates() {
+        composeRule.setContent { EditTileGridUnderTest() }
+        composeRule.waitForIdle()
+
+        // Double click tileA to enter placement mode (selecting tileA)
+        composeRule.onCurrentTile("tileA").performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+
+        composeRule
+            .onCurrentTile("tileA")
+            .assertIsSelected()
+            .assert(
+                hasCollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+            )
+            .assert(hasStateDescription("small"))
+    }
+
+    @Test
+    fun tile_selectedLarge_hasCorrectStates() {
+        composeRule.setContent { EditTileGridUnderTest() }
+        composeRule.waitForIdle()
+
+        // Double click tileD to enter placement mode (selecting tileD)
+        composeRule.onCurrentTile("tileD_large").performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+
+        composeRule
+            .onCurrentTile("tileD_large")
+            .assertIsSelected()
+            .assert(
+                hasCollectionItemInfo(rowIndex = 1, rowSpan = 1, columnIndex = 4, columnSpan = 1)
+            )
+            .assert(hasStateDescription("large"))
+    }
+
+    private fun hasCollectionItemInfo(
+        rowIndex: Int,
+        rowSpan: Int,
+        columnIndex: Int,
+        columnSpan: Int,
+    ): SemanticsMatcher {
+        return SemanticsMatcher(
+            "has collection item info [row=$rowIndex, col=$columnIndex, span=$columnSpan]"
+        ) { node ->
+            val key = SemanticsProperties.CollectionItemInfo
+            if (key in node.config) {
+                val info = node.config[key]
+                info.rowIndex == rowIndex &&
+                    info.rowSpan == rowSpan &&
+                    info.columnIndex == columnIndex &&
+                    info.columnSpan == columnSpan
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun hasStateDescription(stateDescription: String): SemanticsMatcher {
+        return SemanticsMatcher("has state description $stateDescription") { node ->
+            val key = SemanticsProperties.StateDescription
+            key in node.config && node.config[key] == stateDescription
+        }
     }
 
     private fun ComposeContentTestRule.assertCurrentTilesGridContainsExactly(specs: List<String>) =
