@@ -76,6 +76,7 @@ import com.android.compose.modifiers.clickableWithoutFocus
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.util.lerp
 import com.android.systemui.Flags as SysUiFlags
+import com.android.tunable.TunableRegistry
 import kotlinx.coroutines.CoroutineScope
 
 /** The type for the content of movable elements. */
@@ -102,6 +103,7 @@ internal class SceneTransitionLayoutImpl(
     internal var swipeDetector: SwipeDetector,
     internal var transitionInterceptionThreshold: Float,
     internal var decayAnimationSpec: DecayAnimationSpec<Float>,
+    internal var tunableRegistry: TunableRegistry,
     builder: SceneTransitionLayoutScope<InternalContentScope>.() -> Unit,
 
     /**

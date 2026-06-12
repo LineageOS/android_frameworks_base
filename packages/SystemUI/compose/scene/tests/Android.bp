@@ -68,6 +68,7 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.ext.junit-nodeps",
         "androidx.test.runner",
+        "com.android.tunable",
         "com_android_scenetransitionlayout_flags_lib",
         "com_android_systemui_flags_lib",
         "error_prone_annotations",

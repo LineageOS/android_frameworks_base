@@ -37,7 +37,7 @@ message OverscrollGestureTunable {
                  "gesture, and to animate any overshoot"
   }];
 
-  DynamicFlingSpringParameters dynamic_spring_fling = 3;
+  DynamicFlingSpringParameters dynamic_fling_spring = 3;
 }
 
 message TanhOverscrollStrategy {

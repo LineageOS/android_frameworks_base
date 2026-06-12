@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -48,6 +49,7 @@ import com.android.compose.animation.scene.debug.StlDebugConfig.DEBUG_STL
 import com.android.compose.animation.scene.debug.rememberDefaultStlDebugName
 import com.android.compose.gesture.NestedScrollableBound
 import com.android.compose.modifiers.skipToLookaheadSize
+import com.android.tunable.LocalTunableRegistry
 
 /**
  * [SceneTransitionLayout] is a container that automatically animates its content whenever its state
@@ -888,6 +890,7 @@ internal fun SceneTransitionLayoutForTesting(
     val defaultEffectFactory = checkNotNull(LocalOverscrollFactory.current)
     val animationScope = rememberCoroutineScope()
     val decayAnimationSpec = rememberSplineBasedDecay<Float>()
+    val tunableRegistry = LocalTunableRegistry.current
     val mutableState =
         when (state) {
             is HoistedSceneTransitionLayoutStateImpl -> {
@@ -926,6 +929,7 @@ internal fun SceneTransitionLayoutForTesting(
                 lookaheadScope = lookaheadScope,
                 defaultEffectFactory = defaultEffectFactory,
                 debugName = debugName,
+                tunableRegistry = tunableRegistry,
             )
             .also { onLayoutImpl?.invoke(it) }
     }
@@ -964,6 +968,7 @@ internal fun SceneTransitionLayoutForTesting(
         layoutImpl.swipeDetector = swipeDetector
         layoutImpl.transitionInterceptionThreshold = transitionInterceptionThreshold
         layoutImpl.decayAnimationSpec = decayAnimationSpec
+        layoutImpl.tunableRegistry = tunableRegistry
     }
 
     layoutImpl.Content(modifier)

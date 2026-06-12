@@ -36,7 +36,11 @@ import com.android.compose.animation.scene.content.state.TransitionState.Compani
 import com.android.compose.animation.scene.mechanics.UserActionGesture
 import com.android.compose.animation.scene.mechanics.UserActionGestureFlag
 import com.android.compose.gesture.DynamicFlingSpringFlag
-import com.android.compose.gesture.animateToScrollOffsetTarget
+import com.android.compose.gesture.DynamicFlingSpringSpec
+import com.android.compose.gesture.animateToScrollOffsetTargetDynamicSpring
+import com.android.compose.gesture.animateToScrollOffsetTargetLegacy
+import com.android.compose.gesture.createDynamicFlingSpringSpec
+import com.android.compose.gesture.overscrollGestureTunable
 import com.android.mechanics.GestureContext
 import com.android.mechanics.MotionValue
 import com.android.mechanics.MutableDragOffsetGestureContext
@@ -111,6 +115,9 @@ internal fun createSwipeAnimation(
         return distance
     }
 
+    val dynamicFlingSpec =
+        layoutImpl.tunableRegistry.overscrollGestureTunable.createDynamicFlingSpringSpec()
+
     return createSwipeAnimation(
         layoutImpl.state,
         result,
@@ -120,6 +127,7 @@ internal fun createSwipeAnimation(
         contentForUserActions = { layoutImpl.contentForUserActions().key },
         gestureContext = gestureContext,
         decayAnimationSpec = decayAnimationSpec,
+        dynamicFlingSpec = dynamicFlingSpec,
         density = layoutImpl.density,
         layoutImpl.swipeDetector.velocityThreshold,
     )
@@ -134,6 +142,7 @@ private fun createSwipeAnimation(
     contentForUserActions: () -> ContentKey,
     gestureContext: MutableDragOffsetGestureContext,
     decayAnimationSpec: DecayAnimationSpec<Float>,
+    dynamicFlingSpec: DynamicFlingSpringSpec,
     density: Density,
     velocityThreshold: Dp,
 ): SwipeAnimation<*> {
@@ -148,6 +157,7 @@ private fun createSwipeAnimation(
             gestureTransformationSpec = gestureTransformationSpec,
             gestureContext = gestureContext,
             decayAnimationSpec = decayAnimationSpec,
+            dynamicFlingSpec = dynamicFlingSpec,
             density = density,
             velocityThreshold = velocityThreshold,
         )
@@ -223,6 +233,7 @@ internal class SwipeAnimation<T : ContentKey>(
     gestureTransformationSpec: () -> MotionSpec,
     val gestureContext: MutableDragOffsetGestureContext,
     private val decayAnimationSpec: DecayAnimationSpec<Float>,
+    private val dynamicFlingSpec: DynamicFlingSpringSpec,
     density: Density,
     velocityThreshold: Dp,
 ) {
@@ -461,15 +472,24 @@ internal class SwipeAnimation<T : ContentKey>(
         val velocityConsumed = CompletableDeferred<Float>()
         offsetAnimationRunnable.complete {
             val animationResult =
-                if (DynamicFlingSpringFlag.isEnabled && spec != null) {
-                    // Whenever a spec was explicitly provided, always animating using this spec.
-                    animatable.animateTo(
-                        targetValue = targetOffset,
-                        animationSpec = spec,
-                        initialVelocity = initialVelocity,
-                    )
+                if (DynamicFlingSpringFlag.isEnabled) {
+                    if (spec != null) {
+                        // Whenever a spec was explicitly provided, always animating using this
+                        // spec.
+                        animatable.animateTo(
+                            targetValue = targetOffset,
+                            animationSpec = spec,
+                            initialVelocity = initialVelocity,
+                        )
+                    } else {
+                        animatable.animateToScrollOffsetTargetDynamicSpring(
+                            targetOffset,
+                            initialVelocity,
+                            dynamicFlingSpec,
+                        )
+                    }
                 } else {
-                    animatable.animateToScrollOffsetTarget(
+                    animatable.animateToScrollOffsetTargetLegacy(
                         targetOffset,
                         initialVelocity,
                         decayAnimationSpec,
