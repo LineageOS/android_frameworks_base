@@ -162,6 +162,7 @@ public final class KeyGestureEvent {
      * Key gesture type indicating a launch URI action triggered on behalf of a POEM package.
      */
     public static final int KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM = 97;
+    public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE = 98;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -272,7 +273,8 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
             KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
             KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
-            KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM
+            KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE
     })
 
     @Retention(RetentionPolicy.SOURCE)
@@ -980,6 +982,8 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_PASTE";
             case KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS:
                 return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS";
+            case KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE:
+                return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE";
             case KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
                 return "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM";
             case KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:

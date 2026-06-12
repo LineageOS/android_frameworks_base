@@ -56,7 +56,8 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
         }
 
         final var supportedGestures = List.of(
-                KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS);
+                KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
+                KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS_REVERSE);
 
         mInputManager.registerKeyGestureEventHandler(supportedGestures,
                 this::handleKeyGestureEvent);
@@ -98,15 +99,16 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
     }
 
     private void handleKeyGestureEvent(KeyGestureEvent event, IBinder focusedToken) {
-        if (event.getKeyGestureType() == KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS) {
-            if (event.getAction() == KeyGestureEvent.ACTION_GESTURE_COMPLETE
-                    && !event.isCancelled()) {
-                cycleGlobalFocus();
-            }
+        if (event.getAction() != KeyGestureEvent.ACTION_GESTURE_COMPLETE
+                || event.isCancelled()) {
+            return;
         }
+
+        cycleGlobalFocus(
+                event.getKeyGestureType() == KeyGestureEvent.KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS);
     }
 
-    void cycleGlobalFocus() {
+    void cycleGlobalFocus(boolean forward) {
         synchronized (mWmService.mGlobalLock) {
             final DisplayContent dc = mWmService.mRoot.getTopFocusedDisplayContent();
             if (dc == null) {
@@ -188,9 +190,13 @@ public class FocusCycler implements WindowManagerInternal.WindowFocusChangeListe
 
             final int nextIndex;
             if (currentIndex == -1) {
-                nextIndex = 0;
+                nextIndex = forward ? 0 : targets.size() - 1;
             } else {
-                nextIndex = (currentIndex + 1) % targets.size();
+                if (forward) {
+                    nextIndex = (currentIndex + 1) % targets.size();
+                } else {
+                    nextIndex = (currentIndex - 1 + targets.size()) % targets.size();
+                }
             }
 
             final InputTarget nextTarget = targets.get(nextIndex);
