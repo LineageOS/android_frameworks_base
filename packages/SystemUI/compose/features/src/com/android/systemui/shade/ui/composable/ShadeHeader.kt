@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -832,7 +833,9 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
             CarrierTextNoSubscriptionId(viewModel)
         } else {
             for (subId in mobileSubIds) {
-                CarrierTextWithSubscriptionId(viewModel, subId, textColor, inverseTextColor)
+                key(subId) {
+                    CarrierTextWithSubscriptionId(viewModel, subId, textColor, inverseTextColor)
+                }
             }
         }
     }
@@ -855,14 +858,16 @@ private fun ShadeCarrierGroupKairos(
                 CarrierTextNoSubscriptionId(viewModel)
             } else {
                 for ((subId, icon) in iconsViewModel.icons) {
-                    CarrierTextWithSubscriptionIdKairos(
-                        viewModel,
-                        subId,
-                        icon,
-                        iconsViewModel.logger,
-                        textColor,
-                        inverseTextColor,
-                    )
+                    key(subId) {
+                        CarrierTextWithSubscriptionIdKairos(
+                            viewModel,
+                            subId,
+                            icon,
+                            iconsViewModel.logger,
+                            textColor,
+                            inverseTextColor,
+                        )
+                    }
                 }
             }
         }
