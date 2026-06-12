@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtuaalseadmete haldur"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; kasutada ekraani automatiseerimist rakendusega &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Kui lubate, siis <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> näeb selle rakenduse ekraanikuva sisu ja saab sellega interakteeruda, et aidata teil toiminguid teha, isegi kui rakendus on taustal."</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Kui lubate, siis <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> näeb selle rakenduse ekraanisisu ja saab sellega interakteeruda, et aidata teil toiminguid teha, isegi kui rakendus on taustal."</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Ainult see kord"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Ära luba"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Luba alati"</string>

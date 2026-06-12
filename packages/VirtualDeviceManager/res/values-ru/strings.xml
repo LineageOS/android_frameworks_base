@@ -18,8 +18,8 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Диспетчер виртуальных устройств"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Разрешить агенту &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автом. действия (&lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;)?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Приложение \"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>\" сможет просматривать контент этого приложения на экране и взаимодействовать с ним, чтобы помогать вам выполнять задачи, даже когда это приложение работает в фоновом режиме."</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Разрешить агенту &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; автоматические действия в приложении &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> сможет видеть контент этого приложения на экране и взаимодействовать с ним, чтобы выполнять для вас задачи, даже когда приложение работает в фоновом режиме."</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Только в этот раз"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Запретить"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Разрешать всегда"</string>
