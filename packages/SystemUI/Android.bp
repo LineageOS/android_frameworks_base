@@ -662,10 +662,11 @@ android_library {
         "wm_shell_protolog-groups",
     ],
     enable_ksp: true,
-    annotation_processor_flags: [
-        // DO NOT re-enable this flag. See go/room-schema-updates
-        // "room.schemaLocation=frameworks/base/packages/SystemUI/schemas",
-    ],
+    // Declares the relative path containing checked-in historical Room schemas,
+    // instructing Soong to automatically mount them and export new schemas hermetically
+    // into the module's intermediate build directory (out/.../room_schemas).
+    // For more info, see go/room-schema-updates.
+    room_schema_dir: "schemas",
     lint: {
         baseline_filename: "lint-baseline.xml",
     },
