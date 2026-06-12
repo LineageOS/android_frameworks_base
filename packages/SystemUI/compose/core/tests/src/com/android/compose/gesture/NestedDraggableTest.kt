@@ -1225,6 +1225,44 @@ class NestedDraggableTest(override val orientation: Orientation) : OrientationAw
         assertThat(draggable.onDragStoppedCalled).isTrue()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_NESTEDDRAGGABLE_GESTURE_PICKUP)
+    fun gesturePickup_ignoresZeroDeltaEvents() {
+        val draggable = TestDraggable()
+
+        val touchSlop =
+            rule.setContentWithTouchSlop {
+                Box(Modifier.fillMaxSize().nestedDraggable(draggable, orientation)) {
+                    Box(
+                        Modifier.fillMaxSize()
+                            .scrollable(rememberScrollableState { 0f }, orientation)
+                    )
+                }
+            }
+
+        rule.onRoot().performTouchInput {
+            down(center)
+            moveTo(center + (touchSlop + 10f).toOffset())
+        }
+
+        assertThat(draggable.onDragStartedCalled).isTrue()
+        assertThat(draggable.onDragStoppedCalled).isFalse()
+
+        // 0-delta event: move to the same position.
+        rule.onRoot().performTouchInput { moveTo(center + (touchSlop + 10f).toOffset()) }
+
+        // Continue drag.
+        rule.onRoot().performTouchInput { moveTo(center + (touchSlop + 20f).toOffset()) }
+
+        // It should still be started (not restarted, so onDragStoppedCalled should still be false).
+        assertThat(draggable.onDragStartedCalled).isTrue()
+        assertThat(draggable.onDragStoppedCalled).isFalse()
+
+        rule.onRoot().performTouchInput { up() }
+
+        assertThat(draggable.onDragStoppedCalled).isTrue()
+    }
+
     private fun ComposeContentTestRule.setContentWithTouchSlop(
         content: @Composable () -> Unit
     ): Float {
