@@ -377,17 +377,15 @@ public final class NotificationChannel implements Parcelable {
         if (mVibrationPattern != null && mVibrationPattern.length > MAX_VIBRATION_LENGTH) {
             mVibrationPattern = Arrays.copyOf(mVibrationPattern, MAX_VIBRATION_LENGTH);
         }
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            mVibrationEffect =
-                    in.readInt() != 0 ? VibrationEffect.CREATOR.createFromParcel(in) : null;
-            // As an optimization, preemptively trim too-long effects. But if trimming is not
-            // possible, keep it as-is (for now) and we'll check again when serializing (checking
-            // the serialized value right now, for every unparceling, is too expensive).
-            if (mVibrationEffect != null) {
-                VibrationEffect trimmed = mVibrationEffect.cropToLengthOrNull(MAX_VIBRATION_LENGTH);
-                if (trimmed != null) {
-                    mVibrationEffect = trimmed;
-                }
+        mVibrationEffect =
+                in.readInt() != 0 ? VibrationEffect.CREATOR.createFromParcel(in) : null;
+        // As an optimization, preemptively trim too-long effects. But if trimming is not
+        // possible, keep it as-is (for now) and we'll check again when serializing (checking
+        // the serialized value right now, for every unparceling, is too expensive).
+        if (mVibrationEffect != null) {
+            VibrationEffect trimmed = mVibrationEffect.cropToLengthOrNull(MAX_VIBRATION_LENGTH);
+            if (trimmed != null) {
+                mVibrationEffect = trimmed;
             }
         }
         if (Flags.nmContextualDisplayLaunch()) {
@@ -461,13 +459,11 @@ public final class NotificationChannel implements Parcelable {
         dest.writeBoolean(mImportanceLockedDefaultApp);
 
         dest.writeLongArray(mVibrationPattern);
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            if (mVibrationEffect != null) {
-                dest.writeInt(1);
-                mVibrationEffect.writeToParcel(dest, /* flags= */ 0);
-            } else {
-                dest.writeInt(0);
-            }
+        if (mVibrationEffect != null) {
+            dest.writeInt(1);
+            mVibrationEffect.writeToParcel(dest, /* flags= */ 0);
+        } else {
+            dest.writeInt(0);
         }
 
         if (Flags.nmContextualDisplayLaunch()) {
@@ -492,9 +488,7 @@ public final class NotificationChannel implements Parcelable {
         copy.setLightColor(mLightColor);
         copy.enableLights(mLights);
         copy.setVibrationPattern(mVibrationPattern);
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            copy.setVibrationEffect(mVibrationEffect);
-        }
+        copy.setVibrationEffect(mVibrationEffect);
         copy.lockFields(mUserLockedFields);
         copy.setUserVisibleTaskShown(mUserVisibleTaskShown);
         copy.enableVibration(mVibrationEnabled);
@@ -711,13 +705,11 @@ public final class NotificationChannel implements Parcelable {
         if (vibrationPattern != null && vibrationPattern.length > MAX_VIBRATION_LENGTH) {
             this.mVibrationPattern = Arrays.copyOf(vibrationPattern, MAX_VIBRATION_LENGTH);
         }
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            try {
-                this.mVibrationEffect =
-                        VibrationEffect.createWaveform(vibrationPattern, /* repeat= */ -1);
-            } catch (IllegalArgumentException | NullPointerException e) {
-                this.mVibrationEffect = null;
-            }
+        try {
+            this.mVibrationEffect =
+                    VibrationEffect.createWaveform(vibrationPattern, /* repeat= */ -1);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            this.mVibrationEffect = null;
         }
     }
 
@@ -753,7 +745,6 @@ public final class NotificationChannel implements Parcelable {
      * @see android.os.Vibrator#areEffectsSupported(int...)
      * @see android.os.Vibrator#arePrimitivesSupported(int...)
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void setVibrationEffect(@Nullable VibrationEffect effect) {
         this.mVibrationEnabled = effect != null;
         this.mVibrationEffect = effect;
@@ -989,7 +980,6 @@ public final class NotificationChannel implements Parcelable {
      *
      *  @see VibrationEffect#createWaveform(long[], int)
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     @Nullable
     public VibrationEffect getVibrationEffect() {
         return mVibrationEffect;
@@ -1221,15 +1211,13 @@ public final class NotificationChannel implements Parcelable {
         // is null, but the effect is not null (i.e. for non-waveform VibrationEffects - the ones
         // which cannot be represented as a vibration pattern).
         setVibrationPattern(safeLongArray(parser, ATT_VIBRATION, null));
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            VibrationEffect vibrationEffect = safeVibrationEffect(parser, ATT_VIBRATION_EFFECT);
-            if (vibrationEffect != null) {
-                // Restore the effect only if it is not null. This allows to avoid undoing a
-                // `setVibrationPattern` call above, if that was done with a non-null pattern
-                // (e.g. back up from a version that did not support `setVibrationEffect`), or
-                // if there is an equivalent vibration pattern available.
-                setVibrationEffect(vibrationEffect);
-            }
+        VibrationEffect vibrationEffect = safeVibrationEffect(parser, ATT_VIBRATION_EFFECT);
+        if (vibrationEffect != null) {
+            // Restore the effect only if it is not null. This allows to avoid undoing a
+            // `setVibrationPattern` call above, if that was done with a non-null pattern
+            // (e.g. back up from a version that did not support `setVibrationEffect`), or
+            // if there is an equivalent vibration pattern available.
+            setVibrationEffect(vibrationEffect);
         }
         enableVibration(safeBool(parser, ATT_VIBRATION_ENABLED, false));
         setShowBadge(safeBool(parser, ATT_SHOW_BADGE, false));

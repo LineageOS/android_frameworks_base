@@ -284,7 +284,6 @@ public class NotificationChannelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void testLongVibrationFields_canWriteToXml() throws Exception {
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         // populate pattern with contents
@@ -310,7 +309,6 @@ public class NotificationChannelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void setVibrationEffect_droppedIfTooLargeAndNotTrimmable() {
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         // populate pattern with contents
@@ -329,7 +327,6 @@ public class NotificationChannelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void setVibrationEffect_andThenParceled_trimmedIfLargeAndTrimmable() {
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         // populate pattern with contents
@@ -352,7 +349,6 @@ public class NotificationChannelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void testVibrationEffect_keptIfSmall() {
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         VibrationEffect effect = VibrationEffect.createOneShot(1, 100);
@@ -366,7 +362,6 @@ public class NotificationChannelTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API)
     public void testVibrationEffect_tooLongForSerialization_droppedWhenWritingXml()
             throws Exception {
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
@@ -535,7 +530,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_nonPatternBasedVibrationEffect_waveform() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         // Note that the amplitude used (1) is not the default amplitude, meaning that this effect
         // does not have an equivalent pattern based effect.
@@ -555,7 +549,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_nonPatternBasedVibrationEffect_nonWaveform() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         VibrationEffect effect =
                 VibrationEffect
@@ -577,7 +570,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_patternBasedVibrationEffect_nonRepeating() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         long[] pattern = new long[] {1, 2};
         VibrationEffect effect = VibrationEffect.createWaveform(pattern, /* repeatIndex= */ -1);
@@ -596,7 +588,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_patternBasedVibrationEffect_wholeRepeating() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         long[] pattern = new long[] {1, 2};
         VibrationEffect effect = VibrationEffect.createWaveform(pattern, /* repeatIndex= */ 0);
@@ -616,7 +607,6 @@ public class NotificationChannelTest {
     @Test
     public void testVibrationGetters_patternBasedVibrationEffect_partialRepeating()
             throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         long[] pattern = new long[] {1, 2, 3, 4};
         VibrationEffect effect = VibrationEffect.createWaveform(pattern, /* repeatIndex= */ 2);
@@ -635,7 +625,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_nullVibrationEffect() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
 
         channel.setVibrationEffect(null);
@@ -652,7 +641,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_nullPattern() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
 
         channel.setVibrationPattern(null);
@@ -669,7 +657,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_setEffectOverridesSetPattern() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         VibrationEffect effect =
                 VibrationEffect.createOneShot(123, VibrationEffect.DEFAULT_AMPLITUDE);
@@ -690,7 +677,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testVibrationGetters_setPatternOverridesSetEffect() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         long[] pattern = new long[] {0, 123};
 
@@ -712,7 +698,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testEqualityDependsOnVibration() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel1 = new NotificationChannel("id", "name", 3);
         NotificationChannel channel2 = new NotificationChannel("id", "name", 3);
         assertThat(channel1).isEqualTo(channel2);
@@ -739,7 +724,6 @@ public class NotificationChannelTest {
 
     @Test
     public void testSetVibrationPattern_flagOn_setsEffect() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
         NotificationChannel channel = new NotificationChannel("id", "name", 3);
         long[] pattern = new long[] {1, 2, 3};
 
@@ -747,16 +731,6 @@ public class NotificationChannelTest {
 
         assertThat(channel.getVibrationEffect())
                 .isEqualTo(VibrationEffect.createWaveform(pattern, -1));
-    }
-
-    @Test
-    public void testSetVibrationPattern_flagNotOn_doesNotSetEffect() throws Exception {
-        mSetFlagsRule.disableFlags(Flags.FLAG_NOTIFICATION_CHANNEL_VIBRATION_EFFECT_API);
-        NotificationChannel channel = new NotificationChannel("id", "name", 3);
-
-        channel.setVibrationPattern(new long[] {1, 2, 3});
-
-        assertNull(channel.getVibrationEffect());
     }
 
     @Test
@@ -769,9 +743,7 @@ public class NotificationChannelTest {
         original.setLightColor(5);
         original.enableLights(false);
         original.setVibrationPattern(new long[] {1, 9, 3});
-        if (Flags.notificationChannelVibrationEffectApi()) {
-            original.setVibrationEffect(VibrationEffect.createOneShot(100, 5));
-        }
+        original.setVibrationEffect(VibrationEffect.createOneShot(100, 5));
         original.lockFields(9999);
         original.setUserVisibleTaskShown(true);
         original.enableVibration(false);
