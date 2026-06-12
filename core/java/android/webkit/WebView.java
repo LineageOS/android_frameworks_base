@@ -23,6 +23,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.annotation.UiThread;
 import android.annotation.Widget;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -315,6 +316,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param context an Activity Context to access application assets
      */
+    @UiThread
     public WebView(@NonNull Context context) {
         this(context, null);
     }
@@ -325,6 +327,7 @@ public class WebView extends AbsoluteLayout
      * @param context an Activity Context to access application assets
      * @param attrs an AttributeSet passed to our parent
      */
+    @UiThread
     public WebView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, com.android.internal.R.attr.webViewStyle);
     }
@@ -338,6 +341,7 @@ public class WebView extends AbsoluteLayout
      *        reference to a style resource that supplies default values for
      *        the view. Can be 0 to not look for defaults.
      */
+    @UiThread
     public WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
         this(context, attrs, defStyleAttr, 0);
     }
@@ -355,6 +359,7 @@ public class WebView extends AbsoluteLayout
      *        defStyleAttr is 0 or can not be found in the theme. Can be 0
      *        to not look for defaults.
      */
+    @UiThread
     public WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             int defStyleRes) {
         this(context, attrs, defStyleAttr, defStyleRes, null, false);
@@ -377,6 +382,7 @@ public class WebView extends AbsoluteLayout
      * and {@link WebStorage} for fine-grained control of privacy data.
      */
     @Deprecated
+    @UiThread
     public WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             boolean privateBrowsing) {
         this(context, attrs, defStyleAttr, 0, null, privateBrowsing);
@@ -402,12 +408,14 @@ public class WebView extends AbsoluteLayout
      */
     @Hide
     @UnsupportedAppUsage
+    @UiThread
     protected WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
             @Nullable Map<String, Object> javaScriptInterfaces, boolean privateBrowsing) {
         this(context, attrs, defStyleAttr, 0, javaScriptInterfaces, privateBrowsing);
     }
 
     @Hide
+    @UiThread
     @SuppressWarnings("deprecation")  // for super() call into deprecated base class constructor.
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected WebView(@NonNull Context context, @Nullable AttributeSet attrs, int defStyleAttr,
@@ -487,6 +495,7 @@ public class WebView extends AbsoluteLayout
      *
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -501,6 +510,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the SSL certificate for the main top-level page
      */
+    @UiThread
     @Nullable
     public SslCertificate getCertificate() {
         checkThread();
@@ -513,6 +523,7 @@ public class WebView extends AbsoluteLayout
      * @deprecated Calling this function has no useful effect, and will be
      * ignored in future releases.
      */
+    @UiThread
     @Deprecated
     public void setCertificate(SslCertificate certificate) {
         checkThread();
@@ -536,6 +547,7 @@ public class WebView extends AbsoluteLayout
      * @see WebViewDatabase#hasUsernamePassword
      * @deprecated Saving passwords in WebView will not be supported in future versions.
      */
+    @UiThread
     @Deprecated
     public void savePassword(String host, String username, String password) {
         checkThread();
@@ -552,6 +564,7 @@ public class WebView extends AbsoluteLayout
      * @param password the password
      * @deprecated Use {@link WebViewDatabase#setHttpAuthUsernamePassword} instead
      */
+    @UiThread
     @Deprecated
     public void setHttpAuthUsernamePassword(String host, String realm,
             String username, String password) {
@@ -569,6 +582,7 @@ public class WebView extends AbsoluteLayout
      *         no credentials are found.
      * @deprecated Use {@link WebViewDatabase#getHttpAuthUsernamePassword} instead
      */
+    @UiThread
     @Deprecated
     @Nullable
     public String[] getHttpAuthUsernamePassword(String host, String realm) {
@@ -581,6 +595,7 @@ public class WebView extends AbsoluteLayout
      * after this WebView has been removed from the view system. No other
      * methods may be called on this WebView after destroy.
      */
+    @UiThread
     public void destroy() {
         checkThread();
         mProvider.destroy();
@@ -628,6 +643,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param networkUp a boolean indicating if network is available
      */
+    @UiThread
     public void setNetworkAvailable(boolean networkUp) {
         checkThread();
         mProvider.setNetworkAvailable(networkUp);
@@ -644,6 +660,7 @@ public class WebView extends AbsoluteLayout
      * @return the same copy of the back/forward list used to save the state, {@code null} if the
      *         method fails.
      */
+    @UiThread
     @Nullable
     public WebBackForwardList saveState(@NonNull Bundle outState) {
         checkThread();
@@ -659,6 +676,7 @@ public class WebView extends AbsoluteLayout
      * @return {@code true} if the picture was successfully saved
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -677,6 +695,7 @@ public class WebView extends AbsoluteLayout
      * @return {@code true} if the picture was successfully restored
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -697,6 +716,7 @@ public class WebView extends AbsoluteLayout
      * @param inState the incoming Bundle of state
      * @return the restored back/forward list or {@code null} if restoreState failed
      */
+    @UiThread
     @Nullable
     public WebBackForwardList restoreState(@NonNull Bundle inState) {
         checkThread();
@@ -718,6 +738,7 @@ public class WebView extends AbsoluteLayout
      * @param url the URL of the resource to load
      * @param additionalHttpHeaders map with additional headers
      */
+    @UiThread
     public void loadUrl(@NonNull String url, @NonNull Map<String, String> additionalHttpHeaders) {
         checkThread();
         mProvider.loadUrl(url, additionalHttpHeaders);
@@ -730,6 +751,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param url the URL of the resource to load
      */
+    @UiThread
     public void loadUrl(@NonNull String url) {
         checkThread();
         mProvider.loadUrl(url);
@@ -744,6 +766,7 @@ public class WebView extends AbsoluteLayout
      * @param postData the data will be passed to "POST" request, which must be
      *     be "application/x-www-form-urlencoded" encoded.
      */
+    @UiThread
     public void postUrl(@NonNull String url, @NonNull byte[] postData) {
         checkThread();
         if (URLUtil.isNetworkUrl(url)) {
@@ -808,6 +831,7 @@ public class WebView extends AbsoluteLayout
      * @param mimeType the MIME type of the data, e.g. 'text/html'.
      * @param encoding the encoding of the data
      */
+    @UiThread
     public void loadData(@NonNull String data, @Nullable String mimeType,
             @Nullable String encoding) {
         checkThread();
@@ -856,6 +880,7 @@ public class WebView extends AbsoluteLayout
      * @param historyUrl the URL to use as the history entry. If {@code null} defaults
      *                   to 'about:blank'. If non-null, this must be a valid URL.
      */
+    @UiThread
     public void loadDataWithBaseURL(@Nullable String baseUrl, @NonNull String data,
             @Nullable String mimeType, @Nullable String encoding, @Nullable String historyUrl) {
         checkThread();
@@ -879,6 +904,7 @@ public class WebView extends AbsoluteLayout
      *                       completes with the result of the execution (if any).
      *                       May be {@code null} if no notification of the result is required.
      */
+    @UiThread
     public void evaluateJavascript(@NonNull String script, @Nullable ValueCallback<String>
             resultCallback) {
         checkThread();
@@ -890,6 +916,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param filename the filename where the archive should be placed
      */
+    @UiThread
     public void saveWebArchive(@NonNull String filename) {
         checkThread();
         mProvider.saveWebArchive(filename);
@@ -907,6 +934,7 @@ public class WebView extends AbsoluteLayout
      *                 under which the file was saved, or {@code null} if saving the
      *                 file failed.
      */
+    @UiThread
     public void saveWebArchive(@NonNull String basename, boolean autoname,
             @Nullable ValueCallback<String> callback) {
         checkThread();
@@ -916,6 +944,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Stops the current load.
      */
+    @UiThread
     public void stopLoading() {
         checkThread();
         mProvider.stopLoading();
@@ -924,6 +953,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Reloads the current URL.
      */
+    @UiThread
     public void reload() {
         checkThread();
         mProvider.reload();
@@ -934,6 +964,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return {@code true} if this WebView has a back history item
      */
+    @UiThread
     public boolean canGoBack() {
         checkThread();
         return mProvider.canGoBack();
@@ -942,6 +973,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Goes back in the history of this WebView.
      */
+    @UiThread
     public void goBack() {
         checkThread();
         mProvider.goBack();
@@ -952,6 +984,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return {@code true} if this WebView has a forward history item
      */
+    @UiThread
     public boolean canGoForward() {
         checkThread();
         return mProvider.canGoForward();
@@ -960,6 +993,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Goes forward in the history of this WebView.
      */
+    @UiThread
     public void goForward() {
         checkThread();
         mProvider.goForward();
@@ -972,6 +1006,7 @@ public class WebView extends AbsoluteLayout
      * @param steps the negative or positive number of steps to move the
      *              history
      */
+    @UiThread
     public boolean canGoBackOrForward(int steps) {
         checkThread();
         return mProvider.canGoBackOrForward(steps);
@@ -985,6 +1020,7 @@ public class WebView extends AbsoluteLayout
      * @param steps the number of steps to take back or forward in the back
      *              forward list
      */
+    @UiThread
     public void goBackOrForward(int steps) {
         checkThread();
         mProvider.goBackOrForward(steps);
@@ -993,6 +1029,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Gets whether private browsing is enabled in this WebView.
      */
+    @UiThread
     public boolean isPrivateBrowsingEnabled() {
         checkThread();
         return mProvider.isPrivateBrowsingEnabled();
@@ -1004,6 +1041,7 @@ public class WebView extends AbsoluteLayout
      * @param top {@code true} to jump to the top of the page
      * @return {@code true} if the page was scrolled
      */
+    @UiThread
     public boolean pageUp(boolean top) {
         checkThread();
         return mProvider.pageUp(top);
@@ -1015,6 +1053,7 @@ public class WebView extends AbsoluteLayout
      * @param bottom {@code true} to jump to bottom of page
      * @return {@code true} if the page was scrolled
      */
+    @UiThread
     public boolean pageDown(boolean bottom) {
         checkThread();
         return mProvider.pageDown(bottom);
@@ -1071,6 +1110,7 @@ public class WebView extends AbsoluteLayout
      *                  requests with callbacks.
      * @param callback  The callback to be invoked.
      */
+    @UiThread
     public void postVisualStateCallback(long requestId, @NonNull VisualStateCallback callback) {
         checkThread();
         mProvider.insertVisualStateCallback(requestId, callback);
@@ -1082,6 +1122,7 @@ public class WebView extends AbsoluteLayout
      * @deprecated Use WebView.loadUrl("about:blank") to reliably reset the view state
      *             and release page resources (including any running JavaScript).
      */
+    @UiThread
     @Deprecated
     public void clearView() {
         checkThread();
@@ -1109,6 +1150,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return a picture that captures the current contents of this WebView
      */
+    @UiThread
     @Deprecated
     public Picture capturePicture() {
         checkThread();
@@ -1119,6 +1161,7 @@ public class WebView extends AbsoluteLayout
      * @deprecated Use {@link #createPrintDocumentAdapter(String)} which requires user
      *             to provide a print document name.
      */
+    @UiThread
     @Deprecated
     public PrintDocumentAdapter createPrintDocumentAdapter() {
         checkThread();
@@ -1138,6 +1181,7 @@ public class WebView extends AbsoluteLayout
      * @param documentName  The user-facing name of the printed document. See
      *                      {@link android.print.PrintDocumentInfo}
      */
+    @UiThread
     @NonNull
     public PrintDocumentAdapter createPrintDocumentAdapter(@NonNull String documentName) {
         checkThread();
@@ -1153,6 +1197,7 @@ public class WebView extends AbsoluteLayout
      * between the web rendering and UI threads; prefer
      * {@link WebViewClient#onScaleChanged}.
      */
+    @UiThread
     @Deprecated
     @ViewDebug.ExportedProperty(category = "webview")
     public float getScale() {
@@ -1178,6 +1223,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param scaleInPercent the initial scale in percent
      */
+    @UiThread
     public void setInitialScale(int scaleInPercent) {
         checkThread();
         mProvider.setInitialScale(scaleInPercent);
@@ -1188,6 +1234,7 @@ public class WebView extends AbsoluteLayout
      * result in the zoom widget appearing on the screen to control the zoom
      * level of this WebView.
      */
+    @UiThread
     public void invokeZoomPicker() {
         checkThread();
         mProvider.invokeZoomPicker();
@@ -1211,6 +1258,7 @@ public class WebView extends AbsoluteLayout
      * and the email is set in the "extra" field of HitTestResult. Otherwise,
      * HitTestResult type is set to UNKNOWN_TYPE.
      */
+    @UiThread
     @NonNull
     public HitTestResult getHitTestResult() {
         checkThread();
@@ -1230,6 +1278,7 @@ public class WebView extends AbsoluteLayout
      *                returns the anchor's href attribute. "title" returns the
      *                anchor's text. "src" returns the image's src attribute.
      */
+    @UiThread
     public void requestFocusNodeHref(@Nullable Message hrefMsg) {
         checkThread();
         mProvider.requestFocusNodeHref(hrefMsg);
@@ -1242,6 +1291,7 @@ public class WebView extends AbsoluteLayout
      * @param msg the message to be dispatched with the result of the request
      *            as the data member with "url" as key. The result can be {@code null}.
      */
+    @UiThread
     public void requestImageRef(@NonNull Message msg) {
         checkThread();
         mProvider.requestImageRef(msg);
@@ -1254,6 +1304,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the URL for the current page or {@code null} if no page has been loaded
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     @ViewDebug.ExportedProperty(category = "webview")
     @Nullable
@@ -1272,6 +1323,7 @@ public class WebView extends AbsoluteLayout
      * @return the URL that was originally requested for the current page or
      * {@code null} if no page has been loaded
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     @ViewDebug.ExportedProperty(category = "webview")
     @Nullable
@@ -1286,6 +1338,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the title for the current page or {@code null} if no page has been loaded
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     @ViewDebug.ExportedProperty(category = "webview")
     @Nullable
@@ -1301,6 +1354,7 @@ public class WebView extends AbsoluteLayout
      * @return the favicon for the current page or {@code null} if the page doesn't
      * have one or if no page has been loaded
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     @Nullable
     public Bitmap getFavicon() {
@@ -1324,6 +1378,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the progress for the current page between 0 and 100
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     public int getProgress() {
         checkThread();
@@ -1335,6 +1390,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the height of the HTML content
      */
+    @UiThread
     @InspectableProperty(hasAttributeId = false)
     @ViewDebug.ExportedProperty(category = "webview")
     public int getContentHeight() {
@@ -1359,6 +1415,7 @@ public class WebView extends AbsoluteLayout
      * is a global requests, not restricted to just this WebView. This can be
      * useful if the application has been paused.
      */
+    @UiThread
     public void pauseTimers() {
         checkThread();
         mProvider.pauseTimers();
@@ -1368,6 +1425,7 @@ public class WebView extends AbsoluteLayout
      * Resumes all layout, parsing, and JavaScript timers for all WebViews.
      * This will resume dispatching all timers.
      */
+    @UiThread
     public void resumeTimers() {
         checkThread();
         mProvider.resumeTimers();
@@ -1381,6 +1439,7 @@ public class WebView extends AbsoluteLayout
      *
      * To resume WebView, call {@link #onResume}.
      */
+    @UiThread
     public void onPause() {
         checkThread();
         mProvider.onPause();
@@ -1389,6 +1448,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Resumes a WebView after a previous call to {@link #onPause}.
      */
+    @UiThread
     public void onResume() {
         checkThread();
         mProvider.onResume();
@@ -1410,6 +1470,7 @@ public class WebView extends AbsoluteLayout
      * @deprecated Memory caches are automatically dropped when no longer needed, and in response
      *             to system memory pressure.
      */
+    @UiThread
     @Deprecated
     public void freeMemory() {
         checkThread();
@@ -1422,6 +1483,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param includeDiskFiles if {@code false}, only the RAM cache is cleared
      */
+    @UiThread
     public void clearCache(boolean includeDiskFiles) {
         checkThread();
         mProvider.clearCache(includeDiskFiles);
@@ -1433,6 +1495,7 @@ public class WebView extends AbsoluteLayout
      * it does not remove any saved form data from this WebView's store. To do
      * that, use {@link WebViewDatabase#clearFormData}.
      */
+    @UiThread
     public void clearFormData() {
         checkThread();
         mProvider.clearFormData();
@@ -1441,6 +1504,7 @@ public class WebView extends AbsoluteLayout
     /**
      * Tells this WebView to clear its internal back/forward list.
      */
+    @UiThread
     public void clearHistory() {
         checkThread();
         mProvider.clearHistory();
@@ -1450,6 +1514,7 @@ public class WebView extends AbsoluteLayout
      * Clears the SSL preferences table stored in response to proceeding with
      * SSL certificate errors.
      */
+    @UiThread
     public void clearSslPreferences() {
         checkThread();
         mProvider.clearSslPreferences();
@@ -1542,6 +1607,7 @@ public class WebView extends AbsoluteLayout
      * different objects. The object returned from this method will not be
      * updated to reflect any new state.
      */
+    @UiThread
     @NonNull
     public WebBackForwardList copyBackForwardList() {
         checkThread();
@@ -1555,6 +1621,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param listener an implementation of {@link FindListener}
      */
+    @UiThread
     public void setFindListener(@Nullable FindListener listener) {
         checkThread();
         setupFindListenerIfNeeded();
@@ -1571,6 +1638,7 @@ public class WebView extends AbsoluteLayout
      * @param forward the direction to search
      * @see #setFindListener
      */
+    @UiThread
     public void findNext(boolean forward) {
         checkThread();
         mProvider.findNext(forward);
@@ -1585,6 +1653,7 @@ public class WebView extends AbsoluteLayout
      * @deprecated {@link #findAllAsync} is preferred.
      * @see #setFindListener
      */
+    @UiThread
     @Deprecated
     public int findAll(String find) {
         checkThread();
@@ -1600,6 +1669,7 @@ public class WebView extends AbsoluteLayout
      * @param find the string to find.
      * @see #setFindListener
      */
+    @UiThread
     public void findAllAsync(@NonNull String find) {
         checkThread();
         mProvider.findAllAsync(find);
@@ -1619,6 +1689,7 @@ public class WebView extends AbsoluteLayout
      *             implementing a custom find dialog using WebView.findAllAsync()
      *             provides a more robust solution.
      */
+    @UiThread
     @Deprecated
     public boolean showFindDialog(@Nullable String text, boolean showIme) {
         checkThread();
@@ -1690,6 +1761,7 @@ public class WebView extends AbsoluteLayout
      * Clears the highlighting surrounding text matches created by
      * {@link #findAllAsync}.
      */
+    @UiThread
     public void clearMatches() {
         checkThread();
         mProvider.clearMatches();
@@ -1702,6 +1774,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param response the message that will be dispatched with the result
      */
+    @UiThread
     public void documentHasImages(@NonNull Message response) {
         checkThread();
         mProvider.documentHasImages(response);
@@ -1714,6 +1787,7 @@ public class WebView extends AbsoluteLayout
      * @param client an implementation of WebViewClient
      * @see #getWebViewClient
      */
+    @UiThread
     public void setWebViewClient(@NonNull WebViewClient client) {
         checkThread();
         mProvider.setWebViewClient(client);
@@ -1725,6 +1799,7 @@ public class WebView extends AbsoluteLayout
      * @return the WebViewClient, or a default client if not yet set
      * @see #setWebViewClient
      */
+    @UiThread
     @NonNull
     public WebViewClient getWebViewClient() {
         checkThread();
@@ -1750,6 +1825,7 @@ public class WebView extends AbsoluteLayout
      *         with this {@link WebView}, or {@code null} if
      *         WebView is not runing in multiprocess mode.
      */
+    @UiThread
     @Nullable
     public WebViewRenderProcess getWebViewRenderProcess() {
         checkThread();
@@ -1775,6 +1851,7 @@ public class WebView extends AbsoluteLayout
      * @param webViewRenderProcessClient the {@link WebViewRenderProcessClient}
      *                                   object.
      */
+    @UiThread
     public void setWebViewRenderProcessClient(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull WebViewRenderProcessClient webViewRenderProcessClient) {
@@ -1793,6 +1870,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param webViewRenderProcessClient the {@link WebViewRenderProcessClient} object.
      */
+    @UiThread
     public void setWebViewRenderProcessClient(
             @Nullable WebViewRenderProcessClient webViewRenderProcessClient) {
         checkThread();
@@ -1806,6 +1884,7 @@ public class WebView extends AbsoluteLayout
      *         has been set via {@link #setWebViewRenderProcessClient(WebViewRenderProcessClient)}
      *         or {@code null} otherwise.
      */
+    @UiThread
     @Nullable
     public WebViewRenderProcessClient getWebViewRenderProcessClient() {
         checkThread();
@@ -1819,6 +1898,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param listener an implementation of DownloadListener
      */
+    @UiThread
     public void setDownloadListener(@Nullable DownloadListener listener) {
         checkThread();
         mProvider.setDownloadListener(listener);
@@ -1832,6 +1912,7 @@ public class WebView extends AbsoluteLayout
      * @param client an implementation of WebChromeClient
      * @see #getWebChromeClient
      */
+    @UiThread
     public void setWebChromeClient(@Nullable WebChromeClient client) {
         checkThread();
         mProvider.setWebChromeClient(client);
@@ -1843,6 +1924,7 @@ public class WebView extends AbsoluteLayout
      * @return the WebChromeClient, or {@code null} if not yet set
      * @see #setWebChromeClient
      */
+    @UiThread
     @Nullable
     public WebChromeClient getWebChromeClient() {
         checkThread();
@@ -1856,6 +1938,7 @@ public class WebView extends AbsoluteLayout
      * @param listener an implementation of WebView.PictureListener
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Deprecated
     public void setPictureListener(PictureListener listener) {
         checkThread();
@@ -1919,6 +2002,7 @@ public class WebView extends AbsoluteLayout
      *               context. {@code null} values are ignored.
      * @param name the name used to expose the object in JavaScript
      */
+    @UiThread
     public void addJavascriptInterface(@NonNull Object object, @NonNull String name) {
         checkThread();
         mProvider.addJavascriptInterface(object, name);
@@ -1931,6 +2015,7 @@ public class WebView extends AbsoluteLayout
      *
      * @param name the name used to expose the object in JavaScript
      */
+    @UiThread
     public void removeJavascriptInterface(@NonNull String name) {
         checkThread();
         mProvider.removeJavascriptInterface(name);
@@ -1947,6 +2032,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return the two message ports that form the message channel.
      */
+    @UiThread
     @NonNull
     public WebMessagePort[] createWebMessageChannel() {
         checkThread();
@@ -1972,6 +2058,7 @@ public class WebView extends AbsoluteLayout
      * @param message the WebMessage
      * @param targetOrigin the target origin.
      */
+    @UiThread
     public void postWebMessage(@NonNull WebMessage message, @NonNull Uri targetOrigin) {
         checkThread();
         mProvider.postMessageToMainFrame(message, targetOrigin);
@@ -1984,6 +2071,7 @@ public class WebView extends AbsoluteLayout
      * @return a WebSettings object that can be used to control this WebView's
      *         settings
      */
+    @UiThread
     @NonNull
     public WebSettings getSettings() {
         checkThread();
@@ -2090,6 +2178,7 @@ public class WebView extends AbsoluteLayout
     /**
      * @deprecated This was used for Gears, which has been deprecated.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -2103,6 +2192,7 @@ public class WebView extends AbsoluteLayout
      *
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -2141,6 +2231,7 @@ public class WebView extends AbsoluteLayout
     /**
      * @deprecated Only the default case, {@code true}, will be supported in a future version.
      */
+    @UiThread
     @Deprecated
     public void setMapTrackballToArrowKeys(boolean setMap) {
         checkThread();
@@ -2148,6 +2239,7 @@ public class WebView extends AbsoluteLayout
     }
 
 
+    @UiThread
     public void flingScroll(int vx, int vy) {
         checkThread();
         mProvider.flingScroll(vx, vy);
@@ -2164,6 +2256,7 @@ public class WebView extends AbsoluteLayout
      *
      * @deprecated the built-in zoom mechanisms are preferred
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -2181,6 +2274,7 @@ public class WebView extends AbsoluteLayout
      * between the web rendering and UI threads; prefer
      * {@link WebViewClient#onScaleChanged}.
      */
+    @UiThread
     @Deprecated
     public boolean canZoomIn() {
         checkThread();
@@ -2196,6 +2290,7 @@ public class WebView extends AbsoluteLayout
      * between the web rendering and UI threads; prefer
      * {@link WebViewClient#onScaleChanged}.
      */
+    @UiThread
     @Deprecated
     public boolean canZoomOut() {
         checkThread();
@@ -2208,6 +2303,7 @@ public class WebView extends AbsoluteLayout
      * @param zoomFactor the zoom factor to apply. The zoom factor will be clamped to the WebView's
      * zoom limits. This value must be in the range 0.01 to 100.0 inclusive.
      */
+    @UiThread
     public void zoomBy(float zoomFactor) {
         checkThread();
         if (zoomFactor < 0.01)
@@ -2222,6 +2318,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return {@code true} if zoom in succeeds, {@code false} if no zoom changes
      */
+    @UiThread
     public boolean zoomIn() {
         checkThread();
         return mProvider.zoomIn();
@@ -2232,6 +2329,7 @@ public class WebView extends AbsoluteLayout
      *
      * @return {@code true} if zoom out succeeds, {@code false} if no zoom changes
      */
+    @UiThread
     public boolean zoomOut() {
         checkThread();
         return mProvider.zoomOut();
@@ -2240,6 +2338,7 @@ public class WebView extends AbsoluteLayout
     /**
      * @deprecated This method is now obsolete.
      */
+    @UiThread
     @Hide
     @Deprecated
     @UnsupportedAppUsage
@@ -2681,6 +2780,7 @@ public class WebView extends AbsoluteLayout
     }
 
     @Override
+    @UiThread
     public void setOverScrollMode(int mode) {
         super.setOverScrollMode(mode);
         // This method may be called in the constructor chain, before the WebView provider is
@@ -2990,6 +3090,7 @@ public class WebView extends AbsoluteLayout
     }
 
     @Override
+    @UiThread
     protected void onVisibilityChanged(View changedView, int visibility) {
         super.onVisibilityChanged(changedView, visibility);
         // This method may be called in the constructor chain, before the WebView provider is
