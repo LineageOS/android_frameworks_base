@@ -38,7 +38,7 @@ import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
 import android.os.RemoteException;
-import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.util.Rational;
@@ -87,7 +87,7 @@ import java.util.Optional;
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
-@DisableFlags(Flags.FLAG_ENABLE_PIP2)
+@RequiresFlagsDisabled(Flags.FLAG_ENABLE_PIP2)
 public class PipTaskOrganizerTest extends ShellTestCase {
     private PipTaskOrganizer mPipTaskOrganizer;
     private ShellInit mShellInit;

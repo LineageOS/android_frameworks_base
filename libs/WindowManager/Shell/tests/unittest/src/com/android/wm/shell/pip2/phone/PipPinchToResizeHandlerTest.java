@@ -29,7 +29,7 @@ import android.graphics.Point;
 import android.graphics.PointF;
 import android.graphics.Rect;
 import android.os.SystemClock;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.MotionEvent;
@@ -52,7 +52,7 @@ import org.mockito.MockitoAnnotations;
  */
 @SmallTest
 @TestableLooper.RunWithLooper
-@EnableFlags(Flags.FLAG_ENABLE_PIP2)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_PIP2)
 @RunWith(AndroidTestingRunner.class)
 public class PipPinchToResizeHandlerTest extends ShellTestCase {
 
