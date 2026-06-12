@@ -66,6 +66,7 @@ import android.os.UserHandle;
 import android.provider.Settings;
 import android.provider.Settings.SettingNotFoundException;
 import android.proximity.IProximityResultCallback;
+import android.proximity.ProximityResultCode;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.DisableSecureLockDeviceRequestStatus;
 import android.security.authenticationpolicy.AuthenticationPolicyManager.EnableSecureLockDeviceRequestStatus;
@@ -123,9 +124,13 @@ public class AuthenticationPolicyService extends SystemService {
     private final boolean mEnableFailedAuthLock;
     private final int mMaxAllowedFailedAuthAttempts;
     private final boolean mEnableFailedAuthLockToggle;
+
+    @Nullable
     private SecureLockDeviceServiceInternal mSecureLockDeviceService;
+    @Nullable
     private WatchRangingServiceInternal mWatchRangingService;
     private final AgentAuthServiceInternal mAgentAuthService;
+
     @VisibleForTesting
     final SparseIntArray mFailedAttemptsForUser = new SparseIntArray();
     private final SparseLongArray mLastLockedTimestamp = new SparseLongArray();
@@ -151,11 +156,15 @@ public class AuthenticationPolicyService extends SystemService {
 
         // sub-services
         if (secureLockdown()) {
-            mSecureLockDeviceService = Objects.requireNonNull(
-                    LocalServices.getService(SecureLockDeviceServiceInternal.class));
+            mSecureLockDeviceService = LocalServices.getService(SecureLockDeviceServiceInternal.class);
+            if (!android.hardware.biometrics.Flags.agentAuthXdeviceToken()) {
+                Objects.requireNonNull(mSecureLockDeviceService);
+            }
         }
-        mWatchRangingService = Objects.requireNonNull(LocalServices.getService(
-                WatchRangingServiceInternal.class));
+        mWatchRangingService = LocalServices.getService(WatchRangingServiceInternal.class);
+        if (!android.hardware.biometrics.Flags.agentAuthXdeviceToken()) {
+            Objects.requireNonNull(mWatchRangingService);
+        }
         mAgentAuthService = android.companion.Flags.supportAiAgent() ? Objects.requireNonNull(
                 LocalServices.getService(AgentAuthServiceInternal.class)) : null;
 
@@ -323,7 +332,7 @@ public class AuthenticationPolicyService extends SystemService {
                     + isStrongBiometric + ", userId=" + userId);
         }
         if (secureLockDevice() && secureLockdown() && isStrongBiometric
-                && mSecureLockDeviceService.isSecureLockDeviceEnabled()) {
+                && mSecureLockDeviceService != null && mSecureLockDeviceService.isSecureLockDeviceEnabled()) {
             // After successful strong biometric auth during secure lock device, notify
             // SecureLockDeviceService
             mSecureLockDeviceService.onStrongBiometricAuthenticationSuccess(UserHandle.of(userId));
@@ -353,7 +362,7 @@ public class AuthenticationPolicyService extends SystemService {
                 || errorInfo.getErrCode() == BIOMETRIC_ERROR_LOCKOUT_PERMANENT;
 
         boolean secureLockDeviceEnabled = secureLockDevice() && secureLockdown()
-                && mSecureLockDeviceService.isSecureLockDeviceEnabled();
+                && mSecureLockDeviceService != null && mSecureLockDeviceService.isSecureLockDeviceEnabled();
         if (secureLockDeviceEnabled && isLockout) {
             // On biometric lockout when secure lock device is enabled, reset authentication
             // progress and return to step 1 of the two-factor authentication - credential
@@ -522,6 +531,10 @@ public class AuthenticationPolicyService extends SystemService {
             getSecureLockDeviceAvailability_enforcePermission();
             enforceCrossUserPermission(user, TAG + "#getSecureLockDeviceAvailability");
 
+            if (mSecureLockDeviceService == null) {
+                return AuthenticationPolicyManager.ERROR_UNSUPPORTED;
+            }
+
             // Required for internal service to acquire necessary system permissions
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -546,6 +559,11 @@ public class AuthenticationPolicyService extends SystemService {
         public int enableSecureLockDevice(UserHandle user, EnableSecureLockDeviceParams params) {
             enableSecureLockDevice_enforcePermission();
             enforceCrossUserPermission(user, TAG + "#enableSecureLockDevice");
+
+            if (mSecureLockDeviceService == null) {
+                return AuthenticationPolicyManager.ERROR_UNSUPPORTED;
+            }
+
             // Required for internal service to acquire necessary system permissions
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -571,6 +589,10 @@ public class AuthenticationPolicyService extends SystemService {
             disableSecureLockDevice_enforcePermission();
             enforceCrossUserPermission(user, TAG + "#disableSecureLockDevice");
 
+            if (mSecureLockDeviceService == null) {
+                return AuthenticationPolicyManager.ERROR_UNSUPPORTED;
+            }
+
             // Required for internal service to acquire necessary system permissions
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -589,6 +611,11 @@ public class AuthenticationPolicyService extends SystemService {
         @EnforcePermission(MANAGE_SECURE_LOCK_DEVICE)
         public boolean isSecureLockDeviceEnabled() {
             isSecureLockDeviceEnabled_enforcePermission();
+
+            if (mSecureLockDeviceService == null) {
+                return false;
+            }
+
             // Required for internal service to acquire necessary system permissions
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -613,6 +640,12 @@ public class AuthenticationPolicyService extends SystemService {
             registerSecureLockDeviceStatusListener_enforcePermission();
             enforceCrossUserPermission(user, TAG
                     + "#registerSecureLockDeviceStatusListener");
+
+            if (mSecureLockDeviceService == null) {
+                Slog.w(TAG, "registerSecureLockDeviceStatusListener: SecureLockDeviceService is null");
+                return;
+            }
+
             // Required for internal service to acquire necessary system permissions
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -632,6 +665,12 @@ public class AuthenticationPolicyService extends SystemService {
                 @NonNull ISecureLockDeviceStatusListener listener
         ) {
             unregisterSecureLockDeviceStatusListener_enforcePermission();
+
+            if (mSecureLockDeviceService == null) {
+                Slog.w(TAG, "unregisterSecureLockDeviceStatusListener: SecureLockDeviceService is null");
+                return;
+            }
+
             final long identity = Binder.clearCallingIdentity();
             try {
                 mSecureLockDeviceService.unregisterSecureLockDeviceStatusListener(listener);
@@ -651,7 +690,10 @@ public class AuthenticationPolicyService extends SystemService {
         @EnforcePermission(TEST_BIOMETRIC)
         public void setSecureLockDeviceTestStatus(boolean isTestMode) {
             setSecureLockDeviceTestStatus_enforcePermission();
-            mSecureLockDeviceService.setSecureLockDeviceTestStatus(isTestMode);
+
+            if (mSecureLockDeviceService != null) {
+                mSecureLockDeviceService.setSecureLockDeviceTestStatus(isTestMode);
+            }
         }
 
         @Override
@@ -660,8 +702,17 @@ public class AuthenticationPolicyService extends SystemService {
                 @NonNull IProximityResultCallback proximityResultCallback) {
             startWatchRangingForIdentityCheck_enforcePermission();
 
-            mWatchRangingService.startWatchRangingForIdentityCheck(authenticationRequestId,
-                    proximityResultCallback);
+            if (mWatchRangingService != null) {
+                mWatchRangingService.startWatchRangingForIdentityCheck(authenticationRequestId,
+                        proximityResultCallback);
+            } else {
+                try {
+                    proximityResultCallback.onError(
+                        ProximityResultCode.PRIMARY_DEVICE_RANGING_NOT_SUPPORTED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
+            }
         }
 
         @Override
@@ -669,7 +720,9 @@ public class AuthenticationPolicyService extends SystemService {
         public void cancelWatchRangingForRequestId(long authenticationRequestId) {
             cancelWatchRangingForRequestId_enforcePermission();
 
-            mWatchRangingService.cancelWatchRangingForRequestId(authenticationRequestId);
+            if (mWatchRangingService != null) {
+                mWatchRangingService.cancelWatchRangingForRequestId(authenticationRequestId);
+            }
         }
 
         @Override
@@ -678,7 +731,16 @@ public class AuthenticationPolicyService extends SystemService {
                 @NonNull IProximityResultCallback proximityResultCallback) {
             isWatchRangingAvailable_enforcePermission();
 
-            mWatchRangingService.isWatchRangingAvailable(proximityResultCallback);
+            if (mWatchRangingService != null) {
+                mWatchRangingService.isWatchRangingAvailable(proximityResultCallback);
+            } else {
+                try {
+                    proximityResultCallback.onError(
+                        ProximityResultCode.PRIMARY_DEVICE_RANGING_NOT_SUPPORTED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to call callback onError", e);
+                }
+            }
         }
 
         @Override

@@ -2828,15 +2828,18 @@ public final class SystemServer implements Dumpable {
             mSystemServiceManager.startService(AuthService.class);
             t.traceEnd();
 
-            if (!isWatch && !isTv && !isAutomotive) {
-                if (android.security.Flags.secureLockdown()) {
-                    t.traceBegin("StartSecureLockDeviceService.Lifecycle");
-                    mSystemServiceManager.startService(SecureLockDeviceService.Lifecycle.class);
+            if (android.hardware.biometrics.Flags.agentAuthXdeviceToken()) {
+                if (!isWatch && !isTv && !isAutomotive) {
+                    if (android.security.Flags.secureLockdown()) {
+                        t.traceBegin("StartSecureLockDeviceService.Lifecycle");
+                        mSystemServiceManager.startService(SecureLockDeviceService.Lifecycle.class);
+                        t.traceEnd();
+                    }
+                    t.traceBegin("StartWatchRangingService.Lifecycle");
+                    mSystemServiceManager.startService(WatchRangingService.Lifecycle.class);
                     t.traceEnd();
                 }
-                t.traceBegin("StartWatchRangingService.Lifecycle");
-                mSystemServiceManager.startService(WatchRangingService.Lifecycle.class);
-                t.traceEnd();
+
                 if (android.companion.Flags.supportAiAgent()) {
                     t.traceBegin("AgentAuthService.Lifecycle");
                     mSystemServiceManager.startService(AgentAuthService.Lifecycle.class);
@@ -2846,6 +2849,26 @@ public final class SystemServer implements Dumpable {
                 t.traceBegin("StartAuthenticationPolicyService");
                 mSystemServiceManager.startService(AuthenticationPolicyService.class);
                 t.traceEnd();
+            } else {
+                if (!isWatch && !isTv && !isAutomotive) {
+                    if (android.security.Flags.secureLockdown()) {
+                        t.traceBegin("StartSecureLockDeviceService.Lifecycle");
+                        mSystemServiceManager.startService(SecureLockDeviceService.Lifecycle.class);
+                        t.traceEnd();
+                    }
+                    t.traceBegin("StartWatchRangingService.Lifecycle");
+                    mSystemServiceManager.startService(WatchRangingService.Lifecycle.class);
+                    t.traceEnd();
+                    if (android.companion.Flags.supportAiAgent()) {
+                        t.traceBegin("AgentAuthService.Lifecycle");
+                        mSystemServiceManager.startService(AgentAuthService.Lifecycle.class);
+                        t.traceEnd();
+                    }
+
+                    t.traceBegin("StartAuthenticationPolicyService");
+                    mSystemServiceManager.startService(AuthenticationPolicyService.class);
+                    t.traceEnd();
+                }
             }
 
             if (!isWatch) {
