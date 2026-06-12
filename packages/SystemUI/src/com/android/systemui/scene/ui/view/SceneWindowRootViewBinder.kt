@@ -72,6 +72,7 @@ import com.android.systemui.scene.ui.viewmodel.DualShadeEducationalTooltipsViewM
 import com.android.systemui.scene.ui.viewmodel.SceneContainerViewModel
 import com.android.systemui.scene.ui.viewmodel.ToBouncerTransitionViewModel
 import com.android.systemui.shade.TouchLogger
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.LocalStatusIconContext
 import com.android.systemui.shade.ui.composable.rememberStatusIconContext
 import com.android.systemui.statusbar.notification.stack.ui.view.SharedNotificationContainer
@@ -183,14 +184,16 @@ object SceneWindowRootViewBinder {
                     )
                     view.addView(sharedNotificationContainer)
 
-                    view.addView(
-                        createDualShadeEducationalTooltipsView(
-                            context = view.context,
-                            viewModelFactory =
-                                viewModel.dualShadeEducationalTooltipsViewModelFactory,
-                            windowInsets = windowInsets,
+                    if (DualShadeFlag.isEnabled) {
+                        view.addView(
+                            createDualShadeEducationalTooltipsView(
+                                context = view.context,
+                                viewModelFactory =
+                                    viewModel.dualShadeEducationalTooltipsViewModelFactory,
+                                windowInsets = windowInsets,
+                            )
                         )
-                    )
+                    }
 
                     // If the Bouncer overlay is present in the build, add a view to host it so it
                     // renders above the notifications view. The scene container that shows all
