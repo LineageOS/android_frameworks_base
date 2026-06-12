@@ -164,7 +164,6 @@ public abstract class WebSettings {
      */
     @ChangeId
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.BAKLAVA)
-    @FlaggedApi(android.webkit.Flags.FLAG_USER_AGENT_REDUCTION)
     @SystemApi
     public static final long ENABLE_USER_AGENT_REDUCTION = 371034303L;
 
