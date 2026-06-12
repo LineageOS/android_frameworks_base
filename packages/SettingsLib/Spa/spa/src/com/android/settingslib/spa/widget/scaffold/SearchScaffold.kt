@@ -19,6 +19,8 @@ package com.android.settingslib.spa.widget.scaffold
 import androidx.activity.compose.BackHandler
 import androidx.appcompat.R
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
@@ -39,6 +41,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,10 +62,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.android.settingslib.flags.Flags.enableFocusRings
 import com.android.settingslib.spa.framework.compose.contentDescription
 import com.android.settingslib.spa.framework.compose.hideKeyboardAction
 import com.android.settingslib.spa.framework.compose.horizontalValues
 import com.android.settingslib.spa.framework.theme.SettingsOpacity
+import com.android.settingslib.spa.framework.theme.SettingsShape
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.theme.settingsBackground
 import com.android.settingslib.spa.widget.preference.Preference
@@ -170,12 +175,30 @@ private fun SearchBox(state: TextFieldState) {
     val focusRequester = remember { FocusRequester() }
     val textStyle = MaterialTheme.typography.bodyLarge
     val hideKeyboardAction = hideKeyboardAction()
+    val interactionSource = remember { MutableInteractionSource() }
+    val activeIndication = if (enableFocusRings()) {
+        ripple(
+            focusRingShape = SettingsShape.CornerMedium,
+            enableFocusIndication = true,
+            enablePressIndication = false,
+        )
+    } else {
+        null
+    }
     TextField(
         state = state,
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester)
-            .contentDescription(stringResource(R.string.abc_search_hint)),
+            .contentDescription(stringResource(R.string.abc_search_hint))
+            .then(
+                if (activeIndication != null) {
+                    Modifier.indication(interactionSource, activeIndication)
+                } else {
+                    Modifier
+                }
+            ),
+        interactionSource = interactionSource,
         textStyle = textStyle,
         placeholder = {
             Text(
