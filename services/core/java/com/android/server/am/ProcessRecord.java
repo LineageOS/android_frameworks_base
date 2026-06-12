@@ -859,7 +859,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     void setRequiredAbi(String requiredAbi) {
         mRequiredAbi = requiredAbi;
-        mWindowProcessController.setRequiredAbi(requiredAbi);
     }
 
     @GuardedBy("mService")

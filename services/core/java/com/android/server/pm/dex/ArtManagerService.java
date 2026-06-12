@@ -28,9 +28,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.dex.ArtManager;
 import android.content.pm.dex.ArtManager.ProfileType;
-import android.content.pm.dex.ArtManagerInternal;
 import android.content.pm.dex.ISnapshotRuntimeProfileCallback;
-import android.content.pm.dex.PackageOptimizationInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
@@ -83,8 +81,6 @@ public class ArtManagerService extends android.content.pm.dex.IArtManager.Stub {
     public ArtManagerService(Context context) {
         mContext = context;
         mHandler = new Handler(BackgroundThread.getHandler().getLooper());
-
-        LocalServices.addService(ArtManagerInternal.class, new ArtManagerInternalImpl());
     }
 
     @NonNull
@@ -331,183 +327,5 @@ public class ArtManagerService extends android.content.pm.dex.IArtManager.Stub {
                 IoUtils.closeQuietly(fd);
             }
         });
-    }
-
-    // Constants used for logging compilation filter to TRON.
-    // DO NOT CHANGE existing values.
-    //
-    // NOTE: '-1' value is reserved for the case where we cannot produce a valid
-    // PackageOptimizationInfo because the ArtManagerInternal is not ready to be used by the
-    // ActivityMetricsLoggers.
-    private static final int TRON_COMPILATION_FILTER_ERROR = 0;
-    private static final int TRON_COMPILATION_FILTER_UNKNOWN = 1;
-    private static final int TRON_COMPILATION_FILTER_ASSUMED_VERIFIED = 2;
-    private static final int TRON_COMPILATION_FILTER_EXTRACT = 3;
-    private static final int TRON_COMPILATION_FILTER_VERIFY = 4;
-    private static final int TRON_COMPILATION_FILTER_QUICKEN = 5;
-    private static final int TRON_COMPILATION_FILTER_SPACE_PROFILE = 6;
-    private static final int TRON_COMPILATION_FILTER_SPACE = 7;
-    private static final int TRON_COMPILATION_FILTER_SPEED_PROFILE = 8;
-    private static final int TRON_COMPILATION_FILTER_SPEED = 9;
-    private static final int TRON_COMPILATION_FILTER_EVERYTHING_PROFILE = 10;
-    private static final int TRON_COMPILATION_FILTER_EVERYTHING = 11;
-    private static final int TRON_COMPILATION_FILTER_FAKE_RUN_FROM_APK = 12;
-    private static final int TRON_COMPILATION_FILTER_FAKE_RUN_FROM_APK_FALLBACK = 13;
-    private static final int TRON_COMPILATION_FILTER_FAKE_RUN_FROM_VDEX_FALLBACK = 14;
-
-    // Constants used for logging compilation reason to TRON.
-    // DO NOT CHANGE existing values.
-    //
-    // In the below constants, the abbreviation DM stands for "DEX metadata".
-    //
-    // NOTE: '-1' value is reserved for the case where we cannot produce a valid
-    // PackageOptimizationInfo because the ArtManagerInternal is not ready to be used by the
-    // ActivityMetricsLoggers.
-    private static final int TRON_COMPILATION_REASON_ERROR = 0;
-    private static final int TRON_COMPILATION_REASON_UNKNOWN = 1;
-    private static final int TRON_COMPILATION_REASON_FIRST_BOOT = 2;
-    private static final int TRON_COMPILATION_REASON_BOOT_DEPRECATED_SINCE_S = 3;
-    private static final int TRON_COMPILATION_REASON_INSTALL = 4;
-    private static final int TRON_COMPILATION_REASON_BG_DEXOPT = 5;
-    private static final int TRON_COMPILATION_REASON_AB_OTA = 6;
-    private static final int TRON_COMPILATION_REASON_INACTIVE = 7;
-    private static final int TRON_COMPILATION_REASON_SHARED = 8;
-    private static final int TRON_COMPILATION_REASON_INSTALL_WITH_DM = 9;
-    private static final int TRON_COMPILATION_REASON_INSTALL_FAST = 10;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK = 11;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY = 12;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_DOWNGRADED = 13;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_DOWNGRADED = 14;
-    private static final int TRON_COMPILATION_REASON_INSTALL_FAST_WITH_DM = 15;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_WITH_DM = 16;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_WITH_DM = 17;
-    private static final int TRON_COMPILATION_REASON_INSTALL_BULK_DOWNGRADED_WITH_DM = 18;
-    private static final int
-            TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_DOWNGRADED_WITH_DM = 19;
-    private static final int TRON_COMPILATION_REASON_BOOT_AFTER_OTA = 20;
-    private static final int TRON_COMPILATION_REASON_POST_BOOT = 21;
-    private static final int TRON_COMPILATION_REASON_CMDLINE = 22;
-    private static final int TRON_COMPILATION_REASON_PREBUILT = 23;
-    private static final int TRON_COMPILATION_REASON_VDEX = 24;
-    private static final int TRON_COMPILATION_REASON_BOOT_AFTER_MAINLINE_UPDATE = 25;
-    private static final int TRON_COMPILATION_REASON_CLOUD = 26;
-
-    // The annotation to add as a suffix to the compilation reason when dexopt was
-    // performed with dex metadata.
-    public static final String DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION = "-dm";
-
-    /**
-     * Convert the compilation reason to an int suitable to be logged to TRON.
-     */
-    private static int getCompilationReasonTronValue(String compilationReason) {
-        switch (compilationReason) {
-            case "cmdline" : return TRON_COMPILATION_REASON_CMDLINE;
-            case "error" : return TRON_COMPILATION_REASON_ERROR;
-            case "first-boot" : return TRON_COMPILATION_REASON_FIRST_BOOT;
-            case "boot-after-ota": return TRON_COMPILATION_REASON_BOOT_AFTER_OTA;
-            case "boot-after-mainline-update":
-                return TRON_COMPILATION_REASON_BOOT_AFTER_MAINLINE_UPDATE;
-            case "post-boot" : return TRON_COMPILATION_REASON_POST_BOOT;
-            case "install" : return TRON_COMPILATION_REASON_INSTALL;
-            case "bg-dexopt" : return TRON_COMPILATION_REASON_BG_DEXOPT;
-            case "ab-ota" : return TRON_COMPILATION_REASON_AB_OTA;
-            case "inactive" : return TRON_COMPILATION_REASON_INACTIVE;
-            case "shared" : return TRON_COMPILATION_REASON_SHARED;
-            case "prebuilt" : return TRON_COMPILATION_REASON_PREBUILT;
-            case "vdex" : return TRON_COMPILATION_REASON_VDEX;
-            case "install-fast" :
-                return TRON_COMPILATION_REASON_INSTALL_FAST;
-            case "install-bulk" :
-                return TRON_COMPILATION_REASON_INSTALL_BULK;
-            case "install-bulk-secondary" :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY;
-            case "install-bulk-downgraded" :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_DOWNGRADED;
-            case "install-bulk-secondary-downgraded" :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_DOWNGRADED;
-            case "cloud":
-                return TRON_COMPILATION_REASON_CLOUD;
-            // These are special markers for dex metadata installation that do not
-            // have an equivalent as a system property.
-            case "install" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_WITH_DM;
-            case "install-fast" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_FAST_WITH_DM;
-            case "install-bulk" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_WITH_DM;
-            case "install-bulk-secondary" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_WITH_DM;
-            case "install-bulk-downgraded" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_DOWNGRADED_WITH_DM;
-            case "install-bulk-secondary-downgraded" + DEXOPT_REASON_WITH_DEX_METADATA_ANNOTATION :
-                return TRON_COMPILATION_REASON_INSTALL_BULK_SECONDARY_DOWNGRADED_WITH_DM;
-            default: return TRON_COMPILATION_REASON_UNKNOWN;
-        }
-    }
-
-    /**
-     * Convert the compilation filter to an int suitable to be logged to TRON.
-     */
-    private static int getCompilationFilterTronValue(String compilationFilter) {
-        switch (compilationFilter) {
-            case "error" : return TRON_COMPILATION_FILTER_ERROR;
-            case "unknown" : return TRON_COMPILATION_FILTER_UNKNOWN;
-            case "assume-verified" : return TRON_COMPILATION_FILTER_ASSUMED_VERIFIED;
-            case "extract" : return TRON_COMPILATION_FILTER_EXTRACT;
-            case "verify" : return TRON_COMPILATION_FILTER_VERIFY;
-            case "quicken" : return TRON_COMPILATION_FILTER_QUICKEN;
-            case "space-profile" : return TRON_COMPILATION_FILTER_SPACE_PROFILE;
-            case "space" : return TRON_COMPILATION_FILTER_SPACE;
-            case "speed-profile" : return TRON_COMPILATION_FILTER_SPEED_PROFILE;
-            case "speed" : return TRON_COMPILATION_FILTER_SPEED;
-            case "everything-profile" : return TRON_COMPILATION_FILTER_EVERYTHING_PROFILE;
-            case "everything" : return TRON_COMPILATION_FILTER_EVERYTHING;
-            case "run-from-apk" : return TRON_COMPILATION_FILTER_FAKE_RUN_FROM_APK;
-            case "run-from-apk-fallback" :
-                return TRON_COMPILATION_FILTER_FAKE_RUN_FROM_APK_FALLBACK;
-            case "run-from-vdex-fallback" :
-                return TRON_COMPILATION_FILTER_FAKE_RUN_FROM_VDEX_FALLBACK;
-            default: return TRON_COMPILATION_FILTER_UNKNOWN;
-        }
-    }
-
-    private class ArtManagerInternalImpl extends ArtManagerInternal {
-        private static final String TAG = "ArtManagerInternalImpl";
-
-        @Override
-        public PackageOptimizationInfo getPackageOptimizationInfo(
-                ApplicationInfo info, String abi, String activityName) {
-            if (info.packageName.equals(PLATFORM_PACKAGE_NAME)) {
-                // PLATFORM_PACKAGE_NAME in this context means that the activity is defined in
-                // bootclasspath. Currently, we don't have an API to get the
-                // correct optimization info.
-                return PackageOptimizationInfo.createWithNoInfo();
-            }
-
-            String compilationReason;
-            String compilationFilter;
-            try {
-                String isa = VMRuntime.getInstructionSet(abi);
-                DexFile.OptimizationInfo optInfo =
-                        DexFile.getDexFileOptimizationInfo(info.getBaseCodePath(), isa);
-                compilationFilter = optInfo.getStatus();
-                compilationReason = optInfo.getReason();
-            } catch (FileNotFoundException e) {
-                Slog.e(TAG, "Could not get optimizations status for " + info.getBaseCodePath(), e);
-                compilationFilter = "error";
-                compilationReason = "error";
-            } catch (IllegalArgumentException e) {
-                Slog.wtf(TAG, "Requested optimization status for " + info.getBaseCodePath()
-                        + " due to an invalid abi " + abi, e);
-                compilationFilter = "error";
-                compilationReason = "error";
-            }
-
-            int compilationFilterTronValue = getCompilationFilterTronValue(compilationFilter);
-            int compilationReasonTronValue = getCompilationReasonTronValue(compilationReason);
-
-            return new PackageOptimizationInfo(
-                    compilationFilterTronValue, compilationReasonTronValue);
-        }
     }
 }

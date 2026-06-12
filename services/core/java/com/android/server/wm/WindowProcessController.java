@@ -209,8 +209,6 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     private volatile boolean mNotResponding;
     // always keep this application running?
     private volatile boolean mPersistent;
-    // The ABI this process was launched with
-    private volatile String mRequiredAbi;
     // Running any services that are foreground?
     private volatile boolean mHasForegroundServices;
     // Are there any client services with activities?
@@ -634,14 +632,6 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     long getWhenUnimportant() {
         return mWhenUnimportant;
-    }
-
-    public void setRequiredAbi(String requiredAbi) {
-        mRequiredAbi = requiredAbi;
-    }
-
-    String getRequiredAbi() {
-        return mRequiredAbi;
     }
 
     /**
@@ -2574,12 +2564,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     /** Sets the ART optimization info of the app process. */
     public void setOptimizationInfo(
             @NonNull String compilerFilter, @NonNull String compilationReason) {
-        if (com.android.art.flags.Flags.updatableFilterAndReason()) {
-            mOptimizationInfo = new PackageOptimizationInfo(
-                    ReasonMapping.getCompilerFilterValueForFrameworkStatsReporting(compilerFilter),
-                    ReasonMapping.getCompilationReasonValueForFrameworkStatsReporting(
-                            compilationReason));
-        }
+        mOptimizationInfo = new PackageOptimizationInfo(
+                ReasonMapping.getCompilerFilterValueForFrameworkStatsReporting(compilerFilter),
+                ReasonMapping.getCompilationReasonValueForFrameworkStatsReporting(
+                        compilationReason));
     }
 
     PackageOptimizationInfo getOptimizationInfo() {
