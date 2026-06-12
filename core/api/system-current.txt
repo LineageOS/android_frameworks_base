@@ -117,7 +117,7 @@ package android {
     field public static final String BIND_TRACE_REPORT_SERVICE = "android.permission.BIND_TRACE_REPORT_SERVICE";
     field public static final String BIND_TRANSLATION_SERVICE = "android.permission.BIND_TRANSLATION_SERVICE";
     field public static final String BIND_TRUST_AGENT = "android.permission.BIND_TRUST_AGENT";
-    field @FlaggedApi("android.security.talisman_service_api") public static final String BIND_TRUST_TOKEN_SERVICE = "android.permission.BIND_TRUST_TOKEN_SERVICE";
+    field public static final String BIND_TRUST_TOKEN_SERVICE = "android.permission.BIND_TRUST_TOKEN_SERVICE";
     field public static final String BIND_TV_REMOTE_SERVICE = "android.permission.BIND_TV_REMOTE_SERVICE";
     field public static final String BIND_VISUAL_QUERY_DETECTION_SERVICE = "android.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE";
     field public static final String BIND_WALLPAPER_EFFECTS_GENERATION_SERVICE = "android.permission.BIND_WALLPAPER_EFFECTS_GENERATION_SERVICE";
@@ -14598,7 +14598,7 @@ package android.security.keystore.recovery {
 
 package android.security.trusttoken {
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenRequest implements android.os.Parcelable {
+  public final class TrustTokenRequest implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<byte[]> getAttestation();
     method @Nullable public byte[] getBatchHash();
@@ -14608,16 +14608,16 @@ package android.security.trusttoken {
     field @NonNull public static final android.os.Parcelable.Creator<android.security.trusttoken.TrustTokenRequest> CREATOR;
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public static final class TrustTokenRequest.Builder {
+  public static final class TrustTokenRequest.Builder {
     ctor public TrustTokenRequest.Builder();
     method @NonNull public android.security.trusttoken.TrustTokenRequest build();
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setAttestation(@NonNull java.util.List<byte[]>);
-    method @FlaggedApi("android.security.talisman_service_api") @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setBatchHash(@NonNull byte[]);
+    method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setBatchHash(@NonNull byte[]);
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setPublicKeys(@NonNull java.util.List<byte[]>);
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setSignature(@NonNull byte[]);
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenResponse implements android.os.Parcelable {
+  public final class TrustTokenResponse implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<byte[]> getEncodedTokens();
     method @NonNull public java.util.List<byte[]> getIntermediateCertificates();
@@ -14627,7 +14627,7 @@ package android.security.trusttoken {
     field @NonNull public static final android.os.Parcelable.Creator<android.security.trusttoken.TrustTokenResponse> CREATOR;
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public static final class TrustTokenResponse.Builder {
+  public static final class TrustTokenResponse.Builder {
     ctor public TrustTokenResponse.Builder();
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder addEncodedToken(@NonNull byte[]);
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder addIntermediateCertificate(@NonNull byte[]);
@@ -14636,14 +14636,14 @@ package android.security.trusttoken {
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder setUpdateTime(@NonNull java.time.Instant);
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public abstract class TrustTokenService extends android.app.Service {
+  public abstract class TrustTokenService extends android.app.Service {
     ctor public TrustTokenService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onRequestTrustTokens(@NonNull android.security.trusttoken.TrustTokenRequest, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.security.trusttoken.TrustTokenResponse, android.security.trusttoken.TrustTokenServiceException>);
     field public static final String SERVICE_INTERFACE = "android.security.trusttoken.TrustTokenService";
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenServiceException extends Exception {
+  public final class TrustTokenServiceException extends Exception {
     ctor public TrustTokenServiceException(int, @NonNull String);
     method public int getErrorCode();
     field public static final int ERROR_CANCELLED = 4; // 0x4

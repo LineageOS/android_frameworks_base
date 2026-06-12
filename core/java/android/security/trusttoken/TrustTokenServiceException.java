@@ -16,12 +16,10 @@
 
 package android.security.trusttoken;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.security.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -29,7 +27,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Represents an error encountered during a trust token operation.
  */
-@FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi
 public final class TrustTokenServiceException extends Exception {
 

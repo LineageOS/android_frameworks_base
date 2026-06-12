@@ -3409,7 +3409,7 @@ package android.security.keystore {
 
 package android.security.trusttoken {
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenServiceClient {
+  public final class TrustTokenServiceClient {
     ctor public TrustTokenServiceClient(@NonNull android.os.IBinder);
     method @NonNull public android.os.CancellationSignal requestTrustTokens(@NonNull android.security.trusttoken.TrustTokenRequest, @NonNull android.os.OutcomeReceiver<android.security.trusttoken.TrustTokenResponse, android.security.trusttoken.TrustTokenServiceException>);
   }
