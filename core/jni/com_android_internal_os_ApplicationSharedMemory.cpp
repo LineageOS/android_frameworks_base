@@ -108,6 +108,8 @@ private:
     volatile std::atomic<int64_t> latestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis;
     volatile std::atomic<float> currentAnimatorScale;
     volatile std::atomic<int32_t> isDeviceUpgrading;
+    volatile std::atomic<uint32_t> configFlagsBank1;
+    [[maybe_unused]] uint32_t padding1;
 
     // LINT.IfChange(invalid_network_time)
     static constexpr int64_t INVALID_NETWORK_TIME = -1;
@@ -125,13 +127,19 @@ private:
     static constexpr int32_t PM_DEVICE_UPGRADING_TRUE = 1;
     // LINT.ThenChange(frameworks/base/core/java/com/android/internal/os/ApplicationSharedMemory.java:pm_device_upgrading_true)
 
+    // LINT.IfChange(max_flags)
+    [[maybe_unused]] static constexpr uint32_t MAX_FLAGS = 32;
+    // LINT.ThenChange(core/java/com/android/internal/os/ApplicationSharedMemory.java:max_flags)
+    static constexpr size_t BITS_PER_BYTE = 8;
 
 public:
     // Default constructor sets initial values
     SharedMemory()
           : latestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis(INVALID_NETWORK_TIME),
             currentAnimatorScale(1.f),
-            isDeviceUpgrading(PM_DEVICE_UPGRADING_UNSET) {}
+            isDeviceUpgrading(PM_DEVICE_UPGRADING_UNSET),
+            configFlagsBank1(0),
+            padding1(0) {}
 
     int64_t getLatestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis() const {
         return latestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis;
@@ -157,6 +165,25 @@ public:
         return isDeviceUpgrading;
     }
 
+    void setBitFlag(uint32_t flagIndex, bool val) {
+        if (flagIndex >= sizeof(configFlagsBank1) * BITS_PER_BYTE) {
+            return;
+        }
+        uint32_t mask = 1U << flagIndex;
+        if (val) {
+            configFlagsBank1.fetch_or(mask, std::memory_order_seq_cst);
+        } else {
+            configFlagsBank1.fetch_and(~mask, std::memory_order_seq_cst);
+        }
+    }
+    bool getBitFlag(uint32_t flagIndex) const {
+        if (flagIndex >= sizeof(configFlagsBank1) * BITS_PER_BYTE) {
+            return false;
+        }
+        uint32_t mask = 1U << flagIndex;
+        return (configFlagsBank1.load(std::memory_order_seq_cst) & mask) != 0;
+    }
+
     // The fixed size cache storage for SDK-defined system features.
     SystemFeaturesCache systemFeaturesCache;
 
@@ -169,12 +196,17 @@ public:
 // and 64-bit systems.
 // TODO(b/396674280): Add an additional fixed size check for SystemCacheNonce after resolving
 // ABI discrepancies.
+// clang-format off
 static_assert(sizeof(SharedMemory) ==
                       // latestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis
                       8 +
                       // currentAnimatorScale
                       4 +
                       // isDeviceUpgrading
+                      4 +
+                      // configFlagsBank1
+                      4 +
+                      // padding1
                       4 +
                       sizeof(SystemFeaturesCache) +
                       sizeof(SystemCacheNonce),
@@ -185,11 +217,16 @@ static_assert(offsetof(SharedMemory, systemFeaturesCache) ==
                       // currentAnimatorScale
                       4 +
                       // isDeviceUpgrading
+                      4 +
+                      // configFlagsBank1
+                      4 +
+                      // padding1
                       4,
               "Unexpected SystemFeaturesCache offset in SharedMemory");
 static_assert(offsetof(SharedMemory, systemPic) ==
                       offsetof(SharedMemory, systemFeaturesCache) + sizeof(SystemFeaturesCache),
               "Unexpected SystemCachceNonce offset in SharedMemory");
+// clang-format on
 
 static jint nativeCreate(JNIEnv* env, jclass) {
     // Create anonymous shared memory region
@@ -289,6 +326,16 @@ static jint nativeGetIsDeviceUpgrading(JNIEnv* env, jclass*, jlong ptr) {
     return sharedMemory->getIsDeviceUpgrading();
 }
 
+static void nativeSetBitFlag(jlong ptr, jint flagIndex, jboolean val) {
+    SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
+    sharedMemory->setBitFlag(static_cast<uint32_t>(flagIndex), val);
+}
+
+static jboolean nativeGetBitFlag(jlong ptr, jint flagIndex) {
+    SharedMemory* sharedMemory = reinterpret_cast<SharedMemory*>(ptr);
+    return sharedMemory->getBitFlag(static_cast<uint32_t>(flagIndex));
+}
+
 static const JNINativeMethod gMethods[] = {
         {"nativeCreate", "()I", (void*)nativeCreate},
         {"nativeMap", "(IZ)J", (void*)nativeMap},
@@ -306,6 +353,8 @@ static const JNINativeMethod gMethods[] = {
         {"nativeGetCurrentAnimatorScale", "(J)F", (void*)nativeGetCurrentAnimatorScale},
         {"nativeSetIsDeviceUpgrading", "(JZ)V", (void*)nativeSetIsDeviceUpgrading},
         {"nativeGetIsDeviceUpgrading", "(J)I", (void*)nativeGetIsDeviceUpgrading},
+        {"nativeSetBitFlag", "(JIZ)V", (void*)nativeSetBitFlag},
+        {"nativeGetBitFlag", "(JI)Z", (void*)nativeGetBitFlag},
 };
 
 static const char kApplicationSharedMemoryClassName[] =
