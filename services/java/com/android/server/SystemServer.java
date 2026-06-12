@@ -175,6 +175,7 @@ import com.android.server.coverage.CoverageService;
 import com.android.server.cpu.CpuMonitorService;
 import com.android.server.credentials.CredentialManagerService;
 import com.android.server.criticalevents.CriticalEventLog;
+import com.android.server.dataleakprevention.DataLeakPreventionService;
 import com.android.server.devicepolicy.DevicePolicyManagerService;
 import com.android.server.devicestate.DeviceStateManagerService;
 import com.android.server.display.DisplayManagerService;
@@ -1704,6 +1705,12 @@ public final class SystemServer implements Dumpable {
             t.traceBegin("StartSupervisionService");
             mSystemServiceManager.startService(SupervisionService.Lifecycle.class);
             t.traceEnd();
+
+            if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+                t.traceBegin("StartDataLeakPreventionService");
+                mSystemServiceManager.startService(DataLeakPreventionService.Lifecycle.class);
+                t.traceEnd();
+            }
 
             if (!isTv) {
                 t.traceBegin("StartVibratorManagerService");

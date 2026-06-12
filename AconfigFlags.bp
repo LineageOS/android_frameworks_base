@@ -29,6 +29,7 @@ aconfig_declarations_group {
         "android.app.assist.flags-aconfig-java",
         "android.app.contentsafety-aconfig-java",
         "android.app.contextualsearch.flags-aconfig-java",
+        "android.app.dataleakprevention.flags-aconfig-java",
         "android.app.flags-aconfig-java",
         "android.app.jank.flags-aconfig-java",
         "android.app.lskfreset.flags-aconfig-java",
@@ -1998,6 +1999,21 @@ aconfig_declarations {
 java_aconfig_library {
     name: "android.app.smartspace.flags-aconfig-java",
     aconfig_declarations: "android.app.smartspace.flags-aconfig",
+    defaults: ["framework-minus-apex-aconfig-java-defaults"],
+}
+
+// Data Leak Prevention
+aconfig_declarations {
+    name: "android.app.dataleakprevention.flags-aconfig",
+    exportable: true,
+    package: "android.app.dataleakprevention.flags",
+    container: "system",
+    srcs: ["core/java/android/app/dataleakprevention/flags.aconfig"],
+}
+
+java_aconfig_library {
+    name: "android.app.dataleakprevention.flags-aconfig-java",
+    aconfig_declarations: "android.app.dataleakprevention.flags-aconfig",
     defaults: ["framework-minus-apex-aconfig-java-defaults"],
 }
 
