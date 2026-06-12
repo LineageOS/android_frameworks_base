@@ -39,6 +39,13 @@ flag {
 }
 
 flag {
+    name: "enable_intent_classification"
+    namespace: "private_compute"
+    description: "Enable egress query intent classification"
+    bug: "507469257"
+}
+
+flag {
     name: "enable_pcc_framework_support_v2"
     namespace: "private_compute"
     description: "Enable framework support for private compute core features in 26 Q4"
