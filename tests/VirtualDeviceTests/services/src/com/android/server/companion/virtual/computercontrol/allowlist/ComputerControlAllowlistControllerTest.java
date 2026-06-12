@@ -59,6 +59,7 @@ import android.os.UserHandle;
 import android.os.allowlist.AllowlistManager;
 import android.os.allowlist.AllowlistRequest;
 import android.os.allowlist.AllowlistResponse;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -203,6 +204,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAllowedToCreateSession_allowlistedAgentInDeviceConfig_sameUid_returnsTrue()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
@@ -219,6 +221,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAllowedToCreateSession_allowlistedAgentsInDeviceConfig_sameUid_returnsTrue()
             throws Exception {
         final Signature signature1 = generateSignature((byte) 1);
@@ -245,6 +248,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAllowedToCreateSession_allowlistedInDeviceConfig_differentUid_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 2);
@@ -261,6 +265,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAllowedToCreateSession_notAllowlistedInDeviceConfig_sameUid_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
@@ -275,6 +280,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5)
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAllowedToCreateSession_isNotAssistant_allowlistedInDeviceConfig_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
@@ -392,6 +398,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedAgentInDeviceConfig_returnsFalse()
             throws Exception {
         final String packageName = "com.hello.agent";
@@ -407,6 +414,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedAppInDeviceConfig_returnsTrue() throws Exception {
         final String packageName = "com.hello.good";
         final Signature signature = generateSignature((byte) 1);
@@ -420,6 +428,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedAppsInDeviceConfig_returnsTrue() throws Exception {
         final String packageName1 = "com.hello.appp1";
         final Signature signature1 = generateSignature((byte) 1);
@@ -441,6 +450,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedAppInDeviceConfig_preinstalled_returnsTrue()
             throws Exception {
         final String packageName = "com.hello.appp1";
@@ -459,6 +469,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @Parameters(method = "getDeviceConfigAllowlistStringsIncludingEverything")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allAppsAllowlistedInDeviceConfig_returnsTrue(
             String allowlistStringIncludingEverything) throws Exception {
         final String packageName1 = "com.hello.foo";
@@ -512,6 +523,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_noLaunchIntent_allowlistedInDeviceConfig_returnsFalse()
             throws Exception {
         when(mPackageManager.getLaunchIntentForPackage(anyString())).thenReturn(null);
@@ -527,6 +539,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_permissionController_allowlistedInDeviceConfig_returnsFalse()
             throws Exception {
         final Signature signature = generateSignature((byte) 1);
@@ -563,6 +576,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_multipleAllowlistedAppsAndMultipleDenylistedAppsInDeviceConfig()
             throws Exception {
         final String packageName1 = "com.hello.app1";
@@ -605,6 +619,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @Parameters(method = "getDeviceConfigAllowlistStringsIncludingEverything")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_denylistedAppWithAllAppsAllowlistedInDeviceConfig_returnsFalse(
             String allowlistStringIncludingEverything) throws Exception {
         final String packageName = "com.hello.fun";
@@ -624,6 +639,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @Parameters(method = "getDeviceConfigMalformedValues")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigMalformedValue_agentAllowlist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final Signature signature = generateSignature((byte) 9);
@@ -655,6 +671,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigEmptyString_clearsSessionOwnerAllowlist() throws Exception {
         final Signature signature = generateSignature((byte) 9);
         final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
@@ -686,6 +703,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @Parameters(method = "getDeviceConfigMalformedValues")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigMalformedValue_automatableAppAllowlist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final String packageName = "com.hello.app4";
@@ -715,6 +733,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigEmptyString_clearsAutomatableAppAllowlist() throws Exception {
         final String packageName = "com.hello.app4";
         final Signature signature = generateSignature((byte) 9);
@@ -743,6 +762,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @Parameters(method = "getDeviceConfigMalformedValues")
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigMalformedValue_automatableAppDenylist_usesLastPersistedValue(
             String malformedValue) throws Exception {
         final String packageName = "com.hello.app4";
@@ -775,6 +795,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void deviceConfigEmptyString_clearsAutomatableAppDenylist() throws Exception {
         final String packageName = "com.hello.app4";
         final Signature signature = generateSignature((byte) 9);
@@ -807,6 +828,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageApprovedToRunAutomation_allowlistedInDeviceConfig_returnsTrue()
             throws Exception {
         final String packageName = "com.allowlisted.agent";
@@ -843,6 +865,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageTargetableForAutomation_allowlistedInDeviceConfig_returnsTrue()
             throws Exception {
         final String packageName = "com.allowlisted.target";
@@ -857,6 +880,7 @@ public class ComputerControlAllowlistControllerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageTargetableForAutomation_denylistedInDeviceConfig_returnsFalse()
             throws Exception {
         final String packageName = "com.denylisted.target";
@@ -1365,6 +1389,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedInDeviceConfigButDenylistedInAllowlistManager_returnsFalse()
             throws Exception {
         final String packageName = "com.hello.blocked";
@@ -1405,6 +1430,7 @@ public class ComputerControlAllowlistControllerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ALLOWLIST_FROM_ALLOWLIST_MANAGER)
+    @DisableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
     public void isPackageAutomatable_allowlistedInAllowlistManagerButDenylistedInDeviceConfig_returnsFalse()
             throws Exception {
         final String packageName = "com.hello.blocked";
@@ -1441,6 +1467,38 @@ public class ComputerControlAllowlistControllerTest {
         assertFalse(mAllowlistController.isPackageAutomatable(
                 packageName, /* isTestSession= */ false, "com.some.owner", mPackageManager,
                 mKeyguardManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
+    public void isPackageAutomatable_allowlistsDisabled_deviceConfigIgnored() throws Exception {
+        final String packageName = "com.hello.app4";
+        final Signature signature = generateSignature((byte) 5);
+        final String certificateDigest = preparePackage(packageName, signature);
+
+        // Allowlist the package via DeviceConfig.
+        mDeviceConfigWriter.allowlistAutomatableApp(packageName, certificateDigest);
+        SystemClock.sleep(TIMEOUT_MILLIS);
+
+        assertFalse(mAllowlistController.isPackageAutomatable(
+                packageName, "com.some.owner", mPackageManager));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_DISABLE_DEVICE_CONFIG)
+    public void isPackageAllowedToCreateSession_allowlistsDisabled_deviceConfigIgnored()
+            throws Exception {
+        final Signature signature = generateSignature((byte) 1);
+        final String certificateDigest = preparePackage(AGENT_PACKAGE, signature);
+        // Make PackageManager infer that the given package is associated with the calling uid.
+        when(mPackageManager.getPackageUidAsUser(eq(AGENT_PACKAGE), anyInt()))
+                .thenReturn(Process.myUid());
+
+        mDeviceConfigWriter.allowlistSessionOwner(AGENT_PACKAGE, certificateDigest);
+        SystemClock.sleep(TIMEOUT_MILLIS);
+
+        assertFalse(mAllowlistController.isPackageAllowedToCreateSession(
+                AGENT_PACKAGE, mPackageManager, USER_HANDLE));
     }
 
     private void createAllowlistController(boolean buildIsDebuggable) {
