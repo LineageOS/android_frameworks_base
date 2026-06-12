@@ -839,6 +839,13 @@ public class UserManager {
      *
      * <p>The default value is <code>false</code>.
      *
+     * {@if (flag(
+     *         android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * {@link android.app.admin.policy.DeviceConnectivityManagement#USB_FILE_TRANSFER}. Using both
+     * simultaneously will cause undefined behavior.
+     * }}
+     *
      * <p>Key for user restrictions.
      * <p>Type: Boolean
      * @see DevicePolicyManager#addUserRestriction(ComponentName, String)

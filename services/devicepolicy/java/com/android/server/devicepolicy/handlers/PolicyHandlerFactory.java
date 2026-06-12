@@ -19,6 +19,7 @@ package com.android.server.devicepolicy.handlers;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.policy.AdvancedSecurityOverrides;
 import android.app.admin.policy.ApplicationManagement;
+import android.app.admin.policy.DeviceConnectivityManagement;
 import android.os.UserManager;
 
 import com.android.server.devicepolicy.PolicyDefinition;
@@ -66,6 +67,20 @@ public class PolicyHandlerFactory {
                                 UserManager.DISALLOW_UNINSTALL_APPS),
                         /* trueValue= */ ApplicationManagement.APP_UNINSTALL_DISALLOWED,
                         /* falseValue= */ ApplicationManagement.APP_UNINSTALL_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.USB_DATA_SIGNALING,
+                        PolicyDefinition.USB_DATA_SIGNALING,
+                        /* trueValue= */ DeviceConnectivityManagement.USB_DATA_SIGNALING_ALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement
+                                .USB_DATA_SIGNALING_DISALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.USB_FILE_TRANSFER,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_USB_FILE_TRANSFER),
+                        /* trueValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.USB_FILE_TRANSFER_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
                         PolicyIdentifier.ASSIST_CONTENT,
