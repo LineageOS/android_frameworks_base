@@ -358,8 +358,6 @@ public:
 
     static float maxHdrHeadroomOn8bit;
 
-    static bool clipSurfaceViews;
-    static bool hdr10bitPlus;
     static bool skipTelemetry;
 
     static int timeoutMultiplier;

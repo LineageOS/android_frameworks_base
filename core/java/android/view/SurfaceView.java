@@ -491,8 +491,6 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     private final SurfaceControlViewHostParent mSurfaceControlViewHostParent =
             new SurfaceControlViewHostParent();
 
-    private final boolean mRtDrivenClipping = Flags.clipSurfaceviews();
-
     public SurfaceView(Context context) {
         this(context, null);
     }
@@ -836,7 +834,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     @Hide
     public void setEnableSurfaceClipping(boolean enabled) {
         mClipSurfaceToBounds = enabled;
-        if (mRtDrivenClipping && isHardwareAccelerated()) {
+        if (isHardwareAccelerated()) {
             replacePositionUpdateListener(mSurfaceWidth, mSurfaceHeight, mBlurRegions);
         }
         invalidate();
@@ -846,7 +844,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     public void setClipBounds(Rect clipBounds) {
         super.setClipBounds(clipBounds);
 
-        if (mRtDrivenClipping && isHardwareAccelerated()) {
+        if (isHardwareAccelerated()) {
             replacePositionUpdateListener(mSurfaceWidth, mSurfaceHeight, mBlurRegions);
             return;
         }
@@ -914,7 +912,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             mRoundedViewportPaint.setBlendMode(BlendMode.CLEAR);
             mRoundedViewportPaint.setColor(0);
         }
-        if (mRtDrivenClipping && isHardwareAccelerated()) {
+        if (isHardwareAccelerated()) {
             replacePositionUpdateListener(mSurfaceWidth, mSurfaceHeight, mBlurRegions);
         }
         invalidate();
@@ -1303,7 +1301,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             updateBackgroundVisibility(surfaceUpdateTransaction);
             updateBackgroundColor(surfaceUpdateTransaction);
             if (blurRegionsChanged || creating || positionChanged) {
-                if (!isHardwareAccelerated() || !mRtDrivenClipping) {
+                if (!isHardwareAccelerated()) {
                     updateBlurRegions(surfaceUpdateTransaction, mBlurRegions, mScreenRect.left,
                             mScreenRect.top,
                             getScaleX(),
@@ -1342,7 +1340,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
             }
             if (sizeChanged || creating || !isHardwareAccelerated()) {
 
-                if (!mRtDrivenClipping || !isHardwareAccelerated()) {
+                if (!isHardwareAccelerated()) {
                     // Set a window crop when creating the surface or changing its size to
                     // crop the buffer to the surface size since the buffer producer may
                     // use SCALING_MODE_SCALE and submit a larger size than the surface
@@ -1355,8 +1353,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
                     }
                 }
 
-                if (!mRtDrivenClipping
-                        || !Flags.rotatedClipWorkaroundSurfaceviews()
+                if (!Flags.rotatedClipWorkaroundSurfaceviews()
                         || !isHardwareAccelerated()) {
                     surfaceUpdateTransaction.setDestinationFrame(
                             mBlastSurfaceControl, mSurfaceWidth, mSurfaceHeight);
