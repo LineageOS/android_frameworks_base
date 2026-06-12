@@ -1224,16 +1224,6 @@ flag {
 }
 
 flag {
-   name: "notification_appear_nonlinear"
-   namespace: "systemui"
-   description: "Fix linear usage of notification appear"
-   bug: "397658189"
-   metadata {
-     purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
     name: "notification_avalanche_suppression"
     namespace: "systemui"
     description: "After notification avalanche floodgate event, suppress HUNs completely."
