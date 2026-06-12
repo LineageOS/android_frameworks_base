@@ -4725,7 +4725,8 @@ public final class InputMethodManager {
      *
      * @param showAuxiliarySubtypes Set true to show auxiliary input methods.
      * @param entryPoint The entry point where the chooser dialog was requested from.
-     * @param displayId The ID of the display where the chooser dialog should be shown.
+     * @param displayId The ID of the display whose assigned user's input method chooser dialog
+     *     should be shown. That dialog will be shown on the display with this ID.
      */
     @Hide
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -4741,13 +4742,15 @@ public final class InputMethodManager {
     /**
      * Toggles the input method chooser dialog from system.
      *
-     * There's no guarantee that this toggle is an atomic operation. There's potential risk of a
+     * <p>There's no guarantee that this toggle is an atomic operation. There's potential risk of a
      * race condition when concurrency is involved, or when this is invoked in quick succession.
      *
      * @param showAuxiliarySubtypes Set true to show auxiliary input methods.
      * @param entryPoint The entry point where the chooser dialog was requested from.
-     * @param displayId The ID of the display where the chooser dialog should be shown if it is
-     * currently hidden. The param is unused if it is currently shown and should now be hidden.
+     * @param displayId The ID of the display whose assigned user's input method chooser dialog
+     *     should be toggled. If that dialog is currently hidden, it will be shown on the display
+     *     with this ID. If that dialog is currently shown, regardless of whether it is shown on the
+     *     display with this ID, it will be hidden.
      */
     @Hide
     // This non-public API was added to support the workaround for visibility control of
@@ -4767,7 +4770,9 @@ public final class InputMethodManager {
     /**
      * Hides the input method chooser dialog from system.
      *
-     * @param displayId (legacy unused param)
+     * @param displayId The ID of the display whose assigned user's input method chooser dialog
+     *     should be hidden. That dialog will be hidden, regardless of whether it's currently shown
+     *     on the display with this ID.
      */
     @Hide
     // This non-public API was added to support the workaround for visibility control of
@@ -4776,7 +4781,6 @@ public final class InputMethodManager {
     // is embeddable) then dismantle this API, unless it's since also been used for other purposes.
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public void hideInputMethodPickerFromSystem(int displayId) {
-        // TODO: b/496501764 - Remove unused "displayId" param.
         IInputMethodManagerGlobalInvoker.hideInputMethodPickerFromSystem(displayId);
     }
 
