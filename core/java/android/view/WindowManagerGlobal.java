@@ -516,7 +516,7 @@ public final class WindowManagerGlobal {
                 root.setView(view, wparams, panelParentView, userId);
                 mWindowViewsListenerGroup.accept(getWindowViews());
             } catch (RuntimeException e) {
-                final int viewIndex = (index >= 0) ? index : (mViews.size() - 1);
+                final int viewIndex = mViews.lastIndexOf(view);
                 // BadTokenException or InvalidDisplayException, clean up.
                 if (viewIndex >= 0) {
                     try {
