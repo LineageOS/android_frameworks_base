@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"आवरण #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", सुरक्षित"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"केही सुरक्षित कन्टेन्ट तपाईंको डिस्प्लेमा देखाउन मिल्दैन"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"ढाँचा बिर्सनु भयो"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"प्याटर्न मिलेन"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"गलत पासवर्ड"</string>
@@ -2186,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"यो एप \"एप लक\" प्रयोग गरी सुरक्षित पारिएको छ"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"यस डिस्प्लेमा यो एप एक्सेस गर्न सर्वप्रथम आफ्नो अर्को डिभाइसमा आफ्नो पहिचान पुष्टि गर्नुहोस्"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> मा एप लक अन गर्ने हो?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"तपाईंको सुरक्षाका लागि तपाईं मात्र %1$s वा आफ्नो %2$s प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"तपाईंको सुरक्षाका लागि तपाईं मात्र आफ्नो %1$s प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"तपाईंको सुरक्षाका लागि तपाईं मात्र आफ्नो PIN प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"तपाईंको सुरक्षाका लागि तपाईं मात्र आफ्नो प्याटर्न प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"तपाईंको सुरक्षाका लागि तपाईं मात्र आफ्नो पासवर्ड प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक वा आफ्नो PIN प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक वा आफ्नो प्याटर्न प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक वा आफ्नो पासवर्ड प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"तपाईंको सुरक्षाका लागि तपाईं मात्र फेस अनलक वा आफ्नो PIN प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"तपाईंको सुरक्षाका लागि तपाईं मात्र फेस अनलक वा आफ्नो प्याटर्न प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"तपाईंको सुरक्षाका लागि तपाईं मात्र फेस अनलक वा आफ्नो पासवर्ड प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक, फेस अनलक वा आफ्नो PIN प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक, फेस अनलक वा आफ्नो प्याटर्न प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"तपाईंको सुरक्षाका लागि तपाईं मात्र फिंगरप्रिन्ट अनलक, फेस अनलक वा आफ्नो पासवर्ड प्रयोग गरी यो एप एक्सेस गर्न सक्नुहुन्छ"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"एप लक अन गरिएका खण्डमा"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"नोटिफिकेसन कन्टेन्ट लुकाइने छ"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"विजेट र सर्टकटहरू हटाइने छन्"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"तपाईंले %1$s एक्सेस गर्ने अनुमति दिनुभएका AI एजेन्ट तथा सेवाहरू अझै पनि यसको डेटा एक्सेस गर्न सक्ने छन्"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"एप लक अन गर्नुहोस्"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"फेस अनलक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"अनुहार प्रयोग गरी अनलक गर्ने सुविधा"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"फिंगरप्रिन्ट अनलक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"फिंगरप्रिन्ट अनलक, फेस अनलक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"फिंगरप्रिन्ट अनलक, अनुहार प्रयोग गरी अनलक गर्ने सुविधा"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"पासवर्ड"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"प्याटर्न"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"तपाईंका फोटोहरू अझै पनि अन्य एपहरूमा देखिन सक्छन्"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"तपाईंका फोटोहरूको एक्सेस भएका एपहरू"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"तपाईंका फाइलहरू अझै पनि अन्य एपहरूमा देखिन सक्छन्"</string>
@@ -2736,8 +2737,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"अहिलेलाई <xliff:g id="APP_NAME">%1$s</xliff:g> हटाइएको छ"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> अब उपलब्ध भएको छ"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"एप पज गरिएको छ"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"तपाईंले आज यो डिभाइसमा <xliff:g id="APP_NAME">%1$s</xliff:g> चलाउन मिल्ने समयको सीमा पूरा गर्नुभएको छ। यो सीमा तपाईंका अभिभावकले तय गर्नुभएको हो र यो सीमा भोलि फेरि सुरु हुने छ।"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"एप चलाउने सीमाहरू हेर्नुहोस्"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिभाइसहरू कास्ट गर्नुहोस्"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्र्याग गर्न मिल्ने डिभाइडर"</string>

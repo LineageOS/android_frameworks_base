@@ -77,55 +77,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"ID do autor da chamada é predefinido como restrito. Chamada seguinte: Não restrita"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"ID do autor da chamada é predefinido como não restrito. Chamada seguinte: Restrita"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"ID do autor da chamada é predefinido com não restrito. Chamada seguinte: Não restrita"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"Esta app não é compatível com 16 KB.\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"Esta app vai ser executada através do modo compatível com o tamanho da página. Para uma melhor compatibilidade, recompile a aplicação de forma a ser compatível com 16 KB. Para mais informações, consulte o artigo &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; As seguintes bibliotecas não estão alinhadas com 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"Este aviso está a ser apresentado porque esta é uma app depurável que está atualmente a ser testada. Se não for o programador, comunique este problema ao programador e peça uma app não depurável. &lt;br&gt;&lt;br&gt; Esta app não é compatível com 16 KB. Siga os passos em &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; As seguintes bibliotecas não estão alinhadas com 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"Falha na verificação do alinhamento do APK.\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"Falha na verificação do alinhamento do segmento LOAD.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"As verificações de alinhamento do APK e do LOAD falharam.\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"Falha na verificação do alinhamento do RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"As verificações de alinhamento do APK e do RELRO falharam.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"As verificações de alinhamento do segmento LOAD e do segmento RELRO falharam.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"As verificações de alinhamento do APK, do segmento LOAD e do segmento RELRO falharam.\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"Falha na verificação do alinhamento do APK.\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"Falha na verificação do alinhamento do segmento LOAD.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"As verificações de alinhamento do APK e do LOAD falharam.\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"Falha na verificação do alinhamento do RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"As verificações de alinhamento do APK e do RELRO falharam.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"As verificações de alinhamento do segmento LOAD e do segmento RELRO falharam.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"As verificações de alinhamento do APK, do segmento LOAD e do segmento RELRO falharam.\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Não mostrar de novo"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Compatibilidade de apps Android"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s: segmento LOAD não alinhado&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s: biblioteca não comprimida não alinhada&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s: segmento RELRO não alinhado&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s: o segmento LOAD e a biblioteca não comprimida não estão alinhados&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s: o segmento RELRO e a biblioteca não comprimida não estão alinhados&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s: o segmento LOAD e o segmento RELRO não estão alinhados&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s: o segmento LOAD, RELRO e a biblioteca não comprimida não estão alinhados&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s: erro desconhecido&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Serviço não fornecido."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Não pode alterar a definição da identificação de chamadas."</string>
@@ -1842,8 +1819,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Sobreposição #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> ppp"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", protegido"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Não é possível apresentar algum conteúdo seguro no seu ecrã"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Esqueceu-se da Sequência"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Padrão Incorreto"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Palavra-passe Incorreta"</string>
@@ -2210,21 +2186,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Esta app está protegida com o bloqueio da app"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Para aceder à app neste ecrã, comece por validar a sua identidade no seu outro dispositivo"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Adicionar o bloqueio de apps à app <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Para sua segurança, só pode aceder a esta app com %1$s ou com o seu %2$s"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Para sua segurança, só pode aceder a esta app com o seu %1$s"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Para sua segurança, só pode aceder a esta app com o seu PIN"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Para sua segurança, só pode aceder a esta app com o seu padrão"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Para sua segurança, só pode aceder a esta app com a sua palavra-passe"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital ou o seu PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital ou o seu padrão"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital ou a sua palavra-passe"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"Para sua segurança, só pode aceder a esta app com o Desbloqueio facial ou o seu PIN"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"Para sua segurança, só pode aceder a esta app com o Desbloqueio facial ou o seu padrão"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"Para sua segurança, só pode aceder a esta app com o Desbloqueio facial ou a sua palavra-passe"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, Desbloqueio facial ou o seu PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, o Desbloqueio facial ou o seu padrão"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Para sua segurança, só pode aceder a esta app com o Desbloqueio por impressão digital, o Desbloqueio facial ou a sua palavra-passe"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Com bloqueio de apps"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"O conteúdo das notificações vai ser ocultado"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Os widgets e os atalhos vão ser removidos"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Os serviços e os agentes de IA que autorizou a aceder a %1$s vão continuar a poder aceder aos respetivos dados"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Adic. bloq. de apps"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Desbloqueio facial"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Desbloqueie c/ rosto"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Desbloqueio por impressão digital"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Desbl. por impr. digital, Desbl. facial"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Desbloqueio por impressão digital/facial"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"palavra-passe"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"padrão"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"As suas fotos ainda podem ser apresentadas noutras apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps com acesso às suas fotos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Os seus ficheiros ainda podem ser apresentados noutras apps"</string>

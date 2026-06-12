@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"Số gọi đến mặc định thành bị giới hạn. Cuộc gọi tiếp theo. Không bị giới hạn"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"Số gọi đến mặc định thành không bị giới hạn. Cuộc gọi tiếp theo. Bị giới hạn"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Số gọi đến mặc định thành không bị giới hạn. Cuộc gọi tiếp theo. Không bị giới hạn"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"Ứng dụng này không tương thích với kích thước trang 16 KB.\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"Ứng dụng này sẽ chạy ở chế độ tương thích với kích thước trang. Để đảm bảo khả năng tương thích tốt nhất, vui lòng biên dịch lại ứng dụng ở chế độ hỗ trợ kích thước trang 16 KB. Để biết thêm thông tin, hãy xem &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Các thư viện sau đây không được căn chỉnh theo kích thước trang 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"Cảnh báo này xuất hiện vì ứng dụng có thể gỡ lỗi này đang trong giai đoạn thử nghiệm. Nếu bạn không phải là nhà phát triển, hãy báo cáo vấn đề này cho nhà phát triển và yêu cầu cung cấp một ứng dụng không thể gỡ lỗi. &lt;br&gt;&lt;br&gt; Ứng dụng này không tương thích với kích thước trang 16 KB. Vui lòng làm theo các bước trên &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Các thư viện sau đây không được căn chỉnh theo kích thước trang 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"Không kiểm tra được cách căn chỉnh của tệp APK.\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"Không kiểm tra được cách căn chỉnh của phân đoạn LOAD.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"Không kiểm tra được cách căn chỉnh của tệp APK và phân đoạn LOAD.\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"Không kiểm tra được cách căn chỉnh của RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"Không kiểm tra được cách căn chỉnh của tệp APK và RELRO.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"Không kiểm tra được cách căn chỉnh của phân đoạn LOAD và phân đoạn RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"Không kiểm tra được cách căn chỉnh của tệp APK, phân đoạn LOAD và phân đoạn RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"Không kiểm tra được cách căn chỉnh của tệp APK.\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"Không kiểm tra được cách căn chỉnh của phân đoạn LOAD.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"Không kiểm tra được cách căn chỉnh của tệp APK và phân đoạn LOAD.\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"Không kiểm tra được cách căn chỉnh của RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"Không kiểm tra được cách căn chỉnh của tệp APK và RELRO.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"Không kiểm tra được cách căn chỉnh của phân đoạn LOAD và phân đoạn RELRO.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"Không kiểm tra được cách căn chỉnh của tệp APK, phân đoạn LOAD và phân đoạn RELRO.\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Không hiện lại"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Khả năng tương thích của ứng dụng Android"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : Phân đoạn LOAD chưa được căn chỉnh&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Thư viện không nén chưa được căn chỉnh&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s : Phân đoạn RELRO chưa được căn chỉnh&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : Phân đoạn LOAD và thư viện không nén chưa được căn chỉnh&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s : Phân đoạn RELRO và thư viện không nén chưa được căn chỉnh&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : Phân đoạn LOAD và phân đoạn RELRO chưa được căn chỉnh&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : Phân đoạn LOAD, phân đoạn RELRO và thư viện không nén chưa được căn chỉnh&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Lỗi không xác định&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Dịch vụ không được cấp phép."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Bạn không thể thay đổi cài đặt ID người gọi."</string>
@@ -2209,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ứng dụng này được bảo vệ bằng tính năng khoá ứng dụng"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Để truy cập vào ứng dụng trên màn hình này, trước tiên, hãy xác minh danh tính của bạn trên thiết bị kia"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Thêm khoá ứng dụng vào <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Để đảm bảo an toàn cho bạn, chỉ bạn mới có thể truy cập vào ứng dụng này bằng %1$s hoặc %2$s"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Để đảm bảo an toàn cho bạn, chỉ bạn mới có thể truy cập vào ứng dụng này bằng %1$s"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Có khoá ứng dụng"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Nội dung thông báo sẽ bị ẩn"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Tiện ích và lối tắt sẽ bị xoá"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Các dịch vụ và tác nhân AI mà bạn đã cho phép truy cập vào %1$s sẽ vẫn có thể truy cập vào dữ liệu của ứng dụng này"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Thêm khoá ứng dụng"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Mở khoá bằng khuôn mặt"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Mở khoá bằng khuôn mặt"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Mở khoá bằng vân tay"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Mở khoá bằng vân tay, Mở khoá bằng khuôn mặt"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Mở khoá bằng vân tay, Mở khoá bằng khuôn mặt"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"mật khẩu"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"hình mở khoá"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"Mã PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Ảnh của bạn vẫn có thể xuất hiện trong các ứng dụng khác"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Ứng dụng có quyền truy cập ảnh của bạn"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Tệp của bạn vẫn có thể xuất hiện trong các ứng dụng khác"</string>

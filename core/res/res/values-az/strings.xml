@@ -2186,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Bu tətbiq tətbiq kilidi ilə qorunur"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Bu displeydəki tətbiqə daxil olmaq üçün əvvəlcə digər cihazda kimliyinizi doğrulayın"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> cihazına tətbiq kilidi əlavə edilsin?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Təhlükəsizliyiniz üçün yalnız siz %1$s və ya %2$s ilə bu tətbiqə daxil ola bilərsiniz"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Təhlükəsizliyiniz üçün yalnız siz %1$s ilə bu tətbiqə daxil ola bilərsiniz"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Tətbiq kilidi ilə"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Bildiriş kontenti gizlədiləcək"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Vidcet və qısayollar silinəcək"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s datasına giriş icazəsi verdiyiniz Sİ agentləri və xidmətləri hələ də onun datasına daxil ola biləcək"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Tətbiq kilidi əlavə edin"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Üz ilə Kiliddən Açma"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Üz ilə kiliddən çıxarın"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Barmaqla Kiliddən Açma"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Barmaqla Kiliddən Açma, Üz ilə Kiliddən Açma"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Barmaqla Kiliddən Açma, Üz ilə kiliddən çıxarma"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"parol"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"model"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Fotolarınız hələ də digər tətbiqlərdə görünə bilər"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Fotolarınıza girişi olan tətbiqlər"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Fayllarınız hələ də digər tətbiqlərdə görünə bilər"</string>

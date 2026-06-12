@@ -2186,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Þetta forrit er varið með forritslás"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Til að fá aðgang að forritinu á þessum skjá skaltu fyrst staðfesta að þetta sért þú í hinu tækinu"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Bæta forritalæsingu við <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Af öryggisástæðum getur aðeins þú opnað þetta forrit með %1$s eða %2$s"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Af öryggisástæðum getur aðeins þú opnað þetta forrit með %1$s"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Með forritalás"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Efni tilkynninga verður falið"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Græjur og flýtileiðir verða fjarlægðar"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Sjálfstýrð gervigreindarforrit og þjónustur sem þú hefur veitt aðgang að %1$s munu áfram hafa aðgang að gögnum þess"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Bæta forritalæsingu við"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Andlitskenni"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Opnun með andlitskenni"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Fingrafarskenni"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Fingrafarskenni, andlitskenni"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Fingrafarskenni, opnun með andlitskenni"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"aðgangsorð"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"mynstur"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN-númer"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Myndirnar þínar kunna að birtast í öðrum forritum"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Forrit með aðgang að myndunum þínum"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Skrárnar þínar kunna að birtast í öðrum forritum"</string>
