@@ -63,6 +63,7 @@ import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.TooltipMaxWidth
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
 import com.android.systemui.res.R
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -77,7 +78,19 @@ fun EditModeButton(
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         val tooltipState = rememberTooltipState(isPersistent = true)
         val showTooltip = isVisible && viewModel.showTooltip
-        LaunchedEffect(showTooltip) { if (showTooltip) tooltipState.show() }
+        LaunchedEffect(showTooltip) {
+            if (showTooltip) {
+                launch {
+                    tooltipState.show()
+                }
+                if (viewModel.autoDismissTooltip) {
+                    delay(EditModeButtonViewModel.TOOLTIP_DISMISS_DELAY_MS)
+                    viewModel.onTooltipDisposed()
+                }
+            } else {
+                tooltipState.dismiss()
+            }
+        }
 
         // Make sure to dismiss the tooltip if it's still visible when it shouldn't be due to always
         // composing QS.
