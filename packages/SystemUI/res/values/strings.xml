@@ -311,6 +311,8 @@
     <string name="screenshot_edit_label">Edit</string>
     <!-- Content description indicating that tapping the element will allow editing the screenshot [CHAR LIMIT=NONE] -->
     <string name="screenshot_edit_description">Edit screenshot</string>
+    <!-- Title for screenshot window used for accessibility announcements [CHAR LIMIT=50] -->
+    <string name="screenshot_window_title">Screenshot preview</string>
     <!-- Label for UI element which allows sharing the screenshot [CHAR LIMIT=30] -->
     <string name="screenshot_share_label">Share</string>
     <!-- Content description indicating that tapping the element will allow sharing the screenshot [CHAR LIMIT=NONE] -->

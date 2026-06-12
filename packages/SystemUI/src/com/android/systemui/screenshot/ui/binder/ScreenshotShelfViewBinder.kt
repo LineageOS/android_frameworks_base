@@ -30,6 +30,7 @@ import android.widget.LinearLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.res.R
 import com.android.systemui.screenshot.ScreenshotEvent
@@ -42,7 +43,6 @@ import com.android.systemui.screenshot.ui.viewmodel.ScreenshotViewModel
 import com.android.systemui.util.children
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 class ScreenshotShelfViewBinder
 @Inject
@@ -130,9 +130,9 @@ constructor(private val buttonViewBinder: ActionButtonViewBinder) {
                     }
                     launch {
                         viewModel.isAnimating.collect { isAnimating ->
-                            previewView.isClickable = !isAnimating
-                            for (child in actionsContainer.children) {
-                                child.isClickable = !isAnimating
+                            if (!isAnimating) {
+                                viewModel.pendingAction.value?.invoke()
+                                viewModel.setPendingAction(null)
                             }
                         }
                     }

@@ -35,21 +35,26 @@ class ScreenshotViewModelTest : SysuiTestCase() {
 
         assertThat(viewModel.actions.value).isEmpty()
 
-        viewModel.addAction(appearance, true, onclick)
+        var onClickCalled = false
+        viewModel.addAction(appearance, true) { onClickCalled = true }
 
         assertThat(viewModel.actions.value).hasSize(1)
 
         val added = viewModel.actions.value[0]
         assertThat(added.appearance).isEqualTo(appearance)
-        assertThat(added.onClicked).isEqualTo(onclick)
         assertThat(added.showDuringEntrance).isTrue()
+
+        // Verify click invokes onClick callback when not animating
+        added.onClicked?.invoke()
+        assertThat(onClickCalled).isTrue()
     }
 
     @Test
     fun testRemoveAction() {
         val viewModel = ScreenshotViewModel()
         val firstId = viewModel.addAction(ActionButtonAppearance(null, "", ""), false, {})
-        val secondId = viewModel.addAction(appearance, false, onclick)
+        var onClickCalled = false
+        val secondId = viewModel.addAction(appearance, false) { onClickCalled = true }
 
         assertThat(viewModel.actions.value).hasSize(2)
         assertThat(firstId).isNotEqualTo(secondId)
@@ -61,13 +66,17 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         val remaining = viewModel.actions.value[0]
         assertThat(remaining.appearance).isEqualTo(appearance)
         assertThat(remaining.showDuringEntrance).isFalse()
-        assertThat(remaining.onClicked).isEqualTo(onclick)
+
+        // Verify click invokes onClick callback when not animating
+        remaining.onClicked?.invoke()
+        assertThat(onClickCalled).isTrue()
     }
 
     @Test
     fun testUpdateActionAppearance() {
         val viewModel = ScreenshotViewModel()
-        val id = viewModel.addAction(appearance, false, onclick)
+        var onClickCalled = false
+        val id = viewModel.addAction(appearance, false) { onClickCalled = true }
         val otherAppearance = ActionButtonAppearance(null, "Other", "Other")
 
         viewModel.updateActionAppearance(id, otherAppearance)
@@ -75,7 +84,70 @@ class ScreenshotViewModelTest : SysuiTestCase() {
         assertThat(viewModel.actions.value).hasSize(1)
         val updated = viewModel.actions.value[0]
         assertThat(updated.appearance).isEqualTo(otherAppearance)
-        assertThat(updated.onClicked).isEqualTo(onclick)
+
+        // Verify click invokes onClick callback when not animating
+        updated.onClicked?.invoke()
+        assertThat(onClickCalled).isTrue()
+    }
+
+    @Test
+    fun testPendingAction() {
+        val viewModel = ScreenshotViewModel()
+        var actionRun = false
+        val action = { actionRun = true }
+
+        assertThat(viewModel.pendingAction.value).isNull()
+
+        viewModel.setPendingAction(action)
+        assertThat(viewModel.pendingAction.value).isEqualTo(action)
+
+        viewModel.pendingAction.value?.invoke()
+        assertThat(actionRun).isTrue()
+
+        viewModel.reset()
+        assertThat(viewModel.pendingAction.value).isNull()
+    }
+
+    @Test
+    fun testActionClicksWrappedWithAnimationCheck() {
+        val viewModel = ScreenshotViewModel()
+        viewModel.setIsAnimating(true)
+
+        var actionClicked = false
+        viewModel.addAction(appearance, true) { actionClicked = true }
+
+        val action = viewModel.actions.value[0]
+
+        // Click is deferred because isAnimating is true
+        action.onClicked?.invoke()
+        assertThat(actionClicked).isFalse()
+        assertThat(viewModel.pendingAction.value).isNotNull()
+
+        // Trigger pending action directly to verify execution
+        viewModel.pendingAction.value?.invoke()
+        assertThat(actionClicked).isTrue()
+    }
+
+    @Test
+    fun testPreviewActionClicksWrappedWithAnimationCheck() {
+        val viewModel = ScreenshotViewModel()
+        viewModel.setIsAnimating(true)
+
+        var previewClicked = false
+        val previewAction = PreviewAction("Desc") { previewClicked = true }
+        viewModel.setPreviewAction(previewAction)
+
+        val action = viewModel.previewAction.value
+        assertThat(action).isNotNull()
+
+        // Click is deferred because isAnimating is true
+        action?.onClick?.invoke()
+        assertThat(previewClicked).isFalse()
+        assertThat(viewModel.pendingAction.value).isNotNull()
+
+        // Trigger pending action directly to verify execution
+        viewModel.pendingAction.value?.invoke()
+        assertThat(previewClicked).isTrue()
     }
 
     companion object {
