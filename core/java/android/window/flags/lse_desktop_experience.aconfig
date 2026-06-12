@@ -1677,6 +1677,16 @@ flag {
 }
 
 flag {
+    name: "transparent_fullscreen_launch_exit_desktop_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where transparent fullscreen launches incorrectly force-exit desktop mode."
+    bug: "521642112"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "unique_global_desk_ids"
     namespace: "lse_desktop_experience"
     description: "Makes desk IDs entirely unique across users globally"
