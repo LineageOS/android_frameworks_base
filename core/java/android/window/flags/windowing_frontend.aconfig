@@ -629,6 +629,13 @@ flag {
 }
 
 flag {
+    name: "insets_animation_lifecycle_listener"
+    namespace: "windowing_frontend"
+    description: "Introduce ViewTreeObserver.WindowInsetsAnimationListener to receive insets animation lifecycle events without forcing main thread animations."
+    bug: "519146828"
+}
+
+flag {
   name: "remove_opening_info_type_alpha_case"
   namespace: "windowing_frontend"
   description: "Remove opening info type when setting the start alpha state for transition info"
