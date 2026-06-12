@@ -275,3 +275,14 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "suppress_unfocused_ripple_read_only"
+    namespace: "android_settings"
+    description: "Suppress the ripple effect on UI elements when the window loses focus. This flag is read only and should only be used for resource XML changes."
+    bug: "515445600"
+    is_fixed_read_only: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
