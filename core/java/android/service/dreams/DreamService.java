@@ -468,6 +468,11 @@ public class DreamService extends Service implements Window.Callback {
                                     public void onDismissError() {
                                         Log.e(TAG, "Could not dismiss keyguard on confirm key");
                                     }
+
+                                    @Override
+                                    public void onDismissSucceeded() {
+                                        wakeUp();
+                                    }
                                 });
                     }
                 }
