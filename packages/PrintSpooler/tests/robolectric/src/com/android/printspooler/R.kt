@@ -27,12 +27,15 @@ object R {
         const val blocked_notification_title_template = 6
         const val cancelling_notification_title_template = 7
         const val printing_notification_title_template = 8
+        const val completed_notification_title_template = 9
+        const val print_completed = 10
     }
     object color {
         const val print_status_queued = 101
         const val print_status_printing = 102
         const val print_status_blocked = 103
         const val print_status_failed = 104
+        const val print_status_completed = 105
     }
     object drawable {
         const val ic_clear = 201

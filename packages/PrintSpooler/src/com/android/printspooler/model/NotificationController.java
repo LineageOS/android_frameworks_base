@@ -120,6 +120,34 @@ final class NotificationController {
                         failuresImportance));
     }
 
+    /**
+     * Posts a dismissible success notification when a print job completes.
+     *
+     * @param printJob The completed print job info.
+     */
+    public void onPrintJobCompleted(PrintJobInfo printJob) {
+        final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
+
+        Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
+                .setContentIntent(createContentIntent(printJob.getId()))
+                .setSmallIcon(com.android.internal.R.drawable.ic_print)
+                .setContentTitle(mContext.getString(
+                        R.string.completed_notification_title_template, printJob.getLabel()))
+                .setContentText(mContext.getString(R.string.print_completed))
+                .setSubText(printJob.getPrinterName())
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setOngoing(false)
+                .setColor(accentColor);
+
+        // Remove the print job ID from mNotifications to prevent updateNotifications()
+        // from cancelling the success notification.
+        mNotifications.remove(printJob.getId());
+
+        mNotificationManager.notify(printJob.getId().flattenToString(), 0, builder.build());
+    }
+
     public void onUpdateNotifications(List<PrintJobInfo> printJobs) {
         List<PrintJobInfo> notifyPrintJobs = new ArrayList<>();
 
@@ -472,6 +500,9 @@ final class NotificationController {
             }
             case PrintJobInfo.STATE_FAILED: {
                 return R.color.print_status_failed;
+            }
+            case PrintJobInfo.STATE_COMPLETED: {
+                return R.color.print_status_completed;
             }
             default: {
                 return com.android.internal.R.color.system_notification_accent_color;

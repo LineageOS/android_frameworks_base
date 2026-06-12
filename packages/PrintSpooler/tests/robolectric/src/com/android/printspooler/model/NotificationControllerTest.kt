@@ -96,6 +96,17 @@ class NotificationControllerTest {
         doReturn(0x222222).whenever(spiedContext).getColor(eq(R.color.print_status_printing))
         doReturn(0x333333).whenever(spiedContext).getColor(eq(R.color.print_status_blocked))
         doReturn(0x444444).whenever(spiedContext).getColor(eq(R.color.print_status_failed))
+        doReturn(0xFF555555.toInt()).whenever(spiedContext)
+                .getColor(eq(R.color.print_status_completed))
+
+        doReturn(
+            "Printed %s"
+        ).whenever(
+            spiedContext
+        ).getString(eq(R.string.completed_notification_title_template), any())
+        doReturn(
+            "Print job completed"
+        ).whenever(spiedContext).getString(eq(R.string.print_completed))
 
         controller = NotificationController(spiedContext)
     }
@@ -407,5 +418,63 @@ class NotificationControllerTest {
         verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
 
         assertThat(captor.value.flags and Notification.FLAG_ONLY_ALERT_ONCE).isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun liveUpdateNotificationsEnabledPrintJobCompletedNotificationPostedTest() {
+        val job = mockPrintJob(
+            id = "job1",
+            state = PrintJobInfo.STATE_COMPLETED,
+            printerName = "fake-printer-name",
+            label = "MyPhotos.pdf"
+        )
+        controller.onPrintJobCompleted(job)
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        val notification = captor.value
+        val expectedTitle = spiedContext.getString(
+            R.string.completed_notification_title_template,
+            "MyPhotos.pdf"
+        )
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        ).isEqualTo(expectedTitle)
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        ).isEqualTo("Print job completed")
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
+        ).isEqualTo("fake-printer-name")
+        assertThat(notification.flags and Notification.FLAG_ONGOING_EVENT).isEqualTo(0)
+        val expectedColor = spiedContext.getColor(
+            R.color.print_status_completed
+        )
+        assertThat(notification.color).isEqualTo(expectedColor)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun liveUpdateNotificationsEnabledPrintJobCompletedRemovesNotificationTrackingTest() {
+        val job = mockPrintJob(
+            id = "job1",
+            state = PrintJobInfo.STATE_STARTED,
+            printerName = "fake-printer-name",
+            label = "MyPhotos.pdf"
+        )
+
+        // 1. Start tracking the notification
+        controller.onUpdateNotifications(listOf(job))
+
+        // 2. Complete the print job
+        controller.onPrintJobCompleted(job)
+
+        // 3. Trigger notification update without this job
+        controller.onUpdateNotifications(listOf())
+
+        // 4. Verify the notification manager was never requested to cancel this job notification
+        verify(mockNotificationManager, times(0)).cancel(eq("job1"), eq(0))
     }
 }
