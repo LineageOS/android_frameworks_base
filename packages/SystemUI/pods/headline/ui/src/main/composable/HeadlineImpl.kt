@@ -110,6 +110,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.headline.shared.HeadlineContentColor
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
 import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
@@ -162,10 +163,9 @@ fun Headline(
     sceneState: HeadlineCarouselSceneState,
     modifier: Modifier = Modifier,
 ) {
-    AlwaysDarkTheme {
+    ContentColorProvider {
         CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.tertiary,
-            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
+            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
         ) {
             // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
             // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it
@@ -220,6 +220,20 @@ fun Headline(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ContentColorProvider(content: @Composable () -> Unit) {
+    if (HeadlineContentColor.isEnabled) {
+        AlwaysDarkTheme {
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.secondary,
+                content,
+            )
+        }
+    } else {
+        CompositionLocalProvider(LocalContentColor provides Color.White, content)
     }
 }
 
