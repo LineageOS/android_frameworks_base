@@ -320,7 +320,7 @@ public final class ComputerControlSessionProcessor {
 
         final ResultReceiver resultReceiver = new ConsentResultReceiver(request).prepareForIpc();
         final PendingIntent pendingIntent = mPendingIntentFactory.createConsentPendingIntent(
-                mContext, request.ownerUid(), request.ownerPackageName(),
+                request.ownerContext(), request.ownerUid(), request.ownerPackageName(),
                 targetPackagesForConsentRequest, resultReceiver);
         try {
             request.callback().onSessionPending(pendingIntent);
