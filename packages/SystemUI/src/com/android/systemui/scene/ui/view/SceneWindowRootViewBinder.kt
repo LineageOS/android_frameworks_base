@@ -364,9 +364,19 @@ object SceneWindowRootViewBinder {
                     }
                 }
             }
-        return TouchLoggingViewWrapper(context, "BouncerSceneContainer").apply {
-            addView(composeView)
-        }
+        return object : TouchLoggingViewWrapper(context, "BouncerSceneContainer") {
+                override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                    if (!viewModel.isBouncerShowing) {
+                        return TouchLogger.logDispatchTouch(
+                            "BouncerSceneContainer(hidden)",
+                            ev,
+                            false,
+                        )
+                    }
+                    return super.dispatchTouchEvent(ev)
+                }
+            }
+            .apply { addView(composeView) }
     }
 
     private fun createAuthRippleScrim(
@@ -440,7 +450,7 @@ object SceneWindowRootViewBinder {
     private const val TAG = "SceneWindowRootViewBinder"
 }
 
-class TouchLoggingViewWrapper(context: Context, private val loggerTag: String) :
+open class TouchLoggingViewWrapper(context: Context, private val loggerTag: String) :
     FrameLayout(context) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         return TouchLogger.logDispatchTouch(loggerTag, ev, super.dispatchTouchEvent(ev))

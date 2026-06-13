@@ -133,6 +133,18 @@ constructor(
     val isDeviceUnlocked: Boolean
         get() = deviceUnlockedInteractor.isUnlocked
 
+    /** Whether the primary bouncer overlay is showing or transitioning to/from showing. */
+    val isBouncerShowing: Boolean
+        get() {
+            val transitionState = sceneInteractor.transitionState
+            val isShowing = sceneInteractor.currentOverlaysAsState.contains(Overlays.Bouncer)
+            val isTransitioning =
+                transitionState is TransitionState.Transition &&
+                    (transitionState.toContent == Overlays.Bouncer ||
+                        transitionState.fromContent == Overlays.Bouncer)
+            return isShowing || isTransitioning
+        }
+
     val isGestureNavigation: Boolean by
         navigationInteractor.isGesturalMode.hydratedStateOf(initialValue = true)
 
