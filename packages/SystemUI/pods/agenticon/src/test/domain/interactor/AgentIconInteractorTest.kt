@@ -22,9 +22,12 @@ import android.agenticon.AgentTaskUpdate
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
@@ -33,7 +36,6 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -48,12 +50,23 @@ class AgentIconInteractorTest : SysuiTestCase() {
         PendingIntent.getActivity(context, 0, Intent(), PendingIntent.FLAG_IMMUTABLE)
     }
 
-    @Before
-    fun setUp() {
-        kosmos.agentIconDemoCommandInteractor.start()
-    }
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_flagOff_doesNotUpdate() =
+        kosmos.runTest {
+            val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
+            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
+            val update = AgentTaskUpdate.Builder().setAgentTaskState(state).build()
+
+            underTest.setAgentTask(update)
+
+            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
+            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(whisperSceneRepository.text).isNull()
+        }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesStateRepositoryAndTransitionsScene() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
@@ -68,6 +81,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesEventRepositoryAndTransitionsScene() =
         kosmos.runTest {
             val event = AgentTaskEvent.Builder("Event Text", fakeClickAction).build()
@@ -82,6 +96,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withWhisperBackground_updatesBackgroundRepository() =
         kosmos.runTest {
             val bgIcon = Icon.createWithResource(context, android.R.drawable.ic_menu_edit)
@@ -97,6 +112,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_withBothStateAndEvent_transitionsToWhisper() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
@@ -112,6 +128,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun clearAgentTask_resetsRepositoriesAndTransitionsSceneToGone() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
@@ -128,6 +145,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTaskWithWhisper_returnsToIconSceneAfter5Seconds() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)

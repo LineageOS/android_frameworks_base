@@ -25,6 +25,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
@@ -55,6 +56,10 @@ constructor(
         get() = agentIconRepository.stlState
 
     override fun setAgentTask(request: AgentTaskUpdate): AgentTaskOutcome {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return AgentTaskOutcome.Builder().setStateChanged(false).setEventShown(false).build()
+        }
+
         val stateChanged = processState(request.agentTaskState)
         val eventShown = processEvent(request.agentTaskEvent)
 
