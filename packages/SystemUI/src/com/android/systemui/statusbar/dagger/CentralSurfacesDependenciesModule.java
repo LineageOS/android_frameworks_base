@@ -29,6 +29,7 @@ import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.camera.CameraNotifyWarmUpModule;
+import com.android.systemui.commandqueue.CommandQueuePodInterface;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
@@ -152,6 +153,11 @@ public interface CentralSurfacesDependenciesModule {
     ) {
         return new CommandQueue(context, displayTracker, registry, dumpHandler, powerInteractor);
     }
+
+    /** */
+    @Binds
+    @SysUISingleton
+    CommandQueuePodInterface provideCommandQueuePodInterface(CommandQueue impl);
 
     /** */
     @Binds
