@@ -61,22 +61,10 @@ public:
     static void setWideColorDataspace(ADataSpace dataspace);
 
     static void setSupportFp16ForHdr(bool supportFp16ForHdr);
-    static bool isSupportFp16ForHdr() {
-        if (!Properties::hdr10bitPlus) {
-            return false;
-        }
-
-        return get()->mSupportFp16ForHdr;
-    };
+    static bool isSupportFp16ForHdr() { return get()->mSupportFp16ForHdr; };
 
     static void setSupportRgba10101010ForHdr(bool supportRgba10101010ForHdr);
-    static bool isSupportRgba10101010ForHdr() {
-        if (!Properties::hdr10bitPlus) {
-            return false;
-        }
-
-        return get()->mSupportRgba10101010ForHdr;
-    };
+    static bool isSupportRgba10101010ForHdr() { return get()->mSupportRgba10101010ForHdr; };
 
     static void setSupportMixedColorSpaces(bool supportMixedColorSpaces);
     static bool isSupportMixedColorSpaces() { return get()->mSupportMixedColorSpaces; };
