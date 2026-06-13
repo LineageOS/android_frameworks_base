@@ -325,9 +325,15 @@ import java.util.stream.Stream;
     }
 
     @Override
-    public void selectRoute(long requestId, String sessionOriginalId, String routeId) {
+    public void selectRoute(
+            long requestId,
+            @NonNull UserHandle clientUserHandle,
+            @Nullable String clientPackageName,
+            String sessionOriginalId,
+            String routeId) {
         if (SYSTEM_SESSION_ID.equals(sessionOriginalId)) {
-            super.selectRoute(requestId, sessionOriginalId, routeId);
+            super.selectRoute(
+                    requestId, clientUserHandle, clientPackageName, sessionOriginalId, routeId);
             return;
         }
         synchronized (mLock) {
@@ -338,7 +344,11 @@ import java.util.stream.Stream;
                         proxyRecord.mNewOriginalIdToSourceOriginalIdMap.get(routeId);
                 if (targetSourceRouteId != null) {
                     proxyRecord.mProxy.selectRoute(
-                            requestId, sessionRecord.getServiceSessionId(), targetSourceRouteId);
+                            requestId,
+                            clientUserHandle,
+                            clientPackageName,
+                            sessionRecord.getServiceSessionId(),
+                            targetSourceRouteId);
                 }
                 return;
             }
@@ -349,7 +359,7 @@ import java.util.stream.Stream;
     @Override
     public void deselectRoute(long requestId, String sessionOriginalId, String routeId) {
         if (SYSTEM_SESSION_ID.equals(sessionOriginalId)) {
-            super.selectRoute(requestId, sessionOriginalId, routeId);
+            super.deselectRoute(requestId, sessionOriginalId, routeId);
             return;
         }
         synchronized (mLock) {

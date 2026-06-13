@@ -203,7 +203,12 @@ class SystemMediaRoute2Provider extends MediaRoute2Provider {
     }
 
     @Override
-    public void selectRoute(long requestId, String sessionId, String routeId) {
+    public void selectRoute(
+            long requestId,
+            @NonNull UserHandle clientUserHandle,
+            @Nullable String clientPackageName,
+            String sessionId,
+            String routeId) {
         // Pass params to DeviceRouteController to start the broadcast
         mDeviceRouteController.selectRoute(requestId, routeId);
     }

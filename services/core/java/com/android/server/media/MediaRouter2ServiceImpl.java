@@ -1767,9 +1767,15 @@ class MediaRouter2ServiceImpl {
                 routingChangeInfo);
 
         routerRecord.mUserRecord.mHandler.sendMessage(
-                obtainMessage(UserHandler::selectRouteOnHandler,
+                obtainMessage(
+                        UserHandler::selectRouteOnHandler,
                         routerRecord.mUserRecord.mHandler,
-                        DUMMY_REQUEST_ID, routerRecord, uniqueSessionId, route));
+                        DUMMY_REQUEST_ID,
+                        routerRecord.mUserRecord.mUserHandle,
+                        routerRecord.mPackageName,
+                        routerRecord,
+                        uniqueSessionId,
+                        route));
     }
 
     @GuardedBy("mLock")
@@ -2279,9 +2285,15 @@ class MediaRouter2ServiceImpl {
                 uniqueRequestId, EVENT_TYPE_SELECT_ROUTE, routingChangeInfo);
 
         managerRecord.mUserRecord.mHandler.sendMessage(
-                obtainMessage(UserHandler::selectRouteOnHandler,
+                obtainMessage(
+                        UserHandler::selectRouteOnHandler,
                         managerRecord.mUserRecord.mHandler,
-                        uniqueRequestId, routerRecord, uniqueSessionId, route));
+                        uniqueRequestId,
+                        managerRecord.mUserRecord.mUserHandle,
+                        managerRecord.mTargetPackageName,
+                        routerRecord,
+                        uniqueSessionId,
+                        route));
     }
 
     @GuardedBy("mLock")
@@ -3914,8 +3926,13 @@ class MediaRouter2ServiceImpl {
         }
 
         // routerRecord can be null if the session is system's or RCN.
-        private void selectRouteOnHandler(long uniqueRequestId, @Nullable RouterRecord routerRecord,
-                @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+        private void selectRouteOnHandler(
+                long uniqueRequestId,
+                @NonNull UserHandle clientUserHandle,
+                @Nullable String clientPackageName,
+                @Nullable RouterRecord routerRecord,
+                @NonNull String uniqueSessionId,
+                @NonNull MediaRoute2Info route) {
             if (!checkArgumentsForSessionControl(routerRecord, uniqueSessionId, route,
                     "selecting", uniqueRequestId)) {
                 return;
@@ -3927,7 +3944,11 @@ class MediaRouter2ServiceImpl {
                 return;
             }
             provider.selectRoute(
-                    uniqueRequestId, getOriginalId(uniqueSessionId), route.getOriginalId());
+                    uniqueRequestId,
+                    clientUserHandle,
+                    clientPackageName,
+                    getOriginalId(uniqueSessionId),
+                    route.getOriginalId());
 
             // Log the success result.
             mMediaRouterMetricLogger.logRequestResult(

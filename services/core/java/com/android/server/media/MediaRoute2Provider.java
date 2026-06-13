@@ -78,7 +78,28 @@ abstract class MediaRoute2Provider {
             Set<String> activelyScanningPackages, RouteDiscoveryPreference discoveryPreference,
             Map<String, RouteDiscoveryPreference> perAppPreferences);
 
-    public abstract void selectRoute(long requestId, String sessionId, String routeId);
+    /**
+     * Selects a route for the given session.
+     *
+     * <p>The route must be one of the session's selectable routes. See {@link
+     * android.media.RoutingSessionInfo#getSelectableRoutes()}.
+     *
+     * @param requestId The ID of this request.
+     * @param clientUserHandle The {@link UserHandle} of the session's client application.
+     * @param clientPackageName The package name of the session's client application, or null if the
+     *     caller is a {@link android.media.MediaRouter2Manager}, which are proxy routers with no
+     *     target app.
+     * @param sessionId The ID of the session to which the route will be added.
+     * @param routeId The ID of the route to be selected.
+     */
+    // TODO: b/334970551 - Make clientPackageName non-null once MR2Manager is removed.
+    public abstract void selectRoute(
+            long requestId,
+            @NonNull UserHandle clientUserHandle,
+            @Nullable String clientPackageName,
+            String sessionId,
+            String routeId);
+
     public abstract void deselectRoute(long requestId, String sessionId, String routeId);
 
     public abstract void transferToRoute(
