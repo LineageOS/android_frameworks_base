@@ -21,10 +21,10 @@ import static android.Manifest.permission.TEST_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
 import static android.hardware.biometrics.BiometricManager.Authenticators;
-import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
-import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
+import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_CLEAR_FALLBACK_OPTION;
+import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
 import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 
 import android.annotation.CallbackExecutor;
@@ -556,11 +556,15 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         @FlaggedApi(FLAG_ADD_FALLBACK)
         private static boolean isValidIconType(@BiometricManager.IconType int iconType) {
             return switch (iconType) {
-                case BiometricManager.ICON_TYPE_PASSWORD, BiometricManager.ICON_TYPE_QR_CODE,
-                     BiometricManager.ICON_TYPE_ACCOUNT, BiometricManager.ICON_TYPE_GENERIC,
-                     BiometricManager.ICON_TYPE_SETTING -> true;
-                case BiometricManager.ICON_TYPE_RESET, BiometricManager.ICON_TYPE_MESSAGE,
-                     BiometricManager.ICON_TYPE_SUPERVISED -> Flags.addFallbackIcons();
+                case BiometricManager.ICON_TYPE_PASSWORD,
+                        BiometricManager.ICON_TYPE_QR_CODE,
+                        BiometricManager.ICON_TYPE_ACCOUNT,
+                        BiometricManager.ICON_TYPE_GENERIC,
+                        BiometricManager.ICON_TYPE_SETTING,
+                        BiometricManager.ICON_TYPE_RESET,
+                        BiometricManager.ICON_TYPE_MESSAGE,
+                        BiometricManager.ICON_TYPE_SUPERVISED ->
+                        true;
                 default -> false;
             };
         }
