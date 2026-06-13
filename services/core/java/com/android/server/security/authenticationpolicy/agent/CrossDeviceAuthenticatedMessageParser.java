@@ -26,6 +26,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.util.Log;
 import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
@@ -45,7 +46,9 @@ import java.util.List;
 import android.app.ActivityManager;
 import android.os.Binder;
 import android.os.RemoteException;
+import java.nio.ByteBuffer;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Stateless payload parser for serializing and deserializing cross-device authentication
@@ -53,8 +56,6 @@ import java.util.Objects;
  *
  * @hide
  */
-import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
-
 public class CrossDeviceAuthenticatedMessageParser {
     private static final String TAG = "CrossDeviceAuthenticatedMessageParser";
 
@@ -72,7 +73,7 @@ public class CrossDeviceAuthenticatedMessageParser {
     }
 
     /** Constructs the full proto payload from injected system state and the calling package. */
-    public byte[] serializeDeviceState(@NonNull UserHandle userHandle,
+    public byte[] serializeDeviceState(@NonNull UUID uuid, @NonNull UserHandle userHandle,
             @NonNull String requestingPackageName) throws CrossDeviceAuthenticationException {
         try {
             // Gather calling package and lock state
@@ -97,11 +98,14 @@ public class CrossDeviceAuthenticatedMessageParser {
             final boolean isSecure = mKeyguardManager.isDeviceSecure(userId);
             final boolean isLocked = mKeyguardManager.isDeviceLocked(userId);
 
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ProtoOutputStream proto = new ProtoOutputStream(baos);
+            final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            final ProtoOutputStream proto = new ProtoOutputStream(baos);
+
+            proto.write(CrossDeviceAuthenticatedMessageProto.UUID,
+                    CrossDeviceAuthenticationSourceDeviceInfo.getBytesFromUuid(uuid));
 
             // Calling package info sub-token
-            long callingPackageToken =
+            final long callingPackageToken =
                     proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
             proto.write(CallingPackageProto.PACKAGE_NAME, requestingPackageName);
             if (signatures != null) {
@@ -113,12 +117,9 @@ public class CrossDeviceAuthenticatedMessageParser {
                     isCallingPackageInForeground(requestingPackageName));
             proto.end(callingPackageToken);
 
-            // Timestamp
-            proto.write(CrossDeviceAuthenticatedMessageProto.TIMESTAMP,
-                    Instant.now(mClock).toEpochMilli());
-
             // Device characteristics
-            long deviceTypeToken = proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
+            final long deviceTypeToken = proto.start(
+                    CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
             proto.write(DeviceTypeProto.IS_PC,
                     mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC));
             proto.write(DeviceTypeProto.IS_WATCH,
@@ -130,7 +131,7 @@ public class CrossDeviceAuthenticatedMessageParser {
             proto.end(deviceTypeToken);
 
             // Device lock state
-            long deviceLockStateToken =
+            final long deviceLockStateToken =
                     proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE);
             proto.write(DeviceLockStateProto.IS_DEVICE_SECURE, isSecure);
             proto.write(DeviceLockStateProto.IS_DEVICE_LOCKED, isLocked);
@@ -150,11 +151,14 @@ public class CrossDeviceAuthenticatedMessageParser {
             @NonNull CrossDeviceAuthenticationSourceDeviceInfo deviceProps)
             throws CrossDeviceAuthenticationException {
         try {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            ProtoOutputStream proto = new ProtoOutputStream(baos);
+            final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            final ProtoOutputStream proto = new ProtoOutputStream(baos);
+
+            // UUID
+            proto.write(CrossDeviceAuthenticatedMessageProto.UUID, deviceProps.getUuidBytes());
 
             // Calling package info
-            long callingPackageToken =
+            final long callingPackageToken =
                     proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
             proto.write(
                     CrossDeviceAuthenticatedMessageProto.CallingPackageProto.PACKAGE_NAME,
@@ -170,12 +174,9 @@ public class CrossDeviceAuthenticatedMessageParser {
                     deviceProps.wasCallingPackageInForeground());
             proto.end(callingPackageToken);
 
-            // Timestamp
-            proto.write(CrossDeviceAuthenticatedMessageProto.TIMESTAMP,
-                    deviceProps.getTimestamp().toEpochMilli());
-
             // Device characteristics
-            long deviceTypeToken = proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
+            final long deviceTypeToken = proto.start(
+                    CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
             proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_PC,
                     deviceProps.isDevicePc());
             proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_WATCH,
@@ -187,7 +188,7 @@ public class CrossDeviceAuthenticatedMessageParser {
             proto.end(deviceTypeToken);
 
             // Device lock state
-            long deviceLockStateToken =
+            final long deviceLockStateToken =
                     proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE);
             proto.write(CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto.IS_DEVICE_SECURE,
                     deviceProps.isDeviceSecure());
@@ -207,20 +208,27 @@ public class CrossDeviceAuthenticatedMessageParser {
     /** Deserializes an incoming byte payload into the internal message type. */
     public CrossDeviceAuthenticationSourceDeviceInfo deserialize(byte[] payload)
             throws CrossDeviceAuthenticationException {
+        final Instant timestamp = Instant.now(mClock);
+
+        byte[] uuid = null;
         String packageName = null;
         List<Signature> signatures = new ArrayList<>();
         boolean wasCallingPackageInForeground = false;
         boolean isDeviceSecure = false;
         boolean isDeviceLocked = false;
-        long timestamp = 0;
         boolean isPc = false;
         boolean isWatch = false;
         boolean isAutomotive = false;
         boolean isXrPeripheral = false;
+
         try {
             final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(payload));
             while (true) {
                 switch (proto.nextField()) {
+                    case (int) CrossDeviceAuthenticatedMessageProto.UUID:
+                        uuid = proto.readBytes(CrossDeviceAuthenticatedMessageProto.UUID);
+                        break;
+
                     case (int) CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE:
                         final long callingPackageToken =
                                 proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
@@ -248,10 +256,6 @@ public class CrossDeviceAuthenticatedMessageParser {
                             }
                         }
                         proto.end(callingPackageToken);
-                        break;
-
-                    case (int) CrossDeviceAuthenticatedMessageProto.TIMESTAMP:
-                        timestamp = proto.readLong(CrossDeviceAuthenticatedMessageProto.TIMESTAMP);
                         break;
 
                     case (int) CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE:
@@ -301,11 +305,11 @@ public class CrossDeviceAuthenticatedMessageParser {
                         break;
 
                     case ProtoInputStream.NO_MORE_FIELDS:
-                        return new CrossDeviceAuthenticationSourceDeviceInfo.Builder()
+                        return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(uuid)
                                 .setPackageName(packageName)
                                 .setSignatures(signatures)
                                 .setWasCallingPackageInForeground(wasCallingPackageInForeground)
-                                .setTimestamp(Instant.ofEpochMilli(timestamp))
+                                .setTimestamp(timestamp)
                                 .setDevicePc(isPc)
                                 .setDeviceWatch(isWatch)
                                 .setDeviceAutomotive(isAutomotive)

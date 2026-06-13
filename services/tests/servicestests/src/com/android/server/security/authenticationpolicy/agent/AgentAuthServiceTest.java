@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.never;
 
 import android.app.KeyguardManager;
 import android.content.ContentResolver;
@@ -35,14 +36,21 @@ import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
 import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
 import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
+import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
+import android.companion.DeviceId;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnAssociationsChangedListener;
+import android.companion.IOnMessageReceivedListener;
+import android.companion.IOnTransportsChangedListener;
 import android.provider.Settings;
 import android.test.mock.MockContentResolver;
 import android.testing.TestableLooper;
-import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
+
+import java.nio.ByteBuffer;
+import java.util.UUID;
 
 import androidx.test.filters.SmallTest;
 import org.junit.After;
@@ -87,25 +95,24 @@ public class AgentAuthServiceTest {
     private KeyguardManager mKeyguardManager;
     @Mock
     private LockSettingsInternal mLockSettings;
-    private static final int USER_ID = 0;
-    private static final long AUTH_INTERVAL = 10000L;
+    private static final int USER_ID = 10;
+    private static final long AUTH_INTERVAL = TimeUnit.SECONDS.toMillis(10);
 
     private CompanionDeviceManager mCompanionDeviceManager;
     private Handler mHandler;
     private FakeClock mClock;
     private AgentAuthService mService;
-    private MockContentResolver mContentResolver;
 
     @Mock
     private CrossDeviceAuthenticatedMessageParser mParser;
 
     private IOnAssociationsChangedListener mAssocListener;
+    private IOnMessageReceivedListener mMessageListener;
+    private IOnTransportsChangedListener mTransportsListener;
+    private TestableLooper mTestableLooper;
 
     @Before
     public void setUp() throws Exception {
-        mContentResolver = new MockContentResolver();
-        mContentResolver.addProvider(Settings.AUTHORITY, new FakeSettingsProvider());
-        when(mMockContext.getContentResolver()).thenReturn(mContentResolver);
         when(mMockContext.getUserId()).thenReturn(USER_ID);
         when(mMockContext.getSystemServiceName(CompanionDeviceManager.class))
                 .thenReturn(Context.COMPANION_DEVICE_SERVICE);
@@ -113,20 +120,60 @@ public class AgentAuthServiceTest {
                 .thenReturn(new CompanionDeviceManager(mMockCDMService, mMockContext));
         mCompanionDeviceManager = mMockContext.getSystemService(CompanionDeviceManager.class);
 
-        mHandler = new Handler(TestableLooper.get(this).getLooper());
+        mTestableLooper = TestableLooper.get(this);
+        mHandler = new Handler(mTestableLooper.getLooper());
         mClock = new FakeClock();
+
+        final AssociationInfo associationInfo =
+                new AssociationInfo.Builder(123, USER_ID, TEST_PACKAGE)
+                    .setDisplayName("test-device")
+                    .setRemoteAiAgentSupported(true)
+                    .build();
+        when(mMockCDMService.getAllAssociationsForUser(USER_ID))
+                .thenReturn(List.of(associationInfo));
+        when(mMockCDMService.getAssociations(TEST_PACKAGE, USER_ID))
+                .thenReturn(List.of(associationInfo));
+        when(mMockCDMService.isDevicePresent(123)).thenReturn(true);
+        when(mMockCDMService.isSystemDataTransportAttached(123)).thenReturn(true);
 
         mService = new AgentAuthService(mMockContext, mHandler, mClock, AUTH_INTERVAL);
 
+        when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
+                .thenReturn(mClock.millis());
+
         mService.start(mLockSettings, mBiometricManager, mKeyguardManager, mCompanionDeviceManager,
                 mParser, USER_ID);
-        TestableLooper.get(this).processAllMessages();
+
+        // Process the user switch scheduled during start() to trigger CDMAgentMonitor instantiation
+        mTestableLooper.processAllMessages();
+
+        // Verify that mMockCDMService gets called to register IOnMessageReceivedListener inside CDMAgentMonitor
+        ArgumentCaptor<IOnMessageReceivedListener> msgCaptor =
+                ArgumentCaptor.forClass(IOnMessageReceivedListener.class);
+        verify(mMockCDMService).addOnMessageReceivedListener(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                msgCaptor.capture()
+        );
+        mMessageListener = msgCaptor.getValue();
+
+        ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockCDMService).addOnTransportsChangedListener(transportCaptor.capture());
+        mTransportsListener = transportCaptor.getValue();
 
         ArgumentCaptor<IOnAssociationsChangedListener> assocCaptor =
                 ArgumentCaptor.forClass(IOnAssociationsChangedListener.class);
-        // Verify exactly one call to addOnAssociationsChangedListener for USER_ID
         verify(mMockCDMService).addOnAssociationsChangedListener(assocCaptor.capture(), eq(USER_ID));
         mAssocListener = assocCaptor.getValue();
+
+        mHandler.post(() -> {
+            try {
+                mAssocListener.onAssociationsChanged(List.of(associationInfo));
+            } catch (android.os.RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
     }
 
     @After
@@ -136,53 +183,603 @@ public class AgentAuthServiceTest {
             mService.initInBackgroundForUser(android.os.UserHandle.USER_NULL);
         }
         try {
-            TestableLooper.get(this).processAllMessages();
+            mTestableLooper.processAllMessages();
         } catch (Exception e) {
             // Ignore if looper not initialized
         }
+    }
 
-        FakeSettingsProvider.clearSettingsProvider();
+    private CrossDeviceAuthenticationSourceDeviceInfo.Builder createDeviceBuilder() {
+        return new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID());
     }
 
     @Test
     public void testCreateRequest_success() throws Exception {
         final byte[] expectedPayload = new byte[]{1, 2, 3};
-        when(mParser.serializeDeviceState(any(), eq(TEST_PACKAGE))).thenReturn(expectedPayload);
+        when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
+                .thenReturn(expectedPayload);
+
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
+                .setDisplayName("test-device")
+                .build();
+        when(mMockCDMService.getAssociationByDeviceId(anyInt(), eq(deviceId)))
+                .thenReturn(associationInfo);
 
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createCrossDeviceAuthenticationRequest(null, TEST_PACKAGE, callback);
+        mService.createCrossDeviceAuthenticationRequest(deviceId, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
 
         final byte[] result = callback.awaitOutcome();
-        assertThat(result).isEqualTo(expectedPayload);
+        assertThat(result).isNotNull();
+        assertThat(result.length).isEqualTo(16);
+
+        ByteBuffer byteBuffer = ByteBuffer.wrap(result);
+        UUID uuid = new UUID(byteBuffer.getLong(), byteBuffer.getLong());
+
+        ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+        verify(mMockCDMService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                captor.capture(),
+                eq(new int[]{ 123 })
+        );
+        final byte[] cdmData = captor.getValue();
+        assertThat(cdmData).isNotNull();
+
+        // Verify that the captured CDM data is exactly the serialized payload returned by mParser
+        assertThat(cdmData).isEqualTo(expectedPayload);
+
+        // Verify that mParser.serializeDeviceState was called with the correct generated UUID
+        verify(mParser).serializeDeviceState(eq(uuid), any(), eq(TEST_PACKAGE));
+    }
+    @Test
+    public void testCreateRequest_transportDetached_queuesAndFlushesOnConnect() throws Exception {
+        // Mock that the system transport is initially DETACHED
+        when(mMockCDMService.isSystemDataTransportAttached(123)).thenReturn(false);
+
+        final byte[] expectedPayload = new byte[]{1, 2, 3};
+        when(mParser.serializeDeviceState(any(), any(), eq(TEST_PACKAGE)))
+                .thenReturn(expectedPayload);
+
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final AssociationInfo associationInfo = new AssociationInfo.Builder(123, 0, TEST_PACKAGE)
+                .setDisplayName("test-device")
+                .build();
+        when(mMockCDMService.getAssociationByDeviceId(anyInt(), eq(deviceId)))
+                .thenReturn(associationInfo);
+
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+
+        mService.createCrossDeviceAuthenticationRequest(deviceId, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        // Verify that callback succeeds (we return the UUID token to the client immediately)
+        final byte[] result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+
+        // Verify that NO message was sent through CompanionDeviceManager because the transport was detached
+        verify(mMockCDMService, never()).sendMessage(anyInt(), any(), any());
+
+        // Simulate that the transport has now CONNECTED
+        mHandler.post(() -> {
+            try {
+                mTransportsListener.onTransportsChanged(List.of(associationInfo));
+            } catch (android.os.RemoteException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        mTestableLooper.processAllMessages();
+
+        // Verify that the queued message was automatically flushed and sent once the transport connected
+        ArgumentCaptor<byte[]> captor = ArgumentCaptor.forClass(byte[].class);
+        verify(mMockCDMService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                captor.capture(),
+                eq(new int[]{ 123 })
+        );
+        assertThat(captor.getValue()).isEqualTo(expectedPayload);
     }
 
-    private static class FakeClock extends Clock {
-        private long mNowMillis;
+    @Test
+    public void testCreateTestRequest_success() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        final byte[] expectedPayload = new byte[]{1, 2, 3};
+        when(mParser.serializeSimulatedDeviceState(eq(info))).thenReturn(expectedPayload);
+        when(mParser.deserialize(eq(expectedPayload))).thenReturn(info);
 
-        FakeClock() {
-            mNowMillis = System.currentTimeMillis();
-        }
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
 
-        void setNow(long millis) {
-            mNowMillis = millis;
-        }
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mTestableLooper.processAllMessages();
 
-        @Override
-        public Instant instant() {
-            return Instant.ofEpochMilli(mNowMillis);
-        }
+        final byte[] result = callback.awaitOutcome();
+        assertThat(result).isEqualTo(info.getUuidBytes());
 
-        @Override
-        public ZoneId getZone() {
-            return ZoneId.systemDefault();
-        }
+        // Verify that the session was connect-started and payload was cached
+        // We can verify this by parsing this request successfully
+        final TestParseCrossDeviceAuthenticationCallback parseCallback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE, List.of());
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder()
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(info.getTimestamp())
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any())).thenReturn(expectedMsg);
 
-        @Override
-        public Clock withZone(ZoneId zone) {
-            return this;
-        }
+        mService.parseCrossDeviceAuthenticationRequest(result, TEST_PACKAGE, parseCallback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage parsedMsg = parseCallback.awaitOutcome();
+        assertThat(parsedMsg).isEqualTo(expectedMsg);
+    }
+
+    @Test
+    public void testCreateTestRequest_withoutPermission_throwsSecurityException() throws Exception {
+        org.mockito.Mockito.doThrow(new SecurityException("TEST_BIOMETRIC permission required"))
+                .when(mMockContext).enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.TEST_BIOMETRIC), any());
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder().build();
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNKNOWN);
+    }
+
+    @Test
+    public void testCreateTestRequest_invalidDeviceId_throwsIllegalArgumentException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info = createDeviceBuilder().build();
+        final DeviceId deviceId = new DeviceId.Builder()
+                .setMacAddress(android.net.MacAddress.fromString("00:11:22:33:44:55"))
+                .build();
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNKNOWN);
+    }
+
+    @Test
+    public void testParseRequest_timestampExpired_throwsException() throws Exception {
+        final Instant past = Instant.now(mClock).minus(6, ChronoUnit.MINUTES);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(past)
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
+    }
+
+    @Test
+    public void testParseRequest_mismatchedPackage_throwsException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName("different.package")
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE);
+    }
+
+    @Test
+    public void testParseRequest_notInForeground_throwsException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(false)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_NOT_IN_FOREGROUND);
+    }
+
+    @Test
+    public void testParseRequest_watchValid_success() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE, List.of());
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder()
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
+        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
+        assertThat(result.isDeviceSecure()).isTrue();
+        assertThat(result.isDeviceLocked()).isFalse();
+    }
+
+    @Test
+    public void testParseRequest_watchLocked_throwsException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(true)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(true)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED);
+    }
+
+    @Test
+    public void testParseRequest_pcValid_success() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(true)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE, List.of());
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder()
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
+        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
+        assertThat(result.isDeviceSecure()).isTrue();
+        assertThat(result.isDeviceLocked()).isFalse();
+    }
+
+    @Test
+    public void testParseRequest_pcLocked_throwsException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(true)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(true)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED);
+    }
+
+    @Test
+    public void testParseRequest_autoValid_withLockScreen_success() throws Exception {
+        when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
+                .thenReturn(mClock.millis());
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(true)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE, List.of());
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder()
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
+        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
+        assertThat(result.isDeviceSecure()).isTrue();
+        assertThat(result.isDeviceLocked()).isFalse();
+    }
+
+    @Test
+    public void testParseRequest_autoValid_withoutLockScreen_phoneRecentlyUnlocked_success()
+            throws Exception {
+        when(mBiometricManager.getLastAuthenticationTime(eq(USER_ID), anyInt()))
+                .thenReturn(mClock.millis());
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(true)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(false)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final CrossDeviceAuthenticatedMessage.CallingPackage callingPackage =
+                new CrossDeviceAuthenticatedMessage.CallingPackage(TEST_PACKAGE, List.of());
+        final CrossDeviceAuthenticatedMessage expectedMsg =
+                new CrossDeviceAuthenticatedMessage.Builder()
+                    .setCallingPackage(callingPackage)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDeviceSecure(false)
+                    .setDeviceLocked(false)
+                    .build();
+        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticatedMessage result = callback.awaitOutcome();
+        assertThat(result).isNotNull();
+        assertThat(result.getCallingPackage()).isEqualTo(callingPackage);
+        assertThat(result.getWasCallingPackageInForeground()).isTrue();
+        assertThat(result.getTimestamp()).isEqualTo(Instant.now(mClock));
+        assertThat(result.isDeviceSecure()).isFalse();
+        assertThat(result.isDeviceLocked()).isFalse();
+    }
+
+    @Test
+    public void testParseRequest_autoLocked_throwsException() throws Exception {
+        when(mBiometricManager.getLastAuthenticationTime(anyInt(), anyInt()))
+                .thenReturn(0L);
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(true)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(true)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED);
+    }
+
+    @Test
+    public void testParseRequest_unsupportedDevice_throwsException() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setSignatures(List.of())
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .setDevicePc(false)
+                    .setDeviceWatch(false)
+                    .setDeviceAutomotive(false)
+                    .setDeviceXrPeripheral(false)
+                    .setDeviceSecure(true)
+                    .setDeviceLocked(false)
+                    .build();
+
+        final TestParseCrossDeviceAuthenticationCallback callback =
+                new TestParseCrossDeviceAuthenticationCallback();
+
+        final byte[] requestUuid = createAndCacheTestRequest(info);
+        mService.parseCrossDeviceAuthenticationRequest(requestUuid, TEST_PACKAGE, callback);
+        mTestableLooper.processAllMessages();
+
+        final CrossDeviceAuthenticationException exception = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> callback.awaitOutcome());
+        assertThat(exception).isNotNull();
+        assertThat(exception.getErrorCode())
+                .isEqualTo(CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED);
     }
 
     private static class TestCreateCrossDeviceAuthenticationCallback
@@ -192,9 +789,11 @@ public class AgentAuthServiceTest {
         private final AtomicReference<CrossDeviceAuthenticationException> mExceptionRef =
                 new AtomicReference<>();
 
+        public TestCreateCrossDeviceAuthenticationCallback() {}
+
         @Override
-        public void onSuccess(byte[] result) {
-            mResultRef.set(result);
+        public void onSuccess(byte[] message) {
+            mResultRef.set(message);
             mLatch.countDown();
         }
 
@@ -211,7 +810,8 @@ public class AgentAuthServiceTest {
 
         public byte[] awaitOutcome(long timeoutMillis)
                 throws CrossDeviceAuthenticationException, InterruptedException {
-            if (mLatch.await(timeoutMillis, TimeUnit.MILLISECONDS)) {
+            final boolean result = mLatch.await(timeoutMillis, TimeUnit.MILLISECONDS);
+            if (result) {
                 if (mResultRef.get() != null) {
                     return mResultRef.get();
                 }
@@ -220,7 +820,94 @@ public class AgentAuthServiceTest {
                 }
                 throw new IllegalStateException("No result or error received");
             }
-            throw new IllegalStateException("Timeout waiting for callback");
+            throw new IllegalStateException("OutcomeReceiver timed out waiting for result");
+        }
+    }
+
+    private byte[] createAndCacheTestRequest(CrossDeviceAuthenticationSourceDeviceInfo info) throws Exception {
+        final byte[] payloadBytes = new byte[]{1, 2, 3};
+        // Mock both serialization and deserialization using flexible matchers to support array matchers
+        when(mParser.serializeSimulatedDeviceState(eq(info))).thenReturn(payloadBytes);
+        when(mParser.deserialize(any(byte[].class))).thenReturn(info);
+
+        // Re-evaluate strong auth and trigger remote session connection starting callbacks directly on the service
+        mService.onAgentConnectionStarted(123);
+        mTestableLooper.processAllMessages();
+
+        // Trigger message received synchronously directly on the service, passing the original payload timestamp
+        mService.onMessageReceived(123, payloadBytes, info.getTimestamp().toEpochMilli());
+
+        return info.getUuidBytes();
+    }
+
+    private static class TestParseCrossDeviceAuthenticationCallback
+            extends IParseCrossDeviceAuthenticationCallback.Stub {
+        private final CountDownLatch mLatch = new CountDownLatch(1);
+        private final AtomicReference<CrossDeviceAuthenticatedMessage> mResultRef =
+                new AtomicReference<>();
+        private final AtomicReference<CrossDeviceAuthenticationException> mExceptionRef =
+                new AtomicReference<>();
+
+        public TestParseCrossDeviceAuthenticationCallback() {}
+
+        @Override
+        public void onSuccess(CrossDeviceAuthenticatedMessage message) {
+            mResultRef.set(message);
+            mLatch.countDown();
+        }
+
+        @Override
+        public void onError(int errorCode, String errorMessage) {
+            mExceptionRef.set(new CrossDeviceAuthenticationException(errorCode, errorMessage));
+            mLatch.countDown();
+        }
+
+        public CrossDeviceAuthenticatedMessage awaitOutcome()
+                throws CrossDeviceAuthenticationException, InterruptedException {
+            return awaitOutcome(TIMEOUT_MS);
+        }
+
+        public CrossDeviceAuthenticatedMessage awaitOutcome(long timeoutMillis)
+                throws CrossDeviceAuthenticationException, InterruptedException {
+            final boolean result = mLatch.await(timeoutMillis, TimeUnit.MILLISECONDS);
+            if (result) {
+                if (mResultRef.get() != null) {
+                    return mResultRef.get();
+                }
+                if (mExceptionRef.get() != null) {
+                    throw mExceptionRef.get();
+                }
+                throw new IllegalStateException("No result or error received inside callback proxy stub");
+            }
+            throw new IllegalStateException("OutcomeReceiver timed out waiting for callback. CountDownLatch count: " + mLatch.getCount());
+        }
+    }
+
+    private static class FakeClock extends Clock {
+        private long mNowMillis = 100000000L;
+
+        @Override
+        public long millis() {
+            return mNowMillis;
+        }
+
+        @Override
+        public Instant instant() {
+            return Instant.ofEpochMilli(mNowMillis);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneId.systemDefault();
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        public void advanceBy(long millis) {
+            mNowMillis += millis;
         }
     }
 }

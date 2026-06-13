@@ -20,14 +20,29 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
+import android.companion.ActionRequest;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
+import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Slog;
 
+import android.os.RemoteException;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import com.android.internal.os.BackgroundThread;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * This class is a helper utility for subscribing to CDM events for connected devices.
@@ -47,6 +62,10 @@ public class CDMAgentMonitor {
     private final int mUserId;
     private Listener mListener;
 
+    private final Set<Integer> mAttachedTransports = new HashSet<>();
+    private final Set<Integer> mPresentAssociations = new HashSet<>();
+    private final Map<Integer, List<byte[]>> mPendingMessages = new ConcurrentHashMap<>();
+
     /** Callbacks for lifecycle events for connected agents. */
     interface Listener {
         /** Called once when an authorized agent first connects to this device. */
@@ -57,6 +76,9 @@ public class CDMAgentMonitor {
          * {@link #onAgentConnectionStarted(int)}.
          */
         void onAgentConnectionStopped(int associationId);
+
+        /** Called once when a cross-device payload is received from a remote device. */
+        void onMessageReceived(int associationId, byte[] message);
     }
 
     private final CompanionDeviceManager.OnAssociationsChangedListener mAssociationListener =
@@ -69,15 +91,16 @@ public class CDMAgentMonitor {
      * @param handler                Handler for all listener callbacks & CDM events
      * @param userId                 user id
      * @param companionDeviceManager companion device manager for subscribing to connected agents
-     * @param listener               callbacks for agent lifecycle
+     * @param listener               callbacks for agent lifecycle and message events
      */
     CDMAgentMonitor(@NonNull Handler handler, int userId,
             @NonNull CompanionDeviceManager companionDeviceManager,
             @NonNull Listener listener) {
-        mHandler = handler;
-        mDeviceManager = companionDeviceManager;
+        mHandler = Objects.requireNonNull(handler, "Handler cannot be null");
         mUserId = userId;
-        mListener = listener;
+        mDeviceManager = Objects.requireNonNull(companionDeviceManager,
+                "CompanionDeviceManager cannot be null");
+        mListener = Objects.requireNonNull(listener, "Listener cannot be null");
     }
 
     /**
@@ -94,12 +117,20 @@ public class CDMAgentMonitor {
                         mAssociationListener, mUserId);
                 mAssociationListener.onAssociationsChanged(
                         mDeviceManager.getAllAssociations(mUserId));
+
+                mDeviceManager.addOnMessageReceivedListener(
+                        mHandler::post,
+                        CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+                        this::onMessageReceivedCallback);
+
+                mDeviceManager.addOnTransportsChangedListener(
+                        mHandler::post, this::updateTransports);
             }
         });
     }
 
     /**
-     * Stop monitoring for connections.
+     * Stop monitoring for connections and release all CDM resources.
      *
      * Do not call this method more than once. Create a new instance of the class instead.
      */
@@ -109,10 +140,105 @@ public class CDMAgentMonitor {
                 Slog.d(TAG, "Stop monitoring");
 
                 mDeviceManager.removeOnAssociationsChangedListener(mAssociationListener);
+                mDeviceManager.removeOnMessageReceivedListener(
+                        CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+                        this::onMessageReceivedCallback);
+                mDeviceManager.removeOnTransportsChangedListener(this::updateTransports);
+
+                mPendingMessages.clear();
+                mAttachedTransports.clear();
+                mPresentAssociations.clear();
+
                 updateAssociations(List.of());
                 mListener = null;
             }
         });
+    }
+
+    /**
+     * Sends a cross-device payload to the remote device associated with deviceId, queuing if
+     * transport is detached.
+     */
+    public void sendInitiateAuthMessage(@NonNull DeviceId deviceId, @NonNull byte[] payload)
+            throws CrossDeviceAuthenticationException {
+        Slog.v(TAG, "sendInitiateAuthMessage: " + deviceId);
+
+        final AssociationInfo association =
+                mDeviceManager.getAssociationByDeviceId(mUserId, deviceId);
+        if (association == null) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "No companion association found for remote device: " + deviceId);
+        }
+
+        postIfNeeded(() -> {
+            final int associationId = association.getId();
+            final boolean transportReady = mAttachedTransports.contains(associationId)
+                    || mDeviceManager.isSystemDataTransportAttached(associationId);
+
+            if (transportReady) {
+                mDeviceManager.sendMessage(
+                        CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+                        payload, new int[] { associationId });
+            } else {
+                Slog.d(TAG, "Queuing - no system transport for associationId: " + associationId);
+                mPendingMessages.computeIfAbsent(
+                        associationId, k -> new ArrayList<>()).add(payload);
+                requestTransportActivation(associationId);
+            }
+        });
+    }
+
+    private void requestTransportActivation(int associationId) {
+        Slog.i(TAG, "Requesting transport activation for associationId: " + associationId);
+        final ActionRequest request = new ActionRequest.Builder(
+                ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_ACTIVATE).build();
+        mDeviceManager.requestAction(request, SERVICE_NAME, new int[] { associationId });
+    }
+
+    private void requestTransportDeactivation(int associationId) {
+        Slog.i(TAG, "Requesting transport deactivation for associationId: " + associationId);
+        final ActionRequest request = new ActionRequest.Builder(
+                ActionRequest.REQUEST_TRANSPORT, ActionRequest.OP_DEACTIVATE).build();
+        mDeviceManager.requestAction(request, SERVICE_NAME, new int[] { associationId });
+    }
+
+    private void updateTransports(List<AssociationInfo> associations) {
+        final Set<Integer> newAttachedTransports = new HashSet<>();
+        for (AssociationInfo info : associations) {
+            newAttachedTransports.add(info.getId());
+        }
+
+        final List<Integer> newlyAttached = new ArrayList<>();
+        for (int id : newAttachedTransports) {
+            if (!mAttachedTransports.contains(id)) {
+                newlyAttached.add(id);
+            }
+        }
+        mAttachedTransports.clear();
+        mAttachedTransports.addAll(newAttachedTransports);
+
+        // flush pending messages
+        for (int associationId : newlyAttached) {
+            final List<byte[]> pending = mPendingMessages.remove(associationId);
+            if (pending != null) {
+                Slog.i(TAG, "Flushing " + pending.size()
+                        + " pending messages for newly connected associationId: " + associationId);
+                for (byte[] payload : pending) {
+                    mDeviceManager.sendMessage(
+                            CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+                            payload, new int[] { associationId });
+                }
+            }
+        }
+    }
+
+    private void onMessageReceivedCallback(int associationId, byte[] message) {
+        Slog.v(TAG, "onMessageReceivedCallback: " + associationId);
+
+        if (mListener != null) {
+            mListener.onMessageReceived(associationId, message);
+        }
     }
 
     private void updateAssociations(List<AssociationInfo> associationList) {
@@ -156,6 +282,15 @@ public class CDMAgentMonitor {
     private void onConnected(int associationId) {
         Slog.v(TAG, "onConnected: " + associationId);
 
+        mPresentAssociations.add(associationId);
+
+        final AssociationInfo association = getAssociationById(associationId);
+        if (association != null) {
+            requestTransportActivation(associationId);
+        } else {
+            Slog.w(TAG, "onConnected: No association found for ID: " + associationId);
+        }
+
         if (mListener != null) {
             mListener.onAgentConnectionStarted(associationId);
         }
@@ -164,12 +299,32 @@ public class CDMAgentMonitor {
     private void onDisconnected(int associationId) {
         Slog.v(TAG, "onDisconnected: " + associationId);
 
+        mPresentAssociations.remove(associationId);
+        requestTransportDeactivation(associationId);
+
         if (mListener != null) {
             mListener.onAgentConnectionStopped(associationId);
         }
     }
 
+    private AssociationInfo getAssociationById(int associationId) {
+        for (AssociationInfo info : mDeviceManager.getAllAssociations(mUserId)) {
+            if (info.getId() == associationId) {
+                return info;
+            }
+        }
+        return null;
+    }
+
     private boolean isCrossDeviceAgent(AssociationInfo association) {
         return (association != null) && association.isRemoteAiAgentSupported();
+    }
+
+    private void postIfNeeded(@NonNull Runnable runnable) {
+        if (Looper.myLooper() == mHandler.getLooper()) {
+            runnable.run();
+        } else {
+            mHandler.post(runnable);
+        }
     }
 }

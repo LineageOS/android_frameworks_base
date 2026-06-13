@@ -320,7 +320,8 @@ public final class CompanionDeviceManager {
             MESSAGE_ONEWAY_PING, MESSAGE_REQUEST_REMOTE_AUTHENTICATION,
             MESSAGE_REQUEST_CONTEXT_SYNC, MESSAGE_ONEWAY_TASK_CONTINUITY,
             MESSAGE_REQUEST_PERMISSION_RESTORE, MESSAGE_REQUEST_METADATA_UPDATE,
-            MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE})
+            MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE,
+            MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION})
     public @interface MessageType {}
 
 
@@ -353,6 +354,13 @@ public final class CompanionDeviceManager {
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_REQUEST_REMOTE_AUTHENTICATION = 0x63827765; // ?RMA
 
+    /**
+     * Message header assigned to the initiate cross-device authentication requests.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int
+            MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION = 0x43494441; // +IDA
     /**
      * Message header assigned to the telecom context sync metadata.
      */

@@ -17,15 +17,19 @@
 package com.android.server.security.authenticationpolicy.agent;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+
+import org.mockito.Mockito;
 
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningInfo;
+import android.content.pm.Signature;
 import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
@@ -46,6 +50,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -83,12 +88,14 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC)).thenReturn(false);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)).thenReturn(true);
 
-        final byte[] payload = mParser.serializeDeviceState(TEST_USER, TEST_PACKAGE);
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
         assertThat(payload).isNotNull();
 
         final CrossDeviceAuthenticationSourceDeviceInfo info =
             mParser.deserialize(payload);
         assertThat(info).isNotNull();
+        assertThat(info.getUuid()).isEqualTo(uuid);
         assertThat(info.getPackageName()).isEqualTo(TEST_PACKAGE);
         assertThat(info.isDeviceSecure()).isTrue();
         assertThat(info.isDeviceLocked()).isFalse();
@@ -101,7 +108,7 @@ public class CrossDeviceAuthenticatedMessageParserTest {
     @Test
     public void testToMessage_mapsCorrectly() throws Exception {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
-            new CrossDeviceAuthenticationSourceDeviceInfo.Builder()
+            new CrossDeviceAuthenticationSourceDeviceInfo.Builder(UUID.randomUUID())
                 .setPackageName(TEST_PACKAGE)
                 .setSignatures(List.of())
                 .setWasCallingPackageInForeground(true)
@@ -121,5 +128,57 @@ public class CrossDeviceAuthenticatedMessageParserTest {
         assertThat(publicMsg.isDeviceLocked()).isFalse();
         assertThat(publicMsg.getTimestamp()).isEqualTo(Instant.now(mClock));
         assertThat(publicMsg.getWasCallingPackageInForeground()).isTrue();
+    }
+
+    @Test
+    public void testDeserialize_corruptedPayload_throwsException() {
+        final byte[] corruptedPayload = new byte[]{1, 2, 3, 4};
+        CrossDeviceAuthenticationException e = assertThrows(
+                CrossDeviceAuthenticationException.class,
+                () -> mParser.deserialize(corruptedPayload));
+        assertThat(e.getErrorCode()).isEqualTo(
+                CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED);
+    }
+
+    @Test
+    public void testSerialize_packageNotFound_successWithEmptySignatures() throws Exception {
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+            .thenThrow(new PackageManager.NameNotFoundException());
+        when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getSignatures()).isEmpty();
+    }
+
+    @Test
+    public void testSerialize_multipleSignatures_success() throws Exception {
+        final Signature sig1 = new Signature(new byte[]{1});
+        final Signature sig2 = new Signature(new byte[]{2});
+        final PackageInfo packageInfo = new PackageInfo();
+        packageInfo.signingInfo = new SigningInfo(
+                SigningInfo.VERSION_JAR,
+                List.of(sig1, sig2),
+                null,
+                null);
+        when(mPackageManager.getPackageInfo(
+                eq(TEST_PACKAGE), any(PackageManager.PackageInfoFlags.class)))
+            .thenReturn(packageInfo);
+        when(mKeyguardManager.isDeviceSecure(TEST_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isDeviceLocked(TEST_USER_ID)).thenReturn(false);
+
+        final UUID uuid = UUID.randomUUID();
+        final byte[] payload = mParser.serializeDeviceState(uuid, TEST_USER, TEST_PACKAGE);
+        assertThat(payload).isNotNull();
+
+        final CrossDeviceAuthenticationSourceDeviceInfo info = mParser.deserialize(payload);
+        assertThat(info).isNotNull();
+        assertThat(info.getSignatures()).containsExactly(sig1, sig2);
     }
 }
