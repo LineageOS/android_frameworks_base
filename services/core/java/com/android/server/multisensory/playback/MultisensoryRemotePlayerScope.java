@@ -31,6 +31,7 @@ import android.os.multisensory.IMultisensoryPlayerCapabilitiesCallback;
 import android.os.multisensory.IMultisensoryPlayerLoadCallback;
 import android.os.multisensory.MultisensoryManager;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseIntArray;
 
@@ -313,5 +314,45 @@ public final class MultisensoryRemotePlayerScope {
 
         /** Notify that the current remote player with the given ID has been dropped */
         void onRemotePlayerDropped(long droppedPlayerId);
+    }
+
+    /** Dump remote player scope state. */
+    public void dump(IndentingPrintWriter ipw) {
+        ipw.println("Remote Player Scope:");
+        ipw.increaseIndent();
+        ipw.println("Configured: " + isRemotePlayerConfigured());
+        if (isRemotePlayerConfigured()) {
+            ipw.increaseIndent();
+            ipw.println("Current Player ID: " + mCurrentPlayerId);
+            ipw.println("Capabilities: " + mCapabilities);
+            ipw.println("Token Load Results:");
+            ipw.increaseIndent();
+            if (mTokenLoadResults.size() == 0) {
+                ipw.println("None");
+            } else {
+                ipw.increaseIndent();
+                for (int i = 0; i < mTokenLoadResults.size(); i++) {
+                    int token = mTokenLoadResults.keyAt(i);
+                    int result = mTokenLoadResults.valueAt(i);
+                    ipw.println("Token " + token + ": " + loadResultToString(result));
+                }
+                ipw.decreaseIndent();
+            }
+            ipw.decreaseIndent();
+            ipw.decreaseIndent();
+        }
+        ipw.decreaseIndent();
+    }
+
+    private String loadResultToString(@LoadResult int result) {
+        return switch (result) {
+            case LOAD_RESULT_SUCCESS -> "SUCCESS";
+            case LOAD_RESULT_UNKNOWN -> "UNKNOWN";
+            case LOAD_RESULT_LOADING -> "LOADING";
+            case LOAD_RESULT_UNKNOWN_ERROR -> "UNKNOWN_ERROR";
+            case LOAD_RESULT_AUDIO_NOT_FOUND -> "AUDIO_NOT_FOUND";
+            case LOAD_RESULT_REMOTE_EXCEPTION -> "REMOTE_EXCEPTION";
+            default -> "INVALID(" + result + ")";
+        };
     }
 }
