@@ -1277,14 +1277,21 @@ public class BackgroundActivityStartController {
         return BalVerdict.BLOCK;
     };
 
+    private static final long WALLPAPER_INTERACTION_TIMEOUT_MS = 10000; // 10 seconds
+
     private BalVerdict checkNonAppVisibleWindow(int uid, boolean hasNonAppVisibleWindow) {
         if (hasNonAppVisibleWindow) {
             SparseIntArray nonAppVisibleWindowDetails =
                     getService().mActiveUids.getNonAppVisibleWindowDetails(uid);
             if (nonAppVisibleWindowDetails.size() == 1 && nonAppVisibleWindowDetails.get(
                     WindowManager.LayoutParams.TYPE_WALLPAPER) > 0) {
-                return new BalVerdict(BAL_ALLOW_WALLPAPER,
-                        "uid has wallpaper window").allowNewTask().setVisibleOrForeground();
+                if (getService().mActiveUids.hasRecentWallpaperInteraction(uid,
+                        WALLPAPER_INTERACTION_TIMEOUT_MS)) {
+                    return new BalVerdict(BAL_ALLOW_WALLPAPER,
+                            "uid has wallpaper window with recent interaction")
+                            .allowNewTask().setVisibleOrForeground();
+                }
+                return BalVerdict.BLOCK;
             }
             return new BalVerdict(BAL_ALLOW_NON_APP_VISIBLE_WINDOW,
                     "uid has non-app visible window " + nonAppVisibleWindowDetails)
