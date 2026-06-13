@@ -26,10 +26,13 @@ import android.os.SystemProperties;
 import android.provider.Settings;
 import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class AdbdServicesManager implements AdbdIServicesManager {
 
@@ -40,14 +43,15 @@ public class AdbdServicesManager implements AdbdIServicesManager {
     // The manager we use to publish/unpublish services
     private final NsdManager mNsdManager;
 
-    // We keep track of all services we register in this map. Keys are generated via the
-    // keyForService method.
+    // We keep track of all services we register in this map. Keys are generated via
+    // the keyForService method.
     private final Map<String, AdbdRegistrationListener> mRegisteredServices = new HashMap<>();
 
     private final ContentResolver mContentResolver;
 
-    // To make sure the device keep on responding to mDNS probes even if the screen is off.
-    private final WifiManager.MulticastLock mAdbMulticastLock;
+    // To make sure the device keep on responding to mDNS probes even if the screen
+    // is off.
+    private final Optional<WifiManager.MulticastLock> mAdbMulticastLock;
 
     /** A RegistrationCallback that does nothing. */
     private static final NsdManager.RegistrationListener NO_OP =
@@ -65,14 +69,56 @@ public class AdbdServicesManager implements AdbdIServicesManager {
                 public void onServiceUnregistered(NsdServiceInfo serviceInfo) {}
             };
 
+    // See
+    // https://docs.partner.android.com/gms/resources/reqs/gms-130/reqs#packet-filtering
+    // We need APF v6+
+    //
+    // DEVICEs with CHIPSETs that set ro.board.first_api_level or ro.board.api_level
+    // to 202504 or higher:
+    // [GMS-VSR-5.3.12-018] MUST implement version 6 or version 6.1 of the Android
+    // Packet Filtering (APF) interpreter in the Wi-Fi firmware.
+    private static final String PROPERTY_BOARD_FIRST_API_LEVEL = "ro.board.first_api_level";
+    private static final String PROPERTY_BOARD_API_LEVEL = "ro.board.api_level";
+
+    private static final int API_LEVEL_NO_MULTICAST_LOCK_NEEDED = 202504;
+
+    @VisibleForTesting
+    static boolean shouldManageMulticastLock() {
+        int boardFirstApiLevel = SystemProperties.getInt(PROPERTY_BOARD_FIRST_API_LEVEL, 0);
+        int boardApiLevel = SystemProperties.getInt(PROPERTY_BOARD_API_LEVEL, 0);
+        return shouldManageMulticastLock(boardFirstApiLevel, boardApiLevel);
+    }
+
+    @VisibleForTesting
+    static boolean shouldManageMulticastLock(int boardFirstApiLevel, int boardApiLevel) {
+        if (boardFirstApiLevel >= API_LEVEL_NO_MULTICAST_LOCK_NEEDED) {
+            return false;
+        }
+        if (boardApiLevel >= API_LEVEL_NO_MULTICAST_LOCK_NEEDED) {
+            return false;
+        }
+        return true;
+    }
+
+    private static Optional<WifiManager.MulticastLock> createMulticastLock(
+            Context context, String purpose) {
+        if (!shouldManageMulticastLock()) {
+            return Optional.empty();
+        }
+
+        WifiManager wifiManager =
+                context.getApplicationContext().getSystemService(WifiManager.class);
+        WifiManager.MulticastLock lock =
+                wifiManager.createMulticastLock("AdbMulticastLock-" + purpose);
+        lock.setReferenceCounted(false);
+        return Optional.of(lock);
+    }
+
     AdbdServicesManager(Context context, String purpose, Handler handler) {
         mHandler = handler;
         mNsdManager = context.getSystemService(NsdManager.class);
         mContentResolver = context.getContentResolver();
-        WifiManager wifiManager =
-                context.getApplicationContext().getSystemService(WifiManager.class);
-        mAdbMulticastLock = wifiManager.createMulticastLock("AdbMulticastLock-" + purpose);
-        mAdbMulticastLock.setReferenceCounted(false);
+        mAdbMulticastLock = createMulticastLock(context, purpose);
     }
 
     private String keyForService(String instanceName, String serviceType) {
@@ -107,7 +153,8 @@ public class AdbdServicesManager implements AdbdIServicesManager {
              * Versioning history for the "v" (version) attribute in mDNS serviceInfo:
              *
              * "2.0" : [advertise mdns using NsdManager]
-             * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6 addresses]
+             * "2.1" : [Wireless Debugging screen displays the .local hostname and IPv6
+             * addresses]
              */
             serviceInfo.setAttribute("v", "2.1");
             serviceInfo.setAttribute("name", SystemProperties.get("ro.product.model", ""));
@@ -158,8 +205,8 @@ public class AdbdServicesManager implements AdbdIServicesManager {
         }
     }
 
-    // When an attribute has changed, we cannot just update the TXT since NsdManager does not
-    // supports it. Instead, we republish all services (see b/445548047).
+    // When an attribute has changed, we cannot just update the TXT since NsdManager
+    // does not supports it. Instead, we republish all services (see b/445548047).
     @Override
     public void onAttributeChanged() {
         List<AdbdRegistrationListener> services = new ArrayList<>(mRegisteredServices.values());
@@ -176,12 +223,18 @@ public class AdbdServicesManager implements AdbdIServicesManager {
     }
 
     private void checkMulticastLock() {
+        if (!mAdbMulticastLock.isPresent()) {
+            Slog.d(TAG, "MultiCast lock not needed");
+            return;
+        }
+
+        WifiManager.MulticastLock lock = mAdbMulticastLock.get();
         if (mRegisteredServices.isEmpty()) {
             Slog.d(TAG, "Released multicast lock");
-            mAdbMulticastLock.release();
+            lock.release();
         } else {
             Slog.d(TAG, "Acquired multicast lock");
-            mAdbMulticastLock.acquire();
+            lock.acquire();
         }
     }
 
