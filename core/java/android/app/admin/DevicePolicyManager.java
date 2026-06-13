@@ -8310,7 +8310,7 @@ public class DevicePolicyManager {
 
             if (android.security.Flags.enableDeviceCertificates()) {
                 KeymasterCertificateChain chain = mService.generateKeyPairWithScope(
-                        mContext.getPackageName(), algorithm, parcelableSpec,
+                        admin, mContext.getPackageName(), algorithm, parcelableSpec,
                         idAttestationFlags, scope);
                 success = true; // `generateKeyPairWithScope` throws exceptions in case of error
                 attestationChain.shallowCopyFrom(chain);

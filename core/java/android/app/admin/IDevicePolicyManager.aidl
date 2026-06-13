@@ -677,7 +677,7 @@ interface IDevicePolicyManager {
     PolicyValueTransport getResolvedDeviceWidePolicy(in String callerPackageName, in String policy);
     PolicyValueTransport getResolvedPerUserPolicy(in String callerPackageName, in int userId, in String policy);
 
-    KeymasterCertificateChain generateKeyPairWithScope(in String callerPackage, in String algorithm, in ParcelableKeyGenParameterSpec keySpec,
+    KeymasterCertificateChain generateKeyPairWithScope(in ComponentName admin, in String callerPackage, in String algorithm, in ParcelableKeyGenParameterSpec keySpec,
             in int idAttestationFlags, int scope);
     boolean removeKeyPairWithScope(in String callerPackage, String alias, int scope);
     boolean hasKeyPairWithScope(in String callerPackage, in String alias, int scope);
