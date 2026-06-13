@@ -55,14 +55,6 @@ constructor(
     private val interactor: AgentIconInteractor,
 ) : CoreStartable {
 
-    private val fakeClickAction =
-        PendingIntent.getActivity(
-            applicationContext,
-            /* requestCode= */ 0,
-            Intent(AlarmClock.ACTION_SHOW_ALARMS),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled) {
             return
@@ -100,7 +92,7 @@ constructor(
                     } else {
                         null
                     }
-                return AgentTaskEvent.Builder(text, fakeClickAction)
+                return AgentTaskEvent.Builder(text, createFakeClickAction())
                     .setTextBackground(backgroundIcon)
                     .build()
             }
@@ -121,9 +113,22 @@ constructor(
                         "airplane" -> "Booking flight"
                         else -> ""
                     }
-                return AgentTaskState.Builder(icon, description, fakeClickAction).build()
+                return AgentTaskState.Builder(icon, description, createFakeClickAction()).build()
             }
         }
+
+    /**
+     * Creates a fake click action for the demo agent icon/whisper.
+     *
+     * The PendingIntent is created on-demand so it isn't persistently stored in SysUI memory.
+     */
+    private fun createFakeClickAction(): PendingIntent =
+        PendingIntent.getActivity(
+            applicationContext,
+            /* requestCode= */ 0,
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 }
 
 @VisibleForTesting
