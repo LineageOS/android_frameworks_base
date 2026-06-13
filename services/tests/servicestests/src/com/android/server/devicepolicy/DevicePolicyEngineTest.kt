@@ -783,6 +783,31 @@ class DevicePolicyEngineTest {
         verify(mockListener, never()).onPolicyChanged(any(), any(), anyOrNull(), anyOrNull())
     }
 
+    @Test
+    fun setLocalPolicy_withGlobalPolicyActive_updatesMostRecentCorrectly() {
+        usePolicyMap(testingPolicyMap)
+        val adminA = EnforcingAdmin.createSystemEnforcingAdmin("adminA")
+        val adminB = EnforcingAdmin.createSystemEnforcingAdmin("adminB")
+        val globalAdmin = EnforcingAdmin.createSystemEnforcingAdmin("globalAdmin")
+
+        // 1. Set global policy so later local policy set will take it into consideration.
+        ensurePolicyIsSetGlobally(stringPolicyDefinition, StringPolicyValue("global"), globalAdmin)
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("valueA"), SYSTEM_USER_ID, adminA)
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("valueB"), SYSTEM_USER_ID, adminB)
+
+        // Verifies that B is the resolved policy (as it is the most recent)
+        var resolvedPolicy = devicePolicyEngine.getResolvedPolicy(stringPolicyDefinition, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isEqualTo("valueB")
+
+        // 4. Update local policy for admin A
+        ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("valueA_updated"), SYSTEM_USER_ID, adminA)
+
+        // Verifies that A_updated is the resolved policy (since it is now the most recent)
+        resolvedPolicy = devicePolicyEngine.getResolvedPolicy(stringPolicyDefinition, SYSTEM_USER_ID)
+        assertThat(resolvedPolicy).isEqualTo("valueA_updated")
+    }
+
+
     companion object {
         private const val POLICY_SET = PolicyUpdateResult.RESULT_POLICY_SET
         private const val FAILURE_UNKNOWN = PolicyUpdateResult.RESULT_FAILURE_UNKNOWN
