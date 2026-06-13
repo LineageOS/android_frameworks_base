@@ -16,10 +16,7 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
-import android.agenticon.AgentTaskState
-import android.agenticon.AgentTaskUpdate
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
@@ -27,7 +24,9 @@ import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconStl
-import com.android.systemui.agenticon.shared.model.UntrustedIconModel
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -55,13 +54,17 @@ constructor(
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
 
-    override fun setAgentTask(request: AgentTaskUpdate): AgentTaskOutcome {
+    override fun setAgentTask(request: AgentTaskUpdateModel): AgentTaskOutcome {
         if (!StatusBarAgentIcon.isEnabled) {
             return AgentTaskOutcome.Builder().setStateChanged(false).setEventShown(false).build()
         }
 
-        val stateChanged = processState(request.agentTaskState)
-        val eventShown = processEvent(request.agentTaskEvent)
+        // TODO: b/515409127 - If the state is only shown after a whisper is hidden, delay sending
+        // `stateChanged` until the whisper hides.
+        val stateChanged = processState(request.state)
+        // TODO: b/514311839 - The event may not always be shown if Headline is showing a
+        // privacy-sensitive event, in which case `eventShown` should be false.
+        val eventShown = processEvent(request.event)
 
         return AgentTaskOutcome.Builder()
             .setStateChanged(stateChanged)
@@ -69,14 +72,10 @@ constructor(
             .build()
     }
 
-    private fun processEvent(event: AgentTaskEvent?): Boolean {
+    private fun processEvent(event: AgentTaskEventModel?): Boolean {
         if (event == null) return false
-        whisperSceneRepository.text = event.text.toString()
-        whisperSceneRepository.background =
-            event.textBackground?.let {
-                // TODO(b/514311839): Do not hardcode appPackagName
-                UntrustedIconModel(icon = it, contentDescription = null, appPackageName = "")
-            }
+        whisperSceneRepository.text = event.text
+        whisperSceneRepository.background = event.background
         whisperSceneRepository.clickIntent = event.clickAction
 
         whisperTimeoutJob?.cancel()
@@ -99,14 +98,9 @@ constructor(
         return true
     }
 
-    private fun processState(state: AgentTaskState?): Boolean {
+    private fun processState(state: AgentTaskStateModel?): Boolean {
         if (state == null) return false
-        iconSceneRepository.icon =
-            UntrustedIconModel(
-                icon = state.icon,
-                contentDescription = state.contentDescription.toString(),
-                appPackageName = "",
-            )
+        iconSceneRepository.icon = state.icon
         iconSceneRepository.clickIntent = state.clickAction
 
         if (whisperTimeoutJob == null) {

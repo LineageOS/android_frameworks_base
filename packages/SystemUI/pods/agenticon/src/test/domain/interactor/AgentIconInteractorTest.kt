@@ -16,9 +16,6 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.agenticon.AgentTaskEvent
-import android.agenticon.AgentTaskState
-import android.agenticon.AgentTaskUpdate
 import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -29,6 +26,10 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
@@ -55,8 +56,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTask_flagOff_doesNotUpdate() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
-            val update = AgentTaskUpdate.Builder().setAgentTaskState(state).build()
+            val stateIcon = UntrustedIconModel(icon, "Add Icon", "test_package")
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
 
             underTest.setAgentTask(update)
 
@@ -70,8 +72,9 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTask_updatesStateRepositoryAndTransitionsScene() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
-            val update = AgentTaskUpdate.Builder().setAgentTaskState(state).build()
+            val stateIcon = UntrustedIconModel(icon, "Add Icon", "test_package")
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
 
             underTest.setAgentTask(update)
 
@@ -84,8 +87,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
     fun setAgentTask_updatesEventRepositoryAndTransitionsScene() =
         kosmos.runTest {
-            val event = AgentTaskEvent.Builder("Event Text", fakeClickAction).build()
-            val update = AgentTaskUpdate.Builder().setAgentTaskEvent(event).build()
+            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = null, event = event)
 
             underTest.setAgentTask(update)
 
@@ -100,11 +103,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTask_withWhisperBackground_updatesBackgroundRepository() =
         kosmos.runTest {
             val bgIcon = Icon.createWithResource(context, android.R.drawable.ic_menu_edit)
+            val background = UntrustedIconModel(bgIcon, contentDescription = null, "test_package")
             val event =
-                AgentTaskEvent.Builder("Event Text", fakeClickAction)
-                    .setTextBackground(bgIcon)
-                    .build()
-            val update = AgentTaskUpdate.Builder().setAgentTaskEvent(event).build()
+                AgentTaskEventModel(
+                    text = "Event Text",
+                    background = background,
+                    clickAction = fakeClickAction,
+                )
+            val update = AgentTaskUpdateModel(state = null, event = event)
 
             underTest.setAgentTask(update)
 
@@ -116,10 +122,15 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTask_withBothStateAndEvent_transitionsToWhisper() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
-            val event = AgentTaskEvent.Builder("Event Text", fakeClickAction).build()
-            val update =
-                AgentTaskUpdate.Builder().setAgentTaskState(state).setAgentTaskEvent(event).build()
+            val stateIcon =
+                UntrustedIconModel(
+                    icon,
+                    contentDescription = "Add Icon",
+                    appPackageName = "test.package",
+                )
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = event)
 
             underTest.setAgentTask(update)
             runCurrent()
@@ -132,8 +143,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun clearAgentTask_resetsRepositoriesAndTransitionsSceneToGone() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
-            val update = AgentTaskUpdate.Builder().setAgentTaskState(state).build()
+            val stateIcon =
+                UntrustedIconModel(
+                    icon,
+                    contentDescription = "Add Icon",
+                    appPackageName = "test.package",
+                )
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = null)
 
             underTest.setAgentTask(update)
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
@@ -149,10 +166,15 @@ class AgentIconInteractorTest : SysuiTestCase() {
     fun setAgentTaskWithWhisper_returnsToIconSceneAfter5Seconds() =
         kosmos.runTest {
             val icon = Icon.createWithResource(context, android.R.drawable.ic_menu_add)
-            val state = AgentTaskState.Builder(icon, "Add Icon", fakeClickAction).build()
-            val event = AgentTaskEvent.Builder("Event Text", fakeClickAction).build()
-            val update =
-                AgentTaskUpdate.Builder().setAgentTaskState(state).setAgentTaskEvent(event).build()
+            val stateIcon =
+                UntrustedIconModel(
+                    icon,
+                    contentDescription = "Add Icon",
+                    appPackageName = "test.package",
+                )
+            val state = AgentTaskStateModel(stateIcon, fakeClickAction)
+            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val update = AgentTaskUpdateModel(state = state, event = event)
 
             underTest.setAgentTask(update)
             runCurrent()
