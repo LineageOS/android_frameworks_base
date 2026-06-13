@@ -218,8 +218,15 @@ import java.util.List;
         }
     }
 
+    /**
+     * Assembles the fully-qualified name of a table column.
+     *
+     * @param tableName The name of the table.
+     * @param columnName The name of the column.
+     * @return The fully-qualified column name.
+     */
     @NonNull
-    private static String qualify(@NonNull String tableName, @NonNull String columnName) {
+    /* package */ static String qualify(@NonNull String tableName, @NonNull String columnName) {
         return TextUtils.formatSimple("%s.%s", tableName, columnName);
     }
 

@@ -16,8 +16,8 @@
 
 package com.android.internal.view;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.AppearanceRegionProto.APPEARANCE;
-import static android.internal.perfetto.protos.Windowmanagerservice.AppearanceRegionProto.BOUNDS;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.AppearanceRegionProto.APPEARANCE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.AppearanceRegionProto.BOUNDS;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

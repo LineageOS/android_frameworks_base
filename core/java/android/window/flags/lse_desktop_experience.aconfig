@@ -159,6 +159,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_transition_observer_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Registers DesktopScrimController as transition observer to update scrim on transition finished."
+    bug: "519857304"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_use_divider_bar_signal"
     namespace: "lse_desktop_experience"
     description: "Uses the tiling divider bar visibility as the signal for applying desktop scrim for tiled tasks."
@@ -1597,6 +1607,13 @@ flag {
 }
 
 flag {
+    name: "restore_tiling_on_unminimize"
+    namespace: "lse_desktop_experience"
+    description: "Restore tiling when unminimizing a tiled app."
+    bug: "506077986"
+}
+
+flag {
     name: "return_windowless_root_views_in_wmglobal_getwindowview"
     namespace: "lse_desktop_experience"
     description: "Returns matched root views hosted in SurfaceControlViewHost in /n"
@@ -1671,6 +1688,16 @@ flag {
     namespace: "lse_desktop_experience"
     description: "Remove remaining trampoline tasks after trampoline launch."
     bug: "399017806"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "transparent_fullscreen_launch_exit_desktop_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where transparent fullscreen launches incorrectly force-exit desktop mode."
+    bug: "521642112"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

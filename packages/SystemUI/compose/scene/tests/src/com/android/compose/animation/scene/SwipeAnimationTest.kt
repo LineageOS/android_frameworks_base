@@ -30,6 +30,7 @@ import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.mechanics.UserActionGestureFlag
+import com.android.compose.gesture.DynamicFlingSpringSpec
 import com.android.mechanics.DistanceGestureContext
 import com.android.mechanics.ProvidedGestureContext
 import com.android.mechanics.spec.InputDirection
@@ -83,6 +84,7 @@ class SwipeAnimationTest(flags: FlagsParameterization) {
                     decayAnimationSpec =
                         SplineBasedFloatDecayAnimationSpec(Density(1f))
                             .generateDecayAnimationSpec(),
+                    dynamicFlingSpec = DynamicFlingSpringSpec.Default,
                     density = Density(1f),
                     velocityThreshold = 10.dp,
                 )
@@ -237,6 +239,7 @@ class SwipeAnimationTest(flags: FlagsParameterization) {
                     gestureTransformationSpec = { gestureTransformationSpec },
                     decayAnimationSpec =
                         SplineBasedFloatDecayAnimationSpec(density).generateDecayAnimationSpec(),
+                    dynamicFlingSpec = DynamicFlingSpringSpec.Default,
                     density = density,
                     velocityThreshold = velocityThreshold,
                 )

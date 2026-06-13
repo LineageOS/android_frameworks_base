@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.android.systemui.Flags.hsuQsChanges
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
+import com.android.systemui.desktop.domain.interactor.DesktopInteractor
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
@@ -57,6 +58,7 @@ constructor(
     selectedUserInteractor: SelectedUserInteractor,
     private val dualShadeEducationInteractor: DualShadeEducationInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
+    private val desktopInteractor: DesktopInteractor,
     @Assisted private val ignoreTestHarness: Boolean,
 ) : HydratedActivatable() {
 
@@ -70,6 +72,11 @@ constructor(
     val isEditButtonVisible: Boolean by
         selectedUserInteractor.isCurrentUserHeadlessSystemUser
             .map { isHeadlessSystemUser -> !hsuQsChanges() || !isHeadlessSystemUser }
+            .hydratedStateOf(initialValue = false)
+
+    val autoDismissTooltip: Boolean by
+        desktopInteractor.useDesktopStatusBar
+            .map { it && com.android.systemui.Flags.statusBarForDesktop() }
             .hydratedStateOf(initialValue = false)
 
     /** Whether or not the edit mode tooltip should be displayed. */
@@ -144,5 +151,6 @@ constructor(
 
     companion object {
         @VisibleForTesting const val TOOLTIP_APPEARANCE_DELAY_MS = 2000L
+        @VisibleForTesting const val TOOLTIP_DISMISS_DELAY_MS = 5000L
     }
 }

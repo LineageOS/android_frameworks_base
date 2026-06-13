@@ -1649,6 +1649,7 @@ public class DisplayModeDirector {
 
             if (preferredMode == null) {
                 removeUserSettingDisplayPreferredSize(info.displayId);
+                mModeRequestManager.votesReady(info.displayId, info.userPreferredModeId);
                 return;
             }
 

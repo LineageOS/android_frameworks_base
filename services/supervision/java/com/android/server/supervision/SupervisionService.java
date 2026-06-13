@@ -54,6 +54,7 @@ import android.app.supervision.SupervisionManager;
 import android.app.supervision.SupervisionManagerInternal;
 import android.app.supervision.SupervisionRecoveryInfo;
 import android.app.supervision.flags.Flags;
+import android.app.usage.UsageStatsManagerInternal;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -65,6 +66,7 @@ import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
+import android.content.pm.UserPackage;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -94,6 +96,7 @@ import com.android.server.LocalServices;
 import com.android.server.LockGuard;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
+import com.android.server.SystemService.TargetUser;
 import com.android.server.appbinding.AppBindingService;
 import com.android.server.appbinding.AppServiceConnection;
 import com.android.server.appbinding.finders.SupervisionAppServiceFinder;
@@ -103,6 +106,7 @@ import com.android.server.supervision.SupervisionUserData.PolicyData;
 import com.android.server.utils.Slogf;
 
 import java.io.FileDescriptor;
+import java.time.Duration;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -130,6 +134,12 @@ public class SupervisionService extends ISupervisionManager.Stub {
     static final List<String> SYSTEM_ENTITIES =
             List.of(SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
 
+    private static final long LIMIT_REACHED_MS = 0;
+    private static final long WARNING_THRESHOLD_MS = Duration.ofMinutes(5).toMillis();
+
+    public static final long[] APP_USAGE_LIMIT_THRESHOLD_MILLIS =
+            new long[] {LIMIT_REACHED_MS, WARNING_THRESHOLD_MS};
+
     @SystemServerLock(LockGuard.INDEX_SUPERVISION)
     private final Object mLockDoNoUseDirectly = Flags.appBindingServiceRefinement()
             ? LockGuard.installNewLock(LockGuard.INDEX_SUPERVISION)
@@ -148,6 +158,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
     private NotificationManager mNotificationManager;
     private StatsManager mStatsManager;
     private DevicePolicyManager mDevicePolicyManager;
+    private UsageStatsManagerInternal mUsageStatsManagerInternal;
 
     @GuardedBy("getLockObject()")
     final ArrayMap<IBinder, SupervisionListenerRecord> mSupervisionListeners = new ArrayMap<>();
@@ -162,6 +173,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
     private final RoleObserver mRoleObserver = new RoleObserver();
     private final UserLifecycleListener mUserLifecycleListener = new UserLifecycleListener();
+    private final UsageStatsManagerInternal.AppUsageLimitListener mAppUsageLimitListener =
+            new SupervisionAppUsageLimitListener();
 
     public static final boolean DEBUG = false; // DO NOT SUBMIT WITH TRUE
 
@@ -515,14 +528,36 @@ public class SupervisionService extends ISupervisionManager.Stub {
         if (!Flags.enableSupervisionManagerPolicyApis()) {
             return;
         }
+        final List<Policy> policiesToClear;
         synchronized (getLockObject()) {
             SupervisionUserData data = getUserDataLocked(userId);
             if (data.policies.isEmpty()) {
                 return;
             }
+            policiesToClear = data.policies.getPolicies();
             data.policies.clear();
             mSupervisionSettings.saveUserData();
             SupervisionManager.invalidateGetPoliciesCache();
+        }
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            for (Policy policy : policiesToClear) {
+                switch (policy) {
+                    case PackageUsagePolicy pp -> clearPackageUsagePolicy(userId, pp);
+                    default -> {} // No teardown needed for other policy types.
+                }
+            }
+        }
+    }
+
+    private void clearPackageUsagePolicy(@UserIdInt int userId, PackageUsagePolicy policy) {
+        String packageName = policy.getPackageName();
+        int type = policy.getType();
+        switch (type) {
+            case PackageUsagePolicy.TYPE_TIME_LIMIT -> {
+                mUsageStatsManagerInternal.removeAppUsageLimit(
+                        userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
+            }
+            default -> {} // Not needed for other package usage policy types.
         }
     }
 
@@ -540,6 +575,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
             case PackageUsagePolicy.TYPE_BLOCKED -> {
                 if (Flags.enableSupervisionPackageUsageApis()) {
                     setPackageSuspendedForUser(userId, packageName, false);
+                    mUsageStatsManagerInternal.removeAppUsageLimit(
+                            userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
                 }
                 setApplicationHiddenForUser(userId, packageName, true);
                 enablePendingNotificationStateLocked(userId, policy);
@@ -547,6 +584,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
             case PackageUsagePolicy.TYPE_ALLOWED -> {
                 if (Flags.enableSupervisionPackageUsageApis()) {
                     setPackageSuspendedForUser(userId, packageName, false);
+                    mUsageStatsManagerInternal.removeAppUsageLimit(
+                            userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
                 }
                 setApplicationHiddenForUser(userId, packageName, false);
                 enablePendingNotificationStateLocked(userId, policy);
@@ -554,8 +593,28 @@ public class SupervisionService extends ISupervisionManager.Stub {
             case PackageUsagePolicy.TYPE_TIME_LIMIT -> {
                 if (Flags.enableSupervisionPackageUsageApis()) {
                     setApplicationHiddenForUser(userId, packageName, false);
-                    // TODO(b/482425646): Only suspend the package when limit is reached.
-                    setPackageSuspendedForUser(userId, packageName, true);
+                    Duration timeLimit = policy.getTimeLimit();
+                    boolean limitReached = false;
+                    if (timeLimit != null) {
+                        long usageMillis =
+                                mUsageStatsManagerInternal.getDailyUsageMillis(userId, packageName);
+                        if (usageMillis >= timeLimit.toMillis()) {
+                            limitReached = true;
+                        }
+                    }
+                    setPackageSuspendedForUser(userId, packageName, limitReached);
+
+                    if (!limitReached && timeLimit != null) {
+                        mUsageStatsManagerInternal.addAppUsageLimit(
+                                userId,
+                                packageName,
+                                timeLimit.toMillis(),
+                                SupervisionManager.SUPERVISION_SYSTEM_ENTITY,
+                                APP_USAGE_LIMIT_THRESHOLD_MILLIS);
+                    } else {
+                        mUsageStatsManagerInternal.removeAppUsageLimit(
+                                userId, packageName, SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
+                    }
                 }
             }
             default ->
@@ -870,6 +929,21 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
+    private void onUserStarting(@NonNull TargetUser user) {
+        executeOnServiceThread(
+                () -> {
+                    updateSupervisionRoleHolders(user.getUserIdentifier());
+                    if (Flags.enableSyncWithDpm() && !user.isPreCreated()) {
+                        syncStateWithDevicePolicyManager(user.getUserIdentifier());
+                    }
+                    maybeApplyUserRestrictionsFor(user.getUserHandle());
+
+                    if (Flags.enableSupervisionPackageUsageApis()) {
+                        checkAndApplyAppUsageForUser(user.getUserIdentifier());
+                    }
+                });
+    }
+
     /** Returns true if all services that SupervisionService depends on are available. */
     private boolean areAllRequiredServicesAvailable() {
         if (!mServiceReady) {
@@ -895,6 +969,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
         mNotificationManager = mInjector.getNotificationManager();
         mStatsManager = mInjector.getStatsManager();
         mDevicePolicyManager = mInjector.getDevicePolicyManager();
+        mUsageStatsManagerInternal = mInjector.getUsageStatsManagerInternal();
 
         if (mPackageManager != null
                 && mPackageManagerInternal != null
@@ -905,7 +980,8 @@ public class SupervisionService extends ISupervisionManager.Stub {
                 && mKeyguardManager != null
                 && mNotificationManager != null
                 && mStatsManager != null
-                && mDevicePolicyManager != null) {
+                && mDevicePolicyManager != null
+                && mUsageStatsManagerInternal != null) {
             mServiceReady = true;
             registerListenersOnServiceReady();
             executeOnServiceThread(SupervisionManager::invalidateGetPoliciesCache);
@@ -928,6 +1004,10 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         if (Flags.enableSyncWithDpm()) {
             registerProfileOwnerListener();
+        }
+        if (Flags.enableSupervisionPackageUsageApis()) {
+            mUsageStatsManagerInternal.registerAppUsageLimitListener(
+                    SupervisionManager.SUPERVISION_SYSTEM_ENTITY, mAppUsageLimitListener);
         }
     }
 
@@ -1354,6 +1434,26 @@ public class SupervisionService extends ISupervisionManager.Stub {
         }
     }
 
+    private void checkAndApplyAppUsageForUser(@UserIdInt int userId) {
+        List<Policy> policiesToApply = new ArrayList<>();
+        synchronized (getLockObject()) {
+            SupervisionUserData data = getUserDataLocked(userId);
+            if (data.supervisionEnabled) {
+                for (Policy policy : data.policies.getPolicies()) {
+                    if (policy instanceof PackageUsagePolicy
+                            && ((PackageUsagePolicy) policy).getType()
+                                    == PackageUsagePolicy.TYPE_TIME_LIMIT) {
+                        policiesToApply.add(policy);
+                    }
+                }
+            }
+        }
+
+        for (Policy policy : policiesToApply) {
+            applyPolicy(userId, policy);
+        }
+    }
+
     /** Provides local services in a lazy manner. */
     static class Injector {
         public final Context context;
@@ -1381,6 +1481,11 @@ public class SupervisionService extends ISupervisionManager.Stub {
         @Nullable
         DevicePolicyManagerInternal getDpmInternal() {
             return LocalServices.getService(DevicePolicyManagerInternal.class);
+        }
+
+        @Nullable
+        UsageStatsManagerInternal getUsageStatsManagerInternal() {
+            return LocalServices.getService(UsageStatsManagerInternal.class);
         }
 
         @Nullable
@@ -1521,15 +1626,7 @@ public class SupervisionService extends ISupervisionManager.Stub {
 
         @Override
         public void onUserStarting(@NonNull TargetUser user) {
-            mSupervisionService.executeOnServiceThread(
-                    () -> {
-                        mSupervisionService.updateSupervisionRoleHolders(user.getUserIdentifier());
-                        if (Flags.enableSyncWithDpm() && !user.isPreCreated()) {
-                            mSupervisionService.syncStateWithDevicePolicyManager(
-                                    user.getUserIdentifier());
-                        }
-                        mSupervisionService.maybeApplyUserRestrictionsFor(user.getUserHandle());
-                    });
+            mSupervisionService.onUserStarting(user);
         }
     }
 
@@ -1603,6 +1700,89 @@ public class SupervisionService extends ISupervisionManager.Stub {
             synchronized (getLockObject()) {
                 return getUserDataLocked(userId).escrowTokenRequired;
             }
+        }
+    }
+
+    private void handleAppUsageLimitNotification(
+            @UserIdInt int userId,
+            @NonNull String packageName,
+            long remainingUsageMillis,
+            long triggerThresholdMillis) {
+        // TODO(b/482425646): Display heads-up warning notification / UI to user.
+    }
+
+    private void handleAppUsageLimitReached(@UserIdInt int userId, @NonNull String packageName) {
+        PolicyKey policyKey =
+                PolicyKey.builder()
+                        .setType(Policy.PACKAGE_POLICY_IDENTIFIER)
+                        .setPackageName(packageName)
+                        .build();
+        Policy policy;
+        synchronized (getLockObject()) {
+            SupervisionUserData data = getUserDataLocked(userId);
+            if (!data.supervisionEnabled) {
+                return;
+            }
+            policy = data.policies.getPolicy(policyKey);
+        }
+
+        if (policy != null) {
+            applyPolicy(userId, policy);
+        } // else no policy, nothing to apply
+    }
+
+    private final class SupervisionAppUsageLimitListener
+            implements UsageStatsManagerInternal.AppUsageLimitListener {
+        @Override
+        public void onUsageThresholdReached(
+                int userId,
+                @NonNull String packageName,
+                long usageConsumedMillis,
+                long usageRemainingMillis) {
+
+            executeOnServiceThread(
+                    () -> {
+                        synchronized (getLockObject()) {
+                            if (!getUserDataLocked(userId).supervisionEnabled) {
+                                return;
+                            }
+                        }
+
+                        if (usageRemainingMillis <= LIMIT_REACHED_MS) {
+                            handleAppUsageLimitReached(userId, packageName);
+
+                        } else if (usageRemainingMillis <= WARNING_THRESHOLD_MS) {
+                            handleAppUsageLimitNotification(
+                                    userId,
+                                    packageName,
+                                    usageRemainingMillis,
+                                    WARNING_THRESHOLD_MS);
+                        } else if (DEBUG) {
+                            Slogf.w(
+                                    SupervisionLog.TAG,
+                                    "Unexpected usage remaining millis: %d for package: %s",
+                                    usageRemainingMillis,
+                                    packageName);
+                        }
+                    });
+        }
+
+        @Override
+        public void onDailyUsageReset() {
+            executeOnServiceThread(
+                    () -> {
+                        List<Integer> userIds = new ArrayList<>();
+                        synchronized (getLockObject()) {
+                            mSupervisionSettings.forEachUserData(
+                                    (userId, data) -> userIds.add(userId));
+                        }
+
+                        for (int userId : userIds) {
+                            if (mUserManagerInternal.isUserRunning(userId)) {
+                                checkAndApplyAppUsageForUser(userId);
+                            }
+                        }
+                    });
         }
     }
 

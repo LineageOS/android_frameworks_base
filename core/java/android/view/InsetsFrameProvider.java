@@ -16,15 +16,15 @@
 
 package android.view;
 
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.ID;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.TYPE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.SOURCE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.ARBITRARY_RECTANGLE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.FLAGS;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.INSETS_SIZE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.INSETS_SIZE_OVERRIDE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.MINIMAL_INSETS_SIZE_IN_DISPLAY_CUTOUT_SAFE;
-import static android.internal.perfetto.protos.Windowlayoutparams.InsetsFrameProviderProto.BOUNDING_RECTS;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.ID;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.TYPE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.SOURCE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.ARBITRARY_RECTANGLE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.FLAGS;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.INSETS_SIZE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.INSETS_SIZE_OVERRIDE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.MINIMAL_INSETS_SIZE_IN_DISPLAY_CUTOUT_SAFE;
+import static com.android.internal.tracing.winscope.protos.Windowlayoutparams.InsetsFrameProviderProto.BOUNDING_RECTS;
 
 import android.annotation.Hide;
 import android.annotation.IntRange;

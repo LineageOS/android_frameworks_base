@@ -28,9 +28,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * A class encapsulating all the logic for recursive string-array resource resolution.
- */
+/** A class encapsulating all the logic for recursive string-array resource resolution. */
 public class RecursiveStringArrayResourceResolver {
     private static final String IMPORT_PREFIX = "#import:";
     private static final String SEPARATOR = "/";
@@ -46,40 +44,34 @@ public class RecursiveStringArrayResourceResolver {
     }
 
     /**
-     * Resolves a given {@code <string-array/>} resource specified via
-     * {@code rootId} in {@code pkg}. During resolution all values prefixed with
-     * {@link #IMPORT_PREFIX} are expanded and injected
-     * into the final list at the position of the import statement,
-     * pushing all the following values (and their expansions) down.
-     * Circular imports are tracked and skipped to avoid infinite resolution loops without losing
-     * data.
+     * Resolves a given {@code <string-array/>} resource specified via {@code rootId} in {@code
+     * pkg}. During resolution all values prefixed with {@link #IMPORT_PREFIX} are expanded and
+     * injected into the final list at the position of the import statement, pushing all the
+     * following values (and their expansions) down. Circular imports are tracked and skipped to
+     * avoid infinite resolution loops without losing data.
      *
-     * <p>
-     * The import statements are expected in a form of
-     * "{@link #IMPORT_PREFIX}{package}{@link #SEPARATOR}{resourceName}"
-     * If the resource being imported is from the same package, its package can be specified as a
-     * {@link #PWP} shorthand `.`
-     * > e.g.:
-     * >   {@code "#import:com.android.internal/disallowed_apps_managed_user"}
-     * >   {@code "#import:./disallowed_apps_managed_user"}
+     * <p>The import statements are expected in a form of "{@link #IMPORT_PREFIX}{package}{@link
+     * #SEPARATOR}{resourceName}" If the resource being imported is from the same package, its
+     * package can be specified as a {@link #PWP} shorthand `.` > e.g.: > {@code
+     * "#import:com.android.internal/disallowed_apps_managed_user"} > {@code
+     * "#import:./disallowed_apps_managed_user"}
      *
-     * <p>
-     * Any incorrect or unresolvable import statement
-     * will cause the entire resolution to fail with an error.
+     * <p>Any incorrect or unresolvable import statement will cause the entire resolution to fail
+     * with an error.
      *
-     * @param pkg    the package owning the resource
+     * @param pkg the package owning the resource
      * @param rootId the id of the {@code <string-array>} resource within {@code pkg} to start the
-     *               resolution from
-     * @return a flattened list of all the resolved string array values from the root resource
-     * as well as all the imported arrays
+     *     resolution from
+     * @return a flattened list of all the resolved string array values from the root resource as
+     *     well as all the imported arrays
      */
     public Set<String> resolve(String pkg, @ArrayRes int rootId) {
         return resolve(List.of(), pkg, rootId);
     }
 
     /**
-     * A version of resolve that tracks already imported resources
-     * to avoid circular imports and wasted work.
+     * A version of resolve that tracks already imported resources to avoid circular imports and
+     * wasted work.
      *
      * @param cache a list of already resolved packages to be skipped for further resolution
      */
@@ -108,23 +100,19 @@ public class RecursiveStringArrayResourceResolver {
     }
 
     /**
-     * Resolves an import of the {@code <string-array>} resource
-     * in the context of {@code importingPackage} by the provided {@code ref}.
+     * Resolves an import of the {@code <string-array>} resource in the context of {@code
+     * importingPackage} by the provided {@code ref}.
      *
-     * @param cache            a list of already resolved packages to be passed along into chained
-     *                         {@link #resolve} calls
+     * @param cache a list of already resolved packages to be passed along into chained {@link
+     *     #resolve} calls
      * @param importingPackage the package that owns the resource which defined the import being
-     *                         processed.
-     *                         It is also used to expand all {@link #PWP} shorthands in
-     *                         {@code ref}
-     * @param ref              reference to the resource to be imported in a form of
-     *                         "{package}{@link #SEPARATOR}{resourceName}".
-     *                         e.g.: {@code com.android.internal/disallowed_apps_managed_user}
+     *     processed. It is also used to expand all {@link #PWP} shorthands in {@code ref}
+     * @param ref reference to the resource to be imported in a form of "{package}{@link
+     *     #SEPARATOR}{resourceName}". e.g.: {@code
+     *     com.android.internal/disallowed_apps_managed_user}
      */
     private Set<String> resolveImport(
-            Collection<String> cache,
-            String importingPackage,
-            String ref) {
+            Collection<String> cache, String importingPackage, String ref) {
         final var chunks = ref.split(SEPARATOR, 2);
         final var pkg = chunks[0];
         final var name = chunks[1];
@@ -134,10 +122,10 @@ public class RecursiveStringArrayResourceResolver {
         } else {
             resolvedPkg = pkg;
         }
-        @SuppressLint("DiscouragedApi") final var importId = mResources.getIdentifier(
-                /* name = */ name,
-                /* defType = */ "array",
-                /* defPackage = */ resolvedPkg);
+        @SuppressLint("DiscouragedApi")
+        final var importId =
+                mResources.getIdentifier(
+                        /* name= */ name, /* defType= */ "array", /* defPackage= */ resolvedPkg);
         if (importId == 0) {
             throw new Resources.NotFoundException(
                     /* name= */ String.format("%s:array/%s", resolvedPkg, name));

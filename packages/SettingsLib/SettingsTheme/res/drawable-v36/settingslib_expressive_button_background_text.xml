@@ -16,7 +16,7 @@
 -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:color="?android:colorControlHighlight">
+    android:color="@color/settingslib_preference_ripple_color">
     <item android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
         <com.google.android.material.focus.FocusRingDrawable
             app:focusRingsRadius="@dimen/settingslib_expressive_radius_full">

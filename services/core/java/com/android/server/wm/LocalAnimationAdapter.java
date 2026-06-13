@@ -16,8 +16,8 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Animationadapter.AnimationAdapterProto.LOCAL;
-import static android.internal.perfetto.protos.Animationadapter.LocalAnimationAdapterProto.ANIMATION_SPEC;
+import static com.android.internal.tracing.winscope.protos.Animationadapter.AnimationAdapterProto.LOCAL;
+import static com.android.internal.tracing.winscope.protos.Animationadapter.LocalAnimationAdapterProto.ANIMATION_SPEC;
 
 import android.annotation.ColorInt;
 import android.annotation.NonNull;

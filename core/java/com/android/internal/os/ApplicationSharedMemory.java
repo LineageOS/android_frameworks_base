@@ -69,6 +69,10 @@ public class ApplicationSharedMemory implements AutoCloseable {
     public static final int PM_DEVICE_UPGRADING_TRUE = 1;
     // LINT.ThenChange(frameworks/base/core/jni/com_android_internal_os_ApplicationSharedMemory.cpp:pm_device_upgrading_true)
 
+    // LINT.IfChange(max_flags)
+    public static final int MAX_FLAGS = 32;
+    // LINT.ThenChange(core/jni/com_android_internal_os_ApplicationSharedMemory.cpp:max_flags)
+
     private static final boolean DEBUG = false;
     private static final String LOG_TAG = "ApplicationSharedMemory";
 
@@ -395,6 +399,36 @@ public class ApplicationSharedMemory implements AutoCloseable {
         return nativeGetIsDeviceUpgrading(mPtr);
     }
 
+    /**
+     * Sets a configuration bit flag in the shared memory bank.
+     *
+     * @param flagIndex the index of the flag (must be between 0 and MAX_FLAGS - 1).
+     * @param val the boolean value to set.
+     * @throws IllegalArgumentException if the flag index is out of bounds.
+     */
+    public void setBitFlag(int flagIndex, boolean val) {
+        checkMutable();
+        if (flagIndex < 0 || flagIndex >= MAX_FLAGS) {
+            throw new IllegalArgumentException("flagIndex out of bounds: " + flagIndex);
+        }
+        nativeSetBitFlag(mPtr, flagIndex, val);
+    }
+
+    /**
+     * Returns a configuration bit flag from the shared memory bank.
+     *
+     * @param flagIndex the index of the flag (must be between 0 and MAX_FLAGS - 1).
+     * @return the boolean value of the flag.
+     * @throws IllegalArgumentException if the flag index is out of bounds.
+     */
+    public boolean getBitFlag(int flagIndex) {
+        checkMapped();
+        if (flagIndex < 0 || flagIndex >= MAX_FLAGS) {
+            throw new IllegalArgumentException("flagIndex out of bounds: " + flagIndex);
+        }
+        return nativeGetBitFlag(mPtr, flagIndex);
+    }
+
     @FastNative
     private static native void nativeWriteSystemFeaturesCache(long ptr, int[] cache);
 
@@ -412,5 +446,11 @@ public class ApplicationSharedMemory implements AutoCloseable {
 
     @FastNative
     private static native int nativeGetIsDeviceUpgrading(long ptr);
+
+    @CriticalNative
+    private static native void nativeSetBitFlag(long ptr, int flagIndex, boolean val);
+
+    @CriticalNative
+    private static native boolean nativeGetBitFlag(long ptr, int flagIndex);
 
 }

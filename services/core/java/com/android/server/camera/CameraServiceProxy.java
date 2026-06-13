@@ -292,6 +292,8 @@ public class CameraServiceProxy extends SystemService
         public CameraExtensionSessionStats mExtSessionStats;
         private final boolean mSharedMode;
         private final int mInputFormat;
+        private int mExtensionNightModeIndicator;
+        private int mAeMode;
 
         CameraUsageEvent(String cameraId, int facing, String clientName, int apiLevel,
                 boolean isNdk, int action, int latencyMs, int operatingMode, boolean deviceError,
@@ -313,6 +315,8 @@ public class CameraServiceProxy extends SystemService
             mSharedMode = sharedMode;
             mInputFormat = inputFormat;
             mMostRequestedFpsRange = new Range<Integer>(0, 0);
+            mExtensionNightModeIndicator = 0;
+            mAeMode = -1;
         }
 
         public void markCompleted(int internalReconfigure, long requestCount,
@@ -320,7 +324,8 @@ public class CameraServiceProxy extends SystemService
                 List<CameraStreamStats>  streamStats, String userTag,
                 int videoStabilizationMode, boolean usedUltraWide,
                 boolean usedZoomOverride, Range<Integer> mostRequestedFpsRange,
-                CameraExtensionSessionStats extStats, int errorState) {
+                CameraExtensionSessionStats extStats, int errorState,
+                int extensionNightModeIndicator, int aeMode) {
             if (mCompleted) {
                 return;
             }
@@ -338,6 +343,8 @@ public class CameraServiceProxy extends SystemService
             mExtSessionStats = extStats;
             mMostRequestedFpsRange = mostRequestedFpsRange;
             mErrorState = errorState;
+            mExtensionNightModeIndicator = extensionNightModeIndicator;
+            mAeMode = aeMode;
             if (CameraServiceProxy.DEBUG) {
                 Slog.v(TAG, "A camera facing " + cameraFacingToString(mCameraFacing) +
                         " was in use by " + mClientName + " for " +
@@ -445,7 +452,9 @@ public class CameraServiceProxy extends SystemService
                         + ", inputFormat " + mInputFormat
                         + ", mExtSessionStats {type " + extensionType
                         + " isAdvanced " + extensionIsAdvanced
-                        + extensionCaptureFormatDebug + "}");
+                        + extensionCaptureFormatDebug + "}"
+                        + ", extensionNightModeIndicator " + mExtensionNightModeIndicator
+                        + ", aeMode " + mAeMode);
             }
 
             // Convert from CameraStreamStats to CameraStreamProto
@@ -514,7 +523,9 @@ public class CameraServiceProxy extends SystemService
                     mUsedZoomOverride,
                     mMostRequestedFpsRange.getLower(), mMostRequestedFpsRange.getUpper(),
                     extensionCaptureFormat, /* errorState */ mErrorState,
-                    mSharedMode, getMultiResolutionMode(), hasInputStream, mInputFormat);
+                    mSharedMode, getMultiResolutionMode(), hasInputStream, mInputFormat,
+                    mExtensionNightModeIndicator,
+                    mAeMode);
 
         }
 
@@ -1593,6 +1604,8 @@ public class CameraServiceProxy extends SystemService
         int sessionIdx = cameraState.getSessionIndex();
         int errorState = cameraState.getErrorState();
         boolean sharedMode = cameraState.getSharedMode();
+        int extensionNightModeIndicator = cameraState.getExtensionNightModeIndicator();
+        int aeMode = cameraState.getAeMode();
         CameraExtensionSessionStats extSessionStats = cameraState.getExtensionSessionStats();
         Range<Integer> mostRequestedFpsRange = Flags.analytics24q3()
                 ? cameraState.getMostRequestedFpsRange()
@@ -1656,7 +1669,8 @@ public class CameraServiceProxy extends SystemService
                                 /*resultErrorCount*/0, /*deviceError*/false, streamStats,
                                 /*userTag*/"", /*videoStabilizationMode*/-1, /*usedUltraWide*/false,
                                 /*usedZoomOverride*/false, new Range<Integer>(0, 0),
-                                new CameraExtensionSessionStats(), errorState);
+                                new CameraExtensionSessionStats(),
+                                errorState, 0, -1);
                         mCameraEventHistory.add(oldEvent);
                     }
                     break;
@@ -1668,7 +1682,8 @@ public class CameraServiceProxy extends SystemService
                         doneEvent.markCompleted(internalReconfigureCount, requestCount,
                                 resultErrorCount, deviceError, streamStats, userTag,
                                 videoStabilizationMode, usedUltraWide, usedZoomOverride,
-                                mostRequestedFpsRange, extSessionStats, errorState);
+                                mostRequestedFpsRange, extSessionStats,
+                                errorState, extensionNightModeIndicator, aeMode);
                         mCameraEventHistory.add(doneEvent);
                         // Do not double count device error
                         deviceError = false;

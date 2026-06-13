@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 # Copyright (C) 2026 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -13,6 +15,7 @@
 # limitations under the License.
 
 import argparse
+import logging
 import os
 import sys
 
@@ -22,12 +25,32 @@ import restart
 import shell_cmd_statusbar
 
 DEFAULT_PATH = "frameworks/base/packages/SystemUI"
+
+
+class StdLoggingHandler(logging.Handler):
+    def __init__(self):
+        super().__init__()
+
+    def emit(self, record):
+        if record.levelno < logging.WARNING:
+            print(record.getMessage())
+        else:
+            print(record.getMessage(), file=sys.stderr)
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="""Commands for working with SystemUI
 
 This includes commands for working with Pods, Plugins, as well as the ability to restart SystemUI.
 """,
+    )
+
+
+    parser.add_argument(
+        "--log-level",
+        choices=["INFO", "WARN", "ERROR"],
+        default="INFO",
+        help="Amount of output to spew. Defaults to INFO."
     )
 
     parser.add_argument(
@@ -55,10 +78,20 @@ Defaults to `{DEFAULT_PATH}`.
     if args.path is None:
         args.path = [DEFAULT_PATH]
 
+    match args.log_level:
+        case "WARN":
+            log_level = logging.WARN
+        case "ERROR":
+            log_level = logging.ERROR
+        case _:
+            log_level = logging.INFO
+
+    logging.basicConfig(level=log_level, format="%(message)s", handlers=[StdLoggingHandler()])
+
     # make paths absolute relative to the build top
     build_top = os.environ["ANDROID_BUILD_TOP"] + os.path.sep
     args.path = [p if os.path.isabs(p) else build_top + p for p in args.path]
 
     os.chdir(build_top)
 
-    args.func(args)
+    args.func(args, logger=logging.getLogger(__name__))

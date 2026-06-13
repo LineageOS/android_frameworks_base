@@ -1820,8 +1820,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Наложение № <xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g> х <xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> тчк/дюйм"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", безопасный"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Некоторый защищенный контент не будет показываться на вашем устройстве."</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Забыли графический ключ?"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Неправильный графический ключ"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Неправильный пароль"</string>
@@ -2188,21 +2187,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Это приложение защищено блокировкой."</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Чтобы получить доступ к приложению на этом экране, подтвердите личность на другом устройстве."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Закрыть доступ к приложению \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"В целях безопасности доступ к этому приложению можете получить только вы, используя выбранные способы разблокировки (%1$s или %2$s)."</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"В целях безопасности доступ к этому приложению можете получить только вы, используя выбранный способ разблокировки (%1$s)."</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"В целях безопасности это приложение доступно только вам по PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"В целях безопасности это приложение доступно только вам по графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"В целях безопасности это приложение доступно только вам по паролю."</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"В целях безопасности это приложение доступно только вам по отпечатку пальца или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"В целях безопасности это приложение доступно только вам по отпечатку пальца или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"В целях безопасности это приложение доступно только вам по отпечатку пальца или паролю."</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"В целях безопасности это приложение доступно только вам по фейсконтролю или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"В целях безопасности это приложение доступно только вам по фейсконтролю или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"В целях безопасности это приложение доступно только вам по фейсконтролю или паролю."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или PIN-коду."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или графическому ключу."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"В целях безопасности это приложение доступно только вам по отпечатку пальца, фейсконтролю или паролю."</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Если закрыть доступ к приложению"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Содержание уведомлений будет скрыто."</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджеты и ярлыки будут удалены."</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"ИИ-агенты и сервисы, которым вы разрешили доступ к данным приложения \"%1$s\", по-прежнему смогут их использовать."</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Закрыть доступ"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Фейсконтроль"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Разблокир. по лицу"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Разблокировка по отпечатку пальца"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Разблокировка по отпечатку пальца, фейсконтроль"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Разблокировка по отпечатку пальца и лицу"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"пароль"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"графический ключ"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN-код"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Фото по-прежнему могут показываться в других приложениях"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Приложения с доступом к вашим фото"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Файлы по-прежнему могут показываться в других приложениях"</string>
@@ -2738,8 +2739,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" удалено."</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Теперь тебе доступно приложение \"<xliff:g id="APP_NAME">%1$s</xliff:g>\"."</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Приложение приостановлено"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Сегодня вы достигли ограничения по времени для приложения \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" на этом устройстве. Лимит, установленный родителем, обновится завтра."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Посмотреть ограничения для приложений"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Транслировать другим"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"перетаскиваемый разделитель"</string>

@@ -3745,6 +3745,10 @@ class PackageManagerShellCommand extends ShellCommand {
                     sessionParams.installFlags |=
                             PackageManager.INSTALL_BYPASS_LOW_TARGET_SDK_BLOCK;
                     break;
+                case "--allow-persistent":
+                    sessionParams.installFlags |=
+                            PackageManager.INSTALL_PERSISTENT_APP;
+                    break;
                 case "--ignore-dexopt-profile":
                     sessionParams.installFlags |= PackageManager.INSTALL_IGNORE_DEXOPT_PROFILE;
                     break;
@@ -5118,6 +5122,8 @@ class PackageManagerShellCommand extends ShellCommand {
                 + "#compiler_filters");
         pw.println("          or 'skip'");
         pw.println("      --force-verification: if set, enable the verification for this install");
+        pw.println("      --allow-persistent: allow updating persistent apps on userdebug/eng "
+                + "builds");
         if (!Flags.sdkDependencyInstallerDeprecation()) {
             pw.println("      --disable-auto-install-dependencies: if set, any missing shared");
             pw.println("          library dependencies will not be auto-installed");

@@ -160,6 +160,7 @@ java_library {
         ":framework-configinfrastructure-ravenwood-sources",
         ":framework-ravenwood-sources",
         ":services.fakes-sources",
+        ":ravenwood-test-annotations",
         "runtime/src-ravenwood-junit-impl/**/*.java",
         "runtime/src-ravenwood-junit-common/**/*.java",
     ],
@@ -201,6 +202,7 @@ java_device_for_host {
 java_library {
     name: "ravenwood-junit",
     srcs: [
+        ":ravenwood-test-annotations",
         "runtime/src-ravenwood-junit-common/**/*.java",
         "runtime/src-ravenwood-junit-stub/**/*.java",
     ],

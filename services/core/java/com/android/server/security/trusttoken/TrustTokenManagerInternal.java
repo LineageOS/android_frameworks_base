@@ -28,4 +28,6 @@ interface TrustTokenManagerInternal {
             OutcomeReceiver<Void, Throwable> callback);
 
     void cleanUpDatabase();
+
+    void repair();
 }

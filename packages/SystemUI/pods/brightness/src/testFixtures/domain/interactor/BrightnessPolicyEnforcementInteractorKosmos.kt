@@ -20,7 +20,7 @@ import com.android.systemui.brightness.data.repository.brightnessPolicyRepositor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.activityStarter
 
-val Kosmos.brightnessPolicyEnforcementInteractor by
+val Kosmos.brightnessPolicyEnforcementInteractor: BrightnessPolicyEnforcementInteractor by
     Kosmos.Fixture {
         BrightnessPolicyEnforcementInteractorImpl(brightnessPolicyRepository, activityStarter)
     }

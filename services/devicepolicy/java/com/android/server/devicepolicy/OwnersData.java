@@ -102,8 +102,7 @@ class OwnersData {
     private static final String ATTR_SUSPENDED_PACKAGES_MIGRATED = "suspendedPackagesMigrated";
     private static final String ATTR_RESET_PASSWORD_WITH_TOKEN_MIGRATED =
             "resetPasswordWithTokenMigrated";
-    private static final String ATTR_MEMORY_TAGGING_MIGRATED =
-            "memoryTaggingMigrated";
+    private static final String ATTR_MEMORY_TAGGING_MIGRATED = "memoryTaggingMigrated";
     private static final String ATTR_SET_APPLICATION_RESTRICTIONS_MIGRATED =
             "setApplicationRestrictionsMigrated";
     private static final String ATTR_SET_KEYGUARD_DISABLED_FEATURES_MIGRATED =
@@ -112,10 +111,8 @@ class OwnersData {
             "crossProfileWidgetProviderMigrated";
     private static final String ATTR_PERMISSION_GRANT_STATE_MIGRATED =
             "permissionGrantStateMigrated";
-    private static final String ATTR_COMMON_CRITERIA_MODE_MIGRATED =
-            "commonCriteriaModeMigrated";
-    private static final String ATTR_LOCKSCREEN_INFO_MIGRATED =
-            "lockScreenInfoMigrated";
+    private static final String ATTR_COMMON_CRITERIA_MODE_MIGRATED = "commonCriteriaModeMigrated";
+    private static final String ATTR_LOCKSCREEN_INFO_MIGRATED = "lockScreenInfoMigrated";
 
     private static final String ATTR_MIGRATED_POST_UPGRADE = "migratedPostUpgrade";
 
@@ -127,16 +124,17 @@ class OwnersData {
     boolean mDeviceManaged = false;
 
     // The multiuser managed device state.
-    @MultiuserManagedDeviceProvisioningState int mMultiuserManagedDeviceProvisioningState =
+    @MultiuserManagedDeviceProvisioningState
+    int mMultiuserManagedDeviceProvisioningState =
             MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 
     // Device owner type for a managed device.
     final ArrayMap<String, Integer> mDeviceOwnerTypes = new ArrayMap<>();
 
-    /** @deprecated moved to {@link ActiveAdmin#protectedPackages}. */
-    @Deprecated
-    @Nullable
-    ArrayMap<String, List<String>> mDeviceOwnerProtectedPackages;
+    /**
+     * @deprecated moved to {@link ActiveAdmin#protectedPackages}.
+     */
+    @Deprecated @Nullable ArrayMap<String, List<String>> mDeviceOwnerProtectedPackages;
 
     // Internal state for the profile owner packages.
     final ArrayMap<Integer, OwnerInfo> mProfileOwners = new ArrayMap<>();
@@ -147,8 +145,7 @@ class OwnersData {
     LocalDate mSystemUpdateFreezeEnd;
 
     // Pending OTA info if there is one.
-    @Nullable
-    SystemUpdateInfo mSystemUpdateInfo;
+    @Nullable SystemUpdateInfo mSystemUpdateInfo;
     private final PolicyPathProvider mPathProvider;
 
     boolean mMigratedToPolicyEngine = false;
@@ -166,8 +163,7 @@ class OwnersData {
 
     boolean mPoliciesMigratedPostUpdate = false;
 
-    @Nullable
-    String mDeviceControllerPackage;
+    @Nullable String mDeviceControllerPackage;
 
     OwnersData(PolicyPathProvider pathProvider) {
         mPathProvider = pathProvider;
@@ -183,8 +179,11 @@ class OwnersData {
         OwnerInfo profileOwner = mProfileOwners.get(mDeviceOwnerUserId);
         ComponentName admin = profileOwner != null ? profileOwner.admin : null;
         if (mDeviceOwner != null && admin != null) {
-            Slog.w(TAG, String.format("User %d has both DO and PO, which is not supported",
-                    mDeviceOwnerUserId));
+            Slog.w(
+                    TAG,
+                    String.format(
+                            "User %d has both DO and PO, which is not supported",
+                            mDeviceOwnerUserId));
         }
     }
 
@@ -223,10 +222,13 @@ class OwnersData {
                 pw.println();
             }
             pw.println("Is Device Managed: " + mDeviceManaged);
-            pw.println("Multiuser Managed Device Provisioning State: "
-            + mMultiuserManagedDeviceProvisioningState
-            + " (" + multiuserManagedDeviceProvisioningStateToString(
-                    mMultiuserManagedDeviceProvisioningState) +")");
+            pw.println(
+                    "Multiuser Managed Device Provisioning State: "
+                            + mMultiuserManagedDeviceProvisioningState
+                            + " ("
+                            + multiuserManagedDeviceProvisioningStateToString(
+                                    mMultiuserManagedDeviceProvisioningState)
+                            + ")");
             pw.println("Device Controller Package: " + mDeviceControllerPackage);
             needBlank = true;
         }
@@ -260,8 +262,8 @@ class OwnersData {
             if (needBlank) {
                 pw.println();
             }
-            pw.println("System update freeze record: "
-                    + getSystemUpdateFreezePeriodRecordAsString());
+            pw.println(
+                    "System update freeze record: " + getSystemUpdateFreezePeriodRecordAsString());
             needBlank = true;
         }
     }
@@ -379,7 +381,7 @@ class OwnersData {
                             break;
                         case TypedXmlPullParser.END_TAG:
                             depth--;
-                            // fallthrough
+                        // fallthrough
                         default:
                             continue;
                     }
@@ -427,7 +429,6 @@ class OwnersData {
                 out.startTag(null, TAG_DEVICE_OWNER_CONTEXT);
                 out.attributeInt(null, ATTR_USERID, mDeviceOwnerUserId);
                 out.endTag(null, TAG_DEVICE_OWNER_CONTEXT);
-
             }
 
             if (Flags.multiUserManagementDeviceProvisioning()) {
@@ -436,7 +437,9 @@ class OwnersData {
                     out.endTag(null, TAG_DEVICE_MANAGED);
                 }
                 out.startTag(null, TAG_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE);
-                out.attributeInt(null, ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
+                out.attributeInt(
+                        null,
+                        ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
                         mMultiuserManagedDeviceProvisioningState);
                 out.endTag(null, TAG_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE);
 
@@ -484,46 +487,52 @@ class OwnersData {
             out.attributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, mSecurityLoggingMigrated);
 
             if (Flags.unmanagedModeMigration()) {
-                out.attributeBoolean(null, ATTR_REQUIRED_PASSWORD_COMPLEXITY_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_REQUIRED_PASSWORD_COMPLEXITY_MIGRATED,
                         mRequiredPasswordComplexityMigrated);
             }
             if (Flags.suspendPackagesCoexistence()) {
-                out.attributeBoolean(null, ATTR_SUSPENDED_PACKAGES_MIGRATED,
-                        mSuspendedPackagesMigrated);
-
+                out.attributeBoolean(
+                        null, ATTR_SUSPENDED_PACKAGES_MIGRATED, mSuspendedPackagesMigrated);
             }
             if (Flags.resetPasswordWithTokenCoexistence()) {
-                out.attributeBoolean(null, ATTR_RESET_PASSWORD_WITH_TOKEN_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_RESET_PASSWORD_WITH_TOKEN_MIGRATED,
                         mResetPasswordWithTokenMigrated);
             }
             if (Flags.appRestrictionsCoexistence()) {
-                out.attributeBoolean(null, ATTR_SET_APPLICATION_RESTRICTIONS_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_SET_APPLICATION_RESTRICTIONS_MIGRATED,
                         mSetApplicationRestrictionsMigrated);
             }
-            out.attributeBoolean(null, ATTR_MEMORY_TAGGING_MIGRATED,
-                    mMemoryTaggingMigrated);
+            out.attributeBoolean(null, ATTR_MEMORY_TAGGING_MIGRATED, mMemoryTaggingMigrated);
             if (Flags.setKeyguardDisabledFeaturesCoexistence()) {
-                out.attributeBoolean(null, ATTR_SET_KEYGUARD_DISABLED_FEATURES_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_SET_KEYGUARD_DISABLED_FEATURES_MIGRATED,
                         mSetKeyguardDisabledFeaturesMigrated);
             }
             if (Flags.setPermissionGrantStateCoexistence()) {
-                out.attributeBoolean(null, ATTR_PERMISSION_GRANT_STATE_MIGRATED,
-                        mPermissionGrantStateMigrated);
+                out.attributeBoolean(
+                        null, ATTR_PERMISSION_GRANT_STATE_MIGRATED, mPermissionGrantStateMigrated);
             }
             if (Flags.crossProfileWidgetProviderBulkApis()) {
-                out.attributeBoolean(null, ATTR_CROSS_PROFILE_WIDGET_PROVIDER_MIGRATED,
+                out.attributeBoolean(
+                        null,
+                        ATTR_CROSS_PROFILE_WIDGET_PROVIDER_MIGRATED,
                         mCrossProfileWidgetProviderMigrated);
             }
             if (Flags.commonCriteriaModeCoexistence()) {
-                out.attributeBoolean(null, ATTR_COMMON_CRITERIA_MODE_MIGRATED,
-                        mCommonCriteriaModeMigrated);
+                out.attributeBoolean(
+                        null, ATTR_COMMON_CRITERIA_MODE_MIGRATED, mCommonCriteriaModeMigrated);
             }
             if (Flags.lockscreenInfoCoexistence()) {
-                out.attributeBoolean(null, ATTR_LOCKSCREEN_INFO_MIGRATED,
-                        mLockScreenInfoMigrated);
+                out.attributeBoolean(null, ATTR_LOCKSCREEN_INFO_MIGRATED, mLockScreenInfoMigrated);
             }
             out.endTag(null, TAG_POLICY_ENGINE_MIGRATION);
-
         }
 
         @Override
@@ -541,18 +550,20 @@ class OwnersData {
                     break;
                 case TAG_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE:
                     mMultiuserManagedDeviceProvisioningState =
-                            parser.getAttributeInt(null,
-                            ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
+                            parser.getAttributeInt(
+                                    null,
+                                    ATTR_MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE,
                                     MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
                     break;
                 case TAG_DEVICE_CONTROLLER_PACKAGE:
                     mDeviceControllerPackage = parser.getAttributeValue(null, ATTR_PACKAGE);
                     break;
-                case TAG_DEVICE_OWNER_CONTEXT: {
-                    mDeviceOwnerUserId =
-                            parser.getAttributeInt(null, ATTR_USERID, mDeviceOwnerUserId);
-                    break;
-                }
+                case TAG_DEVICE_OWNER_CONTEXT:
+                    {
+                        mDeviceOwnerUserId =
+                                parser.getAttributeInt(null, ATTR_USERID, mDeviceOwnerUserId);
+                        break;
+                    }
                 case TAG_SYSTEM_UPDATE_POLICY:
                     mSystemUpdatePolicy = SystemUpdatePolicy.restoreFromXml(parser);
                     break;
@@ -574,8 +585,9 @@ class OwnersData {
                     break;
                 case TAG_DEVICE_OWNER_TYPE:
                     String packageName = parser.getAttributeValue(null, ATTR_PACKAGE);
-                    int deviceOwnerType = parser.getAttributeInt(
-                            null, ATTR_DEVICE_OWNER_TYPE_VALUE, DEVICE_OWNER_TYPE_DEFAULT);
+                    int deviceOwnerType =
+                            parser.getAttributeInt(
+                                    null, ATTR_DEVICE_OWNER_TYPE_VALUE, DEVICE_OWNER_TYPE_DEFAULT);
                     mDeviceOwnerTypes.put(packageName, deviceOwnerType);
                     break;
                 // Deprecated fields below.
@@ -592,51 +604,62 @@ class OwnersData {
                     mDeviceOwnerProtectedPackages.put(packageName, protectedPackages);
                     break;
                 case TAG_POLICY_ENGINE_MIGRATION:
-                    mMigratedToPolicyEngine = parser.getAttributeBoolean(
-                            null, ATTR_MIGRATED_TO_POLICY_ENGINE, false);
-                    mPoliciesMigratedPostUpdate = parser.getAttributeBoolean(
-                            null, ATTR_MIGRATED_POST_UPGRADE, false);
+                    mMigratedToPolicyEngine =
+                            parser.getAttributeBoolean(null, ATTR_MIGRATED_TO_POLICY_ENGINE, false);
+                    mPoliciesMigratedPostUpdate =
+                            parser.getAttributeBoolean(null, ATTR_MIGRATED_POST_UPGRADE, false);
                     mSecurityLoggingMigrated =
                             parser.getAttributeBoolean(null, ATTR_SECURITY_LOG_MIGRATED, false);
-                    mRequiredPasswordComplexityMigrated = Flags.unmanagedModeMigration()
-                            && parser.getAttributeBoolean(null,
-                                    ATTR_REQUIRED_PASSWORD_COMPLEXITY_MIGRATED, false);
-                    mSuspendedPackagesMigrated = Flags.suspendPackagesCoexistence()
-                            && parser.getAttributeBoolean(null,
-                                    ATTR_SUSPENDED_PACKAGES_MIGRATED, false);
-                    mResetPasswordWithTokenMigrated = Flags.resetPasswordWithTokenCoexistence()
-                            && parser.getAttributeBoolean(null,
-                            ATTR_RESET_PASSWORD_WITH_TOKEN_MIGRATED, false);
-                    mMemoryTaggingMigrated = parser.getAttributeBoolean(null,
-                            ATTR_MEMORY_TAGGING_MIGRATED, false);
+                    mRequiredPasswordComplexityMigrated =
+                            Flags.unmanagedModeMigration()
+                                    && parser.getAttributeBoolean(
+                                            null,
+                                            ATTR_REQUIRED_PASSWORD_COMPLEXITY_MIGRATED,
+                                            false);
+                    mSuspendedPackagesMigrated =
+                            Flags.suspendPackagesCoexistence()
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_SUSPENDED_PACKAGES_MIGRATED, false);
+                    mResetPasswordWithTokenMigrated =
+                            Flags.resetPasswordWithTokenCoexistence()
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_RESET_PASSWORD_WITH_TOKEN_MIGRATED, false);
+                    mMemoryTaggingMigrated =
+                            parser.getAttributeBoolean(null, ATTR_MEMORY_TAGGING_MIGRATED, false);
                     mSetApplicationRestrictionsMigrated =
                             Flags.appRestrictionsCoexistence()
-                                    && parser.getAttributeBoolean(null,
-                                    ATTR_SET_APPLICATION_RESTRICTIONS_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null,
+                                            ATTR_SET_APPLICATION_RESTRICTIONS_MIGRATED,
+                                            false);
                     mSetKeyguardDisabledFeaturesMigrated =
                             Flags.setKeyguardDisabledFeaturesCoexistence()
-                                    && parser.getAttributeBoolean(null,
-                                    ATTR_SET_KEYGUARD_DISABLED_FEATURES_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null,
+                                            ATTR_SET_KEYGUARD_DISABLED_FEATURES_MIGRATED,
+                                            false);
                     mPermissionGrantStateMigrated =
                             Flags.setPermissionGrantStateCoexistence()
-                                    && parser.getAttributeBoolean(null,
-                                    ATTR_PERMISSION_GRANT_STATE_MIGRATED, false);
-                    mCrossProfileWidgetProviderMigrated = Flags.crossProfileWidgetProviderBulkApis()
-                            && parser.getAttributeBoolean(null,
-                            ATTR_CROSS_PROFILE_WIDGET_PROVIDER_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_PERMISSION_GRANT_STATE_MIGRATED, false);
+                    mCrossProfileWidgetProviderMigrated =
+                            Flags.crossProfileWidgetProviderBulkApis()
+                                    && parser.getAttributeBoolean(
+                                            null,
+                                            ATTR_CROSS_PROFILE_WIDGET_PROVIDER_MIGRATED,
+                                            false);
                     mCommonCriteriaModeMigrated =
                             Flags.commonCriteriaModeCoexistence()
-                                    && parser.getAttributeBoolean(null,
-                                    ATTR_COMMON_CRITERIA_MODE_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_COMMON_CRITERIA_MODE_MIGRATED, false);
                     mLockScreenInfoMigrated =
                             Flags.lockscreenInfoCoexistence()
-                                    && parser.getAttributeBoolean(null,
-                                    ATTR_LOCKSCREEN_INFO_MIGRATED, false);
+                                    && parser.getAttributeBoolean(
+                                            null, ATTR_LOCKSCREEN_INFO_MIGRATED, false);
                     break;
                 default:
                     Slog.e(TAG, "Unexpected tag: " + tag);
                     return false;
-
             }
             return true;
         }
@@ -675,7 +698,6 @@ class OwnersData {
                 default:
                     Slog.e(TAG, "Unexpected tag: " + tag);
                     return false;
-
             }
             return true;
         }
@@ -688,8 +710,11 @@ class OwnersData {
         public String remoteBugreportHash;
         public boolean isOrganizationOwnedDevice;
 
-        OwnerInfo(ComponentName admin, String remoteBugreportUri,
-                String remoteBugreportHash, boolean isOrganizationOwnedDevice) {
+        OwnerInfo(
+                ComponentName admin,
+                String remoteBugreportUri,
+                String remoteBugreportHash,
+                boolean isOrganizationOwnedDevice) {
             this.admin = admin;
             this.packageName = admin.getPackageName();
             this.remoteBugreportUri = remoteBugreportUri;

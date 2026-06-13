@@ -16,8 +16,6 @@
 
 package android.view;
 
-import static android.internal.perfetto.protos.Insetscontroller.InsetsControllerProto.CONTROL;
-import static android.internal.perfetto.protos.Insetscontroller.InsetsControllerProto.STATE;
 import static android.os.Trace.TRACE_TAG_VIEW;
 import static android.view.InsetsSource.ID_IME;
 import static android.view.InsetsSource.ID_IME_CAPTION_BAR;
@@ -29,6 +27,8 @@ import static android.view.WindowInsets.Type.captionBar;
 import static android.view.WindowInsets.Type.ime;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
+import static com.android.internal.tracing.winscope.protos.Insetscontroller.InsetsControllerProto.CONTROL;
+import static com.android.internal.tracing.winscope.protos.Insetscontroller.InsetsControllerProto.STATE;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;

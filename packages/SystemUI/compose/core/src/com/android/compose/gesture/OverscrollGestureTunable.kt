@@ -32,7 +32,7 @@ internal fun rememberTunableOffsetOverscrollSpring(): FiniteAnimationSpec<Float>
     return overscrollGestureTunable.overscrollSpring.rememberSpatialSpringSpec()
 }
 
-/** Creates an [OverscrollDistanceConverter] from this [OverscrollGestureTunable] configuration. */
+/** Creates a [OverscrollDistanceConverter] from this [OverscrollGestureTunable] configuration. */
 internal fun OverscrollGestureTunable.createOverscrollDistanceConverter(
     density: Density
 ): OverscrollDistanceConverter =
@@ -45,6 +45,16 @@ internal fun OverscrollGestureTunable.createOverscrollDistanceConverter(
                 TanhOverscrollDistanceConverter()
         }
     }
+
+/** Creates an [DynamicFlingSpringSpec] from this [OverscrollGestureTunable] configuration. */
+fun OverscrollGestureTunable.createDynamicFlingSpringSpec(): DynamicFlingSpringSpec {
+    val stiffness = dynamicFlingSpring.stiffness.coerceIn(1f, 5000f)
+    val sensitivity = dynamicFlingSpring.sensitivity.coerceIn(0.05f, 1f)
+    val minDamping = dynamicFlingSpring.minDamping.coerceIn(0f, 1f)
+    val maxDamping = dynamicFlingSpring.maxDamping.coerceIn(minDamping, 1f)
+
+    return DynamicFlingSpringSpec(stiffness, sensitivity, minDamping..maxDamping)
+}
 
 private fun Density.createTanhDistanceConverter(
     tanhStrategy: TanhOverscrollStrategy

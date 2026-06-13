@@ -32,11 +32,11 @@ import com.android.server.LocalServices;
 
 import java.util.Objects;
 
-//TODO(b/172376923): add unit tests
+// TODO(b/172376923): add unit tests
 
 /**
- * {@code DevicePolicySafetyChecker} implementation that overrides the real checker for just
- * one command.
+ * {@code DevicePolicySafetyChecker} implementation that overrides the real checker for just one
+ * command.
  *
  * <p>Used only for debugging and CTS tests.
  */
@@ -54,16 +54,25 @@ final class OneTimeSafetyChecker implements DevicePolicySafetyChecker {
 
     private boolean mDone;
 
-    OneTimeSafetyChecker(DevicePolicyManagerService service,
-            @DevicePolicyOperation int operation, @OperationSafetyReason int reason) {
+    OneTimeSafetyChecker(
+            DevicePolicyManagerService service,
+            @DevicePolicyOperation int operation,
+            @OperationSafetyReason int reason) {
         mService = Objects.requireNonNull(service);
         mOperation = operation;
         mReason = reason;
         mRealSafetyChecker = service.getDevicePolicySafetyChecker();
-        Slog.i(TAG, "OneTimeSafetyChecker constructor: operation=" + operationToString(operation)
-                + ", reason=" + operationSafetyReasonToString(reason)
-                + ", realChecker=" + mRealSafetyChecker
-                + ", maxDuration=" + SELF_DESTRUCT_TIMEOUT_MS + "ms");
+        Slog.i(
+                TAG,
+                "OneTimeSafetyChecker constructor: operation="
+                        + operationToString(operation)
+                        + ", reason="
+                        + operationSafetyReasonToString(reason)
+                        + ", realChecker="
+                        + mRealSafetyChecker
+                        + ", maxDuration="
+                        + SELF_DESTRUCT_TIMEOUT_MS
+                        + "ms");
         mHandler.postDelayed(() -> selfDestruct(), SELF_DESTRUCT_TIMEOUT_MS);
     }
 
@@ -76,12 +85,16 @@ final class OneTimeSafetyChecker implements DevicePolicySafetyChecker {
         if (operation == mOperation) {
             reason = mReason;
         } else {
-            Slog.wtf(TAG, "invalid call to isDevicePolicyOperationSafe(): asked for " + name
-                    + ", should be " + operationToString(mOperation));
+            Slog.wtf(
+                    TAG,
+                    "invalid call to isDevicePolicyOperationSafe(): asked for "
+                            + name
+                            + ", should be "
+                            + operationToString(mOperation));
         }
         String reasonName = operationSafetyReasonToString(reason);
-        DevicePolicyManagerLiteInternal dpmi = LocalServices
-                .getService(DevicePolicyManagerLiteInternal.class);
+        DevicePolicyManagerLiteInternal dpmi =
+                LocalServices.getService(DevicePolicyManagerLiteInternal.class);
 
         Slog.i(TAG, "notifying " + reasonName + " is UNSAFE");
         dpmi.notifyUnsafeOperationStateChanged(this, reason, /* isSafe= */ false);
@@ -129,8 +142,12 @@ final class OneTimeSafetyChecker implements DevicePolicySafetyChecker {
 
     @Override
     public String toString() {
-        return "OneTimeSafetyChecker[id=" + System.identityHashCode(this)
-                + ", reason=" + operationSafetyReasonToString(mReason)
-                + ", operation=" + operationToString(mOperation) + ']';
+        return "OneTimeSafetyChecker[id="
+                + System.identityHashCode(this)
+                + ", reason="
+                + operationSafetyReasonToString(mReason)
+                + ", operation="
+                + operationToString(mOperation)
+                + ']';
     }
 }

@@ -318,7 +318,7 @@ public final class PolicyDefinition<V> {
                     new BooleanPolicySerializer(),
                     Flags::personalAppsSuspendedInEngineV2);
 
-    static PolicyDefinition<Boolean> USB_DATA_SIGNALING =
+    public static PolicyDefinition<Boolean> USB_DATA_SIGNALING =
             new PolicyDefinition<>(
                     new NoArgsPolicyKey(DevicePolicyIdentifiers.USB_DATA_SIGNALING_POLICY),
                     // usb data signaling is enabled by default, hence disabling it is more

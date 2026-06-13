@@ -18,11 +18,18 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.graphics.Rect
+import android.os.Binder
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.SurfaceControl
+import android.view.WindowManager.TRANSIT_OPEN
+import android.window.IWindowContainerToken
+import android.window.TransitionInfo.Change
+import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.TransitionInfoBuilder
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -34,6 +41,7 @@ import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekS
 import com.android.wm.shell.shared.desktopmode.DesktopScrimListener
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.transition.Transitions
 import junit.framework.Assert.assertFalse
 import junit.framework.Assert.assertTrue
 import org.junit.Before
@@ -70,6 +78,7 @@ class DesktopScrimControllerTest : ShellTestCase() {
     private val shellExecutor = TestShellExecutor()
     private val shellInit = mock<ShellInit>()
     private val desktopHomeScreenPeekState = mock<DesktopHomeScreenPeekState>()
+    private val transitions = mock<Transitions>()
     private val expandedTasks = mutableListOf<Int>()
     private val deskIds = mutableListOf(DEFAULT_DISPLAY)
     private val desktopRepository = mock<DesktopRepository>()
@@ -135,6 +144,7 @@ class DesktopScrimControllerTest : ShellTestCase() {
                 shellExecutor,
                 shellInit,
                 desktopHomeScreenPeekState,
+                transitions,
             )
         controller.addDesktopScrimListener(desktopScrimListener, shellExecutor)
     }
@@ -741,6 +751,118 @@ class DesktopScrimControllerTest : ShellTestCase() {
         clearInvocations(desktopScrimListener)
 
         controller.onStableInsetsChanging(DEFAULT_DISPLAY, displayLayout)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX)
+    fun onInit_registersTransitionObserver() {
+        controller.onInit()
+        verify(transitions).registerObserver(controller)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+    )
+    fun onTransitionFinished_pipRestore_updatesScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val taskInfo = setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val transition = Binder()
+        val change =
+            Change(WindowContainerToken(mock<IWindowContainerToken>()), mock<SurfaceControl>())
+        change.taskInfo = taskInfo
+        val info = TransitionInfoBuilder(Transitions.TRANSIT_EXIT_PIP, 0).addChange(change).build()
+
+        controller.onTransitionReady(transition, info, mock(), mock())
+        controller.onTransitionFinished(transition, aborted = false)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+    )
+    fun onTransitionFinished_nonPipRestore_doesNotUpdateScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val taskInfo = setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val transition = Binder()
+        val change =
+            Change(WindowContainerToken(mock<IWindowContainerToken>()), mock<SurfaceControl>())
+        change.taskInfo = taskInfo
+        // Use a different transition type
+        val info = TransitionInfoBuilder(TRANSIT_OPEN, 0).addChange(change).build()
+
+        controller.onTransitionReady(transition, info, mock(), mock())
+        controller.onTransitionFinished(transition, aborted = false)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+    )
+    fun onTransitionFinished_pipRestoreAborted_doesNotUpdateScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val taskInfo = setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val transition = Binder()
+        val change =
+            Change(WindowContainerToken(mock<IWindowContainerToken>()), mock<SurfaceControl>())
+        change.taskInfo = taskInfo
+        val info = TransitionInfoBuilder(Transitions.TRANSIT_EXIT_PIP, 0).addChange(change).build()
+
+        controller.onTransitionReady(transition, info, mock(), mock())
+        controller.onTransitionFinished(transition, aborted = true)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+    )
+    fun onTransitionFinished_pipRestoreMerged_updatesScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        val taskInfo = setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val pipTransition = Binder()
+        val change =
+            Change(WindowContainerToken(mock<IWindowContainerToken>()), mock<SurfaceControl>())
+        change.taskInfo = taskInfo
+        val info = TransitionInfoBuilder(Transitions.TRANSIT_EXIT_PIP, 0).addChange(change).build()
+
+        controller.onTransitionReady(pipTransition, info, mock(), mock())
+
+        val playingTransition = Binder()
+        controller.onTransitionMerged(pipTransition, playingTransition)
+
+        controller.onTransitionFinished(playingTransition, aborted = false)
         shellExecutor.flushAll()
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)

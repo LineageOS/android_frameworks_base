@@ -37,8 +37,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * A class for managing network logging.
- * This class is not thread-safe, callers should synchronize access.
+ * A class for managing network logging. This class is not thread-safe, callers should synchronize
+ * access.
  */
 final class NetworkLogger {
 
@@ -56,52 +56,66 @@ final class NetworkLogger {
     private ServiceThread mHandlerThread;
     private NetworkLoggingHandler mNetworkLoggingHandler;
 
-    private final INetdEventCallback mNetdEventCallback = new BaseNetdEventCallback() {
-        @Override
-        public void onDnsEvent(int netId, int eventType, int returnCode, String hostname,
-                String[] ipAddresses, int ipAddressesCount, long timestamp, int uid) {
-            if (!mIsLoggingEnabled.get()) {
-                return;
-            }
-            // If the network logging was enabled by the profile owner, then do not
-            // include events in the personal profile.
-            if (!shouldLogNetworkEvent(uid)) {
-                return;
-            }
-            DnsEvent dnsEvent = new DnsEvent(hostname, ipAddresses, ipAddressesCount,
-                    mPm.getNameForUid(uid), timestamp);
-            sendNetworkEvent(dnsEvent);
-        }
+    private final INetdEventCallback mNetdEventCallback =
+            new BaseNetdEventCallback() {
+                @Override
+                public void onDnsEvent(
+                        int netId,
+                        int eventType,
+                        int returnCode,
+                        String hostname,
+                        String[] ipAddresses,
+                        int ipAddressesCount,
+                        long timestamp,
+                        int uid) {
+                    if (!mIsLoggingEnabled.get()) {
+                        return;
+                    }
+                    // If the network logging was enabled by the profile owner, then do not
+                    // include events in the personal profile.
+                    if (!shouldLogNetworkEvent(uid)) {
+                        return;
+                    }
+                    DnsEvent dnsEvent =
+                            new DnsEvent(
+                                    hostname,
+                                    ipAddresses,
+                                    ipAddressesCount,
+                                    mPm.getNameForUid(uid),
+                                    timestamp);
+                    sendNetworkEvent(dnsEvent);
+                }
 
-        @Override
-        public void onConnectEvent(String ipAddr, int port, long timestamp, int uid) {
-            if (!mIsLoggingEnabled.get()) {
-                return;
-            }
-            // If the network logging was enabled by the profile owner, then do not
-            // include events in the personal profile.
-            if (!shouldLogNetworkEvent(uid)) {
-                return;
-            }
-            ConnectEvent connectEvent = new ConnectEvent(ipAddr, port, mPm.getNameForUid(uid),
-                    timestamp);
-            sendNetworkEvent(connectEvent);
-        }
+                @Override
+                public void onConnectEvent(String ipAddr, int port, long timestamp, int uid) {
+                    if (!mIsLoggingEnabled.get()) {
+                        return;
+                    }
+                    // If the network logging was enabled by the profile owner, then do not
+                    // include events in the personal profile.
+                    if (!shouldLogNetworkEvent(uid)) {
+                        return;
+                    }
+                    ConnectEvent connectEvent =
+                            new ConnectEvent(ipAddr, port, mPm.getNameForUid(uid), timestamp);
+                    sendNetworkEvent(connectEvent);
+                }
 
-        private void sendNetworkEvent(NetworkEvent event) {
-            Message msg = mNetworkLoggingHandler.obtainMessage(
-                    NetworkLoggingHandler.LOG_NETWORK_EVENT_MSG);
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(NetworkLoggingHandler.NETWORK_EVENT_KEY, event);
-            msg.setData(bundle);
-            mNetworkLoggingHandler.sendMessage(msg);
-        }
+                private void sendNetworkEvent(NetworkEvent event) {
+                    Message msg =
+                            mNetworkLoggingHandler.obtainMessage(
+                                    NetworkLoggingHandler.LOG_NETWORK_EVENT_MSG);
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable(NetworkLoggingHandler.NETWORK_EVENT_KEY, event);
+                    msg.setData(bundle);
+                    mNetworkLoggingHandler.sendMessage(msg);
+                }
 
-        private boolean shouldLogNetworkEvent(int uid) {
-            return mTargetUserId == UserHandle.USER_ALL
-                    || mTargetUserId == UserHandle.getUserId(uid);
-        }
-    };
+                private boolean shouldLogNetworkEvent(int uid) {
+                    return mTargetUserId == UserHandle.USER_ALL
+                            || mTargetUserId == UserHandle.getUserId(uid);
+                }
+            };
 
     NetworkLogger(DevicePolicyManagerService dpm, PackageManagerInternal pm, int targetUserId) {
         mDpm = dpm;
@@ -133,13 +147,14 @@ final class NetworkLogger {
             return false;
         }
         try {
-           if (mIpConnectivityMetrics.addNetdEventCallback(
-                   INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY, mNetdEventCallback)) {
-                mHandlerThread = new ServiceThread(TAG, Process.THREAD_PRIORITY_BACKGROUND,
-                        /* allowIo */ false);
+            if (mIpConnectivityMetrics.addNetdEventCallback(
+                    INetdEventCallback.CALLBACK_CALLER_DEVICE_POLICY, mNetdEventCallback)) {
+                mHandlerThread =
+                        new ServiceThread(
+                                TAG, Process.THREAD_PRIORITY_BACKGROUND, /* allowIo */ false);
                 mHandlerThread.start();
-                mNetworkLoggingHandler = new NetworkLoggingHandler(mHandlerThread.getLooper(),
-                        mDpm, mTargetUserId);
+                mNetworkLoggingHandler =
+                        new NetworkLoggingHandler(mHandlerThread.getLooper(), mDpm, mTargetUserId);
                 mNetworkLoggingHandler.scheduleBatchFinalization();
                 mIsLoggingEnabled.set(true);
                 return true;
@@ -181,8 +196,8 @@ final class NetworkLogger {
     }
 
     /**
-     * If logs are being collected, keep collecting them but stop notifying the admin that
-     * new logs are available (since they cannot be retrieved)
+     * If logs are being collected, keep collecting them but stop notifying the admin that new logs
+     * are available (since they cannot be retrieved)
      */
     void pause() {
         if (mNetworkLoggingHandler != null) {
@@ -191,11 +206,12 @@ final class NetworkLogger {
     }
 
     /**
-     * If logs are being collected, start notifying the admin when logs are ready to be
-     * collected again (if it was paused).
+     * If logs are being collected, start notifying the admin when logs are ready to be collected
+     * again (if it was paused).
+     *
      * <p>If logging is enabled and there are logs ready to be retrieved, this method will attempt
-     * to notify the admin. Therefore calling identity should be cleared before calling it
-     * (in case the method is called from a user other than the admin's user).
+     * to notify the admin. Therefore calling identity should be cleared before calling it (in case
+     * the method is called from a user other than the admin's user).
      */
     void resume() {
         if (mNetworkLoggingHandler != null) {
@@ -203,9 +219,7 @@ final class NetworkLogger {
         }
     }
 
-    /**
-     * Discard all collected logs.
-     */
+    /** Discard all collected logs. */
     void discardLogs() {
         if (mNetworkLoggingHandler != null) {
             mNetworkLoggingHandler.discardLogs();

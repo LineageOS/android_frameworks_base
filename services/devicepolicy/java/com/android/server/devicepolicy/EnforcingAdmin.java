@@ -46,12 +46,11 @@ import java.util.Set;
  * {@code EnforcingAdmins} can have the following authority types:
  *
  * <ul>
- *     <li> {@link #DPC_AUTHORITY} meaning it's an enterprise admin (e.g. PO, DO, COPE)
- *     <li> {@link #DEVICE_ADMIN_AUTHORITY} which is a legacy non enterprise admin
- *     <li> Or a role authority, in which case {@link #mAuthorities} contains a list of all roles
- *     held by the given {@code packageName}
+ *   <li>{@link #DPC_AUTHORITY} meaning it's an enterprise admin (e.g. PO, DO, COPE)
+ *   <li>{@link #DEVICE_ADMIN_AUTHORITY} which is a legacy non enterprise admin
+ *   <li>Or a role authority, in which case {@link #mAuthorities} contains a list of all roles held
+ *       by the given {@code packageName}
  * </ul>
- *
  */
 public final class EnforcingAdmin {
 
@@ -83,8 +82,7 @@ public final class EnforcingAdmin {
                 new AdminKey.Package(userId, packageName),
                 null, /* componentName */
                 true, /* isRoleAuthority */
-                null  /* authorities */
-        );
+                null /* authorities */);
     }
 
     static EnforcingAdmin createEnterpriseEnforcingAdmin(
@@ -95,8 +93,7 @@ public final class EnforcingAdmin {
                 new AdminKey.Package(userId, componentName.getPackageName()),
                 componentName,
                 false, /* isRoleAuthority */
-                new HashSet<>(Set.of(DPC_AUTHORITY))
-        );
+                new HashSet<>(Set.of(DPC_AUTHORITY)));
     }
 
     static EnforcingAdmin createDeviceAdminEnforcingAdmin(
@@ -107,8 +104,7 @@ public final class EnforcingAdmin {
                 new AdminKey.Legacy(userId, componentName),
                 componentName,
                 false, /* isRoleAuthority */
-                new HashSet<>(Set.of(DEVICE_ADMIN_AUTHORITY))
-        );
+                new HashSet<>(Set.of(DEVICE_ADMIN_AUTHORITY)));
     }
 
     static EnforcingAdmin createSystemEnforcingAdmin(@NonNull String systemEntity) {
@@ -118,8 +114,7 @@ public final class EnforcingAdmin {
                 new AdminKey.System(systemEntity),
                 null, /* componentName */
                 false, /* isRoleAuthority */
-                getSystemAuthority(systemEntity)
-        );
+                getSystemAuthority(systemEntity));
     }
 
     static EnforcingAdmin createEnforcingAdmin(android.app.admin.EnforcingAdmin admin) {
@@ -163,7 +158,10 @@ public final class EnforcingAdmin {
         return UnknownAuthority.UNKNOWN_AUTHORITY;
     }
 
-    private EnforcingAdmin(AdminKey adminKey, ComponentName componentName, boolean isRoleAuthority,
+    private EnforcingAdmin(
+            AdminKey adminKey,
+            ComponentName componentName,
+            boolean isRoleAuthority,
             Set<String> authorities) {
         mAdminKey = adminKey;
         mComponentName = componentName;
@@ -194,8 +192,7 @@ public final class EnforcingAdmin {
 
     // TODO(b/259042794): move this logic to RoleManagerLocal
     private static Set<String> getRoles(String packageName, int userId) {
-        RoleManagerLocal roleManagerLocal = LocalManagerRegistry.getManager(
-                RoleManagerLocal.class);
+        RoleManagerLocal roleManagerLocal = LocalManagerRegistry.getManager(RoleManagerLocal.class);
         Set<String> roles = new HashSet<>();
         Map<String, Set<String>> rolesAndHolders = roleManagerLocal.getRolesAndHolders(userId);
         for (String role : rolesAndHolders.keySet()) {
@@ -280,9 +277,9 @@ public final class EnforcingAdmin {
      * For two EnforcingAdmins to be equal they must:
      *
      * <ul>
-     *     <li> have the same package names and component names and either
-     *     <li> have exactly the same authorities ({@link #DPC_AUTHORITY} or
-     *     {@link #DEVICE_ADMIN_AUTHORITY}), or have any role or default authorities.
+     *   <li>have the same package names and component names and either
+     *   <li>have exactly the same authorities ({@link #DPC_AUTHORITY} or {@link
+     *       #DEVICE_ADMIN_AUTHORITY}), or have any role or default authorities.
      * </ul>
      *
      * <p>EnforcingAdmins are considered equal if they have any role authority as they can have
@@ -307,9 +304,7 @@ public final class EnforcingAdmin {
         serializer.attributeInt(/* namespace= */ null, ATTR_USER_ID, mAdminKey.getUserId());
         if (isSystemAuthority()) {
             serializer.attribute(
-                    /* namespace= */ null,
-                    ATTR_SYSTEM_ENTITY,
-                    mAdminKey.getSystemEntity());
+                    /* namespace= */ null, ATTR_SYSTEM_ENTITY, mAdminKey.getSystemEntity());
         }
         if (!mIsRoleAuthority && !isSystemAuthority()) {
             if (mComponentName != null) {
@@ -325,8 +320,7 @@ public final class EnforcingAdmin {
     }
 
     @Nullable
-    static EnforcingAdmin readFromXml(TypedXmlPullParser parser)
-            throws XmlPullParserException {
+    static EnforcingAdmin readFromXml(TypedXmlPullParser parser) throws XmlPullParserException {
         String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
         String systemEntity = parser.getAttributeValue(/* namespace= */ null, ATTR_SYSTEM_ENTITY);
         boolean isRoleAuthority = parser.getAttributeBoolean(/* namespace= */ null, ATTR_IS_ROLE);
@@ -335,7 +329,8 @@ public final class EnforcingAdmin {
 
         if (isRoleAuthority) {
             if (packageName == null) {
-                Slogf.wtf(TAG,
+                Slogf.wtf(
+                        TAG,
                         "Error parsing EnforcingAdmin with RoleAuthority, packageName is null.");
                 return null;
             }
@@ -344,13 +339,16 @@ public final class EnforcingAdmin {
             return createSystemEnforcingAdmin(systemEntity);
         } else {
             if (packageName == null || authoritiesStr == null) {
-                Slogf.wtf(TAG, "Error parsing EnforcingAdmin, packageName=%s, authorities=%s.",
-                        packageName, authoritiesStr);
+                Slogf.wtf(
+                        TAG,
+                        "Error parsing EnforcingAdmin, packageName=%s, authorities=%s.",
+                        packageName,
+                        authoritiesStr);
                 return null;
             }
             String className = parser.getAttributeValue(/* namespace= */ null, ATTR_CLASS_NAME);
-            ComponentName componentName = className == null
-                    ? null : new ComponentName(packageName, className);
+            ComponentName componentName =
+                    className == null ? null : new ComponentName(packageName, className);
             String[] authorities = authoritiesStr.split(ATTR_AUTHORITIES_SEPARATOR);
 
             // The only well-formed admin types not handled above are DPCs and DAs.
@@ -366,9 +364,12 @@ public final class EnforcingAdmin {
             }
 
             // We've got a freak of an admin that should be impossible to create.
-            Slogf.wtf(TAG,
+            Slogf.wtf(
+                    TAG,
                     "Invalid EnforcingAdmin, package: %s, component: %s, authorities: %s",
-                    packageName, componentName, authoritiesStr);
+                    packageName,
+                    componentName,
+                    authoritiesStr);
             return null;
         }
     }

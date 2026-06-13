@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"നിയന്ത്രിക്കേണ്ട സ്ഥിര കോളർ ഐഡികൾ. അടുത്ത കോൾ: നിയന്ത്രിച്ചിട്ടില്ല"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"നിയന്ത്രിക്കേണ്ടതല്ലാത്ത സ്ഥിര കോളർ ഐഡികൾ. അടുത്ത കോൾ: നിയന്ത്രിച്ചിട്ടുണ്ട്"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"നിയന്ത്രിക്കേണ്ടതല്ലാത്ത സ്ഥിര കോളർ ഐഡികൾ. അടുത്ത കോൾ: നിയന്ത്രിച്ചിട്ടില്ല"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"ഈ ആപ്പ് 16 KB-ക്ക് അനുയോജ്യമല്ല.\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"പേജ് വലുപ്പത്തിന് അനുയോജ്യമായ മോഡ് ഉപയോഗിച്ച് ഈ ആപ്പ് റൺ ചെയ്യും. മികച്ച അനുയോജ്യതയ്ക്കായി, 16 KB പിന്തുണയോടെ ആപ്പ് വീണ്ടും കംപൈൽ ചെയ്യുക. കൂടുതൽ വിവരങ്ങൾക്ക്, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; കാണുക &lt;br&gt;&lt;br&gt; ഇനിപ്പറയുന്ന ലൈബ്രറികൾ 16 KB അലൈൻ ചെയ്തിട്ടില്ല: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"നിലവിൽ ടെസ്റ്റ് ചെയ്തുകൊണ്ടിരിക്കുന്ന, ഡീബഗ് ചെയ്യാവുന്ന ഒരു ആപ്പ് ആയതിനാലാണ് ഈ മുന്നറിയിപ്പ് കാണിക്കുന്നത്. ഡെവലപ്പർ നിങ്ങളല്ലെങ്കിൽ, ഇത് ഡെവലപ്പർക്ക് റിപ്പോർട്ട് ചെയ്ത് ഡീബഗ് ചെയ്യാനാവാത്ത ഒരു ആപ്പ് ആവശ്യപ്പെടുക. &lt;br&gt;&lt;br&gt; ഈ ആപ്പ് 16 KB-ക്ക് അനുയോജ്യമല്ല. &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; എന്നതിലെ ഘട്ടങ്ങൾ പിന്തുടരുക. &lt;br&gt;&lt;br&gt; ഇനിപ്പറയുന്ന ലൈബ്രറികൾ 16 KB അലൈൻ ചെയ്തിട്ടില്ല: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"APK അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"LOAD സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"APK, LOAD സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"RELRO അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"APK, RELRO അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"LOAD സെഗ്‌മെന്റ്, RELRO സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, LOAD സെഗ്‌മെന്റ്, RELRO സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"APK അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"LOAD സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"APK, LOAD സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"RELRO അലൈൻമെന്റ് പരിശോധന പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"APK, RELRO അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"LOAD സെഗ്‌മെന്റ്, RELRO സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, LOAD സെഗ്‌മെന്റ്, RELRO സെഗ്‌മെന്റ് അലൈൻമെന്റ് പരിശോധനകൾ പരാജയപ്പെട്ടു.\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"വീണ്ടും കാണിക്കരുത്"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android ആപ്പിന്റെ അനുയോജ്യത"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : LOAD സെഗ്മെന്റ് അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : കംപ്രസ് ചെയ്യാത്ത ലൈബ്രറി അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s : RELRO സെഗ്മെന്റ് അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : LOAD സെഗ്മെന്റും കംപ്രസ് ചെയ്യാത്ത ലൈബ്രറിയും അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s : LOAD സെഗ്മെന്റും കംപ്രസ് ചെയ്യാത്ത ലൈബ്രറിയും അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : LOAD സെഗ്‌മെന്റും RELRO സെഗ്‌മെന്റും അലൈൻ ചെയ്‌തിട്ടില്ല&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : LOAD സെഗ്മെന്റും കംപ്രസ് ചെയ്യാത്ത ലൈബ്രറിയും അലൈൻ ചെയ്തിട്ടില്ല&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : അജ്ഞാത പിശക്&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"സേവനം വ്യവസ്ഥ ചെയ്‌തിട്ടില്ല."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"വിളിച്ച നമ്പർ ക്രമീകരണം നിങ്ങൾക്ക് മാറ്റാനാവില്ല."</string>
@@ -2209,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ആപ്പ് ലോക്ക് ഉപയോഗിച്ച് ഈ ആപ്പ് പരിരക്ഷിച്ചിരിക്കുന്നു"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ഈ ഡിസ്പ്ലേയിൽ ആപ്പ് ആക്സസ് ചെയ്യാൻ, ആദ്യം നിങ്ങളുടെ മറ്റ് ഉപകരണത്തിൽ ഇത് നിങ്ങൾ തന്നെയാണെന്ന് പരിശോധിച്ചുറപ്പിക്കുക"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്നതിലേക്ക് ആപ്പ് ലോക്ക് ചേർക്കണോ?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, %1$s അല്ലെങ്കിൽ നിങ്ങളുടെ %2$s ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, %1$s ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"ആപ്പ് ലോക്ക് ഉപയോഗിച്ച്"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"അറിയിപ്പ് ഉള്ളടക്കം മറയ്ക്കും"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"വിജറ്റുകളും കുറുക്കുവഴികളും നീക്കം ചെയ്യും"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s ആക്‌സസ് ചെയ്യാൻ നിങ്ങൾ അനുവദിച്ചിട്ടുള്ള AI ഏജന്റുകൾക്കും സേവനങ്ങൾക്കും തുടർന്നും അതിന്റെ ഡാറ്റ ആക്‌സസ് ചെയ്യാനാകും"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"ആപ്പ് ലോക്ക് ചേർക്കൂ"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"ഫെയ്‌സ് അൺലോക്ക്"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"ഫെയ്‌സ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യൂ"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"ഫിംഗർപ്രിന്റ് അൺലോക്ക്"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"ഫിംഗർപ്രിന്റ് അൺലോക്ക്, ഫെയ്‌സ് അൺലോക്ക്"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"ഫിംഗർപ്രിന്റ് അൺലോക്ക്, ഫെയ്‌സ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യൽ"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"പാസ്‌വേഡ്"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"പാറ്റേൺ"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"പിൻ"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"നിങ്ങളുടെ ഫോട്ടോകൾ മറ്റ് ആപ്പുകളിൽ തുടർന്നും കാണിച്ചേക്കാം"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"ഫോട്ടോകളിലേക്ക് ആക്‌സസുള്ള ആപ്പുകൾ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"നിങ്ങളുടെ ഫയലുകൾ മറ്റ് ആപ്പുകളിൽ തുടർന്നും കാണിച്ചേക്കാം"</string>

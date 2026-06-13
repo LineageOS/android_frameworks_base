@@ -46,6 +46,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(
 
     verticalContainerReveal(NotificationsShade.Elements.Panel, shadeExpansionMotion, revealHaptics)
 
+    fractionRange(start = .1f, end = 0.2f) { fade(NotificationsShade.Elements.StatusBar) }
     fractionRange(start = .25f, end = 0.33f) { fade(LockscreenElementKeys.Clock.Small) }
     fractionRange(start = .33f, end = 0.5f) { fade(Notifications.Elements.StackPlaceholder) }
     fractionRange(end = .5f) { fade(OverlayScrim.Elements.Scrim) }
@@ -57,6 +58,7 @@ fun TransitionBuilder.toNotificationsShadeTransition(durationScale: Double = 1.0
     spec = tween(durationMillis = (DefaultFadeDuration * durationScale).inWholeMilliseconds.toInt())
     sharedElement(Notifications.Elements.StackPlaceholder, enabled = false)
     fade(NotificationsShade.Elements.Panel)
+    fade(NotificationsShade.Elements.StatusBar)
     fade(LockscreenElementKeys.Clock.Small)
     fade(Notifications.Elements.StackPlaceholder)
     fade(Media.Elements.MediaCarousel)

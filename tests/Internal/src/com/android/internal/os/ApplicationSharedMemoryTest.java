@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
 import android.platform.test.annotations.Presubmit;
@@ -202,5 +203,48 @@ public class ApplicationSharedMemoryTest {
 
         // Assert: Second instance also reflects the updated value
         assertThat(instance2.getIsDeviceUpgrading()).isEqualTo(0);
+    }
+
+    @Test
+    public void testBitFlags() throws IOException {
+        ApplicationSharedMemory instance1 = ApplicationSharedMemory.create();
+
+        // Test default value (false)
+        assertThat(instance1.getBitFlag(0)).isFalse();
+        assertThat(instance1.getBitFlag(15)).isFalse();
+        assertThat(instance1.getBitFlag(31)).isFalse();
+
+        // Test setting true
+        instance1.setBitFlag(0, true);
+        assertThat(instance1.getBitFlag(0)).isTrue();
+        assertThat(instance1.getBitFlag(15)).isFalse(); // Bit isolation
+
+        instance1.setBitFlag(15, true);
+        assertThat(instance1.getBitFlag(15)).isTrue();
+        assertThat(instance1.getBitFlag(31)).isFalse(); // Bit isolation
+
+        instance1.setBitFlag(31, true);
+        assertThat(instance1.getBitFlag(31)).isTrue();
+
+        // Test setting false
+        instance1.setBitFlag(15, false);
+        assertThat(instance1.getBitFlag(0)).isTrue();
+        assertThat(instance1.getBitFlag(15)).isFalse();
+        assertThat(instance1.getBitFlag(31)).isTrue();
+
+        // Create a second read-only instance from the first
+        ApplicationSharedMemory instance2 =
+                ApplicationSharedMemory.fromFileDescriptor(
+                        instance1.getReadOnlyFileDescriptor(), /* mutable= */ false);
+
+        // Assert: Second instance reflects the values from the first
+        assertThat(instance2.getBitFlag(0)).isTrue();
+        assertThat(instance2.getBitFlag(15)).isFalse();
+        assertThat(instance2.getBitFlag(31)).isTrue();
+
+        // Test out of bounds
+        assertThrows(IllegalArgumentException.class, () -> instance1.setBitFlag(-1, true));
+        assertThrows(IllegalArgumentException.class, () -> instance1.setBitFlag(32, true));
+        assertThrows(IllegalArgumentException.class, () -> instance2.getBitFlag(32));
     }
 }

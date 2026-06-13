@@ -28,6 +28,7 @@ import android.icu.util.MeasureUnit
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.PlaybackState
+import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -417,11 +418,18 @@ constructor(
         updateModel: UpdateArtInfoModel?,
     ): Pair<Icon, Icon?> {
         return with(currentData) {
+            val userContext =
+                try {
+                    applicationContext.createContextAsUser(UserHandle.of(userId), 0)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Unable to create context for user $userId", e)
+                    applicationContext
+                }
             val icon =
                 if (currentModel != null && updateModel?.isAppIconUpdated == false) {
                     currentModel.appIcon
                 } else {
-                    appIcon?.loadDrawable(applicationContext)?.let { drawable ->
+                    appIcon?.loadDrawable(userContext)?.let { drawable ->
                         Icon.Loaded(drawable, contentDescription = ContentDescription.Loaded(app))
                     } ?: getAltIcon(packageName, currentData.userId)
                 }
@@ -429,7 +437,7 @@ constructor(
                 if (currentModel != null && updateModel?.isBackgroundUpdated == false) {
                     currentModel.background
                 } else {
-                    artwork?.loadDrawable(applicationContext)?.let { drawable ->
+                    artwork?.loadDrawable(userContext)?.let { drawable ->
                         Icon.Loaded(drawable, contentDescription = null)
                     }
                 }

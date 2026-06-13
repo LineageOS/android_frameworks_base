@@ -17,9 +17,6 @@
 package android.view;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
-import static android.internal.perfetto.protos.Insetsstate.InsetsStateProto.DISPLAY_CUTOUT;
-import static android.internal.perfetto.protos.Insetsstate.InsetsStateProto.DISPLAY_FRAME;
-import static android.internal.perfetto.protos.Insetsstate.InsetsStateProto.SOURCES;
 import static android.util.SequenceUtils.getInitSeq;
 import static android.view.InsetsSource.FLAG_FORCE_CONSUMING;
 import static android.view.InsetsSource.FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR;
@@ -40,6 +37,10 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ERROR;
 import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
+
+import static com.android.internal.tracing.winscope.protos.Insetsstate.InsetsStateProto.DISPLAY_CUTOUT;
+import static com.android.internal.tracing.winscope.protos.Insetsstate.InsetsStateProto.DISPLAY_FRAME;
+import static com.android.internal.tracing.winscope.protos.Insetsstate.InsetsStateProto.SOURCES;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

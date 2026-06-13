@@ -26,13 +26,17 @@ import androidx.test.filters.SmallTest
 import com.android.internal.widget.NotificationDrawableConsumer
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.graphics.ImageLoader
-import com.android.systemui.graphics.ImageLoaderImpl
+import com.android.systemui.graphics.imageLoader
+import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
+import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -52,11 +56,14 @@ private const val MAX_IMAGE_SIZE = 512 // size of the test drawables in pixels
 @RunWith(AndroidJUnit4::class)
 class BigPictureIconManagerTest : SysuiTestCase() {
 
-    private val testDispatcher = StandardTestDispatcher()
-    private val testScope = TestScope(testDispatcher)
+    private val kosmos = testKosmos()
+
+    private val testDispatcher = kosmos.testDispatcher
+    private val testScope = kosmos.testScope
     private val testableResources = context.orCreateTestableResources
-    private val imageLoader: ImageLoader = ImageLoaderImpl(context, testDispatcher)
+    private val imageLoader: ImageLoader = kosmos.imageLoader
     private val statsManager = BigPictureStatsManager(mock(), testDispatcher, mock())
+
     private var mockConsumer: NotificationDrawableConsumer = mock()
     private val drawableCaptor = argumentCaptor<Drawable>()
 
@@ -101,7 +108,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_supportedType_placeholderLoaded() =
-        testScope.runTest {
+        kosmos.runTest {
             // WHEN update with a supported icon
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
 
@@ -113,7 +120,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_unsupportedType_fullImageLoaded() =
-        testScope.runTest {
+        kosmos.runTest {
             // WHEN update with an unsupported icon
             iconManager.updateIcon(mockConsumer, unsupportedIcon).run()
 
@@ -125,7 +132,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_withNull_drawableIsNull() =
-        testScope.runTest {
+        kosmos.runTest {
             // WHEN update with null
             iconManager.updateIcon(mockConsumer, null).run()
 
@@ -135,7 +142,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_invalidIcon_drawableIsNull() =
-        testScope.runTest {
+        kosmos.runTest {
             // WHEN update with an invalid icon
             iconManager.updateIcon(mockConsumer, invalidIcon).run()
 
@@ -145,7 +152,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_consumerAlreadySet_newConsumerIsUpdatedWithPlaceholder() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN a consumer is set
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             clearInvocations(mockConsumer)
@@ -164,7 +171,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_consumerAlreadySet_newConsumerIsUpdatedWithFullImage() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN a consumer is set
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             // AND an icon is loaded
@@ -186,7 +193,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_iconAlreadySet_loadsNewIcon() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN an icon is set
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             clearInvocations(mockConsumer)
@@ -202,7 +209,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_iconAlreadySetForTheSameIcon_loadsIconAgain() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN an icon is set
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             // AND the view is shown
@@ -220,7 +227,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_iconAlreadySetForUnsupportedIcon_loadsNewIcon() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN an unsupported icon is set
             iconManager.updateIcon(mockConsumer, unsupportedIcon).run()
             // AND the view is shown
@@ -239,7 +246,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_supportedTypeButTooWide_resizedPlaceholderLoaded() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN the max width is smaller than our image
             testableResources.addOverride(
                 com.android.internal.R.dimen.notification_big_picture_max_width,
@@ -258,7 +265,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onIconUpdated_supportedTypeButTooHigh_resizedPlaceholderLoaded() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN the max height is smaller than our image
             testableResources.addOverride(
                 com.android.internal.R.dimen.notification_big_picture_max_height,
@@ -277,7 +284,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewShown_placeholderShowing_fullImageLoaded() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN placeholder is showing
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             clearInvocations(mockConsumer)
@@ -294,7 +301,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewHidden_fullImageShowing_placeHolderSet() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing and the view is shown
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             iconManager.onViewShown(true)
@@ -315,7 +322,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewShownToggled_viewShown_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing and the view is shown
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             iconManager.onViewShown(true)
@@ -336,7 +343,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewShown_unsupportedIconLoaded_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing for an unsupported icon
             iconManager.updateIcon(mockConsumer, unsupportedIcon).run()
             clearInvocations(mockConsumer)
@@ -351,7 +358,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewShown_nullSetForIcon_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN null is set for the icon
             iconManager.updateIcon(mockConsumer, null).run()
             clearInvocations(mockConsumer)
@@ -366,7 +373,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewHidden_unsupportedIconLoadedAndViewIsShown_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing for an unsupported icon
             iconManager.updateIcon(mockConsumer, unsupportedIcon).run()
             // AND the view is shown
@@ -386,7 +393,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewHidden_placeholderShowing_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN placeholder image is showing
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             clearInvocations(mockConsumer)
@@ -403,7 +410,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewShown_alreadyShowing_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing and the view is shown
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             iconManager.onViewShown(true)
@@ -420,7 +427,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun onViewHidden_alreadyHidden_nothingHappens() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN placeholder image is showing and the view is hidden
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             iconManager.onViewShown(false)
@@ -440,7 +447,7 @@ class BigPictureIconManagerTest : SysuiTestCase() {
 
     @Test
     fun cancelJobs_freeImageJobRunning_jobCancelled() =
-        testScope.runTest {
+        kosmos.runTest {
             // GIVEN full image is showing
             iconManager.updateIcon(mockConsumer, supportedIcon).run()
             iconManager.onViewShown(true)

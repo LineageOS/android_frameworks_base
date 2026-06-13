@@ -1218,6 +1218,53 @@ public class JobStatusTest {
     }
 
     @Test
+    public void testConnectivityGranularReasons() {
+        final JobInfo jobInfo = new JobInfo.Builder(101, new ComponentName("foo", "bar"))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .build();
+        final JobStatus job = createJobStatus(jobInfo);
+        markImplicitConstraintsSatisfied(job, true);
+        job.setConstraintSatisfied(JobStatus.CONSTRAINT_FLEXIBLE,
+                sElapsedRealtimeClock.millis(), true);
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), true);
+
+        // Test default reasons
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), false);
+        assertEquals(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY,
+                job.getPendingJobReasons(null)[0]);
+        assertEquals(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY, job.getStopReason());
+
+        // Test NETWORK_UNAVAILABLE
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), true);
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), false,
+                JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE,
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE);
+        assertEquals(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE,
+                job.getPendingJobReasons(null)[0]);
+        assertEquals(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE,
+                job.getStopReason());
+
+        // Test METERED_RESTRICTED
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), true);
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), false,
+                JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED,
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED);
+        assertEquals(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED,
+                job.getPendingJobReasons(null)[0]);
+        assertEquals(JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED,
+                job.getStopReason());
+
+        // Test satisfied clears reasons (logic in JobStatus.setConstraintSatisfied)
+        job.setConnectivityConstraintSatisfied(sElapsedRealtimeClock.millis(), true);
+        // When satisfied, pending reason is usually PENDING_JOB_REASON_UNDEFINED
+        // (or APP if process is null)
+        // Since createJobStatus might not set serviceProcessName, it might be UNDEFINED.
+        int reason = job.getPendingJobReasons(null)[0];
+        assertTrue(reason == JobScheduler.PENDING_JOB_REASON_UNDEFINED
+                || reason == JobScheduler.PENDING_JOB_REASON_APP);
+    }
+
+    @Test
     public void testWouldBeReadyWithConstraint_RequestedContentTrigger() {
         final JobInfo jobInfo =
                 new JobInfo.Builder(101, new ComponentName("foo", "bar"))

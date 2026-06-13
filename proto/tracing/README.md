@@ -1,224 +1,113 @@
 # Android Tracing Protos (Out-of-Tree Perfetto Schemas)
 
-The proto schemas in this directory (and in `frameworks/native/tracing/`) define Android's trace content for Perfetto traces — TrackEvent extensions and the Winscope schemas (window management, input, SurfaceFlinger, IME, ProtoLog, ViewCapture).
+The protos in this directory (and in `frameworks/native/tracing/`) define
+trace content that Android emits into Perfetto traces. They are
+"out-of-tree" (OOT) schemas: Android owns them, each one living in the
+repository that owns the process writing it. Perfetto's TracePacket /
+TrackEvent / InternedData messages reserve extension field numbers for them,
+and `external/perfetto` carries a read-only mirror under
+`protos/third_party/android/` so trace_processor and the Winscope UI can
+decode the data. Design: rfcs/0017-out-of-tree-protos.md in Perfetto.
 
-The schemas are split across repositories because each schema resides in the repository that owns its writing process (e.g. SurfaceFlinger and input schemas in frameworks/native; WindowManager and ViewCapture schemas in frameworks/base). Common leaf schemas (such as rect, corner_radii, and typedef) reside in frameworks/native because both repositories import them.
+How the pieces fit, for every OOT schema:
+* The schema file lives next to its writer and `extend`s the perfetto message
+  through a wrapper (e.g. `extend perfetto.protos.TracePacket { ... = N; }`).
+  Wire format is identical to a regular field with the same number.
+* The owning module registers its field numbers in a small
+  `*_tracing_protos.json`, aggregated by the platform registry at
+  `system/extras/tracing/system_tracing_protos.json`. The registry build
+  checks for collisions and produces `/system/etc/tracing_descriptors.gz`;
+  traced embeds that descriptor into every trace, which is how trace tools
+  decode new fields without a Perfetto update.
+* Perfetto-side, the extension hole is recorded in
+  `protos/perfetto/trace/extensions.json` and the schema is mirrored.
 
-Android owns these schemas; `external/perfetto` carries a read-only mirror under `protos/third_party/android/...` so that trace_processor / the Winscope UI can parse the traces. See rfcs/0017-out-of-tree-protos.md in Perfetto for the design.
+This directory hosts the frameworks/base and frameworks/native schemas.
+Other modules own theirs the same way in their own repos (e.g. ART heap
+graph in `art/perfetto_hprof/proto/`, Connectivity network trace in
+`packages/modules/Connectivity/.../libnetworkstats/proto/`, Bluetooth in
+`packages/modules/Bluetooth/system/gd/proto/tracing/`).
 
----
+## What's defined here
 
-## 1. What do I link? Two questions.
+| surface | proto (wrapper) | contents |
+|---|---|---|
+| TrackEvent extensions | `frameworks_base_track_event.proto`, `frameworks_native_track_event.proto` | typed track-event payloads emitted by base / native code |
+| TracePacket extensions | `frameworks_base_trace_packet.proto` | app wakelocks (116), video frames (1000/1001) |
+| InternedData extensions | `frameworks_base_interned_data.proto` | interned app-wakelock info (42), job names (44) |
+| Winscope (TracePacket extensions) | `winscope/` here + `frameworks/native/tracing/winscope/` | window management, input, SurfaceFlinger, IME, ProtoLog, ViewCapture |
 
-When deciding which Winscope library to link, answer these two questions:
+Adding a new payload: define the message next to its writer, add a field in
+the owning repo's wrapper using a number allocated by the Perfetto team
+(extensions.json), list the proto in the module's `*_tracing_protos.json`,
+and mirror the schema into external/perfetto. Use the protos above as
+templates.
 
-* **Q1: Are you writing/reading whole TRACE PACKETS (a stream destined for/coming from a Perfetto trace), or just building/parsing winscope MESSAGE OBJECTS (payloads in isolation, e.g. test assertions, config tooling)?**
-* **Q2: What language? (C, C++, or Java)**
+## Winscope
 
-### Decision List:
-* **Trace Writing / Reading (C++)**: You are producing or parsing a Perfetto trace stream. -> Link `frameworks-native-tracing-winscope-pbzero-cc-protos`.
-* **Trace Writing (C SDK)**: You are writing to a Perfetto trace in C (e.g. ProtoLog writer). -> Link `frameworks-native-tracing-protos-pzc-headers`.
-* **Message Objects (C++)**: You are compiling standalone message types (e.g. SurfaceFlinger dump). -> Link `frameworks-native-tracing-winscope-lite-cc-protos`.
-* **Trace Writing (Java)**: You are writing a streaming snapshot from the framework dump code. -> Link `frameworks-base-tracing-winscope-javastream-protos`.
-* **Message Objects (Java), including reading winscope payloads out of TracePackets**: You are parsing/building Java/Kotlin message objects (e.g. tests, CTS, tools). -> Link `frameworks-base-tracing-winscope-lite-java-protos`.
+The winscope schemas are the complicated case: split across two repos
+(writers live in both), generated in three languages, with a frozen legacy
+umbrella. Everything below is winscope-specific.
 
----
+### What do I link?
 
-## 2. The table
+Decide by two questions: are you handling whole TRACE PACKETS (a stream going
+into / coming out of a Perfetto trace) or standalone MESSAGE OBJECTS
+(payloads in isolation: tests, dumps, tools)? And in which language?
 
 | intent | language | module | reference in code |
 |---|---|---|---|
-| trace writing (C SDK) | C | `frameworks-native-tracing-protos-pzc-headers` (gen: `frameworks-native-tracing-winscope-pzc-h-gen`) | `#include <android/tracing/winscope/x.pzc.h>` |
+| trace writing | C | `frameworks-native-tracing-protos-pzc-headers` | `#include <android/tracing/winscope/x.pzc.h>` |
 | trace writing/reading | C++ | `frameworks-native-tracing-winscope-pbzero-cc-protos` | `#include <android/tracing/winscope/x.pbzero.h>` |
 | message objects | C++ | `frameworks-native-tracing-winscope-lite-cc-protos` | `#include <frameworks/native/tracing/winscope/x.pb.h>` |
-| trace writing (framework dump) | Java | `frameworks-base-tracing-winscope-javastream-protos` | `android.internal.perfetto.protos.*` (via jarjar; see section 5) |
+| trace writing (framework dump) | Java | `frameworks-base-tracing-winscope-javastream-protos` | `com.android.internal.tracing.winscope.protos.*` |
 | message objects + reading TracePacket extensions | Java | `frameworks-base-tracing-winscope-lite-java-protos` | `com.android.internal.tracing.winscope.protos.lite.*` |
 
----
+Include-path rule: headers from the trace-SDK plugins (pzc, pbzero) live in
+the curated, repo-neutral `android/tracing/...` namespace; protoc-native
+`.pb.h` headers use the real tree-rooted path — each flavor follows the
+convention of the tool that generates it. The protos' own import statements
+are always tree-rooted (`import "frameworks/native/tracing/winscope/..."`);
+never reintroduce short-form imports, they recreate protoc's
+duplicate-canonical-name failure.
 
-## 3. The four rules
+### Rules
 
-* **a. One Java flavor per module**: Javastream (streaming tokens) and Lite (message classes) generate the same class names with different members. Their final packages differ (see table), but a module should depend on exactly one flavor — the one its code actually uses.
-* **b. Perfetto's lite TracePacket has NO winscope getters/setters**: The Winscope payloads are extensions. In Java, plain `TracePacket.parseFrom()` silently drops them — pass an `ExtensionRegistryLite` populated via `FrameworksNativeWinscope.registerAllExtensions()` / `FrameworksBaseWinscope.registerAllExtensions()` (all in the lite library). In C++ there is deliberately NO lite envelope API — use the hybrid pbzero/lite idiom (section 5.3).
-* **c. The lite Java library is self-contained**: It carries every winscope message class, the TracePacket extension accessors, and the perfetto TracePacket classes they need. Link just it — no companion library required. Message-only consumers carry some classes they never load; that is accepted on purpose (consumers are tests and host tools), in exchange for a single library and no duplicate-class pitfalls.
-* **d. Config protos never moved**: ProtoLog, input, and SurfaceFlinger *config* messages (e.g. `ProtoLogConfig`, `AndroidInputEventConfig`) remain perfetto-owned and live under the `perfetto.protos.*` / `android.internal.perfetto.protos.*` namespaces. Only trace *payload* schemas migrated OOT.
+* **One Java flavor per module.** Javastream (write-only streaming tokens) and
+  lite (message classes) generate the same class names with different members;
+  their runtime packages differ (lite is relocated to `.protos.lite` by
+  `lite_for_tests_jarjar_rules.txt` precisely so the two can coexist on a test
+  classpath). Depend on exactly the one your code uses.
+* **Winscope payloads are proto2 EXTENSIONS of TracePacket.** Plain
+  `TracePacket.parseFrom()` in Java silently drops them — pass an
+  `ExtensionRegistryLite` populated via the wrappers'
+  `registerAllExtensions()` (all bundled in the lite Java library).
+* **The lite Java library is self-contained.** It carries the winscope
+  messages, the extension accessors, and the perfetto TracePacket classes they
+  need; link just it. Message-only consumers carry some unused classes — an
+  accepted trade (consumers are tests and host tools) for zero
+  duplicate-class pitfalls.
+* **Config protos never moved.** `ProtoLogConfig`,
+  `AndroidInputEventConfig` etc. are Perfetto public API and stay
+  perfetto-owned (`perfetto.protos.*`). Only trace payload schemas are OOT.
+* **Reading packets in C++ (tests/tools):** production writing always goes
+  through the Perfetto SDK (pbzero); for reading payloads back out, parse the
+  payload bytes with the lite message classes — do not use perfetto's
+  protozero decoder internals (e.g. `GetExtensionSlowly`) outside the
+  perfetto repo. See LayerTraceGeneratorTest.cpp for the reference pattern.
 
----
+### Wrapper and extension model
 
-## 4. Which include path / package do I use?
+Each repo declares its TracePacket extension fields in its own wrapper —
+`FrameworksNativeWinscopeTracePacket` and `FrameworksBaseWinscopeTracePacket`
+— because extension ownership follows the repo that writes the data.
 
-| flavor | reference | why this shape |
-|---|---|---|
-| C SDK (.pzc.h) | `<android/tracing/winscope/x.pzc.h>` | curated SDK namespace — generated by our protoc plugins, same convention as the track-event header and as perfetto's own C SDK (`perfetto/public/protos/...`); repo-neutral, so schemas can move between repos without churning consumers |
-| C++ trace SDK (.pbzero.h) | `<android/tracing/winscope/x.pbzero.h>` | same as above (sibling plugin) |
-| C++ lite messages (.pb.h) | `<frameworks/native/tracing/winscope/x.pb.h>` | protoc-native output — a `.pb.h` path IS the proto's canonical import path, which is tree-rooted; this is the universal protobuf convention (perfetto's own `.pb.h` are `protos/perfetto/...` the same way) |
-| Java | `com.android.internal.tracing.winscope.protos.lite` (lite) or `android.internal.perfetto.protos` (javastream, after jarjar) | packages, not paths — lite classes are relocated to `.lite`; the natural package (`com.android.internal.tracing.winscope.protos`) is a build-time name only |
+`WinscopeExtensions` (TracePacket field 112) is a legacy umbrella predating
+the migration: its extension range 1–8 is PERMANENTLY FROZEN to keep archival
+traces parseable. Never add fields there; new payloads request their own
+TracePacket extension number and use the owning repo's wrapper.
 
-One-line rule: **headers from our trace-SDK plugins live in the curated `android/tracing/...` namespace; protoc-native `.pb.h` headers use the real tree path.**
-
-These are two ecosystem conventions, not an inconsistency: each flavor follows the standard of the tool that generates it. The protos' import statements are tree-rooted (`import "frameworks/native/tracing/winscope/..."`) — a single canonical universe shared by every generator; never reintroduce short-form (`winscope/...`) imports, they recreate protoc's duplicate-canonical-name failure.
-
----
-
-## 5. Why each language has the flavors it has
-
-Flavors exist per consumer demand, not for symmetry:
-* **C++**: pbzero is bidirectional (supports both reading and writing) and owns the packet wrapper. Lite classes are used for standalone C++ message building.
-* **Java**: Javastream is write-only (efficiently streaming token constants), hence the lite library also carries the read path (message classes + TracePacket extension registry).
-* **C**: Has exactly one consumer (the ProtoLog writer) and thus only supports the pzc flavor.
-
-Wrapper messages are named `<Repo><Domain>WinscopeTracePacket` (precedent: `FrameworksBaseWinscopeTracePacket` and `FrameworksNativeWinscopeTracePacket`). The javastream package is relocated to `android.internal.perfetto.protos` via a deliberate two-step jarjar to keep the framework dump code unchanged (details in the [Android.bp](frameworks/base/proto/tracing/Android.bp) comments); the lite classes are relocated to `.protos.lite` via the shared `lite_for_tests_jarjar_rules.txt`.
-
----
-
-### 5.2 WinscopeExtensions scope rationale
-
-**Why WinscopeExtensions exists and why it is frozen:**
-* **Legacy Archival format**: The `WinscopeExtensions` umbrella message (allocated to `TracePacket` extension field `112`, covering extension range `1` to `8`) predates the out-of-tree migration. These eight payloads are permanently grandfathered into this structure to preserve archival compatibility with existing trace-parsing pipelines. Moving any of these eight payloads to be direct extensions of `TracePacket` would change the serialized wire bytes of existing traces, breaking archival compatibility.
-* **Shared Range**: The extension range acts as a shared number space of extensions defined across two different repositories (base and native) for those legacy fields.
-* **Permanently Frozen**: The extension range `1-8` is permanently frozen (marked with warning comments on both Android and Perfetto proto files). Do NOT add new fields or change extension numbers here. New winscope-adjacent payloads must instead request a new `TracePacket` extension field number from the Perfetto team and declare their own standalone wrapper message.
-
----
-
-### 5.3 The "no lite envelope API in C++" rule
-
-**Why C++ has no lite TracePacket with winscope extensions:**
-* **Ownership Split**: Under the OOT design, standard proto lite libraries compile and own the Winscope packet *insides* (the payload messages). The main `TracePacket` wrapper, however, remains owned and compiled by Perfetto.
-* **ODR Conflicts**: Compiling the Android wrapper proto into a C++ lite message library would pull in Perfetto's entire C++ proto closure. When linked by a consumer that also links Perfetto's native C++ library, this results in severe One Definition Rule (ODR) and protobuf runtime conflicts (e.g. `runtime_version.h` version mismatch, which was hit empirically during migration development).
-* **No C++ Lite Wrapper**: To prevent these ODR conflicts, C++ only has a pbzero version of the wrapper proto, which is bidirectional anyway. This is why Java carries the extension read path in its lite library while C++ does not provide a lite wrapper representation.
-* **Sanctioned Hybrid Idiom**: C++ consumers must use a hybrid of pbzero and lite to read and write extensions:
-  * **Writing**: Serialize the lite-built payload message to a string first, then append it as raw bytes to the pbzero packet:
-    ```cpp
-    com::android::internal::MyPayloadLite payload;
-    // ... populate payload ...
-    std::string bytes;
-    payload.SerializeToString(&bytes);
-
-    protozero::HeapBuffered<perfetto::protos::pbzero::TracePacket> packet;
-    packet->AppendBytes(com::android::internal::pbzero::FrameworksNativeWinscopeTracePacket::kMyPayloadFieldNumber, bytes.data(), bytes.size());
-    ```
-  * **Reading**: Parse the extension raw bytes extracted from a pbzero/protozero decoder directly into the corresponding lite message:
-    ```cpp
-    perfetto::protos::pbzero::TracePacket::Decoder packetDecoder(packetBytes, size);
-    auto extField = packetDecoder.GetExtensionSlowly<com::android::internal::pbzero::FrameworksNativeWinscopeTracePacket::kMyPayloadFieldNumber>();
-    if (extField.valid()) {
-        com::android::internal::MyPayloadLite payload;
-        payload.ParseFromArray(extField.data(), extField.size());
-        // ... consume payload ...
-    }
-    ```
-  * *Reference Implementation*: A complete example of this pattern is available in [LayerTraceGeneratorTest.cpp](frameworks/native/services/surfaceflinger/tests/unittests/LayerTraceGeneratorTest.cpp).
-
----
-
-### 5.5 ProtoLogLevel move
-
-**Where did ProtoLogLevel go?**
-* **Dissolving `protolog_common.proto`**: The shared file `protolog_common.proto` was dissolved. Its `ProtoLogLevel` enum was moved into Perfetto's own config-side file `protolog_config.proto`.
-* **Config Namespace**: The configuration-side enum keeps its Perfetto package name `perfetto.protos.ProtoLogLevel` (for Java, the outer class reference changed from `ProtologCommon` to `ProtologConfig`).
-* **Trace Namespace**: The trace-side `protolog.proto` self-declares its own copy under `com.android.internal.ProtoLogLevel`.
-* **Value Consistency Contract**: The enum values between the Perfetto config-side copy and the Android trace-side copy **MUST remain identical** to preserve the wire-compatibility contract (marked with comments in `protolog.proto`).
-* **C-SDK Mirroring**: The Perfetto C-SDK defines a similar twin pair (`perfetto_protos_*` for config vs `com_android_internal_*` for trace).
-
----
-
-## 6. Design FAQ — things that look odd but are deliberate
-
-* **Why does the winscope javastream pipeline use a two-step jarjar chain?**
-  * *What looks odd*: Streaming classes are compiled as `com.android.internal.tracing.winscope.protos` but relocated at build time through two jarjar steps to `android.internal.perfetto.protos`.
-  * *Why it is right*: Over 85 framework dump files (such as `Configuration.java`, `ViewRootImpl.java`) reference the historical package path. Moving them would cause substantial churn. A full flip was evaluated (~92 files) and deferred to a standalone follow-up (b/512378033).
-  * *See*: [winscope_javastream_jarjar_rules.txt](frameworks/base/proto/tracing/winscope_javastream_jarjar_rules.txt) header comment.
-
-* **Why is the natural package `com.android.internal.tracing.winscope.protos` empty at runtime?**
-  * *What looks odd*: No classes exist in the natural package namespace at runtime.
-  * *Why it is right*: The natural package is only an intermediate build-time name. At runtime, streaming classes sit at `android.internal.perfetto.protos` and lite classes at `.protos.lite` — two different final packages, so the two flavors can never shadow each other on the boot classpath.
-
-* **Why do the lite jarjar rules use one package rule while track-event uses per-class renames?**
-  * *What looks odd*: `lite_for_tests_jarjar_rules.txt` mixes two rule styles.
-  * *Why it is right*: Each style is the only safe one for its package shape. Track-event classes live directly in `com.android.internal` — a broad shared namespace where a package-level rule would be far too wide, so each class is renamed individually. Winscope protos own a dedicated package, so a single package rule covers every class, including future ones, with no per-proto rule maintenance.
-  * *See*: Section comments in [lite_for_tests_jarjar_rules.txt](frameworks/base/proto/tracing/lite_for_tests_jarjar_rules.txt).
-
-* **Why are there two wrapper protos (`frameworks_native_winscope.proto` and `frameworks_base_winscope.proto`) instead of one?**
-  * *What looks odd*: The TracePacket extensions are split across two separate wrapper files.
-  * *Why it is right*: Extension field ownership follows the repository containing the process that writes that trace content. Native-owned writers (SurfaceFlinger, Input) register their extension numbers in the native wrapper; base-owned writers (WindowManager, Shell) register theirs in the base wrapper.
-  * *See*: Proto headers in [frameworks_native_winscope.proto](frameworks/native/tracing/winscope/frameworks_native_winscope.proto) and [frameworks_base_winscope.proto](frameworks/base/proto/tracing/winscope/frameworks_base_winscope.proto).
-
-* **Why are schemas split across two repositories (native and base)?**
-  * *What looks odd*: Winscope tracing files are physically split across two distant folders.
-  * *Why it is right*: Schema definition files live alongside the writing code that populates them (e.g. SurfaceFlinger inside native, WindowManager inside base). Common shared leaf schemas (such as rect) are placed in native because both repositories depend on and import them.
-  * *See*: [README Section 5](#5-why-each-language-has-the-flavors-it-has) and repo intros.
-
-* **Why are Java libraries for native-owned protos defined under `frameworks/base`?**
-  * *What looks odd*: Java compilation targets for native schemas are defined in the base repository's `Android.bp`.
-  * *Why it is right*: By build convention, Java library definitions live close to their Java consumers (located in base). All Java packaging targets live under `frameworks/base`, without exceptions.
-  * *See*: Comments on the Java library targets in [Android.bp](frameworks/base/proto/tracing/Android.bp).
-
-* **Why is there an include-path asymmetry in C++ between curated and canonical paths?**
-  * *What looks odd*: SDK-generated headers use `<android/tracing/winscope/...>` but lite messages use `<frameworks/native/tracing/winscope/...>`.
-  * *Why it is right*: Two different build conventions: plugin-generated SDK headers (pzc, pbzero) use a curated, repo-neutral stable include namespace; standard protoc-generated `.pb.h` headers use their real tree-rooted canonical paths.
-  * *See*: [README Section 4 include table](#4-which-include-path--package-do-i-use).
-
-* **Why must all winscope proto import statements use long, tree-rooted paths?**
-  * *What looks odd*: Protos import each other using long paths (e.g. `import "frameworks/native/tracing/winscope/common/rect.proto"`).
-  * *Why it is right*: All schemas must reside in a single tree-rooted canonical namespace. Short-form imports (e.g. `import "winscope/common/rect.proto"`) cause protoc to register duplicate definition paths, resulting in compile-time conflicts.
-  * *See*: Warning comments in [common/rect.proto](frameworks/native/tracing/winscope/common/rect.proto).
-
-* **Why do the pzc/pbzero genrules copy files and delete directories in their commands?**
-  * *What looks odd*: The build commands end in `cp -r ... && rm -rf ...`.
-  * *Why it is right*: The protoc plugins always generate output inside the subfolders matching the input file's tree path (e.g. `frameworks/native/...`). Because the build sandbox pre-creates the output directory paths, executing a simple `mv` would nest the directory inside the destination instead of relocating it. We must recursively copy the contents and clean up the original folders.
-  * *See*: Genrule comments in [frameworks/native/tracing/Android.bp](frameworks/native/tracing/Android.bp).
-
-* **Why is the `WinscopeExtensions` range permanently capped at 1-8?**
-  * *What looks odd*: The extension range inside `WinscopeExtensions` (field 112) is permanently capped and frozen.
-  * *Why it is right*: These eight fields are legacy archival payloads. Re-parenting them directly to `TracePacket` would change the serialized wire bytes of existing archival traces, breaking compatibility. New winscope-adjacent payloads must instead request their own separate `TracePacket` extension field from the Perfetto team.
-  * *See*: [README Section 5.2](#52-winscopeextensions-scope-rationale) and warning comments on wrapper protos.
-
-* **Why does `ProtoLogLevel` exist twice in the codebase?**
-  * *What looks odd*: Two identical `ProtoLogLevel` enum declarations exist.
-  * *Why it is right*: Perfetto carries nothing protolog-specific beyond its config surface. To keep the Winscope trace schema free of dependencies on Perfetto, the enum is duplicated on the trace-side with a strict contract that their values must remain identical.
-  * *See*: [README Section 5.5](#55-protologlevel-move) and warning comments on both enums.
-
-* **Why did config protos not move out-of-tree?**
-  * *What looks odd*: Winscope trace payloads moved out-of-tree, but their configuration schemas remain inside Perfetto.
-  * *Why it is right*: Configuration schemas represent Perfetto's public API surface; only trace payloads migrated.
-  * *See*: [README Section 3 Rule d](#3-the-four-rules).
-
-* **Why do the Perfetto mirror wrapper and the Android wrapper use different import styles?**
-  * *What looks odd*: The mirror copy uses `import public` and external paths, but the Android copy uses plain imports and tree-rooted paths.
-  * *Why it is right*: Both generator environments have different path structures and requirements; neither copy should be edited to match the other.
-  * *See*: Warning comments in wrapper protos.
-
-* **Why does the generated FileDescriptorSet embed tree-rooted file paths?**
-  * *What looks odd*: `FileDescriptorProto.name` contains tree-rooted paths.
-  * *Why it is right*: This is a metadata-only difference compared to relative pre-migration descriptors, but is completely safe because consumers resolve schemas strictly by their message fully-qualified name (FQN).
-  * *See*: Genrule comments in [system/extras/tracing/Android.bp](system/extras/tracing/Android.bp).
-
-* **Why is `:libprotobuf-internal-protos` compiled into our Java libraries?**
-  * *What looks odd*: Java libraries compile a local copy of protobuf's `descriptor.proto` classes.
-  * *Why it is right*: Winscope's custom typedef and privacy options import `descriptor.proto`, which is not shipped by the default protobuf-lite runtime environment.
-  * *See*: Comment on Java libs in `Android.bp`.
-
-* **Why does the lite Java library bundle perfetto's TracePacket classes?**
-  * *What looks odd*: A winscope library statically includes `perfetto_trace_java_protos`.
-  * *Why it is right*: The library's TracePacket extension accessors reference perfetto's TracePacket classes; bundling them makes the library work on its own — consumers don't have to know to add a second dependency, and there is no silent-classloading gap. Message-only consumers carry some unused classes; accepted, since consumers are tests and host tools.
-  * *See*: Comment on `frameworks-base-tracing-winscope-lite-java-protos`.
-
-* **Why does `libprotolog` vendor its Perfetto-owned C-SDK headers manually?**
-  * *What looks odd*: Perfetto-owned headers are checked in as static files under `libs/protolog/protos/` rather than generated via a genrule.
-  * *Why it is right*: These files are snapshots of Perfetto-owned configuration schemas. Regenerating them belongs to Perfetto rolls rather than our local build.
-  * *See*: Comment in [frameworks/native/libs/protolog/protos/Android.bp](frameworks/native/libs/protolog/protos/Android.bp).
-
-* **Why is the lite Java library `sdk_version: "current"`?**
-  * *What looks odd*: A platform tracing library compiles against the public SDK.
-  * *Why it is right*: CTS links this library, and SDK-built modules can only consume SDK-buildable libraries. The library needs nothing beyond public APIs (generated lite classes + protobuf runtime), so `current` is both sufficient and required. The javastream library has no SDK constraint — it rides inside framework.jar.
-  * *See*: Comments in `Android.bp`.
-
-* **Why is `host_supported` only enabled on the lite-java library?**
-  * *What looks odd*: Only the lite-java target supports host compilation.
-  * *Why it is right*: `protologtool` is the only host-based consumer of Winscope lite Java classes.
-  * *See*: Comment on `frameworks-base-tracing-winscope-lite-java-protos` target.
-
-* **Why don't leaf CTS modules link the lite library directly?**
-  * *What looks odd*: Leaf CTS modules inherit the lite classes transitively via `cts-wm-util` without their own dependency.
-  * *Why it is right*: Dependencies should mirror direct usage — a module lists the lite library only if its own sources import the classes. Modules that only use `cts-wm-util`'s helpers get everything transitively (static libs bundle their dependencies' classes).
-  * *See*: Comment in [cts/tests/framework/base/windowmanager/util/Android.bp](cts/tests/framework/base/windowmanager/util/Android.bp).
+`ProtoLogLevel` deliberately exists twice: config-side in Perfetto
+(`perfetto.protos`, `protolog_config.proto`) and trace-side here
+(`com.android.internal`, `protolog.proto`). Their values MUST stay identical
+— wire-compatibility contract, marked on both enums.

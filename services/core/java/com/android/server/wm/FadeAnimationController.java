@@ -16,8 +16,8 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Animationadapter.AnimationSpecProto.WINDOW;
-import static android.internal.perfetto.protos.Animationadapter.WindowAnimationSpecProto.ANIMATION;
+import static com.android.internal.tracing.winscope.protos.Animationadapter.AnimationSpecProto.WINDOW;
+import static com.android.internal.tracing.winscope.protos.Animationadapter.WindowAnimationSpecProto.ANIMATION;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;

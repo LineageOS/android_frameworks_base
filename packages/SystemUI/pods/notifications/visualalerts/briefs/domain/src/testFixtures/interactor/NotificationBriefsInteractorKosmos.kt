@@ -20,7 +20,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 
-val Kosmos.notificationBriefsInteractor by
+val Kosmos.notificationBriefsInteractor: NotificationBriefsInteractor by
     Kosmos.Fixture {
         NotificationBriefsInteractorImpl(
             headsUpNotificationRepository,

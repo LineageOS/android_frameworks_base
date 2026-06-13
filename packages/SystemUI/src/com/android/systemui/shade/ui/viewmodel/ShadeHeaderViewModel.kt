@@ -54,6 +54,7 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModelKairos
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.EmptySystemStatusIconBlockListInteractor
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.ShadeHeaderStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
 import dagger.assisted.Assisted
@@ -77,7 +78,11 @@ constructor(
     shadeDarkIconInteractor: ShadeDarkIconInteractor,
     mobileIconsInteractor: MobileIconsInteractor,
     val mobileIconsViewModel: dagger.Lazy<MobileIconsViewModel>,
-    val systemStatusIconsBlockListInteractor: EmptySystemStatusIconBlockListInteractor,
+    val collapsedShadeHeaderStatusIconBlocklistInteractor:
+        ShadeHeaderStatusIconBlocklistInteractor.Collapsed,
+    val expandedShadeHeaderStatusIconBlocklistInteractor:
+        ShadeHeaderStatusIconBlocklistInteractor.Expanded,
+    val emptySystemStatusIconBlocklistInteractor: EmptySystemStatusIconBlockListInteractor,
     private val privacyChipInteractor: PrivacyChipInteractor,
     private val clockInteractor: ClockInteractor,
     clockViewModelFactory: ClockViewModel.Factory,

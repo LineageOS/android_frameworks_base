@@ -438,6 +438,13 @@ flag {
 }
 
 flag {
+    name: "dynamic_hotspot_greyout"
+    namespace: "systemui"
+    description: "Grey out hotspot option on non-DBS devices without backbone connectivity."
+    bug: "521904013"
+}
+
+flag {
     name: "edge_back_gesture_handler_thread"
     namespace: "systemui"
     description: "Moves the EdgeBackGestureHandler window, which is used for rendering the back "
@@ -848,6 +855,13 @@ flag {
 }
 
 flag {
+    name: "headline_content_color"
+    namespace: "systemui"
+    description: "Uses themed color for the chip content."
+    bug: "517582646"
+}
+
+flag {
     name: "headline_hun_animation"
     namespace: "systemui"
     description: "Replaces the default HUN open and close animation with a seamless shared container animation from/to Headline."
@@ -1007,6 +1021,13 @@ flag {
     namespace: "systemui"
     description: "Enables the app window region screenshot option on large screen devices."
     bug: "422833825"
+}
+
+flag {
+    name: "large_screen_screenshot_auto_copy"
+    namespace: "systemui"
+    description: "Enables automatic copying of screenshots to the clipboard"
+    bug: "489859376"
 }
 
 flag {
@@ -1213,16 +1234,6 @@ flag {
    bug: "373411431"
    metadata {
         purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
-   name: "notification_appear_nonlinear"
-   namespace: "systemui"
-   description: "Fix linear usage of notification appear"
-   bug: "397658189"
-   metadata {
-     purpose: PURPOSE_BUGFIX
    }
 }
 

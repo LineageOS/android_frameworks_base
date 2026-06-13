@@ -1178,7 +1178,7 @@ public interface WindowManagerPolicy {
     /**
      * Write the WindowManagerPolicy's state into the protocol buffer.
      * The message is described in
-     * {@link android.internal.perfetto.protos.Windowmanagerservice.WindowManagerPolicyProto}
+     * {@link com.android.internal.tracing.winscope.protos.Windowmanagerservice.WindowManagerPolicyProto}
      *
      * @param proto The protocol buffer output stream to write to.
      */

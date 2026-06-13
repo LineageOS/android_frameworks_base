@@ -13,20 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package android.platform.test.annotations;
 
-import static java.lang.annotation.ElementType.METHOD;
+package com.android.systemui.graphics
 
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import android.content.testableContext
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testDispatcher
 
-/**
- * An annotation similar to JUnit's BeforeClass, but this gets executed before
- * the inner runner is instantiated, and only on Ravenwood.
- * It can be used to initialize what's needed by the inner runner.
- */
-@Target({METHOD})
-@Retention(RetentionPolicy.RUNTIME)
-public @interface RavenwoodTestRunnerInitializing {
-}
+var Kosmos.imageLoader: ImageLoader by
+    Kosmos.Fixture { ImageLoaderImpl(testableContext, testDispatcher) }

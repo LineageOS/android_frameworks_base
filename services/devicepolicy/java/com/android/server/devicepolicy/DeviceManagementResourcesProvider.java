@@ -46,8 +46,8 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * A helper class for {@link DevicePolicyManagerService} to store/retrieve updated device
- * management resources.
+ * A helper class for {@link DevicePolicyManagerService} to store/retrieve updated device management
+ * resources.
  */
 class DeviceManagementResourcesProvider {
     private static final String TAG = "DevicePolicyManagerService";
@@ -62,21 +62,15 @@ class DeviceManagementResourcesProvider {
     private static final String TAG_STRING_ENTRY = "string-entry";
     private static final String ATTR_SOURCE_ID = "source-id";
 
-    /**
-     * Map of <drawable_id, <style_id, resource_value>>
-     */
-    private final Map<String, Map<String, ParcelableResource>>
-            mUpdatedDrawablesForStyle = new HashMap<>();
+    /** Map of <drawable_id, <style_id, resource_value>> */
+    private final Map<String, Map<String, ParcelableResource>> mUpdatedDrawablesForStyle =
+            new HashMap<>();
 
-    /**
-     * Map of <drawable_id, <source_id, <style_id, resource_value>>>
-     */
+    /** Map of <drawable_id, <source_id, <style_id, resource_value>>> */
     private final Map<String, Map<String, Map<String, ParcelableResource>>>
             mUpdatedDrawablesForSource = new HashMap<>();
 
-    /**
-     * Map of <string_id, resource_value>
-     */
+    /** Map of <string_id, resource_value> */
     private final Map<String, ParcelableResource> mUpdatedStrings = new HashMap<>();
 
     private final Object mLock = new Object();
@@ -90,9 +84,7 @@ class DeviceManagementResourcesProvider {
         mInjector = requireNonNull(injector);
     }
 
-    /**
-     * Returns {@code false} if no resources were updated.
-     */
+    /** Returns {@code false} if no resources were updated. */
     boolean updateDrawables(@NonNull List<DevicePolicyDrawableResource> drawables) {
         boolean updated = false;
         for (int i = 0; i < drawables.size(); i++) {
@@ -109,8 +101,9 @@ class DeviceManagementResourcesProvider {
             if (DevicePolicyResources.UNDEFINED.equals(drawableSource)) {
                 updated |= updateDrawable(drawableId, drawableStyle, resource);
             } else {
-                updated |= updateDrawableForSource(
-                        drawableId, drawableSource, drawableStyle, resource);
+                updated |=
+                        updateDrawableForSource(
+                                drawableId, drawableSource, drawableStyle, resource);
             }
         }
         if (!updated) {
@@ -128,8 +121,8 @@ class DeviceManagementResourcesProvider {
             if (!mUpdatedDrawablesForStyle.containsKey(drawableId)) {
                 mUpdatedDrawablesForStyle.put(drawableId, new HashMap<>());
             }
-            ParcelableResource current = mUpdatedDrawablesForStyle.get(drawableId).get(
-                    drawableStyle);
+            ParcelableResource current =
+                    mUpdatedDrawablesForStyle.get(drawableId).get(drawableStyle);
             if (updatableResource.equals(current)) {
                 return false;
             }
@@ -139,7 +132,9 @@ class DeviceManagementResourcesProvider {
     }
 
     private boolean updateDrawableForSource(
-            String drawableId, String drawableSource, String drawableStyle,
+            String drawableId,
+            String drawableSource,
+            String drawableStyle,
             ParcelableResource updatableResource) {
         synchronized (mLock) {
             if (!mUpdatedDrawablesForSource.containsKey(drawableId)) {
@@ -159,16 +154,15 @@ class DeviceManagementResourcesProvider {
         }
     }
 
-    /**
-     * Returns {@code false} if no resources were removed.
-     */
+    /** Returns {@code false} if no resources were removed. */
     boolean removeDrawables(@NonNull List<String> drawableIds) {
         synchronized (mLock) {
             boolean removed = false;
             for (int i = 0; i < drawableIds.size(); i++) {
                 String drawableId = drawableIds.get(i);
-                removed |= mUpdatedDrawablesForStyle.remove(drawableId) != null
-                        || mUpdatedDrawablesForSource.remove(drawableId) != null;
+                removed |=
+                        mUpdatedDrawablesForStyle.remove(drawableId) != null
+                                || mUpdatedDrawablesForSource.remove(drawableId) != null;
             }
             if (!removed) {
                 return false;
@@ -181,8 +175,8 @@ class DeviceManagementResourcesProvider {
     @Nullable
     ParcelableResource getDrawable(String drawableId, String drawableStyle, String drawableSource) {
         synchronized (mLock) {
-            ParcelableResource resource = getDrawableForSourceLocked(
-                    drawableId, drawableStyle, drawableSource);
+            ParcelableResource resource =
+                    getDrawableForSourceLocked(drawableId, drawableStyle, drawableSource);
             if (resource != null) {
                 return resource;
             }
@@ -205,9 +199,7 @@ class DeviceManagementResourcesProvider {
         return mUpdatedDrawablesForSource.get(drawableId).get(drawableSource).get(drawableStyle);
     }
 
-    /**
-     * Returns {@code false} if no resources were updated.
-     */
+    /** Returns {@code false} if no resources were updated. */
     boolean updateStrings(@NonNull List<DevicePolicyStringResource> strings) {
         boolean updated = false;
         for (int i = 0; i < strings.size(); i++) {
@@ -239,9 +231,7 @@ class DeviceManagementResourcesProvider {
         }
     }
 
-    /**
-     * Returns {@code false} if no resources were removed.
-     */
+    /** Returns {@code false} if no resources were removed. */
     boolean removeStrings(@NonNull List<String> stringIds) {
         synchronized (mLock) {
             boolean removed = false;
@@ -281,6 +271,7 @@ class DeviceManagementResourcesProvider {
 
     private class ResourcesReaderWriter {
         private final File mFile;
+
         private ResourcesReaderWriter() {
             mFile = getResourcesFile();
         }
@@ -340,7 +331,7 @@ class DeviceManagementResourcesProvider {
                             break;
                         case TypedXmlPullParser.END_TAG:
                             depth--;
-                            // fallthrough
+                        // fallthrough
                         default:
                             continue;
                     }
@@ -373,17 +364,15 @@ class DeviceManagementResourcesProvider {
 
         private void writeDrawablesForStylesInner(TypedXmlSerializer out) throws IOException {
             if (mUpdatedDrawablesForStyle != null && !mUpdatedDrawablesForStyle.isEmpty()) {
-                for (Map.Entry<String, Map<String, ParcelableResource>> drawableEntry
-                        : mUpdatedDrawablesForStyle.entrySet()) {
-                    for (Map.Entry<String, ParcelableResource> styleEntry
-                            : drawableEntry.getValue().entrySet()) {
+                for (Map.Entry<String, Map<String, ParcelableResource>> drawableEntry :
+                        mUpdatedDrawablesForStyle.entrySet()) {
+                    for (Map.Entry<String, ParcelableResource> styleEntry :
+                            drawableEntry.getValue().entrySet()) {
                         out.startTag(/* namespace= */ null, TAG_DRAWABLE_STYLE_ENTRY);
                         out.attribute(
                                 /* namespace= */ null, ATTR_DRAWABLE_ID, drawableEntry.getKey());
                         out.attribute(
-                                /* namespace= */ null,
-                                ATTR_DRAWABLE_STYLE,
-                                styleEntry.getKey());
+                                /* namespace= */ null, ATTR_DRAWABLE_STYLE, styleEntry.getKey());
                         styleEntry.getValue().writeToXmlFile(out);
                         out.endTag(/* namespace= */ null, TAG_DRAWABLE_STYLE_ENTRY);
                     }
@@ -393,18 +382,24 @@ class DeviceManagementResourcesProvider {
 
         private void writeDrawablesForSourcesInner(TypedXmlSerializer out) throws IOException {
             if (mUpdatedDrawablesForSource != null && !mUpdatedDrawablesForSource.isEmpty()) {
-                for (Map.Entry<String, Map<String, Map<String, ParcelableResource>>> drawableEntry
-                        : mUpdatedDrawablesForSource.entrySet()) {
-                    for (Map.Entry<String, Map<String, ParcelableResource>> sourceEntry
-                            : drawableEntry.getValue().entrySet()) {
-                        for (Map.Entry<String, ParcelableResource> styleEntry
-                                : sourceEntry.getValue().entrySet()) {
+                for (Map.Entry<String, Map<String, Map<String, ParcelableResource>>> drawableEntry :
+                        mUpdatedDrawablesForSource.entrySet()) {
+                    for (Map.Entry<String, Map<String, ParcelableResource>> sourceEntry :
+                            drawableEntry.getValue().entrySet()) {
+                        for (Map.Entry<String, ParcelableResource> styleEntry :
+                                sourceEntry.getValue().entrySet()) {
                             out.startTag(/* namespace= */ null, TAG_DRAWABLE_SOURCE_ENTRY);
-                            out.attribute(/* namespace= */ null, ATTR_DRAWABLE_ID,
+                            out.attribute(
+                                    /* namespace= */ null,
+                                    ATTR_DRAWABLE_ID,
                                     drawableEntry.getKey());
-                            out.attribute(/* namespace= */ null, ATTR_DRAWABLE_SOURCE,
+                            out.attribute(
+                                    /* namespace= */ null,
+                                    ATTR_DRAWABLE_SOURCE,
                                     sourceEntry.getKey());
-                            out.attribute(/* namespace= */ null, ATTR_DRAWABLE_STYLE,
+                            out.attribute(
+                                    /* namespace= */ null,
+                                    ATTR_DRAWABLE_STYLE,
                                     styleEntry.getKey());
                             styleEntry.getValue().writeToXmlFile(out);
                             out.endTag(/* namespace= */ null, TAG_DRAWABLE_SOURCE_ENTRY);
@@ -416,13 +411,9 @@ class DeviceManagementResourcesProvider {
 
         private void writeStringsInner(TypedXmlSerializer out) throws IOException {
             if (mUpdatedStrings != null && !mUpdatedStrings.isEmpty()) {
-                for (Map.Entry<String, ParcelableResource> entry
-                        : mUpdatedStrings.entrySet()) {
+                for (Map.Entry<String, ParcelableResource> entry : mUpdatedStrings.entrySet()) {
                     out.startTag(/* namespace= */ null, TAG_STRING_ENTRY);
-                    out.attribute(
-                            /* namespace= */ null,
-                            ATTR_SOURCE_ID,
-                            entry.getKey());
+                    out.attribute(/* namespace= */ null, ATTR_SOURCE_ID, entry.getKey());
                     entry.getValue().writeToXmlFile(out);
                     out.endTag(/* namespace= */ null, TAG_STRING_ENTRY);
                 }
@@ -435,42 +426,51 @@ class DeviceManagementResourcesProvider {
                 return true; // Ignore
             }
             switch (tag) {
-                case TAG_DRAWABLE_STYLE_ENTRY: {
-                    String id = parser.getAttributeValue(/* namespace= */ null, ATTR_DRAWABLE_ID);
-                    String style = parser.getAttributeValue(
-                            /* namespace= */ null, ATTR_DRAWABLE_STYLE);
-                    ParcelableResource resource = ParcelableResource.createFromXml(parser);
-                    if (!mUpdatedDrawablesForStyle.containsKey(id)) {
-                        mUpdatedDrawablesForStyle.put(id, new HashMap<>());
+                case TAG_DRAWABLE_STYLE_ENTRY:
+                    {
+                        String id =
+                                parser.getAttributeValue(/* namespace= */ null, ATTR_DRAWABLE_ID);
+                        String style =
+                                parser.getAttributeValue(
+                                        /* namespace= */ null, ATTR_DRAWABLE_STYLE);
+                        ParcelableResource resource = ParcelableResource.createFromXml(parser);
+                        if (!mUpdatedDrawablesForStyle.containsKey(id)) {
+                            mUpdatedDrawablesForStyle.put(id, new HashMap<>());
+                        }
+                        mUpdatedDrawablesForStyle.get(id).put(style, resource);
+                        break;
                     }
-                    mUpdatedDrawablesForStyle.get(id).put(style, resource);
-                    break;
-                }
-                case TAG_DRAWABLE_SOURCE_ENTRY: {
-                    String id = parser.getAttributeValue(/* namespace= */ null, ATTR_DRAWABLE_ID);
-                    String source = parser.getAttributeValue(
-                            /* namespace= */ null, ATTR_DRAWABLE_SOURCE);
-                    String style = parser.getAttributeValue(
-                            /* namespace= */ null, ATTR_DRAWABLE_STYLE);
-                    ParcelableResource resource = ParcelableResource.createFromXml(parser);
-                    if (!mUpdatedDrawablesForSource.containsKey(id)) {
-                        mUpdatedDrawablesForSource.put(id, new HashMap<>());
+                case TAG_DRAWABLE_SOURCE_ENTRY:
+                    {
+                        String id =
+                                parser.getAttributeValue(/* namespace= */ null, ATTR_DRAWABLE_ID);
+                        String source =
+                                parser.getAttributeValue(
+                                        /* namespace= */ null, ATTR_DRAWABLE_SOURCE);
+                        String style =
+                                parser.getAttributeValue(
+                                        /* namespace= */ null, ATTR_DRAWABLE_STYLE);
+                        ParcelableResource resource = ParcelableResource.createFromXml(parser);
+                        if (!mUpdatedDrawablesForSource.containsKey(id)) {
+                            mUpdatedDrawablesForSource.put(id, new HashMap<>());
+                        }
+                        if (!mUpdatedDrawablesForSource.get(id).containsKey(source)) {
+                            mUpdatedDrawablesForSource.get(id).put(source, new HashMap<>());
+                        }
+                        mUpdatedDrawablesForSource.get(id).get(source).put(style, resource);
+                        break;
                     }
-                    if (!mUpdatedDrawablesForSource.get(id).containsKey(source)) {
-                        mUpdatedDrawablesForSource.get(id).put(source, new HashMap<>());
+                case TAG_STRING_ENTRY:
+                    {
+                        String id = parser.getAttributeValue(/* namespace= */ null, ATTR_SOURCE_ID);
+                        mUpdatedStrings.put(id, ParcelableResource.createFromXml(parser));
+                        break;
                     }
-                    mUpdatedDrawablesForSource.get(id).get(source).put(style, resource);
-                    break;
-                }
-                case TAG_STRING_ENTRY: {
-                    String id = parser.getAttributeValue(/* namespace= */ null, ATTR_SOURCE_ID);
-                    mUpdatedStrings.put(id, ParcelableResource.createFromXml(parser));
-                    break;
-                }
-                default: {
-                    Log.e(TAG, "Unexpected tag: " + tag);
-                    return false;
-                }
+                default:
+                    {
+                        Log.e(TAG, "Unexpected tag: " + tag);
+                        return false;
+                    }
             }
             return true;
         }

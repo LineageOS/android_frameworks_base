@@ -18,7 +18,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Gestionnaire d\'appareils virtuels"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Autoriser &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; autom. écran : &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Autoriser &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; pour l\'autom. de l\'écran avec &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> pourra voir le contenu de l\'écran de cette appli et interagir avec celui-ci pour vous aider à accomplir des tâches, même lorsque l\'appli est en arrière-plan"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Seulement cette fois"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Ne pas autoriser"</string>

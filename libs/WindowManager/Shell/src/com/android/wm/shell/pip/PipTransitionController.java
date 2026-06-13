@@ -422,6 +422,13 @@ public abstract class PipTransitionController implements Transitions.TransitionH
     }
 
     /**
+     * @return {@code true} if the given transition is a PiP bounds change transition.
+     */
+    public boolean isBoundsChangeTransition(@NonNull IBinder transition) {
+        return false;
+    }
+
+    /**
      * End the currently-playing PiP animation.
      *
      * @param onTransitionEnd callback to run upon finishing the playing transition.

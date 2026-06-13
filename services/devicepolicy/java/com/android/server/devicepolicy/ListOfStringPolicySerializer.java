@@ -30,8 +30,7 @@ import java.util.List;
 
 public class ListOfStringPolicySerializer extends ListPolicySerializer<String> {
     @Override
-    void saveElementToXml(TypedXmlSerializer serializer, @NonNull String value)
-            throws IOException {
+    void saveElementToXml(TypedXmlSerializer serializer, @NonNull String value) throws IOException {
         serializer.text(value);
     }
 

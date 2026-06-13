@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"№<xliff:g id="ID">%1$d</xliff:g> қабаттама"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", қауіпсіз"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Қорғалған контенттің кейбірін дисплейде көрсету мүмкін емес."</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Кескінді ұмытып қалу"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Қате өрнек"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Құпия сөз қате"</string>
@@ -2186,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Бұл қолданба құлыппен қорғалған."</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Қолданбаға осы дисплейден кіру үшін алдымен басқа құрылғыда жеке басыңызды растаңыз."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына құлып қосу керек пе?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Қауіпсіздік мақсатында бұл қолданбаға %1$s немесе %2$s көмегімен тек сіз кіре аласыз."</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Қауіпсіздік мақсатында бұл қолданбаға %1$s көмегімен тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Қауіпсіздік мақсатында бұл қолданбаға PIN коды арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Қауіпсіздік мақсатында бұл қолданбаға өрнек арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Қауіпсіздік мақсатында бұл қолданбаға құпия сөз арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу немесе PIN коды арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу немесе өрнек арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу немесе құпия сөз арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"Қауіпсіздік мақсатында бұл қолданбаға бет тану немесе PIN коды арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"Қауіпсіздік мақсатында бұл қолданбаға бет тану немесе өрнек арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"Қауіпсіздік мақсатында бұл қолданбаға бет тану немесе құпия сөз арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе PIN коды арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе өрнек арқылы тек сіз кіре аласыз."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Қауіпсіздік мақсатында бұл қолданбаға саусақ ізімен ашу, бет тану немесе құпия сөз арқылы тек сіз кіре аласыз."</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Қолданба құлпымен"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Хабарландыру контенті жасырылады"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Виджеттер мен таңбашалар өшіріледі"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s деректерін пайдалануға рұқсатыңызды берген жасанды интеллект агенттері мен қызметтері оларды пайдалана береді."</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Қолданба құлпын қосу"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Бет тану"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Бетпен құлып ашу"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Саусақ ізімен ашу"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Саусақ ізімен ашу, бет тану"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Саусақ ізімен ашу, бетпен құлып ашу"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"құпия сөз"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"өрнек"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN коды"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Фотосуреттеріңіз басқа қолданбаларда көрсетіле беруі мүмкін"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Фотосуретке кіру рұқсаты бар қолданбалар"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Фотосуреттеріңіз басқа қолданбаларда көрсетіле беруі мүмкін"</string>

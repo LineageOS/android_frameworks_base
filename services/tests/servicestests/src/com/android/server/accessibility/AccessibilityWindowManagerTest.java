@@ -1127,10 +1127,17 @@ public class AccessibilityWindowManagerTest {
         final AccessibilityWindowAttributes attributes = new AccessibilityWindowAttributes(
                 layoutParams, new LocaleList());
 
-        mA11yWindowManager.setAccessibilityWindowAttributes(Display.DEFAULT_DISPLAY, windowId,
+        // The connection is registered with USER_SYSTEM_ID (0) in setup, so its UID is resolved
+        // to User 0, App ID. We need to mock getCallingUid() to match it.
+        final int expectedCallingUid = UserHandle.getUid(USER_SYSTEM_ID,
+                UserHandle.getCallingAppId());
+        final AccessibilityWindowManager spyManager = Mockito.spy(mA11yWindowManager);
+        doReturn(expectedCallingUid).when(spyManager).getCallingUid();
+
+        spyManager.setAccessibilityWindowAttributes(Display.DEFAULT_DISPLAY, windowId,
                 USER_SYSTEM_ID, attributes);
 
-        final AccessibilityWindowInfo a11yWindow = mA11yWindowManager.findA11yWindowInfoByIdLocked(
+        final AccessibilityWindowInfo a11yWindow = spyManager.findA11yWindowInfoByIdLocked(
                 windowId);
         assertThat(toString(a11yWindow.getTitle()), is(toString(layoutParams.accessibilityTitle)));
     }

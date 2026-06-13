@@ -19,12 +19,6 @@ package com.android.server.wm;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.FIXED_TO_USER_ROTATION_MODE;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.FROZEN_TO_USER_ROTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.IS_FIXED_TO_USER_ROTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.LAST_ORIENTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.ROTATION;
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayRotationProto.USER_ROTATION;
 import static android.view.Display.TYPE_EXTERNAL;
 import static android.view.Display.TYPE_OVERLAY;
 import static android.view.Display.TYPE_VIRTUAL;
@@ -32,6 +26,12 @@ import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLES
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_ORIENTATION;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_ORIENTATION_CHANGE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.FIXED_TO_USER_ROTATION_MODE;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.FROZEN_TO_USER_ROTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.IS_FIXED_TO_USER_ROTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.LAST_ORIENTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.ROTATION;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayRotationProto.USER_ROTATION;
 import static com.android.server.policy.WindowManagerPolicy.WindowManagerFuncs.LID_OPEN;
 import static com.android.server.wm.DisplayRotationReversionController.REVERSION_TYPE_CAMERA_COMPAT;
 import static com.android.server.wm.DisplayRotationReversionController.REVERSION_TYPE_HALF_FOLD;

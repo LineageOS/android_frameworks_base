@@ -19,15 +19,15 @@ package android.view;
 import static android.view.InsetsController.ANIMATION_TYPE_NONE;
 import static android.view.InsetsController.AnimationType;
 import static android.view.InsetsController.DEBUG;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.ANIMATION_STATE;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.HAS_WINDOW_FOCUS;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.IS_REQUESTED_VISIBLE;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.PENDING_FRAME;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.PENDING_VISIBLE_FRAME;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.SOURCE_CONTROL;
-import static android.internal.perfetto.protos.Insetssourceconsumer.InsetsSourceConsumerProto.TYPE_NUMBER;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.ANIMATION_STATE;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.HAS_WINDOW_FOCUS;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.IS_REQUESTED_VISIBLE;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.PENDING_FRAME;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.PENDING_VISIBLE_FRAME;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.SOURCE_CONTROL;
+import static com.android.internal.tracing.winscope.protos.Insetssourceconsumer.InsetsSourceConsumerProto.TYPE_NUMBER;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

@@ -21,8 +21,10 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         // go/keep-sorted start
+        "PlatformComposeSceneTransitionLayout",
         "androidx.compose.ui_ui",
         "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-unit",
         "com.android.systemui.agenticon_api",
         // go/keep-sorted end
     ],
@@ -45,6 +47,7 @@ java_library {
     static_libs: [
         // go/keep-sorted start
         "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
         "SystemUIPluginLib",
         "SystemUISharedLib",
         "androidx.compose.foundation_foundation",

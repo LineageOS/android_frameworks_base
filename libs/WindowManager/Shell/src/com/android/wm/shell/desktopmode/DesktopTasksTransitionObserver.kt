@@ -71,7 +71,14 @@ class DesktopTasksTransitionObserver(
             desktopMixedTransitionHandler.addPendingMixedTransition(
                 DesktopMixedTransitionHandler.PendingMixedTransition.Close(transition)
             )
-            closingTransitionToTransitionInfo.put(transition, info)
+            closingTransitionToTransitionInfo[transition] =
+                if (Flags.transitInvisibleExistenceChangeV2()) {
+                    // store a copy of info since ShellTransitions will remove invisible CLOSE
+                    // changes before sending to [Transitions.TransitionHandler]s
+                    info.localRemoteCopy()
+                } else {
+                    info
+                }
         }
         removeWallpaperOnLastTaskClosingIfNeeded(transition, info)
         updateRememberedBoundsIfNeeded(info, transition)
@@ -175,6 +182,9 @@ class DesktopTasksTransitionObserver(
         // because for closing tasks we first need to check whether it's because of back navigation
         // so that we can minimize it if needed.
         val info = closingTransitionToTransitionInfo.remove(transition) ?: return
+        if (Flags.transitInvisibleExistenceChangeV2()) {
+            info.releaseAllSurfaces()
+        }
         removeClosingTasks(info)
     }
 

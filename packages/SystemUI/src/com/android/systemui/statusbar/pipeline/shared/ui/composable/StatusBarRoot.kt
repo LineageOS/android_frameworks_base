@@ -312,11 +312,26 @@ fun StatusBarRoot(
         return
     }
 
-    Box {
+    Box(
+        Modifier.forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
+            position,
+            size,
+            isConsumed ->
+            // This call is needed to make sure the shade is preemptively moved
+            // to
+            // the display that the user is currently interacting with.
+            statusBarViewModel.onShadeExpansionIntent(position.x, size.width, isConsumed)
+        }
+    ) {
         val displayCutoutState = LocalDisplayCutout.current
         val largeHeadline by remember {
             // TODO(b/487716357): Update this logic
             derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
+        }
+
+        if (StatusBarAgentIcon.isEnabled || StatusBarHeadline.isEnabled) {
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
         }
 
         AndroidView(
@@ -417,32 +432,17 @@ fun StatusBarRoot(
                 modifier
                     .thenIf(StatusBarEventForwardingModernization.isEnabled) {
                         Modifier.pointerInput(Unit) {
-                                if (Flags.scrollToTopFeature()) {
-                                    detectTapGesturesStrict(
-                                        onTap = { statusBarViewModel.onStatusBarTap(it.x) },
-                                        onLongPress = {
-                                            statusBarViewModel.onStatusBarLongPressed()
-                                        },
-                                    )
-                                } else {
-                                    detectLongPressGesture {
-                                        statusBarViewModel.onStatusBarLongPressed()
-                                    }
+                            if (Flags.scrollToTopFeature()) {
+                                detectTapGesturesStrict(
+                                    onTap = { statusBarViewModel.onStatusBarTap(it.x) },
+                                    onLongPress = { statusBarViewModel.onStatusBarLongPressed() },
+                                )
+                            } else {
+                                detectLongPressGesture {
+                                    statusBarViewModel.onStatusBarLongPressed()
                                 }
                             }
-                            .forwardDragAndSwipeToShadeRootView(shadeWindowRootView, touchSlop) {
-                                position,
-                                size,
-                                isConsumed ->
-                                // This call is needed to make sure the shade is preemptively moved
-                                // to
-                                // the display that the user is currently interacting with.
-                                statusBarViewModel.onShadeExpansionIntent(
-                                    position.x,
-                                    size.width,
-                                    isConsumed,
-                                )
-                            }
+                        }
                     }
                     .thenIf(headlineViewModel != null && !largeHeadline) {
                         Modifier.drawWithHeadlineScrim(headlineViewModel!!)
@@ -470,13 +470,16 @@ fun StatusBarRoot(
                 isDarkProvider = { bounds -> statusBarViewModel.areaDark.isDarkTheme(bounds) },
                 modifier = Modifier.padding(start = paddingStart).align(Alignment.CenterStart),
             ) { tint ->
-                agentIconComposer.Content(agentIconViewModel, iconColor = tint, modifier = Modifier)
+                agentIconComposer.Content(
+                    viewModel = agentIconViewModel,
+                    iconColor = tint,
+                    onAgentIconWidthChanged = {},
+                    modifier = Modifier,
+                )
             }
         }
 
         if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
-            val lifecycle = LocalLifecycleOwner.current.lifecycle
-            parent.initOnBackPressedDispatcherOwner(lifecycle, force = true)
             headlineComposer.Content(headlineViewModel, modifier = Modifier)
         }
     }

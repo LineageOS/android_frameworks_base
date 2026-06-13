@@ -32,6 +32,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.accessibility.data.repository.fakeAccessibilityRepository
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
@@ -68,6 +69,7 @@ import org.mockito.kotlin.verify
 class PinBouncerViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
+    private val accessibilityRepository by lazy { kosmos.fakeAccessibilityRepository }
     private var isInputEnabled: Boolean by mutableStateOf(true)
     private val onIntentionalUserInputMock: () -> Unit = mock()
 
@@ -642,6 +644,46 @@ class PinBouncerViewModelTest : SysuiTestCase() {
             underTest.onPinInputFocusChanged(isFocused = true)
 
             // THEN the focus request is cleared
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
+    @Test
+    fun isPinInputFocusRequested_focusLost_remainsFalse_whenTouchExplorationEnabled() =
+        kosmos.runTest {
+            accessibilityRepository.isTouchExplorationEnabled.value = true
+            runCurrent()
+
+            // Initially, focus should be requested.
+            assertThat(underTest.isPinInputFocusRequested).isTrue()
+
+            // After gaining focus the request should be reset.
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+
+            // Losing focus should NOT request focus again because touch exploration is enabled
+            // and focus was already gained once..
+            underTest.onBouncerContentFocusChanged(hasFocus = false)
+            assertThat(underTest.isPinInputFocusRequested).isFalse()
+        }
+
+    @EnableFlags(Flags.FLAG_FOCUS_ANYTHING_ON_BOUNCER_2)
+    @Test
+    fun isPinInputFocusRequested_refocusRequested_remainsFalse_whenTouchExplorationEnabled() =
+        kosmos.runTest {
+            accessibilityRepository.isTouchExplorationEnabled.value = true
+            runCurrent()
+
+            // Gaining focus once
+            underTest.onBouncerContentFocusChanged(hasFocus = true)
+            // Pin input is not focused, but bouncer content has focus.
+            underTest.onPinInputFocusChanged(isFocused = false)
+
+            // Clicking on a button would normally trigger refocus.
+            underTest.onPinButtonClicked(0)
+
+            // But it should NOT request focus because touch exploration is enabled and we gained
+            // focus once.
             assertThat(underTest.isPinInputFocusRequested).isFalse()
         }
 

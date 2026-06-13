@@ -32,14 +32,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Encode a list of elements, where the encoding of each element is implemented in a
- * type-specific subtype. Encoded, the XML looks like:
- * {@code
- * <elements>
- * <element>first value</element>
- * <element>second value</element>
- * </elements>
- * }
+ * Encode a list of elements, where the encoding of each element is implemented in a type-specific
+ * subtype. Encoded, the XML looks like: {@code <elements> <element>first value</element>
+ * <element>second value</element> </elements> }
  *
  * @param <T> The type of the list element.
  */
@@ -83,8 +78,8 @@ public abstract class ListPolicySerializer<T> extends PolicySerializer<List<T>> 
             parser.require(XmlPullParser.START_TAG, null, TAG_LIST);
             parser.next();
 
-            while (parser.getEventType()
-                    == XmlPullParser.START_TAG && parser.getName().equals(TAG_ELEMENT)) {
+            while (parser.getEventType() == XmlPullParser.START_TAG
+                    && parser.getName().equals(TAG_ELEMENT)) {
                 T value = readElementFromXml(parser);
                 result.add(value);
                 parser.require(XmlPullParser.END_TAG, null, TAG_ELEMENT);

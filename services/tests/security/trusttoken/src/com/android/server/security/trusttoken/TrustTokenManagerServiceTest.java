@@ -36,15 +36,16 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.app.StatsManager;
-import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
 import android.os.CancellationSignal;
 import android.os.OutcomeReceiver;
@@ -91,8 +92,10 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.IOException;
+import java.security.KeyStore;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -210,7 +213,7 @@ public final class TrustTokenManagerServiceTest {
         mContext.addMockSystemService(PermissionEnforcer.class, new PermissionEnforcer(mContext));
         mContext.addMockSystemService(JobScheduler.class, mJobScheduler);
         when(mJobScheduler.forNamespace(any())).thenReturn(mJobScheduler);
-        when(mJobScheduler.getPendingJob(anyInt())).thenReturn(mock(JobInfo.class));
+        when(mJobScheduler.getPendingJob(anyInt())).thenReturn(null);
         var permissions = mContext.getTestablePermissions();
         permissions.setPermission(
                 android.Manifest.permission.ACQUIRE_VERIFIED_DEVICE_TOKEN, PERMISSION_GRANTED);
@@ -570,5 +573,93 @@ public final class TrustTokenManagerServiceTest {
         mInternal.refillTokens(mProvider, 2, new CancellationSignal(), mCallback);
         state = pullState();
         assertThat(state.getDeviceTokenCount()).isEqualTo(2);
+    }
+
+    @Test
+    public void repair_repair() throws Exception {
+        // Initialize a TrustTokenManagerService and let it create its own master key, so that it
+        // records the incarnation.
+        var service =
+                new TrustTokenManagerService(mContext, /* masterKey= */ null, mDatabase, mClock);
+        service.impl();
+        // Delete the master key.
+        var keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        for (Enumeration<String> aliases = keyStore.aliases(); aliases.hasMoreElements(); ) {
+            keyStore.deleteEntry(aliases.nextElement());
+        }
+        // Re-initialize.
+        service = new TrustTokenManagerService(mContext, /* masterKey= */ null, mDatabase, mClock);
+        var internal = service.getInternal();
+        service.impl();
+        verify(mJobScheduler)
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getService()
+                                                .equals(
+                                                        TrustTokenRepairService
+                                                                .REPAIR_SERVICE_COMPONENT)));
+        internal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        verify(mCallback).onError(any(TrustTokenUnavailableException.class));
+        internal.repair();
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
+        internal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        // This service is not using our mocked keys, so the keys and the tokens
+        // should mismatch.
+        verify(mCallback).onError(any(IllegalArgumentException.class));
+        clearInvocations(mJobScheduler);
+        // Re-initialize.
+        service = new TrustTokenManagerService(mContext, /* masterKey= */ null, mDatabase, mClock);
+        service.impl();
+        verify(mJobScheduler, never())
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getService()
+                                                .equals(
+                                                        TrustTokenRepairService
+                                                                .REPAIR_SERVICE_COMPONENT)));
+    }
+
+    @Test
+    public void repair_repairScheduledOnRefill() throws Exception {
+        doThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_MASTER_KEY, ""))
+                .when(mMasterKey)
+                .generatePerTokenKeys(anyInt(), any());
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        verify(mJobScheduler)
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getService()
+                                                .equals(
+                                                        TrustTokenRepairService
+                                                                .REPAIR_SERVICE_COMPONENT)));
+    }
+
+    @Test
+    public void repair_repairScheduledOnAcquire() throws Exception {
+        setProviderResult(TRUST_CONFIGURATION_1, List.of(TRUST_TOKEN_1));
+        mInternal.refillTokens(mProvider, 1, new CancellationSignal(), mCallback);
+        verify(mCallback).onResult(any());
+        doThrow(
+                        new TrustTokenUnavailableException(
+                                TrustTokenUnavailableException.ERROR_MASTER_KEY, ""))
+                .when(mMasterKey)
+                .sign(any(), any());
+        assertThrows(
+                TrustTokenUnavailableException.class,
+                () -> mManager.acquireVerifiedDeviceToken(CHALLENGE));
+        verify(mJobScheduler)
+                .schedule(
+                        argThat(
+                                (jobInfo) ->
+                                        jobInfo.getService()
+                                                .equals(
+                                                        TrustTokenRepairService
+                                                                .REPAIR_SERVICE_COMPONENT)));
     }
 }

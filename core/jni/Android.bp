@@ -162,6 +162,7 @@ cc_defaults_for_libandroid_runtime {
                 "android_graphics_GraphicBuffer.cpp",
                 "android_graphics_SurfaceTexture.cpp",
                 "android_view_CompositionSamplingListener.cpp",
+                "android_view_contentcapture_ContentCaptureNativeHelpers.cpp",
                 "android_view_DisplayEventReceiver.cpp",
                 "android_view_InputChannel.cpp",
                 "android_view_InputEventReceiver.cpp",

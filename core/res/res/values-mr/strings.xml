@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"कॉलर आयडी डीफॉल्‍ट रूपात प्रतिबंधित वर सेट असतो. पुढील कॉल: प्रतिबंधित नाही"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"कॉलर आयडी डीफॉल्‍ट रूपात प्रतिबंधित नाही वर सेट असतो. पुढील कॉल: प्रतिबंधित"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"कॉलर आयडी डीफॉल्‍ट रूपात प्रतिबंधित नाही वर सेट असतो. पुढील कॉल: प्रतिबंधित नाही"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"हे अ‍ॅप १६ KB सह कंपॅटिबल नाही.\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"हे ॲप पेजच्या आकाराशी कंपॅटिबल असलेला मोड वापरून रन केले जाईल. सर्वोत्तम कंपॅटिबिलिटीसाठी, कृपया १६ KB च्या सपोर्टसह अ‍ॅप्लिकेशन पुन्हा कंपाइल करा. अधिक माहितीसाठी, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पहा &lt;br&gt;&lt;br&gt; पुढील लायब्ररी १६ KB सह अलाइन केलेल्या नाहीत: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"ही चेतावणी दिसत आहे, कारण हे असे डीबग करता येणारे अ‍ॅप आहे, ज्याची सध्या चाचणी केली जात आहे. तुम्ही डेव्हलपर नसल्यास, कृपया डेव्हलपरकडे याची तक्रार करा आणि डीबग न करता येणारे अ‍ॅप उपलब्ध करून देण्याची विनंती करा. &lt;br&gt;&lt;br&gt; हे अ‍ॅप १६ KB सह कंपॅटिबल नाही. कृपया &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; वरील पायऱ्या फॉलो करा. &lt;br&gt;&lt;br&gt; पुढील लायब्ररी १६ KB सह अलाइन केलेल्या नाहीत: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"APK अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"लोड केलेल्या सेगमेंटच्या अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"APK आणि लोड केलेल्या सेगमेंटच्या अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"RELRO अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"APK आणि RELRO अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"लोड केलेले सेगमेंट आणि RELRO सेगमेंट अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, लोड केलेले सेगमेंट आणि RELRO सेगमेंट अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"APK अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"लोड केलेल्या सेगमेंटच्या अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"APK आणि लोड केलेल्या सेगमेंटच्या अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"RELRO अलाइनमेंटची तपासणी करता आली नाही.\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"APK आणि RELRO अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"लोड केलेले सेगमेंट आणि RELRO सेगमेंट अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, लोड केलेले सेगमेंट आणि RELRO सेगमेंट अलाइनमेंटच्या तपासण्या करता आल्या नाहीत.\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"पुन्हा दाखवू नका"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android अ‍ॅप कंपॅटिबिलिटी"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : लोड केलेले सेगमेंट अलाइन केलेले नाही&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : अनकाँप्रेस्ड लायब्ररी अलाइन केलेली नाही&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s : RELRO सेगमेंट अलाइन केलेले नाही&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : लोड केलेले सेगमेंट आणि अनकाँप्रेस्ड लायब्ररी अलाइन केलेली नाही&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s : RELRO सेगमेंट आणि अनकाँप्रेस्ड लायब्ररी अलाइन केलेली नाही&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : लोड केलेले सेगमेंट आणि RELRO सेगमेंट अलाइन केलेले नाही&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : लोड केलेले सेगमेंट, RELRO सेगमेंट आणि अनकाँप्रेस्ड लायब्ररी अलाइन केलेली नाही&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : अज्ञात एरर&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"सेवेची तरतूद केलेली नाही."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"तुम्ही कॉलर आयडी सेटिंग बदलू शकत नाही."</string>
@@ -1841,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"ओव्हरले #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", सुरक्षित"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"काही सुरक्षित आशय तुमच्या डिस्प्लेवर दाखवला जाऊ शकत नाही"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"पॅटर्न विसरलात"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"चुकीचा पॅटर्न"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"चुकीचा पासवर्ड"</string>
@@ -2209,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"हे ॲप ॲप लॉकसह संरक्षित केले आहे"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"या डिस्प्लेवर अ‍ॅप अ‍ॅक्सेस करण्यासाठी, सर्वप्रथम तुमच्या दुसऱ्या डिव्हाइसवर हे तुम्हीच असल्याची पडताळणी करा"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> मध्ये ॲप लॉक जोडायचे आहे का?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही %1$s किंवा तुमचे %2$s वापरून हे ॲप ॲक्सेस करू शकता"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही तुमचा %1$s वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही तुमचा पिन वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही तुमचा पॅटर्न वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही तुमचा पासवर्ड वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक किंवा तुमचा पिन वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक किंवा तुमचा पॅटर्न वापरून हे ॲप वापरू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक किंवा तुमचा पासवर्ड वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फक्त फेस अनलॉक किंवा तुमचा पिन वापरून हे ॲप वापरू शकता"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फेस अनलॉक किंवा तुमचा पॅटर्न वापरून हे ॲप वापरू शकता"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फेस अनलॉक किंवा तुमचा पासवर्ड वापरून हे ॲप वापरू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक आणि फेस अनलॉक किंवा तुमचा पिन वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक, फेस अनलॉक किंवा तुमचा पॅटर्न वापरून हे ॲप ॲक्सेस करू शकता"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"तुमच्या सुरक्षेसाठी, फक्त तुम्ही फिंगरप्रिंट अनलॉक, फेस अनलॉक किंवा तुमचा पासवर्ड वापरून हे ॲप ॲक्सेस करू शकता"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"ॲप लॉकसह"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"नोटिफिकेशनचा आशय लपवला जाईल"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"विजेट आणि शॉर्टकट काढून टाकले जातील"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"तुम्ही %1$s ला अ‍ॅक्सेस करण्याची अनुमती दिलेले AI एजंट आणि सेवा तरीही त्याचा डेटा अ‍ॅक्सेस करू शकतील"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"ॲप लॉक जोडा"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"फेस अनलॉक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"चेहरा वापरून अनलॉक करा"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"फिंगरप्रिंट अनलॉक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"फिंगरप्रिंट अनलॉक, फेस अनलॉक"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"फिंगरप्रिंट अनलॉक, चेहऱ्याने अनलॉक करा"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"पासवर्ड"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"पॅटर्न"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"पिन"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"तुमचे फोटो तरीही इतर ॲप्समध्ये दिसू शकतात"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"तुमच्या फोटोचा ॲक्सेस असलेली ॲप्स"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"तुमच्या फाइल तरीही इतर ॲप्समध्ये दिसू शकतात"</string>
@@ -2759,8 +2737,7 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"सध्या <xliff:g id="APP_NAME">%1$s</xliff:g> काढून टाकले आहे"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> आता उपलब्ध आहे"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"अ‍ॅप थांबवले आहे"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"तुम्ही आज या डिव्हाइसवर <xliff:g id="APP_NAME">%1$s</xliff:g> साठी वेळेची मर्यादा गाठली आहे. ही मर्यादा तुमच्या पालकांनी सेट केली होती आणि उद्या पुन्हा सुरू होईल."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ॲप मर्यादा पहा"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"इतर डिव्हाइसवर कास्ट करा"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्रॅग करण्यायोग्य विभाजक"</string>

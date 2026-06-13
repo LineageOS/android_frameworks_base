@@ -85,10 +85,10 @@ constructor(
                     }
             }
 
-            private fun AgentIconCommand.toAgentWhisperText(): AgentIconModel.WhisperText? {
+            private fun AgentIconCommand.toAgentWhisperText(): AgentIconModel.Whisper? {
                 val text = this.whisperText
                 return if (text != null) {
-                    AgentIconModel.WhisperText(
+                    AgentIconModel.Whisper(
                         text = text,
                         background =
                             if (this.addWhisperCustomBackground == true) {
@@ -111,10 +111,10 @@ constructor(
                 }
             }
 
-            private fun String.toAgentIcon(): AgentIconModel.IconOnly? {
+            private fun String.toAgentIcon(): AgentIconModel.Icon? {
                 return when (this) {
                     "cake" ->
-                        AgentIconModel.IconOnly(
+                        AgentIconModel.Icon(
                             icon =
                                 UntrustedIconModel(
                                     icon =
@@ -130,7 +130,7 @@ constructor(
                         )
 
                     "bluetooth" ->
-                        AgentIconModel.IconOnly(
+                        AgentIconModel.Icon(
                             icon =
                                 UntrustedIconModel(
                                     icon =
@@ -146,7 +146,7 @@ constructor(
                         )
 
                     "airplane" ->
-                        AgentIconModel.IconOnly(
+                        AgentIconModel.Icon(
                             icon =
                                 UntrustedIconModel(
                                     icon =

@@ -17,12 +17,20 @@
 package com.android.systemui.statusbar.quickactions.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.QuickActionChipsRepository
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionPanelModel
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 
 @SysUISingleton
 class QuickActionsInteractor
@@ -31,6 +39,9 @@ constructor(
     private val repository: QuickActionChipsRepository,
     private val sceneInteractor: SceneInteractor,
     private val commandQueue: CommandQueue,
+    @Application private val applicationScope: CoroutineScope,
+    @Main private val mainDispatcher: CoroutineDispatcher,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) {
     // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove this
     // workaround
@@ -43,6 +54,16 @@ constructor(
 
     init {
         commandQueue.addCallback(commandQueueCallback)
+
+        // TODO: b/521130622 - Get proper fix of the quick action dismissal issue and remove this
+        // workaround
+        applicationScope.launch(mainDispatcher) {
+            snapshotFlowBuilder
+                .snapshotFlow { Overlays.Bouncer in sceneInteractor.currentOverlaysAsState }
+                .distinctUntilChanged()
+                .filter { isBouncerShowing -> isBouncerShowing }
+                .collect { close() }
+        }
     }
 
     /**

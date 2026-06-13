@@ -62,7 +62,10 @@ public class FocusCyclerTest extends WindowTestsBase {
 
     @Test
     public void testCycleGlobalFocus_noTargets() {
-        mFocusCycler.cycleGlobalFocus();
+        mFocusCycler.cycleGlobalFocus(true);
+        assertNull(mDisplayContent.mCurrentFocus);
+
+        mFocusCycler.cycleGlobalFocus(false);
         assertNull(mDisplayContent.mCurrentFocus);
     }
 
@@ -100,7 +103,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         for (int i = 0; i < 3; i++) {
             mFocusCycler.onFocusedInputTargetChanged(current);
             mDisplayContent.mCurrentFocus = current;
-            mFocusCycler.cycleGlobalFocus();
+            mFocusCycler.cycleGlobalFocus(true);
             WindowState target = mDisplayContent.mCurrentFocus;
 
             visited.add(target);
@@ -156,7 +159,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         mDisplayContent.mCurrentFocus = statusBar;
         mFocusCycler.onFocusedInputTargetChanged(statusBar);
 
-        mFocusCycler.cycleGlobalFocus();
+        mFocusCycler.cycleGlobalFocus(true);
 
         // It should pick appWin2 because it was last focused, even though appWin1 is on top.
         assertEquals(appWin2, mDisplayContent.mCurrentFocus);
@@ -203,7 +206,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         for (int i = 0; i < 4; i++) {
             mFocusCycler.onFocusedInputTargetChanged(current);
             mDisplayContent.mCurrentFocus = current;
-            mFocusCycler.cycleGlobalFocus();
+            mFocusCycler.cycleGlobalFocus(true);
             WindowState target = mDisplayContent.mCurrentFocus;
 
             visited.add(target);
@@ -256,7 +259,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         mDisplayContent.mCurrentFocus = statusBar;
         mFocusCycler.onFocusedInputTargetChanged(statusBar);
 
-        mFocusCycler.cycleGlobalFocus();
+        mFocusCycler.cycleGlobalFocus(true);
 
         // Verify focus cycles to the host application window of the embedded window
         assertEquals(appWin2, mDisplayContent.mCurrentFocus);
@@ -297,7 +300,7 @@ public class FocusCyclerTest extends WindowTestsBase {
         for (int i = 0; i < 3; i++) {
             mFocusCycler.onFocusedInputTargetChanged(current);
             mDisplayContent.mCurrentFocus = current;
-            mFocusCycler.cycleGlobalFocus();
+            mFocusCycler.cycleGlobalFocus(true);
             WindowState target = mDisplayContent.mCurrentFocus;
 
             visited.add(target);
@@ -307,6 +310,49 @@ public class FocusCyclerTest extends WindowTestsBase {
         assertEquals(3, visited.size());
         assertEquals(statusBar, visited.get(0));
         assertEquals(notificationShade, visited.get(1));
+        assertEquals(appWin, visited.get(2));
+    }
+
+    @Test
+    public void testCycleGlobalFocusReverse_cyclesBetweenWindows() {
+        final WindowState statusBar = newWindowBuilder("statusBar", TYPE_STATUS_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState taskBar = newWindowBuilder("taskBar", TYPE_NAVIGATION_BAR)
+                .setDisplay(mDisplayContent)
+                .build();
+        final WindowState appWin = newWindowBuilder("appWin", TYPE_BASE_APPLICATION)
+                .setDisplay(mDisplayContent)
+                .build();
+
+        statusBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(statusBar);
+
+        taskBar.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(taskBar);
+
+        appWin.mAttrs.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        makeWindowVisible(appWin);
+
+        mDisplayContent.mCurrentFocus = appWin;
+        mFocusCycler.onFocusedInputTargetChanged(appWin);
+
+        List<WindowState> visited = new ArrayList<>();
+        WindowState current = appWin;
+
+        for (int i = 0; i < 3; i++) {
+            mFocusCycler.onFocusedInputTargetChanged(current);
+            mDisplayContent.mCurrentFocus = current;
+            mFocusCycler.cycleGlobalFocus(false /* forward */);
+            WindowState target = mDisplayContent.mCurrentFocus;
+
+            visited.add(target);
+            current = target;
+        }
+
+        assertEquals(3, visited.size());
+        assertEquals(statusBar, visited.get(0));
+        assertEquals(taskBar, visited.get(1));
         assertEquals(appWin, visited.get(2));
     }
 }

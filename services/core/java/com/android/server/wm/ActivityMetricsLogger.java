@@ -93,7 +93,6 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IncrementalStatesInfo;
-import android.content.pm.dex.ArtManagerInternal;
 import android.content.pm.dex.PackageOptimizationInfo;
 import android.metrics.LogMaker;
 import android.os.Handler;
@@ -197,7 +196,6 @@ class ActivityMetricsLogger {
      */
     private final LaunchingProcessState mCurrentLaunchingProcessState = new LaunchingProcessState();
 
-    private ArtManagerInternal mArtManagerInternal;
     private final StringBuilder mStringBuilder = new StringBuilder();
 
     /**
@@ -540,7 +538,6 @@ class ActivityMetricsLogger {
         final String launchedActivityName;
         final private String launchedActivityLaunchedFromPackage;
         final private String launchedActivityLaunchToken;
-        final private String launchedActivityAppRecordRequiredAbi;
         final String launchedActivityShortComponentName;
         final private String processName;
         @VisibleForTesting final @SourceInfo.SourceType int sourceType;
@@ -577,9 +574,6 @@ class ActivityMetricsLogger {
             launchedActivityName = launchedActivity.info.name;
             launchedActivityLaunchedFromPackage = launchedActivity.launchedFromPackage;
             launchedActivityLaunchToken = launchedActivity.info.launchToken;
-            launchedActivityAppRecordRequiredAbi = launchedActivity.app == null
-                    ? null
-                    : launchedActivity.app.getRequiredAbi();
             reason = info.mReason;
             sourceEventDelayMs = info.mSourceEventDelayMs;
             startingWindowDelayMs = info.mStartingWindowDelayMs;
@@ -616,19 +610,12 @@ class ActivityMetricsLogger {
             return type == TYPE_TRANSITION_WARM_LAUNCH || type == TYPE_TRANSITION_COLD_LAUNCH;
         }
 
-        PackageOptimizationInfo getPackageOptimizationInfo(ArtManagerInternal artManagerInternal) {
-            if (android.app.Flags.getOptimizationInfoFromAppProcess()
-                    && com.android.art.flags.Flags.updatableFilterAndReason()) {
-                if (processRecord == null) {
-                    return PackageOptimizationInfo.createWithNoInfo();
-                }
-                PackageOptimizationInfo info = processRecord.getOptimizationInfo();
-                return info != null ? info : PackageOptimizationInfo.createWithNoInfo();
+        PackageOptimizationInfo getPackageOptimizationInfo() {
+            if (processRecord == null) {
+                return PackageOptimizationInfo.createWithNoInfo();
             }
-            return artManagerInternal == null || launchedActivityAppRecordRequiredAbi == null
-                    ? PackageOptimizationInfo.createWithNoInfo()
-                    : artManagerInternal.getPackageOptimizationInfo(applicationInfo,
-                            launchedActivityAppRecordRequiredAbi, launchedActivityName);
+            PackageOptimizationInfo info = processRecord.getOptimizationInfo();
+            return info != null ? info : PackageOptimizationInfo.createWithNoInfo();
         }
     }
 
@@ -1452,7 +1439,7 @@ class ActivityMetricsLogger {
         }
         builder.addTaggedData(APP_TRANSITION_WINDOWS_DRAWN_DELAY_MS, info.windowsDrawnDelayMs);
         final PackageOptimizationInfo packageOptimizationInfo =
-                info.getPackageOptimizationInfo(getArtManagerInternal());
+                info.getPackageOptimizationInfo();
         builder.addTaggedData(PACKAGE_OPTIMIZATION_COMPILATION_REASON,
                 packageOptimizationInfo.getCompilationReason());
         builder.addTaggedData(PACKAGE_OPTIMIZATION_COMPILATION_FILTER,
@@ -1471,6 +1458,7 @@ class ActivityMetricsLogger {
                 ? APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED
                 : APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_NORMAL;
         final boolean firstLaunch = wasFirstLaunch(info);
+        final int pid = info.processRecord != null ? info.processRecord.getPid() : -1;
 
         FrameworkStatsLog.write(
                 FrameworkStatsLog.APP_START_OCCURRED,
@@ -1502,7 +1490,8 @@ class ActivityMetricsLogger {
                 false, // is_xr_activity
                 firstLaunch,
                 0L /* TODO: stoppedDuration */,
-                info.multiWindowLaunchType);
+                info.multiWindowLaunchType,
+                pid);
         // Reset the stopped state to avoid reporting stopped again
         if (info.processRecord != null) {
             info.processRecord.setWasStoppedLogged(true);
@@ -1654,8 +1643,7 @@ class ActivityMetricsLogger {
                 : TYPE_TRANSITION_REPORTED_DRAWN_NO_BUNDLE);
         builder.addTaggedData(APP_TRANSITION_PROCESS_RUNNING, processRunning ? 1 : 0);
         mMetricsLogger.write(builder);
-        final PackageOptimizationInfo packageOptimizationInfo =
-                info.getPackageOptimizationInfo(getArtManagerInternal());
+        final PackageOptimizationInfo packageOptimizationInfo = info.getPackageOptimizationInfo();
         // Incremental info
         boolean isIncremental = false, isLoading = false;
         final String codePath = info.applicationInfo.getCodePath();
@@ -1992,16 +1980,6 @@ class ActivityMetricsLogger {
             Slog.i(TAG, String.format("LETTERBOX_POSITION_CHANGED(%s, %s)",
                     packageUid, position));
         }
-    }
-
-    private ArtManagerInternal getArtManagerInternal() {
-        if (mArtManagerInternal == null) {
-            // Note that this may be null.
-            // ArtManagerInternal is registered during PackageManagerService
-            // initialization which happens after ActivityManagerService.
-            mArtManagerInternal = LocalServices.getService(ArtManagerInternal.class);
-        }
-        return mArtManagerInternal;
     }
 
     /** Starts trace for an activity is actually launching. */

@@ -19,9 +19,10 @@ package android.view;
 import static android.graphics.PointProto.X;
 import static android.graphics.PointProto.Y;
 import static android.util.SequenceUtils.getInitSeq;
-import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceControlProto.LEASH;
-import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceControlProto.POSITION;
-import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceControlProto.TYPE_NUMBER;
+
+import static com.android.internal.tracing.winscope.protos.Insetssourcecontrol.InsetsSourceControlProto.LEASH;
+import static com.android.internal.tracing.winscope.protos.Insetssourcecontrol.InsetsSourceControlProto.POSITION;
+import static com.android.internal.tracing.winscope.protos.Insetssourcecontrol.InsetsSourceControlProto.TYPE_NUMBER;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;

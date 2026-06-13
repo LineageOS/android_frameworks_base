@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.longThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
@@ -67,6 +68,7 @@ import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.SparseArray;
 
 import androidx.test.runner.AndroidJUnit4;
 
@@ -82,8 +84,11 @@ import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -721,7 +726,8 @@ public class UsageStatsServiceTest {
                                 new AppUsageDurationQuery.Builder(
                                                 0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
                                         .build(),
-                                TEST_USER_ID);
+                                TEST_USER_ID,
+                                TEST_PKG);
 
         assertNotNull(result);
         assertTrue(result.getList().isEmpty());
@@ -749,12 +755,13 @@ public class UsageStatsServiceTest {
                                         new AppUsageDurationQuery.Builder(
                                                         0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
                                                 .build(),
-                                        TEST_USER_ID));
+                                        TEST_USER_ID,
+                                        TEST_PKG));
     }
 
     @Test
     @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
-    public void queryAppUsageDuration_success_returnsEmptyList() throws Exception {
+    public void queryAppUsageDuration_withPermission_returnsResults() throws Exception {
         setupCallingState(
                 /* callingUid= */ TEST_UID,
                 TEST_USER_ID,
@@ -763,8 +770,13 @@ public class UsageStatsServiceTest {
                 /* packageAppId= */ TEST_UID,
                 QUERY_APP_USAGE_DURATION);
 
-        when(mContext.checkCallingPermission(Manifest.permission.QUERY_APP_USAGE))
-                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        grantQueryAppUsagePermission();
+
+        // Mock the internal service call to simulate an unlocked user returning data
+        doReturn(new ArrayList<AppUsageDuration>())
+                .when(mService)
+                .queryAppUsageDuration(
+                        eq(TEST_USER_ID), any(AppUsageDurationQuery.class), anyBoolean());
 
         ParceledListSlice<AppUsageDuration> result =
                 mService.new BinderService()
@@ -772,10 +784,65 @@ public class UsageStatsServiceTest {
                                 new AppUsageDurationQuery.Builder(
                                                 0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
                                         .build(),
-                                TEST_USER_ID);
+                                TEST_USER_ID,
+                                TEST_PKG);
 
         assertNotNull(result);
         assertTrue(result.getList().isEmpty());
+    }
+
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void queryAppUsageDuration_obfuscatesInstantApps() throws Exception {
+        setupCallingState(
+                /* callingUid= */ TEST_UID,
+                TEST_USER_ID,
+                TEST_PID,
+                TEST_PKG,
+                /* packageAppId= */ TEST_UID,
+                QUERY_APP_USAGE_DURATION);
+
+        grantQueryAppUsagePermission();
+
+        // Simulate that the caller cannot access instant apps, and TEST_PKG is an instant app.
+        when(mPackageManagerInternal.canAccessInstantApps(TEST_UID, TEST_USER_ID))
+                .thenReturn(false);
+        when(mPackageManagerInternal.isPackageEphemeral(TEST_USER_ID, TEST_PKG)).thenReturn(true);
+
+        // TODO: b/517853893 - Investigate how to test this scenario without using reflection.
+        // Create the mock and set up the fake data it should return
+        UserUsageStatsService mockUserService = mock(UserUsageStatsService.class);
+        List<AppUsageDuration> mockResults = new ArrayList<>();
+        mockResults.add(new AppUsageDuration(TEST_PKG, 1000L, 0L, 1000L));
+        when(mockUserService.queryAppUsageDuration(any())).thenReturn(mockResults);
+
+        Field userStateField = UsageStatsService.class.getDeclaredField("mUserState");
+        userStateField.setAccessible(true);
+        SparseArray<UserUsageStatsService> userState =
+                (SparseArray<UserUsageStatsService>) userStateField.get(mService);
+        userState.put(TEST_USER_ID, mockUserService);
+
+        Field unlockedStatesField = UsageStatsService.class.getDeclaredField("mUserUnlockedStates");
+        unlockedStatesField.setAccessible(true);
+        CopyOnWriteArraySet<Integer> unlockedStates =
+                (CopyOnWriteArraySet<Integer>) unlockedStatesField.get(mService);
+        unlockedStates.add(TEST_USER_ID);
+
+        ParceledListSlice<AppUsageDuration> result =
+                mService.new BinderService()
+                        .queryAppUsageDuration(
+                                new AppUsageDurationQuery.Builder(
+                                                0L, 1000L, UsageStatsManager.INTERVAL_DAILY)
+                                        .build(),
+                                TEST_USER_ID,
+                                TEST_PKG);
+
+        assertNotNull(result);
+        assertFalse(result.getList().isEmpty());
+
+        AppUsageDuration appUsageDuration = result.getList().get(0);
+        assertEquals(UsageEvents.INSTANT_APP_PACKAGE_NAME, appUsageDuration.getPackageName());
+        assertEquals(1000L, appUsageDuration.getTotalUsageDurationMillis());
     }
 
     private static class TestUsageEventListener implements
@@ -854,6 +921,11 @@ public class UsageStatsServiceTest {
                     UsageStatsManager.STANDBY_BUCKET_ACTIVE);
             when(mService.mAppStandby.getAppStandbyBuckets(userId))
                     .thenReturn(new ArrayList<>(Collections.singletonList(info)));
+        } else if (QUERY_APP_USAGE_DURATION.equals(name)) {
+            when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
+                    .thenReturn(AppOpsManager.MODE_DEFAULT);
+            when(mContext.checkCallingPermission(anyString()))
+                    .thenReturn(PackageManager.PERMISSION_DENIED);
         } else {
             when(mAppOpsManager.noteOp(anyInt(), anyInt(), anyString()))
                     .thenReturn(AppOpsManager.MODE_ERRORED);
@@ -1294,5 +1366,10 @@ public class UsageStatsServiceTest {
         usmi.removeAppUsageLimit(TEST_USER_ID, "", "");
         verify(mService.mAppTimeLimit, never())
                 .removeAppUsageLimit(anyInt(), anyString(), anyString());
+    }
+
+    private void grantQueryAppUsagePermission() {
+        when(mContext.checkCallingPermission(android.Manifest.permission.QUERY_APP_USAGE))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
     }
 }

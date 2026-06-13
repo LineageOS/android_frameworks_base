@@ -76,55 +76,32 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"কলাৰ আইডি সীমিত কৰিবলৈ পূর্বনির্ধাৰণ কৰা হৈছে। পৰৱৰ্তী কল: সীমিত কৰা হৈছে"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"কলাৰ আইডি সীমিত নকৰিবলৈ পূর্বনির্ধাৰণ কৰা হৈছে। পৰৱৰ্তী কল: সীমিত কৰা হোৱা নাই"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"কলাৰ আইডি সীমিত নকৰিবলৈ পূর্বনির্ধাৰণ কৰা হৈছে। পৰৱৰ্তী কল: সীমিত কৰা হোৱা নাই"</string>
-    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
-    <skip />
-    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
-    <skip />
-    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
-    <skip />
+    <string name="page_size_compat_prefix" msgid="1999553663223109323">"এই এপ্‌টো ১৬ কেবিৰ সমিল নহয়।\n"</string>
+    <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"এই এপ্‌টো পৃষ্ঠাৰ আকাৰৰ সমিল ম’ড ব্যৱহাৰ কৰি চলোৱা হ’ব। উত্তম সমিলতাৰ বাবে, অনুগ্ৰহ কৰি এপ্লিকেশ্বনটো ১৬ কেবিৰ সমৰ্থনৰ সৈতে পুনৰ সংকলন কৰক। অধিক তথ্যৰ বাবে, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; চাওক। তলত উল্লেখিত লাইব্ৰেৰীসমূহৰ ১৬ কেবিৰ শাৰীবিন্যাস কৰা হোৱা নাই: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"এই সকীয়নি দেখুওৱা হৈছে কাৰণ এইটো এটা ডিবাগ কৰিব পৰা এপ্‌ যিটো বৰ্তমান পৰীক্ষা কৰি থকা হৈছে। যদি আপুনি বিকাশকৰ্তাগৰাকী নহয়, তেন্তে অনুগ্ৰহ কৰি বিকাশকৰ্তাগৰাকীক এইটো ৰিপ’ৰ্ট কৰক আৰু এটা ডিবাগ কৰিব নোৱাৰা এপৰ বাবে অনুৰোধ কৰক। &lt;br&gt;&lt;br&gt; এই এপ্‌টো ১৬ কেবিৰ সমিল নহয়। অনুগ্ৰহ কৰি &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;ত দিয়া পদক্ষেপসমূহ অনুসৰণ কৰক। &lt;br&gt;&lt;br&gt; তলত উল্লেখিত লাইব্ৰেৰীসমূহৰ ১৬ কেবিৰ শাৰীবিন্যাস কৰা হোৱা নাই: &lt;br&gt;&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"APKৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"LOAD খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"APK আৰু LOAD খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"RELROৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"APK আৰু RELROৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"LOAD খণ্ড আৰু RELRO খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, LOAD খণ্ড আৰু RELRO খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"APKৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"LOAD খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"APK আৰু LOAD খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"RELROৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"APK আৰু RELROৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"LOAD খণ্ড আৰু RELRO খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, LOAD খণ্ড আৰু RELRO খণ্ডৰ শাৰীবিন্যাস পৰীক্ষা বিফল হৈছে।\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"পুনৰাই নেদেখুৱাব"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android এপৰ সামঞ্জস্যতা"</string>
-    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
-    <skip />
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : LOAD খণ্ডৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : অসংকোচিত লাইব্ৰেৰীৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
-    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
-    <skip />
-    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
-    <skip />
-    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
-    <skip />
+    <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s : RELRO খণ্ডৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : LOAD খণ্ড আৰু অসংকোচিত লাইব্ৰেৰীৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s : RELRO খণ্ড আৰু অসংকোচিত লাইব্ৰেৰীৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : LOAD খণ্ড আৰু RELRO খণ্ডৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : LOAD খণ্ড, RELRO খণ্ড আৰু অসংকোচিত লাইব্ৰেৰীৰ শাৰীবিন্যাস কৰা হোৱা নাই&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : অজ্ঞাত আসোঁৱাহ&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"সুবিধা যোগান ধৰা হোৱা নাই।"</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"আপুনি কলাৰ আইডি ছেটিং সলনি কৰিব নোৱাৰে।"</string>
@@ -2209,21 +2186,35 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"এই এপ্‌টো এপ্‌ লকৰ জৰিয়তে সুৰক্ষিত কৰা হৈছে"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"এই ডিছপ্লে’ত এপ্‌টো এক্সেছ কৰিবলৈ, প্ৰথমে আপোনাৰ আনটো ডিভাইচত এয়া আপুনিয়েই বুলি সত্যাপন কৰক"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g>ত এপ্‌ লক যোগ দিবনে?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"আপোনাৰ সুৰক্ষাৰ বাবে, কেৱল আপুনি %1$s বা আপোনাৰ %2$sৰ জৰিয়তে এই এপ্‌টো এক্সেছ কৰিব পাৰে"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"আপোনাৰ সুৰক্ষাৰ বাবে, কেৱল আপুনিহে আপোনাৰ %1$sৰ জৰিয়তে এই এপ্‌টো এক্সেছ কৰিব পাৰে"</string>
+    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
+    <skip />
+    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
+    <skip />
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"এপ্‌ লকৰ জৰিয়তে"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"জাননীৰ সমল লুকুওৱা হ’ব"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"ৱিজেট আৰু শ্বৰ্টকাটসমূহ আঁতৰোৱা হ’ব"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"আপুনি %1$s এক্সেছ কৰিবলৈ অনুমতি দিয়া AI এজেণ্ট আৰু সেৱাসমূহে তথাপিও ইয়াৰ ডেটা এক্সেছ কৰিব পাৰিব"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"এপ্‌ লক যোগ দিয়ক"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"ফে’চ আনলক"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"মুখাৱয়বৰ জৰিয়তে আনলক কৰক"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"ফিংগাৰপ্ৰিণ্ট আনলক"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"ফিংগাৰপ্ৰিণ্ট আনলক, ফে’চ আনলক"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"ফিংগাৰপ্ৰিণ্ট আনলক, মুখাৱয়বৰ জৰিয়তে আনলক কৰক"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"পাছৱৰ্ড"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"আৰ্হি"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"পিন"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"আপোনাৰ ফট’সমূহ তথাপিও অন্য এপ্‌সমূহত প্ৰদৰ্শিত হ’ব পাৰে"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"আপোনাৰ ফট’ৰ এক্সেছ থকা এপ্‌সমূহ"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"আপোনাৰ ফাইলসমূহ তথাপিও অন্য এপ্‌সমূহত প্ৰদৰ্শিত হ’ব পাৰে"</string>

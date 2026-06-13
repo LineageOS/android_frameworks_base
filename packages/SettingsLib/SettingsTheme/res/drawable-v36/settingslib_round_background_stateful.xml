@@ -25,7 +25,7 @@
          ?android:attr/selectableItemBackground as the default (no state) background. Hence, just
          directly inline it as a drawable here. -->
     <item>
-        <ripple android:color="?android:colorControlHighlight">
+        <ripple android:color="@color/settingslib_preference_ripple_color">
             <item android:id="@android:id/mask">
                 <color android:color="@android:color/white" />
             </item>

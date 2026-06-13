@@ -104,6 +104,7 @@ val Kosmos.pinBouncerViewModelFactory by Fixture {
                 interactor = bouncerInteractor,
                 simBouncerInteractor = simBouncerInteractor,
                 keyguardKeyboardInteractor = keyguardKeyboardInteractor,
+                a11yInteractor = accessibilityInteractor,
                 isInputEnabled = isInputEnabled,
                 onIntentionalUserInput = onIntentionalUserInput,
                 authenticationMethod = authenticationMethod,

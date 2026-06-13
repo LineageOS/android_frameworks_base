@@ -43,7 +43,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.clipScrollableContainer
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement.spacedBy
@@ -130,7 +129,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -1102,12 +1100,22 @@ fun LazyGridScope.EditTiles(
                         largeTilesSpan = listState.largeTilesSpan,
                     )
                 }
-            is SpacerGridCell ->
+            is SpacerGridCell -> {
+                val placeTileLabel =
+                    stringResource(R.string.accessibility_qs_edit_place_tile_action)
                 SpacerGridCell(
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(onTap = { selectionState.onTap(index) })
+                    Modifier.thenIf(selectionState.placementEnabled) {
+                        Modifier.clickable(
+                                interactionSource = null,
+                                indication = null,
+                                onClickLabel = placeTileLabel,
+                            ) {
+                                selectionState.onTap(index)
+                            }
+                            .semantics { contentDescription = placeTileLabel }
                     }
                 )
+            }
         }
     }
 }
@@ -1186,9 +1194,12 @@ private fun LazyGridItemScope.TileGridCell(
             .collect { anchorsData = it }
     }
 
+    val tileName = cell.tile.label.text
     val colors = EditModeTileDefaults.editTileColors()
-    val increaseSizeLabel = stringResource(R.string.accessibility_qs_edit_increase_tile_size_action)
-    val decreaseSizeLabel = stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action)
+    val increaseSizeLabel =
+        stringResource(R.string.accessibility_qs_edit_increase_tile_size_action, tileName)
+    val decreaseSizeLabel =
+        stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action, tileName)
     val enablePlacementModeLabel =
         stringResource(R.string.accessibility_qs_edit_enable_placement_mode)
     val disablePlacementModeLabel =
@@ -1254,11 +1265,23 @@ private fun LazyGridItemScope.TileGridCell(
         val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
         val placeTileLabel = stringResource(R.string.accessibility_qs_edit_place_tile_action)
         val containerAlpha by animateFloatAsState(if (tileState == TileState.GreyedOut) .4f else 1f)
+        val sizeDescription =
+            stringResource(
+                if (cell.isIcon) {
+                    R.string.accessibility_qs_edit_tile_size_small
+                } else {
+                    R.string.accessibility_qs_edit_tile_size_large
+                }
+            )
         Box(
             Modifier.fillMaxSize()
+                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
+                    onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
+                }
                 .clearAndSetSemantics {
                     contentDescription = cell.tile.label.text
                     selected = tileState == TileState.Selected || tileState == TileState.Placeable
+                    stateDescription = sizeDescription
                     collectionItemInfo =
                         CollectionItemInfo(
                             rowIndex = 1,
@@ -1268,6 +1291,21 @@ private fun LazyGridItemScope.TileGridCell(
                         )
 
                     if (isSelectable) {
+                        val clickLabel =
+                            when {
+                                selectionState.placementEnabled &&
+                                    tileState == TileState.Placeable -> disablePlacementModeLabel
+                                selectionState.placementEnabled -> placeTileLabel
+                                tileState == TileState.Selected -> null
+                                else -> selectActionLabel
+                            }
+                        if (clickLabel != null) {
+                            onClick(label = clickLabel) {
+                                selectionState.onTap(cell.tile.tileSpec)
+                                true
+                            }
+                        }
+
                         val actions = mutableListOf<CustomAccessibilityAction>()
 
                         if (selectionState.placementEnabled) {
@@ -1335,9 +1373,6 @@ private fun LazyGridItemScope.TileGridCell(
                     alpha = { containerAlpha },
                     color = { colors.background },
                 )
-                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
-                    onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
-                }
                 .thenIf(isSelectable) { selectableModifier }
         ) {
             EditTile(tile = cell.tile, state = resizingState, progress = resizingState::progress)

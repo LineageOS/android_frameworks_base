@@ -18,6 +18,7 @@ package com.android.server.devicepolicy;
 
 import static android.app.admin.DevicePolicyManager.PASSWORD_COMPLEXITY_NONE;
 import static android.app.admin.DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT;
+
 import static com.android.server.devicepolicy.PolicyDefinition.CROSS_PROFILE_WIDGET_PROVIDER;
 import static com.android.server.pm.UserManagerInternal.OWNER_TYPE_DEVICE_OWNER;
 import static com.android.server.pm.UserManagerInternal.OWNER_TYPE_PROFILE_OWNER;
@@ -33,23 +34,21 @@ import android.app.admin.LongPolicyValue;
 import android.app.admin.PackageSetPolicyValue;
 import android.app.admin.PolicyIdentifier;
 import android.app.admin.StringPolicyValue;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
-import android.app.admin.flags.Flags;
 import android.os.Binder;
-import android.annotation.Nullable;
-
 import android.os.RemoteException;
 import android.os.UserManager;
 import android.util.ArraySet;
 import android.util.Slog;
+
 import com.android.internal.widget.LockPatternUtils;
 import com.android.server.pm.UserManagerInternal;
-
 import com.android.server.utils.Slogf;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -629,16 +628,16 @@ public class PolicyMigrator {
             mDevicePolicyEngine.createBackup(backupId);
             Slog.i(LOG_TAG, "Backup made: " + backupId);
 
-            EnforcingAdmin enforcingAdmin = EnforcingAdmin.createEnterpriseEnforcingAdmin(
-                    admin.info.getComponent(),
-                    admin.getUserHandle().getIdentifier()
-            );
+            EnforcingAdmin enforcingAdmin =
+                    EnforcingAdmin.createEnterpriseEnforcingAdmin(
+                            admin.info.getComponent(), admin.getUserHandle().getIdentifier());
 
-            final CompletableFuture<Integer> unused = mDevicePolicyEngine.setGlobalPolicy(
-                    mDelegate.getPolicyDefinitionForIdentifier(PolicyIdentifier.LOCKSCREEN_MESSAGE),
-                    enforcingAdmin,
-                    new StringPolicyValue(lockScreenInfo)
-            );
+            final CompletableFuture<Integer> unused =
+                    mDevicePolicyEngine.setGlobalPolicy(
+                            mDelegate.getPolicyDefinitionForIdentifier(
+                                    PolicyIdentifier.LOCKSCREEN_MESSAGE),
+                            enforcingAdmin,
+                            new StringPolicyValue(lockScreenInfo));
         } else {
             Slog.i(LOG_TAG, "Lock Screen Info is empty, skip setting policy in policy engine");
         }
@@ -926,7 +925,8 @@ public class PolicyMigrator {
     private List<PackageInfo> getInstalledPackagesOnUser(int userId) {
         return mInjector.binderWithCleanCallingIdentity(
                 () ->
-                        mInjector.getPackageManager()
+                        mInjector
+                                .getPackageManager()
                                 .getInstalledPackagesAsUser(
                                         PackageManager.PackageInfoFlags.of(
                                                 PackageManager.GET_PERMISSIONS),

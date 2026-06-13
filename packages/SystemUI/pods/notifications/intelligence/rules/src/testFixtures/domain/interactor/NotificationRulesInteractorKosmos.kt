@@ -22,7 +22,7 @@ import com.android.systemui.notifications.intelligence.rules.data.repository.fak
 import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.user.domain.interactor.userLockedInteractor
 
-val Kosmos.notificationRulesInteractor by
+val Kosmos.notificationRulesInteractor: NotificationRulesInteractor by
     Kosmos.Fixture {
         NotificationRulesInteractorImpl(
             fakeNotificationRulesRepository,

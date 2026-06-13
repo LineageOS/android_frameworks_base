@@ -20,6 +20,6 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.util.mockito.mock
 
-var Kosmos.dumpManager by Fixture { mock<DumpManager>() }
+var Kosmos.dumpManager: DumpManager by Fixture { mock<DumpManager>() }
 
-val Kosmos.realDumpManager by Fixture { DumpManagerImpl() }
+val Kosmos.realDumpManager: DumpManager by Fixture { DumpManagerImpl() }

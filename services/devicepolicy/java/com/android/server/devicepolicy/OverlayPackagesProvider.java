@@ -120,47 +120,50 @@ public class OverlayPackagesProvider {
 
         @Override
         public String getDevicePolicyManagementRoleHolderPackageName(Context context) {
-            return Binder.withCleanCallingIdentity(() -> {
-                RoleManager roleManager = context.getSystemService(RoleManager.class);
-                List<String> roleHolders = roleManager.getRoleHolders(
-                        RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT);
-                if (roleHolders.isEmpty()) {
-                    return null;
-                }
-                return roleHolders.get(0);
-            });
+            return Binder.withCleanCallingIdentity(
+                    () -> {
+                        RoleManager roleManager = context.getSystemService(RoleManager.class);
+                        List<String> roleHolders =
+                                roleManager.getRoleHolders(
+                                        RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT);
+                        if (roleHolders.isEmpty()) {
+                            return null;
+                        }
+                        return roleHolders.get(0);
+                    });
         }
     }
 
     @VisibleForTesting
-    OverlayPackagesProvider(Context context, Injector injector,
+    OverlayPackagesProvider(
+            Context context,
+            Injector injector,
             RecursiveStringArrayResourceResolver recursiveStringArrayResourceResolver) {
         mContext = context;
         mPm = requireNonNull(context.getPackageManager());
         mInjector = requireNonNull(injector);
-        mRecursiveStringArrayResourceResolver = requireNonNull(
-                recursiveStringArrayResourceResolver);
+        mRecursiveStringArrayResourceResolver =
+                requireNonNull(recursiveStringArrayResourceResolver);
     }
 
     /**
-     * Computes non-required apps. All the system apps with a launcher that are not in
-     * the required set of packages, and all mainline modules that are not declared as required
-     * via metadata in their manifests, will be considered as non-required apps.
-     * <p>
-     * Note: If an app is mistakenly listed as both required and disallowed, it will be treated as
-     * disallowed.
+     * Computes non-required apps. All the system apps with a launcher that are not in the required
+     * set of packages, and all mainline modules that are not declared as required via metadata in
+     * their manifests, will be considered as non-required apps.
      *
-     * @param admin              Which {@link DeviceAdminReceiver} this request is associated with.
-     * @param userId             The userId for which the non-required apps needs to be computed.
-     * @param provisioningAction action indicating type of provisioning, should be one of
-     *                           {@link ACTION_PROVISION_MANAGED_DEVICE}, {@link
-     *                           ACTION_PROVISION_MANAGED_PROFILE} or
-     *                           {@link ACTION_PROVISION_MANAGED_USER}.
+     * <p>Note: If an app is mistakenly listed as both required and disallowed, it will be treated
+     * as disallowed.
+     *
+     * @param admin Which {@link DeviceAdminReceiver} this request is associated with.
+     * @param userId The userId for which the non-required apps needs to be computed.
+     * @param provisioningAction action indicating type of provisioning, should be one of {@link
+     *     ACTION_PROVISION_MANAGED_DEVICE}, {@link ACTION_PROVISION_MANAGED_PROFILE} or {@link
+     *     ACTION_PROVISION_MANAGED_USER}.
      * @return the set of non-required apps.
      */
     @NonNull
-    public Set<String> getNonRequiredApps(@NonNull ComponentName admin, int userId,
-            @NonNull String provisioningAction) {
+    public Set<String> getNonRequiredApps(
+            @NonNull ComponentName admin, int userId, @NonNull String provisioningAction) {
         requireNonNull(admin);
         checkArgument(sAllowedActions.contains(provisioningAction));
         final Set<String> nonRequiredApps = getLaunchableApps(userId);
@@ -193,8 +196,8 @@ public class OverlayPackagesProvider {
      * @see DevicePolicyManager#REQUIRED_APP_MANAGED_DEVICE
      * @see DevicePolicyManager#REQUIRED_APP_MANAGED_PROFILE
      */
-    private Set<String> getRequiredAppsMainlineModules(Set<String> packageNames,
-            String provisioningAction) {
+    private Set<String> getRequiredAppsMainlineModules(
+            Set<String> packageNames, String provisioningAction) {
         final Set<String> result = new HashSet<>();
         for (String packageName : packageNames) {
             if (!isMainlineModule(packageName)) {
@@ -224,6 +227,7 @@ public class OverlayPackagesProvider {
 
     /**
      * Returns {@code true} if the provided package name is a mainline module.
+     *
      * <p>There are 2 types of mainline modules: a regular mainline module and apk-in-apex module.
      */
     private boolean isMainlineModule(String packageName) {
@@ -240,20 +244,22 @@ public class OverlayPackagesProvider {
     }
 
     private boolean isApkInApexMainlineModule(String packageName) {
-        final String apexPackageName = mInjector.getActiveApexPackageNameContainingPackage(
-                packageName);
+        final String apexPackageName =
+                mInjector.getActiveApexPackageNameContainingPackage(packageName);
         return apexPackageName != null;
     }
 
     private Set<String> getLaunchableApps(int userId) {
         final Intent launcherIntent = new Intent(Intent.ACTION_MAIN);
         launcherIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-        final List<ResolveInfo> resolveInfos = mPm.queryIntentActivitiesAsUser(launcherIntent,
-                PackageManager.MATCH_UNINSTALLED_PACKAGES
-                        | PackageManager.MATCH_DISABLED_COMPONENTS
-                        | PackageManager.MATCH_DIRECT_BOOT_AWARE
-                        | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
-                userId);
+        final List<ResolveInfo> resolveInfos =
+                mPm.queryIntentActivitiesAsUser(
+                        launcherIntent,
+                        PackageManager.MATCH_UNINSTALLED_PACKAGES
+                                | PackageManager.MATCH_DISABLED_COMPONENTS
+                                | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
+                        userId);
         final Set<String> apps = new ArraySet<>();
         for (ResolveInfo resolveInfo : resolveInfos) {
             apps.add(resolveInfo.activityInfo.packageName);
@@ -289,46 +295,60 @@ public class OverlayPackagesProvider {
     }
 
     private Set<String> getRequiredAppsSet(String provisioningAction) {
-        final int resId = switch (provisioningAction) {
-            case ACTION_PROVISION_MANAGED_USER -> R.array.required_apps_managed_user;
-            case ACTION_PROVISION_MANAGED_PROFILE -> R.array.required_apps_managed_profile;
-            case ACTION_PROVISION_MANAGED_DEVICE -> R.array.required_apps_managed_device;
-            default -> throw new IllegalArgumentException(
-                    "Provisioning type " + provisioningAction + " not supported.");
-        };
+        final int resId =
+                switch (provisioningAction) {
+                    case ACTION_PROVISION_MANAGED_USER -> R.array.required_apps_managed_user;
+                    case ACTION_PROVISION_MANAGED_PROFILE -> R.array.required_apps_managed_profile;
+                    case ACTION_PROVISION_MANAGED_DEVICE -> R.array.required_apps_managed_device;
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Provisioning type " + provisioningAction + " not supported.");
+                };
         return resolveStringArray(resId);
     }
 
     private Set<String> getDisallowedAppsSet(String provisioningAction) {
-        final int resId = switch (provisioningAction) {
-            case ACTION_PROVISION_MANAGED_USER -> R.array.disallowed_apps_managed_user;
-            case ACTION_PROVISION_MANAGED_PROFILE -> R.array.disallowed_apps_managed_profile;
-            case ACTION_PROVISION_MANAGED_DEVICE -> R.array.disallowed_apps_managed_device;
-            default -> throw new IllegalArgumentException(
-                    "Provisioning type " + provisioningAction + " not supported.");
-        };
+        final int resId =
+                switch (provisioningAction) {
+                    case ACTION_PROVISION_MANAGED_USER -> R.array.disallowed_apps_managed_user;
+                    case ACTION_PROVISION_MANAGED_PROFILE ->
+                            R.array.disallowed_apps_managed_profile;
+                    case ACTION_PROVISION_MANAGED_DEVICE -> R.array.disallowed_apps_managed_device;
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Provisioning type " + provisioningAction + " not supported.");
+                };
         return resolveStringArray(resId);
     }
 
     private Set<String> getVendorRequiredAppsSet(String provisioningAction) {
-        final int resId = switch (provisioningAction) {
-            case ACTION_PROVISION_MANAGED_USER -> R.array.vendor_required_apps_managed_user;
-            case ACTION_PROVISION_MANAGED_PROFILE -> R.array.vendor_required_apps_managed_profile;
-            case ACTION_PROVISION_MANAGED_DEVICE -> R.array.vendor_required_apps_managed_device;
-            default -> throw new IllegalArgumentException(
-                    "Provisioning type " + provisioningAction + " not supported.");
-        };
+        final int resId =
+                switch (provisioningAction) {
+                    case ACTION_PROVISION_MANAGED_USER -> R.array.vendor_required_apps_managed_user;
+                    case ACTION_PROVISION_MANAGED_PROFILE ->
+                            R.array.vendor_required_apps_managed_profile;
+                    case ACTION_PROVISION_MANAGED_DEVICE ->
+                            R.array.vendor_required_apps_managed_device;
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Provisioning type " + provisioningAction + " not supported.");
+                };
         return resolveStringArray(resId);
     }
 
     private Set<String> getVendorDisallowedAppsSet(String provisioningAction) {
-        final int resId = switch (provisioningAction) {
-            case ACTION_PROVISION_MANAGED_USER -> R.array.vendor_disallowed_apps_managed_user;
-            case ACTION_PROVISION_MANAGED_PROFILE -> R.array.vendor_disallowed_apps_managed_profile;
-            case ACTION_PROVISION_MANAGED_DEVICE -> R.array.vendor_disallowed_apps_managed_device;
-            default -> throw new IllegalArgumentException(
-                    "Provisioning type " + provisioningAction + " not supported.");
-        };
+        final int resId =
+                switch (provisioningAction) {
+                    case ACTION_PROVISION_MANAGED_USER ->
+                            R.array.vendor_disallowed_apps_managed_user;
+                    case ACTION_PROVISION_MANAGED_PROFILE ->
+                            R.array.vendor_disallowed_apps_managed_profile;
+                    case ACTION_PROVISION_MANAGED_DEVICE ->
+                            R.array.vendor_disallowed_apps_managed_device;
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Provisioning type " + provisioningAction + " not supported.");
+                };
         return resolveStringArray(resId);
     }
 
@@ -344,39 +364,63 @@ public class OverlayPackagesProvider {
         pw.println("OverlayPackagesProvider");
         pw.increaseIndent();
 
-        dumpApps(pw, "required_apps_managed_device",
+        dumpApps(
+                pw,
+                "required_apps_managed_device",
                 resolveStringArray(R.array.required_apps_managed_device).toArray(String[]::new));
-        dumpApps(pw, "required_apps_managed_user",
+        dumpApps(
+                pw,
+                "required_apps_managed_user",
                 resolveStringArray(R.array.required_apps_managed_user).toArray(String[]::new));
-        dumpApps(pw, "required_apps_managed_profile",
+        dumpApps(
+                pw,
+                "required_apps_managed_profile",
                 resolveStringArray(R.array.required_apps_managed_profile).toArray(String[]::new));
 
-        dumpApps(pw, "disallowed_apps_managed_device",
+        dumpApps(
+                pw,
+                "disallowed_apps_managed_device",
                 resolveStringArray(R.array.disallowed_apps_managed_device).toArray(String[]::new));
-        dumpApps(pw, "disallowed_apps_managed_user",
+        dumpApps(
+                pw,
+                "disallowed_apps_managed_user",
                 resolveStringArray(R.array.disallowed_apps_managed_user).toArray(String[]::new));
-        dumpApps(pw, "disallowed_apps_managed_device",
+        dumpApps(
+                pw,
+                "disallowed_apps_managed_device",
                 resolveStringArray(R.array.disallowed_apps_managed_device).toArray(String[]::new));
 
-        dumpApps(pw, "vendor_required_apps_managed_device",
-                resolveStringArray(R.array.vendor_required_apps_managed_device).toArray(
-                        String[]::new));
-        dumpApps(pw, "vendor_required_apps_managed_user",
-                resolveStringArray(R.array.vendor_required_apps_managed_user).toArray(
-                        String[]::new));
-        dumpApps(pw, "vendor_required_apps_managed_profile",
-                resolveStringArray(R.array.vendor_required_apps_managed_profile).toArray(
-                        String[]::new));
+        dumpApps(
+                pw,
+                "vendor_required_apps_managed_device",
+                resolveStringArray(R.array.vendor_required_apps_managed_device)
+                        .toArray(String[]::new));
+        dumpApps(
+                pw,
+                "vendor_required_apps_managed_user",
+                resolveStringArray(R.array.vendor_required_apps_managed_user)
+                        .toArray(String[]::new));
+        dumpApps(
+                pw,
+                "vendor_required_apps_managed_profile",
+                resolveStringArray(R.array.vendor_required_apps_managed_profile)
+                        .toArray(String[]::new));
 
-        dumpApps(pw, "vendor_disallowed_apps_managed_user",
-                resolveStringArray(R.array.vendor_disallowed_apps_managed_user).toArray(
-                        String[]::new));
-        dumpApps(pw, "vendor_disallowed_apps_managed_device",
-                resolveStringArray(R.array.vendor_disallowed_apps_managed_device).toArray(
-                        String[]::new));
-        dumpApps(pw, "vendor_disallowed_apps_managed_profile",
-                resolveStringArray(R.array.vendor_disallowed_apps_managed_profile).toArray(
-                        String[]::new));
+        dumpApps(
+                pw,
+                "vendor_disallowed_apps_managed_user",
+                resolveStringArray(R.array.vendor_disallowed_apps_managed_user)
+                        .toArray(String[]::new));
+        dumpApps(
+                pw,
+                "vendor_disallowed_apps_managed_device",
+                resolveStringArray(R.array.vendor_disallowed_apps_managed_device)
+                        .toArray(String[]::new));
+        dumpApps(
+                pw,
+                "vendor_disallowed_apps_managed_profile",
+                resolveStringArray(R.array.vendor_disallowed_apps_managed_profile)
+                        .toArray(String[]::new));
 
         pw.decreaseIndent();
     }

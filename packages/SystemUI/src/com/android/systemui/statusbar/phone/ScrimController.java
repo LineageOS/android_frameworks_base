@@ -1438,6 +1438,15 @@ public class ScrimController implements ViewTreeObserver.OnPreDrawListener, Dump
 
     private void startScrimAnimation(final View scrim, float current) {
         ValueAnimator anim = ValueAnimator.ofFloat(0f, 1f);
+        String scrimName = "scrim";
+        if (scrim == mScrimBehind) {
+            scrimName = "scrim_behind";
+        } else if (scrim == mScrimInFront) {
+            scrimName = "scrim_in_front";
+        } else if (scrim == mNotificationsScrim) {
+            scrimName = "scrim_notifications";
+        }
+        anim.setTraceName("ScrimController#" + scrimName);
         if (mAnimatorListener != null) {
             anim.addListener(mAnimatorListener);
         }

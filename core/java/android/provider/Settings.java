@@ -12433,6 +12433,17 @@ public final class Settings {
         public static final String STATUS_BAR_SHOW_VIBRATE_ICON = "status_bar_show_vibrate_icon";
 
         /**
+         * Whether the agent task feature (both state and events) is enabled to show in the
+         * status bar. (default true)
+         *
+         * Type: int (0 for false, 1 for true)
+         * @see android.app.StatusBarManager#canSetAgentTask
+         */
+        @FlaggedApi(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+        @Hide
+        public static final String STATUS_BAR_AGENT_ICON_ENABLED = "status_bar_agent_icon_enabled";
+
+        /**
          * Specifies whether the web action API is enabled.
          */
         @SystemApi
@@ -13911,6 +13922,52 @@ public final class Settings {
         @FlaggedApi("com.android.server.notification.favorites_incoming_call_lights")
         public static final String LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED =
                 "light_animation_favorite_calls_enabled";
+
+        /**
+         * Tracks if the user has observed App Lock Settings or the number of apps enabled via the
+         * Launcher to trigger discovery.
+         *
+         * Values:
+         * <ul>
+         *   <li>{@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED}: The user has observed the
+         *        App Lock Settings page (via direct visit, dismissing a Safety Center card, or
+         *        viewing the Launcher promotion). Once the value is set to
+         *        {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED}, it will remain at
+         *        {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED}, since there is no need to
+         *        track this anymore.</li>
+         *   <li>{@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL}: Initial state; no apps ever
+         *        had App Lock enabled.</li>
+         *   <li>Between {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL} and
+         *        {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD}: The number of apps the user
+         *        has enabled via the Launcher long-press menu. Once the count reaches
+         *        {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD}, a promotion is shown and
+         *        the state is set to {@link #APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED}.
+         *   </li>
+         * </ul>
+         */
+        @Hide
+        public static final String APP_LOCK_SETTINGS_DISCOVERED = "app_lock_settings_discovered";
+
+        /**
+         * {@link #APP_LOCK_SETTINGS_DISCOVERED} state where the user has already discovered the App
+         * Lock settings page.
+         */
+        @Hide
+        public static final int APP_LOCK_SETTINGS_DISCOVERED_STATE_DISCOVERED = -1;
+
+        /**
+         * The initial {@link #APP_LOCK_SETTINGS_DISCOVERED} state where no apps have had App Lock
+         * enabled.
+         */
+        @Hide
+        public static final int APP_LOCK_SETTINGS_DISCOVERED_STATE_INITIAL = 0;
+
+        /**
+         * Threshold for the number of apps enabled through the Launcher required to trigger the App
+         * Lock settings discovery promotion, see {@link #APP_LOCK_SETTINGS_DISCOVERED}.
+         */
+        @Hide
+        public static final int APP_LOCK_SETTINGS_DISCOVERED_STATE_THRESHOLD = 2;
     }
 
     /**

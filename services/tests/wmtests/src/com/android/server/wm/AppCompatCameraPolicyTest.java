@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_ONLY_FOR_CAMERA;
 import static android.content.pm.ActivityInfo.OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.server.wm.AppCompatCameraPolicy.isTreatmentEnabledForActivity;
 import static com.android.server.wm.AppCompatCameraPolicy.shouldCameraCompatControlOrientation;
@@ -29,10 +30,12 @@ import static com.android.window.flags.Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POL
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import android.app.WindowConfiguration.WindowingMode;
 import android.compat.testing.PlatformCompatChangeRule;
+import android.hardware.camera2.CameraManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
@@ -402,6 +405,9 @@ public class AppCompatCameraPolicyTest extends WindowTestsBase {
         AppCompatCameraPolicyRobotTest(@NonNull WindowTestsBase windowTestBase) {
             super(windowTestBase);
             activity().createActivityWithComponentInNewTaskAndDisplay();
+            final CameraManager mockCameraManager = mock(CameraManager.class);
+            doReturn(mockCameraManager).when(windowTestBase.mWm.mContext).getSystemService(
+                    CameraManager.class);
         }
 
         @Override

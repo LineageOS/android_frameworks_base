@@ -1338,7 +1338,7 @@ public final class LoadedApk {
         DexLoadReporter.getInstance().registerAppDataDir(mPackageName, mDataDir);
 
         IBinder app = RuntimeInit.getApplicationObject();
-        if (android.app.Flags.getOptimizationInfoFromAppProcess() && app != null) {
+        if (app != null) {
             OptimizationInfo info = ApplicationRuntime.getBaseApkOptimizationInfo();
             try {
                 ActivityManager.getService().reportOptimizationInfo(

@@ -27,9 +27,14 @@ import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.hardware.display.DisplayManager;
 import android.os.Binder;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
+import android.view.Display;
+
+import com.android.server.LocalServices;
+import com.android.server.pm.UserManagerInternal;
 
 import java.util.List;
 
@@ -62,14 +67,32 @@ public interface ComputerControlPendingIntentFactory {
     /**
      * Default implementation of {@link ComputerControlPendingIntentFactory}.
      */
-    ComputerControlPendingIntentFactory DEFAULT = (context, uid, intent) ->
-            Binder.withCleanCallingIdentity(() ->
-                    PendingIntent.getActivityAsUser(
-                            context, /*requestCode= */ uid, intent,
-                            FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
-                            ActivityOptions.makeBasic()
-                                    .setPendingIntentCreatorBackgroundActivityStartMode(
-                                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                                    .toBundle(),
-                            UserHandle.CURRENT));
+    ComputerControlPendingIntentFactory DEFAULT = (context, uid, intent) -> {
+        int displayId = context.getDisplayId();
+        DisplayManager dm = context.getSystemService(DisplayManager.class);
+        Display display = dm != null ? dm.getDisplay(displayId) : null;
+        if (display == null || display.getType() == Display.TYPE_VIRTUAL) {
+            // Fallback to user main display if the context is from a virtual display
+            int userId = UserHandle.getUserId(uid);
+            UserManagerInternal umInternal = LocalServices.getService(UserManagerInternal.class);
+            if (umInternal != null) {
+                displayId = umInternal.getMainDisplayAssignedToUser(userId);
+            }
+            if (displayId == Display.INVALID_DISPLAY) {
+                displayId = Display.DEFAULT_DISPLAY;
+            }
+        }
+
+        int finalDisplayId = displayId;
+        return Binder.withCleanCallingIdentity(() ->
+                PendingIntent.getActivityAsUser(
+                        context, /*requestCode= */ uid, intent,
+                        FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                        ActivityOptions.makeBasic()
+                                .setPendingIntentCreatorBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                                .setLaunchDisplayId(finalDisplayId)
+                                .toBundle(),
+                        UserHandle.CURRENT));
+    };
 }

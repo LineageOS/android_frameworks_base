@@ -70,4 +70,11 @@ abstract class TrustTokenDatabase {
 
     /** Updates the TrustConfiguration in the database. */
     abstract void updateTrustConfiguration(@NonNull TrustConfiguration configuration);
+
+    /** Gets the incarnation of the master key. */
+    @NonNull
+    abstract byte[] getMasterKeyIncarnation();
+
+    /** Updates the incarnation of the master key. */
+    abstract void updateMasterKeyIncarnation(@NonNull byte[] incarnation);
 }

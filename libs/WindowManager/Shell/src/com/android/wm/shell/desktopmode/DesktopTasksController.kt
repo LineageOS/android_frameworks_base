@@ -168,10 +168,7 @@ import com.android.wm.shell.pip2.phone.PipTransitionState
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.recents.RecentsTransitionHandler
-import com.android.wm.shell.recents.RecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
-import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
-import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.TransitionUtil
@@ -749,7 +746,6 @@ class DesktopTasksController(
         finishWct: WindowContainerTransaction,
         returnToApp: Boolean,
         activeDeskIdOnRecentsStart: Int?,
-        skipReorder: Boolean = false,
         userId: Int = shellController.currentUserId,
     ) {
         logV(
@@ -818,7 +814,6 @@ class DesktopTasksController(
                     // apply.
                     skipUpdatingExitDesktopListener = true,
                     exitReason = ExitReason.RETURN_HOME_OR_OVERVIEW,
-                    skipReorder = skipReorder,
                 )
             runOnTransitStart?.invoke(transition)
         }
@@ -2247,9 +2242,6 @@ class DesktopTasksController(
 
     /** Notify the [DesktopTasksController] that split selection has become active. */
     fun onSplitSelectionActive(displayId: Int) {
-        if (!Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix()) {
-            return
-        }
         val repository = userRepositories.getProfile(shellController.currentUserId)
         val activeDeskId = repository.getActiveDeskId(displayId)
         if (activeDeskId != null && activeDeskId != INVALID_DESK_ID) {
@@ -2382,7 +2374,9 @@ class DesktopTasksController(
                 deskId = checkNotNull(deskId) { "Expected non-null deskId" },
                 displayId = displayId,
             )
-        snapController.removeTaskIfTiled(displayId, taskId)
+        if (!Flags.restoreTilingOnUnminimize()) {
+            snapController.removeTaskIfTiled(displayId, taskId)
+        }
         val isMinimizingToPip =
             (taskInfo.pictureInPictureParams?.isAutoEnterEnabled ?: false) &&
                 isPipAllowedInAppOps(taskInfo)
@@ -2634,11 +2628,7 @@ class DesktopTasksController(
         )
         val taskInfo: TaskInfo? =
             shellTaskOrganizer.getRunningTaskInfo(taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    recentTasksController?.findTaskInBackground(taskId)
-                } else {
-                    null
-                }
+                ?: recentTasksController?.findTaskInBackground(taskId)
         taskInfo?.let { task ->
             snapController.removeTaskIfTiled(task.displayId, taskId)
             moveToFullscreenWithAnimation(
@@ -2710,11 +2700,7 @@ class DesktopTasksController(
         val wct = WindowContainerTransaction()
 
         // When a task is background, update wct to start task.
-        if (
-            enableAltTabKqsFlatenning.isTrue &&
-                shellTaskOrganizer.getRunningTaskInfo(task.taskId) == null &&
-                task is RecentTaskInfo
-        ) {
+        if (shellTaskOrganizer.getRunningTaskInfo(task.taskId) == null && task is RecentTaskInfo) {
             logV(
                 "moveToFullscreenWithAnimation taskId=%d is in background, adding start WCT",
                 task.taskId,
@@ -4207,12 +4193,13 @@ class DesktopTasksController(
         }
         val windowingLayerChange = request.windowingLayerChange
         val recentsTransitionState = recentsTransitionStateTracker.forDisplay(triggerTask.displayId)
-        val nonSyntheticRecentsAnimationRunning = if (recentsTransitionState == null) {
-            false
-        } else {
-            recentsTransitionState.isRecentsTransitionAnimating() &&
-                !recentsTransitionState.isSyntheticTransition()
-        }
+        val nonSyntheticRecentsAnimationRunning =
+            if (recentsTransitionState == null) {
+                false
+            } else {
+                recentsTransitionState.isRecentsTransitionAnimating() &&
+                    !recentsTransitionState.isSyntheticTransition()
+            }
         val isDragAndDropFullscreenTransition = taskContainsDragAndDropCookie(triggerTask)
         val shouldHandleRequest =
             when {
@@ -5353,13 +5340,19 @@ class DesktopTasksController(
             logD("handleIncompatibleTaskLaunch forcing task to fullscreen and staying in desktop")
         }
         val wct = WindowContainerTransaction()
+        val forceExitDesktop =
+            if (Flags.transparentFullscreenLaunchExitDesktopBugfix()) {
+                willExitDesktop
+            } else {
+                true
+            }
         val exitAction =
             getDeskExitAction(
                 triggerTaskId = task.taskId,
                 displayId = task.displayId,
                 userId = task.userId,
                 triggerSite = "handleIncompatibleTaskLaunch",
-                forceExitDesktop = true,
+                forceExitDesktop = forceExitDesktop,
             )
         val runOnTransitStart =
             addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
@@ -5667,14 +5660,11 @@ class DesktopTasksController(
         val sourceDeskId =
             // If the task moving to fullscreen was in a desk, then that's the desk to deactivate.
             repository.getDeskIdForTask(taskInfo.taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    // The task we're moving to might not be in a desk (for example, we might be
-                    // refocusing an already fullscreen task with Alt+Tab), so check if there's a
-                    // desk active and deactivate that one.
-                    repository.getActiveDeskId(destinationDisplayId)
-                } else {
-                    null
-                }
+                ?:
+                // The task we're moving to might not be in a desk (for example, we might be
+                // refocusing an already fullscreen task with Alt+Tab), so check if there's a
+                // desk active and deactivate that one.
+                repository.getActiveDeskId(destinationDisplayId)
         val deskCleanUpRunOnTransit =
             if (exitAction != DeskExitAction.KEEP_ACTIVE_AND_EMPTY) {
                 val cleanupDisplayId =
@@ -5739,20 +5729,15 @@ class DesktopTasksController(
         val tdaInfo = rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(displayId)!!
         if (!BubbleFlagHelper.enableRootTaskForBubble()) {
             wct.reparent(task.token, tdaInfo.token, /* onTop= */ true)
-        } else if (enableAltTabKqsFlatenning.isTrue) {
-            // Until multiple desktops is enabled, we still want to reorder the task to top so that
-            // if the task is not on top we can still switch to it using Alt+Tab.
+        } else {
+            // We still want to reorder the task to top so that if the task is not on top we can
+            // still switch to it using Alt+Tab.
             wct.reorder(task.token, /* onTop= */ true)
         }
         val userId = task.userId
         val repository = userRepositories.getProfile(userId)
         val deskId =
-            repository.getDeskIdForTask(task.taskId)
-                ?: if (enableAltTabKqsFlatenning.isTrue) {
-                    repository.getActiveDeskId(displayId)
-                } else {
-                    null
-                }
+            repository.getDeskIdForTask(task.taskId) ?: repository.getActiveDeskId(displayId)
 
         val willExitDesktop =
             willExitDesktop(
@@ -6794,7 +6779,12 @@ class DesktopTasksController(
     // TODO: b/457313894 - remove this method once IDesktopModeImpl is moved to a separate class.
     /** Creates a new instance of the external interface to pass to another process. */
     public fun createExternalInterface(): ExternalInterfaceBinder =
-        IDesktopModeImpl(shellController, recentsTransitionStateTracker, this, desktopRemoteListener)
+        IDesktopModeImpl(
+            shellController,
+            recentsTransitionStateTracker,
+            this,
+            desktopRemoteListener,
+        )
 
     /**
      * Perform checks required on drag move. Create/release fullscreen indicator as needed.
@@ -7522,13 +7512,11 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(taskInfo.userId)
         val inImmersive = repository.isTaskInFullImmersiveState(taskInfo.taskId)
         val requestingImmersive = taskInfo.requestingImmersive
-        val isRecentsTransitionRunning = recentsTransitionStateTracker
-            .forDisplay(taskInfo.displayId)?.isRecentsTransitionRunning() ?: false
-        if (
-            inImmersive &&
-                !requestingImmersive &&
-                !isRecentsTransitionRunning
-        ) {
+        val isRecentsTransitionRunning =
+            recentsTransitionStateTracker
+                .forDisplay(taskInfo.displayId)
+                ?.isRecentsTransitionRunning() ?: false
+        if (inImmersive && !requestingImmersive && !isRecentsTransitionRunning) {
             logV(
                 "onTaskInfoChanged taskId=%d stopped requesting immersive," +
                     " breaking out of desktop-immersive mode",
@@ -7936,13 +7924,6 @@ class DesktopTasksController(
          * A placeholder for a synthetic transition that isn't backed by a true system transition.
          */
         val SYNTHETIC_TRANSITION: IBinder = Binder()
-
-        private val enableAltTabKqsFlatenning: DesktopExperienceFlag =
-            DesktopExperienceFlag(
-                com.android.launcher3.Flags::enableAltTabKqsFlatenning,
-                /* shouldOverrideByDevOption= */ true,
-                com.android.launcher3.Flags.FLAG_ENABLE_ALT_TAB_KQS_FLATENNING,
-            )
     }
 
     /**

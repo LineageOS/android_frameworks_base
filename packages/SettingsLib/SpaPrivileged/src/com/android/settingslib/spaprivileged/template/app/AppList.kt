@@ -72,6 +72,7 @@ data class AppListConfig(
     val userIds: List<Int>,
     val showInstantApps: Boolean,
     val matchAnyUserForAdmin: Boolean,
+    val customAppInfoFlags: Long = 0L,
 )
 
 data class AppListState(val showSystem: () -> Boolean, val searchQuery: () -> String)

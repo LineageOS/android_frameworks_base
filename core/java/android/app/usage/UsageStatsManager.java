@@ -1696,7 +1696,8 @@ public final class UsageStatsManager {
         try {
             @SuppressWarnings("unchecked")
             ParceledListSlice<AppUsageDuration> slicedResult =
-                    mService.queryAppUsageDuration(query, mContext.getUserId());
+                    mService.queryAppUsageDuration(
+                            query, mContext.getUserId(), mContext.getOpPackageName());
             if (slicedResult != null) {
                 return slicedResult.getList();
             }

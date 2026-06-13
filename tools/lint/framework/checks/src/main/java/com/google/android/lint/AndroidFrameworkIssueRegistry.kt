@@ -49,6 +49,7 @@ class AndroidFrameworkIssueRegistry : IssueRegistry() {
         EnumReflectionDetector.ISSUE_ENUM_VALUE_OF,
         EnumReflectionDetector.ISSUE_ENUM_MAP_CONSTRUCTOR,
         PackageSettingRebootTestDetector.ISSUE,
+        TranslatablePathDataDetector.ISSUE,
     )
 
     override val api: Int

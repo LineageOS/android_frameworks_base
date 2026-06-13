@@ -653,9 +653,6 @@ class MemoryLimiter implements AutoCloseable {
                     LimiterEnabled limiter = mLimiters.get(uid);
                     if (limiter == null) {
                         final String pkg = mInjector.getPackageNameForUid(uid);
-                        if (mInjector.isTestMode()) {
-                            Slog.i(TAG, formatSimple("uid=%d pkg=%s", uid, pkg));
-                        }
                         limiter = new LimiterEnabled(0, uid, pkg, true);
                         mLimiters.put(uid, limiter);
                         mStarted.incrementAndGet();
@@ -885,7 +882,6 @@ class MemoryLimiter implements AutoCloseable {
         }
 
         private boolean isExempt(@Nullable String pkg) {
-            if (mInjector.isTestMode()) Slog.i(TAG, "test exempt " + pkg);
             return pkg != null && mExemptList.contains(pkg);
         }
 

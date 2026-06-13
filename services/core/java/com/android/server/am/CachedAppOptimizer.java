@@ -2037,7 +2037,8 @@ public class CachedAppOptimizer {
                                         dmaBufMemTooHigh, gpuMemoryTooHigh,
                                         dmaBufSizeKb,
                                         graphicsMemKb,
-                                        getUncompressedPagesOnZramDisk());
+                                        getUncompressedPagesOnZramDisk(),
+                                        pid);
                             }
                         };
                 try {
@@ -2083,7 +2084,8 @@ public class CachedAppOptimizer {
                     processNameForLogging, hasActivities, zramUsedDeltaKb,
                     /* zramBytesWritten= */ 0, dmaBufMemTooHigh, gpuMemoryTooHigh, dmaBufSizeKb,
                     graphicsMemKb,
-                    /* uncompressed_pages_on_zram_disk= */ -1);
+                    /* uncompressed_pages_on_zram_disk= */ -1,
+                    pid);
         }
     }
 
@@ -2425,10 +2427,11 @@ public class CachedAppOptimizer {
                                 long memFreed = anonRssSavings - zramConsumed;
                                 long totalCpuTimeMillis = deltaCpuTimeNanos / 1000000;
                                 long origAnonRss = rssBefore[RSS_ANON_INDEX];
-                                mCompactStatsManager.logFullCompactionPerformed(compactSource, name,
-                                        anonRssSavings, zramConsumed, memFreed, origAnonRss,
-                                        totalCpuTimeMillis, rssAfter, procState, newOomAdj,
-                                        oomAdjReason, proc.uid, pid, !forceCompaction);
+                                mCompactStatsManager.logFullCompactionPerformed(
+                                        compactSource, name, packageName, anonRssSavings,
+                                        zramConsumed, memFreed, origAnonRss, totalCpuTimeMillis,
+                                        rssAfter, procState, newOomAdj, oomAdjReason, proc.uid,
+                                        pid, !forceCompaction);
                                 break;
                             default:
                                 // We likely missed adding this category, it needs to be added
@@ -3217,7 +3220,8 @@ public class CachedAppOptimizer {
                     /* rss_swap_kb */ 0, /* zram_bytes_written */ 0,
                     /* has_dma_buf */ false, /* has_gpu_memory */ false,
                     /* dma_buf_size_kb */ 0, /* gpu_memory_size_kb */ 0,
-                    /* uncompressed_pages_on_zram_disk= */ -1);
+                    /* uncompressed_pages_on_zram_disk= */ -1,
+                    pid);
             Trace.instantForTrack(
                     Trace.TRACE_TAG_ACTIVITY_MANAGER,
                     ATRACE_ZRAM_WRITEBACK_TRACK,

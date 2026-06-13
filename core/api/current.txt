@@ -54,6 +54,7 @@ package android {
     field public static final String BIND_MIDI_DEVICE_SERVICE = "android.permission.BIND_MIDI_DEVICE_SERVICE";
     field public static final String BIND_NFC_SERVICE = "android.permission.BIND_NFC_SERVICE";
     field public static final String BIND_NOTIFICATION_LISTENER_SERVICE = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE";
+    field @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final String BIND_PCC_EGRESS_PROXY = "android.permission.BIND_PCC_EGRESS_PROXY";
     field public static final String BIND_PRINT_SERVICE = "android.permission.BIND_PRINT_SERVICE";
     field public static final String BIND_QUICK_ACCESS_WALLET_SERVICE = "android.permission.BIND_QUICK_ACCESS_WALLET_SERVICE";
     field public static final String BIND_QUICK_SETTINGS_TILE = "android.permission.BIND_QUICK_SETTINGS_TILE";
@@ -7471,7 +7472,7 @@ package android.app {
     method @FlaggedApi("android.service.notification.notification_get_original_importance") public int getOriginalImportance();
     method @Nullable public String getParentChannelId();
     method public android.net.Uri getSound();
-    method @FlaggedApi("android.app.notification_channel_vibration_effect_api") @Nullable public android.os.VibrationEffect getVibrationEffect();
+    method @Nullable public android.os.VibrationEffect getVibrationEffect();
     method public long[] getVibrationPattern();
     method public boolean hasUserSetImportance();
     method public boolean hasUserSetSound();
@@ -7491,7 +7492,7 @@ package android.app {
     method public void setName(CharSequence);
     method public void setShowBadge(boolean);
     method public void setSound(android.net.Uri, android.media.AudioAttributes);
-    method @FlaggedApi("android.app.notification_channel_vibration_effect_api") public void setVibrationEffect(@Nullable android.os.VibrationEffect);
+    method public void setVibrationEffect(@Nullable android.os.VibrationEffect);
     method public void setVibrationPattern(long[]);
     method public boolean shouldShowLights();
     method public boolean shouldVibrate();
@@ -9378,6 +9379,12 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_DATA_SIGNALING;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_usb_data_signaling") public static final int USB_DATA_SIGNALING_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
@@ -9434,11 +9441,11 @@ package android.app.appfunctions {
 
   @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
     method @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") @NonNull public android.content.Intent createRequestAccessIntent(@NonNull String);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
     method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public int getAccessRequestState(@NonNull String);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionActivityStates(@NonNull java.util.Set<android.app.appfunctions.AppFunctionActivityId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionActivityState>, Exception>);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionStates(@NonNull java.util.List<android.app.appfunctions.AppFunctionName>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionState>, Exception>);
-    method @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void isAppFunctionEnabled(@NonNull String, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
+    method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void isAppFunctionEnabled(@NonNull String, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
     method public void isAppFunctionEnabled(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public android.app.appfunctions.AppFunctionObservation observeAppFunctions(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionObserver);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunction(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunction);
@@ -9558,7 +9565,7 @@ package android.app.appfunctions {
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.AppFunctionState> CREATOR;
   }
 
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public final class AppFunctionUriGrant implements android.os.Parcelable {
+  public final class AppFunctionUriGrant implements android.os.Parcelable {
     ctor public AppFunctionUriGrant(@NonNull android.net.Uri, int);
     method public int describeContents();
     method public int getModeFlags();
@@ -9592,11 +9599,11 @@ package android.app.appfunctions {
   @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class ExecuteAppFunctionResponse implements android.os.Parcelable {
     ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument);
     ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument, @NonNull android.os.Bundle);
-    ctor @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument, @NonNull android.os.Bundle, @NonNull java.util.List<android.app.appfunctions.AppFunctionUriGrant>);
+    ctor public ExecuteAppFunctionResponse(@NonNull android.app.appsearch.GenericDocument, @NonNull android.os.Bundle, @NonNull java.util.List<android.app.appfunctions.AppFunctionUriGrant>);
     method public int describeContents();
     method @NonNull public android.os.Bundle getExtras();
     method @NonNull public android.app.appsearch.GenericDocument getResultDocument();
-    method @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") @NonNull public java.util.List<android.app.appfunctions.AppFunctionUriGrant> getUriGrants();
+    method @NonNull public java.util.List<android.app.appfunctions.AppFunctionUriGrant> getUriGrants();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.app.appfunctions.ExecuteAppFunctionResponse> CREATOR;
     field public static final String PROPERTY_RETURN_VALUE = "androidAppfunctionsReturnValue";
@@ -10088,6 +10095,8 @@ package android.app.job {
     field public static final int STOP_REASON_CONSTRAINT_BATTERY_NOT_LOW = 5; // 0x5
     field public static final int STOP_REASON_CONSTRAINT_CHARGING = 6; // 0x6
     field public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY = 7; // 0x7
+    field @FlaggedApi("android.app.job.connectivity_enhanced_pending_and_stop_reasons") public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED = 20; // 0x14
+    field @FlaggedApi("android.app.job.connectivity_enhanced_pending_and_stop_reasons") public static final int STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE = 19; // 0x13
     field public static final int STOP_REASON_CONSTRAINT_DEVICE_IDLE = 8; // 0x8
     field public static final int STOP_REASON_CONSTRAINT_STORAGE_NOT_LOW = 9; // 0x9
     field public static final int STOP_REASON_DEVICE_STATE = 4; // 0x4
@@ -10126,6 +10135,8 @@ package android.app.job {
     field public static final int PENDING_JOB_REASON_CONSTRAINT_BATTERY_NOT_LOW = 4; // 0x4
     field public static final int PENDING_JOB_REASON_CONSTRAINT_CHARGING = 5; // 0x5
     field public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY = 6; // 0x6
+    field @FlaggedApi("android.app.job.connectivity_enhanced_pending_and_stop_reasons") public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED = 20; // 0x14
+    field @FlaggedApi("android.app.job.connectivity_enhanced_pending_and_stop_reasons") public static final int PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE = 19; // 0x13
     field public static final int PENDING_JOB_REASON_CONSTRAINT_CONTENT_TRIGGER = 7; // 0x7
     field public static final int PENDING_JOB_REASON_CONSTRAINT_DEADLINE = 16; // 0x10
     field public static final int PENDING_JOB_REASON_CONSTRAINT_DEVICE_IDLE = 8; // 0x8
@@ -17671,7 +17682,7 @@ package android.graphics {
     field public static final int PRIVATE = 34; // 0x22
     field public static final int RAW10 = 37; // 0x25
     field public static final int RAW12 = 38; // 0x26
-    field @FlaggedApi("com.android.internal.camera.flags.camera_raw14_format") public static final int RAW14 = 44; // 0x2c
+    field public static final int RAW14 = 44; // 0x2c
     field public static final int RAW_PRIVATE = 36; // 0x24
     field public static final int RAW_SENSOR = 32; // 0x20
     field public static final int RGB_565 = 4; // 0x4
@@ -36055,7 +36066,7 @@ package android.os {
     method public boolean hasFileDescriptors();
     method public boolean hasFileDescriptors(int, int);
     method public byte[] marshall();
-    method @FlaggedApi("android.os.parcel_marshall_bytebuffer") public void marshall(@NonNull java.nio.ByteBuffer);
+    method public void marshall(@NonNull java.nio.ByteBuffer);
     method @NonNull public static android.os.Parcel obtain();
     method @NonNull public static android.os.Parcel obtain(@NonNull android.os.IBinder);
     method @Deprecated @Nullable public Object[] readArray(@Nullable ClassLoader);
@@ -36125,7 +36136,7 @@ package android.os {
     method public void setDataSize(int);
     method public void setPropagateAllowBlocking();
     method public void unmarshall(@NonNull byte[], int, int);
-    method @FlaggedApi("android.os.parcel_marshall_bytebuffer") public void unmarshall(@NonNull java.nio.ByteBuffer);
+    method public void unmarshall(@NonNull java.nio.ByteBuffer);
     method public void writeArray(@Nullable Object[]);
     method public void writeBinderArray(@Nullable android.os.IBinder[]);
     method public void writeBinderList(@Nullable java.util.List<android.os.IBinder>);
@@ -53279,7 +53290,7 @@ package android.view {
     method @Nullable public android.hardware.display.DeviceProductInfo getDeviceProductInfo();
     method public int getDisplayId();
     method public int getFlags();
-    method @FlaggedApi("com.android.server.display.feature.flags.frame_rate_mapping_api") @NonNull public java.util.List<android.view.FrameRateVelocityPoint> getFrameRateVelocityMapping();
+    method @NonNull public java.util.List<android.view.FrameRateVelocityPoint> getFrameRateVelocityMapping();
     method @Nullable public android.view.Display.HdrCapabilities getHdrCapabilities();
     method public float getHdrSdrRatio();
     method @Deprecated public int getHeight();
@@ -53451,7 +53462,7 @@ package android.view {
     field public static final int VSYNC_TIMESTAMP = 11; // 0xb
   }
 
-  @FlaggedApi("com.android.server.display.feature.flags.frame_rate_mapping_api") public final class FrameRateVelocityPoint implements android.os.Parcelable {
+  public final class FrameRateVelocityPoint implements android.os.Parcelable {
     ctor public FrameRateVelocityPoint(float, float);
     method public int describeContents();
     method public float getDpPerSecond();
@@ -61130,120 +61141,120 @@ package android.webkit {
   }
 
   public class WebView extends android.widget.AbsoluteLayout implements android.view.ViewGroup.OnHierarchyChangeListener android.view.ViewTreeObserver.OnGlobalFocusChangeListener {
-    ctor public WebView(@NonNull android.content.Context);
-    ctor public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet);
-    ctor public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int);
-    ctor @Deprecated public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int, boolean);
-    ctor public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int, int);
-    method public void addJavascriptInterface(@NonNull Object, @NonNull String);
-    method public boolean canGoBack();
-    method public boolean canGoBackOrForward(int);
-    method public boolean canGoForward();
-    method @Deprecated public boolean canZoomIn();
-    method @Deprecated public boolean canZoomOut();
-    method @Deprecated public android.graphics.Picture capturePicture();
-    method public void clearCache(boolean);
+    ctor @UiThread public WebView(@NonNull android.content.Context);
+    ctor @UiThread public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet);
+    ctor @UiThread public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int);
+    ctor @Deprecated @UiThread public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int, boolean);
+    ctor @UiThread public WebView(@NonNull android.content.Context, @Nullable android.util.AttributeSet, int, int);
+    method @UiThread public void addJavascriptInterface(@NonNull Object, @NonNull String);
+    method @UiThread public boolean canGoBack();
+    method @UiThread public boolean canGoBackOrForward(int);
+    method @UiThread public boolean canGoForward();
+    method @Deprecated @UiThread public boolean canZoomIn();
+    method @Deprecated @UiThread public boolean canZoomOut();
+    method @Deprecated @UiThread public android.graphics.Picture capturePicture();
+    method @UiThread public void clearCache(boolean);
     method public static void clearClientCertPreferences(@Nullable Runnable);
-    method public void clearFormData();
-    method public void clearHistory();
-    method public void clearMatches();
-    method public void clearSslPreferences();
-    method @Deprecated public void clearView();
-    method @NonNull public android.webkit.WebBackForwardList copyBackForwardList();
-    method @Deprecated public android.print.PrintDocumentAdapter createPrintDocumentAdapter();
-    method @NonNull public android.print.PrintDocumentAdapter createPrintDocumentAdapter(@NonNull String);
-    method @NonNull public android.webkit.WebMessagePort[] createWebMessageChannel();
-    method public void destroy();
+    method @UiThread public void clearFormData();
+    method @UiThread public void clearHistory();
+    method @UiThread public void clearMatches();
+    method @UiThread public void clearSslPreferences();
+    method @Deprecated @UiThread public void clearView();
+    method @NonNull @UiThread public android.webkit.WebBackForwardList copyBackForwardList();
+    method @Deprecated @UiThread public android.print.PrintDocumentAdapter createPrintDocumentAdapter();
+    method @NonNull @UiThread public android.print.PrintDocumentAdapter createPrintDocumentAdapter(@NonNull String);
+    method @NonNull @UiThread public android.webkit.WebMessagePort[] createWebMessageChannel();
+    method @UiThread public void destroy();
     method public static void disableWebView();
-    method public void documentHasImages(@NonNull android.os.Message);
+    method @UiThread public void documentHasImages(@NonNull android.os.Message);
     method public static void enableSlowWholeDocumentDraw();
-    method public void evaluateJavascript(@NonNull String, @Nullable android.webkit.ValueCallback<String>);
+    method @UiThread public void evaluateJavascript(@NonNull String, @Nullable android.webkit.ValueCallback<String>);
     method @Deprecated @Nullable public static String findAddress(String);
-    method @Deprecated public int findAll(String);
-    method public void findAllAsync(@NonNull String);
-    method public void findNext(boolean);
-    method public void flingScroll(int, int);
-    method @Deprecated public void freeMemory();
-    method @Nullable public android.net.http.SslCertificate getCertificate();
-    method public int getContentHeight();
+    method @Deprecated @UiThread public int findAll(String);
+    method @UiThread public void findAllAsync(@NonNull String);
+    method @UiThread public void findNext(boolean);
+    method @UiThread public void flingScroll(int, int);
+    method @Deprecated @UiThread public void freeMemory();
+    method @Nullable @UiThread public android.net.http.SslCertificate getCertificate();
+    method @UiThread public int getContentHeight();
     method @Nullable public static android.content.pm.PackageInfo getCurrentWebViewPackage();
-    method @Nullable public android.graphics.Bitmap getFavicon();
-    method @NonNull public android.webkit.WebView.HitTestResult getHitTestResult();
-    method @Deprecated @Nullable public String[] getHttpAuthUsernamePassword(String, String);
-    method @Nullable public String getOriginalUrl();
-    method public int getProgress();
+    method @Nullable @UiThread public android.graphics.Bitmap getFavicon();
+    method @NonNull @UiThread public android.webkit.WebView.HitTestResult getHitTestResult();
+    method @Deprecated @Nullable @UiThread public String[] getHttpAuthUsernamePassword(String, String);
+    method @Nullable @UiThread public String getOriginalUrl();
+    method @UiThread public int getProgress();
     method public boolean getRendererPriorityWaivedWhenNotVisible();
     method public int getRendererRequestedPriority();
     method @NonNull public static android.net.Uri getSafeBrowsingPrivacyPolicyUrl();
-    method @Deprecated public float getScale();
-    method @NonNull public android.webkit.WebSettings getSettings();
+    method @Deprecated @UiThread public float getScale();
+    method @NonNull @UiThread public android.webkit.WebSettings getSettings();
     method @NonNull public android.view.textclassifier.TextClassifier getTextClassifier();
-    method @Nullable public String getTitle();
-    method @Nullable public String getUrl();
-    method @Nullable public android.webkit.WebChromeClient getWebChromeClient();
+    method @Nullable @UiThread public String getTitle();
+    method @Nullable @UiThread public String getUrl();
+    method @Nullable @UiThread public android.webkit.WebChromeClient getWebChromeClient();
     method @NonNull public static ClassLoader getWebViewClassLoader();
-    method @NonNull public android.webkit.WebViewClient getWebViewClient();
+    method @NonNull @UiThread public android.webkit.WebViewClient getWebViewClient();
     method @NonNull public android.os.Looper getWebViewLooper();
-    method @Nullable public android.webkit.WebViewRenderProcess getWebViewRenderProcess();
-    method @Nullable public android.webkit.WebViewRenderProcessClient getWebViewRenderProcessClient();
-    method public void goBack();
-    method public void goBackOrForward(int);
-    method public void goForward();
-    method public void invokeZoomPicker();
-    method public boolean isPrivateBrowsingEnabled();
-    method public void loadData(@NonNull String, @Nullable String, @Nullable String);
-    method public void loadDataWithBaseURL(@Nullable String, @NonNull String, @Nullable String, @Nullable String, @Nullable String);
-    method public void loadUrl(@NonNull String);
-    method public void loadUrl(@NonNull String, @NonNull java.util.Map<String, String>);
+    method @Nullable @UiThread public android.webkit.WebViewRenderProcess getWebViewRenderProcess();
+    method @Nullable @UiThread public android.webkit.WebViewRenderProcessClient getWebViewRenderProcessClient();
+    method @UiThread public void goBack();
+    method @UiThread public void goBackOrForward(int);
+    method @UiThread public void goForward();
+    method @UiThread public void invokeZoomPicker();
+    method @UiThread public boolean isPrivateBrowsingEnabled();
+    method @UiThread public void loadData(@NonNull String, @Nullable String, @Nullable String);
+    method @UiThread public void loadDataWithBaseURL(@Nullable String, @NonNull String, @Nullable String, @Nullable String, @Nullable String);
+    method @UiThread public void loadUrl(@NonNull String);
+    method @UiThread public void loadUrl(@NonNull String, @NonNull java.util.Map<String, String>);
     method @Deprecated public void onChildViewAdded(android.view.View, android.view.View);
     method @Deprecated public void onChildViewRemoved(android.view.View, android.view.View);
     method @Deprecated public void onGlobalFocusChanged(android.view.View, android.view.View);
-    method public void onPause();
-    method public void onResume();
+    method @UiThread public void onPause();
+    method @UiThread public void onResume();
     method @Deprecated public boolean overlayHorizontalScrollbar();
     method @Deprecated public boolean overlayVerticalScrollbar();
-    method public boolean pageDown(boolean);
-    method public boolean pageUp(boolean);
-    method public void pauseTimers();
-    method public void postUrl(@NonNull String, @NonNull byte[]);
-    method public void postVisualStateCallback(long, @NonNull android.webkit.WebView.VisualStateCallback);
-    method public void postWebMessage(@NonNull android.webkit.WebMessage, @NonNull android.net.Uri);
-    method public void reload();
-    method public void removeJavascriptInterface(@NonNull String);
-    method public void requestFocusNodeHref(@Nullable android.os.Message);
-    method public void requestImageRef(@NonNull android.os.Message);
-    method @Nullable public android.webkit.WebBackForwardList restoreState(@NonNull android.os.Bundle);
-    method public void resumeTimers();
-    method @Deprecated public void savePassword(String, String, String);
-    method @Nullable public android.webkit.WebBackForwardList saveState(@NonNull android.os.Bundle);
-    method public void saveWebArchive(@NonNull String);
-    method public void saveWebArchive(@NonNull String, boolean, @Nullable android.webkit.ValueCallback<String>);
-    method @Deprecated public void setCertificate(android.net.http.SslCertificate);
+    method @UiThread public boolean pageDown(boolean);
+    method @UiThread public boolean pageUp(boolean);
+    method @UiThread public void pauseTimers();
+    method @UiThread public void postUrl(@NonNull String, @NonNull byte[]);
+    method @UiThread public void postVisualStateCallback(long, @NonNull android.webkit.WebView.VisualStateCallback);
+    method @UiThread public void postWebMessage(@NonNull android.webkit.WebMessage, @NonNull android.net.Uri);
+    method @UiThread public void reload();
+    method @UiThread public void removeJavascriptInterface(@NonNull String);
+    method @UiThread public void requestFocusNodeHref(@Nullable android.os.Message);
+    method @UiThread public void requestImageRef(@NonNull android.os.Message);
+    method @Nullable @UiThread public android.webkit.WebBackForwardList restoreState(@NonNull android.os.Bundle);
+    method @UiThread public void resumeTimers();
+    method @Deprecated @UiThread public void savePassword(String, String, String);
+    method @Nullable @UiThread public android.webkit.WebBackForwardList saveState(@NonNull android.os.Bundle);
+    method @UiThread public void saveWebArchive(@NonNull String);
+    method @UiThread public void saveWebArchive(@NonNull String, boolean, @Nullable android.webkit.ValueCallback<String>);
+    method @Deprecated @UiThread public void setCertificate(android.net.http.SslCertificate);
     method public static void setDataDirectorySuffix(@NonNull String);
-    method public void setDownloadListener(@Nullable android.webkit.DownloadListener);
-    method public void setFindListener(@Nullable android.webkit.WebView.FindListener);
+    method @UiThread public void setDownloadListener(@Nullable android.webkit.DownloadListener);
+    method @UiThread public void setFindListener(@Nullable android.webkit.WebView.FindListener);
     method @Deprecated public void setHorizontalScrollbarOverlay(boolean);
-    method @Deprecated public void setHttpAuthUsernamePassword(String, String, String, String);
-    method public void setInitialScale(int);
-    method @Deprecated public void setMapTrackballToArrowKeys(boolean);
-    method public void setNetworkAvailable(boolean);
-    method @Deprecated public void setPictureListener(android.webkit.WebView.PictureListener);
+    method @Deprecated @UiThread public void setHttpAuthUsernamePassword(String, String, String, String);
+    method @UiThread public void setInitialScale(int);
+    method @Deprecated @UiThread public void setMapTrackballToArrowKeys(boolean);
+    method @UiThread public void setNetworkAvailable(boolean);
+    method @Deprecated @UiThread public void setPictureListener(android.webkit.WebView.PictureListener);
     method public void setRendererPriorityPolicy(int, boolean);
     method public static void setSafeBrowsingWhitelist(@NonNull java.util.List<String>, @Nullable android.webkit.ValueCallback<Boolean>);
     method public void setTextClassifier(@Nullable android.view.textclassifier.TextClassifier);
     method @Deprecated public void setVerticalScrollbarOverlay(boolean);
-    method public void setWebChromeClient(@Nullable android.webkit.WebChromeClient);
+    method @UiThread public void setWebChromeClient(@Nullable android.webkit.WebChromeClient);
     method public static void setWebContentsDebuggingEnabled(boolean);
-    method public void setWebViewClient(@NonNull android.webkit.WebViewClient);
-    method public void setWebViewRenderProcessClient(@Nullable android.webkit.WebViewRenderProcessClient);
-    method public void setWebViewRenderProcessClient(@NonNull java.util.concurrent.Executor, @NonNull android.webkit.WebViewRenderProcessClient);
+    method @UiThread public void setWebViewClient(@NonNull android.webkit.WebViewClient);
+    method @UiThread public void setWebViewRenderProcessClient(@Nullable android.webkit.WebViewRenderProcessClient);
+    method @UiThread public void setWebViewRenderProcessClient(@NonNull java.util.concurrent.Executor, @NonNull android.webkit.WebViewRenderProcessClient);
     method @Deprecated public boolean shouldDelayChildPressedState();
-    method @Deprecated public boolean showFindDialog(@Nullable String, boolean);
+    method @Deprecated @UiThread public boolean showFindDialog(@Nullable String, boolean);
     method @Deprecated @FlaggedApi("android.webkit.deprecate_start_safe_browsing") public static void startSafeBrowsing(@NonNull android.content.Context, @Nullable android.webkit.ValueCallback<Boolean>);
-    method public void stopLoading();
-    method public void zoomBy(float);
-    method public boolean zoomIn();
-    method public boolean zoomOut();
+    method @UiThread public void stopLoading();
+    method @UiThread public void zoomBy(float);
+    method @UiThread public boolean zoomIn();
+    method @UiThread public boolean zoomOut();
     field public static final int RENDERER_PRIORITY_BOUND = 1; // 0x1
     field public static final int RENDERER_PRIORITY_IMPORTANT = 2; // 0x2
     field public static final int RENDERER_PRIORITY_WAIVED = 0; // 0x0

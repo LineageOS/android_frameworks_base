@@ -57,8 +57,10 @@ public class CertificateMonitor {
     private final Injector mInjector;
     private final Handler mHandler;
 
-    public CertificateMonitor(final DevicePolicyManagerService service,
-            final Injector injector, final Handler handler) {
+    public CertificateMonitor(
+            final DevicePolicyManagerService service,
+            final Injector injector,
+            final Handler handler) {
         mService = service;
         mInjector = injector;
         mHandler = handler;
@@ -98,7 +100,7 @@ public class CertificateMonitor {
 
     public void uninstallCaCerts(final UserHandle userHandle, final String[] aliases) {
         try (KeyChainConnection keyChainConnection = mInjector.keyChainBindAsUser(userHandle)) {
-            for (int i = 0 ; i < aliases.length; i++) {
+            for (int i = 0; i < aliases.length; i++) {
                 keyChainConnection.getService().deleteCaCertificate(aliases[i]);
             }
         } catch (RemoteException e) {
@@ -125,16 +127,16 @@ public class CertificateMonitor {
         mHandler.post(() -> updateInstalledCertificates(UserHandle.of(userId)));
     }
 
-    /**
-     * Broadcast receiver for changes to the trusted certificate store.
-     */
-    private final BroadcastReceiver mRootCaReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            final int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, getSendingUserId());
-            updateInstalledCertificates(UserHandle.of(userId));
-        }
-    };
+    /** Broadcast receiver for changes to the trusted certificate store. */
+    private final BroadcastReceiver mRootCaReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    final int userId =
+                            intent.getIntExtra(Intent.EXTRA_USER_HANDLE, getSendingUserId());
+                    updateInstalledCertificates(UserHandle.of(userId));
+                }
+            };
 
     private void updateInstalledCertificates(final UserHandle userHandle) {
         final int userId = userHandle.getIdentifier();
@@ -146,7 +148,10 @@ public class CertificateMonitor {
         try {
             installedCerts = getInstalledCaCertificates(userHandle);
         } catch (RemoteException | RuntimeException e) {
-            Slogf.e(LOG_TAG, e, "Could not retrieve certificates from KeyChain service for user %d",
+            Slogf.e(
+                    LOG_TAG,
+                    e,
+                    "Could not retrieve certificates from KeyChain service for user %d",
                     userId);
             return;
         }
@@ -156,11 +161,13 @@ public class CertificateMonitor {
                 installedCerts.size() - mService.getAcceptedCaCertificates(userHandle).size();
         if (pendingCertificateCount != 0) {
             final Notification noti = buildNotification(userHandle, pendingCertificateCount);
-            mInjector.getNotificationManager().notifyAsUser(
-                    LOG_TAG, MONITORING_CERT_NOTIFICATION_ID, noti, userHandle);
+            mInjector
+                    .getNotificationManager()
+                    .notifyAsUser(LOG_TAG, MONITORING_CERT_NOTIFICATION_ID, noti, userHandle);
         } else {
-            mInjector.getNotificationManager().cancelAsUser(
-                    LOG_TAG, MONITORING_CERT_NOTIFICATION_ID, userHandle);
+            mInjector
+                    .getNotificationManager()
+                    .cancelAsUser(LOG_TAG, MONITORING_CERT_NOTIFICATION_ID, userHandle);
         }
     }
 
@@ -180,13 +187,16 @@ public class CertificateMonitor {
         int parentUserId = userHandle.getIdentifier();
 
         if (mService.getProfileOwnerAsUser(userHandle.getIdentifier()) != null) {
-            contentText = resources.getString(R.string.ssl_ca_cert_noti_managed,
-                    mService.getProfileOwnerName(userHandle.getIdentifier()));
+            contentText =
+                    resources.getString(
+                            R.string.ssl_ca_cert_noti_managed,
+                            mService.getProfileOwnerName(userHandle.getIdentifier()));
             smallIconId = R.drawable.stat_sys_certificate_info;
             parentUserId = mService.getProfileParentId(userHandle.getIdentifier());
         } else if (mService.getDeviceOwnerUserId() == userHandle.getIdentifier()) {
-            contentText = resources.getString(R.string.ssl_ca_cert_noti_managed,
-                    mService.getDeviceOwnerName());
+            contentText =
+                    resources.getString(
+                            R.string.ssl_ca_cert_noti_managed, mService.getDeviceOwnerName());
             smallIconId = R.drawable.stat_sys_certificate_info;
         } else {
             contentText = resources.getString(R.string.ssl_ca_cert_noti_by_unknown);
@@ -200,26 +210,31 @@ public class CertificateMonitor {
         dialogIntent.putExtra(Intent.EXTRA_USER_ID, userHandle.getIdentifier());
 
         // The intent should only be allowed to resolve to a system app.
-        ActivityInfo targetInfo = dialogIntent.resolveActivityInfo(
-                mInjector.getPackageManager(), PackageManager.MATCH_SYSTEM_ONLY);
+        ActivityInfo targetInfo =
+                dialogIntent.resolveActivityInfo(
+                        mInjector.getPackageManager(), PackageManager.MATCH_SYSTEM_ONLY);
         if (targetInfo != null) {
             dialogIntent.setComponent(targetInfo.getComponentName());
         }
 
         // Simple notification clicks are immutable
-        PendingIntent notifyIntent = mInjector.pendingIntentGetActivityAsUser(userContext, 0,
-                dialogIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE,
-                null, UserHandle.of(parentUserId));
+        PendingIntent notifyIntent =
+                mInjector.pendingIntentGetActivityAsUser(
+                        userContext,
+                        0,
+                        dialogIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE,
+                        null,
+                        UserHandle.of(parentUserId));
 
         Map<String, Object> arguments = new HashMap<>();
         arguments.put("count", pendingCertificateCount);
 
         return new Notification.Builder(userContext, SystemNotificationChannels.SECURITY)
                 .setSmallIcon(smallIconId)
-                .setContentTitle(PluralsMessageFormatter.format(
-                        resources,
-                        arguments,
-                        R.string.ssl_ca_cert_warning))
+                .setContentTitle(
+                        PluralsMessageFormatter.format(
+                                resources, arguments, R.string.ssl_ca_cert_warning))
                 .setContentText(contentText)
                 .setContentIntent(notifyIntent)
                 .setShowWhen(false)
@@ -229,7 +244,7 @@ public class CertificateMonitor {
 
     private static X509Certificate parseCert(byte[] certBuffer) throws CertificateException {
         CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
-        return (X509Certificate) certFactory.generateCertificate(new ByteArrayInputStream(
-                certBuffer));
+        return (X509Certificate)
+                certFactory.generateCertificate(new ByteArrayInputStream(certBuffer));
     }
 }

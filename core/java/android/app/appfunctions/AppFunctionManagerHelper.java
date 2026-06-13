@@ -337,14 +337,12 @@ public class AppFunctionManagerHelper {
     }
 
     private static boolean hasPermissionsToQueryRuntimeMetadata(@NonNull Context context) {
-        if (Flags.enableAppFunctionPermissionV2()
-                && context.checkSelfPermission(Manifest.permission.DISCOVER_APP_FUNCTIONS)
-                        == PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.DISCOVER_APP_FUNCTIONS)
+                == PackageManager.PERMISSION_GRANTED) {
             return true;
         }
-        if (Flags.enableAppFunctionPermissionV2()
-                && context.checkSelfPermission(Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM)
-                        == PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.EXECUTE_APP_FUNCTIONS_SYSTEM)
+                == PackageManager.PERMISSION_GRANTED) {
             return true;
         }
         return context.checkSelfPermission(Manifest.permission.EXECUTE_APP_FUNCTIONS)

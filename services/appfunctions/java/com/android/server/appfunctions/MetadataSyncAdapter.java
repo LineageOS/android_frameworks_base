@@ -310,14 +310,12 @@ public class MetadataSyncAdapter {
             // ensure that both permissions checks are OR'ed together.
             setSchemaRequestBuilder.addRequiredPermissionsForSchemaTypeVisibility(
                     runtimeMetadataSchema.getSchemaType(), Set.of(EXECUTE_APP_FUNCTIONS));
-            if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) {
-                setSchemaRequestBuilder.addRequiredPermissionsForSchemaTypeVisibility(
-                        runtimeMetadataSchema.getSchemaType(),
-                        Set.of(SET_SCHEMA_REQUEST_DISCOVER_APP_FUNCTIONS));
-                setSchemaRequestBuilder.addRequiredPermissionsForSchemaTypeVisibility(
-                        runtimeMetadataSchema.getSchemaType(),
-                        Set.of(SET_SCHEMA_REQUEST_EXECUTE_APP_FUNCTIONS_SYSTEM));
-            }
+            setSchemaRequestBuilder.addRequiredPermissionsForSchemaTypeVisibility(
+                    runtimeMetadataSchema.getSchemaType(),
+                    Set.of(SET_SCHEMA_REQUEST_DISCOVER_APP_FUNCTIONS));
+            setSchemaRequestBuilder.addRequiredPermissionsForSchemaTypeVisibility(
+                    runtimeMetadataSchema.getSchemaType(),
+                    Set.of(SET_SCHEMA_REQUEST_EXECUTE_APP_FUNCTIONS_SYSTEM));
         }
         return setSchemaRequestBuilder.build();
     }

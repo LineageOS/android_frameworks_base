@@ -17,6 +17,7 @@
 package com.android.systemui.qs.panels.ui.viewmodel.toolbar
 
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
+import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.qs.panels.domain.interactor.qsPreferencesInteractor
@@ -37,6 +38,7 @@ val Kosmos.editModeButtonViewModelFactory by
                     selectedUserInteractor,
                     dualShadeEducationInteractor,
                     shadeModeInteractor,
+                    desktopInteractor,
                     ignoreTestHarness,
                 )
             }

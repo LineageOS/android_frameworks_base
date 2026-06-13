@@ -94,7 +94,7 @@ public final class UsageStatsManagerTest {
                                 UsageStatsManager.INTERVAL_DAILY)
                         .build();
 
-        when(mService.queryAppUsageDuration(query, TEST_USER_ID)).thenReturn(null);
+        when(mService.queryAppUsageDuration(query, TEST_USER_ID, TEST_PKG)).thenReturn(null);
 
         List<AppUsageDuration> result = mUsageStatsManager.queryAppUsageDuration(query);
 
@@ -112,7 +112,7 @@ public final class UsageStatsManagerTest {
                                 UsageStatsManager.INTERVAL_DAILY)
                         .build();
 
-        when(mService.queryAppUsageDuration(query, TEST_USER_ID))
+        when(mService.queryAppUsageDuration(query, TEST_USER_ID, TEST_PKG))
                 .thenThrow(new RemoteException("test exception"));
 
         try {
@@ -142,7 +142,8 @@ public final class UsageStatsManagerTest {
                         TEST_END_TIME_MILLIS));
         ParceledListSlice<AppUsageDuration> parceledList = new ParceledListSlice<>(expectedList);
 
-        when(mService.queryAppUsageDuration(query, TEST_USER_ID)).thenReturn(parceledList);
+        when(mService.queryAppUsageDuration(query, TEST_USER_ID, TEST_PKG))
+                .thenReturn(parceledList);
 
         List<AppUsageDuration> result = mUsageStatsManager.queryAppUsageDuration(query);
 

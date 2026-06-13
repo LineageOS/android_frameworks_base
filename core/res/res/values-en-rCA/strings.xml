@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Overlay #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", secure"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Some secure content cannot be shown on your display"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Forgot Pattern"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Wrong Pattern"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Wrong Password"</string>
@@ -2186,21 +2185,23 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"This app is protected with app lock"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"To access the app on this display, first verify it’s you on your other device"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Add app lock to <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"For your security, only you can access this app with %1$s or your %2$s"</string>
-    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"For your security, only you can access this app with your %1$s"</string>
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"For your security, only you can access this app with your PIN"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"For your security, only you can access this app with your pattern"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"For your security, only you can access this app with your password"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"For your security, only you can access this app with Fingerprint Unlock or your PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"For your security, only you can access this app with Fingerprint Unlock or your pattern"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"For your security, only you can access this app with Fingerprint Unlock or your password"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"For your security, only you can access this app with Face Unlock or your PIN"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"For your security, only you can access this app with Face Unlock or your pattern"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"For your security, only you can access this app with Face Unlock or your password"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your pattern"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"For your security, only you can access this app with Fingerprint Unlock, Face Unlock, or your password"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"With app lock"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Notification content will be hidden"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgets and shortcuts will be removed"</string>
     <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI agents and services you’ve allowed to access %1$s will still be able to access its data"</string>
     <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Add app lock"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Face Unlock"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Unlock with face"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Fingerprint Unlock"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Fingerprint Unlock, Face Unlock"</string>
-    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Fingerprint Unlock, Unlock with face"</string>
-    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"password"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"pattern"</string>
-    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
     <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Your photos may still show in other apps"</string>
     <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps with access to your photos"</string>
     <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Your files may still show in other apps"</string>

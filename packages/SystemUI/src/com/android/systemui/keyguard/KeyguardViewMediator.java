@@ -1349,6 +1349,7 @@ public class KeyguardViewMediator implements CoreStartable,
                         }
 
                         mOccludeByDreamAnimator = ValueAnimator.ofFloat(0f, 1f);
+                        mOccludeByDreamAnimator.setTraceName("KeyguardViewMediator#occludeByDream");
                         mOccludeByDreamAnimator.setDuration(mDreamOpenAnimationDuration);
                         //mOccludeByDreamAnimator.setInterpolator(Interpolators.LINEAR);
                         mOccludeByDreamAnimator.addUpdateListener(
@@ -1466,6 +1467,7 @@ public class KeyguardViewMediator implements CoreStartable,
                         }
 
                         mUnoccludeAnimator = ValueAnimator.ofFloat(1f, 0f);
+                        mUnoccludeAnimator.setTraceName("KeyguardViewMediator#unocclude");
                         mUnoccludeAnimator.setDuration(UNOCCLUDE_ANIMATION_DURATION);
                         mUnoccludeAnimator.setInterpolator(Interpolators.TOUCH_RESPONSE);
                         mUnoccludeAnimator.addUpdateListener(
@@ -3652,6 +3654,7 @@ public class KeyguardViewMediator implements CoreStartable,
                                     mKeyguardViewControllerLazy.get().getViewRootImpl().getView());
                     final AnimatedSurface primary = params.getApps()[0];
                     ValueAnimator anim = ValueAnimator.ofFloat(0, 1);
+                    anim.setTraceName("KeyguardViewMediator#hideAnimation");
                     anim.setDuration(400 /* duration */);
                     anim.setInterpolator(Interpolators.LINEAR);
                     anim.addUpdateListener((ValueAnimator animation) -> {

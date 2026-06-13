@@ -25,7 +25,10 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import android.app.PendingIntent;
 import android.app.RemoteAction;
@@ -37,19 +40,24 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.service.personalcontext.Flags;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.textclassifier.ITextClassifierCallback;
 import android.service.textclassifier.TextClassifierService;
 import android.view.textclassifier.TextClassification;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.server.LocalServices;
+import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.Config;
 import com.android.server.textclassifier.personalcontext.PersonalContextBridge.TextClassificationKey;
 
 import com.google.common.collect.Lists;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -84,6 +92,9 @@ public class PersonalContextBridgeImplTest {
     @Mock ITextClassifierCallback mSystemCallback;
     RemoteAction mSystemRemoteAction;
     RemoteAction mPersonalContextRemoteAction;
+    PersonalContextManager mOriginalPcm;
+    PersonalContextManagerInternal mOriginalPcmi;
+    @Mock PersonalContextManagerInternal mMockPcmi;
 
     private PersonalContextBridgeImpl mPersonalContextBridgeImpl;
 
@@ -92,6 +103,21 @@ public class PersonalContextBridgeImplTest {
         MockitoAnnotations.openMocks(this);
         mSystemRemoteAction = createRemoteAction(TEST_SYSTEM_ACTION_TITLE);
         mPersonalContextRemoteAction = createRemoteAction(TEST_PERSONAL_CONTEXT_ACTION_TITLE);
+        mOriginalPcm = LocalServices.getService(PersonalContextManager.class);
+        mOriginalPcmi = LocalServices.getService(PersonalContextManagerInternal.class);
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        // Restore PersonalContextManager services in case a test disabled or replaced them
+        if (mOriginalPcm != null && LocalServices.getService(PersonalContextManager.class)
+                == null) {
+            LocalServices.addService(PersonalContextManager.class, mOriginalPcm);
+        }
+        if (mOriginalPcmi != null && LocalServices.getService(PersonalContextManagerInternal.class)
+                == null) {
+            LocalServices.addService(PersonalContextManagerInternal.class, mOriginalPcmi);
+        }
     }
 
     @Test
@@ -100,6 +126,8 @@ public class PersonalContextBridgeImplTest {
         Flags.FLAG_ENABLE_TEXT_CLASSIFIER
     })
     public void testMergedCallback_defaultPriority_putsSystemActionFirst() throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -124,6 +152,8 @@ public class PersonalContextBridgeImplTest {
         Flags.FLAG_ENABLE_TEXT_CLASSIFIER
     })
     public void testMergedCallback_defaultPrioritySameAction_dedupesActions() throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList(mSystemRemoteAction));
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -148,6 +178,8 @@ public class PersonalContextBridgeImplTest {
     })
     public void testMergedCallback_personalContextPriority_putsPersonalContextActionFirst()
             throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -173,6 +205,8 @@ public class PersonalContextBridgeImplTest {
     })
     public void testMergedCallback_personalContextPrioritySameAction_dedupesActions()
             throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList(mSystemRemoteAction));
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -197,6 +231,8 @@ public class PersonalContextBridgeImplTest {
     })
     public void testMergedCallback_personalContextOverride_putsOnlyPersonalContextAction()
             throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList(mPersonalContextRemoteAction));
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -221,6 +257,8 @@ public class PersonalContextBridgeImplTest {
     })
     public void testMergedCallback_personalContextOverrideNoPersonalContext_putSystemAction()
             throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextActions(Lists.newArrayList());
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -245,6 +283,8 @@ public class PersonalContextBridgeImplTest {
     })
     public void testMergedCallback_personalContextOverridePersonalContextErrored_putSystemAction()
             throws Exception {
+        givenPersonalContextManagerEnabled(true);
+        givenPersonalContextManagerInternal(mMockPcmi);
         givenPersonalContextErrored();
         mPersonalContextBridgeImpl =
                 new PersonalContextBridgeImpl(
@@ -260,6 +300,74 @@ public class PersonalContextBridgeImplTest {
                         ((TextClassification) TextClassifierService.getResponse(mergedResult))
                                 .getActions())
                 .containsExactly(mSystemRemoteAction);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testTrigger_noPersonalContextManager_doesNotTriggerPersonalContextService() {
+        givenPersonalContextManagerInternal(null);
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        mPersonalContextBridgeImpl.trigger(0, TEST_SESSION_ID, TEST_REQUEST);
+
+        verifyNoInteractions(mPersonalContextAsyncReceiver);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testWrap_noPersonalContextManager_returnsOriginalCallback() {
+        givenPersonalContextManagerInternal(null);
+        mPersonalContextBridgeImpl =
+                new PersonalContextBridgeImpl(
+                        new Config(TEST_TIMEOUT_MILLIS, DEFAULT_PRIORITY),
+                        mPersonalContextAsyncReceiver);
+
+        final ITextClassifierCallback wrappedCallback =
+                mPersonalContextBridgeImpl.wrap(TEST_SESSION_ID, TEST_REQUEST, mSystemCallback);
+
+        assertThat(wrappedCallback).isSameInstanceAs(mSystemCallback);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testIsPersonalContextEnabled_personalContextManagerNull_returnsFalse() {
+        givenPersonalContextManagerService(null);
+
+        assertThat(PersonalContextBridge.isPersonalContextEnabled()).isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testIsPersonalContextEnabled_personalContextManagerDisabled_returnsFalse() {
+        givenPersonalContextManagerEnabled(false);
+
+        assertThat(PersonalContextBridge.isPersonalContextEnabled()).isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE,
+        Flags.FLAG_ENABLE_TEXT_CLASSIFIER
+    })
+    public void testIsPersonalContextEnabled_personalContextManagerEnabled_returnsTrue() {
+        givenPersonalContextManagerEnabled(true);
+
+        assertThat(PersonalContextBridge.isPersonalContextEnabled()).isTrue();
     }
 
     @NonNull
@@ -312,5 +420,26 @@ public class PersonalContextBridgeImplTest {
 
     private RemoteAction createRemoteAction(String title) {
         return new RemoteAction(mMockIcon, title, title, mMockPendingIntent);
+    }
+
+    private void givenPersonalContextManagerEnabled(boolean value) {
+        PersonalContextManager mockPcm = mock(PersonalContextManager.class);
+        when(mockPcm.isEnabled()).thenReturn(value);
+        givenPersonalContextManagerService(mockPcm);
+    }
+
+    private static void givenPersonalContextManagerService(@Nullable PersonalContextManager pcm) {
+        LocalServices.removeServiceForTest(PersonalContextManager.class);
+        if (pcm != null) {
+            LocalServices.addService(PersonalContextManager.class, pcm);
+        }
+    }
+
+    private static void givenPersonalContextManagerInternal(
+            @Nullable PersonalContextManagerInternal pcmi) {
+        LocalServices.removeServiceForTest(PersonalContextManagerInternal.class);
+        if (pcmi != null) {
+            LocalServices.addService(PersonalContextManagerInternal.class, pcmi);
+        }
     }
 }

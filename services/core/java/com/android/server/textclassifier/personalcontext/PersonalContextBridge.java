@@ -19,13 +19,18 @@ package com.android.server.textclassifier.personalcontext;
 import static android.service.personalcontext.Flags.enablePersonalContextService;
 import static android.service.personalcontext.Flags.enableTextClassifier;
 
+import android.Manifest;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.textclassifier.ITextClassifierCallback;
 import android.view.textclassifier.TextClassification;
 
+import androidx.annotation.RequiresPermission;
+
 import com.android.internal.R;
+import com.android.server.LocalServices;
 import com.android.server.personalcontext.PersonalContextManagerInternal;
 import com.android.server.textclassifier.TextClassificationManagerService;
 
@@ -77,8 +82,15 @@ public abstract class PersonalContextBridge {
     public abstract void clearSession(@NonNull String sessionId);
 
     /** Checks that personal context is enabled. */
+    @RequiresPermission(Manifest.permission.PERSONAL_CONTEXT_READ_SETTINGS)
     public static boolean isPersonalContextEnabled() {
-        return enablePersonalContextService() && enableTextClassifier();
+        PersonalContextManager pcm = LocalServices.getService(PersonalContextManager.class);
+        if (pcm == null) {
+            return false;
+        }
+        return enablePersonalContextService()
+                && enableTextClassifier()
+                && pcm.isEnabled();
     }
 
     public record Config(long mTimeoutInMillis, @MergeStrategy int mMergeStrategy) {

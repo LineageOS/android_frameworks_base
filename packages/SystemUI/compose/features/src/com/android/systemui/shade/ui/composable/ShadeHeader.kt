@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -129,6 +130,7 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierG
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.ShadeCarrierGroupMobileIconViewModelKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.composeWrapper
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIconsLegacy
 import com.android.systemui.util.composable.kairos.ActivatedKairosSpec
@@ -286,6 +288,8 @@ fun ContentScope.CollapsedShadeHeader(
                         val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                         StatusIcons(
                             viewModel = viewModel,
+                            systemStatusIconBlocklistInteractor =
+                                viewModel.collapsedShadeHeaderStatusIconBlocklistInteractor,
                             useExpandedFormat = useExpandedTextFormat,
                             foregroundColor = textColor.toArgb(),
                             backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
@@ -378,6 +382,8 @@ fun ContentScope.ExpandedShadeHeader(
                     val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                     StatusIcons(
                         viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor =
+                            viewModel.expandedShadeHeaderStatusIconBlocklistInteractor,
                         useExpandedFormat = useExpandedFormat,
                         foregroundColor = textColor.toArgb(),
                         backgroundColor = ShadeHeader.Colors.inverseTextColor.toArgb(),
@@ -478,6 +484,8 @@ fun ContentScope.OverlayShadeHeader(
                     val paddingEnd = with(LocalDensity.current) { 3.sp.toDp() }
                     StatusIcons(
                         viewModel = viewModel,
+                        systemStatusIconBlocklistInteractor =
+                            viewModel.emptySystemStatusIconBlocklistInteractor,
                         useExpandedFormat = false,
                         modifier = Modifier.padding(end = paddingEnd).weight(1f, fill = false),
                         foregroundColor = quickSettingsHighlight.foregroundColor.toArgb(),
@@ -825,7 +833,9 @@ private fun ShadeCarrierGroup(viewModel: ShadeHeaderViewModel, modifier: Modifie
             CarrierTextNoSubscriptionId(viewModel)
         } else {
             for (subId in mobileSubIds) {
-                CarrierTextWithSubscriptionId(viewModel, subId, textColor, inverseTextColor)
+                key(subId) {
+                    CarrierTextWithSubscriptionId(viewModel, subId, textColor, inverseTextColor)
+                }
             }
         }
     }
@@ -848,14 +858,16 @@ private fun ShadeCarrierGroupKairos(
                 CarrierTextNoSubscriptionId(viewModel)
             } else {
                 for ((subId, icon) in iconsViewModel.icons) {
-                    CarrierTextWithSubscriptionIdKairos(
-                        viewModel,
-                        subId,
-                        icon,
-                        iconsViewModel.logger,
-                        textColor,
-                        inverseTextColor,
-                    )
+                    key(subId) {
+                        CarrierTextWithSubscriptionIdKairos(
+                            viewModel,
+                            subId,
+                            icon,
+                            iconsViewModel.logger,
+                            textColor,
+                            inverseTextColor,
+                        )
+                    }
                 }
             }
         }
@@ -865,6 +877,7 @@ private fun ShadeCarrierGroupKairos(
 @Composable
 private fun ContentScope.StatusIcons(
     viewModel: ShadeHeaderViewModel,
+    systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     useExpandedFormat: Boolean,
     @ColorInt foregroundColor: Int,
     @ColorInt backgroundColor: Int,
@@ -880,7 +893,7 @@ private fun ContentScope.StatusIcons(
     if (SystemStatusIconsInCompose.isEnabled) {
         SystemStatusIcons(
             viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
-            systemStatusIconBlocklistInteractor = viewModel.systemStatusIconsBlockListInteractor,
+            systemStatusIconBlocklistInteractor = systemStatusIconBlocklistInteractor,
             tint = Color(foregroundColor),
             modifier = modifier,
         )

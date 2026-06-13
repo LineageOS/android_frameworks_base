@@ -38,19 +38,15 @@ final class ComponentNamePolicySerializer extends PolicySerializer<ComponentName
     @Override
     void saveToXml(TypedXmlSerializer serializer, @NonNull ComponentName value) throws IOException {
         Objects.requireNonNull(value);
-        serializer.attribute(
-                /* namespace= */ null, ATTR_PACKAGE_NAME, value.getPackageName());
-        serializer.attribute(
-                /* namespace= */ null, ATTR_CLASS_NAME, value.getClassName());
+        serializer.attribute(/* namespace= */ null, ATTR_PACKAGE_NAME, value.getPackageName());
+        serializer.attribute(/* namespace= */ null, ATTR_CLASS_NAME, value.getClassName());
     }
 
     @Nullable
     @Override
     ComponentNamePolicyValue readFromXml(TypedXmlPullParser parser) {
-        String packageName = parser.getAttributeValue(
-                /* namespace= */ null, ATTR_PACKAGE_NAME);
-        String className = parser.getAttributeValue(
-                /* namespace= */ null, ATTR_CLASS_NAME);
+        String packageName = parser.getAttributeValue(/* namespace= */ null, ATTR_PACKAGE_NAME);
+        String className = parser.getAttributeValue(/* namespace= */ null, ATTR_CLASS_NAME);
         if (packageName == null || className == null) {
             Log.e(TAG, "Error parsing ComponentName policy.");
             return null;

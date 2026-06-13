@@ -1203,6 +1203,15 @@
         android:protectionLevel="signature|privileged"
         android:featureFlag="android.app.privatecompute.flags.enable_pcc_framework_support" />
 
+    <!-- Allows a system application to bind to the Private Compute Core egress proxy service.
+         <p>Protection level: internal
+         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_ASSISTANT_EGRESS)
+    -->
+    <permission
+        android:name="android.permission.BIND_PCC_EGRESS_PROXY"
+        android:protectionLevel="internal"
+        android:featureFlag="android.app.privatecompute.flags.enable_pcc_assistant_egress" />
+
     <!--
         @SystemApi
         @FlaggedApi("android.media.tv.flags.media_quality_fw")
@@ -5160,6 +5169,12 @@
     -->
     <permission android:name="android.permission.REQUEST_COMPANION_PROFILE_COMPUTER"
                 android:protectionLevel="signature|privileged" />
+
+    <!-- Allows an application to access all virtual devices, including the ones that are system managed.
+         <p>This is meant for system-internal components only.
+     @hide -->
+    <permission android:name="android.permission.ACCESS_ALL_VIRTUAL_DEVICES"
+        android:protectionLevel="internal" />
 
     <!-- Allows an application to create a "self-managed" association.
     -->
@@ -11309,6 +11324,10 @@
         </service>
 
         <service android:name="com.android.server.security.trusttoken.TrustTokenCleanUpService"
+                 android:permission="android.permission.BIND_JOB_SERVICE" >
+        </service>
+
+        <service android:name="com.android.server.security.trusttoken.TrustTokenRepairService"
                  android:permission="android.permission.BIND_JOB_SERVICE" >
         </service>
 

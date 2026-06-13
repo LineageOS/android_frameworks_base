@@ -140,6 +140,25 @@ public final class JobStatus {
     @ChangeId
     public static final long INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS = 430347691L;
 
+    /**
+     * Introduces more specific pending and stop reasons for jobs with connectivity constraint.
+     * JobScheduler will now return
+     * {@link JobScheduler#PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE}
+     * if the job is pending because network is unavailable or
+     * {@link JobScheduler#PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED} if the
+     * job is pending because of metered restriction instead of generic
+     * {@link JobScheduler#PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY}.
+     * JobScheduler will also now return
+     * {@link JobParameters#STOP_REASON_CONSTRAINT_CONNECTIVITY_NETWORK_UNAVAILABLE}
+     * if the job is stopped because network is unavailable or
+     * {@link JobParameters#STOP_REASON_CONSTRAINT_CONNECTIVITY_METERED_RESTRICTED} if the job is
+     * stopped because of metered restriction instead of generic
+     * {@link JobParameters#STOP_REASON_CONSTRAINT_CONNECTIVITY}.
+     */
+    @ChangeId
+    public static final long INTRODUCE_NEW_PENDING_AND_STOP_REASONS_FOR_CONSTRAINT_CONNECTIVITY =
+            485846231L;
+
     public static final int CONSTRAINT_CHARGING = JobInfo.CONSTRAINT_FLAG_CHARGING; // 1 < 0
     public static final int CONSTRAINT_IDLE = JobInfo.CONSTRAINT_FLAG_DEVICE_IDLE;  // 1 << 2
     public static final int CONSTRAINT_BATTERY_NOT_LOW =
@@ -569,6 +588,12 @@ public final class JobStatus {
     public ArraySet<Uri> changedUris;
     public ArraySet<String> changedAuthorities;
     public Network network;
+    @JobScheduler.PendingJobReason
+    private int mConnectivityJobPendingReason =
+            JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY;
+    @JobParameters.StopReason
+    private int mConnectivityJobStopReason =
+            JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY;
     public String serviceProcessName;
 
     /** The evaluated bias of the job when it started running. */
@@ -2185,6 +2210,17 @@ public final class JobStatus {
 
     /** @return true if the constraint was changed, false otherwise. */
     boolean setConnectivityConstraintSatisfied(final long nowElapsed, boolean state) {
+        return setConnectivityConstraintSatisfied(nowElapsed, state,
+                JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY,
+                JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY);
+    }
+
+    /** @return true if the constraint was changed, false otherwise. */
+    boolean setConnectivityConstraintSatisfied(final long nowElapsed, boolean state,
+            @JobScheduler.PendingJobReason int jobPendingReason,
+            @JobParameters.StopReason int jobStopReason) {
+        mConnectivityJobPendingReason = jobPendingReason;
+        mConnectivityJobStopReason = jobStopReason;
         return setConstraintSatisfied(CONSTRAINT_CONNECTIVITY, nowElapsed, state);
     }
 
@@ -2348,7 +2384,7 @@ public final class JobStatus {
                 // TODO: return based on active dynamic constraint sets when they start overlapping
                 return JobParameters.STOP_REASON_APP_STANDBY;
             case CONSTRAINT_CONNECTIVITY:
-                return JobParameters.STOP_REASON_CONSTRAINT_CONNECTIVITY;
+                return mConnectivityJobStopReason;
             case CONSTRAINT_IDLE:
                 if ((requiredConstraints & constraint) != 0) {
                     // The developer requested this constraint, so it makes sense to return the
@@ -2377,7 +2413,7 @@ public final class JobStatus {
                 // otherwise fall back to the generic reason stop code STOP_REASON_DEVICE_STATE.
                 if (android.app.job.Flags.enhancedPendingAndStopReasonsApi()
                         && CompatChanges.isChangeEnabled(
-                                INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS)) {
+                                INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS, sourceUid)) {
                     return JobParameters.STOP_REASON_DEVICE_STATE_BATTERY_SAVER;
                 }
                 return JobParameters.STOP_REASON_DEVICE_STATE;
@@ -2442,7 +2478,7 @@ public final class JobStatus {
                 // PENDING_JOB_REASON_DEVICE_STATE.
                 if (android.app.job.Flags.enhancedPendingAndStopReasonsApi()
                                 && CompatChanges.isChangeEnabled(
-                        INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS)) {
+                        INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS, sourceUid)) {
                     return JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_BATTERY_SAVER;
                 }
                 return JobScheduler.PENDING_JOB_REASON_DEVICE_STATE;
@@ -2478,7 +2514,7 @@ public final class JobStatus {
         }
 
         if (hasConstraintFlag(constraint, CONSTRAINT_CONNECTIVITY)) {
-            return JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY;
+            return mConnectivityJobPendingReason;
         }
         if (hasConstraintFlag(constraint, CONSTRAINT_CONTENT_TRIGGER)) {
             return JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONTENT_TRIGGER;
@@ -2527,7 +2563,7 @@ public final class JobStatus {
                 // PENDING_JOB_REASON_DEVICE_STATE.
                 if (android.app.job.Flags.enhancedPendingAndStopReasonsApi()
                         && CompatChanges.isChangeEnabled(
-                                INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS)) {
+                                INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS, sourceUid)) {
                     reasons.addLast(JobScheduler.PENDING_JOB_REASON_DEVICE_STATE_BATTERY_SAVER);
                 } else {
                     reasons.addLast(JobScheduler.PENDING_JOB_REASON_DEVICE_STATE);
@@ -2579,7 +2615,7 @@ public final class JobStatus {
         }
 
         if (hasConstraintFlag(unsatisfiedConstraints, CONSTRAINT_CONNECTIVITY)) {
-            reasons.addLast(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY);
+            reasons.addLast(mConnectivityJobPendingReason);
         }
         if (hasConstraintFlag(unsatisfiedConstraints, CONSTRAINT_CONTENT_TRIGGER)) {
             reasons.addLast(JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONTENT_TRIGGER);
@@ -2953,6 +2989,7 @@ public final class JobStatus {
                 skipStats ? null : stats.getReasons(),
                 skipStats ? null : stats.getDurationsMs());
     }
+
 
 
     /** @return whether or not the @param constraint is satisfied */

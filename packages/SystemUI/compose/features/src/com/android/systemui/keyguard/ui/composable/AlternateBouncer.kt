@@ -20,6 +20,7 @@ package com.android.systemui.keyguard.ui.composable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -108,7 +109,7 @@ fun AlternateBouncer(
     AnimatedVisibility(
         visibleState = visibleState,
         enter = fadeIn(),
-        exit = fadeOut(),
+        exit = if (Flags.alternateBouncerHandlerThread()) ExitTransition.None else fadeOut(),
         modifier = modifier,
     ) {
         Box(

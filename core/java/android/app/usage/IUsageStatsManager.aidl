@@ -97,5 +97,5 @@ interface IUsageStatsManager {
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_DEVICE_CONFIG)")
     String getAppStandbyConstant(String key);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.QUERY_APP_USAGE)")
-    ParceledListSlice queryAppUsageDuration(in AppUsageDurationQuery query, int userId);
+    ParceledListSlice queryAppUsageDuration(in AppUsageDurationQuery query, int userId, String callingPackage);
 }

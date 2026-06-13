@@ -16,7 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.internal.perfetto.protos.Windowmanagerservice.DisplayContentProto.DISPLAY_POLICY;
 import static android.server.wm.ProtoExtractors.extract;
 import static android.view.DisplayCutout.NO_CUTOUT;
 import static android.view.InsetsSource.ID_IME;
@@ -40,6 +39,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.DisplayContentProto.DISPLAY_POLICY;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;

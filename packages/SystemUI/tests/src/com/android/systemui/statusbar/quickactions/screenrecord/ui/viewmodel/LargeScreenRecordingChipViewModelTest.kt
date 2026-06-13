@@ -19,9 +19,12 @@ package com.android.systemui.statusbar.quickactions.screenrecord.ui.viewmodel
 import android.media.projection.StopReason
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLogger
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 import com.android.systemui.screenrecord.shared.model.ScreenRecordingParametersFactory.screenRecordingParameters
@@ -134,6 +137,11 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
             popupChip.icons.first().onClick?.invoke()
 
             verify(interactor).stopRecording(StopReason.STOP_PRIVACY_CHIP)
+            assertThat(kosmos.uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(kosmos.uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenRecordEvent.SCREEN_CAPTURE_LARGE_SCREEN_STOP_RECORDING_FROM_CHIP.id
+                )
         }
 
     @Test
@@ -146,6 +154,7 @@ class LargeScreenRecordingChipViewModelTest : SysuiTestCase() {
                     screenRecordingServiceInteractor = interactor,
                     popupViewModelFactory = kosmos.largeScreenStopRecordingPopupViewModelFactory,
                     systemClock = systemClock,
+                    uiEventLogger = kosmos.uiEventLogger,
                 )
             underTest.activateIn(testScope)
 

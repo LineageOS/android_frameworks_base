@@ -33,32 +33,29 @@ java_library {
     ],
 }
 
-sysui_pod_test_libs = [
-    "com.android.systemui.agenticon.ui_testlib",
-    "com.android.systemui.agenticon_testlib",
-    "com.android.systemui.brightness_testlib",
-    "com.android.systemui.dump_testlib",
-    "com.android.systemui.graphics_testlib",
-    "com.android.systemui.headline.ui_testlib",
-    "com.android.systemui.notifications.content.icon_testlib",
-    "com.android.systemui.notifications.content.ui_testlib",
-    "com.android.systemui.notifications.data_testlib",
-    "com.android.systemui.notifications.intelligence.rules_testlib",
-    "com.android.systemui.notifications.intelligence.rules.ui_testlib",
-    "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
-    "com.android.systemui.qs.panels.ui_testlib",
-    "com.android.systemui.retail_testlib",
-    "com.android.systemui.statusbar.chips.ui_testlib",
-    "com.android.systemui.statusbar.commandline_testlib",
-    "com.android.systemui.statusbar.pipeline.airplane_testlib",
-    "com.android.systemui.user.domain_testlib",
-]
-
 java_library {
     name: "SystemUI_pod_tests",
 
-    static_libs: sysui_pod_test_libs,
-    exported_static_libs: sysui_pod_test_libs,
+    static_libs: [
+        "com.android.systemui.agenticon.ui_testlib",
+        "com.android.systemui.agenticon_testlib",
+        "com.android.systemui.brightness_testlib",
+        "com.android.systemui.dump_testlib",
+        "com.android.systemui.graphics_testlib",
+        "com.android.systemui.headline.ui_testlib",
+        "com.android.systemui.notifications.content.icon_testlib",
+        "com.android.systemui.notifications.content.ui_testlib",
+        "com.android.systemui.notifications.data_testlib",
+        "com.android.systemui.notifications.intelligence.rules_testlib",
+        "com.android.systemui.notifications.intelligence.rules.ui_testlib",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+        "com.android.systemui.qs.panels.ui_testlib",
+        "com.android.systemui.retail_testlib",
+        "com.android.systemui.statusbar.chips.ui_testlib",
+        "com.android.systemui.statusbar.commandline_testlib",
+        "com.android.systemui.statusbar.pipeline.airplane_testlib",
+        "com.android.systemui.user.domain_testlib",
+    ],
 
     visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
 }
@@ -73,6 +70,7 @@ filegroup {
         ":com.android.systemui.brightness_fixtureFiles",
         ":com.android.systemui.demomode_fixtureFiles",
         ":com.android.systemui.dump_fixtureFiles",
+        ":com.android.systemui.graphics_fixtureFiles",
         ":com.android.systemui.headline.ui_fixtureFiles",
         ":com.android.systemui.notifications.content.icon_fixtureFiles",
         ":com.android.systemui.notifications.intelligence.rules.ui_fixtureFiles",

@@ -26,9 +26,7 @@ import android.util.Slog;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/**
- * Awaits the deletion of all the non-required apps.
- */
+/** Awaits the deletion of all the non-required apps. */
 final class NonRequiredPackageDeleteObserver extends IPackageDeleteObserver.Stub {
     private static final int PACKAGE_DELETE_TIMEOUT_SEC = 30;
 
@@ -52,8 +50,10 @@ final class NonRequiredPackageDeleteObserver extends IPackageDeleteObserver.Stub
         try {
             if (mLatch.await(PACKAGE_DELETE_TIMEOUT_SEC, TimeUnit.SECONDS)) {
                 if (!mFailed) {
-                    Slog.i(LOG_TAG, "All non-required system apps with launcher icon, "
-                            + "and all disallowed apps have been uninstalled.");
+                    Slog.i(
+                            LOG_TAG,
+                            "All non-required system apps with launcher icon, "
+                                    + "and all disallowed apps have been uninstalled.");
                 }
                 return !mFailed;
             } else {

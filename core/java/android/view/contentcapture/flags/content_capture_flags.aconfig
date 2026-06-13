@@ -96,7 +96,7 @@ flag {
 
 flag {
     name: "enable_content_capture_processing"
-    namespace: "machine_learning"
+    namespace: "device_personalization_services"
     description: "Enables new Content Capture Processing APIs and related internal behavior changes to enable processing."
     bug: "508133031"
     is_exported: false

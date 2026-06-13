@@ -56,6 +56,7 @@ import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.windowdecor.MaximizeButtonView
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.WindowDecorationViewHolder
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderStyle
 import com.android.wm.shell.windowdecor.caption.customizable.HeaderThemeResolver
@@ -587,6 +588,15 @@ class FullscreenHeaderViewHolder(
         val exitFullscreenButtonLocation = IntArray(2)
         exitFullscreenWindowButton.getLocationInWindow(exitFullscreenButtonLocation)
         return exitFullscreenButtonLocation
+    }
+
+    fun getOccludingElements(): List<OccludingElement> {
+        val rightEdge = rootView.width
+        val leftMostRightButton =
+            if (minimizeWindowButton.isVisible) minimizeWindowButton else exitFullscreenButtonView
+        val rightWidth = rightEdge - leftMostRightButton.left
+
+        return listOf(OccludingElement(rightWidth, OccludingElement.Alignment.END))
     }
 
     override fun setTaskFocusState(taskFocusState: Boolean) {

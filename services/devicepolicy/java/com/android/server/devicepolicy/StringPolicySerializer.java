@@ -37,7 +37,6 @@ public final class StringPolicySerializer extends PolicySerializer<String> {
     @NonNull
     @Override
     StringPolicyValue readFromXml(TypedXmlPullParser parser) {
-        return new StringPolicyValue(
-                parser.getAttributeValue(/* namespace= */ null, ATTR_VALUE));
+        return new StringPolicyValue(parser.getAttributeValue(/* namespace= */ null, ATTR_VALUE));
     }
 }

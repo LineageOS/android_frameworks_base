@@ -57,6 +57,14 @@ flag {
 }
 
 flag {
+    name: "connectivity_enhanced_pending_and_stop_reasons"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Introduce specific connectivity pending and stop reasons to JobScheduler"
+    bug: "430347691"
+}
+
+flag {
     name: "non_blocking_abandoned_jobs"
     namespace: "backstage_power"
     description: "Use non-blocking binder calls to handle abandoned jobs to prevent FinalizerDaemon timeouts."

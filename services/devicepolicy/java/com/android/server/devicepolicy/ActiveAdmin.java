@@ -85,8 +85,7 @@ class ActiveAdmin {
     private static final String TAG_DISABLE_ACCOUNT_MANAGEMENT = "disable-account-management";
     private static final String TAG_NEARBY_NOTIFICATION_STREAMING_POLICY =
             "nearby-notification-streaming-policy";
-    private static final String TAG_NEARBY_APP_STREAMING_POLICY =
-            "nearby-app-streaming-policy";
+    private static final String TAG_NEARBY_APP_STREAMING_POLICY = "nearby-app-streaming-policy";
     private static final String TAG_REQUIRE_AUTO_TIME = "require_auto_time";
     private static final String TAG_FORCE_EPHEMERAL_USERS = "force_ephemeral_users";
     private static final String TAG_IS_NETWORK_LOGGING_ENABLED = "is_network_logging_enabled";
@@ -121,8 +120,8 @@ class ActiveAdmin {
     private static final String TAG_CROSS_PROFILE_WIDGET_PROVIDERS =
             "cross-profile-widget-providers";
     private static final String TAG_PROVIDER = "provider";
-    private static final String TAG_PACKAGE_LIST_ITEM  = "item";
-    private static final String TAG_KEEP_UNINSTALLED_PACKAGES  = "keep-uninstalled-packages";
+    private static final String TAG_PACKAGE_LIST_ITEM = "item";
+    private static final String TAG_KEEP_UNINSTALLED_PACKAGES = "keep-uninstalled-packages";
     private static final String TAG_USER_RESTRICTIONS = "user-restrictions";
     private static final String TAG_DEFAULT_ENABLED_USER_RESTRICTIONS =
             "default-enabled-user-restrictions";
@@ -189,11 +188,9 @@ class ActiveAdmin {
     static final int DEF_PASSWORD_HISTORY_LENGTH = 0;
     int passwordHistoryLength = DEF_PASSWORD_HISTORY_LENGTH;
 
-    @NonNull
-    PasswordPolicy mPasswordPolicy = new PasswordPolicy();
+    @NonNull PasswordPolicy mPasswordPolicy = new PasswordPolicy();
 
-    @DevicePolicyManager.PasswordComplexity
-    int mPasswordComplexity = PASSWORD_COMPLEXITY_NONE;
+    @DevicePolicyManager.PasswordComplexity int mPasswordComplexity = PASSWORD_COMPLEXITY_NONE;
 
     @DevicePolicyManager.NearbyStreamingPolicy
     int mNearbyNotificationStreamingPolicy = NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY;
@@ -201,8 +198,7 @@ class ActiveAdmin {
     @DevicePolicyManager.NearbyStreamingPolicy
     int mNearbyAppStreamingPolicy = NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY;
 
-    @Nullable
-    FactoryResetProtectionPolicy mFactoryResetProtectionPolicy = null;
+    @Nullable FactoryResetProtectionPolicy mFactoryResetProtectionPolicy = null;
 
     static final long DEF_MAXIMUM_TIME_TO_UNLOCK = 0;
     long maximumTimeToUnlock = DEF_MAXIMUM_TIME_TO_UNLOCK;
@@ -246,6 +242,7 @@ class ActiveAdmin {
 
     static class TrustAgentInfo {
         public PersistableBundle options;
+
         TrustAgentInfo(PersistableBundle bundle) {
             options = bundle;
         }
@@ -290,8 +287,7 @@ class ActiveAdmin {
     String globalProxySpec = null;
     String globalProxyExclusionList = null;
 
-    @NonNull
-    ArrayMap<String, TrustAgentInfo> trustAgentInfos = new ArrayMap<>();
+    @NonNull ArrayMap<String, TrustAgentInfo> trustAgentInfos = new ArrayMap<>();
 
     List<String> crossProfileWidgetProviders;
 
@@ -389,6 +385,7 @@ class ActiveAdmin {
 
     /**
      * Stores metadata about context of setting an active admin
+     *
      * @param provisioningContext some metadata, for example test method name
      */
     public void setProvisioningContext(@Nullable String provisioningContext) {
@@ -396,8 +393,8 @@ class ActiveAdmin {
                 && !TextUtils.isEmpty(provisioningContext)
                 && !provisioningContext.isBlank()) {
             if (provisioningContext.length() > PROVISIONING_CONTEXT_LENGTH_LIMIT) {
-                mProvisioningContext = provisioningContext.substring(
-                        0, PROVISIONING_CONTEXT_LENGTH_LIMIT);
+                mProvisioningContext =
+                        provisioningContext.substring(0, PROVISIONING_CONTEXT_LENGTH_LIMIT);
             } else {
                 mProvisioningContext = provisioningContext;
             }
@@ -412,11 +409,9 @@ class ActiveAdmin {
             out.endTag(null, TAG_POLICIES);
         }
         if (mPasswordPolicy.quality != PASSWORD_QUALITY_UNSPECIFIED) {
-            writeAttributeValueToXml(
-                    out, TAG_PASSWORD_QUALITY, mPasswordPolicy.quality);
+            writeAttributeValueToXml(out, TAG_PASSWORD_QUALITY, mPasswordPolicy.quality);
             if (mPasswordPolicy.length != PasswordPolicy.DEF_MINIMUM_LENGTH) {
-                writeAttributeValueToXml(
-                        out, TAG_MIN_PASSWORD_LENGTH, mPasswordPolicy.length);
+                writeAttributeValueToXml(out, TAG_MIN_PASSWORD_LENGTH, mPasswordPolicy.length);
             }
             if (mPasswordPolicy.upperCase != PasswordPolicy.DEF_MINIMUM_UPPER_CASE) {
                 writeAttributeValueToXml(
@@ -427,16 +422,13 @@ class ActiveAdmin {
                         out, TAG_MIN_PASSWORD_LOWERCASE, mPasswordPolicy.lowerCase);
             }
             if (mPasswordPolicy.letters != PasswordPolicy.DEF_MINIMUM_LETTERS) {
-                writeAttributeValueToXml(
-                        out, TAG_MIN_PASSWORD_LETTERS, mPasswordPolicy.letters);
+                writeAttributeValueToXml(out, TAG_MIN_PASSWORD_LETTERS, mPasswordPolicy.letters);
             }
             if (mPasswordPolicy.numeric != PasswordPolicy.DEF_MINIMUM_NUMERIC) {
-                writeAttributeValueToXml(
-                        out, TAG_MIN_PASSWORD_NUMERIC, mPasswordPolicy.numeric);
+                writeAttributeValueToXml(out, TAG_MIN_PASSWORD_NUMERIC, mPasswordPolicy.numeric);
             }
             if (mPasswordPolicy.symbols != PasswordPolicy.DEF_MINIMUM_SYMBOLS) {
-                writeAttributeValueToXml(
-                        out, TAG_MIN_PASSWORD_SYMBOLS, mPasswordPolicy.symbols);
+                writeAttributeValueToXml(out, TAG_MIN_PASSWORD_SYMBOLS, mPasswordPolicy.symbols);
             }
             if (mPasswordPolicy.nonLetter > PasswordPolicy.DEF_MINIMUM_NON_LETTER) {
                 writeAttributeValueToXml(
@@ -444,24 +436,20 @@ class ActiveAdmin {
             }
         }
         if (passwordHistoryLength != DEF_PASSWORD_HISTORY_LENGTH) {
-            writeAttributeValueToXml(
-                    out, TAG_PASSWORD_HISTORY_LENGTH, passwordHistoryLength);
+            writeAttributeValueToXml(out, TAG_PASSWORD_HISTORY_LENGTH, passwordHistoryLength);
         }
         if (maximumTimeToUnlock != DEF_MAXIMUM_TIME_TO_UNLOCK) {
-            writeAttributeValueToXml(
-                    out, TAG_MAX_TIME_TO_UNLOCK, maximumTimeToUnlock);
+            writeAttributeValueToXml(out, TAG_MAX_TIME_TO_UNLOCK, maximumTimeToUnlock);
         }
         if (strongAuthUnlockTimeout != DevicePolicyManager.DEFAULT_STRONG_AUTH_TIMEOUT_MS) {
-            writeAttributeValueToXml(
-                    out, TAG_STRONG_AUTH_UNLOCK_TIMEOUT, strongAuthUnlockTimeout);
+            writeAttributeValueToXml(out, TAG_STRONG_AUTH_UNLOCK_TIMEOUT, strongAuthUnlockTimeout);
         }
         if (maximumFailedPasswordsForWipe != DEF_MAXIMUM_FAILED_PASSWORDS_FOR_WIPE) {
             writeAttributeValueToXml(
                     out, TAG_MAX_FAILED_PASSWORD_WIPE, maximumFailedPasswordsForWipe);
         }
         if (specifiesGlobalProxy) {
-            writeAttributeValueToXml(
-                    out, TAG_SPECIFIES_GLOBAL_PROXY, specifiesGlobalProxy);
+            writeAttributeValueToXml(out, TAG_SPECIFIES_GLOBAL_PROXY, specifiesGlobalProxy);
             if (globalProxySpec != null) {
                 writeAttributeValueToXml(out, TAG_GLOBAL_PROXY_SPEC, globalProxySpec);
             }
@@ -475,61 +463,55 @@ class ActiveAdmin {
                     out, TAG_PASSWORD_EXPIRATION_TIMEOUT, passwordExpirationTimeout);
         }
         if (passwordExpirationDate != DEF_PASSWORD_EXPIRATION_DATE) {
-            writeAttributeValueToXml(
-                    out, TAG_PASSWORD_EXPIRATION_DATE, passwordExpirationDate);
+            writeAttributeValueToXml(out, TAG_PASSWORD_EXPIRATION_DATE, passwordExpirationDate);
         }
         if (encryptionRequested) {
-            writeAttributeValueToXml(
-                    out, TAG_ENCRYPTION_REQUESTED, encryptionRequested);
+            writeAttributeValueToXml(out, TAG_ENCRYPTION_REQUESTED, encryptionRequested);
         }
         if (testOnlyAdmin) {
-            writeAttributeValueToXml(
-                    out, TAG_TEST_ONLY_ADMIN, testOnlyAdmin);
+            writeAttributeValueToXml(out, TAG_TEST_ONLY_ADMIN, testOnlyAdmin);
         }
         if (disableCamera) {
-            writeAttributeValueToXml(
-                    out, TAG_DISABLE_CAMERA, disableCamera);
+            writeAttributeValueToXml(out, TAG_DISABLE_CAMERA, disableCamera);
         }
         if (disableCallerId) {
-            writeAttributeValueToXml(
-                    out, TAG_DISABLE_CALLER_ID, disableCallerId);
+            writeAttributeValueToXml(out, TAG_DISABLE_CALLER_ID, disableCallerId);
         }
         if (disableContactsSearch) {
-            writeAttributeValueToXml(
-                    out, TAG_DISABLE_CONTACTS_SEARCH, disableContactsSearch);
+            writeAttributeValueToXml(out, TAG_DISABLE_CONTACTS_SEARCH, disableContactsSearch);
         }
         if (!disableBluetoothContactSharing) {
             writeAttributeValueToXml(
                     out, TAG_DISABLE_BLUETOOTH_CONTACT_SHARING, disableBluetoothContactSharing);
         }
         if (disableScreenCapture) {
-            writeAttributeValueToXml(
-                    out, TAG_DISABLE_SCREEN_CAPTURE, disableScreenCapture);
+            writeAttributeValueToXml(out, TAG_DISABLE_SCREEN_CAPTURE, disableScreenCapture);
         }
         if (requireAutoTime) {
-            writeAttributeValueToXml(
-                    out, TAG_REQUIRE_AUTO_TIME, requireAutoTime);
+            writeAttributeValueToXml(out, TAG_REQUIRE_AUTO_TIME, requireAutoTime);
         }
         if (forceEphemeralUsers) {
-            writeAttributeValueToXml(
-                    out, TAG_FORCE_EPHEMERAL_USERS, forceEphemeralUsers);
+            writeAttributeValueToXml(out, TAG_FORCE_EPHEMERAL_USERS, forceEphemeralUsers);
         }
         if (isNetworkLoggingEnabled) {
             out.startTag(null, TAG_IS_NETWORK_LOGGING_ENABLED);
             out.attributeBoolean(null, ATTR_VALUE, isNetworkLoggingEnabled);
-            out.attributeInt(null, ATTR_NUM_NETWORK_LOGGING_NOTIFICATIONS,
-                    numNetworkLoggingNotifications);
-            out.attributeLong(null, ATTR_LAST_NETWORK_LOGGING_NOTIFICATION,
+            out.attributeInt(
+                    null, ATTR_NUM_NETWORK_LOGGING_NOTIFICATIONS, numNetworkLoggingNotifications);
+            out.attributeLong(
+                    null,
+                    ATTR_LAST_NETWORK_LOGGING_NOTIFICATION,
                     lastNetworkLoggingNotificationTimeMs);
             out.endTag(null, TAG_IS_NETWORK_LOGGING_ENABLED);
         }
         if (disabledKeyguardFeatures != DEF_KEYGUARD_FEATURES_DISABLED) {
-            writeAttributeValueToXml(
-                    out, TAG_DISABLE_KEYGUARD_FEATURES, disabledKeyguardFeatures);
+            writeAttributeValueToXml(out, TAG_DISABLE_KEYGUARD_FEATURES, disabledKeyguardFeatures);
         }
         if (!accountTypesWithManagementDisabled.isEmpty()) {
             writeAttributeValuesToXml(
-                    out, TAG_DISABLE_ACCOUNT_MANAGEMENT, TAG_ACCOUNT_TYPE,
+                    out,
+                    TAG_DISABLE_ACCOUNT_MANAGEMENT,
+                    TAG_ACCOUNT_TYPE,
                     accountTypesWithManagementDisabled);
         }
         if (!trustAgentInfos.isEmpty()) {
@@ -554,24 +536,27 @@ class ActiveAdmin {
         }
         if (crossProfileWidgetProviders != null && !crossProfileWidgetProviders.isEmpty()) {
             writeAttributeValuesToXml(
-                    out, TAG_CROSS_PROFILE_WIDGET_PROVIDERS, TAG_PROVIDER,
+                    out,
+                    TAG_CROSS_PROFILE_WIDGET_PROVIDERS,
+                    TAG_PROVIDER,
                     crossProfileWidgetProviders);
         }
-        writePackageListToXml(out, TAG_PERMITTED_ACCESSIBILITY_SERVICES,
-                mPermittedAccessibilityServices);
+        writePackageListToXml(
+                out, TAG_PERMITTED_ACCESSIBILITY_SERVICES, mPermittedAccessibilityServices);
         writePackageListToXml(out, TAG_PERMITTED_IMES, permittedInputMethods);
-        writePackageListToXml(out, TAG_PERMITTED_NOTIFICATION_LISTENERS,
-                permittedNotificationListeners);
+        writePackageListToXml(
+                out, TAG_PERMITTED_NOTIFICATION_LISTENERS, permittedNotificationListeners);
         writePackageListToXml(out, TAG_KEEP_UNINSTALLED_PACKAGES, keepUninstalledPackages);
         writePackageListToXml(out, TAG_METERED_DATA_DISABLED_PACKAGES, meteredDisabledPackages);
         writePackageListToXml(out, TAG_PROTECTED_PACKAGES, protectedPackages);
         writePackageListToXml(out, TAG_SUSPENDED_PACKAGES, suspendedPackages);
         if (hasUserRestrictions()) {
-            UserRestrictionsUtils.writeRestrictions(
-                    out, userRestrictions, TAG_USER_RESTRICTIONS);
+            UserRestrictionsUtils.writeRestrictions(out, userRestrictions, TAG_USER_RESTRICTIONS);
         }
         if (!defaultEnabledRestrictionsAlreadySet.isEmpty()) {
-            writeAttributeValuesToXml(out, TAG_DEFAULT_ENABLED_USER_RESTRICTIONS,
+            writeAttributeValuesToXml(
+                    out,
+                    TAG_DEFAULT_ENABLED_USER_RESTRICTIONS,
                     TAG_RESTRICTION,
                     defaultEnabledRestrictionsAlreadySet);
         }
@@ -605,8 +590,8 @@ class ActiveAdmin {
             out.startTag(null, TAG_CROSS_PROFILE_CALENDAR_PACKAGES_NULL);
             out.endTag(null, TAG_CROSS_PROFILE_CALENDAR_PACKAGES_NULL);
         } else {
-            writePackageListToXml(out, TAG_CROSS_PROFILE_CALENDAR_PACKAGES,
-                    mCrossProfileCalendarPackages);
+            writePackageListToXml(
+                    out, TAG_CROSS_PROFILE_CALENDAR_PACKAGES, mCrossProfileCalendarPackages);
         }
         writePackageListToXml(out, TAG_CROSS_PROFILE_PACKAGES, mCrossProfilePackages);
         if (mFactoryResetProtectionPolicy != null) {
@@ -618,8 +603,8 @@ class ActiveAdmin {
             writeAttributeValueToXml(out, TAG_SUSPEND_PERSONAL_APPS, mSuspendPersonalApps);
         }
         if (mProfileMaximumTimeOffMillis != 0) {
-            writeAttributeValueToXml(out, TAG_PROFILE_MAXIMUM_TIME_OFF,
-                    mProfileMaximumTimeOffMillis);
+            writeAttributeValueToXml(
+                    out, TAG_PROFILE_MAXIMUM_TIME_OFF, mProfileMaximumTimeOffMillis);
         }
         if (mProfileMaximumTimeOffMillis != 0) {
             writeAttributeValueToXml(out, TAG_PROFILE_OFF_DEADLINE, mProfileOffDeadline);
@@ -638,12 +623,14 @@ class ActiveAdmin {
             writeAttributeValueToXml(out, TAG_PASSWORD_COMPLEXITY, mPasswordComplexity);
         }
         if (mNearbyNotificationStreamingPolicy != NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY) {
-            writeAttributeValueToXml(out, TAG_NEARBY_NOTIFICATION_STREAMING_POLICY,
+            writeAttributeValueToXml(
+                    out,
+                    TAG_NEARBY_NOTIFICATION_STREAMING_POLICY,
                     mNearbyNotificationStreamingPolicy);
         }
         if (mNearbyAppStreamingPolicy != NEARBY_STREAMING_SAME_MANAGED_ACCOUNT_ONLY) {
-            writeAttributeValueToXml(out, TAG_NEARBY_APP_STREAMING_POLICY,
-                    mNearbyAppStreamingPolicy);
+            writeAttributeValueToXml(
+                    out, TAG_NEARBY_APP_STREAMING_POLICY, mNearbyAppStreamingPolicy);
         }
         if (!TextUtils.isEmpty(mOrganizationId)) {
             writeTextToXml(out, TAG_ORGANIZATION_ID, mOrganizationId);
@@ -651,8 +638,8 @@ class ActiveAdmin {
         if (!TextUtils.isEmpty(mEnrollmentSpecificId)) {
             writeTextToXml(out, TAG_ENROLLMENT_SPECIFIC_ID, mEnrollmentSpecificId);
         }
-        writeAttributeValueToXml(out, TAG_ADMIN_CAN_GRANT_SENSORS_PERMISSIONS,
-                mAdminCanGrantSensorsPermissions);
+        writeAttributeValueToXml(
+                out, TAG_ADMIN_CAN_GRANT_SENSORS_PERMISSIONS, mAdminCanGrantSensorsPermissions);
         if (mUsbDataSignalingEnabled != USB_DATA_SIGNALING_ENABLED_DEFAULT) {
             writeAttributeValueToXml(out, TAG_USB_DATA_SIGNALING, mUsbDataSignalingEnabled);
         }
@@ -677,12 +664,10 @@ class ActiveAdmin {
         if (mtePolicy != DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY) {
             writeAttributeValueToXml(out, TAG_MTE_POLICY, mtePolicy);
         }
-        writePackagePolicy(out, TAG_CROSS_PROFILE_CALLER_ID_POLICY,
-                mManagedProfileCallerIdAccess);
-        writePackagePolicy(out, TAG_CROSS_PROFILE_CONTACTS_SEARCH_POLICY,
-                mManagedProfileContactsAccess);
-        writePackagePolicy(out, TAG_CREDENTIAL_MANAGER_POLICY,
-                mCredentialManagerPolicy);
+        writePackagePolicy(out, TAG_CROSS_PROFILE_CALLER_ID_POLICY, mManagedProfileCallerIdAccess);
+        writePackagePolicy(
+                out, TAG_CROSS_PROFILE_CONTACTS_SEARCH_POLICY, mManagedProfileContactsAccess);
+        writePackagePolicy(out, TAG_CREDENTIAL_MANAGER_POLICY, mCredentialManagerPolicy);
         if (mManagedSubscriptionsPolicy != null) {
             out.startTag(null, TAG_MANAGED_SUBSCRIPTIONS_POLICY);
             mManagedSubscriptionsPolicy.saveToXml(out);
@@ -702,14 +687,16 @@ class ActiveAdmin {
         }
     }
 
-    private void writePackagePolicy(TypedXmlSerializer out, String tag,
-            PackagePolicy packagePolicy) throws IOException {
+    private void writePackagePolicy(TypedXmlSerializer out, String tag, PackagePolicy packagePolicy)
+            throws IOException {
         if (packagePolicy == null) {
             return;
         }
         out.startTag(null, tag);
         out.attributeInt(null, ATTR_PACKAGE_POLICY_MODE, packagePolicy.getPolicyType());
-        writePackageListToXml(out, TAG_PACKAGE_POLICY_PACKAGE_NAMES,
+        writePackageListToXml(
+                out,
+                TAG_PACKAGE_POLICY_PACKAGE_NAMES,
                 new ArrayList<>(packagePolicy.getPackageNames()));
         out.endTag(null, tag);
     }
@@ -726,8 +713,7 @@ class ActiveAdmin {
         out.endTag(null, tag);
     }
 
-    void writePackageListToXml(TypedXmlSerializer out, String outerTag,
-            List<String> packageList)
+    void writePackageListToXml(TypedXmlSerializer out, String outerTag, List<String> packageList)
             throws IllegalArgumentException, IllegalStateException, IOException {
         if (packageList == null) {
             return;
@@ -763,8 +749,12 @@ class ActiveAdmin {
         out.endTag(null, tag);
     }
 
-    void writeAttributeValuesToXml(TypedXmlSerializer out, String outerTag, String innerTag,
-            @NonNull Collection<String> values) throws IOException {
+    void writeAttributeValuesToXml(
+            TypedXmlSerializer out,
+            String outerTag,
+            String innerTag,
+            @NonNull Collection<String> values)
+            throws IOException {
         out.startTag(null, outerTag);
         for (String value : values) {
             out.startTag(null, innerTag);
@@ -779,7 +769,7 @@ class ActiveAdmin {
         int outerDepth = parser.getDepth();
         int type;
         while ((type = parser.next()) != END_DOCUMENT
-               && (type != END_TAG || parser.getDepth() > outerDepth)) {
+                && (type != END_TAG || parser.getDepth() > outerDepth)) {
             if (type == END_TAG || type == TEXT) {
                 continue;
             }
@@ -816,11 +806,9 @@ class ActiveAdmin {
             } else if (TAG_SPECIFIES_GLOBAL_PROXY.equals(tag)) {
                 specifiesGlobalProxy = parser.getAttributeBoolean(null, ATTR_VALUE, false);
             } else if (TAG_GLOBAL_PROXY_SPEC.equals(tag)) {
-                globalProxySpec =
-                    parser.getAttributeValue(null, ATTR_VALUE);
+                globalProxySpec = parser.getAttributeValue(null, ATTR_VALUE);
             } else if (TAG_GLOBAL_PROXY_EXCLUSION_LIST.equals(tag)) {
-                globalProxyExclusionList =
-                    parser.getAttributeValue(null, ATTR_VALUE);
+                globalProxyExclusionList = parser.getAttributeValue(null, ATTR_VALUE);
             } else if (TAG_PASSWORD_EXPIRATION_TIMEOUT.equals(tag)) {
                 passwordExpirationTimeout = parser.getAttributeLong(null, ATTR_VALUE);
             } else if (TAG_PASSWORD_EXPIRATION_DATE.equals(tag)) {
@@ -846,15 +834,14 @@ class ActiveAdmin {
                 forceEphemeralUsers = parser.getAttributeBoolean(null, ATTR_VALUE, false);
             } else if (TAG_IS_NETWORK_LOGGING_ENABLED.equals(tag)) {
                 isNetworkLoggingEnabled = parser.getAttributeBoolean(null, ATTR_VALUE, false);
-                lastNetworkLoggingNotificationTimeMs = parser.getAttributeLong(null,
-                        ATTR_LAST_NETWORK_LOGGING_NOTIFICATION);
-                numNetworkLoggingNotifications = parser.getAttributeInt(null,
-                        ATTR_NUM_NETWORK_LOGGING_NOTIFICATIONS);
+                lastNetworkLoggingNotificationTimeMs =
+                        parser.getAttributeLong(null, ATTR_LAST_NETWORK_LOGGING_NOTIFICATION);
+                numNetworkLoggingNotifications =
+                        parser.getAttributeInt(null, ATTR_NUM_NETWORK_LOGGING_NOTIFICATIONS);
             } else if (TAG_DISABLE_KEYGUARD_FEATURES.equals(tag)) {
                 disabledKeyguardFeatures = parser.getAttributeInt(null, ATTR_VALUE);
             } else if (TAG_DISABLE_ACCOUNT_MANAGEMENT.equals(tag)) {
-                readAttributeValues(
-                        parser, TAG_ACCOUNT_TYPE, accountTypesWithManagementDisabled);
+                readAttributeValues(parser, TAG_ACCOUNT_TYPE, accountTypesWithManagementDisabled);
             } else if (TAG_MANAGE_TRUST_AGENT_FEATURES.equals(tag)) {
                 trustAgentInfos = getAllTrustAgentInfos(parser, tag);
             } else if (TAG_CROSS_PROFILE_WIDGET_PROVIDERS.equals(tag)) {
@@ -877,8 +864,7 @@ class ActiveAdmin {
             } else if (TAG_USER_RESTRICTIONS.equals(tag)) {
                 userRestrictions = UserRestrictionsUtils.readRestrictions(parser);
             } else if (TAG_DEFAULT_ENABLED_USER_RESTRICTIONS.equals(tag)) {
-                readAttributeValues(
-                        parser, TAG_RESTRICTION, defaultEnabledRestrictionsAlreadySet);
+                readAttributeValues(parser, TAG_RESTRICTION, defaultEnabledRestrictionsAlreadySet);
             } else if (TAG_SHORT_SUPPORT_MESSAGE.equals(tag)) {
                 type = parser.next();
                 if (type == TypedXmlPullParser.TEXT) {
@@ -929,24 +915,23 @@ class ActiveAdmin {
             } else if (TAG_CROSS_PROFILE_PACKAGES.equals(tag)) {
                 mCrossProfilePackages = readPackageList(parser, tag);
             } else if (TAG_FACTORY_RESET_PROTECTION_POLICY.equals(tag)) {
-                mFactoryResetProtectionPolicy = FactoryResetProtectionPolicy.readFromXml(
-                            parser);
+                mFactoryResetProtectionPolicy = FactoryResetProtectionPolicy.readFromXml(parser);
             } else if (TAG_SUSPEND_PERSONAL_APPS.equals(tag)) {
                 mSuspendPersonalApps = parser.getAttributeBoolean(null, ATTR_VALUE, false);
             } else if (TAG_PROFILE_MAXIMUM_TIME_OFF.equals(tag)) {
-                mProfileMaximumTimeOffMillis =
-                        parser.getAttributeLong(null, ATTR_VALUE);
+                mProfileMaximumTimeOffMillis = parser.getAttributeLong(null, ATTR_VALUE);
             } else if (TAG_PROFILE_OFF_DEADLINE.equals(tag)) {
-                mProfileOffDeadline =
-                        parser.getAttributeLong(null, ATTR_VALUE);
+                mProfileOffDeadline = parser.getAttributeLong(null, ATTR_VALUE);
             } else if (TAG_ALWAYS_ON_VPN_PACKAGE.equals(tag)) {
                 mAlwaysOnVpnPackage = parser.getAttributeValue(null, ATTR_VALUE);
             } else if (TAG_ALWAYS_ON_VPN_LOCKDOWN.equals(tag)) {
                 mAlwaysOnVpnLockdown = parser.getAttributeBoolean(null, ATTR_VALUE, false);
             } else if (TAG_PREFERENTIAL_NETWORK_SERVICE_ENABLED.equals(tag)) {
-                boolean preferentialNetworkServiceEnabled = parser.getAttributeBoolean(null,
-                        ATTR_VALUE,
-                        DevicePolicyManager.PREFERENTIAL_NETWORK_SERVICE_ENABLED_DEFAULT);
+                boolean preferentialNetworkServiceEnabled =
+                        parser.getAttributeBoolean(
+                                null,
+                                ATTR_VALUE,
+                                DevicePolicyManager.PREFERENTIAL_NETWORK_SERVICE_ENABLED_DEFAULT);
                 if (preferentialNetworkServiceEnabled) {
                     PreferentialNetworkServiceConfig.Builder configBuilder =
                             new PreferentialNetworkServiceConfig.Builder();
@@ -977,21 +962,22 @@ class ActiveAdmin {
                     Slogf.w(LOG_TAG, "Missing Enrollment-specific ID.");
                 }
             } else if (TAG_ADMIN_CAN_GRANT_SENSORS_PERMISSIONS.equals(tag)) {
-                mAdminCanGrantSensorsPermissions = parser.getAttributeBoolean(null, ATTR_VALUE,
-                        false);
+                mAdminCanGrantSensorsPermissions =
+                        parser.getAttributeBoolean(null, ATTR_VALUE, false);
             } else if (TAG_USB_DATA_SIGNALING.equals(tag)) {
-                mUsbDataSignalingEnabled = parser.getAttributeBoolean(null, ATTR_VALUE,
-                        USB_DATA_SIGNALING_ENABLED_DEFAULT);
+                mUsbDataSignalingEnabled =
+                        parser.getAttributeBoolean(
+                                null, ATTR_VALUE, USB_DATA_SIGNALING_ENABLED_DEFAULT);
             } else if (TAG_WIFI_MIN_SECURITY.equals(tag)) {
                 mWifiMinimumSecurityLevel = parser.getAttributeInt(null, ATTR_VALUE);
             } else if (TAG_SSID_ALLOWLIST.equals(tag)) {
                 List<WifiSsid> ssids = readWifiSsids(parser, TAG_SSID);
-                mWifiSsidPolicy = new WifiSsidPolicy(
-                        WIFI_SSID_POLICY_TYPE_ALLOWLIST, new ArraySet<>(ssids));
+                mWifiSsidPolicy =
+                        new WifiSsidPolicy(WIFI_SSID_POLICY_TYPE_ALLOWLIST, new ArraySet<>(ssids));
             } else if (TAG_SSID_DENYLIST.equals(tag)) {
                 List<WifiSsid> ssids = readWifiSsids(parser, TAG_SSID);
-                mWifiSsidPolicy = new WifiSsidPolicy(
-                        WIFI_SSID_POLICY_TYPE_DENYLIST, new ArraySet<>(ssids));
+                mWifiSsidPolicy =
+                        new WifiSsidPolicy(WIFI_SSID_POLICY_TYPE_DENYLIST, new ArraySet<>(ssids));
             } else if (TAG_PREFERENTIAL_NETWORK_SERVICE_CONFIGS.equals(tag)) {
                 List<PreferentialNetworkServiceConfig> configs =
                         getPreferentialNetworkServiceConfigs(parser, tag);
@@ -1025,8 +1011,8 @@ class ActiveAdmin {
     private PackagePolicy readPackagePolicy(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
         int policy = parser.getAttributeInt(null, ATTR_PACKAGE_POLICY_MODE);
-        Set<String> packageNames = new ArraySet<>(
-                readPackageList(parser, TAG_PACKAGE_POLICY_PACKAGE_NAMES));
+        Set<String> packageNames =
+                new ArraySet<>(readPackageList(parser, TAG_PACKAGE_POLICY_PACKAGE_NAMES));
         return new PackagePolicy(policy, packageNames);
     }
 
@@ -1034,14 +1020,15 @@ class ActiveAdmin {
             throws XmlPullParserException, IOException {
         List<String> ssidStrings = new ArrayList<>();
         readAttributeValues(parser, tag, ssidStrings);
-        List<WifiSsid> ssids = ssidStrings.stream()
-                .map(ssid -> WifiSsid.fromBytes(ssid.getBytes(StandardCharsets.UTF_8)))
-                .collect(Collectors.toList());
+        List<WifiSsid> ssids =
+                ssidStrings.stream()
+                        .map(ssid -> WifiSsid.fromBytes(ssid.getBytes(StandardCharsets.UTF_8)))
+                        .collect(Collectors.toList());
         return ssids;
     }
 
-    private List<String> readPackageList(TypedXmlPullParser parser,
-            String tag) throws XmlPullParserException, IOException {
+    private List<String> readPackageList(TypedXmlPullParser parser, String tag)
+            throws XmlPullParserException, IOException {
         List<String> result = new ArrayList<String>();
         int outerDepth = parser.getDepth();
         int outerType;
@@ -1109,7 +1096,7 @@ class ActiveAdmin {
     }
 
     private TrustAgentInfo getTrustAgentInfo(TypedXmlPullParser parser, String outerTag)
-            throws XmlPullParserException, IOException  {
+            throws XmlPullParserException, IOException {
         int outerDepth = parser.getDepth();
         int type;
         TrustAgentInfo result = new TrustAgentInfo(null);
@@ -1135,7 +1122,7 @@ class ActiveAdmin {
         int typeDAM;
         final List<PreferentialNetworkServiceConfig> result = new ArrayList<>();
         while ((typeDAM = parser.next()) != END_DOCUMENT
-            && (typeDAM != END_TAG || parser.getDepth() > outerDepth)) {
+                && (typeDAM != END_TAG || parser.getDepth() > outerDepth)) {
             if (typeDAM == END_TAG || typeDAM == TEXT) {
                 continue;
             }
@@ -1181,7 +1168,7 @@ class ActiveAdmin {
     }
 
     static Bundle removeDeprecatedRestrictions(Bundle restrictions) {
-        for (String deprecatedRestriction: UserRestrictionsUtils.DEPRECATED_USER_RESTRICTIONS) {
+        for (String deprecatedRestriction : UserRestrictionsUtils.DEPRECATED_USER_RESTRICTIONS) {
             restrictions.remove(deprecatedRestriction);
         }
         return restrictions;
@@ -1206,13 +1193,13 @@ class ActiveAdmin {
     }
 
     Bundle getLocalUserRestrictions(int adminType) {
-        return filterRestrictions(getEffectiveRestrictions(),
-                key -> UserRestrictionsUtils.isLocal(adminType, key));
+        return filterRestrictions(
+                getEffectiveRestrictions(), key -> UserRestrictionsUtils.isLocal(adminType, key));
     }
 
     Bundle getGlobalUserRestrictions(int adminType) {
-        return filterRestrictions(getEffectiveRestrictions(),
-                key -> UserRestrictionsUtils.isGlobal(adminType, key));
+        return filterRestrictions(
+                getEffectiveRestrictions(), key -> UserRestrictionsUtils.isGlobal(adminType, key));
     }
 
     void dumpPackagePolicy(IndentingPrintWriter pw, String name, PackagePolicy policy) {
@@ -1367,15 +1354,11 @@ class ActiveAdmin {
         pw.print("defaultEnabledRestrictionsAlreadySet=");
         pw.println(defaultEnabledRestrictionsAlreadySet);
 
+        dumpPackagePolicy(pw, "managedProfileCallerIdPolicy", mManagedProfileCallerIdAccess);
 
-        dumpPackagePolicy(pw, "managedProfileCallerIdPolicy",
-                mManagedProfileCallerIdAccess);
+        dumpPackagePolicy(pw, "managedProfileContactsPolicy", mManagedProfileContactsAccess);
 
-        dumpPackagePolicy(pw, "managedProfileContactsPolicy",
-                mManagedProfileContactsAccess);
-
-        dumpPackagePolicy(pw, "credentialManagerPolicy",
-                mCredentialManagerPolicy);
+        dumpPackagePolicy(pw, "credentialManagerPolicy", mCredentialManagerPolicy);
 
         pw.print("isParent=");
         pw.println(isParent);
