@@ -566,7 +566,8 @@ public final class Bitmap implements Parcelable {
          * This configuration may be useful when using opaque bitmaps
          * that do not require high color fidelity.
          *
-         * <p>When accessing directly via #copyPixelsFromBuffer or #copyPixelsToBuffer,
+         * <p>When accessing directly via {@link Bitmap#copyPixelsFromBuffer(Buffer)} or
+         *    {@link Bitmap#copyPixelsToBuffer(Buffer)},
          *    use this formula to pack into 16 bits:</p>
          * <pre class="prettyprint">
          * short color = (R & 0x1f) << 11 | (G & 0x3f) << 5 | (B & 0x1f);
@@ -604,7 +605,8 @@ public final class Bitmap implements Parcelable {
          * This configuration is very flexible and offers the best
          * quality. It should be used whenever possible.
          *
-         * <p>When accessing directly via #copyPixelsFromBuffer or #copyPixelsToBuffer,
+         * <p>When accessing directly via {@link Bitmap#copyPixelsFromBuffer(Buffer)} or
+         *    {@link Bitmap#copyPixelsToBuffer(Buffer)},
          *    use this formula to pack into 32 bits:</p>
          * <pre class="prettyprint">
          * int color = (A & 0xff) << 24 | (B & 0xff) << 16 | (G & 0xff) << 8 | (R & 0xff);
@@ -620,7 +622,8 @@ public final class Bitmap implements Parcelable {
          * This configuration is particularly suited for wide-gamut and
          * HDR content.
          *
-         * <p>When accessing directly via #copyPixelsFromBuffer or #copyPixelsToBuffer,
+         * <p>When accessing directly via {@link Bitmap#copyPixelsFromBuffer(Buffer)} or
+         *    {@link Bitmap#copyPixelsToBuffer(Buffer)},
          *    use this formula to pack into 64 bits:</p>
          * <pre class="prettyprint">
          * long color = (A & 0xffff) << 48 | (B & 0xffff) << 32 | (G & 0xffff) << 16 | (R & 0xffff);
@@ -646,7 +649,8 @@ public final class Bitmap implements Parcelable {
          * blending, such that the memory cost is the same as ARGB_8888 while enabling higher color
          * precision.
          *
-         * <p>When accessing directly via #copyPixelsFromBuffer or #copyPixelsToBuffer,
+         * <p>When accessing directly via {@link Bitmap#copyPixelsFromBuffer(Buffer)} or
+         *  {@link Bitmap#copyPixelsToBuffer(Buffer)},
          *  use this formula to pack into 32 bits:</p>
          * <pre class="prettyprint">
          * int color = (A & 0x3) << 30 | (B & 0x3ff) << 20 | (G & 0x3ff) << 10 | (R & 0x3ff);
@@ -678,6 +682,8 @@ public final class Bitmap implements Parcelable {
      * hold all of the pixels (taking into account the number of bytes per
      * pixel) or if the Buffer subclass is not one of the support types
      * (ByteBuffer, ShortBuffer, IntBuffer).</p>
+     * <p>The data copied into the buffer is packed according to the Bitmap's {@link Config}.
+     * See {@link Config} for the packing formulas for each configuration.</p>
      * <p>The content of the bitmap is copied into the buffer as-is. This means
      * that if this bitmap stores its pixels pre-multiplied
      * (see {@link #isPremultiplied()}, the values in the buffer will also be
@@ -723,6 +729,8 @@ public final class Bitmap implements Parcelable {
      * in any way (unlike setPixels(), which converts from unpremultipled 32bit
      * to whatever the bitmap's native format is. The pixels in the source
      * buffer are assumed to be in the bitmap's color space.</p>
+     * <p>The data in the buffer must be packed according to the Bitmap's {@link Config}.
+     * See {@link Config} for the packing formulas for each configuration.</p>
      * <p>After this method returns, the current position of the buffer is
      * updated: the position is incremented by the number of elements read from
      * the buffer. If you need to read the bitmap from the buffer again you must
