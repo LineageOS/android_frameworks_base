@@ -20,7 +20,6 @@ import android.content.pm.ApplicationInfo.PRIVATE_FLAG_PRIVILEGED
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.util.Log
 import com.android.internal.pm.parsing.PackageParserException
 import com.android.server.pm.pkg.AndroidPackage
@@ -59,10 +58,7 @@ class PackageManagerServiceBootTest {
 
     private fun createPackageManagerService(): PackageManagerService {
         val sdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT
-        val sdkVersionFull = if (android.sdk.Flags.majorMinorVersioningScheme())
-            Build.parseFullVersion(sdkVersion.toString())
-        else
-            0
+        val sdkVersionFull = Build.parseFullVersion(sdkVersion.toString())
         return PackageManagerService(rule.mocks().injector,
                 false /*factoryTest*/,
                 MockSystem.DEFAULT_VERSION_INFO.fingerprint,
@@ -74,7 +70,6 @@ class PackageManagerServiceBootTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.sdk.Flags.FLAG_MAJOR_MINOR_VERSIONING_SCHEME)
     fun sdkVersionNotMatched_throwException() {
         try {
             val pm = PackageManagerService(

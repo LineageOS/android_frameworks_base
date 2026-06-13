@@ -137,10 +137,7 @@ open class PackageHelperTestBase {
                     rule.system().dataAppDirectory)
         }
         val sdkVersion = Build.VERSION_CODES.CUR_DEVELOPMENT
-        val sdkVersionFull = if (android.sdk.Flags.majorMinorVersioningScheme())
-            Build.parseFullVersion(sdkVersion.toString())
-        else
-            0
+        val sdkVersionFull = Build.parseFullVersion(sdkVersion.toString())
         var pms = PackageManagerService(rule.mocks().injector,
                 false /* factoryTest */,
                 MockSystem.DEFAULT_VERSION_INFO.fingerprint,
