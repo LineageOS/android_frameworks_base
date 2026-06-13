@@ -18,23 +18,29 @@ package com.android.server.people.prediction.linkage;
 
 import android.annotation.NonNull;
 import android.app.people.EntityId;
+import android.util.ArraySet;
 import android.util.SparseArray;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Internal helper class for grouping together all {@link EntityId}s of the same person. */
+/** Helper class for grouping together all {@link EntityId}s of the same person. */
 /* package */ final class EntityCluster {
     @NonNull /* package */ final EntityId source;
 
     @NonNull
     /* package */ final SparseArray<List<AnnotatedEntityId>> membersByType = new SparseArray<>();
 
+    @NonNull /* package */ final Set<EntityId> contactMethods = new ArraySet<>();
+
     /* package */ EntityCluster(@NonNull EntityId source, @NonNull Set<AnnotatedEntityId> members) {
         this.source = source;
         for (AnnotatedEntityId member : members) {
-            int type = member.id.getType();
+            int type = member.id().getType();
+            if (isContactMethod(type)) {
+                contactMethods.add(member.id());
+            }
             List<AnnotatedEntityId> membersOfType = membersByType.get(type);
             if (membersOfType == null) {
                 membersOfType = new ArrayList<>();
@@ -42,6 +48,24 @@ import java.util.Set;
             }
             membersOfType.add(member);
         }
+    }
+
+    /* package */ boolean isPrimaryMember(@NonNull EntityId member) {
+        int type = member.getType();
+        // If the cluster doesn't have any members of the given type, it can't be primary.
+        if (!membersByType.contains(type)) {
+            return false;
+        }
+        // If the cluster only has a NAME member (no phone/email), it is considered primary.
+        if (contactMethods.isEmpty()) {
+            return true;
+        }
+        // Otherwise, the cluster is primary if the member is a contact method.
+        return isContactMethod(type);
+    }
+
+    /* package */ static boolean isContactMethod(int type) {
+        return type == EntityId.TYPE_EMAIL_ADDRESS || type == EntityId.TYPE_PHONE_NUMBER;
     }
 
     @Override
