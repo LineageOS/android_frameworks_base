@@ -226,11 +226,12 @@ class AuditModeContext {
 
     /** Stops audit mode, writing pending data to disk. */
     public void stopAuditing() {
+        AuditLogInMemoryBuffer buffer;
         synchronized (mLock) {
             mIsStopping = true;
+            buffer = mAuditLogInMemoryBuffer;
         }
-        // Triggers write of the in-memory buffer to disk.
-        mDiskWriterExecutor.execute(mAuditLogInMemoryBuffer::writeToFile);
+        mDiskWriterExecutor.execute(buffer::writeToFile);
         // Prevent the addition of new tasks.
         mBundleSerializerExecutor.shutdown();
         mDiskWriterExecutor.shutdown();
