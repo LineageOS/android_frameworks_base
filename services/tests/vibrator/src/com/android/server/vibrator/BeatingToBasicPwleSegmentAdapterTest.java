@@ -55,8 +55,8 @@ public class BeatingToBasicPwleSegmentAdapterTest {
         // Beats per second = 2 -> bp = 500ms
         // Duration = 1000ms -> 2 full beats
         BeatingSegment beatingSegment = new BeatingSegment(
-                /* startIntensity= */ 0.5f,
-                /* endIntensity= */ 1.0f,
+                /* startAmplitudeScale= */ 0.5f,
+                /* endAmplitudeScale= */ 1.0f,
                 /* duration= */ 1000,
                 /* beatsPerSecond= */ 2f,
                 /* sharpness= */ 0.8f,
@@ -79,7 +79,7 @@ public class BeatingToBasicPwleSegmentAdapterTest {
         assertThat(first.getStartTimeMillis()).isEqualTo(123L);
         assertThat(first.getDuration()).isEqualTo(250);
         assertThat(first.getStartIntensity()).isEqualTo(0f);
-        // At 250ms, the intensity should be 0.5 + (1.0 - 0.5) * (250 / 1000) = 0.625f
+        // At 250ms, the amplitude scale should be 0.5 + (1.0 - 0.5) * (250 / 1000) = 0.625f
         assertThat(first.getEndIntensity()).isEqualTo(0.625f);
         assertThat(first.getStartSharpness()).isEqualTo(0f);
         assertThat(first.getEndSharpness()).isEqualTo(0.8f);
@@ -114,8 +114,8 @@ public class BeatingToBasicPwleSegmentAdapterTest {
         // bp = 1000ms. halfBp = 500ms.
         // Duration = 500ms (exactly half beat period)
         BeatingSegment beatingSegment = new BeatingSegment(
-                /* startIntensity= */ 0.5f,
-                /* endIntensity= */ 1.0f,
+                /* startAmplitudeScale= */ 0.5f,
+                /* endAmplitudeScale= */ 1.0f,
                 /* duration= */ 500,
                 /* beatsPerSecond= */ 1f,
                 /* sharpness= */ 0.8f,
@@ -126,7 +126,7 @@ public class BeatingToBasicPwleSegmentAdapterTest {
 
         mAdapter.adaptToVibrator(mEmptyInfo, segments, -1);
 
-        // Expected: 1 segment from 0 to 500 with flat intensity and sharpness
+        // Expected: 1 segment from 0 to 500 with flat amplitude scale and sharpness
         // (since peak is at the end).
         assertThat(segments).hasSize(1);
 
@@ -142,15 +142,15 @@ public class BeatingToBasicPwleSegmentAdapterTest {
     @Test
     public void testAdapt_multipleBeatingSegments_groupedAndConverted() {
         BeatingSegment beatingSegment1 = new BeatingSegment(
-                /* startIntensity= */ 0.5f,
-                /* endIntensity= */ 1.0f,
+                /* startAmplitudeScale= */ 0.5f,
+                /* endAmplitudeScale= */ 1.0f,
                 /* duration= */ 500,
                 /* beatsPerSecond= */ 2f,
                 /* sharpness= */ 0.8f,
                 /* startTimeMillis= */ 123L);
         BeatingSegment beatingSegment2 = new BeatingSegment(
-                /* startIntensity= */ 1.0f,
-                /* endIntensity= */ 0.2f,
+                /* startAmplitudeScale= */ 1.0f,
+                /* endAmplitudeScale= */ 0.2f,
                 /* duration= */ 500,
                 /* beatsPerSecond= */ 2f, // matching
                 /* sharpness= */ 0.8f, // matching
@@ -170,12 +170,13 @@ public class BeatingToBasicPwleSegmentAdapterTest {
 
         BasicPwleSegment first = (BasicPwleSegment) segments.get(0); // 0 -> 250
         assertThat(first.getStartIntensity()).isEqualTo(0f);
-        // At 250, intensity should be interpolated from seg1: 0.5 + (1.0 - 0.5)*(250/500) = 0.75
+        // At 250, amplitude scale should be interpolated from seg1:
+        // 0.5 + (1.0 - 0.5)*(250/500) = 0.75
         assertThat(first.getEndIntensity()).isEqualTo(0.75f);
 
         BasicPwleSegment third = (BasicPwleSegment) segments.get(2); // 500 -> 750
         assertThat(third.getStartIntensity()).isEqualTo(0f);
-        // At 750, it is 250ms into seg2. intensity = 1.0 + (0.2 - 1.0)*(250/500) = 0.6
+        // At 750, it is 250ms into seg2. amplitude scale = 1.0 + (0.2 - 1.0)*(250/500) = 0.6
         assertThat(third.getEndIntensity()).isEqualTo(0.6f);
 
         BasicPwleSegment last = (BasicPwleSegment) segments.get(3); // 750 -> 1000

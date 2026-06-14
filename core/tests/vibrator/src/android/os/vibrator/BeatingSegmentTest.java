@@ -49,8 +49,8 @@ public class BeatingSegmentTest {
     @EnableFlags(Flags.FLAG_BEATING_EFFECT_API)
     public void testCreation() {
         BeatingSegment segment = new BeatingSegment(0.1f, 0.2f, 10, 5f, 0.8f);
-        assertThat(segment.getStartIntensity()).isEqualTo(0.1f);
-        assertThat(segment.getEndIntensity()).isEqualTo(0.2f);
+        assertThat(segment.getStartAmplitudeScale()).isEqualTo(0.1f);
+        assertThat(segment.getEndAmplitudeScale()).isEqualTo(0.2f);
         assertThat(segment.getDuration()).isEqualTo(10);
         assertThat(segment.getBeatsPerSecond()).isEqualTo(5f);
         assertThat(segment.getSharpness()).isEqualTo(0.8f);
