@@ -17,8 +17,11 @@
 package com.android.server.privatecompute;
 
 import android.annotation.NonNull;
+import android.app.privatecompute.flags.Flags;
 import android.os.PersistableBundle;
+
 import com.android.internal.annotations.VisibleForTesting;
+
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -29,6 +32,9 @@ import java.nio.charset.StandardCharsets;
 /** Data class for an audit log entry. */
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
 class AuditLogEntry {
+    private static final int MAX_PACKAGE_NAME_LENGTH_BYTES = 512;
+    private static final int MAX_BUNDLE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+
     final long mRealTimeNanos;
     final long mCurrentTimeMillis;
     final String mCallingPackage;
@@ -101,11 +107,21 @@ class AuditLogEntry {
         long currentTimeMillis = input.readLong();
         int uid = input.readInt();
         int pkgLen = input.readInt();
+        if (Flags.enablePccAuditabilityUpdates()) {
+            if (pkgLen < 0 || pkgLen > MAX_PACKAGE_NAME_LENGTH_BYTES) {
+                throw new IOException("Invalid package name length: " + pkgLen);
+            }
+        }
         byte[] pkgBytes = new byte[pkgLen];
         input.readFully(pkgBytes);
         String pkg = new String(pkgBytes, StandardCharsets.UTF_8);
 
         int bundleLen = input.readInt();
+        if (Flags.enablePccAuditabilityUpdates()) {
+            if (bundleLen < 0 || bundleLen > MAX_BUNDLE_SIZE_BYTES) {
+                throw new IOException("Invalid bundle size: " + bundleLen);
+            }
+        }
         byte[] bundleBytes = new byte[bundleLen];
         input.readFully(bundleBytes);
         PersistableBundle bundle =
