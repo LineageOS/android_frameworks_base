@@ -210,12 +210,12 @@ public final class MediaMetricsManagerService extends SystemService {
         @Override
         public String getFirstPackageName(int userId) {
             String[] names = null;
-            Slog.d(TAG, "in system server's mediametrics plugin to get pkg name for uid=" + userId);
+            Slog.v(TAG, "in system server's mediametrics plugin to get pkg name for uid=" + userId);
             try {
                 names = getContext().getPackageManager().getPackagesForUid(userId);
             } catch (Exception e) {
                 // ignore exceptions, returning a null
-                Slog.d(TAG, "during getPackagesForUid: ignoring exception " + e);
+                Slog.v(TAG, "during getPackagesForUid: ignoring exception " + e);
                 names = null;
             }
             if (names == null) return "";
@@ -227,7 +227,7 @@ public final class MediaMetricsManagerService extends SystemService {
         public boolean checkPermission(String permission, int pid, int uid) {
             boolean result = false;
             try {
-                Slog.v(TAG, "hecking permission " + permission
+                Slog.v(TAG, "checking permission " + permission
                                 + " on pid " + pid + ", uid " + uid);
                 int permissionStatus = getContext().checkPermission(permission, -1, uid);
                 if (permissionStatus == PackageManager.PERMISSION_GRANTED) {

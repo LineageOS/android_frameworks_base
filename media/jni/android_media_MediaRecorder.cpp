@@ -30,6 +30,7 @@
 #include <camera/Camera.h>
 #include <media/mediarecorder.h>
 #include <media/MediaMetricsItem.h>
+#include <media/stagefright/MediaMetricsAParcel.h>
 #include <media/stagefright/PersistentSurface.h>
 #include <utils/threads.h>
 
@@ -709,9 +710,12 @@ android_media_MediaRecorder_native_getMetrics(JNIEnv *env, jobject thiz)
 
     // build and return the Bundle
     std::unique_ptr<mediametrics::Item> item(mediametrics::Item::create());
-    item->readFromParcel(reply);
+    status_t status = MediaMetricsFromParcel(item.get(), &reply);
+    if (status != OK) {
+        ALOGW("couldn't convert parcel");
+        return (jobject) NULL;
+    }
     jobject mybundle = MediaMetricsJNI::writeMetricsToBundle(env, item.get(), NULL);
-
     return mybundle;
 }
 
