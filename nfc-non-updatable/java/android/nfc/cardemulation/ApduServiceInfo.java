@@ -198,7 +198,6 @@ public final class ApduServiceInfo implements Parcelable {
      */
     @UnsupportedAppUsage
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_APDU_SERVICE_INFO_CONSTRUCTOR)
     public ApduServiceInfo(@NonNull ResolveInfo info, boolean onHost, @NonNull String description,
             @NonNull List<AidGroup> staticAidGroups, @NonNull List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, int bannerResource, int uid,
