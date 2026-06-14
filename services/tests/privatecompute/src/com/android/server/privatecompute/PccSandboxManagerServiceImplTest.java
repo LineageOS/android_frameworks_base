@@ -751,4 +751,62 @@ public class PccSandboxManagerServiceImplTest {
         when(mPackageManager.resolveServiceAsUser(any(), anyInt(), anyInt())).thenReturn(
                 resolveInfo);
     }
+
+    @Test
+    public void testWriteToAuditLogInternal_calledFromSystemServer_bypassesSameAppCheck() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+
+        when(mPackageManagerInternal.isSameApp(TEST_PACKAGE_NAME, Process.SYSTEM_UID, 10))
+                .thenReturn(false);
+
+        int targetUidForUser10 = UserHandle.PER_USER_RANGE * 10 + 1234;
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(targetUidForUser10);
+
+        when(mInternal.isPccTrustedSystemComponent(targetUidForUser10, TEST_PACKAGE_NAME))
+                .thenReturn(true);
+
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+
+        assertTrue(
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID));
+
+        verify(mInjector).getAuditLogFilesDirectory(10);
+    }
+
+    @Test
+    public void testWriteToAuditLogInternal_calledFromSystemServer_invalidPackage_returnsFalse() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(Process.INVALID_UID);
+
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+
+        assertFalse(
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID));
+    }
+
+    @Test
+    public void testWriteToAuditLogInternal_calledFromSystemServer_targetNotPcc_returnsFalse() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+
+        int targetUidForUser10 = UserHandle.PER_USER_RANGE * 10 + 1234;
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, 10))
+                .thenReturn(targetUidForUser10);
+
+        when(mInternal.isPccTrustedSystemComponent(targetUidForUser10, TEST_PACKAGE_NAME))
+                .thenReturn(false);
+
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+
+        assertFalse(
+                mService.writeToAuditLogInternal(
+                        data, TEST_PACKAGE_NAME, 10, Process.SYSTEM_UID));
+    }
 }

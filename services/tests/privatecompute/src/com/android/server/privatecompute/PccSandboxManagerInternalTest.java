@@ -59,6 +59,7 @@ import android.os.IBinder;
 import android.os.IInterface;
 import android.os.Parcel;
 import android.os.ParcelableException;
+import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
@@ -1202,6 +1203,17 @@ public class PccSandboxManagerInternalTest {
 
         // Should return false because 26q4 flag is enabled and package is not explicitly trusted
         assertFalse(mPccSandboxManagerInternal.isPccTrustedSystemComponent(testUid, testPackage));
+    }
+
+    @Test
+    public void testWriteToAuditLog_returnsTrue() {
+        PersistableBundle bundle = new PersistableBundle();
+        when(mMockPccSandboxManagerService.writeToAuditLogInternal(
+                bundle, CORRECT_CALLING_PACKAGE, USER_ID_1, Process.SYSTEM_UID))
+                .thenReturn(true);
+
+        assertTrue(mPccSandboxManagerInternal.writeToAuditLog(
+                bundle, CORRECT_CALLING_PACKAGE, USER_ID_1));
     }
 }
 
