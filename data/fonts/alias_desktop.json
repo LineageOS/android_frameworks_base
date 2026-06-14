@@ -5,7 +5,16 @@
   { "name": "comic-sans", "to": "comic-relief" },
   { "name": "courier", "to": "cousine" },
   { "name": "courier-new", "to": "cousine" },
+  { "name": "garamond", "to": "gaumond" },
   { "name": "georgia", "to": "gelasio" },
+  { "name": "tahoma", "to": "tachyonic" },
   { "name": "times", "to": "tinos" },
-  { "name": "times-new-roman", "to": "tinos" }
+  { "name": "times-new-roman", "to": "tinos" },
+  { "name": "trebuchet", "to": "trophis" },
+  { "name": "trebuchet-ms", "to": "trophis" },
+  { "name": "verdana", "to": "velarium" },
+  { "name": "wingdings", "to": "whendings-1" },
+  { "name": "wingdings-2", "to": "whendings-2" },
+  { "name": "wingdings-3", "to": "whendings-3" },
+  { "name": "wingdings-4", "to": "whendings-4" }
 ]
