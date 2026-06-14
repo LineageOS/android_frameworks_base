@@ -542,7 +542,6 @@ public final class PhoneAccount implements Parcelable {
      * <p>
      * Only applicable for a phone account with {@link #CAPABILITY_RTT}.
      */
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_CHANGE_RTT_TO_AUDIO)
     public static final int CAPABILITY_CHANGE_RTT_CALL_TO_AUDIO_CALL = 0x100000;
 
     /**
