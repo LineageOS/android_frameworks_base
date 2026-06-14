@@ -726,32 +726,12 @@ public class AuthenticationPolicyService extends SystemService {
         public void createTestCrossDeviceAuthenticationRequest(
                 CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
                 DeviceId deviceId,
-                String requestingPackageName,
                 ICreateCrossDeviceAuthenticationCallback callback) {
             createTestCrossDeviceAuthenticationRequest_enforcePermission();
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.createTestCrossDeviceAuthenticationRequest(
-                        deviceProps, deviceId, requestingPackageName, callback);
-            } else {
-                try {
-                    callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,
-                            "AgentAuthService is not available");
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "Failed to call callback onError", e);
-                }
-            }
-        }
-
-        @Override
-        @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
-        public void deserializeTestCrossDeviceAuthenticationRequest(
-                byte[] encryptedRequest, IDeserializeCrossDeviceAuthenticationCallback callback) {
-            deserializeTestCrossDeviceAuthenticationRequest_enforcePermission();
-
-            if (mAgentAuthService != null) {
-                mAgentAuthService.deserializeTestCrossDeviceAuthenticationRequest(
-                        encryptedRequest, callback);
+                        deviceProps, deviceId, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,

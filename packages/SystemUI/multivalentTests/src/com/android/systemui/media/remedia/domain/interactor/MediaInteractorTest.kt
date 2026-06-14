@@ -18,11 +18,9 @@ package com.android.systemui.media.remedia.domain.interactor
 
 import android.media.session.MediaSession
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
@@ -59,7 +57,7 @@ import org.mockito.kotlin.verify
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @UiThreadTest
-@EnableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE)
+@EnableSceneContainer
 class MediaInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmosNew()
     private val testScope = kosmos.testScope
@@ -158,7 +156,6 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
     fun onShadeScene_reorderingNotAllowed() =
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))
@@ -167,7 +164,6 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
     fun fromLockscreenToAod_reorderingAllowed() =
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Lockscreen))
@@ -180,7 +176,6 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
     fun fromGoneToShade_reorderingNotAllowed() =
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Gone))
@@ -193,7 +188,6 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
     fun fromShadeToGone_reorderingIsAllowed() =
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))
@@ -206,7 +200,6 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
     fun fromShadeToQS_reorderingIsNotAllowed() =
         testScope.runTest {
             kosmos.setSceneTransition(Idle(Scenes.Shade))

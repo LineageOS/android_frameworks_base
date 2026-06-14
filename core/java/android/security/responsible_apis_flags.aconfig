@@ -273,13 +273,6 @@ flag {
 }
 
 flag {
-    name: "service_uprobestats"
-    namespace: "responsible_apis"
-    description: "Flag that enables the uprobestats system service"
-    bug: "408041227"
-}
-
-flag {
     name: "strict_mode_violation_for_implicit_uri_grants_enabled"
     namespace: "permissions"
     description: "Flag for strict mode violation for implicit uri grants"

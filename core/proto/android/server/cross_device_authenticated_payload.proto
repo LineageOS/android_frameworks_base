@@ -23,11 +23,10 @@ option java_multiple_files = true;
 // Internal proto for cross device authenticated messages.
 // LINT.IfChange
 message CrossDeviceAuthenticatedMessageProto {
-  // Metadata about the app requesting authentication on the originating device.
-  optional CallingPackageProto calling_package = 1;
+  optional bytes uuid = 1;
 
-  // The timestamp when the message was created.
-  optional int64 timestamp = 2;
+  // Metadata about the app requesting authentication on the originating device.
+  optional CallingPackageProto calling_package = 2;
 
   // The source device's fixed characteristics.
   optional DeviceTypeProto device_type = 3;

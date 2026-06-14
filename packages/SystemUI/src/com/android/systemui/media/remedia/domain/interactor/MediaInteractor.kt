@@ -31,7 +31,6 @@ import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.ActivityIntentHelper
-import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -57,6 +56,7 @@ import com.android.systemui.media.remedia.data.repository.MediaRepository
 import com.android.systemui.media.remedia.domain.model.MediaActionModel
 import com.android.systemui.media.remedia.domain.model.MediaOutputDeviceModel
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -153,7 +153,9 @@ constructor(
         get() =
             repository.currentMedia.mapNotNull {
                 if (it.needsImmediateRemoval) {
-                    hide(it.instanceId, 0, repository.isSwipedAway)
+                    val userInitiated =
+                        repository.isSwipedAway || repository.isUserInitiatedRemovalQueued
+                    hide(it.instanceId, 0, userInitiated)
                     null
                 } else {
                     toMediaSessionModel(it)
@@ -204,7 +206,7 @@ constructor(
         }
 
     init {
-        if (Flags.mediaControlsInCompose()) {
+        if (MediaControlsInComposeFlag.isEnabled) {
             // Media is available on Lockscreen, but it is not available on AOD.
             val isFullyDozing =
                 keyguardInteractor.dozeAmount.map { it == 1.0f }.distinctUntilChanged()
@@ -236,7 +238,7 @@ constructor(
                         resetState()
                     }
                     .launchIn(applicationScope)
-            } else {
+            } else { // media compose UI, but not scene_container
                 // Cover locations that can include media.
                 combine(
                         shadeInteractor.isAnyExpansionGreaterThanZero,

@@ -21,8 +21,10 @@ import static android.os.Trace.TRACE_TAG_VIBRATOR;
 
 import android.annotation.EnforcePermission;
 import android.annotation.Hide;
+import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresNoPermission;
 import android.content.Context;
+import android.os.Binder;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.os.Vibrator;
@@ -30,15 +32,19 @@ import android.os.VibratorManager;
 import android.os.multisensory.IMultisensoryPlayer;
 import android.os.multisensory.IMultisensoryService;
 import android.os.multisensory.MultisensoryContinuousEffectModifier;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.multisensory.playback.MultisensoryPlayerDefault;
 import com.android.server.multisensory.repository.MultisensoryRepository;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
 import java.util.List;
 
 /**
@@ -171,6 +177,25 @@ public class MultisensoryService extends IMultisensoryService.Stub {
             }
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
+        }
+    }
+
+    @Override
+    @PermissionManuallyEnforced
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
+
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "\t");
+            ipw.println("MULTISENSORY MANAGER SERVICE (dumpsys multisensory_manager)\n");
+            if (isInitialized()) {
+                mServiceScope.dump(ipw);
+            } else {
+                ipw.println("Service not initialized");
+            }
+        } finally {
+            Binder.restoreCallingIdentity(identity);
         }
     }
 }

@@ -603,27 +603,22 @@ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
             if (CC_UNLIKELY(!mListener || !info.updateWindowPositions)) return;
 
             const RenderProperties& props = node.properties();
-            const bool enableClip = Properties::clipSurfaceViews;
 
             Matrix4 transform;
             SkIRect clipBounds;
             uirenderer::Rect initialClipBounds;
             // Disable auto clip if the RenderNode has an mParentCount greater than 1.
             bool shouldDisableClip = false;
-            if (enableClip) {
-                // SurfaceView never draws beyond its bounds regardless of if it can or not,
-                // so if clip-to-bounds is disabled just use the bounds as the starting point
-                // regardless
-                const auto clipFlags = props.getClippingFlags();
-                props.getClippingRectForFlags(clipFlags | CLIP_TO_BOUNDS, &initialClipBounds);
-                clipBounds = info.damageAccumulator
-                                     ->computeClipAndTransform(initialClipBounds.toSkRect(),
-                                                               &transform, &shouldDisableClip)
-                                     .roundOut();
-                clipBounds.intersect(initialClipBounds.toSkIRect());
-            } else {
-                info.damageAccumulator->computeCurrentTransform(&transform);
-            }
+            // SurfaceView never draws beyond its bounds regardless of if it can or not,
+            // so if clip-to-bounds is disabled just use the bounds as the starting point
+            // regardless
+            const auto clipFlags = props.getClippingFlags();
+            props.getClippingRectForFlags(clipFlags | CLIP_TO_BOUNDS, &initialClipBounds);
+            clipBounds = info.damageAccumulator
+                                 ->computeClipAndTransform(initialClipBounds.toSkRect(), &transform,
+                                                           &shouldDisableClip)
+                                 .roundOut();
+            clipBounds.intersect(initialClipBounds.toSkIRect());
             bool useStretchShader =
                     Properties::getStretchEffectBehavior() != StretchEffectBehavior::UniformScale;
             // Compute the transform bounds first before calculating the stretch
@@ -671,24 +666,15 @@ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
                 }
             }
 
-            if (!enableClip) {
-                keepListening = env->CallStaticBooleanMethod(
-                        gPositionListener.clazz, gPositionListener.callPositionChanged, mListener,
-                        static_cast<jlong>(info.canvasContext.getFrameNumber()),
-                        static_cast<jint>(bounds.left), static_cast<jint>(bounds.top),
-                        static_cast<jint>(bounds.right), static_cast<jint>(bounds.bottom));
-            } else {
-                keepListening = env->CallStaticBooleanMethod(
-                        gPositionListener.clazz, gPositionListener.callPositionChanged2, mListener,
-                        static_cast<jlong>(info.canvasContext.getFrameNumber()),
-                        static_cast<jint>(bounds.left), static_cast<jint>(bounds.top),
-                        static_cast<jint>(bounds.right), static_cast<jint>(bounds.bottom),
-                        static_cast<jint>(clipBounds.fLeft), static_cast<jint>(clipBounds.fTop),
-                        static_cast<jint>(clipBounds.fRight), static_cast<jint>(clipBounds.fBottom),
-                        static_cast<jint>(props.getWidth()), static_cast<jint>(props.getHeight()),
-                        static_cast<jboolean>(shouldDisableClip),
-                        static_cast<jboolean>(boundsSwapped));
-            }
+            keepListening = env->CallStaticBooleanMethod(
+                    gPositionListener.clazz, gPositionListener.callPositionChanged2, mListener,
+                    static_cast<jlong>(info.canvasContext.getFrameNumber()),
+                    static_cast<jint>(bounds.left), static_cast<jint>(bounds.top),
+                    static_cast<jint>(bounds.right), static_cast<jint>(bounds.bottom),
+                    static_cast<jint>(clipBounds.fLeft), static_cast<jint>(clipBounds.fTop),
+                    static_cast<jint>(clipBounds.fRight), static_cast<jint>(clipBounds.fBottom),
+                    static_cast<jint>(props.getWidth()), static_cast<jint>(props.getHeight()),
+                    static_cast<jboolean>(shouldDisableClip), static_cast<jboolean>(boundsSwapped));
             if (!keepListening) {
                 env->DeleteGlobalRef(mListener);
                 mListener = nullptr;

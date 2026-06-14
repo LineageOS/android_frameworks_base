@@ -169,7 +169,12 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     }
 
     @Override
-    public void selectRoute(long requestId, String sessionId, String routeId) {
+    public void selectRoute(
+            long requestId,
+            @NonNull UserHandle clientUserHandle,
+            @Nullable String clientPackageName,
+            String sessionId,
+            String routeId) {
         if (mConnectionReady) {
             mActiveConnection.selectRoute(requestId, sessionId, routeId);
         }

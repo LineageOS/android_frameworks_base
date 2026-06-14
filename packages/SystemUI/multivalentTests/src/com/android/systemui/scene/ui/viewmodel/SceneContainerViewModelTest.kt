@@ -51,8 +51,10 @@ import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.unlockDevice
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.fakeOverlaysByKeys
+import com.android.systemui.scene.overlayToSceneTransition
 import com.android.systemui.scene.sceneContainerConfig
 import com.android.systemui.scene.sceneContainerViewModelFactory
+import com.android.systemui.scene.sceneToOverlayTransition
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.fakeSceneDataSource
@@ -803,5 +805,45 @@ class SceneContainerViewModelTest : SysuiTestCase() {
             fakeSceneDataSource.instantlyTransitionTo(overlays = emptySet())
 
             assertThat(underTest.isImportantForAccessibility).isTrue()
+        }
+
+    @Test
+    fun isBouncerShowing_bouncerOverlayShowing_returnsTrue() =
+        kosmos.runTest {
+            fakeSceneDataSource.showOverlay(Overlays.Bouncer)
+            assertThat(underTest.isBouncerShowing).isTrue()
+        }
+
+    @Test
+    fun isBouncerShowing_bouncerOverlayNotShowing_returnsFalse() =
+        kosmos.runTest {
+            fakeSceneDataSource.instantlyTransitionTo(overlays = emptySet())
+            assertThat(underTest.isBouncerShowing).isFalse()
+        }
+
+    @Test
+    fun isBouncerShowing_transitioningToBouncer_returnsTrue() =
+        kosmos.runTest {
+            val transition =
+                sceneToOverlayTransition(
+                    fromScene = Scenes.Lockscreen,
+                    overlay = Overlays.Bouncer,
+                    progress = 0.5f,
+                )
+            fakeSceneDataSource.startTransitionImmediately(transition)
+            assertThat(underTest.isBouncerShowing).isTrue()
+        }
+
+    @Test
+    fun isBouncerShowing_transitioningFromBouncer_returnsTrue() =
+        kosmos.runTest {
+            val transition =
+                overlayToSceneTransition(
+                    toScene = Scenes.Lockscreen,
+                    overlay = Overlays.Bouncer,
+                    progress = 0.5f,
+                )
+            fakeSceneDataSource.startTransitionImmediately(transition)
+            assertThat(underTest.isBouncerShowing).isTrue()
         }
 }

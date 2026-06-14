@@ -21,6 +21,7 @@ import android.os.Binder;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.multisensory.MultisensoryManager;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.server.LocalServices;
@@ -87,5 +88,13 @@ public final class MultisensoryPlayerDefault {
     private int getMultisensoryVibrationUsageFilter() {
         return MultisensoryServiceScope.sHardwareVibrationAttributes.getUsage()
                 | MultisensoryServiceScope.sTouchVibrationAttributes.getUsage();
+    }
+
+    /** Dump player state. */
+    public void dump(IndentingPrintWriter ipw) {
+        ipw.println("Default Player:");
+        ipw.increaseIndent();
+        ipw.println("Target Vibrator ID: " + mVibratorId);
+        ipw.decreaseIndent();
     }
 }

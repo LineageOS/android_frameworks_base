@@ -19,8 +19,8 @@ package com.android.server.people.prediction.linkage;
 import android.annotation.NonNull;
 import android.app.people.EntityId;
 
-/** Internal wrapper of {@link EntityId} with the annotation {@link #Provenance}. */
-/* package */ final class AnnotatedEntityId {
+/** Internal wrapper of {@link EntityId} with the annotation {@link Provenance}. */
+/* package */ record AnnotatedEntityId(@NonNull EntityId id, @NonNull Provenance provenance) {
 
     /** The provenance of an {@link EntityId}. */
     /* package */ enum Provenance {
@@ -37,11 +37,10 @@ import android.app.people.EntityId;
         INFERRED,
     }
 
-    @NonNull /* package */ final EntityId id;
-    @NonNull /* package */ final Provenance provenance;
-
-    /* package */ AnnotatedEntityId(@NonNull EntityId id, @NonNull Provenance provenance) {
-        this.id = id;
-        this.provenance = provenance;
+    /* package */ AnnotatedEntityId merge(@NonNull AnnotatedEntityId other) {
+        if (other.provenance == Provenance.NATIVE && this.provenance == Provenance.INFERRED) {
+            return other;
+        }
+        return this;
     }
 }

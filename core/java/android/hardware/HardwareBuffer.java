@@ -157,14 +157,12 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * unsigned integer that has 12 bits of R component in the top 12 bits
      * of the 16-bit word with the bottom 4 bits unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int R_12 = 0x3d;
      /**
      * 16 bit format with a single 14-bit component. The format is 16-bit
      * unsigned integer that has 14 bits of R component in the top 14 bits
      * of the 16-bit word with the bottom 2 bits unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int R_14 = 0x3e;
     /**
      * 32-bit format that has 12-bit R and G components, in that order,
@@ -174,7 +172,6 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * component in the top 12 bits of the word in bytes 2..3, with the
      * bottom 4 bits of each word unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int RG_1212 = 0x3f;
     /**
      * 32-bit format that has 14-bit R and G components, in that order,
@@ -184,7 +181,6 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * component in the top 14 bits of the word in bytes 2..3, with the
      * bottom 2 bits of each word unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int RG_1414 = 0x40;
     /**
      * 64-bit format that has 12-bit R, G, B, and A components, in that order,
@@ -196,7 +192,6 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * in the top 12 bits of the word in bytes 6..7, with the bottom 4 bits
      * of each word unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int RGBA_12121212 = 0x41;
     /**
      * 64-bit format that has 14-bit R, G, B, and A components, in that order,
@@ -208,7 +203,6 @@ public final class HardwareBuffer implements Parcelable, AutoCloseable {
      * in the top 14 bits of the word in bytes 6..7, with the bottom 2 bits
      * of each word unused.
      */
-    @FlaggedApi(com.android.graphics.hwui.flags.Flags.FLAG_REQUESTED_FORMATS_12_14)
     public static final int RGBA_14141414 = 0x42;
 
 /**
