@@ -9,7 +9,6 @@ per-file StagingManager.java = dariofreni@google.com, ioffe@google.com, olilan@g
 
 # dex
 per-file DexOptHelper.java = file:platform/art:/OWNERS
-per-file DynamicCodeLoggingService.java = file:platform/art:/OWNERS
 
 # multi user / cross profile
 per-file CrossProfile* = file:MULTIUSER_AND_ENTERPRISE_OWNERS
