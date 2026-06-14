@@ -148,7 +148,10 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
         final long token = Binder.clearCallingIdentity();
         try {
             mInjector.deleteAuditLogFilesAllUsers();
-            rescheduleAuditLogCleanup();
+            if (mInjector.auditModeEnabled()
+                    || !Flags.enablePccAuditLogPccToPcsLogging()) {
+                rescheduleAuditLogCleanup();
+            }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -338,7 +341,11 @@ public class PccSandboxManagerServiceImpl extends IPccSandboxManager.Stub {
                         mAuditModeContexts.valueAt(i).stopAuditing();
                     }
                     mAuditModeContexts.clear();
-                    runAuditLogCleanupTask();
+                    if (Flags.enablePccAuditLogPccToPcsLogging()) {
+                        rescheduleAuditLogCleanup();
+                    } else {
+                        runAuditLogCleanupTask();
+                    }
                 }
                 return false;
             }
