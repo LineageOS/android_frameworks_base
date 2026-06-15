@@ -1362,13 +1362,6 @@ flag {
 }
 
 flag {
-   name: "physical_notification_movement"
-   namespace: "systemui"
-   description: "Make notifications use physics based animations for movement"
-   bug: "393581344"
-}
-
-flag {
    name: "pin_input_field_styled_focus_state"
    namespace: "systemui"
    description: "Enables styled focus states on pin input field if keyboard is connected"
