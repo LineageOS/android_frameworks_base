@@ -16,7 +16,6 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.agenticon.AgentTaskOutcome
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
@@ -25,6 +24,7 @@ import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.dagger.SysUISingleton
@@ -54,10 +54,8 @@ constructor(
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
 
-    override fun setAgentTask(request: AgentTaskUpdateModel): AgentTaskOutcome {
-        if (!StatusBarAgentIcon.isEnabled) {
-            return AgentTaskOutcome.Builder().setStateChanged(false).setEventShown(false).build()
-        }
+    override fun setAgentTask(request: AgentTaskUpdateModel): AgentTaskOutcomeModel {
+        StatusBarAgentIcon.expectInNewMode()
 
         // TODO: b/515409127 - If the state is only shown after a whisper is hidden, delay sending
         // `stateChanged` until the whisper hides.
@@ -66,10 +64,7 @@ constructor(
         // privacy-sensitive event, in which case `eventShown` should be false.
         val eventShown = processEvent(request.event)
 
-        return AgentTaskOutcome.Builder()
-            .setStateChanged(stateChanged)
-            .setEventShown(eventShown)
-            .build()
+        return AgentTaskOutcomeModel(wasStateChanged = stateChanged, wasEventShown = eventShown)
     }
 
     private fun processEvent(event: AgentTaskEventModel?): Boolean {
