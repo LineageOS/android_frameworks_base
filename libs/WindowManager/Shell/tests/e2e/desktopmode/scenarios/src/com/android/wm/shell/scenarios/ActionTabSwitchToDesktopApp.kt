@@ -66,7 +66,7 @@ abstract class ActionTabSwitchToDesktopApp(
 
     @After
     fun teardown() {
-        desktopApp.exit(wmHelper)
-        fullscreenApp.exit(wmHelper)
+        desktopApp.exit()
+        fullscreenApp.exit()
     }
 }
