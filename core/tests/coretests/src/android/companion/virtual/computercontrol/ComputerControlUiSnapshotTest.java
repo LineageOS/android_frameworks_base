@@ -317,4 +317,156 @@ public class ComputerControlUiSnapshotTest {
         // Max depth limit is 50, so the depth of child nodes should be capped at 50
         assertThat(depth).isEqualTo(50);
     }
+
+    @Test
+    public void snapshot_parcelableImplementation_marshalsAndUnmarshalsCorrectly() {
+        // Mock child node
+        AccessibilityNodeInfo child = mock(AccessibilityNodeInfo.class);
+        when(child.getText()).thenReturn("Child Text");
+        when(child.isVisibleToUser()).thenReturn(true);
+        doAnswer(inv -> {
+            Rect r = inv.getArgument(0);
+            r.set(30, 40, 100, 100);
+            return null;
+        }).when(child).getBoundsInScreen(any(Rect.class));
+        when(child.isClickable()).thenReturn(false);
+        when(child.getChildCount()).thenReturn(0);
+
+        // Mock root node
+        AccessibilityNodeInfo root = mock(AccessibilityNodeInfo.class);
+        when(root.getText()).thenReturn("Root Text");
+        when(root.isVisibleToUser()).thenReturn(true);
+        when(root.getContentDescription()).thenReturn("Root Desc");
+        when(root.getHintText()).thenReturn("Root Hint");
+        when(root.getClassName()).thenReturn("android.widget.FrameLayout");
+        when(root.getPackageName()).thenReturn("com.example.app");
+        when(root.getViewIdResourceName()).thenReturn("com.example.app:id/root");
+        when(root.isClickable()).thenReturn(true);
+        when(root.isLongClickable()).thenReturn(true);
+        when(root.isCheckable()).thenReturn(true);
+        when(root.isChecked()).thenReturn(true);
+        when(root.isFocusable()).thenReturn(true);
+        when(root.isFocused()).thenReturn(true);
+        when(root.isEditable()).thenReturn(true);
+        when(root.isScrollable()).thenReturn(true);
+        when(root.isEnabled()).thenReturn(true);
+        when(root.isPassword()).thenReturn(true);
+        when(root.isSelected()).thenReturn(true);
+        doAnswer(inv -> {
+            Rect r = inv.getArgument(0);
+            r.set(10, 20, 200, 400);
+            return null;
+        }).when(root).getBoundsInScreen(any(Rect.class));
+        when(root.getChildCount()).thenReturn(1);
+        when(root.getChild(0)).thenReturn(child);
+
+        // Create window
+        AccessibilityWindowInfo window = createWindow(
+                "Test Window", new Rect(10, 20, 200, 400), root);
+
+        ComputerControlUiSnapshot originalSnapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(List.of(window));
+
+        // Marshal to Parcel
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        originalSnapshot.writeToParcel(parcel, 0);
+
+        // Reset parcel for reading
+        parcel.setDataPosition(0);
+
+        // Unmarshal from Parcel
+        ComputerControlUiSnapshot parceledSnapshot =
+                ComputerControlUiSnapshot.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        // Verify matches original
+        assertThat(parceledSnapshot.getWindows()).hasSize(1);
+        ComputerControlUiSnapshot.WindowNode snapWindow = parceledSnapshot.getWindows().get(0);
+        assertThat(snapWindow.getBounds()).isEqualTo(new Rect(10, 20, 200, 400));
+        assertThat(snapWindow.getTitle()).isEqualTo("Test Window");
+        assertThat(snapWindow.getRoot()).isNotNull();
+
+        ComputerControlUiSnapshot.UiNode rootNode = snapWindow.getRoot();
+        assertThat(rootNode.getBounds()).isEqualTo(new Rect(10, 20, 200, 400));
+        assertThat(rootNode.getText()).isEqualTo("Root Text");
+        assertThat(rootNode.getContentDescription()).isEqualTo("Root Desc");
+        assertThat(rootNode.getHintText()).isEqualTo("Root Hint");
+        assertThat(rootNode.getClassName()).isEqualTo("android.widget.FrameLayout");
+        assertThat(rootNode.getPackageName()).isEqualTo("com.example.app");
+        assertThat(rootNode.getEntryId()).isEqualTo("com.example.app:id/root");
+        assertThat(rootNode.isClickable()).isTrue();
+        assertThat(rootNode.isLongClickable()).isTrue();
+        assertThat(rootNode.isCheckable()).isTrue();
+        assertThat(rootNode.isChecked()).isTrue();
+        assertThat(rootNode.isFocusable()).isTrue();
+        assertThat(rootNode.isFocused()).isTrue();
+        assertThat(rootNode.isEditable()).isTrue();
+        assertThat(rootNode.isScrollable()).isTrue();
+        assertThat(rootNode.isEnabled()).isTrue();
+        assertThat(rootNode.isPassword()).isTrue();
+        assertThat(rootNode.isSelected()).isTrue();
+        assertThat(rootNode.getChildren()).hasSize(1);
+
+        ComputerControlUiSnapshot.UiNode childNode = rootNode.getChildren().get(0);
+        assertThat(childNode.getBounds()).isEqualTo(new Rect(30, 40, 100, 100));
+        assertThat(childNode.getText()).isEqualTo("Child Text");
+        assertThat(childNode.isClickable()).isFalse();
+        assertThat(childNode.getChildren()).isEmpty();
+    }
+
+    @Test
+    public void snapshot_parcelableImplementation_maxDepthMarshalsAndUnmarshalsCorrectly() {
+        // Create a chain of nodes: Node0 -> Node1 -> ... -> Node50 (length 51)
+        // Depth of Node50 will be 50.
+        final int chainLength = 51;
+        AccessibilityNodeInfo[] nodes = new AccessibilityNodeInfo[chainLength];
+        for (int i = 0; i < chainLength; i++) {
+            nodes[i] = mock(AccessibilityNodeInfo.class);
+            when(nodes[i].getText()).thenReturn("Node" + i);
+            when(nodes[i].isVisibleToUser()).thenReturn(true);
+            when(nodes[i].getSourceNodeId()).thenReturn((long) (i + 1));
+            when(nodes[i].getChildCount()).thenReturn(1);
+        }
+
+        for (int i = 0; i < chainLength - 1; i++) {
+            when(nodes[i].getChild(0)).thenReturn(nodes[i + 1]);
+        }
+        when(nodes[chainLength - 1].getChildCount()).thenReturn(0);
+
+        AccessibilityWindowInfo window = createWindow("Test Window", null, nodes[0]);
+
+        ComputerControlUiSnapshot originalSnapshot =
+                ComputerControlUiSnapshot.fromAccessibilityWindowInfos(List.of(window));
+
+        // Verify original snapshot depth is 50
+        ComputerControlUiSnapshot.UiNode current = originalSnapshot.getWindows().get(0).getRoot();
+        int depth = 0;
+        while (!current.getChildren().isEmpty()) {
+            current = current.getChildren().get(0);
+            depth++;
+        }
+        assertThat(depth).isEqualTo(50);
+
+        // Marshal to Parcel
+        android.os.Parcel parcel = android.os.Parcel.obtain();
+        originalSnapshot.writeToParcel(parcel, 0);
+
+        // Reset parcel for reading
+        parcel.setDataPosition(0);
+
+        // Unmarshal from Parcel
+        ComputerControlUiSnapshot parceledSnapshot =
+                ComputerControlUiSnapshot.CREATOR.createFromParcel(parcel);
+        parcel.recycle();
+
+        // Verify we can read it back and it has the same depth
+        ComputerControlUiSnapshot.UiNode parceledCurrent =
+                parceledSnapshot.getWindows().get(0).getRoot();
+        int parceledDepth = 0;
+        while (!parceledCurrent.getChildren().isEmpty()) {
+            parceledCurrent = parceledCurrent.getChildren().get(0);
+            parceledDepth++;
+        }
+        assertThat(parceledDepth).isEqualTo(50);
+    }
 }
