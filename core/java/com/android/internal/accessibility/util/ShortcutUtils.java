@@ -273,12 +273,16 @@ public final class ShortcutUtils {
     }
 
     /**
-     * Updates an accessibility state if the accessibility service is a Always-On a11y service,
-     * a.k.a. AccessibilityServices that has FLAG_REQUEST_ACCESSIBILITY_BUTTON
+     * Updates an accessibility state if the accessibility service is an Always-On a11y service,
+     * a.k.a. AccessibilityServices that has FLAG_REQUEST_ACCESSIBILITY_BUTTON.
      * <p>
      * Turn on the accessibility service when there is any shortcut associated to it.
      * <p>
      * Turn off the accessibility service when there is no shortcut associated to it.
+     * <p>
+     * Note: Services with FLAG_REQUIRE_SHORTCUT are ignored by this method. They are not
+     * automatically enabled when a shortcut is associated with them, and they remain disabled
+     * until explicitly invoked by the user via a shortcut.
      *
      * @param componentNames the a11y shortcut target's component names
      */
@@ -291,10 +295,15 @@ public final class ShortcutUtils {
                 am.getInstalledAccessibilityServiceList();
 
         final Set<String> invisibleToggleServices = new ArraySet<>();
+        final Set<String> requireShortcutServices = new ArraySet<>();
         for (AccessibilityServiceInfo serviceInfo : installedServices) {
             if (AccessibilityUtils.getAccessibilityServiceFragmentType(serviceInfo)
                     == INVISIBLE_TOGGLE) {
                 invisibleToggleServices.add(serviceInfo.getComponentName().flattenToString());
+            }
+            if (android.view.accessibility.Flags.newShortcutLifecycle()
+                    && (serviceInfo.flags & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT) != 0) {
+                requireShortcutServices.add(serviceInfo.getComponentName().flattenToString());
             }
         }
 
@@ -309,9 +318,15 @@ public final class ShortcutUtils {
         }
 
         for (String componentName : componentNames) {
-            // Only needs to update the Always-On A11yService's state when the shortcut changes.
-            if (invisibleToggleServices.contains(componentName)) {
+            // Only needs to update the Always-On A11yService state when the shortcut changes.
+            // Skip services that have FLAG_REQUIRE_SHORTCUT. These services should not be
+            // enabled/bound here just because a shortcut is added. Instead, they remain
+            // disabled until the user actually invokes the shortcut.
+            if (requireShortcutServices.contains(componentName)) {
+                continue;
+            }
 
+            if (invisibleToggleServices.contains(componentName)) {
                 boolean enableA11yService = servicesWithShortcuts.contains(componentName);
                 AccessibilityUtils.setAccessibilityServiceState(
                         context,

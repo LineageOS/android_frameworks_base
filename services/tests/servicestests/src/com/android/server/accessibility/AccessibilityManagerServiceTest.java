@@ -228,6 +228,8 @@ public class AccessibilityManagerServiceTest {
     private static final String TARGET_MAGNIFICATION = MAGNIFICATION_CONTROLLER_NAME;
     private static final ComponentName TARGET_ALWAYS_ON_A11Y_SERVICE =
             new ComponentName("FakePackage", "AlwaysOnA11yService");
+    private static final ComponentName TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE =
+            new ComponentName("FakePackage", "RequireShortcutA11yService");
     private static final String TARGET_ALWAYS_ON_A11Y_SERVICE_TILE_CLASS = "TileService";
     private static final ComponentName TARGET_STANDARD_A11Y_SERVICE =
             new ComponentName("FakePackage", "StandardA11yService");
@@ -1351,7 +1353,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    public void enableShortcutsForTargets_enableSoftwareShortcutWithMagnification_menuSizeIncreased() {
+    public void enableShortcuts_softwareWithMagnification_menuSizeIncreased() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
 
         mA11yms.enableShortcutsForTargets(
@@ -1370,7 +1372,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    public void enableShortcutsForTargets_enableSoftwareShortcutWithMagnification_userConfigureSmallMenuSize_menuSizeNotChanged() {
+    public void enableShortcuts_softwareWithMagnification_smallMenuSize_notChanged() {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         Settings.Secure.putInt(
                 mTestableContext.getContentResolver(),
@@ -1393,7 +1395,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    public void enableShortcutsForTargets_enableAlwaysOnServiceSoftwareShortcut_turnsOnAlwaysOnService()
+    public void enableShortcutsForTargets_enableAlwaysOnSoftware_turnsOnAlwaysOnService()
             throws Exception {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
         setupShortcutTargetServices();
@@ -1413,9 +1415,79 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    public void enableShortcutsForTargets_disableAlwaysOnServiceSoftwareShortcut_turnsOffAlwaysOnService()
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void enableShortcutsForTargets_assignReqShortcutSoftware_shortcutSetButServiceDisabled()
             throws Exception {
-        enableShortcutsForTargets_enableAlwaysOnServiceSoftwareShortcut_turnsOnAlwaysOnService();
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        AccessibilityServiceInfo requireShortcutServiceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+        requireShortcutServiceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        setUpMockInstalledServices(List.of(requireShortcutServiceInfo));
+
+        mA11yms.enableShortcutsForTargets(
+                /* enable= */ true,
+                SOFTWARE,
+                List.of(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()),
+                mA11yms.getCurrentUserIdLocked());
+        mTestableLooper.processAllMessages();
+
+        // The shortcut should be set
+        assertThat(ShortcutUtils.isComponentIdExistingInSettings(
+                mTestableContext, SOFTWARE, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()
+        )).isTrue();
+        // But the service should NOT be enabled automatically
+        assertThat(
+                AccessibilityUtils.getEnabledServicesFromSettings(
+                        mTestableContext,
+                        mA11yms.getCurrentUserIdLocked())
+        ).doesNotContain(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void enableShortcutsForTargets_disableReqShortcutSoftware_removesShortcut()
+            throws Exception {
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        AccessibilityServiceInfo requireShortcutServiceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+        requireShortcutServiceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        setUpMockInstalledServices(List.of(requireShortcutServiceInfo));
+
+        // Assign it first
+        mA11yms.enableShortcutsForTargets(
+                /* enable= */ true,
+                SOFTWARE,
+                List.of(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()),
+                mA11yms.getCurrentUserIdLocked());
+        mTestableLooper.processAllMessages();
+
+        assertThat(ShortcutUtils.isComponentIdExistingInSettings(
+                mTestableContext, SOFTWARE, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()
+        )).isTrue();
+
+        // Now remove the shortcut
+        mA11yms.enableShortcutsForTargets(
+                /* enable= */ false,
+                SOFTWARE,
+                List.of(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()),
+                mA11yms.getCurrentUserIdLocked());
+        mTestableLooper.processAllMessages();
+
+        assertThat(ShortcutUtils.isComponentIdExistingInSettings(
+                mTestableContext, SOFTWARE, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()
+        )).isFalse();
+    }
+
+    @Test
+    public void enableShortcutsForTargets_disableAlwaysOnSoftware_turnsOffAlwaysOnService()
+            throws Exception {
+        enableShortcutsForTargets_enableAlwaysOnSoftware_turnsOnAlwaysOnService();
 
         mA11yms.enableShortcutsForTargets(
                 /* enable= */ false,
@@ -1452,7 +1524,7 @@ public class AccessibilityManagerServiceTest {
     }
 
     @Test
-    public void enableShortcutsForTargets_disableStandardServiceSoftwareShortcutWithServiceOn_wontTurnOffService()
+    public void disableStandardServiceSoftwareShortcutWithServiceOn_wontTurnOffService()
             throws Exception {
         enableShortcutsForTargets_enableStandardServiceSoftwareShortcut_wontTurnOnService();
         AccessibilityUtils.setAccessibilityServiceState(
@@ -3427,11 +3499,11 @@ public class AccessibilityManagerServiceTest {
             mockResolveInfo.serviceInfo.applicationInfo.flags = ApplicationInfo.FLAG_SYSTEM;
         }
         doReturn(isTool).when(accessibilityServiceInfo).isAccessibilityTool();
+        mockResolveInfo.serviceInfo.applicationInfo.targetSdkVersion =
+                Build.VERSION_CODES.R;
         if (isAlwaysOnService) {
             accessibilityServiceInfo.flags |=
                     FLAG_REQUEST_ACCESSIBILITY_BUTTON;
-            mockResolveInfo.serviceInfo.applicationInfo.targetSdkVersion =
-                    Build.VERSION_CODES.R;
         }
         return accessibilityServiceInfo;
     }
@@ -3564,7 +3636,9 @@ public class AccessibilityManagerServiceTest {
         @Override
         public void unbindService(ServiceConnection conn) {
             mUnboundServices.add(conn);
-            super.unbindService(conn);
+            if (!mIgnoreBindService) {
+                super.unbindService(conn);
+            }
         }
 
         List<ServiceConnection> getUnboundServices() {
@@ -3727,5 +3801,151 @@ public class AccessibilityManagerServiceTest {
                 @Nullable Handler handler) {
             mRegisteredListener = listener;
         }
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void disableSelf_requireShortcutService_shortcutNotRemoved() throws Exception {
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        mTestableContext.mIgnoreBindService = true;
+        AccessibilityServiceInfo requireShortcutServiceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+        requireShortcutServiceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        setUpMockInstalledServices(List.of(requireShortcutServiceInfo));
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+
+        // 1. Assign shortcut
+        mA11yms.enableShortcutsForTargets(
+                /* enable= */ true,
+                SOFTWARE,
+                List.of(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()),
+                mA11yms.getCurrentUserIdLocked());
+        if (!com.android.server.accessibility.Flags.managerLifecycleUserChange()) {
+            userState.updateShortcutTargetsLocked(
+                    Set.of(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()), SOFTWARE);
+        }
+        mTestableLooper.processAllMessages();
+
+        // 2. Trigger shortcut to enable service
+        mA11yms.performAccessibilityShortcut(
+                Display.DEFAULT_DISPLAY, SOFTWARE,
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString());
+        mTestableLooper.processAllMessages();
+
+        assertThat(userState.mEnabledServices).contains(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+        assertThat(ShortcutUtils.isComponentIdExistingInSettings(
+                mTestableContext, SOFTWARE, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()
+        )).isTrue();
+
+        // 3. Disable service (simulating disableSelf)
+        mA11yms.disableAccessibilityServiceLocked(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                mA11yms.getCurrentUserIdLocked());
+        mTestableLooper.processAllMessages();
+
+        // 4. Verify service is disabled but shortcut remains
+        assertThat(userState.mEnabledServices).doesNotContain(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
+        assertThat(ShortcutUtils.isComponentIdExistingInSettings(
+                mTestableContext, SOFTWARE, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString()
+        )).isTrue();
+    }
+
+    private class TestAccessibilityServiceConnection extends AccessibilityServiceConnection {
+        boolean mCallbackCalled = false;
+
+        TestAccessibilityServiceConnection(AccessibilityUserState userState,
+                ComponentName componentName, AccessibilityServiceInfo serviceInfo) {
+            super(userState, mTestableContext, componentName, serviceInfo, 1, mHandler,
+                    new Object(), mMockSecurityPolicy, mMockSystemSupport,
+                    mA11yms.getTraceManager(), mMockWindowManagerService,
+                    mMockSystemActionPerformer, mMockA11yWindowManager,
+                    mMockActivityTaskManagerInternal);
+        }
+
+        @Override
+        public void notifyAccessibilityButtonClickedLocked(int displayId) {
+            super.notifyAccessibilityButtonClickedLocked(displayId);
+            mCallbackCalled = true;
+        }
+    }
+
+    private void registerMockInstalledService(AccessibilityServiceInfo serviceInfo) {
+        mTestableContext.addMockService(serviceInfo.getComponentName(), mMockBinder);
+        ResolveInfo resolveInfo = serviceInfo.getResolveInfo();
+        when(mMockPackageManager.queryIntentServicesAsUser(any(), anyInt(), anyInt()))
+                .thenReturn(List.of(resolveInfo));
+
+        setUpMockInstalledServices(List.of(serviceInfo));
+    }
+
+    private void assignShortcutToService(ComponentName componentName, int shortcutType) {
+        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_ACCESSIBILITY);
+        mA11yms.enableShortcutsForTargets(
+                /* enable= */ true,
+                shortcutType,
+                List.of(componentName.flattenToString()),
+                mA11yms.getCurrentUserIdLocked());
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+        if (!com.android.server.accessibility.Flags.managerLifecycleUserChange()) {
+            userState.updateShortcutTargetsLocked(
+                    Set.of(componentName.flattenToString()), shortcutType);
+        }
+        mTestableLooper.processAllMessages();
+    }
+
+    private void bindTestConnection(TestAccessibilityServiceConnection connection) {
+        mTestableContext.mIgnoreBindService = false;
+        connection.bindLocked();
+        mTestableLooper.processAllMessages();
+        mTestableContext.mIgnoreBindService = true;
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void performAccessibilityShortcut_bothFlagsSet_sendsCallbackWhenRunning()
+            throws Exception {
+        mTestableContext.mIgnoreBindService = true;
+        when(mMockSystemSupport.getKeyEventDispatcher()).thenReturn(mock(KeyEventDispatcher.class));
+        when(mMockSystemSupport.getMagnificationProcessor())
+                .thenReturn(mock(MagnificationProcessor.class));
+
+        AccessibilityServiceInfo serviceInfo = mockAccessibilityServiceInfo(
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE,
+                /* isSystemApp= */ false,
+                /* isAlwaysOnService= */ false);
+
+        serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+        serviceInfo.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+
+        when(mMockBinder.queryLocalInterface(any())).thenReturn(mMockServiceClient);
+
+        // 1. Register and assign shortcut
+        registerMockInstalledService(serviceInfo);
+        assignShortcutToService(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE, SOFTWARE);
+
+        AccessibilityUserState userState = mA11yms.getCurrentUserState();
+
+        // 2. First trigger (enables service because autoEnable is false)
+        mA11yms.performAccessibilityShortcut(
+                Display.DEFAULT_DISPLAY, SOFTWARE,
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString());
+        mTestableLooper.processAllMessages();
+
+        // 3. Create connection and bind
+        TestAccessibilityServiceConnection connection = new TestAccessibilityServiceConnection(
+                userState, TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE, serviceInfo);
+        bindTestConnection(connection);
+
+        // 4. Trigger shortcut again (should send callback since service is running)
+        mA11yms.performAccessibilityShortcut(
+                Display.DEFAULT_DISPLAY, SOFTWARE,
+                TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE.flattenToString());
+        mTestableLooper.processAllMessages();
+
+        // 5. Verify callback was sent
+        assertThat(connection.mCallbackCalled).isTrue();
+        assertThat(userState.mEnabledServices).contains(TARGET_REQUIRE_SHORTCUT_A11Y_SERVICE);
     }
 }
