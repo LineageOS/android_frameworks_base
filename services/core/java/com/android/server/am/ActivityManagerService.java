@@ -3692,10 +3692,6 @@ public class ActivityManagerService extends IActivityManager.Stub
         return mProcessList.getProcessNamesLOSP();
     }
 
-    void notifyPackageUse(String packageName, int reason) {
-        getPackageManagerInternal().notifyPackageUse(packageName, reason);
-    }
-
     boolean startIsolatedProcess(String entryPoint, String[] entryPointArgs,
             String processName, String abiOverride, int uid, Runnable crashHandler) {
         synchronized(this) {
@@ -5666,10 +5662,6 @@ public class ActivityManagerService extends IActivityManager.Stub
 
             final ActiveInstrumentation instr = app.getActiveInstrumentation();
 
-            if (instr != null) {
-                notifyPackageUse(instr.mClass.getPackageName(),
-                                 PackageManager.NOTIFY_PACKAGE_USE_INSTRUMENTATION);
-            }
             ApplicationInfo appInfo = instr != null ? instr.mTargetInfo : app.info;
 
             ProfilerInfo profilerInfo = mAppProfiler.setupProfilerInfoLocked(thread, app, instr);
@@ -5952,8 +5944,6 @@ public class ActivityManagerService extends IActivityManager.Stub
                             "New app is backup target, launching agent for " + app);
                 }
 
-                notifyPackageUse(backupTarget.appInfo.packageName,
-                        PackageManager.NOTIFY_PACKAGE_USE_BACKUP);
                 try {
                     app.getThread().scheduleCreateBackupAgent(backupTarget.appInfo,
                             backupTarget.backupMode, backupTarget.userId,

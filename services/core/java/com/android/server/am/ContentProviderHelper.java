@@ -1386,8 +1386,6 @@ public class ContentProviderHelper {
                 app.addPackage(cpi.applicationInfo.packageName, cpi.applicationInfo.longVersionCode,
                         mService.mProcessStats);
             }
-            mService.notifyPackageUse(cpi.applicationInfo.packageName,
-                    PackageManager.NOTIFY_PACKAGE_USE_CONTENT_PROVIDER);
         }
         return providers.isEmpty() ? null : providers;
     }

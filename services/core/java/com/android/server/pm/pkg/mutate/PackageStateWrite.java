@@ -31,10 +31,6 @@ public interface PackageStateWrite {
     PackageUserStateWrite userState(@UserIdInt int userId);
 
     @NonNull
-    PackageStateWrite setLastPackageUsageTime(@PackageManager.NotifyReason int reason,
-            long timeInMillis);
-
-    @NonNull
     PackageStateWrite setHiddenUntilInstalled(boolean hiddenUntilInstalled);
 
     @NonNull

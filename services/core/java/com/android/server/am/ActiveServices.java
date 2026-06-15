@@ -2924,8 +2924,6 @@ public final class ActiveServices {
                         updateServiceForegroundLocked(psr, true);
                     }
                     getServiceMapLocked(r.userId).ensureNotStartingBackgroundLocked(r);
-                    mAm.notifyPackageUse(r.serviceInfo.packageName,
-                            PackageManager.NOTIFY_PACKAGE_USE_FOREGROUND_SERVICE);
 
                     if (CompatChanges.isChangeEnabled(FGS_INTRODUCE_TIME_LIMITS,
                             getServiceUid(r))) {
@@ -6760,8 +6758,6 @@ public final class ActiveServices {
                 FrameworkStatsLog.write(FrameworkStatsLog.SERVICE_LAUNCH_REPORTED, uid, packageName,
                         serviceName);
                 mAm.mBatteryStatsService.noteServiceStartLaunch(uid, packageName, serviceName);
-                mAm.notifyPackageUse(r.serviceInfo.packageName,
-                        PackageManager.NOTIFY_PACKAGE_USE_SERVICE);
                 if (batch != null) {
                     // Must trigger the update before the scheduleCreateService IPC is sent out, so
                     // that the process is in correct state before it tries to do anything.

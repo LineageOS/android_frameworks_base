@@ -1021,21 +1021,6 @@ public final class LoadedApk {
             return;
         }
 
-        // Avoid the binder call when the package is the current application package.
-        // The activity manager will perform ensure that dexopt is performed before
-        // spinning up the process. Similarly, don't call into binder when we don't
-        // have an ActivityThread object.
-        if (mActivityThread != null
-                && !Objects.equals(mPackageName, ActivityThread.currentPackageName())
-                && mIncludeCode) {
-            try {
-                ActivityThread.getPackageManager().notifyPackageUse(mPackageName,
-                        PackageManager.NOTIFY_PACKAGE_USE_CROSS_PACKAGE);
-            } catch (RemoteException re) {
-                throw re.rethrowFromSystemServer();
-            }
-        }
-
         if (mRegisterPackage) {
             try {
                 ActivityManager.getService().addPackageDependency(mPackageName);
