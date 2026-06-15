@@ -31,7 +31,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayDeque;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -155,7 +154,7 @@ public class RemoteCallbackList<E extends IInterface> {
             mCookie = cookie;
             mCallbackQueue = mFrozenCalleePolicy == FROZEN_CALLEE_POLICY_ENQUEUE_ALL
                 || mFrozenCalleePolicy == FROZEN_CALLEE_POLICY_ENQUEUE_MOST_RECENT
-                ? new ConcurrentLinkedQueue<>() : null;
+                ? new ArrayDeque<>() : null;
         }
 
         @Override
@@ -176,12 +175,17 @@ public class RemoteCallbackList<E extends IInterface> {
                     }
                 }
             }
+            boolean unfrozen = (state == STATE_UNFROZEN && mCurrentState != STATE_UNFROZEN);
             mCurrentState = state;
+            if (unfrozen) {
+                notifyUnfrozen();
+            }
         }
 
         private void onFrozenStateChangedUnlocked(int state) {
             Queue<Consumer<E>> callbacksToInvoke = new ArrayDeque<>();
             int localGeneration;
+            boolean shouldNotifyUnfrozen = false;
             synchronized (this) {
                 // Increment the generation to signal any older processing loops to abort.
                 mStateGeneration++;
@@ -203,6 +207,9 @@ public class RemoteCallbackList<E extends IInterface> {
                             }
                         }
                     }
+                    if (state == STATE_UNFROZEN && mCurrentState != STATE_UNFROZEN) {
+                        shouldNotifyUnfrozen = true;
+                    }
 
                     if (callbacksToInvoke.isEmpty()) {
                         mCurrentState = state;
@@ -220,6 +227,16 @@ public class RemoteCallbackList<E extends IInterface> {
                         }
                     }
                 }
+            }
+
+            if (shouldNotifyUnfrozen) {
+                notifyUnfrozen();
+            }
+        }
+
+        private void notifyUnfrozen() {
+            if (Flags.remoteCallbackListUnfrozenCallback()) {
+                onCallbackUnfrozen(mInterface, mCookie);
             }
         }
 
@@ -306,6 +323,7 @@ public class RemoteCallbackList<E extends IInterface> {
         private @FrozenCalleePolicy int mFrozenCalleePolicy;
         private int mMaxQueueSize = DEFAULT_MAX_QUEUE_SIZE;
         private InterfaceDiedCallback mInterfaceDiedCallback;
+        private InterfaceUnfrozenCallback mInterfaceUnfrozenCallback;
         private Executor mExecutor;
 
         /**
@@ -355,6 +373,16 @@ public class RemoteCallbackList<E extends IInterface> {
         }
 
         /**
+         * Sets the callback to be invoked when an interface is unfrozen.
+         */
+        @Hide
+        public @NonNull Builder setInterfaceUnfrozenCallback(
+                @NonNull InterfaceUnfrozenCallback<E> callback) {
+            mInterfaceUnfrozenCallback = callback;
+            return this;
+        }
+
+        /**
          * Sets the executor to be used when invoking callbacks asynchronously.
          *
          * This is only used when callbacks need to be invoked asynchronously, e.g. when the process
@@ -385,6 +413,24 @@ public class RemoteCallbackList<E extends IInterface> {
         }
 
         /**
+         * For notifying when the process hosting a callback interface has been unfrozen.
+         *
+         * @param <E> The remote callback interface type.
+         */
+        @Hide
+        public interface InterfaceUnfrozenCallback<E extends IInterface> {
+            /**
+             * Invoked when a callback interface has been unfrozen.
+             *
+             * @param remoteCallbackList the list that the interface was registered with.
+             * @param unfrozenInterface the interface that has been unfrozen.
+             * @param cookie the cookie specified on interface registration.
+             */
+            void onInterfaceUnfrozen(@NonNull RemoteCallbackList<E> remoteCallbackList,
+                    @NonNull E unfrozenInterface, @Nullable Object cookie);
+        }
+
+        /**
          * Builds and returns a {@link RemoteCallbackList}.
          *
          * @return The built {@link RemoteCallbackList} object.
@@ -396,15 +442,26 @@ public class RemoteCallbackList<E extends IInterface> {
                 // an executor.
                 executor = new HandlerExecutor(Handler.getMain());
             }
-            if (mInterfaceDiedCallback != null) {
-                return new RemoteCallbackList<E>(mFrozenCalleePolicy, mMaxQueueSize, executor) {
-                    @Override
-                    public void onCallbackDied(E deadInterface, Object cookie) {
+            return new RemoteCallbackList<E>(mFrozenCalleePolicy, mMaxQueueSize, executor) {
+                @Override
+                public void onCallbackDied(E deadInterface, Object cookie) {
+                    if (mInterfaceDiedCallback != null) {
                         mInterfaceDiedCallback.onInterfaceDied(this, deadInterface, cookie);
+                    } else {
+                        super.onCallbackDied(deadInterface, cookie);
                     }
-                };
-            }
-            return new RemoteCallbackList<E>(mFrozenCalleePolicy, mMaxQueueSize, executor);
+                }
+
+                @Override
+                public void onCallbackUnfrozen(E unfrozenInterface, Object cookie) {
+                    if (mInterfaceUnfrozenCallback != null) {
+                        mInterfaceUnfrozenCallback.onInterfaceUnfrozen(
+                                this, unfrozenInterface, cookie);
+                    } else {
+                        super.onCallbackUnfrozen(unfrozenInterface, cookie);
+                    }
+                }
+            };
         }
     }
 
@@ -445,7 +502,7 @@ public class RemoteCallbackList<E extends IInterface> {
      * </pre>
      */
     public RemoteCallbackList() {
-        this(FROZEN_CALLEE_POLICY_UNSET, DEFAULT_MAX_QUEUE_SIZE, null);
+        this(FROZEN_CALLEE_POLICY_UNSET, DEFAULT_MAX_QUEUE_SIZE, /* executor= */ null);
     }
 
     /**
@@ -597,6 +654,18 @@ public class RemoteCallbackList<E extends IInterface> {
      */
     public void onCallbackDied(E callbackInterface, Object cookie) {
         onCallbackDied(callbackInterface);
+    }
+
+    /**
+     * Called when the process hosting an interface in the list has been unfrozen.
+     *
+     * @param callbackInterface The interface whose process has been unfrozen.
+     * @param cookie The cookie object original provided to {@link #register(E, Object)}.
+     *
+     * @see #register
+     */
+    @Hide
+    public void onCallbackUnfrozen(@NonNull E callbackInterface, @Nullable Object cookie) {
     }
 
     /**
