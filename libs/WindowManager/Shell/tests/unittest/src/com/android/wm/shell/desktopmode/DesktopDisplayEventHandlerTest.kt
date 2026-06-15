@@ -46,6 +46,7 @@ import com.android.wm.shell.desktopmode.data.DesktopRepositoryInitializer.DeskRo
 import com.android.wm.shell.desktopmode.desktopfirst.DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
 import com.android.wm.shell.desktopmode.desktopfirst.DesktopDisplayModeController
 import com.android.wm.shell.desktopmode.desktopfirst.TOUCH_FIRST_DISPLAY_WINDOWING_MODE
+import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
@@ -92,6 +93,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
     @Mock private lateinit var mockShellController: ShellController
     @Mock private lateinit var mockRootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer
     @Mock private lateinit var mockDesksOrganizer: DesksOrganizer
+    @Mock private lateinit var mockDesksController: DesksController
     @Mock private lateinit var mockDesktopUserRepositories: DesktopUserRepositories
     @Mock private lateinit var mockDesktopRepository: DesktopRepository
     @Mock private lateinit var mockDesktopTasksController: DesktopTasksController
@@ -116,6 +118,8 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
         shellInit = spy(ShellInit(testExecutor))
         whenever(mockDesktopUserRepositories.current).thenReturn(mockDesktopRepository)
         whenever(mockDesktopRepository.userId).thenReturn(PRIMARY_USER_ID)
+        whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any()))
+            .thenReturn(true)
         handler =
             DesktopDisplayEventHandler(
                 shellInit,
@@ -124,6 +128,7 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
                 displayController,
                 mockRootTaskDisplayAreaOrganizer,
                 mockDesksOrganizer,
+                mockDesksController,
                 desktopRepositoryInitializer,
                 mockDesktopUserRepositories,
                 mockDesktopTasksController,
@@ -971,6 +976,37 @@ class DesktopDisplayEventHandlerTest : ShellTestCase() {
             whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
                 .thenReturn(mockPreservedDisplay)
             val preservedFocusedTaskIds = listOf(1)
+            whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
+                .thenReturn(preservedFocusedTaskIds)
+            whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
+                .thenReturn(emptyList())
+
+            handler.onDesktopModeEligibleChanged(externalDisplayId)
+            runCurrent()
+
+            verify(mockDesktopTasksController, never())
+                .restoreDisplay(
+                    eq(externalDisplayId),
+                    eq(mockPreservedDisplay),
+                    eq(PRIMARY_USER_ID),
+                )
+            verify(mockDesktopRepository, never()).removePreservedDisplay(any())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_RECONNECT_INTERACTION)
+    fun testDisplayReconnected_cannotCreateDesk_skipsReconnect() =
+        testScope.runTest {
+            desktopState.overrideDesktopModeSupportPerDisplay[externalDisplayId] = true
+            whenever(mockDesksController.canCreateDeskInDisplay(any(), any(), any()))
+                .thenReturn(false)
+
+            val mockPreservedDisplay = mock<DesktopDisplay>()
+            whenever(mockDesktopRepository.removePreservedDisplay(UNIQUE_DISPLAY_ID))
+                .thenReturn(mockPreservedDisplay)
+            val preservedFocusedTaskIds = listOf(1)
+            whenever(mockDesktopUserRepositories.getProfile(anyInt()))
+                .thenReturn(mockDesktopRepository)
             whenever(mockDesktopRepository.getPreservedTasks(mockPreservedDisplay))
                 .thenReturn(preservedFocusedTaskIds)
             whenever(mockDesktopTasksController.getExcludedFromProjectedRestoreTasks(any(), any()))
