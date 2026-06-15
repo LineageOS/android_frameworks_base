@@ -104,7 +104,7 @@ class AccessCheckDelegateHelper {
         }
     }
 
-    void stopDelegateShellPermissionIdentity(int uid) {
+    void stopDelegateShellPermissionIdentity() {
         if (UserHandle.getCallingAppId() != Process.SHELL_UID
                 && UserHandle.getCallingAppId() != Process.ROOT_UID) {
             throw new SecurityException("Only the shell can delegate its permissions");
@@ -119,7 +119,7 @@ class AccessCheckDelegateHelper {
                 return;
             }
 
-            delegate.removeShellPermissionDelegate(uid);
+            delegate.removeShellPermissionDelegate();
 
             if (!delegate.hasDelegateOrOverrides()) {
                 removeAccessCheckDelegateLPr();
@@ -127,7 +127,7 @@ class AccessCheckDelegateHelper {
         }
     }
 
-    List<String> getDelegatedShellPermissions(int uid) {
+    List<String> getDelegatedShellPermissions() {
         if (UserHandle.getCallingAppId() != Process.SHELL_UID
                 && UserHandle.getCallingAppId() != Process.ROOT_UID) {
             throw new SecurityException("Only the shell can get delegated permissions");
@@ -138,7 +138,7 @@ class AccessCheckDelegateHelper {
                 return Collections.EMPTY_LIST;
             }
 
-            return delegate.getDelegatedPermissionNames(uid);
+            return delegate.getDelegatedPermissionNames();
         }
     }
 
@@ -259,7 +259,7 @@ class AccessCheckDelegateHelper {
             AccessCheckDelegate delegate = getAccessCheckDelegateLPr(false);
             if (delegate != null) {
                 if (delegate.isDelegatePackage(uid, packageName)) {
-                    delegate.removeShellPermissionDelegate(uid);
+                    delegate.removeShellPermissionDelegate();
                 }
                 if (delegate.isDelegateAndOwnerUid(uid)) {
                     delegate.clearAllOverridePermissionStates();

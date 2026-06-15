@@ -694,13 +694,13 @@ interface IActivityManager {
      * active instrumenation. An active instrumentation is one running and
      * started from the shell.
      */
-    void stopDelegateShellPermissionIdentity(int uid);
+    void stopDelegateShellPermissionIdentity();
 
     /**
      * Method for the shell UID to get currently adopted permissions for an active instrumentation.
      * An active instrumentation is one running and started from the shell.
      */
-    List<String> getDelegatedShellPermissions(int uid);
+    List<String> getDelegatedShellPermissions();
 
     /** Returns a file descriptor that'll be closed when the system server process dies. */
     ParcelFileDescriptor getLifeMonitor();
