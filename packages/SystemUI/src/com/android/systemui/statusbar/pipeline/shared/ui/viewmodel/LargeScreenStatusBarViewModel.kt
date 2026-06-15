@@ -17,12 +17,14 @@
 package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 
 import android.graphics.RectF
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.domain.interactor.SceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.CalendarPopupViewModel
@@ -44,8 +46,19 @@ constructor(
     private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
-    /** True if the DesktopStatusBar should be visible. */
+    /**
+     * True if the DesktopStatusBar should be visible.
+     *
+     * The status bar is hidden on secondary displays when on the lock screen. Otherwise, it is
+     * visible as long as the bouncer overlay is not showing.
+     */
     val isVisible: Boolean by derivedStateOf {
+        if (
+            displayId != DEFAULT_DISPLAY && sceneInteractor.currentSceneAsState == Scenes.Lockscreen
+        ) {
+            return@derivedStateOf false
+        }
+
         Overlays.Bouncer !in sceneInteractor.currentOverlaysAsState
     }
 
