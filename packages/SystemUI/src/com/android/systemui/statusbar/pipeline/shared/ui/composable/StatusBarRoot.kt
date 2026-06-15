@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,9 +110,12 @@ import com.android.systemui.statusbar.core.StatusBarEventForwardingModernization
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.events.domain.interactor.SystemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
+import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompose
+import com.android.systemui.statusbar.notification.icon.ui.compose.NotificationIconContainer
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerStatusBarViewBinder
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder
+import com.android.systemui.statusbar.notification.icon.ui.viewmodel.NotificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.NotificationIconContainer
 import com.android.systemui.statusbar.phone.PhoneStatusBarView
 import com.android.systemui.statusbar.phone.StatusBarLocation
@@ -148,6 +152,7 @@ class StatusBarRootFactory
 @Inject
 constructor(
     private val notificationIconsBinder: NotificationIconContainerStatusBarViewBinder,
+    private val notificationIconsViewModel: NotificationIconContainerStatusBarViewModel,
     private val iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     private val clockViewModelFactory: ClockViewModel.Factory,
     private val darkIconManagerFactory: DarkIconManager.Factory,
@@ -190,6 +195,7 @@ constructor(
                                     largeScreenStatusBarViewModelFactory,
                                 statusBarViewBinder = homeStatusBarViewBinder,
                                 notificationIconsBinder = notificationIconsBinder,
+                                notificationIconsViewModel = notificationIconsViewModel,
                                 iconViewStoreFactory = iconViewStoreFactory,
                                 clockViewModelFactory = clockViewModelFactory,
                                 darkIconManagerFactory = darkIconManagerFactory,
@@ -243,6 +249,7 @@ fun StatusBarRoot(
     largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
     statusBarViewBinder: HomeStatusBarViewBinder,
     notificationIconsBinder: NotificationIconContainerStatusBarViewBinder,
+    notificationIconsViewModel: NotificationIconContainerStatusBarViewModel,
     iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
     clockViewModelFactory: ClockViewModel.Factory,
     darkIconManagerFactory: DarkIconManager.Factory,
@@ -323,7 +330,7 @@ fun StatusBarRoot(
         }
     ) {
         val displayCutoutState = LocalDisplayCutout.current
-        val largeHeadline by remember {
+        val showExpandedFormatHeadline by remember {
             // TODO(b/487716357): Update this logic
             derivedStateOf { displayCutoutState().location != CutoutLocation.CENTER }
         }
@@ -346,11 +353,11 @@ fun StatusBarRoot(
                     iconViewStore = iconViewStore,
                     appHandlesViewModel = appHandlesViewModel,
                     context = context,
+                    notificationIconsViewModel = notificationIconsViewModel,
                     headlineComposer = headlineComposer,
                     headlineViewModel = headlineViewModel,
-                ) {
-                    StatusBarHeadline.isEnabled && largeHeadline
-                }
+                    showExpandedFormatHeadline = { showExpandedFormatHeadline },
+                )
 
                 touchableExclusionRegionDisposableHandle =
                     HomeStatusBarTouchExclusionRegionBinder.bind(
@@ -366,12 +373,56 @@ fun StatusBarRoot(
                 // For notifications, first inflate the [NotificationIconContainer]
                 val notificationIconArea =
                     phoneStatusBarView.requireViewById<ViewGroup>(R.id.notification_icon_area)
-                inflater.inflate(R.layout.notification_icon_area, notificationIconArea, true)
-                // Then bind it using the icons binder
-                val notificationIconContainer =
-                    phoneStatusBarView.requireViewById<NotificationIconContainer>(
-                        R.id.notificationIcons
+                if (NotificationIconsInCompose.isEnabled) {
+                    notificationIconArea.visibility = View.GONE
+                } else {
+                    inflater.inflate(R.layout.notification_icon_area, notificationIconArea, true)
+                    // Then bind it using the icons binder
+                    val notificationIconContainer =
+                        phoneStatusBarView.requireViewById<NotificationIconContainer>(
+                            R.id.notificationIcons
+                        )
+                    notificationIconsBinder.bindWhileAttached(
+                        notificationIconContainer,
+                        context.displayId,
                     )
+
+                    if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
+                        val startSideExceptHeadsUp =
+                            phoneStatusBarView.requireViewById<LinearLayout>(
+                                R.id.status_bar_start_side_except_heads_up
+                            )
+                        val notificationIconAreaIndex =
+                            startSideExceptHeadsUp.indexOfChild(notificationIconArea)
+                        val headlineComposeView =
+                            ComposeView(context).apply {
+                                layoutParams =
+                                    LinearLayout.LayoutParams(
+                                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                                        LinearLayout.LayoutParams.MATCH_PARENT,
+                                    )
+                                setContent {
+                                    LaunchedEffect(showExpandedFormatHeadline) {
+                                        visibility =
+                                            if (showExpandedFormatHeadline) View.VISIBLE
+                                            else View.GONE
+                                    }
+                                    // TODO(b/487716357): Fix the icons jumping horizontally when
+                                    // opening app
+                                    if (showExpandedFormatHeadline) {
+                                        headlineComposer.ExpandedContent(
+                                            headlineViewModel,
+                                            modifier = Modifier,
+                                        )
+                                    }
+                                }
+                            }
+                        startSideExceptHeadsUp.addView(
+                            headlineComposeView,
+                            notificationIconAreaIndex + 1,
+                        )
+                    }
+                }
 
                 // If the flag is enabled, create and add a compose section to the end
                 // of the system_icons container
@@ -404,11 +455,6 @@ fun StatusBarRoot(
                         )
                     }
                 }
-
-                notificationIconsBinder.bindWhileAttached(
-                    notificationIconContainer,
-                    context.displayId,
-                )
 
                 bindRegionSamplingViewModel(
                     context.displayId,
@@ -443,7 +489,7 @@ fun StatusBarRoot(
                             }
                         }
                     }
-                    .thenIf(headlineViewModel != null && !largeHeadline) {
+                    .thenIf(headlineViewModel != null && !showExpandedFormatHeadline) {
                         Modifier.drawWithHeadlineScrim(headlineViewModel!!)
                     },
             onRelease = { touchableExclusionRegionDisposableHandle?.dispose() },
@@ -478,7 +524,9 @@ fun StatusBarRoot(
             }
         }
 
-        if (StatusBarHeadline.isEnabled && headlineViewModel != null && !largeHeadline) {
+        if (
+            StatusBarHeadline.isEnabled && headlineViewModel != null && !showExpandedFormatHeadline
+        ) {
             headlineComposer.Content(headlineViewModel, modifier = Modifier)
         }
     }
@@ -492,9 +540,10 @@ private fun addStartSideComposable(
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     appHandlesViewModel: AppHandlesViewModel,
     context: Context,
+    notificationIconsViewModel: NotificationIconContainerStatusBarViewModel,
     headlineComposer: Headline,
     headlineViewModel: HeadlineViewModel?,
-    showHeadline: () -> Boolean,
+    showExpandedFormatHeadline: () -> Boolean,
 ) {
     val startSideExceptHeadsUp =
         phoneStatusBarView.requireViewById<LinearLayout>(R.id.status_bar_start_side_except_heads_up)
@@ -559,57 +608,92 @@ private fun addStartSideComposable(
                         }
                     }
 
-                if (ClockModernization.isEnabled) {
+                val showClock = ClockModernization.isEnabled
+                val showNotificationIcons = NotificationIconsInCompose.isEnabled
+
+                if (showClock || showNotificationIcons) {
                     Row(
                         modifier = Modifier.fillMaxHeight(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val clockViewModel =
-                            rememberViewModel("HomeStatusBar.Clock") {
-                                clockViewModelFactory.create(AmPmStyle.Gone)
+                        if (showClock) {
+                            val clockViewModel =
+                                rememberViewModel("HomeStatusBar.Clock") {
+                                    clockViewModelFactory.create(AmPmStyle.Gone)
+                                }
+
+                            // TODO: b/509988259 - Investigate functional desktop mode test failures
+                            // when isClockVisible is a hydrated state instead of a Flow.
+                            val isClockVisible by
+                                statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
+                                    initialValue = VisibilityModel(View.VISIBLE, false)
+                                )
+
+                            clockView.visibility = View.GONE
+
+                            ModelDrivenVisibility(isClockVisible) {
+                                WithAdaptiveTint(
+                                    isDarkProvider = { bounds ->
+                                        statusBarViewModel.areaDark.isDarkTheme(bounds)
+                                    }
+                                ) { tint ->
+                                    Clock(
+                                        clockViewModel = checkNotNull(clockViewModel),
+                                        textColor = tint,
+                                        modifier =
+                                            Modifier.padding(
+                                                    start = statusBarViewModel.clockPaddingStart,
+                                                    end = 2.dp,
+                                                )
+                                                .wrapContentSize()
+                                                .onGloballyPositioned { coordinates ->
+                                                    val boundsInWindow =
+                                                        coordinates.boundsInWindow()
+                                                    val bounds =
+                                                        Rect(
+                                                            boundsInWindow.left.toInt(),
+                                                            boundsInWindow.top.toInt(),
+                                                            boundsInWindow.right.toInt(),
+                                                            boundsInWindow.bottom.toInt(),
+                                                        )
+                                                    statusBarBoundsViewModel
+                                                        .updateComposeClockBounds(bounds)
+                                                },
+                                    )
+                                }
                             }
+                        }
+                        chips()
 
-                        // TODO: b/509988259 - Investigate functional desktop mode test failures
-                        // when isClockVisible is a hydrated state instead of a Flow.
-                        val isClockVisible by
-                            statusBarViewModel.isClockVisible.collectAsStateWithLifecycle(
-                                initialValue = VisibilityModel(View.VISIBLE, false)
-                            )
-
-                        clockView.visibility = View.GONE
-
-                        ModelDrivenVisibility(isClockVisible) {
+                        if (showNotificationIcons) {
                             WithAdaptiveTint(
                                 isDarkProvider = { bounds ->
                                     statusBarViewModel.areaDark.isDarkTheme(bounds)
                                 }
                             ) { tint ->
-                                Clock(
-                                    clockViewModel = checkNotNull(clockViewModel),
-                                    textColor = tint,
-                                    modifier =
-                                        Modifier.padding(
-                                                start = statusBarViewModel.clockPaddingStart,
-                                                end = 2.dp,
-                                            )
-                                            .wrapContentSize()
-                                            .onGloballyPositioned { coordinates ->
-                                                val boundsInWindow = coordinates.boundsInWindow()
-                                                val bounds =
-                                                    Rect(
-                                                        boundsInWindow.left.toInt(),
-                                                        boundsInWindow.top.toInt(),
-                                                        boundsInWindow.right.toInt(),
-                                                        boundsInWindow.bottom.toInt(),
-                                                    )
-                                                statusBarBoundsViewModel.updateComposeClockBounds(
-                                                    bounds
-                                                )
-                                            },
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    NotificationIconContainer(
+                                        viewModel = notificationIconsViewModel,
+                                        visibility =
+                                            statusBarViewModel.isNotificationIconContainerVisible,
+                                        tint = tint,
+                                        modifier = Modifier.sysUiResTagContainer(),
+                                    )
+                                    if (
+                                        StatusBarHeadline.isEnabled &&
+                                            headlineViewModel != null &&
+                                            showExpandedFormatHeadline()
+                                    ) {
+                                        val paddingStart =
+                                            with(LocalDensity.current) { 8.sp.toDp() }
+                                        headlineComposer.ExpandedContent(
+                                            headlineViewModel,
+                                            modifier = Modifier.padding(start = paddingStart),
+                                        )
+                                    }
+                                }
                             }
                         }
-                        chips()
                     }
                 } else {
                     chips()
@@ -625,28 +709,6 @@ private fun addStartSideComposable(
             startSideExceptHeadsUp.findViewById(R.id.notification_icon_area)
         )
     startSideExceptHeadsUp.addView(composeView, notificationIconAreaIndex)
-
-    if (StatusBarHeadline.isEnabled && headlineViewModel != null) {
-        // TODO(b/487716357): Fix the icons jumping horizontally when opening app
-        val headlineComposeView =
-            ComposeView(context).apply {
-                layoutParams =
-                    LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                    )
-                setContent {
-                    val shouldShow = showHeadline()
-                    LaunchedEffect(shouldShow) {
-                        visibility = if (shouldShow) View.VISIBLE else View.GONE
-                    }
-                    if (shouldShow) {
-                        headlineComposer.ExpandedContent(headlineViewModel, modifier = Modifier)
-                    }
-                }
-            }
-        startSideExceptHeadsUp.addView(headlineComposeView, notificationIconAreaIndex + 2)
-    }
 }
 
 @VisibleForTesting

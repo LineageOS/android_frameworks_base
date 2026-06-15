@@ -38,6 +38,7 @@ import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.scene.ui.view.mockShadeRootView
 import com.android.systemui.statusbar.events.domain.interactor.systemStatusEventAnimationInteractor
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.connectedDisplaysStatusBarNotificationIconViewStoreFactory
+import com.android.systemui.statusbar.notification.icon.ui.viewmodel.notificationIconContainerStatusBarViewModel
 import com.android.systemui.statusbar.phone.ui.DarkIconManager
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.phone.ui.statusBarIconController
@@ -124,6 +125,7 @@ class StatusBarRootTest : SysuiTestCase() {
                 largeScreenStatusBarViewModelFactory = kosmos.largeScreenStatusBarViewModelFactory,
                 statusBarViewBinder = homeStatusBarViewBinder,
                 notificationIconsBinder = mock(),
+                notificationIconsViewModel = kosmos.notificationIconContainerStatusBarViewModel,
                 iconViewStoreFactory =
                     kosmos.connectedDisplaysStatusBarNotificationIconViewStoreFactory,
                 clockViewModelFactory = kosmos.clockViewModelFactory,

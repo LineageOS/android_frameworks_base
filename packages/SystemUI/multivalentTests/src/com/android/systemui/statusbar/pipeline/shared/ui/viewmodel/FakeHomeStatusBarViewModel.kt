@@ -124,8 +124,10 @@ class FakeHomeStatusBarViewModel(
 
     override val clockPaddingStart = 0.dp
 
-    override val isNotificationIconContainerVisible =
+    override val isNotificationIconContainerVisibleFlow =
         MutableStateFlow(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
+
+    override val isNotificationIconContainerVisible = isNotificationIconContainerVisibleFlow.value
 
     override val systemInfoCombinedVis =
         MutableStateFlow(

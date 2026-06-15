@@ -34,7 +34,11 @@ import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ParentDataModifierNode
+import androidx.compose.ui.node.SemanticsModifierNode
+import androidx.compose.ui.node.invalidateSemantics
 import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -57,6 +61,16 @@ import kotlinx.coroutines.launch
 /**
  * A row that lays out icons horizontally, collapsing non-fitting items into an animated overflow
  * indicator dot based on the specified [fillDirection].
+ *
+ * @param spacing the spacing between each icon
+ * @param modifier the [Modifier] to be applied to the row
+ * @param fillDirection the direction from which the row is filled with icons
+ * @param overflowColor the color of the animated overflow indicator dot
+ * @param overflowDotSize the diameter of the overflow indicator dot
+ * @param overflowDotLayoutSpace the layout space reserved for the overflow indicator dot
+ * @param iconsLimit the maximum number of icons to display before forcing an overflow, regardless
+ *   of available space
+ * @param content the content block to define icons, scoped to [EllipsizingRowScope]
  */
 @Composable
 fun NotificationIconsEllipsizingRow(
@@ -66,6 +80,7 @@ fun NotificationIconsEllipsizingRow(
     overflowColor: Color = LocalContentColor.current,
     overflowDotSize: TextUnit = 4.sp,
     overflowDotLayoutSpace: TextUnit = 12.sp,
+    iconsLimit: Int = Int.MAX_VALUE,
     content: EllipsizingRowScope.() -> Unit,
 ) {
     val layoutState = remember { IconLayoutState() }
@@ -96,12 +111,21 @@ fun NotificationIconsEllipsizingRow(
             return@Layout layout(0, 0) {}
         }
 
+        val hasLimitOverflow = measurables.size > iconsLimit
+        val measurablesToMeasure =
+            if (hasLimitOverflow) {
+                // Add one to account for the overflow dot
+                measurables.take(iconsLimit + 1)
+            } else {
+                measurables
+            }
+
         val spacingPx = spacing.roundToPx()
         val dotLayoutSpacePx = overflowDotLayoutSpace.roundToPx()
 
         // Measure all children with loose constraints to get their preferred sizes.
         val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val allPlaceables = measurables.fastMap { it.measure(childConstraints) }
+        val allPlaceables = measurablesToMeasure.fastMap { it.measure(childConstraints) }
 
         // Determine visibility and overflow based on available space.
         val measureResult: MeasureResult =
@@ -111,6 +135,7 @@ fun NotificationIconsEllipsizingRow(
                 spacingPx = spacingPx,
                 dotLayoutSpacePx = dotLayoutSpacePx,
                 fillDirection = fillDirection,
+                forceOverflow = hasLimitOverflow,
             )
 
         // Define the layout boundaries.
@@ -132,7 +157,7 @@ fun NotificationIconsEllipsizingRow(
             layoutState.previousOverflowCount = currentOverflowCount
 
             // Update the animation state of each child via their Modifier.Node.
-            measurables.fastForEachIndexed { index, measurable ->
+            measurablesToMeasure.fastForEachIndexed { index, measurable ->
                 val animationNode = measurable.parentData as? NotificationsOverflowAnimationNode
                 checkNotNull(animationNode) {
                     "Item $index in EllipsizingIconsRow is missing the required Modifier.animateOverflow()."
@@ -215,6 +240,9 @@ fun NotificationIconsEllipsizingRow(
     }
 }
 
+val OverflowingKey = SemanticsPropertyKey<Boolean>("IsOverflowing")
+var SemanticsPropertyReceiver.isOverflowing by OverflowingKey
+
 /**
  * Determines which icons fit within the constraints, prioritizing icons from the end of the list
  * (based on [fillDirection]). Also accounts for the width required by the overflow indicator.
@@ -225,11 +253,19 @@ private fun measureIcons(
     spacingPx: Int,
     dotLayoutSpacePx: Int,
     fillDirection: FillDirection,
+    forceOverflow: Boolean,
 ): MeasureResult {
     var remainingWidth = constraints.maxWidth
     // Stores indices of icons that fit, sorted from left to right.
     val visibleIconIndices = mutableListOf<Int>()
     var overflowTargetIndex: Int? = null
+
+    val forcedOverflowIndex =
+        if (forceOverflow && iconPlaceables.isNotEmpty()) {
+            iconPlaceables.size - 1
+        } else {
+            -1
+        }
 
     val iterationIndices =
         if (fillDirection == FillDirection.FromEnd) {
@@ -240,13 +276,20 @@ private fun measureIcons(
         }
 
     for (index in iterationIndices) {
+        if (index == forcedOverflowIndex) {
+            overflowTargetIndex = index
+            continue
+        }
         val placeable = iconPlaceables[index]
         // Calculate width needed, including spacing if it's not the very first icon (rightmost).
+        val needsSpacing =
+            visibleIconIndices.isNotEmpty() ||
+                (overflowTargetIndex != null && fillDirection == FillDirection.FromEnd)
         val requiredWidth =
-            if (visibleIconIndices.isEmpty()) {
-                placeable.width
-            } else {
+            if (needsSpacing) {
                 spacingPx + placeable.width
+            } else {
+                placeable.width
             }
 
         if (remainingWidth >= requiredWidth) {
@@ -404,7 +447,7 @@ private data class NotificationsOverflowAnimationElement(
 private class NotificationsOverflowAnimationNode(
     var overflowIndicatorColor: Color,
     var overflowDotSize: TextUnit,
-) : Modifier.Node(), DrawModifierNode, ParentDataModifierNode {
+) : Modifier.Node(), DrawModifierNode, ParentDataModifierNode, SemanticsModifierNode {
 
     /** Tracks whether this item is currently designated as the overflow indicator. */
     var isOverflowing = false
@@ -431,6 +474,7 @@ private class NotificationsOverflowAnimationNode(
         if (this.isOverflowing == isOverflowing) return
 
         this.isOverflowing = isOverflowing
+        invalidateSemantics()
         val targetValue =
             if (isOverflowing) VISIBILITY_TARGET_OVERFLOW else VISIBILITY_TARGET_CONTENT
 
@@ -518,4 +562,8 @@ private class NotificationsOverflowAnimationNode(
      */
     override fun Density.modifyParentData(parentData: Any?) =
         this@NotificationsOverflowAnimationNode
+
+    override fun SemanticsPropertyReceiver.applySemantics() {
+        isOverflowing = this@NotificationsOverflowAnimationNode.isOverflowing
+    }
 }
