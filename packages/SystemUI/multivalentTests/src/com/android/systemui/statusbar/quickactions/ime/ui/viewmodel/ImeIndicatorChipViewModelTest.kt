@@ -101,7 +101,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
-    fun chip_showInputMethodPicker_isSelected() =
+    fun chip_showInputMethodPickerOnSameDisplay_isSelected() =
         kosmos.runTest {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
             fakeInputMethodRepository.showInputMethodPicker(
@@ -120,6 +120,24 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
             fakeInputMethodRepository.hideInputMethodPicker(Display.DEFAULT_DISPLAY)
+
+            val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
+            assertThat(chip.isSelected).isFalse()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
+    fun chip_showInputMethodPickerOnDifferentDisplay_isNotSelected() =
+        kosmos.runTest {
+            fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
+
+            val anotherDisplayId = 2
+            assertThat(anotherDisplayId).isNotEqualTo(Display.DEFAULT_DISPLAY)
+            fakeInputMethodRepository.showInputMethodPicker(
+                showAuxiliarySubtypes = true,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                anotherDisplayId,
+            )
 
             val chip = assertIs<QuickActionChipModel.LaunchChip>(underTest.chip)
             assertThat(chip.isSelected).isFalse()

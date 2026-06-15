@@ -19,6 +19,7 @@ package com.android.systemui.inputmethod.data.repository
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
@@ -263,16 +264,20 @@ class InputMethodRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun isStatusBarChipInputMethodPickerShown_forwardsResult() =
+    fun statusBarChipInputMethodPickerDisplayId_forwardsResult() =
         testScope.runTest {
+            assertThat(DISPLAY_ID).isNotEqualTo(Display.INVALID_DISPLAY)
             imeSwitcherMenuRepository.stub {
-                on { isStatusBarChipImeSwitcherMenuVisible(eq(USER_HANDLE.identifier)) }
-                    .thenReturn(flowOf(false, true, false))
+                on { statusBarChipImeSwitcherMenuDisplayId(eq(USER_HANDLE.identifier)) }
+                    .thenReturn(
+                        flowOf(Display.INVALID_DISPLAY, DISPLAY_ID, Display.INVALID_DISPLAY)
+                    )
             }
 
             val results by
-                collectValues(underTest.isStatusBarChipInputMethodPickerShown(USER_HANDLE))
-            assertThat(results).isEqualTo(listOf(false, true, false))
+                collectValues(underTest.statusBarChipInputMethodPickerDisplayId(USER_HANDLE))
+            assertThat(results)
+                .isEqualTo(listOf(Display.INVALID_DISPLAY, DISPLAY_ID, Display.INVALID_DISPLAY))
         }
 
     @Test

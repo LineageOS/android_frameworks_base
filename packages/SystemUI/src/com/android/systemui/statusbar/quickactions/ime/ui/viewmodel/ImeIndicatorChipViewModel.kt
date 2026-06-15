@@ -150,7 +150,8 @@ constructor(
                         )
                     }
             },
-            isSelected = model.isInputMethodPickerShown,
+            isSelected =
+                model.isInputMethodPickerShown && model.inputMethodPickerDisplayId == displayId,
             contentDescription =
                 ContentDescription.Resource(
                     R.string.accessibility_status_bar_input_method_indicator

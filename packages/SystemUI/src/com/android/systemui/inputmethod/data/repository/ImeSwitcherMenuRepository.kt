@@ -25,6 +25,7 @@ import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
 import android.util.SparseArray
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
@@ -85,9 +86,11 @@ interface ImeSwitcherMenuRepository {
     fun unregisterModelChangeListener(listener: ModelChangeListener)
 
     /**
-     * Tracks whether the IME Switcher Menu with StatusBar chip entry point is being shown.
+     * Tracks ID of the display where the user's IME Switcher Menu with StatusBar chip entry point
+     * is being shown. [Display.INVALID_DISPLAY] indicates that the user's IME Switcher Menu with
+     * StatusBar chip entry point is not being shown.
      *
-     * @param user The ID of the user whose IME Switcher Menu's status needs to be tracked.
+     * @param userId The ID of the user whose IME Switcher Menu's status needs to be tracked.
      */
     // IME Switcher Menu's visibility status is sent to IMF (via notifyVisibilityChanged) then
     // canonically maintained there, not here in SystemUI (internal UI impl). For expediency, the
@@ -95,7 +98,7 @@ interface ImeSwitcherMenuRepository {
     // opening the Menu as if it were a StatusBar popup), to mimic PopupChip behaviour.
     // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
     // IME Switcher Menu, once the latter is embeddable, then dismantle this workaround.
-    fun isStatusBarChipImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean>
+    fun statusBarChipImeSwitcherMenuDisplayId(@UserIdInt userId: Int): Flow<Int>
 
     /**
      * Notifies when the IME Switcher Menu visibility changed for the given user on the given
@@ -146,8 +149,13 @@ constructor(
     /** The stored models for each userId. */
     private val models = SparseArray<ImeSwitcherMenuModel>()
 
-    /** Flow of IDs of users whose IME Switcher Menu with StatusBar chip entry point is visible. */
-    private val userIdsWithStatusBarChipPickersVisible = MutableStateFlow(emptySet<Int>())
+    /**
+     * Flow of userId->displayId mappings indicating the display where each user's IME Switcher Menu
+     * with StatusBar chip entry point is visible. Absence of an entry for a userId indicates that
+     * the user's IME Switcher Menu with StatusBar chip entry point is not visible.
+     */
+    private val userIdsToDisplayIdsWithStatusBarChipPickersVisible =
+        MutableStateFlow(SparseArray<Int>())
 
     /** The listeners to be notified when the model tied to a user has changed. */
     private val modelChangeListeners = CopyOnWriteArrayList<ModelChangeListener>()
@@ -182,9 +190,9 @@ constructor(
         modelChangeListeners.remove(listener)
     }
 
-    override fun isStatusBarChipImeSwitcherMenuVisible(@UserIdInt userId: Int): Flow<Boolean> {
-        return userIdsWithStatusBarChipPickersVisible
-            .map { it.contains(userId) }
+    override fun statusBarChipImeSwitcherMenuDisplayId(@UserIdInt userId: Int): Flow<Int> {
+        return userIdsToDisplayIdsWithStatusBarChipPickersVisible
+            .map { it[userId] ?: Display.INVALID_DISPLAY }
             .distinctUntilChanged()
     }
 
@@ -198,9 +206,12 @@ constructor(
         // Also tracks info here, besides the canonical in IMF (received via onVisibilityChanged
         // below, then tracked & used in IMF). Used as workaround for highlight of IME StatusBar
         // LaunchChip (that opens IME Picker as if it were a popup), to mimic PopupChip behaviour.
-        userIdsWithStatusBarChipPickersVisible.update { it ->
-            if (visible && models[userId]?.hasStatusBarChipEntryPoint() == true) (it + userId)
-            else (it - userId)
+        userIdsToDisplayIdsWithStatusBarChipPickersVisible.update { it ->
+            it.clone().apply {
+                if (visible && models[userId]?.hasStatusBarChipEntryPoint() == true)
+                    put(userId, displayId)
+                else remove(userId)
+            }
         }
 
         try {

@@ -17,6 +17,7 @@
 package com.android.systemui.inputmethod.data.repository
 
 import android.os.UserHandle
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import com.android.systemui.dagger.SysUISingleton
@@ -36,7 +37,8 @@ class FakeInputMethodRepository : InputMethodRepository {
 
     private var usersToEnabledInputMethods: MutableMap<Int, Flow<InputMethodModel>> = mutableMapOf()
 
-    private val _isStatusBarChipInputMethodPickerShown = MutableStateFlow<Boolean>(false)
+    private val _statusBarChipInputMethodPickerDisplayId =
+        MutableStateFlow<Int>(Display.INVALID_DISPLAY)
 
     var selectedInputMethodSubtypes = listOf<InputMethodModel.Subtype>()
 
@@ -88,7 +90,7 @@ class FakeInputMethodRepository : InputMethodRepository {
         inputMethodPickerShownDisplayId = displayId
 
         if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
-            _isStatusBarChipInputMethodPickerShown.update { true }
+            _statusBarChipInputMethodPickerDisplayId.update { displayId }
         }
     }
 
@@ -111,13 +113,13 @@ class FakeInputMethodRepository : InputMethodRepository {
         // treats InputMethodPicker as global singleton.
         inputMethodPickerShownEntryPoint = null
         inputMethodPickerShownDisplayId = null
-        _isStatusBarChipInputMethodPickerShown.update { false }
+        _statusBarChipInputMethodPickerDisplayId.update { Display.INVALID_DISPLAY }
     }
 
-    override fun isStatusBarChipInputMethodPickerShown(user: UserHandle): Flow<Boolean> {
+    override fun statusBarChipInputMethodPickerDisplayId(user: UserHandle): Flow<Int> {
         // In real impl, InputMethodPicker is per-user singleton. However, FakeInputMethodRepository
         // treats InputMethodPicker as global singleton, so "user" param is ignored here.
-        return _isStatusBarChipInputMethodPickerShown.asStateFlow()
+        return _statusBarChipInputMethodPickerDisplayId.asStateFlow()
     }
 
     override suspend fun getCurrentImeLanguageSettingsIntent(

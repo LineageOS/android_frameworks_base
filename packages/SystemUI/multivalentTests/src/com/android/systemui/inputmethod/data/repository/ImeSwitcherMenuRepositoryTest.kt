@@ -17,6 +17,7 @@
 package com.android.systemui.inputmethod.data.repository
 
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -88,80 +89,104 @@ class ImeSwitcherMenuRepositoryTest : SysuiTestCase() {
         }
 
     /**
-     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow reflects notifyVisibilityChanged()
+     * Verifies that statusBarChipImeSwitcherMenuDisplayId() Flow reflects notifyVisibilityChanged()
      * updates for StatusBar chip entry point.
      */
     @Test
-    fun isStatusBarChipImeSwitcherMenuVisible_statusBarChipEntryPoint() =
+    fun statusBarChipImeSwitcherMenuDisplayId_statusBarChipEntryPoint() =
         testScope.runTest {
+            assertThat(listOf(DISPLAY_ID, DISPLAY_ID_2, Display.INVALID_DISPLAY))
+                .containsNoDuplicates()
             val model =
                 MODEL.copy(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP)
-            underTest.updateModelInternal(USER_ID, model)
-            underTest.updateModelInternal(USER_ID_2, model)
 
-            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
+            val result by collectLastValue(underTest.statusBarChipImeSwitcherMenuDisplayId(USER_ID))
             val result2 by
-                collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID_2))
+                collectLastValue(underTest.statusBarChipImeSwitcherMenuDisplayId(USER_ID_2))
 
-            assertThat(result).isEqualTo(false)
-            assertThat(result2).isEqualTo(false)
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
+            assertThat(result2).isEqualTo(Display.INVALID_DISPLAY)
 
+            // Showing ImeSwitcherMenu of USER_ID on DISPLAY_ID
+            underTest.updateModelInternal(USER_ID, model)
             underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
 
-            assertThat(result).isEqualTo(true)
-            assertThat(result2).isEqualTo(false)
+            assertThat(result).isEqualTo(DISPLAY_ID)
+            assertThat(result2).isEqualTo(Display.INVALID_DISPLAY)
 
-            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID_2)
+            // Showing ImeSwitcherMenu of USER_ID_2 on DISPLAY_ID_2
+            underTest.updateModelInternal(USER_ID_2, model)
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID_2, USER_ID_2)
+
+            assertThat(result).isEqualTo(DISPLAY_ID)
+            assertThat(result2).isEqualTo(DISPLAY_ID_2)
+
+            // Hiding ImeSwitcherMenu of USER_ID on DISPLAY_ID
             underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID, USER_ID)
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
+            assertThat(result2).isEqualTo(DISPLAY_ID_2)
 
-            assertThat(result).isEqualTo(false)
-            assertThat(result2).isEqualTo(true)
+            // Showing ImeSwitcherMenu of USER_ID on DISPLAY_ID_2
+            underTest.updateModelInternal(USER_ID, model)
+            underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID_2, USER_ID)
 
-            underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID, USER_ID_2)
+            assertThat(result).isEqualTo(DISPLAY_ID_2)
+            assertThat(result2).isEqualTo(DISPLAY_ID_2)
 
-            assertThat(result).isEqualTo(false)
-            assertThat(result2).isEqualTo(false)
+            // Hiding ImeSwitcherMenu of USER_ID_2 on DISPLAY_ID_2
+            underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID_2, USER_ID_2)
+            assertThat(result).isEqualTo(DISPLAY_ID_2)
+            assertThat(result2).isEqualTo(Display.INVALID_DISPLAY)
+
+            // Hiding ImeSwitcherMenu of USER_ID on DISPLAY_ID_2
+            underTest.notifyVisibilityChanged(visible = false, DISPLAY_ID_2, USER_ID)
+
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
+            assertThat(result2).isEqualTo(Display.INVALID_DISPLAY)
         }
 
     /**
-     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow does not include
+     * Verifies that statusBarChipImeSwitcherMenuDisplayId() Flow does not include
      * notifyVisibilityChanged() updates for default entry point.
      */
     @Test
-    fun isStatusBarChipImeSwitcherMenuVisible_defaultEntryPoint() =
+    fun statusBarChipImeSwitcherMenuDisplayId_defaultEntryPoint() =
         testScope.runTest {
+            assertThat(DISPLAY_ID).isNotEqualTo(Display.INVALID_DISPLAY)
             underTest.updateModelInternal(USER_ID, MODEL)
 
-            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
-            assertThat(result).isEqualTo(false)
+            val result by collectLastValue(underTest.statusBarChipImeSwitcherMenuDisplayId(USER_ID))
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
 
             underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
-            assertThat(result).isEqualTo(false)
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
         }
 
     /**
-     * Verifies that isStatusBarChipImeSwitcherMenuVisible() Flow does not include
+     * Verifies that statusBarChipImeSwitcherMenuDisplayId() Flow does not include
      * notifyVisibilityChanged() updates for QuickSettings entry point.
      */
     @Test
-    fun isStatusBarChipImeSwitcherMenuVisible_quickSettingsEntryPoint() =
+    fun statusBarChipImeSwitcherMenuDisplayId_quickSettingsEntryPoint() =
         testScope.runTest {
+            assertThat(DISPLAY_ID).isNotEqualTo(Display.INVALID_DISPLAY)
             underTest.updateModelInternal(
                 USER_ID,
                 MODEL.copy(entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS),
             )
 
-            val result by collectLastValue(underTest.isStatusBarChipImeSwitcherMenuVisible(USER_ID))
-            assertThat(result).isEqualTo(false)
+            val result by collectLastValue(underTest.statusBarChipImeSwitcherMenuDisplayId(USER_ID))
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
 
             underTest.notifyVisibilityChanged(visible = true, DISPLAY_ID, USER_ID)
-            assertThat(result).isEqualTo(false)
+            assertThat(result).isEqualTo(Display.INVALID_DISPLAY)
         }
 
     companion object {
         private const val USER_ID = 100
         private const val USER_ID_2 = 200
         private const val DISPLAY_ID = 1
+        private const val DISPLAY_ID_2 = 2
 
         private val MODEL =
             ImeSwitcherMenuModel(
