@@ -343,6 +343,9 @@ public abstract class ContextInsight {
         b.putParcelableArrayList(KEY_TOKENS, new ArrayList<>(mTokens));
         b.putBundle(KEY_INSIGHT_DATA, toBundleImpl(includeHints));
         b.putLong(KEY_CREATION_TIME, mCreationTime.toEpochMilli());
+        b.putString(KEY_PUBLISHING_COMPONENT_ID,
+                mPublisherComponentId != null ? mPublisherComponentId.toString() : null);
+        b.putLong(KEY_PUBLISHED_TIMESTAMP, mPublishedTimestamp.toEpochMilli());
         return b;
     }
 
@@ -390,7 +393,7 @@ public abstract class ContextInsight {
                 bundle.getParcelableArrayList(KEY_TOKENS, Token.class),
                 Instant.ofEpochMilli(bundle.getLong(KEY_CREATION_TIME)),
                 bundle.getParcelable(KEY_ATTRIBUTION, AttributionDetails.class),
-                bundle.containsKey(KEY_PUBLISHING_COMPONENT_ID)
+                bundle.getString(KEY_PUBLISHING_COMPONENT_ID) != null
                         ? UUID.fromString(bundle.getString(KEY_PUBLISHING_COMPONENT_ID)) : null,
                 Instant.ofEpochMilli(bundle.getLong(KEY_PUBLISHED_TIMESTAMP)));
 
