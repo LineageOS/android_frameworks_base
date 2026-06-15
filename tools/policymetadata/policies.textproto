@@ -105,8 +105,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "ASSIST_CONTENT"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "DataLeakPrevention"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -116,13 +116,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.AssistContentValue"
+      int_def_name: "android.app.admin.policy.DataLeakPrevention.AssistContentValue"
       documentation: "Possible values for {@link #ASSIST_CONTENT}. "
       values {
         field_name {
           field_name: "ASSIST_CONTENT_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Assist content is disallowed."
@@ -130,8 +130,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "ASSIST_CONTENT_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Assist content is allowed."
@@ -575,12 +575,12 @@ policy_metadata {
     class_name: "Integer"
     package_name: "java.lang"
   }
-  documentation: "Policy that controls whether network logging is enabled or disabled.\n\n<p> Network logs contain DNS lookup and connect() library call events. The following library\n    functions are recorded while network logging is active:\n    <ul>\n      <li>{@code getaddrinfo()}</li>\n      <li>{@code gethostbyname()}</li>\n      <li>{@code connect()}</li>\n    </ul>\n\n<p> Network logging is a low-overhead tool for forensics but it is not guaranteed to use\n    full system call logging; event reporting is enabled by default for all processes but not\n    strongly enforced.\n    Events from applications using alternative implementations of libc, making direct kernel\n    calls, or deliberately obfuscating traffic may not be recorded.\n\n<p> Some common network events may not be reported. For example:\n    <ul>\n      <li>Applications may hardcode IP addresses to reduce the number of DNS lookups, or use\n          an alternative system for name resolution, and so avoid calling\n          {@code getaddrinfo()} or {@code gethostbyname}.</li>\n      <li>Applications may use datagram sockets for performance reasons, for example\n          for a game client. Calling {@code connect()} is unnecessary for this kind of\n          socket, so it will not trigger a network event.</li>\n    </ul>\n\n<p> It is possible to directly intercept layer 3 traffic leaving the device using an\n    always-on VPN service.\n    See {@link DevicePolicyManager#setAlwaysOnVpnPackage}\n    and {@link android.net.VpnService} for details.\n\n<p><strong>Note:</strong> The device owner won't be able to retrieve network logs if there\nare unaffiliated secondary users or profiles on the device, regardless of whether the\nfeature is enabled. Logs will be discarded if the internal buffer fills up while waiting for\nall users to become affiliated. Therefore it's recommended that affiliation ids are set for\nnew users as soon as possible after provisioning via\n{@link DevicePolicyManager#setAffiliationIds}.\n\n@see DevicePolicyManager#setAffiliationIds\n@see DevicePolicyManager#retrieveNetworkLogs"
+  documentation: "Policy that controls whether network logging is enabled or disabled.\n\n<p> Network logs contain DNS lookup and connect() library call events. The following library\n    functions are recorded while network logging is active:\n    <ul>\n      <li>{@code getaddrinfo()}</li>\n      <li>{@code gethostbyname()}</li>\n      <li>{@code connect()}</li>\n    </ul>\n\n<p> Network logging is a low-overhead tool for forensics but it is not guaranteed to use\n    full system call logging; event reporting is enabled by default for all processes but not\n    strongly enforced.\n    Events from applications using alternative implementations of libc, making direct kernel\n    calls, or deliberately obfuscating traffic may not be recorded.\n\n<p> Some common network events may not be reported. For example:\n    <ul>\n      <li>Applications may hardcode IP addresses to reduce the number of DNS lookups, or use\n          an alternative system for name resolution, and so avoid calling\n          {@code getaddrinfo()} or {@code gethostbyname}.</li>\n      <li>Applications may use datagram sockets for performance reasons, for example\n          for a game client. Calling {@code connect()} is unnecessary for this kind of\n          socket, so it will not trigger a network event.</li>\n    </ul>\n\n<p> It is possible to directly intercept layer 3 traffic leaving the device using an\n    always-on VPN service.\n    See {@link DevicePolicyManager#setAlwaysOnVpnPackage}\n    and {@link android.net.VpnService} for details.\n\n<p><strong>Note:</strong> The device owner won\'t be able to retrieve network logs if there\nare unaffiliated secondary users or profiles on the device, regardless of whether the\nfeature is enabled. Logs will be discarded if the internal buffer fills up while waiting for\nall users to become affiliated. Therefore it\'s recommended that affiliation ids are set for\nnew users as soon as possible after provisioning via\n{@link DevicePolicyManager#setAffiliationIds}.\n\n@see DevicePolicyManager#setAffiliationIds\n@see DevicePolicyManager#retrieveNetworkLogs"
   type_specific_metadata {
     enum_metadata {
       default_value: 2
       int_def_name: "android.app.admin.policy.Reporting.NetworkLoggingValue"
-      documentation: "Possible values for {@link #NETWORK_LOGGING}.\n\n@hide"
+      documentation: "Possible values for {@link #NETWORK_LOGGING}."
       values {
         field_name {
           field_name: "NETWORK_LOGGING_ENABLED"
@@ -724,8 +724,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "SCREEN_CAPTURE"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "DataLeakPrevention"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -735,13 +735,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.ScreenCaptureValue"
+      int_def_name: "android.app.admin.policy.DataLeakPrevention.ScreenCaptureValue"
       documentation: "Possible values {@link SCREEN_CAPTURE} "
       values {
         field_name {
           field_name: "SCREEN_CAPTURE_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Screen capture is disallowed. See {@link android.view.Display#FLAG_SECURE} for more details\non how blocking works."
@@ -749,8 +749,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "SCREEN_CAPTURE_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Screen capture is allowed."
@@ -776,8 +776,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "UNIVERSAL_CLIPBOARD"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "DataLeakPrevention"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -787,13 +787,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.UniversalClipboardValue"
+      int_def_name: "android.app.admin.policy.DataLeakPrevention.UniversalClipboardValue"
       documentation: "Possible values {@link UNIVERSAL_CLIPBOARD} "
       values {
         field_name {
           field_name: "UNIVERSAL_CLIPBOARD_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Universal Clipboard is disallowed, preventing clip data being shared user\'s other devices"
@@ -801,8 +801,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "UNIVERSAL_CLIPBOARD_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "DataLeakPrevention"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Universal Clipboard is allowed, allowing user to opt in clip data sharing among other user\nowned devices."
@@ -1180,7 +1180,14 @@ policy_groups {
     class_name: "ApplicationManagement"
     package_name: "android.app.admin.policy"
   }
-  documentation: "Class containing application management policies."
+  documentation: "Application related policies that affect all applications on the device."
+}
+policy_groups {
+  class_name {
+    class_name: "DataLeakPrevention"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Policies that allow the admin to prevent data leaks."
 }
 policy_groups {
   class_name {
@@ -1195,4 +1202,11 @@ policy_groups {
     package_name: "android.app.admin.policy"
   }
   documentation: "Policies related to device connectivity management."
+}
+policy_groups {
+  class_name {
+    class_name: "Reporting"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Class containing policy definitions for Reporting."
 }
