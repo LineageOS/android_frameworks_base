@@ -263,14 +263,15 @@ class InputMethodRepositoryTest : SysuiTestCase() {
         }
 
     @Test
-    fun isInputMethodPickerShown_forwardsResult() =
+    fun isStatusBarChipInputMethodPickerShown_forwardsResult() =
         testScope.runTest {
             imeSwitcherMenuRepository.stub {
-                on { isImeSwitcherMenuVisible(eq(USER_HANDLE.identifier)) }
+                on { isStatusBarChipImeSwitcherMenuVisible(eq(USER_HANDLE.identifier)) }
                     .thenReturn(flowOf(false, true, false))
             }
 
-            val results by collectValues(underTest.isInputMethodPickerShown(USER_HANDLE))
+            val results by
+                collectValues(underTest.isStatusBarChipInputMethodPickerShown(USER_HANDLE))
             assertThat(results).isEqualTo(listOf(false, true, false))
         }
 
