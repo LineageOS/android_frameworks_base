@@ -277,6 +277,15 @@ private constructor(
             else -> error("Expected Non-null window decoration")
         }
 
+    /** Updates the window decor's [RunningTaskInfo] without triggering a relayout. */
+    fun updateTaskInfo(taskInfo: RunningTaskInfo) {
+        when {
+            defaultWindowDecor != null -> requireDefaultWindowDecor().taskInfo = taskInfo
+            desktopWindowDecor != null -> requireDesktopWindowDecor().mTaskInfo = taskInfo
+            captionWindowDecoration != null -> requireCaptionWindowDecor().mTaskInfo = taskInfo
+        }
+    }
+
     /**
      * Returns a [SurfaceControlPropertyValuesHolder] that contains any animation of the task
      * surface properties. Callers are responsible to run it synchronously with the pending

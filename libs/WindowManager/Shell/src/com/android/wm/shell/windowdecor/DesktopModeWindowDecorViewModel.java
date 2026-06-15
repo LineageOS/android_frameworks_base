@@ -713,6 +713,22 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             removeTaskFromEventReceiver(oldTaskInfo.displayId);
             incrementEventReceiverTasks(taskInfo.displayId);
         }
+
+        if (Flags.deferWindowDecorRelayoutDuringToggleResize()
+                && mDesktopTasksController.isToggleResizing(taskInfo.taskId)) {
+            // Defer relayout until the transition finishes to avoid flickering/glitches.
+            // During a toggle-resize transition (maximize/restore/snap), if we relayout the
+            // decoration immediately in response to onTaskInfoChanged, it will render the new
+            // decoration state at the target bounds before the transition animation starts, causing
+            // it to leak on screen. By deferring, we keep the decoration in its start state, so it
+            // is correctly hidden with the leash, and only update it when the transition ends.
+            ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                    "deferWindowDecorRelayoutDuringToggleResize: Deferring relayout for taskId=%d",
+                    taskInfo.taskId);
+            decoration.updateTaskInfo(taskInfo);
+            return;
+        }
+
         // Pass the current global focus status to avoid updates outside of a ShellTransition.
         decoration.relayout(
                 taskInfo, decoration.getHasGlobalFocus(), decoration.getExclusionRegion());
@@ -2197,9 +2213,37 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         public void onAnimationEnd(int taskId) {
             final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
             if (decoration == null) return;
+            // Trigger the deferred relayout now that the transition is finished and the task
+            // is at its final bounds.
+            if (Flags.deferWindowDecorRelayoutDuringToggleResize()) {
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                        "deferWindowDecorRelayoutDuringToggleResize: Triggering deferred relayout"
+                                + " for taskId=%d", taskId);
+                decoration.relayout(
+                        decoration.getTaskInfo(),
+                        decoration.getHasGlobalFocus(),
+                        decoration.getExclusionRegion());
+            }
             decoration.hideResizeVeil();
             decoration.setAnimatingTaskResizeOrReposition(false);
             decoration.requestFocusMaximizeButton();
+        }
+
+        @Override
+        public void onTransitionConsumed(int taskId) {
+            final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskId);
+            if (decoration == null) return;
+            decoration.setAnimatingTaskResizeOrReposition(false);
+            // Trigger the deferred relayout now that the transition is finished.
+            if (Flags.deferWindowDecorRelayoutDuringToggleResize()) {
+                ProtoLog.d(WM_SHELL_DESKTOP_MODE,
+                        "deferWindowDecorRelayoutDuringToggleResize: Triggering deferred relayout"
+                                + " for taskId=%d due to transition consumed", taskId);
+                decoration.relayout(
+                        decoration.getTaskInfo(),
+                        decoration.getHasGlobalFocus(),
+                        decoration.getExclusionRegion());
+            }
         }
     }
 
