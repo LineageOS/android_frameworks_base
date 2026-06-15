@@ -305,6 +305,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (mShouldBlurBehind && mBlurDrawable == null) {
             mBlurDrawable = getViewRootImpl().createBackgroundBlurDrawable();
             mBlurDrawable.setBlurRadius(mBlurRadius);
+            mBlurDrawable.setXfermode(null);
             updateBackgroundRadii();
             mBlurDrawable.setVisible(false, false);
         }
