@@ -138,7 +138,6 @@ public class BubbleTransitions {
     final Map<IBinder, TransitionHandler> mPendingEnterTransitions =
             new HashMap<>();
 
-    @VisibleForTesting
     // Map of a running transition token to the associated transition handler
     final Map<IBinder, TransitionHandler> mEnterTransitions =
             new HashMap<>();
