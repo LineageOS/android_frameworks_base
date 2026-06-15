@@ -519,7 +519,7 @@ class UserUsageStatsService {
                 results = new ArrayList<>();
             }
             mDatabase.filterStats(currentStats);
-            combiner.combine(currentStats, true, results);
+            combiner.combine(currentStats, true, results, checkAndGetTimeLocked());
         }
 
         if (DEBUG) {
@@ -867,6 +867,15 @@ class UserUsageStatsService {
                             IntervalStats stats,
                             boolean mutable,
                             List<AppUsageDuration> accumulatedResult) {
+                        return combine(stats, mutable, accumulatedResult, /* queryTimeMillis= */ 0);
+                    }
+
+                    @Override
+                    public boolean combine(
+                            IntervalStats stats,
+                            boolean mutable,
+                            List<AppUsageDuration> accumulatedResult,
+                            long queryTimeMillis) {
                         if (stats.packageStats == null) {
                             return true;
                         }
@@ -886,11 +895,20 @@ class UserUsageStatsService {
                         final int statCount = stats.packageStats.size();
                         for (int i = 0; i < statCount; i++) {
                             final UsageStats usageStats = stats.packageStats.valueAt(i);
-                            if (usageStats.mTotalTimeVisible > 0) {
+                            long totalTimeVisible = usageStats.mTotalTimeVisible;
+
+                            // If these are the live in-memory stats, add partial usage for running
+                            // apps
+                            if (mutable && usageStats.hasVisibleActivity()) {
+                                totalTimeVisible +=
+                                        Math.max(0, queryTimeMillis - usageStats.mLastTimeVisible);
+                            }
+
+                            if (totalTimeVisible > 0) {
                                 final AppUsageDuration appUsageDuration =
                                         new AppUsageDuration(
                                                 usageStats.mPackageName,
-                                                usageStats.mTotalTimeVisible,
+                                                totalTimeVisible,
                                                 appUsageDurationStart.toEpochMilli(),
                                                 appUsageDurationEnd.toEpochMilli());
                                 accumulatedResult.add(appUsageDuration);

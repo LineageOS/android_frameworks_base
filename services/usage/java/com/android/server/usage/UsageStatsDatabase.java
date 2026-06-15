@@ -837,6 +837,29 @@ public class UsageStatsDatabase {
          * is returned, then combine will no longer be called.
          */
         boolean combine(IntervalStats stats, boolean mutable, List<T> accumulatedResult);
+
+        /**
+         * Implementations should extract interesting information from <code>stats</code> and add it
+         * to the <code>accumulatedResult</code> list.
+         *
+         * <p>If the <code>stats</code> object is mutable, <code>mutable</code> will be true, which
+         * means you should make a copy of the data before adding it to the <code>accumulatedResult
+         * </code> list.
+         *
+         * @param stats The {@link IntervalStats} object selected.
+         * @param mutable Whether or not the data inside the stats object is mutable.
+         * @param accumulatedResult The list to which to add extracted data.
+         * @param queryTimeMillis The time at which the query was made, in milliseconds.
+         * @return Whether or not to continue providing new stats to this combiner. If {@code false}
+         *     is returned, then combine will no longer be called.
+         */
+        default boolean combine(
+                IntervalStats stats,
+                boolean mutable,
+                List<T> accumulatedResult,
+                long queryTimeMillis) {
+            return combine(stats, mutable, accumulatedResult);
+        }
     }
 
     /**

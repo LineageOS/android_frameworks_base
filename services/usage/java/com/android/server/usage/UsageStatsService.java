@@ -461,6 +461,14 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+    @VisibleForTesting
+    void putUserUsageStatsServiceForTest(int userId, UserUsageStatsService service) {
+        synchronized (mLock) {
+            mUserState.put(userId, service);
+            mUserUnlockedStates.add(userId);
+        }
+    }
+
     @Override
     public void onBootPhase(int phase) {
         mAppStandby.onBootPhase(phase);
