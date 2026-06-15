@@ -234,7 +234,13 @@ class FullscreenHeaderController(
         combine(isStatusBarHovered, isCaptionHovered, isMenuOpen) { statusBar, caption, menuOpen ->
                 statusBar || caption || menuOpen
             }
-            .debounce(HEADER_GESTURE_DELAY_MS)
+            .debounce(
+                if (Flags.reduceHeaderAndTaskbarRevealDelay()) {
+                    NEW_HEADER_GESTURE_DELAY_MS
+                } else {
+                    HEADER_GESTURE_DELAY_MS
+                }
+            )
             .stateIn(
                 scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
@@ -810,7 +816,9 @@ class FullscreenHeaderController(
         // LINT.IfChange
         // MOUSE_GESTURE_DELAY_MS from DisplayPolicy.java
         const val HEADER_GESTURE_DELAY_MS: Long = 500L
-        // LINT.ThenChange(//frameworks/base/services/core/java/com/android/server/wm/DisplayPolicy.java)
+        // New delay used with the reduce_header_and_taskbar_reveal_delay flag
+        const val NEW_HEADER_GESTURE_DELAY_MS: Long = 200L
+        // LINT.ThenChange(/services/core/java/com/android/server/wm/DisplayPolicy.java)
 
         @VisibleForTesting
         const val INITIAL_VISIBLE_FOR_CUSTOMIZATION_DELAY_MS: Long = HEADER_GESTURE_DELAY_MS
