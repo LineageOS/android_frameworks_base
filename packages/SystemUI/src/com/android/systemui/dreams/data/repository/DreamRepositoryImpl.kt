@@ -195,7 +195,11 @@ constructor(
         return try {
             block()
         } catch (e: Exception) {
-            if (e is RemoteException || e.cause is RemoteException) {
+            if (
+                e is RemoteException ||
+                    e.cause is RemoteException ||
+                    e is UnsupportedOperationException
+            ) {
                 Log.e(TAG, errorMessage, e)
                 defaultValue
             } else {
