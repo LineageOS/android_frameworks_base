@@ -111,10 +111,11 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Tu administrador de TI bloquea las capturas de pantalla"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Copiar"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Copiar captura de pantalla en el portapapeles"</string>
-    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
-    <skip />
+    <string name="screenshot_copied_label" msgid="8377141745994076903">"Captura copiada"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar captura de pantalla"</string>
+    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
+    <skip />
     <string name="screenshot_share_label" msgid="1653061117238861559">"Compartir"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Compartir captura"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capturar más"</string>
@@ -503,8 +504,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Buscando dispositivos…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"No hay conexión Ethernet ni Wi-Fi"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Desconectar"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"Audio"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"El micrófono actual es"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Salida"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Entrada"</string>
@@ -525,6 +525,8 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Activando…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Ahorro de datos act."</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# dispositivo}many{# dispositivos}other{# dispositivos}}"</string>
+    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
+    <skip />
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Linterna"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Cámara en uso"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Intensidad de la linterna"</string>
@@ -1126,12 +1128,13 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Desplazarse por las apps recientes (adelante)"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Desplazarse por las apps recientes (atrás)"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Alterna el enfoque entre las ventanas del sistema"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Abrir lista de apps"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Abrir configuración"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Abrir asistente digital"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Búsqueda contextual"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Puntero mágico"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Bloquear la pantalla"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Crear una nota"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Tareas múltiples"</string>
@@ -1240,8 +1243,10 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Mostrar íconos de notificaciones con prioridad baja"</string>
     <string name="other" msgid="429768510980739978">"Otros"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"aumentar el tamaño de la tarjeta"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"reducir el tamaño de la tarjeta"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Quitar tarjeta"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Colocar tarjeta"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"habilitar el modo de posición"</string>
@@ -1250,6 +1255,10 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"anular la selección"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Agregar <xliff:g id="NAME">%1$s</xliff:g> a la última posición"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Tarjeta ya agregada"</string>
+    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
+    <skip />
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Se agregó la tarjeta"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Se quitó la tarjeta"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Editor de Configuración rápida"</string>
