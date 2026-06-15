@@ -35,98 +35,58 @@ import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 
-final class HandoffActivityStarter {
+public class HandoffActivityStarter {
 
     private static final String TAG = HandoffActivityStarter.class.getSimpleName();
 
+    private final Context mContext;
+
+    public HandoffActivityStarter(@NonNull Context context) {
+        mContext = Objects.requireNonNull(context);
+    }
+
     /**
-     * Starts the activities specified by {@code handoffActivityData}.
+     * Starts the activity specified by {@code handoffActivityDataMessage}.
      *
-     * @param context the context to use for starting the activities.
-     * @param handoffActivityData the list of activities to start.
+     * @param handoffActivityDataMessage the activity to start.
      * @return {@code true} if an activity was started (including web fallback), {@code false}
      *     otherwise.
      */
-    public static boolean start(
-            @NonNull Context context,
-            @NonNull List<HandoffActivityDataMessage> handoffActivityDataMessages) {
+    public boolean start(@NonNull HandoffActivityDataMessage handoffActivityDataMessage) {
 
-        Objects.requireNonNull(context);
+        Objects.requireNonNull(handoffActivityDataMessage);
 
-        List<HandoffActivityData> handoffActivityData = new ArrayList<>();
-        for (HandoffActivityDataMessage handoffActivityDataMessage :
-                Objects.requireNonNull(handoffActivityDataMessages)) {
-            if (handoffActivityDataMessage != null
-                    && handoffActivityDataMessage.activity() != null) {
-                handoffActivityData.add(handoffActivityDataMessage.activity());
-            }
-        }
-
-        if (handoffActivityData.isEmpty()) {
-            Slog.w(TAG, "No activities to start.");
+        HandoffActivityData activityData = handoffActivityDataMessage.activity();
+        if (activityData == null) {
+            Slog.w(TAG, "No activity to start.");
             return false;
         }
 
-        // Attempt to launch the activities natively.
-        if (startNativeActivities(context, handoffActivityData)) {
+        // Attempt to launch the activity natively.
+        if (startNativeActivity(activityData)) {
             return true;
         }
 
         // Attempt to launch a web fallback.
-        Uri fallbackUri = handoffActivityData.get(handoffActivityData.size() - 1).getFallbackUri();
-        return startWebFallback(context, fallbackUri);
+        return startWebFallback(activityData.getFallbackUri());
     }
 
-    private static boolean startNativeActivities(
-            @NonNull Context context, @NonNull List<HandoffActivityData> handoffActivityData) {
+    private boolean startNativeActivity(@NonNull HandoffActivityData handoffActivityData) {
 
-        Objects.requireNonNull(context);
         Objects.requireNonNull(handoffActivityData);
 
-        if (handoffActivityData.isEmpty()) {
-            Slog.w(TAG, "No activities to start.");
+        Intent intent = createIntent(handoffActivityData);
+        if (intent == null) {
+            Slog.w(TAG, "Activity cannot be launched.");
             return false;
         }
 
-        // Try to build an intent for the top activity handed off. This will be used as a fallback
-        // if any of the lower activities cannot be launched.
-        Intent topActivityIntent =
-                createIntent(context, handoffActivityData.get(handoffActivityData.size() - 1));
-
-        // If the top activity cannot launch, we don't have anything to fall back to and should
-        // return false.
-        if (topActivityIntent == null) {
-            Slog.w(TAG, "Top activity cannot be launched.");
-            return false;
-        }
-
-        Intent[] intentsToLaunch = new Intent[handoffActivityData.size()];
-        for (int i = 0; i < handoffActivityData.size(); i++) {
-            Intent intent = createIntent(context, handoffActivityData.get(i));
-            if (intent != null) {
-                intentsToLaunch[i] = intent;
-            } else {
-                Slog.w(
-                        TAG,
-                        "Failed to create intent for activity, falling back to launch top"
-                                + " activity.");
-                return startIntents(context, new Intent[] {topActivityIntent});
-            }
-        }
-
-        if (!startIntents(context, intentsToLaunch)) {
-            Slog.w(TAG, "Failed to launch activities, falling back to launch top activity.");
-            return startIntents(context, new Intent[] {topActivityIntent});
-        }
-
-        return true;
+        return startIntent(intent);
     }
 
-    private static boolean startWebFallback(@NonNull Context context, @Nullable Uri fallbackUri) {
+    private boolean startWebFallback(@Nullable Uri fallbackUri) {
         if (fallbackUri == null) {
             Slog.w(TAG, "No fallback URI specified.");
             return false;
@@ -135,35 +95,34 @@ final class HandoffActivityStarter {
         Intent intent = new Intent(Intent.ACTION_VIEW, fallbackUri);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.addFlags(Intent.FLAG_IGNORE_EPHEMERAL);
-        return startIntents(Objects.requireNonNull(context), new Intent[] {intent});
+        return startIntent(intent);
     }
 
-    private static boolean startIntents(@NonNull Context context, @NonNull Intent[] intents) {
-        Objects.requireNonNull(intents);
+    private boolean startIntent(@NonNull Intent intent) {
+        Objects.requireNonNull(intent);
 
-        intents[intents.length - 1].addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             Configuration configuration = new Configuration();
             configuration.setToDefaults();
             int result =
                     LocalServices.getService(ActivityTaskManagerInternal.class)
                             .startActivityWithConfig(
-                                    context.getBasePackageName(),
-                                    context.getAttributionTag(),
-                                    intents[0],
+                                    mContext.getBasePackageName(),
+                                    mContext.getAttributionTag(),
+                                    intent,
                                     configuration,
                                     UserHandle.USER_CURRENT);
-            Slog.i(TAG, "Launched activities: " + result);
+            Slog.i(TAG, "Launched activity: " + result);
             return result == ActivityManager.START_SUCCESS;
         } catch (ActivityNotFoundException e) {
-            Slog.w(TAG, "Unable to launch activities: " + e.getMessage());
+            Slog.w(TAG, "Unable to launch activity: " + e.getMessage());
             return false;
         }
     }
 
     @Nullable
-    private static Intent createIntent(
-            @NonNull Context context, @NonNull HandoffActivityData handoffActivityData) {
+    private Intent createIntent(@NonNull HandoffActivityData handoffActivityData) {
 
         Objects.requireNonNull(handoffActivityData);
 
@@ -174,7 +133,7 @@ final class HandoffActivityStarter {
         }
 
         // Check if the package is installed on this device.
-        PackageManager packageManager = Objects.requireNonNull(context).getPackageManager();
+        PackageManager packageManager = mContext.getPackageManager();
         try {
             packageManager.getActivityInfo(componentName, PackageManager.MATCH_DEFAULT_ONLY);
         } catch (PackageManager.NameNotFoundException e) {

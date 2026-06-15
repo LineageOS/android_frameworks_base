@@ -45,6 +45,7 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
                         CompanionDeviceManager.FLAG_TASK_CONTINUITY,
                         mContext.getSystemService(CompanionDeviceManager.class),
                         BackgroundThread.getExecutor()),
-                new LocalTaskStore(userId, mContext));
+                new LocalTaskStore(userId, mContext),
+                new HandoffActivityStarter(mContext));
     }
 }

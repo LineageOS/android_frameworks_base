@@ -17,6 +17,7 @@
 package com.android.server.companion.datatransfer.continuity.handoff;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -32,18 +33,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.PersistableBundle;
-import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.wm.ActivityTaskManagerInternal;
-import java.util.List;
-import java.util.UUID;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -51,6 +50,9 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.List;
+import java.util.UUID;
 
 @Presubmit
 @RunWith(AndroidTestingRunner.class)
@@ -61,11 +63,16 @@ public class HandoffActivityStarterTest {
     @Mock private PackageManager mMockPackageManager;
     @Mock private ActivityTaskManagerInternal mMockActivityTaskManagerInternal;
 
+    private HandoffActivityStarter mHandoffActivityStarter;
+
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
-        LocalServices.addService(ActivityTaskManagerInternal.class, mMockActivityTaskManagerInternal);
+        LocalServices.addService(
+                ActivityTaskManagerInternal.class, mMockActivityTaskManagerInternal);
+
+        mHandoffActivityStarter = new HandoffActivityStarter(mMockContext);
     }
 
     @After
@@ -74,15 +81,7 @@ public class HandoffActivityStarterTest {
     }
 
     @Test
-    public void start_emptyList_returnsFalse() {
-        boolean result = HandoffActivityStarter.start(mMockContext, List.of());
-        assertThat(result).isFalse();
-        verify(mMockActivityTaskManagerInternal, never())
-                .startActivityWithConfig(any(), any(), any(), any(), anyInt());
-    }
-
-    @Test
-    public void start_singleActivity_startsSuccessfully() throws Exception {
+    public void start_success() throws Exception {
         // Create a HandoffActivityData mapped to an installed package.
         HandoffActivityDataMessage activityData = createTestHandoffActivity(true, false);
 
@@ -91,89 +90,37 @@ public class HandoffActivityStarterTest {
                 .thenReturn(ActivityManager.START_SUCCESS);
 
         // Start the activity.
-        boolean result = HandoffActivityStarter.start(mMockContext, List.of(activityData));
+        boolean result = mHandoffActivityStarter.start(activityData);
 
         // Verify the activity was started.
         assertThat(result).isTrue();
         List<Intent> attempts = getActivityStartAttempts(1);
-        verifyActivityStartAttempted(attempts.get(0), List.of(activityData));
+        verifyActivityStartAttempted(attempts.get(0), activityData);
     }
 
     @Test
-    public void start_multipleActivities_startsSuccessfully() throws Exception {
-        // Create test HandoffActivityData mapped to the installed packages.
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(true, false));
-
-        // Make attempts to start activities return success.
-        when(mMockActivityTaskManagerInternal.startActivityWithConfig(
-                        any(), any(), any(), any(), anyInt()))
-                .thenReturn(ActivityManager.START_SUCCESS);
-
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
-
-        // Verify the activities were started.
-        assertThat(result).isTrue();
-        List<Intent> attempts = getActivityStartAttempts(1);
-        verifyActivityStartAttempted(attempts.get(0), List.of(handoffActivityData.get(0)));
-    }
-
-    @Test
-    public void start_nonTopActivityNotInstalled_onlyStartsTopActivity() throws Exception {
-        // Create test HandoffActivityData. The top activity is installed, but the second activity
-        // is not.
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(false, false),
-                        createTestHandoffActivity(true, false));
-
-        // Make any attempts to start activities return success.
-        when(mMockActivityTaskManagerInternal.startActivityWithConfig(
-                        any(), any(), any(), any(), anyInt()))
-                .thenReturn(ActivityManager.START_SUCCESS);
-
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
-
-        // Verify only one launch attempt was made, and it is only for the top activity.
-        assertThat(result).isTrue();
-        List<Intent> attempts = getActivityStartAttempts(1);
-        verifyActivityStartAttempted(attempts.get(0), List.of(handoffActivityData.get(1)));
-    }
-
-    @Test
-    public void start_topActivityNotInstalled_fallsBackToWeb() throws Exception {
-        // Create a list of test HandoffActivityData. The top activity is not installed, but has
-        // a fallback URI.
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(false, true));
+    public void start_notInstalled_fallsBackToWeb() throws Exception {
+        // Create a test HandoffActivityData with an uninstalled package but a fallback URI.
+        HandoffActivityDataMessage activityData = createTestHandoffActivity(false, true);
 
         when(mMockActivityTaskManagerInternal.startActivityWithConfig(
                         any(), any(), any(), any(), anyInt()))
                 .thenReturn(ActivityManager.START_SUCCESS);
 
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
+        boolean result = mHandoffActivityStarter.start(activityData);
 
         // Verify only one launch attempt was made, and it is for the fallback URI.
         assertThat(result).isTrue();
         List<Intent> attempts = getActivityStartAttempts(1);
-        verifyActivityStartAttempted(
-                attempts.get(0), handoffActivityData.get(1).activity().getFallbackUri());
+        verifyActivityStartAttempted(attempts.get(0), activityData.activity().getFallbackUri());
     }
 
     @Test
-    public void start_topActivityNotInstalledAndNoFallbackURI_returnsFalse() throws Exception {
-        // Create test HandoffActivityData. The top activity is not installed, and has no fallback
-        // URI.
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(false, false));
+    public void start_notInstalledNoFallback_returnsFalse() throws Exception {
+        // Create a test HandoffActivityData with an uninstalled package and no fallback URI.
+        HandoffActivityDataMessage activityData = createTestHandoffActivity(false, false);
 
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
+        boolean result = mHandoffActivityStarter.start(activityData);
 
         // Verify no launch attempts were made.
         assertThat(result).isFalse();
@@ -182,84 +129,44 @@ public class HandoffActivityStarterTest {
     }
 
     @Test
-    public void start_startActivityFailsForAllActivities_reattemptsWithTopActivity()
-            throws Exception {
+    public void start_nativeFails_fallsBackToWeb() throws Exception {
+        // Create a test HandoffActivityData with an installed package and a fallback URI.
+        HandoffActivityDataMessage activityData = createTestHandoffActivity(true, true);
 
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(true, false));
-
-        // Make the first attempt to start activities fail, and the second attempt succeed.
+        // Native launch fails, but fallback succeeds.
         when(mMockActivityTaskManagerInternal.startActivityWithConfig(
                         any(), any(), any(), any(), anyInt()))
                 .thenReturn(ActivityManager.START_ABORTED, ActivityManager.START_SUCCESS);
 
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
+        boolean result = mHandoffActivityStarter.start(activityData);
 
-        // Verify two launch attempts were made - one for all activities, and one for the top
-        // activity.
+        // Verify two launch attempts were made - one native and one web fallback.
         assertThat(result).isTrue();
         List<Intent> attempts = getActivityStartAttempts(2);
-        verifyActivityStartAttempted(attempts.get(0), List.of(handoffActivityData.get(0)));
-        verifyActivityStartAttempted(attempts.get(1), List.of(handoffActivityData.get(1)));
+        verifyActivityStartAttempted(attempts.get(0), activityData);
+        verifyActivityStartAttempted(attempts.get(1), activityData.activity().getFallbackUri());
     }
 
     @Test
-    public void start_startActivityFailsForBothActivities_fallsBackToWeb() throws Exception {
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(true, true));
+    public void start_nativeFailsNoFallback_returnsFalse() throws Exception {
+        // Create a test HandoffActivityData with an installed package and no fallback URI.
+        HandoffActivityDataMessage activityData = createTestHandoffActivity(true, false);
 
-        // Make the first two attempts to start activities fail, and the third attempt succeed.
         when(mMockActivityTaskManagerInternal.startActivityWithConfig(
                         any(), any(), any(), any(), anyInt()))
-                .thenReturn(
-                        ActivityManager.START_ABORTED,
-                        ActivityManager.START_ABORTED,
-                        ActivityManager.START_SUCCESS);
+                .thenReturn(ActivityManager.START_ABORTED);
 
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
+        boolean result = mHandoffActivityStarter.start(activityData);
 
-        // Verify three launch attempts were made - one for all activities, one for the top
-        // activity, and one for the fallback URI.
-        assertThat(result).isTrue();
-        List<Intent> attempts = getActivityStartAttempts(3);
-        verifyActivityStartAttempted(attempts.get(0), List.of(handoffActivityData.get(0)));
-        verifyActivityStartAttempted(attempts.get(1), List.of(handoffActivityData.get(1)));
-        verifyActivityStartAttempted(
-                attempts.get(2), handoffActivityData.get(1).activity().getFallbackUri());
-    }
-
-    @Test
-    public void start_noActivityCanLaunchAndNoFallbackURI_returnsFalse() throws Exception {
-
-        List<HandoffActivityDataMessage> handoffActivityData =
-                List.of(
-                        createTestHandoffActivity(true, false),
-                        createTestHandoffActivity(true, false));
-
-        // Make all attempts to start activities fail.
-        when(mMockActivityTaskManagerInternal.startActivityWithConfig(
-                        any(), any(), any(), any(), anyInt()))
-                .thenReturn(ActivityManager.START_ABORTED, ActivityManager.START_ABORTED);
-
-        boolean result = HandoffActivityStarter.start(mMockContext, handoffActivityData);
-
-        // Verify two launch attempts were made - one for all activities, and one for the top
-        // activity.
+        // Verify only one launch attempt was made.
         assertThat(result).isFalse();
-        List<Intent> attempts = getActivityStartAttempts(2);
-        verifyActivityStartAttempted(attempts.get(0), List.of(handoffActivityData.get(0)));
-        verifyActivityStartAttempted(attempts.get(1), List.of(handoffActivityData.get(1)));
+        getActivityStartAttempts(1);
     }
 
     @Test
-    public void start_webFallbackOnly_usesFallbackURI() throws Exception {
+    public void start_webOnly_usesFallbackURI() throws Exception {
         Uri fallbackUri = Uri.parse("https://www.example.com");
         HandoffActivityData handoffActivityData = HandoffActivityData.createWebHandoff(fallbackUri);
-        // Create a test HandoffActivityData with no component name, but a fallback URI.
         HandoffActivityDataMessage handoffActivityDataMessage =
                 new HandoffActivityDataMessage(handoffActivityData, List.of());
 
@@ -267,8 +174,7 @@ public class HandoffActivityStarterTest {
                         any(), any(), any(), any(), anyInt()))
                 .thenReturn(ActivityManager.START_SUCCESS);
 
-        boolean result =
-                HandoffActivityStarter.start(mMockContext, List.of(handoffActivityDataMessage));
+        boolean result = mHandoffActivityStarter.start(handoffActivityDataMessage);
 
         // Verify only one launch attempt was made, and it is for the fallback URI.
         assertThat(result).isTrue();
@@ -282,18 +188,13 @@ public class HandoffActivityStarterTest {
     }
 
     private static void verifyActivityStartAttempted(
-            Intent actual, List<HandoffActivityDataMessage> expected) {
+            Intent actual, HandoffActivityDataMessage expected) {
 
-        assertThat(expected).isNotEmpty();
-        HandoffActivityDataMessage expectedMessage = expected.get(0);
-
-        assertThat(actual.getComponent())
-                .isEqualTo(expectedMessage.activity().getComponentName());
-        assertThat(actual.getExtras().size())
-                .isEqualTo(expectedMessage.activity().getExtras().size());
+        assertThat(actual.getComponent()).isEqualTo(expected.activity().getComponentName());
+        assertThat(actual.getExtras().size()).isEqualTo(expected.activity().getExtras().size());
         for (String key : actual.getExtras().keySet()) {
             assertThat(actual.getExtras().getString(key))
-                    .isEqualTo(expectedMessage.activity().getExtras().getString(key));
+                    .isEqualTo(expected.activity().getExtras().getString(key));
         }
     }
 
