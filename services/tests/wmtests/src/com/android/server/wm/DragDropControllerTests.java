@@ -66,6 +66,7 @@ import android.os.Message;
 import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.DragEvent;
 import android.view.InputChannel;
@@ -81,6 +82,7 @@ import android.window.IGlobalDragListener;
 import androidx.test.filters.SmallTest;
 
 import com.android.server.LocalServices;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 
 import org.junit.After;
@@ -1039,6 +1041,56 @@ public class DragDropControllerTests extends WindowTestsBase {
                 eq(PointerIcon.getSystemIcon(mWm.mContext, PointerIcon.TYPE_GRABBING)), anyInt(),
                 anyInt(), anyInt(), any());
         reset(inputManager);
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testDragDropAllowed_DataLeakPreventionAllowed() {
+        final TestIWindow iwindow = (TestIWindow) mWindow.mClient;
+        final ArrayList<DragEvent> dragEvents = new ArrayList<>();
+        iwindow.setDragEventJournal(dragEvents);
+
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isDragAndDropAllowed(anyInt(), anyInt(), any())).thenReturn(true);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        try {
+            doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
+
+            verify(dlpManager).isDragAndDropAllowed(anyInt(), anyInt(), any());
+            // Verify that we received both ACTION_DRAG_STARTED and ACTION_DROP
+            assertEquals(2, dragEvents.size());
+            assertEquals(ACTION_DRAG_STARTED, dragEvents.get(0).getAction());
+            assertEquals(ACTION_DROP, dragEvents.get(1).getAction());
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    @EnableFlags(android.app.dataleakprevention.flags.Flags.FLAG_ENABLE_DATA_LEAK_PREVENTION)
+    public void testDragDropAllowed_DataLeakPreventionBlocked() {
+        final TestIWindow iwindow = (TestIWindow) mWindow.mClient;
+        final ArrayList<DragEvent> dragEvents = new ArrayList<>();
+        iwindow.setDragEventJournal(dragEvents);
+
+        final DataLeakPreventionManagerInternal dlpManager =
+                mock(DataLeakPreventionManagerInternal.class);
+        when(dlpManager.isDragAndDropAllowed(anyInt(), anyInt(), any())).thenReturn(false);
+        LocalServices.addService(DataLeakPreventionManagerInternal.class, dlpManager);
+        try {
+            doDragAndDrop(0, ClipData.newPlainText("label", "Test"), 0, 0);
+
+            verify(dlpManager).isDragAndDropAllowed(anyInt(), anyInt(), any());
+            // Verify that we received the start-drag event, but NOT the drop event
+            assertFalse(dragEvents.isEmpty());
+            assertEquals(ACTION_DRAG_STARTED, dragEvents.get(0).getAction());
+            for (DragEvent event : dragEvents) {
+                assertNotEquals(ACTION_DROP, event.getAction());
+            }
+        } finally {
+            LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
     }
 
     private void doDragAndDrop(int flags, ClipData data, float dropX, float dropY) {
