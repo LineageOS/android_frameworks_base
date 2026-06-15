@@ -1,0 +1,104 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.changelogging.tool
+
+import com.google.common.truth.Truth.assertThat
+import java.io.File
+import org.junit.Test
+
+class CliTest {
+    @Test
+    fun validSingleSrcJar() {
+        val parsed = Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "input.srcjar"))
+
+        assertThat(parsed.inputFiles).hasSize(1)
+        assertThat(parsed.inputFiles[0].path).isEqualTo("input.srcjar")
+        assertThat(parsed.outputSrcJar.path).isEqualTo("output.srcjar")
+        assertThat(parsed.noop).isFalse()
+        assertThat(parsed.classpathFiles).isEmpty()
+    }
+
+    @Test
+    fun validMultipleJavaFiles() {
+        val parsed = Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "A.java", "B.java"))
+
+        assertThat(parsed.inputFiles).hasSize(2)
+        assertThat(parsed.inputFiles[0].path).isEqualTo("A.java")
+        assertThat(parsed.inputFiles[1].path).isEqualTo("B.java")
+        assertThat(parsed.outputSrcJar.path).isEqualTo("output.srcjar")
+        assertThat(parsed.noop).isFalse()
+        assertThat(parsed.classpathFiles).isEmpty()
+    }
+
+    @Test
+    fun withNoopFlag() {
+        val parsed =
+            Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "--noop", "input.srcjar"))
+
+        assertThat(parsed.noop).isTrue()
+    }
+
+    @Test
+    fun withClasspathFlag() {
+        val classpath = "cpA.jar${File.pathSeparator}cpB.jar"
+        val parsed =
+            Cli()
+                .parseArgs(
+                    arrayOf(
+                        "--classpath",
+                        classpath,
+                        "--out-srcjar",
+                        "output.srcjar",
+                        "input.srcjar",
+                    )
+                )
+
+        assertThat(parsed.classpathFiles).hasSize(2)
+        assertThat(parsed.classpathFiles[0].path).isEqualTo("cpA.jar")
+        assertThat(parsed.classpathFiles[1].path).isEqualTo("cpB.jar")
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun missingOutSrcJarThrows() {
+        Cli().parseArgs(arrayOf("input.java"))
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun outputFileNotSrcJarThrows() {
+        Cli().parseArgs(arrayOf("--out-srcjar", "output.jar", "input.java"))
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun noInputFilesThrows() {
+        Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar"))
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun singleInputInvalidExtensionThrows() {
+        Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "input.txt"))
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun multipleInputsInvalidExtensionThrows() {
+        Cli().parseArgs(arrayOf("--out-srcjar", "output.srcjar", "A.java", "B.txt"))
+    }
+
+    @Test(expected = InvalidCliArgsException::class)
+    fun missingClasspathArgThrows() {
+        Cli().parseArgs(arrayOf("--classpath"))
+    }
+}
