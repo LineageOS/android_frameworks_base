@@ -5579,7 +5579,7 @@ package android.app {
     method @NonNull public String getProcessName();
     method public int getRealUid();
     method public int getReason();
-    method @FlaggedApi("android.app.app_start_info_component") public int getStartComponent();
+    method public int getStartComponent();
     method public int getStartType();
     method public int getStartupState();
     method @NonNull public java.util.Map<Integer, Long> getStartupTimestamps();
@@ -5594,11 +5594,11 @@ package android.app {
     field public static final int STARTUP_STATE_ERROR = 1; // 0x1
     field public static final int STARTUP_STATE_FIRST_FRAME_DRAWN = 2; // 0x2
     field public static final int STARTUP_STATE_STARTED = 0; // 0x0
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_ACTIVITY = 1; // 0x1
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_BROADCAST = 2; // 0x2
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_CONTENT_PROVIDER = 3; // 0x3
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_OTHER = 5; // 0x5
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_SERVICE = 4; // 0x4
+    field public static final int START_COMPONENT_ACTIVITY = 1; // 0x1
+    field public static final int START_COMPONENT_BROADCAST = 2; // 0x2
+    field public static final int START_COMPONENT_CONTENT_PROVIDER = 3; // 0x3
+    field public static final int START_COMPONENT_OTHER = 5; // 0x5
+    field public static final int START_COMPONENT_SERVICE = 4; // 0x4
     field public static final int START_REASON_ALARM = 0; // 0x0
     field public static final int START_REASON_BACKUP = 1; // 0x1
     field public static final int START_REASON_BOOT_COMPLETE = 2; // 0x2
