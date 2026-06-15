@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"第 <xliff:g id="ID">%1$d</xliff:g> 個重疊效果"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>：<xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>，<xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">"(安全)"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"無法在螢幕上顯示部分安全內容"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"忘記圖案"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"圖案錯誤"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"密碼錯誤"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"這個應用程式已啟用應用程式鎖定功能"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"如要在這個螢幕上存取應用程式，請先在其他裝置上驗證身分"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"要為「<xliff:g id="APP_NAME">%1$s</xliff:g>」新增應用程式鎖定嗎？"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"為確保安全，只有你可以透過 PIN 碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"為確保安全，只有你可以透過圖案存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"為確保安全，只有你可以透過密碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"為確保安全，只有你可以透過指紋解鎖或 PIN 碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"為確保安全，只有你可以透過指紋解鎖或圖案存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"為確保安全，只有你可以透過指紋解鎖或密碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"為確保安全，只有你可以透過人臉解鎖或 PIN 碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"為確保安全，只有你可以透過人臉解鎖或圖案存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"為確保安全，只有你可以透過人臉解鎖或密碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"為確保安全，只有你可以透過指紋解鎖、人臉解鎖或 PIN 碼存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"為確保安全，只有你可以透過指紋解鎖、人臉解鎖或圖案存取這個應用程式"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"為確保安全，只有你可以透過指紋解鎖、人臉解鎖或密碼存取這個應用程式"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"使用應用程式鎖定"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"系統將隱藏通知內容"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"系統將移除小工具和捷徑"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"可存取檔案的應用程式"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"查看全部"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"繼續"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"要解除工作應用程式的暫停狀態嗎？"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"取消暫停"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"撥打緊急電話"</string>
@@ -2750,12 +2741,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"目前已移除「<xliff:g id="APP_NAME">%1$s</xliff:g>」"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」現在可以使用"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"應用程式已暫停"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"今天在這部裝置上使用「<xliff:g id="APP_NAME">%1$s</xliff:g>」的時間已達上限。這項限制是由家長設定，將於明天重設。"</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"查看應用程式使用限制"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"投放到其他裝置"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"可拖曳分隔線"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"亮度目前由上層應用程式控制，因此無法調整"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"飛航模式同步"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"飛航模式"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"現在起，手機和手錶的飛航模式會保持同步。\n\n如要管理模式同步偏好設定，請前往手錶和手機的設定頁面。"</string>

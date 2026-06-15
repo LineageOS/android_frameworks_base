@@ -2208,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Файлға кіру рұқсаты бар қолданбалар"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Барлығын көру"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Жалғастыру"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"Жұмыс қолданбаларын қайта қосасыз ба?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Қайта қосу"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Құтқару қызметіне қоңырау шалу"</string>
@@ -2737,12 +2741,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасы әзірше өшірілді"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> енді қолжетімді"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Қолданба кідіртілді"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Бүгін осы құрылғыда <xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасын пайдалануға берілген уақыт бітті. Бұл шекті ата-анаңыз орнатқан, ол ертең қайта жаңартылады."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Қолданба шектеулерін көру"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Басқаларға трансляциялау"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"жылжымалы бөлгіш"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Жарықтықты реттеу мүмкін емес, себебі ол жетекші қолданба арқылы басқарылады."</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Ұшақ режимінде синхрондау"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Ұшақ режимі"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Ұшақ режимі енді телефоныңыз бен сағатыңызда синхрондалатын болады.\n\nРежимді синхрондау параметрлерін сағат пен телефон параметрлерінен басқара аласыз."</string>

@@ -80,28 +80,28 @@
     <string name="page_size_compat_common_explanation" msgid="6274547928180676246">"यो एप पेजको साइजसँग कम्प्याटिबल मोड प्रयोग गरेर चलाइने छ। उत्कृष्ट कम्प्याटिबिलिटीका लागि कृपया यो एप १६ के.बि. को पेज प्रयोग गर्न मिल्ने गरी रिकम्पलाइल गर्नुहोस्। यस सम्बन्धमा थप जानकारी प्राप्त गर्न &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; हेर्नुहोस् &lt;br&gt;&lt;br&gt; निम्न लाइब्रेरीहरू १६ के.बि. पेज साइजसँग कम्प्याटिबल छैनन्: &lt;br&gt;&lt;br&gt;"</string>
     <string name="page_size_compat_common_explanation_4kb" msgid="8911939503501387192">"यो एप हाल परीक्षणका क्रममा रहेको डिबग गर्न मिल्ने एप भएकाले यो चेतावनी देखाइएको हो। तपाईं विकासकर्ता होइन भने कृपया यसका बारेमा विकासकर्तालाई रिपोर्ट गर्नुहोस् र डिबग गर्न नमिल्ने एप उपलब्ध गराइदिन अनुरोध गर्नुहोस्। &lt;br&gt;&lt;br&gt; यो एप १६ के.बि. पेज साइजसँग कम्प्याटिबल छैन। कृपया &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; मा दिइएका चरणहरू पूरा गर्नुहोस्। &lt;br&gt;&lt;br&gt; निम्न लाइब्रेरीहरू १६ के.बि. पेज साइजसँग कम्प्याटिबल छैनन्: &lt;br&gt;&lt;br&gt;"</string>
     <string name="page_size_compat_apk_warning" msgid="6862669603583208412">"APK को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"लोड सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_load_warning" msgid="1235582717794947281">"LOAD सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_apk_and_load_warning" msgid="3355363890086372207">"APK र LOAD सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_relro_warning" msgid="1261545497373235163">"RELRO को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_apk_and_relro_warning" msgid="2999273389278262911">"APK र RELRO को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"लोड सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, लोड सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning" msgid="8071900174833663065">"LOAD सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning" msgid="2325651063951300698">"APK, LOAD सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_apk_warning_4kb" msgid="8924255751741476697">"APK को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"लोड सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_load_warning_4kb" msgid="7757065007089022281">"LOAD सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_apk_and_load_warning_4kb" msgid="2511747738703103456">"APK र LOAD सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_relro_warning_4kb" msgid="7152736009664506501">"RELRO को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_apk_and_relro_warning_4kb" msgid="2463178229347300472">"APK र RELRO को एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"लोड सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
-    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, लोड सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_load_and_relro_warning_4kb" msgid="2085430022537823228">"LOAD सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
+    <string name="page_size_compat_apk_load_and_relro_warning_4kb" msgid="4316987855378851972">"APK, LOAD सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट जाँच्न सकिएन।\n\n"</string>
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"फेरि नदेखाउनुहोस्"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android एपको कम्प्याटिबिलिटी"</string>
-    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : लोड सेगमेन्टको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
+    <string name="page_size_compat_load_not_aligned" msgid="4813359134489756641">"&amp;#8226; %1$s : LOAD सेगमेन्टको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
     <string name="page_size_compat_relro_not_aligned" msgid="1660018249706443534">"&amp;#8226; %1$s : RELRO सेगमेन्टको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : लोड सेगमेन्ट र कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_and_load_not_aligned" msgid="5537823891248452057">"&amp;#8226; %1$s : LOAD सेगमेन्ट र कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
     <string name="page_size_compat_apk_and_relro_not_aligned" msgid="4058715443494230011">"&amp;#8226; %1$s : RELRO सेगमेन्ट र कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
-    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : लोड सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : लोड सेगमेन्ट, RELRO सेगमेन्ट र कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
+    <string name="page_size_compat_load_and_relro_not_aligned" msgid="8699826364780345787">"&amp;#8226; %1$s : LOAD सेगमेन्ट र RELRO सेगमेन्टको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
+    <string name="page_size_compat_apk_load_and_relro_not_aligned" msgid="7365638393631290287">"&amp;#8226; %1$s : LOAD सेगमेन्ट, RELRO सेगमेन्ट र कम्प्रेस नगरिएको लाइब्रेरीको एलाइनमेन्ट मिलेको छैन&lt;br&gt;"</string>
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : अज्ञात त्रुटि भयो&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"सेवाको व्यवस्था छैन।"</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"तपाईं कलर ID सेटिङ परिवर्तन गर्न सक्नुहुन्न।"</string>
@@ -2208,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"तपाईंका फाइलहरूको एक्सेस भएका एपहरू"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सबै हेर्नुहोस्"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी राख्नुहोस्"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क एपहरू अनपज गर्ने हो?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"अनपज गर्नुहोस्"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आपत्‌कालीन"</string>
@@ -2742,6 +2746,8 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिभाइसहरू कास्ट गर्नुहोस्"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्र्याग गर्न मिल्ने डिभाइडर"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"सिरानको एपले चमक नियन्त्रण गरिरहेकाले चमक मिलाउन मिल्दैन"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"हवाइजहाज मोडमा सिंक गर्ने सुविधा"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"हवाइजहाज मोड"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"हवाइजहाज मोड अब तपाईंको फोन र स्मार्ट वाचमा सिंक हुने छ।\n\nआफ्नो स्मार्ट वाच र फोनका सेटिङमा गई मोड सिंक गर्ने प्राथमिकताहरू व्यवस्थापन गर्नुहोस्।"</string>
