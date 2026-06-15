@@ -9629,7 +9629,6 @@ public class AudioManager {
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
-    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public static void setRttEnabled(boolean rttEnabled) {
         try {
             getService().setRttEnabled(rttEnabled);

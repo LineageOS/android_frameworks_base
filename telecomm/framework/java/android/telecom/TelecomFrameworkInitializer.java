@@ -16,17 +16,14 @@
 
 package android.telecom;
 
-import android.annotation.FlaggedApi;
 import android.annotation.SystemApi;
 import android.app.SystemServiceRegistry;
 import android.content.Context;
-import android.telecom.flags.Flags;
 
 /**
  * Initializes Telecom Framework dependencies provided by APEX
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
-@FlaggedApi(Flags.FLAG_TELECOM_MAINLINE_API)
 public class TelecomFrameworkInitializer {
     private TelecomFrameworkInitializer() {}
 
