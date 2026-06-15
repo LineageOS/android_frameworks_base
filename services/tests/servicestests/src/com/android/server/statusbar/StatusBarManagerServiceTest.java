@@ -1318,6 +1318,7 @@ public class StatusBarManagerServiceTest {
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testSetAgentTask_okCall_delegatesToStatusBar() throws RemoteException {
         int userId = 0;
+        mockUidCheck();
         enableAgentTaskFeature(userId);
         AgentTaskUpdate update = createSimpleAgentTaskUpdate();
 
@@ -1407,6 +1408,7 @@ public class StatusBarManagerServiceTest {
     public void testSetAgentTask_uriPermissionCheckPasses_delegatesToStatusBar()
             throws RemoteException {
         int userId = 0;
+        mockUidCheck();
         enableAgentTaskFeature(userId);
         Uri goodUri = Uri.parse("content://good_provider/icon");
         Icon uriIcon = Icon.createWithContentUri(goodUri);
@@ -1432,6 +1434,7 @@ public class StatusBarManagerServiceTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testCanSetAgentTask_returnsTrue() {
+        mockUidCheck();
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_isAgentTaskFeatureSupported,
                 true
@@ -1450,6 +1453,7 @@ public class StatusBarManagerServiceTest {
     @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testSetAgentTask_flagDisabled_invokesOnErrorAndReturns() throws RemoteException {
         int userId = 0;
+        mockUidCheck();
         AgentTaskUpdate update = createSimpleAgentTaskUpdate();
 
         mStatusBarManagerService.setAgentTask(TEST_PACKAGE, update, mMockAgentTaskCallback, userId);
@@ -1465,6 +1469,7 @@ public class StatusBarManagerServiceTest {
     public void testSetAgentTask_featureUnsupported_invokesOnErrorAndReturns()
             throws RemoteException {
         int userId = 0;
+        mockUidCheck();
         AgentTaskUpdate update = createSimpleAgentTaskUpdate();
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_isAgentTaskFeatureSupported,
@@ -1495,6 +1500,7 @@ public class StatusBarManagerServiceTest {
     public void testSetAgentTask_settingDisabled_invokesOnErrorAndReturns()
             throws RemoteException {
         int userId = 0;
+        mockUidCheck();
         AgentTaskUpdate update = createSimpleAgentTaskUpdate();
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_isAgentTaskFeatureSupported,
@@ -1523,6 +1529,7 @@ public class StatusBarManagerServiceTest {
     @Test
     @DisableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testCanSetAgentTask_flagDisabled_returnsFalse() {
+        mockUidCheck();
         enableAgentTaskFeature(0);
 
         assertFalse(mStatusBarManagerService.canSetAgentTask(TEST_PACKAGE, 0));
@@ -1548,6 +1555,7 @@ public class StatusBarManagerServiceTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
     public void testCanSetAgentTask_settingDisabled_returnsFalse() {
+        mockUidCheck();
         mContext.getOrCreateTestableResources().addOverride(
                 R.bool.config_isAgentTaskFeatureSupported,
                 true
