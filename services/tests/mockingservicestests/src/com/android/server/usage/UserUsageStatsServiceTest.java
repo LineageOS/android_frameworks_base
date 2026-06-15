@@ -35,6 +35,7 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
+import android.os.FileUtils;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -777,8 +778,75 @@ public class UserUsageStatsServiceTest {
     }
 
     private UsageStatsDatabase getDatabase() throws Exception {
+        return getDatabase(mService);
+    }
+
+    private UsageStatsDatabase getDatabase(UserUsageStatsService service) throws Exception {
         Field dbField = UserUsageStatsService.class.getDeclaredField("mDatabase");
         dbField.setAccessible(true);
-        return (UsageStatsDatabase) dbField.get(mService);
+        return (UsageStatsDatabase) dbField.get(service);
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_supervisionEnabled_setsRetentionTo30Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_1_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            assertEquals(
+                    UserUsageStatsService.SUPERVISED_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    @Test
+    @DisableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_flagDisabled_setsRetentionTo10Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_2_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            assertEquals(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_flagEnabled_supervisionDisabled_setsRetentionTo10Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_3_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, true);
+
+            assertEquals(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
     }
 }

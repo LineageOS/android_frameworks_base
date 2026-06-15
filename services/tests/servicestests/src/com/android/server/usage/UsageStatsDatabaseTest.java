@@ -34,6 +34,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.stream.Collectors;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
@@ -741,5 +744,50 @@ public class UsageStatsDatabaseTest {
         verifyPackageDataIsNotRemoved(newDB, UsageStatsManager.INTERVAL_WEEKLY, installedPackages);
         verifyPackageDataIsNotRemoved(newDB, UsageStatsManager.INTERVAL_MONTHLY, installedPackages);
         verifyPackageDataIsNotRemoved(newDB, UsageStatsManager.INTERVAL_YEARLY, installedPackages);
+    }
+
+    @Test
+    public void testPrune_dailyStats_customRetentionDays() throws Exception {
+        UsageStatsDatabase db = new UsageStatsDatabase(mTestDir, MAX_TESTED_VERSION);
+        final int retentionDays = 20;
+        db.setDailyRetentionDays(retentionDays);
+        long currentTime = System.currentTimeMillis();
+        db.init(currentTime);
+
+        File dailyDir = new File(mTestDir, "daily");
+        assertThat(dailyDir.exists()).isTrue();
+
+        // Create valid stats files at 5, 15, and 35 days old
+        IntervalStats stats5DaysOld = new IntervalStats();
+        stats5DaysOld.beginTime = currentTime - 6 * UnixCalendar.DAY_IN_MILLIS;
+        stats5DaysOld.endTime = currentTime - 5 * UnixCalendar.DAY_IN_MILLIS;
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, stats5DaysOld);
+
+        IntervalStats stats15DaysOld = new IntervalStats();
+        stats15DaysOld.beginTime = currentTime - 16 * UnixCalendar.DAY_IN_MILLIS;
+        stats15DaysOld.endTime = currentTime - 15 * UnixCalendar.DAY_IN_MILLIS;
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, stats15DaysOld);
+
+        IntervalStats stats35DaysOld = new IntervalStats();
+        stats35DaysOld.beginTime = currentTime - 36 * UnixCalendar.DAY_IN_MILLIS;
+        stats35DaysOld.endTime = currentTime - 35 * UnixCalendar.DAY_IN_MILLIS;
+        db.putUsageStats(UsageStatsManager.INTERVAL_DAILY, stats35DaysOld);
+        db.writeMappingsLocked();
+
+        int daysToRetain = db.getDailyStatRetentionDays();
+        assertThat(daysToRetain).isEqualTo(retentionDays);
+
+        db.prune(currentTime);
+        File[] retainedFiles = dailyDir.listFiles();
+        assertThat(retainedFiles).isNotNull();
+        assertThat(retainedFiles).hasLength(2);
+
+        Set<String> retainedFileNames =
+                Arrays.stream(retainedFiles).map(File::getName).collect(Collectors.toSet());
+        Set<String> expectedFileNames = new HashSet<>();
+        expectedFileNames.add(Long.toString(stats5DaysOld.beginTime));
+        expectedFileNames.add(Long.toString(stats15DaysOld.beginTime));
+
+        assertThat(retainedFileNames).containsExactlyElementsIn(expectedFileNames);
     }
 }
