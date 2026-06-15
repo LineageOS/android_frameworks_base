@@ -97,19 +97,19 @@
         android:contentDescription="@string/minimize_button_text"
         android:src="@drawable/desktop_mode_header_ic_minimize"
         android:scaleType="centerCrop"
-        style="@style/AppHeaderButtonStyle"/>
+        style="@style/HeaderButtonStyle"/>
 
     <com.android.wm.shell.windowdecor.MaximizeButtonView
         android:id="@+id/maximize_button_view"
         android:importantForAccessibility="no"
         android:clickable="false"
         android:focusable="false"
-        style="@style/AppHeaderButtonStyle"/>
+        style="@style/HeaderButtonStyle"/>
 
     <ImageButton
         android:id="@+id/close_window"
         android:contentDescription="@string/close_button_text"
         android:src="@drawable/desktop_mode_header_ic_close"
         android:scaleType="centerCrop"
-        style="@style/AppHeaderButtonStyle"/>
+        style="@style/HeaderButtonStyle"/>
 </com.android.wm.shell.windowdecor.WindowDecorLinearLayout>
