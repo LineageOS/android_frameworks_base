@@ -56,6 +56,7 @@ import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.apptoweb.AppToWebRepository
 import com.android.wm.shell.apptoweb.DialogLifecycleListener
 import com.android.wm.shell.apptoweb.OpenByDefaultFirstRunPrompt
+import com.android.wm.shell.common.ComponentUtils
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
@@ -69,7 +70,6 @@ import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
 import com.android.wm.shell.desktopmode.areTaskBoundsStableBounds
 import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -268,7 +268,8 @@ constructor(
      */
     private val isRecentsTransitionRunning
         get() =
-            display?.let { recentsTransitionStateTracker.forDisplay(it.displayId) }
+            display
+                ?.let { recentsTransitionStateTracker.forDisplay(it.displayId) }
                 ?.isRecentsTransitionRunning() ?: false
 
     /** Adds the [dragResizeListener] which gets notified on the task being drag resized. */
@@ -337,10 +338,10 @@ constructor(
         if (!Flags.enableFluidResizingForListedApps()) {
             return false
         }
-        val baseActivity = taskInfo.baseActivity ?: return false
+        val packageName = ComponentUtils.getPackageName(taskInfo) ?: return false
         return CompatChanges.isChangeEnabled(
             ActivityInfo.ENABLE_FLUID_RESIZING,
-            baseActivity.getPackageName(),
+            packageName,
             userContext.getUser(),
         )
     }
