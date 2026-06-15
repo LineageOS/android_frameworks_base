@@ -2409,32 +2409,36 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMMS.onSessionCreated");
         try {
             synchronized (ImfLock.class) {
-                if (mUserSwitchHandlerTask != null) {
-                    // We have a pending user-switching task so it's better to just ignore this
-                    // session.
-                    channel.dispose();
-                    return;
-                }
-                final var userData = getUserData(userId);
-                final IInputMethodInvoker curIme = userData.mBindingController.getCurIme();
-                if (curIme != null && ime != null && curIme.asBinder() == ime.asBinder()) {
-                    if (userData.mCurClient != null) {
-                        clearClientSessionLocked(userData.mCurClient);
-                        userData.mCurClient.mCurSession = new SessionState(userData.mCurClient, ime,
-                                session, channel, userId);
-                        InputBindResult res = attachNewInputLocked(
-                                StartInputReason.SESSION_CREATED_BY_IME, true, userId);
-                        attachNewAccessibilityLocked(StartInputReason.SESSION_CREATED_BY_IME, true,
-                                userId);
-                        if (res.method != null) {
-                            userData.mCurClient.mClient.onBindMethod(res);
+                if (mUserSwitchHandlerTask == null) {
+                    final var userData = getUserData(userId);
+                    final IInputMethodInvoker curIme = userData.mBindingController.getCurIme();
+                    if (curIme != null && ime != null && curIme.asBinder() == ime.asBinder()) {
+                        if (userData.mCurClient != null) {
+                            clearClientSessionLocked(userData.mCurClient);
+                            userData.mCurClient.mCurSession = new SessionState(
+                                    userData.mCurClient, ime, session, channel, userId);
+                            InputBindResult res = attachNewInputLocked(
+                                    StartInputReason.SESSION_CREATED_BY_IME, true, userId);
+                            attachNewAccessibilityLocked(
+                                    StartInputReason.SESSION_CREATED_BY_IME, true, userId);
+                            if (res.method != null) {
+                                userData.mCurClient.mClient.onBindMethod(res);
+                            }
+                            return;
                         }
-                        return;
                     }
                 }
             }
 
-            // Session abandoned.  Close its associated input channel.
+            // Session abandoned.  Finish the session to clean up the receiver and close its
+            // associated input channel.
+            if (session != null) {
+                try {
+                    session.finishSession();
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Failed to finish abandoned session", e);
+                }
+            }
             channel.dispose();
         } finally {
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
