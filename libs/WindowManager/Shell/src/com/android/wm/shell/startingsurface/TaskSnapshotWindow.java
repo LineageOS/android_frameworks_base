@@ -23,6 +23,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_STARTING;
 
 import android.annotation.BinderThread;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.TaskDescription;
 import android.graphics.Paint;
@@ -49,7 +50,6 @@ import android.window.TaskSnapshot;
 
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.view.BaseIWindow;
-import com.android.window.flags.Flags;
 import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 
@@ -78,6 +78,7 @@ public class TaskSnapshotWindow {
 
     private int mSeqId = -1;
 
+    @Nullable
     static TaskSnapshotWindow create(StartingWindowInfo info, IBinder appToken,
             TaskSnapshot snapshot, ShellExecutor splashScreenExecutor,
             @NonNull Runnable clearWindowHandler) {
@@ -105,19 +106,13 @@ public class TaskSnapshotWindow {
         final int orientation = snapshot.getOrientation();
         final int displayId = runningTaskInfo.displayId;
 
-        final IWindowSession session = WindowManagerGlobal.getWindowSession();
-        final ClientWindowFrames tmpFrames = new ClientWindowFrames();
-
         final InsetsSourceControl.Array tmpControls = new InsetsSourceControl.Array();
-        final MergedConfiguration tmpMergedConfiguration = new MergedConfiguration();
-
         final TaskDescription taskDescription =
                 SnapshotDrawerUtils.getOrCreateTaskDescription(runningTaskInfo);
 
         final TaskSnapshotWindow snapshotSurface = new TaskSnapshotWindow(
                 snapshot, taskDescription, orientation,
                 clearWindowHandler, splashScreenExecutor, layoutParams);
-        final Window window = snapshotSurface.mWindow;
 
         final InsetsState tmpInsetsState = new InsetsState();
         final InputChannel tmpInputChannel = new InputChannel();
@@ -126,8 +121,9 @@ public class TaskSnapshotWindow {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#addToDisplay");
             final WindowRelayoutResult addRes = new WindowRelayoutResult(new ClientWindowFrames(),
                     new MergedConfiguration(), tmpInsetsState, tmpControls);
-            final int res = session.addToDisplay(window, layoutParams, View.GONE, displayId,
-                    info.requestedVisibleTypes, tmpInputChannel, addRes);
+            final int res = snapshotSurface.mSession.addToDisplay(snapshotSurface.mWindow,
+                    layoutParams, View.GONE, displayId, info.requestedVisibleTypes,
+                    tmpInputChannel, addRes);
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
             if (res < WindowManagerGlobal.ADD_OKAY) {
                 Slog.w(TAG, "Failed to add snapshot starting window res=" + res);
@@ -137,59 +133,29 @@ public class TaskSnapshotWindow {
             snapshotSurface.clearWindowSynced();
         }
 
-        if (WindowManager.useClientSurface()) {
-            final SurfaceControl surfaceControl = new SurfaceControl.Builder()
-                    .setName(layoutParams.getTitle() + " - task-snapshot-surface")
-                    .setBLASTLayer().setNotAddToRoot()
-                    .setHidden(false)
-                    .setFormat(format)
-                    .setCallsite("TaskSnapshotWindow#create").build();
-            final Runnable reportDrawn = () -> {
-                try {
-                    Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#relayoutAsync2");
-                    snapshotSurface.mSession.relayoutAsync2(snapshotSurface.mWindow, layoutParams,
-                            -1, -1, View.VISIBLE, 0, 0, 0, surfaceControl);
-                    snapshotSurface.mHasDrawn = true;
-                    snapshotSurface.reportDrawn();
-                } catch (Throwable e) {
-                    snapshotSurface.clearWindowSynced();
-                } finally {
-                    Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-                }
-            };
-            SnapshotDrawerUtils.drawSnapshotOnSurface(layoutParams, surfaceControl, snapshot,
-                    info.taskBounds, reportDrawn);
-            snapshotSurface.mRootSurface = surfaceControl;
-            return snapshotSurface.mHasDrawn ? snapshotSurface : null;
-        }
-
-        final SurfaceControl surfaceControl = new SurfaceControl();
-        try {
-            Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#relayout");
-            final WindowRelayoutResult outRelayoutResult = new WindowRelayoutResult(tmpFrames,
-                    tmpMergedConfiguration, tmpInsetsState, tmpControls);
-            session.relayout(window, layoutParams, -1, -1, View.VISIBLE, 0, 0, 0,
-                    outRelayoutResult, surfaceControl);
-            Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-        } catch (RemoteException e) {
-            snapshotSurface.clearWindowSynced();
-            Slog.w(TAG, "Failed to relayout snapshot starting window");
-            return null;
-        }
-        if (!surfaceControl.isValid()) {
-            snapshotSurface.clearWindowSynced();
-            Slog.w(TAG, "Unable to draw snapshot, no valid surface");
-            return null;
-        }
-
+        final SurfaceControl surfaceControl = new SurfaceControl.Builder()
+                .setName(layoutParams.getTitle() + " - task-snapshot-surface")
+                .setBLASTLayer().setNotAddToRoot()
+                .setHidden(false)
+                .setFormat(format)
+                .setCallsite("TaskSnapshotWindow#create").build();
+        final Runnable reportDrawn = () -> {
+            try {
+                Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "TaskSnapshot#relayoutAsync");
+                snapshotSurface.mSession.relayoutAsync(snapshotSurface.mWindow, layoutParams,
+                        -1, -1, View.VISIBLE, 0, 0, 0, surfaceControl);
+                snapshotSurface.mHasDrawn = true;
+                snapshotSurface.reportDrawn();
+            } catch (Throwable e) {
+                snapshotSurface.clearWindowSynced();
+            } finally {
+                Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+            }
+        };
         SnapshotDrawerUtils.drawSnapshotOnSurface(layoutParams, surfaceControl, snapshot,
-                info.taskBounds,
-                !Flags.onlyCacheLowResTaskSnapshot() /* releaseAfterDraw */);
-        snapshotSurface.mHasDrawn = true;
+                info.taskBounds, reportDrawn);
         snapshotSurface.mRootSurface = surfaceControl;
-        snapshotSurface.reportDrawn();
-
-        return snapshotSurface;
+        return snapshotSurface.mHasDrawn ? snapshotSurface : null;
     }
 
     public TaskSnapshotWindow(TaskSnapshot snapshot, TaskDescription taskDescription,

@@ -103,16 +103,6 @@ flag {
 }
 
 flag {
-  name: "use_client_surface"
-  namespace: "windowing_frontend"
-  description: "Let regular windows create their own surface"
-  bug: "308662081"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "async_relayout_on_activity_launch"
   namespace: "windowing_frontend"
   description: "Make activity startup relayout asynchronous when configuration matches"

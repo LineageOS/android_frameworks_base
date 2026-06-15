@@ -91,11 +91,6 @@ interface IWindowSession {
      */
     int relayout(IWindow window, in WindowManager.LayoutParams attrs, int requestedWidth,
             int requestedHeight, int viewVisibility, int flags, int seq, int lastSyncSeqId,
-            out @nullable WindowRelayoutResult outRelayoutResult, out SurfaceControl outSurface);
-
-    // TODO(b/308662081): Remove "2" methods and switch original methods to the new implemetantion.
-    int relayout2(IWindow window, in WindowManager.LayoutParams attrs, int requestedWidth,
-            int requestedHeight, int viewVisibility, int flags, int seq, int lastSyncSeqId,
             in SurfaceControl surface, out @nullable WindowRelayoutResult outRelayoutResult);
 
     /**
@@ -111,10 +106,6 @@ interface IWindowSession {
      * @param lastSyncSeqId The last SyncSeqId that the client applied.
      */
     oneway void relayoutAsync(IWindow window, in WindowManager.LayoutParams attrs,
-            int requestedWidth, int requestedHeight, int viewVisibility, int flags, int seq,
-            int lastSyncSeqId);
-
-    oneway void relayoutAsync2(IWindow window, in WindowManager.LayoutParams attrs,
             int requestedWidth, int requestedHeight, int viewVisibility, int flags, int seq,
             int lastSyncSeqId, in SurfaceControl surface);
 

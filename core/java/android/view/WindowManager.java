@@ -7260,9 +7260,4 @@ public interface WindowManager extends ViewManager {
     default WindowManager createLocalWindowManager(@NonNull Window parentWindow) {
         throw new UnsupportedOperationException();
     }
-
-    @Hide
-    static boolean useClientSurface() {
-        return com.android.window.flags.Flags.useClientSurface();
-    }
 }
