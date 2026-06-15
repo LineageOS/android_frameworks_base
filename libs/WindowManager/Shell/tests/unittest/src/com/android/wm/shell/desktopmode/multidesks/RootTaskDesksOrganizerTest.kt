@@ -182,6 +182,22 @@ class RootTaskDesksOrganizerTest : ShellTestCase() {
     }
 
     @Test
+    fun testIsDeskCreationInProgress_returnsTrueWhenRequestInProgress() = runTest {
+        val deskRoot =
+            TaskAppearedInfo(
+                createFreeformTask(displayId = DEFAULT_DISPLAY, userId = PRIMARY_USER_ID).apply {
+                    parentTaskId = -1
+                },
+                SurfaceControl(),
+            )
+        whenever(mockShellTaskOrganizer.createTask(any(), eq(organizer))).thenReturn(deskRoot)
+        organizer.createDesk(displayId = DEFAULT_DISPLAY, userId = PRIMARY_USER_ID) {}
+
+        assertThat(organizer.isDeskCreationInProgress(DEFAULT_DISPLAY, PRIMARY_USER_ID)).isTrue()
+        assertThat(organizer.isDeskCreationInProgress(SECOND_DISPLAY, PRIMARY_USER_ID)).isFalse()
+    }
+
+    @Test
     fun testWarmUpDefaultDesk_deskAlreadyExists_forOtherDisplayOnly_deskCreated() = runTest {
         createDeskSuspending(userId = PRIMARY_USER_ID, displayId = SECOND_DISPLAY)
 

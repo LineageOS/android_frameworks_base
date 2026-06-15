@@ -30,6 +30,9 @@ interface DesksOrganizer {
     /** Creates a new desk container to use in the given display for the given user. */
     fun createDesk(displayId: Int, userId: Int, callback: OnCreateCallback)
 
+    /** Whether a desk creation request is currently in progress for the given display and user. */
+    fun isDeskCreationInProgress(displayId: Int, userId: Int): Boolean
+
     /**
      * Creates and returns the id of a new desk container to use in the given display for the given
      * user if it can be created synchronously, or null if it cannot.
