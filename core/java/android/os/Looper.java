@@ -234,7 +234,7 @@ public final class Looper {
             return false;
         }
 
-        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             final long messageDelayMs = Math.max(0L, msg.when - SystemClock.uptimeMillis());
             com.android.internal.dev.perfetto.sdk.PerfettoTrace
                     .begin(PerfettoCategories.MQ_CATEGORY, "message_queue_receive")
@@ -352,7 +352,7 @@ public final class Looper {
                     + msg.target.getClass().getName() + " "
                     + msg.callback + " what=" + msg.what);
         }
-        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+        if (PerfettoCategories.MQ_CATEGORY.isEnabled()) {
             com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(PerfettoCategories.MQ_CATEGORY)
                     .emit();
         }

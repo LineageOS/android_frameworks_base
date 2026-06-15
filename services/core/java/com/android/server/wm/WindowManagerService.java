@@ -1215,29 +1215,25 @@ public class WindowManagerService extends IWindowManager.Stub
      * Emits a trace event indicating the start of an attempt to acquire the main WMS lock.
      */
     public static void traceBeforeWmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(BIG_LOCKS_CATEGORY,
-                    "wms_lock_acquire").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(BIG_LOCKS_CATEGORY, "wms_lock_acquire")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating that the main WMS lock has been acquired and is now held.
      */
     public static void traceAfterWmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(BIG_LOCKS_CATEGORY,
-                    "wms_lock_held").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .begin(BIG_LOCKS_CATEGORY, "wms_lock_held")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating the end of the critical section protected by the WMS lock.
      */
     public static void traceAfterWmsUnlock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
     SystemPerformanceHinter mSystemPerformanceHinter;

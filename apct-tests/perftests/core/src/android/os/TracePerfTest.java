@@ -123,9 +123,6 @@ public class TracePerfTest {
 
     @Test
     public void testInstantPerfettoV3() {
-        if (!android.os.Flags.perfettoSdkTracingV3()) {
-            return;
-        }
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(FOO_CATEGORY_V3, "testInstantP")
                 .emit();
 
@@ -139,9 +136,6 @@ public class TracePerfTest {
 
     @Test
     public void testInstantPerfettoV3WithArgs() {
-        if (!android.os.Flags.perfettoSdkTracingV3()) {
-            return;
-        }
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(FOO_CATEGORY_V3, "testInstantP")
                 .addArg("foo", "bar")
                 .setFlow(1)
@@ -159,9 +153,6 @@ public class TracePerfTest {
 
     @Test
     public void testInstantPerfettoV3WithProto() {
-        if (!android.os.Flags.perfettoSdkTracingV3()) {
-            return;
-        }
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(
                         FOO_CATEGORY_V3, "message_queue_receive")
                 .beginProto()
@@ -188,9 +179,6 @@ public class TracePerfTest {
 
     @Test
     public void testInstantPerfettoV3WithProtoUnregistered() {
-        if (!android.os.Flags.perfettoSdkTracingV3()) {
-            return;
-        }
         com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(
                         UNREGISTERED_CATEGORY_V3, "message_queue_receive")
                 .beginProto()

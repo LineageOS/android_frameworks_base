@@ -843,19 +843,17 @@ public class ContentProviderHelper {
                     r.mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_PROVIDER);
                 }
 
-                if (android.os.Flags.perfettoSdkTracingV3()) {
-                    PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_published")
-                            .usingProcessNamedTrack(
-                                    PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
-                            .beginProto()
-                            .beginNested(PROVIDER_STATE_CHANGED_EVENT)
-                            .addField(UID, r.uid)
-                            .addField(PID, r.getPid())
-                            .addField(AUTHORITY, dst.mProviderInfo.authority)
-                            .endNested()
-                            .endProto()
-                            .emit();
-                }
+                PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_published")
+                        .usingProcessNamedTrack(
+                                PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                        .addField(UID, r.uid)
+                        .addField(PID, r.getPid())
+                        .addField(AUTHORITY, dst.mProviderInfo.authority)
+                        .endNested()
+                        .endProto()
+                        .emit();
             }
 
             // update the app's oom adj value and each provider's usage stats
@@ -1549,22 +1547,20 @@ public class ContentProviderHelper {
         mService.startAssociationLocked(r.uid, r.processName, r.getProcState(),
                 cpr.mUid, cpr.mAppInfo.longVersionCode, cpr.name, cpr.mProviderInfo.processName);
 
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_acquired")
-                    .usingProcessNamedTrack(
-                            PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(PROVIDER_STATE_CHANGED_EVENT)
-                    .addField(UID, cpr.mUid)
-                    .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
-                    .addField(AUTHORITY, cpr.mProviderInfo.authority)
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
-                    .addField(IS_STABLE, stable ? 1 : 0)
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_acquired")
+                .usingProcessNamedTrack(
+                        PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                .beginProto()
+                .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                .addField(UID, cpr.mUid)
+                .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
+                .addField(AUTHORITY, cpr.mProviderInfo.authority)
+                .addField(CALLER_UID, callingUid)
+                .addField(CALLER_PID, callingPid)
+                .addField(IS_STABLE, stable ? 1 : 0)
+                .endNested()
+                .endProto()
+                .emit();
 
         if (updateLru && cpr.mProc != null && r.getSetAdj() <= PERCEPTIBLE_LOW_APP_ADJ) {
             // If this is a perceptible app accessing the provider, make
@@ -1646,27 +1642,24 @@ public class ContentProviderHelper {
                 mService.updateOomAdjLocked(conn.provider.mProc, OOM_ADJ_REASON_REMOVE_PROVIDER);
             }
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                final int clientUid = conn.client.uid;
-                final int clientPid = conn.client.getPid();
-                final ContentProviderRecord targetCpr = conn.provider;
+            final int clientUid = conn.client.uid;
+            final int clientPid = conn.client.getPid();
+            final ContentProviderRecord targetCpr = conn.provider;
 
-                PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_released")
-                        .usingProcessNamedTrack(
-                                PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(PROVIDER_STATE_CHANGED_EVENT)
-                        .addField(UID, targetCpr.mUid)
-                        .addField(PID,
-                                targetCpr.mProc == null ? INVALID_PID : targetCpr.mProc.getPid())
-                        .addField(AUTHORITY, targetCpr.mProviderInfo.authority)
-                        .addField(CALLER_UID, clientUid)
-                        .addField(CALLER_PID, clientPid)
-                        .addField(IS_STABLE, stable ? 1 : 0)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_released")
+                    .usingProcessNamedTrack(
+                            PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                    .addField(UID, targetCpr.mUid)
+                    .addField(PID, targetCpr.mProc == null ? INVALID_PID : targetCpr.mProc.getPid())
+                    .addField(AUTHORITY, targetCpr.mProviderInfo.authority)
+                    .addField(CALLER_UID, clientUid)
+                    .addField(CALLER_PID, clientPid)
+                    .addField(IS_STABLE, stable ? 1 : 0)
+                    .endNested()
+                    .endProto()
+                    .emit();
         }
     }
 
@@ -1904,19 +1897,17 @@ public class ContentProviderHelper {
      */
     boolean removeDyingProviderLocked(ProcessRecord proc, ContentProviderRecord cpr,
             boolean always) {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_died")
-                    .usingProcessNamedTrack(
-                            PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(PROVIDER_STATE_CHANGED_EVENT)
-                    .addField(UID, cpr.mUid)
-                    .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
-                    .addField(AUTHORITY, cpr.mProviderInfo.authority)
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        PerfettoTrace.instant(PROVIDER_STATE_CATEGORY, "provider_died")
+                .usingProcessNamedTrack(
+                        PROVIDER_STATE_TRACK_NAME.hashCode(), PROVIDER_STATE_TRACK_NAME)
+                .beginProto()
+                .beginNested(PROVIDER_STATE_CHANGED_EVENT)
+                .addField(UID, cpr.mUid)
+                .addField(PID, cpr.mProc == null ? INVALID_PID : cpr.mProc.getPid())
+                .addField(AUTHORITY, cpr.mProviderInfo.authority)
+                .endNested()
+                .endProto()
+                .emit();
 
         boolean inLaunching = mLaunchingProviders.contains(cpr);
         if (inLaunching && !always && ++cpr.mRestartCount > ContentProviderRecord.MAX_RETRY_COUNT) {

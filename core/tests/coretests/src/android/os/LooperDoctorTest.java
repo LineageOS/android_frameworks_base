@@ -176,7 +176,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testBadMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -192,7 +192,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testMultipleBadMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -216,7 +216,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testGoodMessageQueueLength() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -232,7 +232,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testLateImmediateMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -253,7 +253,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testLateMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -274,7 +274,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testOnTimeMessage() throws Exception {
         setupLooperAndLooperDoctor();
 
@@ -295,7 +295,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testOnTimeHandler() throws Exception {
         setupLooperAndLooperDoctor();
         final Handler handler = mThread.getThreadHandler();
@@ -318,7 +318,7 @@ public class LooperDoctorTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testLateHandler() throws Exception {
         setupLooperAndLooperDoctor();
         final Handler handler = mThread.getThreadHandler();
@@ -439,7 +439,7 @@ public class LooperDoctorTest {
     static final int NUM_MESSAGES_PER_THREAD   = 100;
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testStressManyLoopers() throws Exception {
         setupLooperAndLooperDoctorArray(MAX_LOOPER_DOCTOR_THREADS);
 
@@ -477,7 +477,7 @@ public class LooperDoctorTest {
     static final int LOOPER_STARTUP_NUM_PASSES = 1000;
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testStressLooperStartup() throws Exception {
         for (int i = 0; i < LOOPER_STARTUP_NUM_PASSES; i++) {
             setupLooperAndLooperDoctorArray(NUM_LOOPER_STARTUPS_PER_PASS);
@@ -492,7 +492,7 @@ public class LooperDoctorTest {
     static final int NUM_STRESS_TEST_THREADS = 10;
 
     @Test
-    @EnableFlags({Flags.FLAG_PERFETTO_SDK_TRACING_V3, Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED})
+    @EnableFlags(Flags.FLAG_MESSAGE_QUEUE_MONITORING_ENABLED)
     public void testStressThreadedLooperStartup() throws Exception {
         LooperDoctor.sDropThreadRefOnExit = true;
         CountDownLatch threadsStarted = new CountDownLatch(1);
