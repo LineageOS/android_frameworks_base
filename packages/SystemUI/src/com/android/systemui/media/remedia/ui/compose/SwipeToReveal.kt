@@ -48,6 +48,7 @@ import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.nestedDraggable
 import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 /**
@@ -211,7 +212,6 @@ private class RevealedContentDragController(
     private var lastTarget = 0f
     private var range = 0f..1f
     private var shouldConsumePreScrolls by mutableStateOf(false)
-
     override var autoStopNestedDrags = false
 
     val offset: Float
@@ -261,7 +261,7 @@ private class RevealedContentDragController(
         val previousTarget = lastTarget
         lastTarget = (lastTarget + delta).fastCoerceIn(range.start, range.endInclusive)
         val newTarget = lastTarget
-        scope.launch { offsetAnimatable.snapTo(newTarget) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetAnimatable.snapTo(newTarget) }
         return lastTarget - previousTarget
     }
 
@@ -276,7 +276,7 @@ private class RevealedContentDragController(
         shouldConsumePreScrolls = lastTarget != 0f
         val newTarget = lastTarget
 
-        scope.launch { offsetAnimatable.animateTo(newTarget) }
+        offsetAnimatable.animateTo(newTarget)
 
         return velocity
     }
