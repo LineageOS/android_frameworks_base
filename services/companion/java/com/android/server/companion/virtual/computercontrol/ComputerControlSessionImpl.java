@@ -226,7 +226,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         String indent = "        ";
         fout.print(indent);
 
-        fout.print("ComupterControlSession {");
+        fout.print("ComputerControlSession {");
         fout.print(" mDeviceId=" + mVirtualDeviceId);
         fout.print(" mName=" + getName());
         fout.print(" mTargetComputerControlVersion="
