@@ -409,7 +409,7 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_HAPTICS_FALLBACK_SUPPORT})
     public void testAdaptToVibrator_propagatesStartTimeThroughMultipleAdapters() {
         // Config to enable RampDownAdapter
         Context context = ApplicationProvider.getApplicationContext();
@@ -450,7 +450,7 @@ public class DeviceAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testAdaptToVibrator_rampsDownIntoGapBetweenSegments() {
         // Use default adapter from setUp, it has rampDownDurationMs(20) indirectly via
         // VibrationConfig but let's make sure it's set.
@@ -493,6 +493,66 @@ public class DeviceAdapterTest {
         assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(10);
         // The original anchored segment should still be there at the end.
         assertThat(segments.get(segments.size() - 1).getStartTimeMillis()).isEqualTo(startTime);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPrimitiveUnsupported_withHapticsFallbackSupport_replacesUnsupportedPrimitive() {
+        // Assume SDK >= 26Q4 (Cinnamon Bun 2) for this test to be effective
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT_FULL >=
+                android.os.Build.VERSION_CODES_FULL.CINNAMON_BUN + 2);
+
+        SparseArray<VibrationEffect> primitiveFallbackEffects = new SparseArray<>();
+        primitiveFallbackEffects.put(PRIMITIVE_CLICK, VibrationEffect.createWaveform(
+                new long[]{10, 20}, new int[]{100, 200}, -1));
+
+        VibrationSettings settings = new VibrationSettings(
+                ApplicationProvider.getApplicationContext(),
+                new Handler(mTestLooper.getLooper()),
+                new VibrationConfig(ApplicationProvider.getApplicationContext().getResources()),
+                mFallbackEffects, primitiveFallbackEffects);
+
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
+
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(Arrays.asList(
+                new PrimitiveSegment(PRIMITIVE_CLICK, 1f, 0)),
+                /* repeatIndex= */ -1);
+
+        VibrationEffect adapted = adapter.adaptToVibrator(EMPTY_VIBRATOR_ID, effect);
+
+        assertThat(adapted).isNotNull();
+        // Verify it was replaced by fallback (steps)
+        assertThat(
+                ((VibrationEffect.Composed) adapted).getSegments().get(0))
+                .isInstanceOf(StepSegment.class);
+    }
+
+    @Test
+    public void testPrimitiveUnsupported_withoutHapticsFallbackSupport_returnsNull() {
+        SparseArray<VibrationEffect> primitiveFallbackEffects = new SparseArray<>();
+        primitiveFallbackEffects.put(PRIMITIVE_CLICK, VibrationEffect.createWaveform(
+                new long[]{10, 20}, new int[]{100, 200}, -1));
+
+        VibrationSettings settings = new VibrationSettings(
+                ApplicationProvider.getApplicationContext(),
+                new Handler(mTestLooper.getLooper()),
+                new VibrationConfig(ApplicationProvider.getApplicationContext().getResources()),
+                mFallbackEffects, primitiveFallbackEffects);
+
+        SparseArray<HalVibrator> vibrators = new SparseArray<>();
+        vibrators.put(EMPTY_VIBRATOR_ID, createEmptyVibrator(EMPTY_VIBRATOR_ID));
+        DeviceAdapter adapter = new DeviceAdapter(settings, vibrators);
+
+        VibrationEffect.Composed effect = new VibrationEffect.Composed(Arrays.asList(
+                new PrimitiveSegment(PRIMITIVE_CLICK, 1f, 0)),
+                /* repeatIndex= */ -1);
+
+        VibrationEffect adapted = adapter.adaptToVibrator(EMPTY_VIBRATOR_ID, effect);
+
+        // Without the new fallback adapter, it should fail validation and return null
+        assertThat(adapted).isNull();
     }
 
     private HalVibrator createEmptyVibrator(int vibratorId) {
