@@ -2839,11 +2839,7 @@ public class SettingsProvider extends ContentProvider {
             if (!sDeviceConfigAllowlistedNamespaces.isEmpty()) {
                 return sDeviceConfigAllowlistedNamespaces;
             }
-            if (android.provider.flags.Flags.deviceConfigWritableNamespacesApi()) {
-                sDeviceConfigAllowlistedNamespaces.addAll(DeviceConfig.getAdbWritableNamespaces());
-            } else {
-                sDeviceConfigAllowlistedNamespaces.addAll(WritableNamespaces.ALLOWLIST);
-            }
+            sDeviceConfigAllowlistedNamespaces.addAll(DeviceConfig.getAdbWritableNamespaces());
             final long identity = Binder.clearCallingIdentity();
             try {
                 List<String> apexDirectories;
