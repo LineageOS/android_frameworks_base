@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"ഓവർലേ #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", സുരക്ഷിതമാക്കുക"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"ചില സുരക്ഷിത ഉള്ളടക്കം നിങ്ങളുടെ ഡിസ്പ്ലേയിൽ കാണിക്കാനാകില്ല"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"പാറ്റേൺ മറന്നു"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"പാറ്റേൺ തെറ്റാണ്"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"പാസ്‌വേഡ് തെറ്റാണ്"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ആപ്പ് ലോക്ക് ഉപയോഗിച്ച് ഈ ആപ്പ് പരിരക്ഷിച്ചിരിക്കുന്നു"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ഈ ഡിസ്പ്ലേയിൽ ആപ്പ് ആക്സസ് ചെയ്യാൻ, ആദ്യം നിങ്ങളുടെ മറ്റ് ഉപകരണത്തിൽ ഇത് നിങ്ങൾ തന്നെയാണെന്ന് പരിശോധിച്ചുറപ്പിക്കുക"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്നതിലേക്ക് ആപ്പ് ലോക്ക് ചേർക്കണോ?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, നിങ്ങളുടെ പിൻ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, നിങ്ങളുടെ പാറ്റേൺ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പിൻ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാറ്റേൺ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പിൻ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാറ്റേൺ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക്, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പിൻ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക്, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാറ്റേൺ ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"നിങ്ങളുടെ സുരക്ഷയ്ക്കായി, ഫിംഗർപ്രിന്റ് അൺലോക്ക്, ഫെയ്‌സ് അൺലോക്ക് അല്ലെങ്കിൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപയോഗിച്ച് നിങ്ങൾക്ക് മാത്രമേ ഈ ആപ്പ് ആക്‌സസ് ചെയ്യാനാകൂ"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"ആപ്പ് ലോക്ക് ഉപയോഗിച്ച്"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"അറിയിപ്പ് ഉള്ളടക്കം മറയ്ക്കും"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"വിജറ്റുകളും കുറുക്കുവഴികളും നീക്കം ചെയ്യും"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ഫയലുകളിലേക്ക് ആക്‌സസുള്ള ആപ്പുകൾ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"എല്ലാം കാണുക"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"തുടരുക"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"വർക്ക് ആപ്പുകൾ പുനരാരംഭിക്കണോ?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"പുനരാരംഭിക്കുക"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"അടിയന്തരം"</string>
@@ -2750,12 +2741,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പ് ഇപ്പോൾ നീക്കം ചെയ്‌തിരിക്കുന്നു"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ഇപ്പോൾ ലഭ്യമാണ്"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ആപ്പ് താൽക്കാലികമായി നിർത്തി"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ഈ ഉപകരണത്തിൽ ഇന്ന് <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനുള്ള സമയ പരിധിയിൽ നിങ്ങൾ എത്തി. ഈ പരിധി നിങ്ങളുടെ രക്ഷിതാവാണ് സജ്ജീകരിച്ചത്, ഇത് നാളെ വീണ്ടും ആരംഭിക്കും."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ആപ്പ് പരിധികൾ കാണുക"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"മറ്റുള്ളവർക്ക് കാസ്റ്റ് ചെയ്യൂ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"വലിച്ചിടാനാകുന്ന ഡിവൈഡർ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"തെളിച്ചം അഡ്‌ജസ്റ്റ് ചെയ്യാനാകില്ല, അത് നിയന്ത്രിക്കുന്നത് ടോപ്പ് ആപ്പാണ്"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ഫ്ലൈറ്റ് മോഡ് സമന്വയിപ്പിക്കൽ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ഫ്ലൈറ്റ് മോഡ്"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ഫ്ലൈറ്റ് മോഡ് ഇപ്പോൾ നിങ്ങളുടെ ഫോണിലും വാച്ചിലും ഉടനീളം സമന്വയിപ്പിക്കും.\n\nനിങ്ങളുടെ വാച്ചിലും ഫോൺ ക്രമീകരണത്തിലും മോഡ് സമന്വയിപ്പിക്കൽ മുൻഗണനകൾ മാനേജ് ചെയ്യുക."</string>

@@ -2208,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"तुमच्या फाइलचा अ‍ॅक्सेस असलेली अ‍ॅप्स"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सर्व पहा"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"पुढे सुरू ठेवा"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क ॲप्स पुन्हा सुरू करायची?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"पुन्हा सुरू करा"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आणीबाणी"</string>
@@ -2742,6 +2746,8 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"इतर डिव्हाइसवर कास्ट करा"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ड्रॅग करण्यायोग्य विभाजक"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ब्राइटनेस हा टॉप ॲपद्वारे नियंत्रित केला जात असल्यामुळे ॲडजस्ट करू शकत नाही"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"विमान मोड सिंक"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"विमान मोड"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"आता विमान मोड तुमच्या फोनवर आणि वॉचवर सिंक होईल.\n\nतुमच्या वॉचवर आणि फोन सेटिंग्जमध्ये मोड सिंक प्राधान्ये व्यवस्थापित करा."</string>

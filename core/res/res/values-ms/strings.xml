@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Tindih #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", selamat"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Sesetengah kandungan selamat tidak dapat dipaparkan pada paparan anda"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Lupa Corak"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Corak Salah"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Kata Laluan Salah"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Apl ini dilindungi dengan kunci apl"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Untuk mengakses apl pada paparan ini, sahkan identiti anda pada peranti anda yang lain dahulu"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Tambahkan kunci apl pada <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan PIN anda"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan corak anda"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan kata laluan anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari atau PIN anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari atau corak anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari atau kata laluan anda"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Wajah atau PIN anda"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Wajah atau corak anda"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Wajah atau kata laluan anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari, Buka Kunci Wajah atau PIN anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari, Buka Kunci Wajah atau corak anda"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Untuk keselamatan anda, hanya anda boleh mengakses apl ini dengan Buka Kunci Cap Jari, Buka Kunci Wajah atau kata laluan anda"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Dengan kunci apl"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Kandungan pemberitahuan akan disembunyikan"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widget dan pintasan akan dialih keluar"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apl dengan akses kepada fail anda"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Lihat semua"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Teruskan"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"Nyahjeda apl kerja?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Nyahjeda"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Kecemasan"</string>
@@ -2750,12 +2741,12 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> telah dialih keluar pada masa ini"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> kini tersedia"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Apl Dijeda"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Anda telah mencapai had masa untuk <xliff:g id="APP_NAME">%1$s</xliff:g> hari ini pada peranti ini. Had ini ditetapkan oleh ibu/bapa anda dan akan bermula semula esok."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Lihat had penggunaan apl"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Hantar kepada orang lain"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"pembahagi boleh seret"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Tidak dapat melaraskan kecerahan kerana peranti dikawal oleh apl bahagian atas"</string>
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Tidak dapat melaraskan kecerahan pada paparan ini"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Penyegerakan mod pesawat"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mod pesawat"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Kini mod Pesawat akan disegerakkan merentas telefon dan jam tangan anda.\n\nUrus pilihan penyegerakan mod pada tetapan jam tangan dan telefon anda."</string>

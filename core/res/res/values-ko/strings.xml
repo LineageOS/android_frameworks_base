@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"<xliff:g id="ID">%1$d</xliff:g>번째 오버레이"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", 보안"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"일부 보안 콘텐츠는 디스플레이에 표시할 수 없습니다."</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"패턴을 잊음"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"잘못된 패턴"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"잘못된 비밀번호"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"이 앱은 앱 잠금으로 보호됩니다."</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"이 디스플레이에서 앱에 액세스하려면 먼저 다른 기기에서 본인 인증을 하세요."</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱에 앱 잠금을 추가하시겠습니까?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"보안을 위해 사용자 본인만 PIN으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"보안을 위해 사용자 본인만 패턴으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"보안을 위해 사용자 본인만 비밀번호로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"보안을 위해 사용자 본인만 지문 잠금 해제 또는 PIN으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"보안을 위해 사용자 본인만 지문 잠금 해제 또는 패턴으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"보안을 위해 사용자 본인만 지문 잠금 해제 또는 비밀번호로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"보안을 위해 사용자 본인만 얼굴 인식 잠금 해제 또는 PIN으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"보안을 위해 사용자 본인만 얼굴 인식 잠금 해제 또는 패턴으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"보안을 위해 사용자 본인만 얼굴 인식 잠금 해제 또는 비밀번호로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 PIN으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 패턴으로 이 앱에 액세스할 수 있습니다."</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"보안을 위해 사용자 본인만 지문 잠금 해제, 얼굴 인식 잠금 해제 또는 비밀번호로 이 앱에 액세스할 수 있습니다."</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"앱 잠금 사용"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"알림 내용은 표시되지 않습니다"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"위젯 및 바로가기가 삭제됩니다"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"내 파일에 액세스할 수 있는 앱"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"모두 보기"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"계속"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"직장 앱 일시중지를 해제하시겠습니까?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"일시중지 해제"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"긴급 전화"</string>
@@ -2750,12 +2741,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"현재 <xliff:g id="APP_NAME">%1$s</xliff:g> 앱은 삭제되었습니다"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> 이용 가능"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"앱이 일시중지됨"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"오늘 이 기기에서 <xliff:g id="APP_NAME">%1$s</xliff:g>의 시간 제한에 도달했습니다. 이 한도는 부모님이 설정한 것으로, 내일 다시 시작됩니다."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"앱 시간 제한 보기"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"다른 기기에 전송"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"드래그 가능한 구분선"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"상위 앱에서 밝기를 제어하고 있으므로 밝기를 조절할 수 없습니다."</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"비행기 모드 동기화"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"비행기 모드"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"이제 비행기 모드가 휴대전화와 워치 간에 동기화됩니다.\n\n워치 및 휴대전화 설정에서 모드 동기화 환경설정을 관리하세요."</string>
