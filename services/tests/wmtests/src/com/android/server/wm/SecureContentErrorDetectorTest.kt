@@ -28,6 +28,7 @@ import com.android.internal.R
 import java.util.function.BiConsumer
 import androidx.test.filters.SmallTest
 import android.platform.test.flag.junit.SetFlagsRule
+import com.android.server.wm.utils.FakeSystemClock
 import com.android.server.wm.utils.ImmediateHandler
 import com.android.window.flags.Flags.FLAG_SECURE_CONTENT_FAILURE_UI
 import org.junit.Before

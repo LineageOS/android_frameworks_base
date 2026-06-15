@@ -17,8 +17,8 @@
 package com.android.server.wm
 
 import android.app.ActivityOptions
-import android.app.TaskStackListener
 import android.content.Intent
+import com.android.server.wm.utils.FakeSystemClock
 import androidx.test.filters.SmallTest
 import com.android.server.wm.BackgroundActivityStartController.BalExemptionCheck
 import com.android.server.wm.BackgroundActivityStartController.BalState
@@ -28,13 +28,11 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
-import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
-import org.mockito.kotlin.verify
 
 /**
  * Tests for [DifferentDisplayLaunchCheck].
@@ -71,7 +69,7 @@ class DifferentDisplayLaunchCheckTests {
         on { launchDisplayId } doReturn CURRENT_APP_DISPLAY
     }
     private val check = DifferentDisplayLaunchCheck(service, clock)
-    private lateinit var listener: TaskStackListener
+
     private lateinit var state: BalState
 
     @Before
@@ -99,12 +97,6 @@ class DifferentDisplayLaunchCheckTests {
             /* intent= */ Intent(),
             /* checkedOptions= */ options
         )
-
-        check.onSystemReady()
-
-        val captor = ArgumentCaptor.forClass(TaskStackListener::class.java)
-        verify(service).registerTaskStackListener(captor.capture())
-        listener = captor.value
     }
 
     @Test
@@ -162,9 +154,7 @@ class DifferentDisplayLaunchCheckTests {
     @Test
     fun testWithinGracePeriod_shouldNotBeBlocked() {
         setFocusedTaskUid(CALLING_UID)
-        rootWindowContainer.stub { on { anyTaskForId(anyInt()) } doReturn focusedTask }
-
-        listener.onTaskFocusChanged(123, /* focused= */ false)
+        check.onTaskFocusChanged(focusedTask, /* focused= */ false)
         clock.advanceTime(100)
 
         val blocked = check.shouldBeBlocked(
@@ -176,9 +166,7 @@ class DifferentDisplayLaunchCheckTests {
     @Test
     fun testGracePeriod_expired_shouldBeBlocked() {
         setFocusedTaskUid(CALLING_UID)
-        rootWindowContainer.stub { on { anyTaskForId(anyInt()) } doReturn focusedTask }
-
-        listener.onTaskFocusChanged(123, /* focused= */ false)
+        check.onTaskFocusChanged(focusedTask, /* focused= */ false)
 
         // Advance time beyond grace period (3000ms)
         clock.advanceTime(3001)

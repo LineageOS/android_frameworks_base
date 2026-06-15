@@ -26,8 +26,7 @@ import android.widget.Toast;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.wm.time.DefaultSystemClock;
-import com.android.server.wm.time.SystemClock;
+import com.android.internal.os.Clock;
 import com.android.window.flags.Flags;
 
 import java.util.Arrays;
@@ -48,7 +47,7 @@ class SecureContentErrorDetector {
     private final Context mContext;
     private final BiConsumer<Context, Integer> mShowToast;
     private final DisplayManager mDisplayManager;
-    private final SystemClock mSystemClock;
+    private final Clock mSystemClock;
 
     private long mLastToastTimeMs = -1;
 
@@ -59,7 +58,7 @@ class SecureContentErrorDetector {
             Handler handler,
             Context context,
             BiConsumer<Context, Integer> showToast,
-            SystemClock systemClock) {
+            Clock systemClock) {
         mLock = lock;
         mRootWindowContainer = rootWindowContainer;
         mDisplayManager = displayManager;
@@ -78,7 +77,7 @@ class SecureContentErrorDetector {
                 handler, context,
                 (ctx, stringId) -> Toast.makeText(ctx, stringId,
                         Toast.LENGTH_LONG).show(),
-                new DefaultSystemClock());
+                Clock.SYSTEM_CLOCK);
     }
 
     void onSystemReady() {

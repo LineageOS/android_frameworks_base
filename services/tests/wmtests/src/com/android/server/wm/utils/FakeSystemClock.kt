@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.server.wm
+package com.android.server.wm.utils
 
-import com.android.server.wm.time.SystemClock
+import com.android.internal.os.Clock
 
 /**
- * Fake implementation of {@link SystemClock} for testing.
+ * Fake implementation of [Clock] for testing.
  */
-class FakeSystemClock : SystemClock {
+class FakeSystemClock : Clock() {
     private var uptimeMillis: Long = 1000 // Start with non-zero to avoid default value issues
 
     override fun uptimeMillis() = uptimeMillis
