@@ -14,15 +14,19 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
+import android.os.UserHandle
 import android.os.UserManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.Custom
+import com.android.settingslib.metadata.test.R
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -33,7 +37,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 
 @RunWith(AndroidJUnit4::class)
-class IsRestrictedProfileTest {
+class DeviceHasSingleProfileTest {
 
     private val realContext = ApplicationProvider.getApplicationContext<Context>()
     private val mockContext = mock<Context>()
@@ -56,41 +60,41 @@ class IsRestrictedProfileTest {
 
     @Test
     fun getDescription_returnsCorrectString() {
-        assertThat(IsRestrictedProfile.getDescription(realContext))
-            .isEqualTo("The current profile must be restricted.")
+        assertThat(DeviceHasSingleProfile.getDescription(realContext))
+            .isEqualTo("The device must have only one profile active.")
     }
 
     @Test
-    fun evaluate_whenRestrictedProfile_returnsAllowed() = runTest {
+    fun evaluate_whenSingleProfile_returnsAllowed() = runTest {
         mockUserManager.stub {
-            on { isRestrictedProfile } doReturn true
+            on { userProfiles } doReturn listOf(UserHandle.of(0))
         }
 
-        val result = IsRestrictedProfile.evaluate(apiOperationContext)
+        val result = DeviceHasSingleProfile.evaluate(apiOperationContext)
 
         assertThat(result).isEqualTo(Allowed)
     }
 
     @Test
-    fun evaluate_whenNotRestrictedProfile_returnsCustomDisallowed_withDefaultReason() = runTest {
+    fun evaluate_whenMultipleProfiles_returnsCustomDisallowed_withDefaultReason() = runTest {
         mockUserManager.stub {
-            on { isRestrictedProfile } doReturn false
+            on { userProfiles } doReturn listOf(UserHandle.of(0), UserHandle.of(10))
         }
 
-        val result = IsRestrictedProfile.evaluate(apiOperationContext)
+        val result = DeviceHasSingleProfile.evaluate(apiOperationContext)
 
         assertThat(result).isInstanceOf(Custom::class.java)
         assertThat((result as Custom).getReason(mockContext))
-            .isEqualTo("The current profile must be restricted.")
+            .isEqualTo("The device must have only one profile active.")
     }
 
     @Test
-    fun evaluate_whenNotRestrictedProfile_returnsCustomDisallowed_withCustomReasonRes() = runTest {
+    fun evaluate_whenMultipleProfiles_returnsCustomDisallowed_withCustomReasonRes() = runTest {
         mockUserManager.stub {
-            on { isRestrictedProfile } doReturn false
+            on { userProfiles } doReturn listOf(UserHandle.of(0), UserHandle.of(10))
         }
-        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
-        val preconditionWithCustomReason = IsRestrictedProfile(reasonRes = customReasonRes)
+        val customReasonRes = R.string.preconditions_description1
+        val preconditionWithCustomReason = DeviceHasSingleProfile(reasonRes = customReasonRes)
 
         mockContext.stub {
             on { getString(customReasonRes) } doReturn "Custom Reason"
@@ -103,15 +107,49 @@ class IsRestrictedProfileTest {
     }
 
     @Test
-    fun evaluate_whenNotRestrictedProfile_returnsCustomDisallowed_withCustomReasonString() = runTest {
+    fun evaluate_whenMultipleProfiles_returnsCustomDisallowed_withCustomReasonString() = runTest {
         mockUserManager.stub {
-            on { isRestrictedProfile } doReturn false
+            on { userProfiles } doReturn listOf(UserHandle.of(0), UserHandle.of(10))
         }
-        val preconditionWithCustomReason = IsRestrictedProfile(reasonString = "Custom Reason String")
+        val preconditionWithCustomReason =
+            DeviceHasSingleProfile(reasonString = "Custom Reason String")
 
         val result = preconditionWithCustomReason.evaluate(apiOperationContext)
 
         assertThat(result).isInstanceOf(Custom::class.java)
         assertThat((result as Custom).getReason(mockContext)).isEqualTo("Custom Reason String")
+    }
+
+    @Test
+    fun evaluate_whenNoProfiles_returnsCustomDisallowed() = runTest {
+        mockUserManager.stub {
+            on { userProfiles } doReturn emptyList()
+        }
+
+        val result = DeviceHasSingleProfile.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+    }
+
+    @Test
+    fun evaluate_whenUserProfilesNull_returnsCustomDisallowed() = runTest {
+        mockUserManager.stub {
+            on { userProfiles } doReturn null
+        }
+
+        val result = DeviceHasSingleProfile.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
+    }
+
+    @Test
+    fun evaluate_whenUserManagerNull_returnsCustomDisallowed() = runTest {
+        mockContext.stub {
+            on { getSystemService(UserManager::class.java) } doReturn null
+        }
+
+        val result = DeviceHasSingleProfile.evaluate(apiOperationContext)
+
+        assertThat(result).isInstanceOf(Custom::class.java)
     }
 }

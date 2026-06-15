@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.settingslib.metadata.preferencesapi.preconditions
+package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.app.ActivityManager
 import android.content.Context
@@ -23,6 +23,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.settingslib.datastore.ApiContext
 import com.android.settingslib.metadata.ValidatedKeyParameters
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.HardwareUnsupported
+import com.android.settingslib.metadata.test.R
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -89,7 +92,7 @@ class DeviceIsNotLowRamTest {
         mockActivityManager.stub {
             on { isLowRamDevice } doReturn true
         }
-        val customReasonRes = com.android.settingslib.metadata.test.R.string.preconditions_description1
+        val customReasonRes = R.string.preconditions_description1
         val preconditionWithCustomReason = DeviceIsNotLowRam(reasonRes = customReasonRes)
 
         mockContext.stub {
