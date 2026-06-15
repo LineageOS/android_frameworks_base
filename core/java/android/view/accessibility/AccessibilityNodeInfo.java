@@ -781,7 +781,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #getExpandedState()
      * @see #setExpandedState(int)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int EXPANDED_STATE_UNDEFINED = 0;
 
     /**
@@ -790,7 +789,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #getExpandedState()
      * @see #setExpandedState(int)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int EXPANDED_STATE_COLLAPSED = 1;
 
     /**
@@ -799,7 +797,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #getExpandedState()
      * @see #setExpandedState(int)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int EXPANDED_STATE_PARTIAL = 2;
 
     /**
@@ -808,7 +805,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      * @see #getExpandedState()
      * @see #setExpandedState(int)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int EXPANDED_STATE_FULL = 3;
 
     @Hide
@@ -2108,7 +2104,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *
      * @throws IllegalStateException If called from an AccessibilityService
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public void setExpandedState(@ExpandedState int state) {
         enforceValidExpandedState(state);
         enforceNotSealed();
@@ -2126,7 +2121,6 @@ public class AccessibilityNodeInfo implements Parcelable {
      *       <li>{@link #EXPANDED_STATE_PARTIAL}
      *     </ul>
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public @ExpandedState int getExpandedState() {
         return mExpandedState;
     }
@@ -4782,16 +4776,14 @@ public class AccessibilityNodeInfo implements Parcelable {
     }
 
     private void enforceValidExpandedState(int state) {
-        if (Flags.a11yExpansionStateApi()) {
-            switch (state) {
-                case EXPANDED_STATE_UNDEFINED:
-                case EXPANDED_STATE_COLLAPSED:
-                case EXPANDED_STATE_PARTIAL:
-                case EXPANDED_STATE_FULL:
-                    return;
-                default:
-                    throw new IllegalArgumentException("Unknown expanded state: " + state);
-            }
+        switch (state) {
+            case EXPANDED_STATE_UNDEFINED:
+            case EXPANDED_STATE_COLLAPSED:
+            case EXPANDED_STATE_PARTIAL:
+            case EXPANDED_STATE_FULL:
+                return;
+            default:
+                throw new IllegalArgumentException("Unknown expanded state: " + state);
         }
     }
 
