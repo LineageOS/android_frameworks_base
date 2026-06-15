@@ -48,11 +48,15 @@ public class InputMethodServiceWrapper extends InputMethodService {
     /** IME configuration change event ({@link #onConfigurationChanged}). */
     public static final int EVENT_CONFIG = 2;
 
+    /** IME destroy event ({@link #onDestroy}). */
+    public static final int EVENT_DESTROY = 3;
+
     /** The type of event that can be waited with a latch. */
     @IntDef(value = {
             EVENT_SHOW,
             EVENT_HIDE,
             EVENT_CONFIG,
+            EVENT_DESTROY,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Event {}
@@ -120,6 +124,16 @@ public class InputMethodServiceWrapper extends InputMethodService {
         }
     }
 
+    @Override
+    public void onDestroy() {
+        Log.i(TAG, "onDestroy()");
+        super.onDestroy();
+
+        if (mCountDownLatch != null && mLatchEvent == EVENT_DESTROY) {
+            mCountDownLatch.countDown();
+        }
+    }
+
     public boolean getCurrentInputViewStarted() {
         return mInputViewStarted;
     }
@@ -152,6 +166,7 @@ public class InputMethodServiceWrapper extends InputMethodService {
             case EVENT_SHOW -> "onStartInputView";
             case EVENT_HIDE -> "onFinishInputView";
             case EVENT_CONFIG -> "onConfigurationChanged";
+            case EVENT_DESTROY -> "onDestroy";
             default -> "unknownEvent";
         };
     }

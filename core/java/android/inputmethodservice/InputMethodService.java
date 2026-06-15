@@ -1930,6 +1930,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mRootView.getViewTreeObserver().removeOnComputeInternalInsetsListener(
                 mInsetsComputer);
         doFinishInput();
+        finishAndRemoveStylusHandwritingWindow();
         mNavigationBarController.onDestroy();
         mWindow.dismissForDestroyIfNecessary();
         if (mSettingsObserver != null) {
@@ -2857,9 +2858,6 @@ public class InputMethodService extends AbstractInputMethodService {
      */
     public final void finishStylusHandwriting() {
         if (DEBUG) Log.v(TAG, "finishStylusHandwriting()");
-        if (mInkWindow == null) {
-            return;
-        }
         if (mHandwritingSession == null) {
             return;
         }
@@ -2872,7 +2870,10 @@ public class InputMethodService extends AbstractInputMethodService {
         final int requestId = mHandwritingSession.getRequestId();
         mHandwritingSession.dispose();
         mHandwritingSession = null;
-        mInkWindow.hide(false /* remove */);
+
+        if (mInkWindow != null && !mOnPreparedStylusHwCalled) {
+            mInkWindow.hide(false /* remove */);
+        }
 
         if (mConnectionlessHandwritingCallback != null) {
             Log.i(TAG, "Connectionless handwriting session did not complete successfully");
@@ -3444,10 +3445,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mInputStarted = false;
         mStartedInputConnection = null;
         mCurCompletions = null;
-        if (!mOnPreparedStylusHwCalled) {
-            // If IME didn't prepare to show InkWindow for current handwriting session.
-            finishStylusHandwriting();
-        }
+        finishStylusHandwriting();
         // Back callback is typically unregistered in {@link #hideWindow()}, but it's possible
         // for {@link #doFinishInput()} to be called without {@link #hideWindow()} so we also
         // unregister here.
