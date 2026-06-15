@@ -416,11 +416,15 @@ public class ImageExporter {
         }
     }
 
-    private static Uri createEntry(ContentResolver resolver, CompressFormat format,
+    @VisibleForTesting
+     static Uri createEntry(ContentResolver resolver, CompressFormat format,
             ZonedDateTime time, String fileName, UserHandle owner,
             boolean allowOverwrite) throws ImageExportException {
         Trace.beginSection("ImageExporter_createEntry");
         try {
+            if (fileName.contains(File.separator) || fileName.contains("..")) {
+                throw new ImageExportException("Invalid fileName: " + fileName);
+            }
             final ContentValues values = createMetadata(time, format, fileName);
 
             Uri baseUri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
@@ -430,7 +434,7 @@ public class ImageExporter {
             if (allowOverwrite) {
                 // Query to check if there is existing file with the same name and format.
                 Cursor cursor = resolver.query(
-                        baseUri,
+                        Flags.deleteOrphanedScreenshotsOnOverwrite() ? uriWithUserId : baseUri,
                         null,
                         MediaStore.MediaColumns.DISPLAY_NAME + "=? AND "
                                 + MediaStore.MediaColumns.MIME_TYPE + "=?",
@@ -446,6 +450,20 @@ public class ImageExporter {
                                 cursor.getLong(idIndex));
                         resolver.update(resultUri, values, null);
                         Log.d(TAG, "Updated existing URI: " + resultUri);
+                    } else {
+                        if (Flags.deleteOrphanedScreenshotsOnOverwrite()) {
+                            // FALLBACK: File might exist on disk but not in DB.
+                            // Delete it to avoid "Failed to build unique file" on subsequent insert
+                            File userStorageRoot = new Environment.UserEnvironment(
+                                    owner.getIdentifier()).getExternalStorageDirectory();
+                            File orphanedFile = new File(userStorageRoot,
+                                    SCREENSHOTS_PATH + File.separator + fileName);
+                            if (orphanedFile.exists()) {
+                                boolean deleted = orphanedFile.delete();
+                                Log.w(TAG, "Deleted orphaned file on disk: " + orphanedFile
+                                        + " result: " + deleted);
+                            }
+                        }
                     }
                     cursor.close();
                 }
