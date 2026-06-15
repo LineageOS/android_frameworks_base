@@ -57804,7 +57804,7 @@ package android.view.accessibility {
     method public boolean isDismissable();
     method public boolean isEditable();
     method public boolean isEnabled();
-    method @FlaggedApi("android.view.accessibility.a11y_is_required_api") public boolean isFieldRequired();
+    method public boolean isFieldRequired();
     method public boolean isFocusable();
     method public boolean isFocused();
     method @FlaggedApi("android.view.accessibility.granular_scrolling") public boolean isGranularScrollingSupported();
@@ -57860,7 +57860,7 @@ package android.view.accessibility {
     method public void setError(CharSequence);
     method @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public void setExpandedState(int);
     method @FlaggedApi("android.view.accessibility.a11y_extra_rendering_info_color_additions") public void setExtraRenderingInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.ExtraRenderingInfo);
-    method @FlaggedApi("android.view.accessibility.a11y_is_required_api") public void setFieldRequired(boolean);
+    method public void setFieldRequired(boolean);
     method public void setFocusable(boolean);
     method public void setFocused(boolean);
     method @FlaggedApi("android.view.accessibility.granular_scrolling") public void setGranularScrollingSupported(boolean);
