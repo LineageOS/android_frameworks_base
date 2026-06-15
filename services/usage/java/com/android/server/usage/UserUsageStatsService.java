@@ -857,6 +857,8 @@ class UserUsageStatsService {
                 ? findBestFitBucket(startTimeMillis, endTimeMillis)
                 : query.getIntervalType();
 
+        final ZoneId zoneId = ZoneId.systemDefault();
+
         return queryStats(
                 intervalType,
                 startTimeMillis,
@@ -880,17 +882,31 @@ class UserUsageStatsService {
                             return true;
                         }
 
-                        final Instant appUsageDurationStart =
-                                Instant.ofEpochMilli(stats.beginTime);
-                        final ZonedDateTime statStart =
-                                appUsageDurationStart.atZone(ZoneId.systemDefault());
-                        final Instant appUsageDurationEnd = switch (intervalType) {
-                            case INTERVAL_DAILY -> statStart.plusDays(1).toInstant();
-                            case INTERVAL_WEEKLY -> statStart.plusWeeks(1).toInstant();
-                            case INTERVAL_MONTHLY -> statStart.plusMonths(1).toInstant();
-                            case INTERVAL_YEARLY -> statStart.plusYears(1).toInstant();
-                            default -> Instant.ofEpochMilli(stats.endTime);
-                        };
+                        long resultStartTimeMillis = stats.beginTime;
+                        long resultEndTimeMillis = stats.endTime;
+                        if (intervalType == INTERVAL_DAILY
+                                || intervalType == INTERVAL_WEEKLY
+                                || intervalType == INTERVAL_MONTHLY
+                                || intervalType == INTERVAL_YEARLY) {
+                            final ZonedDateTime statStart =
+                                    Instant.ofEpochMilli(stats.beginTime)
+                                            .atZone(zoneId)
+                                            .toLocalDate()
+                                            .atStartOfDay(zoneId);
+                            resultStartTimeMillis = statStart.toInstant().toEpochMilli();
+                            resultEndTimeMillis =
+                                    switch (intervalType) {
+                                        case INTERVAL_DAILY ->
+                                                statStart.plusDays(1).toInstant().toEpochMilli();
+                                        case INTERVAL_WEEKLY ->
+                                                statStart.plusWeeks(1).toInstant().toEpochMilli();
+                                        case INTERVAL_MONTHLY ->
+                                                statStart.plusMonths(1).toInstant().toEpochMilli();
+                                        // It can only be INTERVAL_YEARLY here.
+                                        default ->
+                                                statStart.plusYears(1).toInstant().toEpochMilli();
+                                    };
+                        }
 
                         final int statCount = stats.packageStats.size();
                         for (int i = 0; i < statCount; i++) {
@@ -909,8 +925,8 @@ class UserUsageStatsService {
                                         new AppUsageDuration(
                                                 usageStats.mPackageName,
                                                 totalTimeVisible,
-                                                appUsageDurationStart.toEpochMilli(),
-                                                appUsageDurationEnd.toEpochMilli());
+                                                resultStartTimeMillis,
+                                                resultEndTimeMillis);
                                 accumulatedResult.add(appUsageDuration);
                             }
                         }
