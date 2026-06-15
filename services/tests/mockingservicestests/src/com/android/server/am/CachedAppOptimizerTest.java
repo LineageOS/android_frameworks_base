@@ -27,6 +27,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -34,6 +38,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
 import android.app.ActivityManagerInternal.FrozenProcessListener;
+import android.app.AlarmManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -127,6 +132,8 @@ public final class CachedAppOptimizerTest {
 
     @Before
     public void setUp() {
+        mSetFlagsRule.enableFlags(
+                com.android.server.am.Flags.FLAG_ZRAM_WRITEBACK_USE_ALARM_MANAGER);
         PlatformCompatCache.resetForTesting();
         System.loadLibrary("mockingservicestestjni");
         mHandlerThread = new HandlerThread("");
@@ -135,7 +142,21 @@ public final class CachedAppOptimizerTest {
         mThread = new ServiceThread("TestServiceThread", Process.THREAD_PRIORITY_DEFAULT,
                 true /* allowIo */);
         mThread.start();
-        mContext = InstrumentationRegistry.getInstrumentation().getContext();
+        mContext = spy(InstrumentationRegistry.getInstrumentation().getContext());
+        AlarmManager alarmManager = mock(AlarmManager.class);
+        doReturn(alarmManager).when(mContext).getSystemService(AlarmManager.class);
+        doReturn(alarmManager).when(mContext).getSystemService(Context.ALARM_SERVICE);
+        doAnswer(invocation -> {
+            AlarmManager.OnAlarmListener listener = invocation.getArgument(3);
+            Handler handler = invocation.getArgument(4);
+            if (handler != null) {
+                handler.post(() -> listener.onAlarm());
+            } else {
+                listener.onAlarm();
+            }
+            return null;
+        }).when(alarmManager).set(anyInt(), anyLong(), anyString(),
+                any(AlarmManager.OnAlarmListener.class), any(Handler.class));
 
         mUseFreezer = false;
         mFreezer = new TestFreezer();
@@ -166,8 +187,12 @@ public final class CachedAppOptimizerTest {
     @After
     public void tearDown() {
         PlatformCompatCache.resetForTesting();
-        mHandlerThread.quit();
-        mThread.quit();
+        if (mHandlerThread != null) {
+            mHandlerThread.quit();
+        }
+        if (mThread != null) {
+            mThread.quit();
+        }
         mCountDown = null;
         mFreezeCounter = null;
     }
