@@ -196,7 +196,7 @@ public class RestrictedLockUtilsTest {
         when(mDevicePolicyManager.getEnforcingAdminsForPolicy(
                 DevicePolicyIdentifiers.getIdentifierForUserRestriction(userRestriction),
                 mUserId)).thenReturn(new PolicyEnforcementInfo(
-                List.of(new EnforcingAdmin("package", new SystemAuthority("system"),
+                List.of(new EnforcingAdmin("package", new SystemAuthority("android"),
                         UserHandle.of(mUserId)))));
 
         EnforcedAdmin enforcedAdmin = RestrictedLockUtilsInternal
