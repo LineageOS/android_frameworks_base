@@ -2369,6 +2369,7 @@ public class TransitionTests extends WindowTestsBase {
                 new ActivityManager.TaskDescription.Builder()
                         .setBackgroundColor(Color.YELLOW)
                         .build();
+        taskDescription.setTopOpaqueBackgroundColor(Color.BLUE);
         task.setTaskDescription(taskDescription);
 
         // Start states:
@@ -2388,8 +2389,53 @@ public class TransitionTests extends WindowTestsBase {
                 0 /* flags */, targets, mMockT);
 
         // Background color should be set on both Activity and embedded TaskFragment.
-        final int expectedBackgroundColor = ColorUtils.setAlphaComponent(
-                taskDescription.getBackgroundColor(), 255);
+        // It should use the top opaque background color.
+        final int expectedBackgroundColor = ColorUtils.setAlphaComponent(Color.BLUE, 255);
+        assertEquals(2, info.getChanges().size());
+        assertEquals(expectedBackgroundColor, info.getChanges().get(0).getBackgroundColor());
+        assertEquals(expectedBackgroundColor, info.getChanges().get(1).getBackgroundColor());
+    }
+
+    @Test
+    public void testChangeSetBackgroundColor_fallback() {
+        final Transition transition = createTestTransition(TRANSIT_CHANGE);
+        final ArrayMap<WindowContainer, Transition.ChangeInfo> changes = transition.mChanges;
+        final ArraySet<WindowContainer> participants = transition.mParticipants;
+
+        // Test background color for Activity and embedded TaskFragment.
+        final TaskFragmentOrganizer organizer = new TaskFragmentOrganizer(Runnable::run);
+        registerTaskFragmentOrganizer(
+                ITaskFragmentOrganizer.Stub.asInterface(organizer.getOrganizerToken().asBinder()));
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment embeddedTf = createTaskFragmentWithEmbeddedActivity(task, organizer);
+        final ActivityRecord embeddedActivity = embeddedTf.getTopMostActivity();
+        final ActivityRecord nonEmbeddedActivity = createActivityRecord(task);
+        final ActivityManager.TaskDescription taskDescription =
+                new ActivityManager.TaskDescription.Builder()
+                        .setBackgroundColor(Color.YELLOW)
+                        .build();
+        // Do not set top opaque background color, should fall back to background color.
+        task.setTaskDescription(taskDescription);
+
+        // Start states:
+        embeddedActivity.setVisibleRequested(true);
+        nonEmbeddedActivity.setVisibleRequested(false);
+        changes.put(embeddedTf, new Transition.ChangeInfo(embeddedTf));
+        changes.put(nonEmbeddedActivity, new Transition.ChangeInfo(nonEmbeddedActivity));
+        // End states:
+        embeddedActivity.setVisibleRequested(false);
+        nonEmbeddedActivity.setVisibleRequested(true);
+
+        participants.add(embeddedTf);
+        participants.add(nonEmbeddedActivity);
+        final ArrayList<Transition.ChangeInfo> targets = Transition.calculateTargets(
+                participants, changes);
+        final TransitionInfo info = Transition.calculateTransitionInfo(transition.mType,
+                0 /* flags */, targets, mMockT);
+
+        // Background color should be set on both Activity and embedded TaskFragment.
+        // It should use the fallback background color since top opaque is not set.
+        final int expectedBackgroundColor = ColorUtils.setAlphaComponent(Color.YELLOW, 255);
         assertEquals(2, info.getChanges().size());
         assertEquals(expectedBackgroundColor, info.getChanges().get(0).getBackgroundColor());
         assertEquals(expectedBackgroundColor, info.getChanges().get(1).getBackgroundColor());
