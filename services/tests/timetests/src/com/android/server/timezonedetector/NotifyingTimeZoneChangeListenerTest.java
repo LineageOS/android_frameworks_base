@@ -576,7 +576,6 @@ public class NotifyingTimeZoneChangeListenerTest {
     }
 
     @Test
-    @EnableFlags(android.timezone.flags.Flags.FLAG_ENABLE_AUTOMATIC_TIME_ZONE_REJECTION_LOGGING)
     public void process_automaticDetection_deviceLocked_defersHeuristic() {
         enableNotificationsWithManualChangeTracking();
         Mockito.when(mockKeyguardManager.isDeviceLocked()).thenReturn(true);
@@ -607,7 +606,6 @@ public class NotifyingTimeZoneChangeListenerTest {
     }
 
     @Test
-    @EnableFlags(android.timezone.flags.Flags.FLAG_ENABLE_AUTOMATIC_TIME_ZONE_REJECTION_LOGGING)
     public void process_automaticDetection_deviceUnlocked_notDefersHeuristic() {
         enableNotificationsWithManualChangeTracking();
         Mockito.when(mockKeyguardManager.isDeviceLocked()).thenReturn(false);
@@ -631,8 +629,7 @@ public class NotifyingTimeZoneChangeListenerTest {
     }
 
     @Test
-    @EnableFlags(android.timezone.flags.Flags.FLAG_ENABLE_AUTOMATIC_TIME_ZONE_REJECTION_LOGGING)
-    public void process_manualRejection_shouldLogWhenFlagEnabled() throws Exception {
+    public void process_manualRejection_shouldLog() throws Exception {
         enableTelephonyTimeZoneDetection();
         enableNotificationsWithManualChangeTracking();
 
@@ -703,42 +700,6 @@ public class NotifyingTimeZoneChangeListenerTest {
         assertEquals(PRIMARY_LOCATION_TIME_ZONE_PROVIDER_UID, log.locationTimeZoneProviderUid());
     }
 
-    @Test
-    @DisableFlags(android.timezone.flags.Flags.FLAG_ENABLE_AUTOMATIC_TIME_ZONE_REJECTION_LOGGING)
-    public void process_manualRejection_shouldNotLogWhenFlagDisabled() {
-        enableTelephonyTimeZoneDetection();
-        enableNotificationsWithManualChangeTracking();
-
-        TimeZoneChangeEvent autoEvent =
-                new TimeZoneChangeEvent(
-                        /* elapsedRealtimeMillis= */ 1000L,
-                        /* unixEpochTimeMillis= */ 1726597801000L,
-                        /* origin= */ ORIGIN_TELEPHONY,
-                        /* userId= */ mUid,
-                        /* oldZoneId= */ "Europe/Paris",
-                        /* newZoneId= */ "Europe/London",
-                        /* oldConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
-                        /* newConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
-                        /* cause= */ "Auto Change");
-        mTimeZoneChangeTracker.process(autoEvent);
-
-        disableTimeZoneAutoDetection();
-        TimeZoneChangeEvent manualEvent =
-                new TimeZoneChangeEvent(
-                        /* elapsedRealtimeMillis= */ 1000L + AUTO_REVERT_THRESHOLD - 1,
-                        /* unixEpochTimeMillis= */ 1726597801000L + AUTO_REVERT_THRESHOLD - 1,
-                        /* origin= */ ORIGIN_MANUAL,
-                        /* userId= */ mUid,
-                        /* oldZoneId= */ "Europe/London",
-                        /* newZoneId= */ "Europe/Paris",
-                        /* oldConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
-                        /* newConfidence= */ TIME_ZONE_CONFIDENCE_HIGH,
-                        /* cause= */ "Manual Override");
-
-        mTimeZoneChangeTracker.process(manualEvent);
-
-        assertEquals(0, mFakeTimeZoneDetectorLogger.getTimeZoneChangeRejectionLogCount());
-    }
 
     private void enableLocationTimeZoneDetection() {
         ConfigurationInternal oldConfiguration =
