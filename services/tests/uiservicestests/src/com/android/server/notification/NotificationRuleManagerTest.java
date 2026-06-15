@@ -60,6 +60,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import static java.util.Collections.emptyList;
+
 import android.app.ActivityManager;
 import android.app.Flags;
 import android.app.NotificationRule;
@@ -100,6 +102,8 @@ import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -128,6 +132,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
     private UserManager mUm;
     @Mock
     private PackageManager mPm;
+    @Mock
+    private Clock mClock;
 
     private NotificationRuleManager underTest;
 
@@ -166,7 +172,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         when(mUm.getProfiles(mUserSecondary.id)).thenReturn(
                 List.of(mUserSecondary, mUserSecondaryProfile));
 
-        underTest = new NotificationRuleManager(mContext, mNmPrivate);
+        when(mClock.millis()).thenReturn(System.currentTimeMillis());
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
     }
 
     private void writeAndReadXml(boolean forBackupRestore, int userId)
@@ -189,7 +196,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
         parser.nextTag();
 
-        underTest = new NotificationRuleManager(mContext, mNmPrivate);
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
         underTest.readXml(parser, forBackupRestore, userId,
                 (forBackupRestore && Flags.backupRestoreLogging()) ? mLogger : null);
     }
@@ -217,6 +224,13 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                 APP_STORE_CATEGORY_ENTERTAINMENT);
         int messageType = MESSAGE_TYPE_DIRECT;
 
+        // Restored fields do not affect the functionality of the filter, but should still be
+        // persisted accurately.
+        List<String> includedWithoutUids = List.of("unknown|0", "another|1");
+        List<String> excludedWithoutUids = List.of("whatif|0", "noideadog|1");
+        List<Integer> unknownUsers = List.of(UserInfo.FLAG_MANAGED_PROFILE);
+        long creationTime = System.currentTimeMillis();
+
         return new NotificationRule.Filter.Builder()
                 .setCategories(categories)
                 .setContactLevel(contactLevel)
@@ -231,6 +245,10 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                 .setUsers(userHandles)
                 .setMessageType(messageType)
                 .setAppStoreCategories(appStoreCategories)
+                .setIncludedPackagesWithoutUids(includedWithoutUids)
+                .setExcludedPackagesWithoutUids(excludedWithoutUids)
+                .setRestoredUnknownUsers(unknownUsers)
+                .setCreationTime(creationTime)
                 .build();
     }
 
@@ -696,7 +714,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         parser.setInput(new BufferedInputStream(new ByteArrayInputStream(byteArray)), null);
         parser.nextTag();
 
-        underTest = new NotificationRuleManager(mContext, mNmPrivate);
+        underTest = new NotificationRuleManager(mContext, mNmPrivate, mClock);
         underTest.readXml(parser, false, mUser.id, null);
 
         assertThat(underTest.getNotificationRules(mUser.id)).isEmpty();
@@ -749,8 +767,24 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
             verify(mLogger, never()).logItemsRestoreFailed(anyString(), anyInt(), anyString());
         }
 
+        // On backup & restore, any "restored without uid" fields will not be kept; and the
+        // creation time for the filter will be set to the current (clock) time.
+        List<NotificationRule.Filter> expectedFilterList = new ArrayList<>();
+        expectedFilterList.add(new NotificationRule.Filter.Builder(filterList.get(0))
+                .setIncludedPackagesWithoutUids(emptyList())
+                .setExcludedPackagesWithoutUids(emptyList())
+                .setRestoredUnknownUsers(emptyList())
+                .setCreationTime(mClock.millis())
+                .build());
+
+        NotificationRule expectedRule1 = new NotificationRule.Builder(rule1User2).setFilters(
+                expectedFilterList).build();
+        NotificationRule expectedRule2 = new NotificationRule.Builder(rule2User2).setFilters(
+                expectedFilterList).build();
+        // rule3 didn't start with any unknown fields, so expected unchanged
+
         assertThat(underTest.getNotificationRules(mUserSecondary.id))
-                .containsExactly(rule1User2, rule2User2, rule3User2).inOrder();
+                .containsExactly(expectedRule1, expectedRule2, rule3User2).inOrder();
         assertThat(underTest.getNotificationRules(mUser.id)).isEmpty();
     }
 
@@ -782,6 +816,53 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                 .build();
 
         assertThat(underTest.getNotificationRules(mUser.id)).containsExactly(expected);
+    }
+
+    @Test
+    public void readWriteXml_local_clearOldRestoredData() throws Exception {
+        // create one rule for each user with an old creation time, others with current
+        long oldTime = mClock.millis() - NotificationRule.RESTORED_DATA_GRACE_PERIOD_MS
+                - Duration.ofDays(1).toMillis();
+
+        ArrayList<NotificationRule.Filter> filterWithOldTimeList = new ArrayList<>();
+        filterWithOldTimeList.add(new NotificationRule.Filter.Builder(createFullFilter())
+                .setCreationTime(oldTime)
+                .build());
+        NotificationRule rule1User1 = new NotificationRule.Builder(
+                createFullRule(100, "test", true))
+                .setFilters(filterWithOldTimeList)
+                .build();
+        NotificationRule rule2User1 = createFullRule(101, "another", false);
+        NotificationRule rule3User1 = createRule(103, true);
+        underTest.setNotificationRules(mUser.id, List.of(rule1User1, rule2User1, rule3User1));
+        NotificationRule rule1User2 = createFullRule(101, "secondary", true);
+        NotificationRule rule2User2 = new NotificationRule.Builder(
+                createFullRule(102, "third", false))
+                .setFilters(filterWithOldTimeList)
+                .build();
+        underTest.setNotificationRules(mUserSecondary.id, List.of(rule1User2, rule2User2));
+
+        writeAndReadXml(false, USER_ALL);
+
+        ArrayList<NotificationRule.Filter> expectedFilterList = new ArrayList<>();
+        expectedFilterList.add(new NotificationRule.Filter.Builder(createFullFilter())
+                .setIncludedPackagesWithoutUids(emptyList())
+                .setExcludedPackagesWithoutUids(emptyList())
+                .setRestoredUnknownUsers(emptyList())
+                .setCreationTime(oldTime)
+                .build());
+        NotificationRule expectedRule1User1 = new NotificationRule.Builder(rule1User1)
+                .setFilters(expectedFilterList)
+                .build();
+        NotificationRule expectedRule2User2 = new NotificationRule.Builder(rule2User2)
+                .setFilters(expectedFilterList)
+                .build();
+
+        assertThat(underTest.getNotificationRules(mUser.id))
+                .containsExactly(expectedRule1User1, rule2User1, rule3User1).inOrder();
+        assertThat(underTest.getNotificationRules(mUserSecondary.id)).containsExactly(
+                rule1User2, expectedRule2User2).inOrder();
+        assertThat(underTest.getNotificationRules(USER_ALL)).isEmpty();
     }
 
     @Test

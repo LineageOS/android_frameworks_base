@@ -55,6 +55,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -155,8 +156,19 @@ public final class NotificationRule implements Parcelable {
     private static final String MESSAGE_TYPE_TAG = "messageType";
     private static final String STORE_TAG = "storeCategory";
 
-    // tag used for backup & restore in place of user ID/uid
+    // attribute used for backup & restore in place of user ID/uid.
     private static final String USER_TYPE_ATTR = "userType";
+
+    // tags used for writing restored unknown packages/users to on-disk XML
+    private static final String INCLUDED_WITHOUT_UIDS_TAG = "includedWithoutUids";
+    private static final String EXCLUDED_WITHOUT_UIDS_TAG = "excludedWithoutUids";
+    private static final String RESTORED_UNKNOWN_USERS_TAG = "restoredUnknownUsers";
+    private static final String CREATION_TIME_TAG = "creationTime";
+
+    @Hide
+    // Duration of time to keep any restored package or user information for packages/users
+    // that were not yet added at restore time.
+    public static final long RESTORED_DATA_GRACE_PERIOD_MS = Duration.ofDays(2).toMillis();
 
     private final List<Filter> mFilters = new ArrayList<>();
     private boolean mEnabled = true;
@@ -312,7 +324,7 @@ public final class NotificationRule implements Parcelable {
 
     @Hide
     public static NotificationRule readXml(TypedXmlPullParser parser, boolean forRestore,
-            @UserIdInt int userId, @Nullable Context context)
+            @UserIdInt int userId, long currentTimeMillis, @Nullable Context context)
             throws XmlPullParserException, IOException {
         int type = parser.getEventType();
         String tag = parser.getName();
@@ -340,7 +352,8 @@ public final class NotificationRule implements Parcelable {
                     }
                 }
                 if (FILTER_TAG.equals(tag)) {
-                    Filter filter = Filter.readXml(parser, forRestore, userId, context);
+                    Filter filter = Filter.readXml(parser, forRestore, userId, currentTimeMillis,
+                            context);
                     filters.add(filter);
                 }
             }
@@ -1602,12 +1615,27 @@ public final class NotificationRule implements Parcelable {
         int mFlags = 0;
         final List<Integer> mAppStoreCategories = new ArrayList<>();
 
+        // Any included or excluded packages associated with this filter that were restored before
+        // the relevant package or user was added. Each package is stored as a string of the format
+        // pkgname|usertype (see unrestoredPackageDescriptor(pkgName, userType)).
+        private final List<String> mIncludedPackagesWithoutUids = new ArrayList<>();
+        private final List<String> mExcludedPackagesWithoutUids = new ArrayList<>();
+
+        // List of users that this rule should apply to that were not found at restore time.
+        private final List<Integer> mRestoredUnknownUsers = new ArrayList<>();
+
+        // Creation time of this filter, used to determine when to clear out any remaining unknown
+        // packages or users.
+        private long mCreationTime;
+
         private Filter(List<Integer> includedPackages, List<Integer> excludedPackages,
                 int contactLevel, int conversationLevel, List<Uri> contacts,
                 List<PerUserPackageIdentifier> shortcutIds,
                 List<String> keywords, List<UserHandle> users,
                 List<String> categories, List<Integer> staticBundleTypes, int flags,
-                int messageType, List<Integer> appStoreCategories) {
+                int messageType, List<Integer> appStoreCategories,
+                List<String> includedPackagesWithoutUids, List<String> excludedPackagesWithoutUids,
+                List<Integer> restoredUnknownUsers, long creationTime) {
             mIncludedPackages.addAll(includedPackages);
             mExcludedPackages.addAll(excludedPackages);
             mContactLevel = contactLevel;
@@ -1621,6 +1649,10 @@ public final class NotificationRule implements Parcelable {
             mFlags = flags;
             mMessageType = messageType;
             mAppStoreCategories.addAll(appStoreCategories);
+            mIncludedPackagesWithoutUids.addAll(includedPackagesWithoutUids);
+            mExcludedPackagesWithoutUids.addAll(excludedPackagesWithoutUids);
+            mRestoredUnknownUsers.addAll(restoredUnknownUsers);
+            mCreationTime = creationTime;
         }
 
         /**
@@ -1742,6 +1774,22 @@ public final class NotificationRule implements Parcelable {
             return mAppStoreCategories;
         }
 
+        private @NonNull List<String> getIncludedPackagesWithoutUids() {
+            return mIncludedPackagesWithoutUids;
+        }
+
+        private @NonNull List<String> getExcludedPackagesWithoutUids() {
+            return mExcludedPackagesWithoutUids;
+        }
+
+        private @NonNull List<Integer> getRestoredUnknownUsers() {
+            return mRestoredUnknownUsers;
+        }
+
+        private long getCreationTime() {
+            return mCreationTime;
+        }
+
         @Override
         public String toString() {
             return "Filter{" +
@@ -1758,6 +1806,10 @@ public final class NotificationRule implements Parcelable {
                     ", mMessageType=" + mMessageType +
                     ", mFlags=" + mFlags +
                     ", mAppStoreCategories=" + mAppStoreCategories +
+                    ", mIncludedPackagesWithoutUids=" + mIncludedPackagesWithoutUids +
+                    ", mExcludedPackagesWithoutUids=" + mExcludedPackagesWithoutUids +
+                    ", mRestoredUnknownUsers=" + mRestoredUnknownUsers +
+                    ", mCreationTime=" + mCreationTime +
                     '}';
         }
 
@@ -1775,7 +1827,13 @@ public final class NotificationRule implements Parcelable {
                     filter.mKeywords) && Objects.equals(mUsers, filter.mUsers)
                     && Objects.equals(mCategories, filter.mCategories)
                     && Objects.equals(mStaticBundleTypes, filter.mStaticBundleTypes)
-                    && Objects.equals(mAppStoreCategories, filter.mAppStoreCategories);
+                    && Objects.equals(mAppStoreCategories, filter.mAppStoreCategories)
+                    && Objects.equals(mIncludedPackagesWithoutUids,
+                    filter.mIncludedPackagesWithoutUids)
+                    && Objects.equals(mExcludedPackagesWithoutUids,
+                    filter.mExcludedPackagesWithoutUids)
+                    && Objects.equals(mRestoredUnknownUsers, filter.mRestoredUnknownUsers)
+                    && mCreationTime == filter.mCreationTime;
         }
 
         @Override
@@ -1783,7 +1841,8 @@ public final class NotificationRule implements Parcelable {
             return Objects.hash(mIncludedPackages, mExcludedPackages, mContactLevel,
                     mConversationLevel,
                     mContacts, mShortcutIds, mKeywords, mUsers, mCategories, mStaticBundleTypes,
-                    mMessageType, mFlags, mAppStoreCategories);
+                    mMessageType, mFlags, mAppStoreCategories, mIncludedPackagesWithoutUids,
+                    mExcludedPackagesWithoutUids, mRestoredUnknownUsers, mCreationTime);
         }
 
         @Override
@@ -1820,6 +1879,10 @@ public final class NotificationRule implements Parcelable {
             mFlags = in.readInt();
             mMessageType = in.readInt();
             mAppStoreCategories.addAll(in.readArrayList(null, Integer.class));
+            mIncludedPackagesWithoutUids.addAll(in.readArrayList(null, String.class));
+            mExcludedPackagesWithoutUids.addAll(in.readArrayList(null, String.class));
+            mRestoredUnknownUsers.addAll(in.readArrayList(null, Integer.class));
+            mCreationTime = in.readLong();
         }
 
         @Override
@@ -1837,11 +1900,19 @@ public final class NotificationRule implements Parcelable {
             dest.writeInt(mFlags);
             dest.writeInt(mMessageType);
             dest.writeList(mAppStoreCategories);
+            dest.writeList(mIncludedPackagesWithoutUids);
+            dest.writeList(mExcludedPackagesWithoutUids);
+            dest.writeList(mRestoredUnknownUsers);
+            dest.writeLong(mCreationTime);
+        }
+
+        private static String unrestoredPackageDescriptor(String pkgName, int userType) {
+            return pkgName + "|" + userType;
         }
 
         @Hide
         public static NotificationRule.Filter readXml(TypedXmlPullParser parser, boolean forRestore,
-                @UserIdInt int userId, Context context)
+                @UserIdInt int userId, long currentTimeMillis, Context context)
                 throws XmlPullParserException, IOException {
             int type = parser.getEventType();
             String tag = parser.getName();
@@ -1859,15 +1930,18 @@ public final class NotificationRule implements Parcelable {
                     if (INCLUDED_PACKAGES_TAG.equals(tag)) {
                         if (forRestore) {
                             String pkgName = parser.getAttributeValue(null, PKG_ATTR);
-                            int pkgUserId = userIdForType(userId,
-                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
-                                    um);
+                            int userType = parser.getAttributeInt(null, USER_TYPE_ATTR, -1);
+                            int pkgUserId = userIdForType(userId, userType, um);
 
                             try {
                                 builder.addIncludedPackageUid(
                                         pm.getPackageUidAsUser(pkgName, pkgUserId));
                             } catch (NameNotFoundException e) {
-                                // TODO: b/488353471 - store data for packages we can't yet find
+                                // add to unrestored packages list in case it's installed later
+                                if (userType >= 0) {
+                                    builder.addIncludedPackageWithoutUid(
+                                            unrestoredPackageDescriptor(pkgName, userType));
+                                }
                             }
                         } else {
                             builder.addIncludedPackageUid(
@@ -1876,15 +1950,18 @@ public final class NotificationRule implements Parcelable {
                     } else if (EXCLUDED_PACKAGES_TAG.equals(tag)) {
                         if (forRestore) {
                             String pkgName = parser.getAttributeValue(null, PKG_ATTR);
-                            int pkgUserId = userIdForType(userId,
-                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
-                                    um);
+                            int userType = parser.getAttributeInt(null, USER_TYPE_ATTR, -1);
+                            int pkgUserId = userIdForType(userId, userType, um);
 
                             try {
                                 builder.addExcludedPackageUid(
                                         pm.getPackageUidAsUser(pkgName, pkgUserId));
                             } catch (NameNotFoundException e) {
-                                // TODO: b/488353471 - store data for packages we can't yet find
+                                // add to unrestored packages list in case it's installed later
+                                if (userType > 0) {
+                                    builder.addExcludedPackageWithoutUid(
+                                            unrestoredPackageDescriptor(pkgName, userType));
+                                }
                             }
                         } else {
                             builder.addExcludedPackageUid(
@@ -1894,8 +1971,8 @@ public final class NotificationRule implements Parcelable {
                         int shortcutUserId = parser.getAttributeInt(null, USER_ATTR, 0);
                         builder.addShortcutId(
                                 new PerUserPackageIdentifier(UserHandle.of(shortcutUserId),
-                                parser.getAttributeValue(null, PKG_ATTR),
-                                parser.getAttributeValue(null, VALUE_ATTR)));
+                                        parser.getAttributeValue(null, PKG_ATTR),
+                                        parser.getAttributeValue(null, VALUE_ATTR)));
                     } else if (KEYWORD_TAG.equals(tag)) {
                         builder.addKeyword(parser.getAttributeValue(null, VALUE_ATTR));
                     } else if (CONTACTS_TAG.equals(tag)) {
@@ -1907,13 +1984,13 @@ public final class NotificationRule implements Parcelable {
                         builder.addContact(Uri.parse(parser.getAttributeValue(null, VALUE_ATTR)));
                     } else if (USER_TAG.equals(tag)) {
                         if (forRestore) {
-                            int targetUserId = userIdForType(userId,
-                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
-                                    um);
+                            int userType = parser.getAttributeInt(null, USER_TYPE_ATTR, -1);
+                            int targetUserId = userIdForType(userId, userType, um);
                             if (targetUserId >= 0) {
                                 builder.addUser(UserHandle.of(targetUserId));
-                            } else {
-                                // TODO: b/488353471 - store data for profiles that don't yet exist
+                            } else if (userType > 0) {
+                                // add to restored unknown users in case the profile is added later
+                                builder.addRestoredUnknownUser(userType);
                             }
                         } else {
                             builder.addUser(
@@ -1929,10 +2006,35 @@ public final class NotificationRule implements Parcelable {
                         builder.setMessageType(parser.getAttributeInt(null, VALUE_ATTR, 0));
                     } else if (STORE_TAG.equals(tag)) {
                         builder.addAppStoreCategory(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                    } else if (!forRestore) {
+                        if (INCLUDED_WITHOUT_UIDS_TAG.equals(tag)) {
+                            builder.addIncludedPackageWithoutUid(
+                                    parser.getAttributeValue(null, VALUE_ATTR));
+                        } else if (EXCLUDED_WITHOUT_UIDS_TAG.equals(tag)) {
+                            builder.addExcludedPackageWithoutUid(
+                                    parser.getAttributeValue(null, VALUE_ATTR));
+                        } else if (RESTORED_UNKNOWN_USERS_TAG.equals(tag)) {
+                            builder.addRestoredUnknownUser(
+                                    parser.getAttributeInt(null, VALUE_ATTR, -1));
+                        } else if (CREATION_TIME_TAG.equals(tag)) {
+                            builder.setCreationTime(parser.getAttributeLong(null, VALUE_ATTR,
+                                    currentTimeMillis));
+                        }
                     }
                 }
                 type = parser.next();
                 tag = parser.getName();
+            }
+
+            // Set creation time to the current time if restoring from a backup. Otherwise, creation
+            // time is passed along via written XML fields.
+            if (forRestore) {
+                builder.setCreationTime(currentTimeMillis);
+            } else {
+                // If any restored package & user data has been around for long enough, clear it.
+                // This is done after reading in all the fields so we have creation time data.
+                builder.maybeClearRestoredDataFields(
+                        currentTimeMillis - RESTORED_DATA_GRACE_PERIOD_MS);
             }
 
             return builder.build();
@@ -2030,6 +2132,28 @@ public final class NotificationRule implements Parcelable {
                 out.endTag(null, STORE_TAG);
             }
 
+            if (!forBackup) {
+                // only write restored-but-unresolved data to disk, but not for backup
+                for (String pkgDesc : getIncludedPackagesWithoutUids()) {
+                    out.startTag(null, INCLUDED_WITHOUT_UIDS_TAG);
+                    out.attribute(null, VALUE_ATTR, pkgDesc);
+                    out.endTag(null, INCLUDED_WITHOUT_UIDS_TAG);
+                }
+                for (String pkgDesc : getExcludedPackagesWithoutUids()) {
+                    out.startTag(null, EXCLUDED_WITHOUT_UIDS_TAG);
+                    out.attribute(null, VALUE_ATTR, pkgDesc);
+                    out.endTag(null, EXCLUDED_WITHOUT_UIDS_TAG);
+                }
+                for (int userType : getRestoredUnknownUsers()) {
+                    out.startTag(null, RESTORED_UNKNOWN_USERS_TAG);
+                    out.attributeInt(null, VALUE_ATTR, userType);
+                    out.endTag(null, RESTORED_UNKNOWN_USERS_TAG);
+                }
+                out.startTag(null, CREATION_TIME_TAG);
+                out.attributeLong(null, VALUE_ATTR, getCreationTime());
+                out.endTag(null, CREATION_TIME_TAG);
+            }
+
             out.endTag(null, FILTER_TAG);
         }
 
@@ -2047,6 +2171,10 @@ public final class NotificationRule implements Parcelable {
             int mMessageType = MESSAGE_TYPE_ANY;
             int mFlags = 0;
             List<Integer> mAppStoreCategories = new ArrayList<>();
+            private final List<String> mIncludedPackagesWithoutUids = new ArrayList<>();
+            private final List<String> mExcludedPackagesWithoutUids = new ArrayList<>();
+            private final List<Integer> mRestoredUnknownUsers = new ArrayList<>();
+            private long mCreationTime;
 
             public Builder() {}
 
@@ -2064,6 +2192,10 @@ public final class NotificationRule implements Parcelable {
                 mFlags = filter.getFlags();
                 mMessageType = filter.getMessageType();
                 mAppStoreCategories = filter.getAppStoreCategories();
+                mIncludedPackagesWithoutUids.addAll(filter.getIncludedPackagesWithoutUids());
+                mExcludedPackagesWithoutUids.addAll(filter.getExcludedPackagesWithoutUids());
+                mRestoredUnknownUsers.addAll(filter.getRestoredUnknownUsers());
+                mCreationTime = filter.getCreationTime();
             }
 
             /**
@@ -2317,12 +2449,68 @@ public final class NotificationRule implements Parcelable {
                 return this;
             }
 
+            private Builder addIncludedPackageWithoutUid(String descriptor) {
+                mIncludedPackagesWithoutUids.add(descriptor);
+                return this;
+            }
+
+            @Hide
+            public Builder setIncludedPackagesWithoutUids(@NonNull List<String> includedPackages) {
+                mIncludedPackagesWithoutUids.clear();
+                mIncludedPackagesWithoutUids.addAll(includedPackages);
+                return this;
+            }
+
+            @Hide
+            public Builder addExcludedPackageWithoutUid(String descriptor) {
+                mExcludedPackagesWithoutUids.add(descriptor);
+                return this;
+            }
+
+            @Hide
+            public Builder setExcludedPackagesWithoutUids(@NonNull List<String> excludedPackages) {
+                mExcludedPackagesWithoutUids.clear();
+                mExcludedPackagesWithoutUids.addAll(excludedPackages);
+                return this;
+            }
+
+            @Hide
+            public Builder addRestoredUnknownUser(int userType) {
+                mRestoredUnknownUsers.add(userType);
+                return this;
+            }
+
+            @Hide
+            public Builder setRestoredUnknownUsers(@NonNull List<Integer> users) {
+                mRestoredUnknownUsers.clear();
+                mRestoredUnknownUsers.addAll(users);
+                return this;
+            }
+
+            @Hide
+            public Builder setCreationTime(long time) {
+                mCreationTime = time;
+                return this;
+            }
+
+            // If the creation time value is earlier than the provided timeThresholdMillis,
+            // clear all the restored data fields.
+            private Builder maybeClearRestoredDataFields(long timeThresholdMillis) {
+                if (mCreationTime < timeThresholdMillis) {
+                    mIncludedPackagesWithoutUids.clear();
+                    mExcludedPackagesWithoutUids.clear();
+                    mRestoredUnknownUsers.clear();
+                }
+                return this;
+            }
+
             @NonNull
             public Filter build() {
                 return new Filter(mIncludedPackages, mExcludedPackages, mContactLevel,
                         mConversationLevel, mContacts, mShortcutIds, mKeywords,
                         mUsers, mCategories, mStaticBundleTypes, mFlags, mMessageType,
-                        mAppStoreCategories);
+                        mAppStoreCategories, mIncludedPackagesWithoutUids,
+                        mExcludedPackagesWithoutUids, mRestoredUnknownUsers, mCreationTime);
             }
         }
     }
