@@ -18,12 +18,20 @@ package com.android.systemui.screencapture.ui
 
 import android.content.ComponentName
 import android.content.pm.ActivityInfo
+import android.view.KeyEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
+import com.android.systemui.screencapture.common.ScreenCaptureComponent
+import com.android.systemui.screencapture.sharescreen.domain.interactor.ShareScreenSessionManager
+import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -45,5 +53,85 @@ class ShareScreenActivityTest : SysuiTestCase() {
             )
             .that(hasFinishOnCloseFlag)
             .isFalse()
+    }
+
+    /**
+     * Verifies that when a custom key listener is registered, any dispatched key event is forwarded
+     * to it and consumes the event if the listener returns true.
+     *
+     * Impact: Confirms that custom keyboard shortcut logic in Compose can successfully intercept
+     * key inputs from the activity window level.
+     */
+    @Test
+    fun dispatchKeyEvent_delegatesToRegisteredListener() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val activity = createShareScreenActivity()
+
+            var keyEventReceived: KeyEvent? = null
+            activity.setKeyListener(
+                object : ShareScreenActivity.ActivityKeyListener {
+                    override fun onKeyEvent(event: KeyEvent): Boolean {
+                        keyEventReceived = event
+                        return true
+                    }
+                }
+            )
+
+            val enterEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER)
+            val consumed = activity.dispatchKeyEvent(enterEvent)
+
+            assertThat(consumed).isTrue()
+            assertThat(keyEventReceived).isEqualTo(enterEvent)
+        }
+    }
+
+    /**
+     * Verifies that when a custom listener is registered but does not consume/handle the key event
+     * (returns false), the event falls back to the superclass.
+     *
+     * Impact: Ensures keys that the listener is not designed to handle (such as the volume buttons
+     * or back navigation keys) are allowed to fall through and trigger standard system behaviors.
+     */
+    @Test
+    fun dispatchKeyEvent_listenerDoesNotConsume_delegatesToSuper() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val activity = createShareScreenActivity()
+
+            // Register a key listener that does NOT consume the event.
+            activity.setKeyListener(
+                object : ShareScreenActivity.ActivityKeyListener {
+                    override fun onKeyEvent(event: KeyEvent): Boolean {
+                        return false
+                    }
+                }
+            )
+
+            val backEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)
+
+            // Since the listener returned false, the key event should not be swallowed
+            // and should fallback to super.dispatchKeyEvent (throwing NPE due to null window).
+            try {
+                activity.dispatchKeyEvent(backEvent)
+                org.junit.Assert.fail("Expected NullPointerException from super.dispatchKeyEvent()")
+            } catch (e: NullPointerException) {
+                // Passed: Key event fell through listener and delegated to super.
+            }
+        }
+    }
+
+    private fun createShareScreenActivity(): ShareScreenActivity {
+        val mockBuilder: ScreenCaptureComponent.Builder = mock()
+        val mockMetricsLogger: MediaProjectionMetricsLogger = mock()
+        val mockAccessibilityManager: AccessibilityManager = mock()
+        val mockSessionManager: ShareScreenSessionManager = mock()
+
+        return ShareScreenActivity(
+            mockBuilder,
+            mockMetricsLogger,
+            mockAccessibilityManager,
+            mockSessionManager,
+        )
     }
 }
