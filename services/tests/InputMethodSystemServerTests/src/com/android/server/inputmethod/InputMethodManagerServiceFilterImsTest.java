@@ -26,7 +26,6 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.content.pm.ServiceInfo;
 import android.view.inputmethod.InputMethod;
 import android.view.inputmethod.InputMethodInfo;
 
@@ -200,7 +199,7 @@ public class InputMethodManagerServiceFilterImsTest extends InputMethodManagerSe
     }
 
     private ResolveInfo createFakeResolveInfo(String packageName, String componentName) {
-        final ResolveInfo ime = getResolveInfo("com.android.apps.inputmethod.simpleime");
+        final ResolveInfo ime = getResolveInfo("com.android.frameworks.inputmethodtests");
         if (packageName != null) {
             ime.serviceInfo.packageName = packageName;
         }

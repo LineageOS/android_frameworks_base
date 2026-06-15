@@ -28,6 +28,7 @@ import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapp
 import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.cts.input.injectinputinprocess.InjectInputInProcessKt.clickOnViewCenter;
 import static com.android.internal.inputmethod.InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR;
+import static com.android.internal.inputmethod.InputMethodNavButtonFlags.IME_SWITCHER_BUTTON_ENABLED;
 import static com.android.internal.inputmethod.InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -1502,7 +1503,9 @@ public class InputMethodServiceTest {
      * @param enable whether the IME nav bar and IME Switcher button are drawn.
      */
     private void setDrawsImeNavBarAndImeSwitcherButton(boolean enable) {
-        final int flags = enable ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_BUTTON : 0;
+        final int flags = enable
+                ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_BUTTON | IME_SWITCHER_BUTTON_ENABLED
+                : 0;
         mInputMethodService.getInputMethodInternal().onNavButtonFlagsChanged(flags);
     }
 
