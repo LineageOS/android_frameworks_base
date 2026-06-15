@@ -20534,13 +20534,13 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     @Override
-    public void stopDelegateShellPermissionIdentity() {
-        getAccessCheckDelegateHelper().stopDelegateShellPermissionIdentity();
+    public void stopDelegateShellPermissionIdentity(int uid) {
+        getAccessCheckDelegateHelper().stopDelegateShellPermissionIdentity(uid);
     }
 
     @Override
-    public List<String> getDelegatedShellPermissions() {
-        return getAccessCheckDelegateHelper().getDelegatedShellPermissions();
+    public List<String> getDelegatedShellPermissions(int uid) {
+        return getAccessCheckDelegateHelper().getDelegatedShellPermissions(uid);
     }
 
     @Override
