@@ -66,6 +66,9 @@ interface DialogDelegate<T : Dialog> {
      */
     fun shouldStashTaskbar(dialog: T): Boolean = true
 
+    /** Returns whether this dialog should be dismissed when the shade collapses. */
+    fun shouldDismissOnShadeCollapse(dialog: T): Boolean = true
+
     fun getBackAnimationSpec(displayMetricsProvider: () -> DisplayMetrics): BackAnimationSpec =
         BackAnimationSpec.floatingSystemSurfacesForSysUi(displayMetricsProvider)
 

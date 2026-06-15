@@ -101,6 +101,8 @@ constructor(
         currentDialog = null
     }
 
+    override fun shouldDismissOnShadeCollapse(dialog: SystemUIDialog): Boolean = false
+
     override fun getWidth(dialog: SystemUIDialog): Int {
         // The base width of the window is set from config_prefDialogWidth. This would be overridden
         // by the first view that has some fixed layout_width set. For Compose the width modifier
