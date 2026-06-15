@@ -99,6 +99,7 @@ constructor(
 
 private fun MediaDataModel.toMediaControlChipModel(): MediaControlChipModel {
     return MediaControlChipModel.Compose(
+        instanceId = this.instanceId,
         appIcon = this.appIcon,
         appName = this.appName,
         songName = this.title,
@@ -108,6 +109,7 @@ private fun MediaDataModel.toMediaControlChipModel(): MediaControlChipModel {
 
 private fun MediaData.toMediaControlChipModel(): MediaControlChipModel {
     return MediaControlChipModel.Legacy(
+        instanceId = this.instanceId,
         appIcon = this.appIcon,
         appName = this.app,
         songName = this.song,
