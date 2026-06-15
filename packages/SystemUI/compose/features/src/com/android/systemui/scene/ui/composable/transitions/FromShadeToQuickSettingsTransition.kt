@@ -86,11 +86,11 @@ fun TransitionBuilder.quickSettingsToShadeTransition(
             animateQsTilesAsShared = animateQsTilesAsShared,
         )
     }
-    // Translate the HeadsUpNotificationPlaceholder from the StackPlaceholder's start position to
+    // Translate the HeadsUpPlaceholder from the StackPlaceholder's start position to
     // its target. This ensures the HUN is "dragged" up by the Stack once the Stack's top edge
     // reaches the HUN's top.
     offsetSharedElementWithAnchor(
-        matcher = Notifications.Elements.HeadsUpNotificationPlaceholder,
+        matcher = Notifications.Elements.HeadsUpPlaceholder,
         anchor = Notifications.Elements.StackPlaceholder,
         offset = { from, to, fromAnchor, _ ->
             val animatedOffset = lerp(fromAnchor, to, transition.progress)

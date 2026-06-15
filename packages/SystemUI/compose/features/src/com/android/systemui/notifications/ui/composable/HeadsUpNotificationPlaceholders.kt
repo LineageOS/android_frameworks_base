@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
  * Defines the area where heads up notifications (HUNs) can appear.
  *
  * This is a simple placeholder that reports its bounds and does not handle any user input. For an
- * interactive version that supports snoozing, see [SnoozableHeadsUpNotificationPlaceholder].
+ * interactive version that supports snoozing, see [SnoozableHeadsUpPlaceholder].
  *
  * @param tag A debugging and logging tag prefix identifying the specific placeholder instance.
  * @param stackScrollView The legacy view that hosts the notification stack.
@@ -80,7 +80,7 @@ import kotlin.math.roundToInt
  *   gesture boundaries.
  */
 @Composable
-fun ContentScope.HeadsUpNotificationPlaceholder(
+fun ContentScope.HeadsUpPlaceholder(
     tag: String,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
@@ -93,7 +93,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
         Box(
             modifier =
                 modifier
-                    .element(Notifications.Elements.HeadsUpNotificationPlaceholder)
+                    .element(Notifications.Elements.HeadsUpPlaceholder)
                     .onPlaced { coordinates ->
                         // Note: [boundsInWindow] doesn't scroll off the screen, so use
                         // [rawYSpaceInWindow], which can scroll off-screen while snoozing.
@@ -151,7 +151,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
         Box(
             modifier =
                 modifier
-                    .element(Notifications.Elements.HeadsUpNotificationPlaceholder)
+                    .element(Notifications.Elements.HeadsUpPlaceholder)
                     .fillMaxWidth()
                     .notificationHeadsUpHeight(stackScrollView)
                     .debugBackground(viewModel, DEBUG_HUN_COLOR)
@@ -181,7 +181,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
 }
 
 /**
- * A version of [HeadsUpNotificationPlaceholder] that can be swiped up off the top edge of the
+ * A version of [HeadsUpPlaceholder] that can be swiped up off the top edge of the
  * screen by the user. When swiped up, the heads up notification is snoozed.
  *
  * @param stackScrollView The legacy view that hosts the notification stack.
@@ -189,7 +189,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
  * @param modifier The [Modifier] to be applied to this placeholder.
  */
 @Composable
-fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
+fun ContentScope.SnoozableHeadsUpPlaceholder(
     tag: String,
     stackScrollView: NotificationScrollView,
     viewModel: NotificationsPlaceholderViewModel,
@@ -280,7 +280,7 @@ fun ContentScope.SnoozableHeadsUpNotificationPlaceholder(
         }
     }
 
-    HeadsUpNotificationPlaceholder(
+    HeadsUpPlaceholder(
         tag = "$tag.Snoozable",
         stackScrollView = stackScrollView,
         viewModel = viewModel,
@@ -334,7 +334,7 @@ private fun headsUpTopInset(): Dp {
  * @param scrollOffset The current scroll value (negative, ranging from [minScrollOffset] to 0).
  * @param minScrollOffset The lower bound of the scroll (negative, equivalent to -[headsUpTopInset])
  * @param topHeadsUpHeight The height of the heads-up notification.
- * @return The Y-offset for the HeadsUpNotificationPlaceholder.
+ * @return The Y-offset for the HeadsUpPlaceholder.
  */
 private fun calculateHeadsUpPlaceholderYOffset(
     scrollOffset: Int,

@@ -286,7 +286,7 @@ constructor(
                         )
                     },
                     fixedContent = {
-                        HeadsUpNotificationPlaceholder(
+                        HeadsUpPlaceholder(
                             tag = "NotifShadeOverlay",
                             stackScrollView = stackScrollView,
                             viewModel = placeholderViewModel,

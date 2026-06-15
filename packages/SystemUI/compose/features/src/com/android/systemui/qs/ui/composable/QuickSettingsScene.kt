@@ -80,7 +80,7 @@ import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
+import com.android.systemui.notifications.ui.composable.HeadsUpPlaceholder
 import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.StackPlaceholder
 import com.android.systemui.notifications.ui.composable.notificationStackHeight
@@ -296,7 +296,7 @@ private fun ContentScope.QuickSettingsScene(
 
         val shadeHorizontalPadding =
             dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
-        HeadsUpNotificationPlaceholder(
+        HeadsUpPlaceholder(
             tag = "QSScene",
             stackScrollView = notificationStackScrollView,
             viewModel = notificationsPlaceholderViewModel,

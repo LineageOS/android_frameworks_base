@@ -44,7 +44,7 @@ fun TransitionBuilder.quickSettingsToAlwaysOnDisplayTransition() {
         fade(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey)
 
         fade(QuickSettings.Elements.FooterActions)
-        fade(Notifications.Elements.HeadsUpNotificationPlaceholder)
+        fade(Notifications.Elements.HeadsUpPlaceholder)
         fade(Shade.Elements.BackgroundScrim)
     }
 
