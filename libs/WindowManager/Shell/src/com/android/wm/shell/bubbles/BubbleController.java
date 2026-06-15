@@ -337,6 +337,12 @@ public class BubbleController implements ConfigurationChangeListener,
      */
     @Nullable
     private Bubbles.BubbleStateListener mBubbleStateListener;
+    /**
+     * Used to send the bubble root task id to launcher regardless of whether bubble bar is used
+     * TODO: b/524638625 - combine with BubbleStateListener
+     */
+    @Nullable
+    Bubbles.BubbleRootTaskProvider mRootTaskProvider;
     /** True when launcher can show the bubble bar. */
     private boolean mLauncherHasBubbleBar;
     /**
@@ -734,6 +740,18 @@ public class BubbleController implements ConfigurationChangeListener,
     @VisibleForTesting
     public void unregisterBubbleStateListener() {
         mBubbleStateListener = null;
+    }
+
+    /** Called when launcher registers a listener for receiving the root task id */
+    @VisibleForTesting
+    public void registerBubbleRootTaskProvider(Bubbles.BubbleRootTaskProvider rootTaskProvider) {
+        mRootTaskProvider = rootTaskProvider;
+        mRootTaskProvider.setRootTaskId(mBubbleHelper.getAppBubbleRootTaskId());
+    }
+
+    /** Called when launcher unregisters the listener for the root task id */
+    public void unregisterBubbleRootTaskProvider() {
+        mRootTaskProvider = null;
     }
 
     /**
@@ -3376,12 +3394,24 @@ public class BubbleController implements ConfigurationChangeListener,
                         mListener.call(l -> l.showBubbleBarDropTargetAt(location));
                     }
                 };
+        private final SingleInstanceRemoteListener<BubbleController, IBubbleRootTaskProvider>
+                mBubbleRootTaskProviderListener;
+        private final Bubbles.BubbleRootTaskProvider mBubbleRootTaskProvider =
+                new Bubbles.BubbleRootTaskProvider() {
+                    @Override
+                    public void setRootTaskId(int taskId) {
+                        mBubbleRootTaskProviderListener.call(l -> l.setRootTaskId(taskId));
+                    }
+                };
 
         IBubblesImpl(BubbleController controller) {
             mController = controller;
             mListener = new SingleInstanceRemoteListener<>(mController,
                     c -> c.registerBubbleStateListener(mBubbleListener),
                     c -> c.unregisterBubbleStateListener());
+            mBubbleRootTaskProviderListener = new SingleInstanceRemoteListener<>(mController,
+                    c -> c.registerBubbleRootTaskProvider(mBubbleRootTaskProvider),
+                    c -> c.unregisterBubbleRootTaskProvider());
         }
 
         /**
@@ -3392,6 +3422,7 @@ public class BubbleController implements ConfigurationChangeListener,
             mController = null;
             // Unregister the listeners to ensure any binder death recipients are unlinked
             mListener.unregister();
+            mBubbleRootTaskProviderListener.unregister();
         }
 
         @Override
@@ -3402,6 +3433,16 @@ public class BubbleController implements ConfigurationChangeListener,
         @Override
         public void unregisterBubbleListener(IBubblesListener listener) {
             mMainExecutor.execute(mListener::unregister);
+        }
+
+        @Override
+        public void registerBubbleRootTaskProvider(IBubbleRootTaskProvider rootTaskProvider) {
+            mMainExecutor.execute(() -> mBubbleRootTaskProviderListener.register(rootTaskProvider));
+        }
+
+        @Override
+        public void unregisterBubbleRootTaskProvider(IBubbleRootTaskProvider rootTaskProvider) {
+            mMainExecutor.execute(mBubbleRootTaskProviderListener::unregister);
         }
 
         @Override

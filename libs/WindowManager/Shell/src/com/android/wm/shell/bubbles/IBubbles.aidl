@@ -21,6 +21,7 @@ import android.content.pm.ShortcutInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.UserHandle;
+import com.android.wm.shell.bubbles.IBubbleRootTaskProvider;
 import com.android.wm.shell.bubbles.IBubblesListener;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
 import com.android.wm.shell.shared.bubbles.logging.EntryPoint;
@@ -67,4 +68,8 @@ interface IBubbles {
     oneway void setHasBubbleBar(in boolean hasBubbleBar) = 16;
 
     oneway void moveBubbleToFullscreen(in String key) = 17;
+
+    oneway void registerBubbleRootTaskProvider(in IBubbleRootTaskProvider rootTaskProvider) = 18;
+
+    oneway void unregisterBubbleRootTaskProvider(in IBubbleRootTaskProvider rootTaskProvider) = 19;
 }

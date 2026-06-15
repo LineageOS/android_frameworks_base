@@ -361,6 +361,15 @@ public interface Bubbles {
         void showBubbleBarDropTargetAt(@Nullable BubbleBarLocation location);
     }
 
+    /**
+     * A listener to be notified of the bubble root task, used by launcher to determine whether a
+     * given task is bubbled.
+     */
+    interface BubbleRootTaskProvider {
+        /** Sets the bubble root task id. */
+        void setRootTaskId(int taskId);
+    }
+
     /** Listener to find out about stack expansion / collapse events. */
     interface BubbleExpandListener {
         /**
