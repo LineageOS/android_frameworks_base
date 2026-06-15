@@ -25,6 +25,7 @@ import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.shared.desktopmode.DesktopTaskToFrontReason;
 import com.android.wm.shell.desktopmode.IMoveToDesktopCallback;
+import com.android.wm.shell.desktopmode.IMoveToDeskCallback;
 
 /**
  * Interface that is exposed to remote callers to manipulate desktop mode features.
@@ -107,6 +108,12 @@ interface IDesktopMode {
     void moveToDesktop(int taskId, in DesktopModeTransitionSource transitionSource,
                         in @nullable RemoteTransition remoteTransition,
                         in @nullable IMoveToDesktopCallback callback);
+
+    /** Moves a task to a specific desk. */
+    oneway void moveToDesk(
+        int taskId, int deskId, in DesktopModeTransitionSource transitionSource,
+        in @nullable RemoteTransition remoteTransition,
+        in @nullable IMoveToDeskCallback callback);
 
     /**
      * Removes the default desktop on the given display.
