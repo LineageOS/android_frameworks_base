@@ -1716,18 +1716,6 @@ class WindowContainer<E extends WindowContainer> extends ConfigurationContainer<
         return false;
     }
 
-    /**
-     * Returns true if this container fills its parent by policy or bounds.
-     *
-     * Note: this does not necessarily mean the container "occludes" its siblings or affects their
-     * lifecycle. A container may fill its parent but have no content in it, so it would be
-     * equivalent to not existing.
-     *
-     * TODO b/409417223 - remove this method and replace it with #matchParentBounds
-     */
-    boolean fillsParentBounds() {
-        return matchParentBounds();
-    }
 
     /**
      * Returns true if this container or its children have content that fills it.
