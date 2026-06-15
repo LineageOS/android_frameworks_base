@@ -46,6 +46,8 @@ import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
 import com.android.systemui.util.DrawableDumpKt;
 
+import com.google.android.material.focus.FocusRingDrawable;
+
 import java.io.PrintWriter;
 import java.util.Arrays;
 
@@ -86,6 +88,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
     private final int mBlurRadius;
     private BackgroundBlurDrawable mBlurDrawable;
     private boolean mShouldBlurBehind;
+    private boolean mFocused;
     private final AlphaPropagationHelper mAlphaPropagationHelper = new AlphaPropagationHelper(
             combinedAlpha -> {
                 if (mBlurDrawable != null) {
@@ -318,6 +321,12 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    private void updateFocusRingAppearanceIfFocused(@Nullable FocusRingDrawable focusRingDrawable) {
+        if (focusRingDrawable != null && mFocused) {
+            focusRingDrawable.updateFocusRingShapeAppearanceFromWrappedDrawable();
+        }
+    }
+
     /**
      * Stateful colors are colors that will overlay on the notification original color when one of
      * hover states, pressed states or other similar states is activated.
@@ -451,9 +460,25 @@ public class NotificationBackgroundView extends View implements Dumpable,
         return false;
     }
 
+    private boolean isFocused(int[] drawableState) {
+        if (drawableState != null) {
+            for (int state : drawableState) {
+                if (state == android.R.attr.state_focused) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public void setState(int[] drawableState) {
         if (mBackground != null && mBackground.isStateful()) {
             mBackground.setState(drawableState);
+        }
+        boolean focused = isFocused(drawableState);
+        if (mFocused != focused) {
+            mFocused = focused;
+            updateFocusRingAppearanceIfFocused(FocusRingDrawable.find(mBackground));
         }
     }
 
@@ -515,11 +540,15 @@ public class NotificationBackgroundView extends View implements Dumpable,
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
                 Drawable layer = layerDrawable.getDrawable(i);
-                if (layer instanceof DrawableWrapper wrapper) {
-                    layer = wrapper.getDrawable();
-                }
-                if (layer instanceof GradientDrawable gradient) {
+                Drawable drawable =
+                        layer instanceof DrawableWrapper
+                                ? ((DrawableWrapper) layer).getDrawable()
+                                : layer;
+                if (drawable instanceof GradientDrawable gradient) {
                     gradient.setCornerRadii(mCornerRadii);
+                    if (layer instanceof FocusRingDrawable focusRingDrawable) {
+                        updateFocusRingAppearanceIfFocused(focusRingDrawable);
+                    }
                 }
             }
         }
