@@ -44,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -3775,14 +3776,14 @@ public class DisplayModeDirectorTest {
             boolean expectVote,
             boolean expectedAllowHdr) {
 
-        when(mInjector.isUserPreferredHdrModeAllowed()).thenReturn(isUserPreferredHdrModeAllowed);
+        doReturn(isUserPreferredHdrModeAllowed).when(mInjector).isUserPreferredHdrModeAllowed();
 
         mInjector.setEnabledDisplays(Map.of(DISPLAY_ID, displayType));
 
         DisplayModeDirector director = createDirectorFromFpsRange(60, 90);
         director.start(createMockSensorManager());
 
-        when(mInjector.getUserPreferredHdrMode(DISPLAY_ID)).thenReturn(userPreference);
+        doReturn(userPreference).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
         director.setUserPreferredHdrMode(DISPLAY_ID, userPreference);
         waitForIdleSync();
 
@@ -3811,7 +3812,7 @@ public class DisplayModeDirectorTest {
 
         // Set preference to SDR_ONLY
         int sdrOnly = HDR_PREFERENCE_SDR_ONLY;
-        when(mInjector.getUserPreferredHdrMode(DISPLAY_ID)).thenReturn(sdrOnly);
+        doReturn(sdrOnly).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
         director.setUserPreferredHdrMode(DISPLAY_ID, sdrOnly);
         waitForIdleSync();
 
@@ -3819,7 +3820,7 @@ public class DisplayModeDirectorTest {
 
         // Set preference to allow both HDR and SDR mode
         int allowHdrSdr = HDR_PREFERENCE_HDR_ALLOWED;
-        when(mInjector.getUserPreferredHdrMode(DISPLAY_ID)).thenReturn(allowHdrSdr);
+        doReturn(allowHdrSdr).when(mInjector).getUserPreferredHdrMode(DISPLAY_ID);
         director.setUserPreferredHdrMode(DISPLAY_ID, allowHdrSdr);
         waitForIdleSync();
 
