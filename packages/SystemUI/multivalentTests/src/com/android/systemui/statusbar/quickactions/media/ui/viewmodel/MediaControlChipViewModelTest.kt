@@ -17,24 +17,29 @@
 package com.android.systemui.statusbar.quickactions.media.ui.viewmodel
 
 import android.platform.test.flag.junit.FlagsParameterization
+import androidx.compose.runtime.snapshotFlow
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.parameterizeSceneContainerFlag
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
 import com.android.systemui.media.controls.shared.model.MediaData
+import com.android.systemui.media.controls.shared.model.MediaAction
+import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
@@ -87,11 +92,67 @@ class MediaControlChipViewModelTest(flags: FlagsParameterization) : SysuiTestCas
 
             assertThat(underTest.chip).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
         }
+    @Test
+    fun chip_visuallyIdenticalUpdates_doesNotEmitNewInstances() =
+        kosmos.runTest {
+            val emissions = mutableListOf<QuickActionChipModel>()
+            testScope.backgroundScope.launch {
+                snapshotFlow { underTest.chip }.collect { emissions.add(it) }
+            }
+
+            val testIcon = context.getDrawable(R.drawable.ic_music_note)!!
+
+            // 1. Initial active media with a play/pause action
+            val action1 = MediaAction(
+                icon = testIcon,
+                action = Runnable { /* play */ },
+                contentDescription = "Pause",
+                background = null
+            )
+            val media1 = MediaData(
+                active = true,
+                song = "test",
+                app = "Spotify",
+                semanticActions = MediaButton(playOrPause = action1)
+            )
+            updateMedia(media1)
+
+            // 2. Update with same metadata but different Runnable instance for action
+            val action2 = MediaAction(
+                icon = testIcon,
+                action = Runnable { /* play */ },
+                contentDescription = "Pause",
+                background = null
+            )
+            val media2 = media1.copy(
+                semanticActions = MediaButton(playOrPause = action2)
+            )
+            updateMedia(media2)
+
+            // 3. Update again
+            val action3 = MediaAction(
+                icon = testIcon,
+                action = Runnable { /* play */ },
+                contentDescription = "Pause",
+                background = null
+            )
+            val media3 = media1.copy(
+                semanticActions = MediaButton(playOrPause = action3)
+            )
+            updateMedia(media3)
+
+            // We expect:
+            // 1. Hidden (initial)
+            // 2. PopupChip (for media1)
+            // If the bug is present, we will also get PopupChip for media2 and media3
+            // because actions are not equal.
+            val popupChipEmissions = emissions.filterIsInstance<QuickActionChipModel.PopupChip>()
+            assertThat(popupChipEmissions.size).isEqualTo(1)
+        }
 
     private fun updateMedia(mediaData: MediaData) {
         if (MediaControlsInComposeFlag.isEnabled) {
             kosmos.mediaRepository.addCurrentUserMediaEntry(mediaData)
-            kosmos.runCurrent()
         } else {
             mediaControlChipInteractor.updateMediaControlChipModelLegacy(mediaData)
         }

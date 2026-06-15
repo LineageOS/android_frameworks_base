@@ -31,6 +31,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipI
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
@@ -52,6 +53,18 @@ constructor(
      */
     override val chip: QuickActionChipModel by
         mediaControlChipInteractor.mediaControlChipModel
+            .distinctUntilChanged { old, new ->
+                if (old == null && new == null) return@distinctUntilChanged true
+                if (old == null || new == null) return@distinctUntilChanged false
+                val oldHasAction = old.playOrPause != null
+                val newHasAction = new.playOrPause != null
+                old.instanceId == new.instanceId &&
+                    old.appName == new.appName &&
+                    old.songName?.toString() == new.songName?.toString() &&
+                    oldHasAction == newHasAction &&
+                    old.playOrPause?.contentDescription?.toString() ==
+                        new.playOrPause?.contentDescription?.toString()
+            }
             .map { model -> toPopupChipModel(model) }
             .hydratedStateOf(
                 initialValue = QuickActionChipModel.Hidden(QuickActionChipId.MediaControl)

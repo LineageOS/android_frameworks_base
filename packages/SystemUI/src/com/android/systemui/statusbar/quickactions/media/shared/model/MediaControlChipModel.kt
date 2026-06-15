@@ -16,18 +16,21 @@
 
 package com.android.systemui.statusbar.quickactions.media.shared.model
 
+import com.android.internal.logging.InstanceId
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.media.controls.shared.model.MediaAction
 
 /** Model used to display a media control chip in the status bar. */
 sealed interface MediaControlChipModel {
 
+    val instanceId: InstanceId?
     val appName: String?
     val songName: CharSequence?
     val playOrPause: MediaAction?
 
     data class Legacy(
         val appIcon: android.graphics.drawable.Icon?,
+        override val instanceId: InstanceId?,
         override val appName: String?,
         override val songName: CharSequence?,
         override val playOrPause: MediaAction?,
@@ -35,6 +38,7 @@ sealed interface MediaControlChipModel {
 
     data class Compose(
         val appIcon: Icon,
+        override val instanceId: InstanceId?,
         override val appName: String?,
         override val songName: CharSequence?,
         override val playOrPause: MediaAction?,
