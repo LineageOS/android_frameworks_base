@@ -22,6 +22,7 @@ import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.scene.domain.interactor.dualShadeEducationInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
@@ -73,6 +74,7 @@ val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
                         expandedShadeHeaderStatusIconBlocklistInteractor,
                     emptySystemStatusIconBlocklistInteractor =
                         emptySystemStatusIconBlocklistInteractor,
+                    backgroundDispatcher = testDispatcher,
                     ignoreTestHarness = true,
                 )
             }
