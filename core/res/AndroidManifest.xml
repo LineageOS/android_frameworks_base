@@ -4611,7 +4611,7 @@
         <p>Protection level: internal|role
         <p>Intended for use by the DEVICE_POLICY_MANAGEMENT role only.
         @FlaggedApi(android.app.admin.flags.Flags.FLAG_LOCKSCREEN_INFO_COEXISTENCE) -->
-    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
+    <permission android:name="android.permission.MANAGE_DEVICE_POLICY_LOCK_SCREEN_MESSAGE"
         android:protectionLevel="internal|role"
         android:featureFlag="android.app.admin.flags.lockscreen_info_coexistence" />
 
