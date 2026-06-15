@@ -19,6 +19,7 @@ package com.android.server.people.prediction.linkage;
 import static com.android.server.people.prediction.linkage.EntityEdgeContract.qualify;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -30,6 +31,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LongSparseArray;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.AppPackage;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.ContactEdge;
 import com.android.server.people.prediction.linkage.EntityEdgeContract.CoupledEdge;
@@ -40,6 +42,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * SQLite database helper for reading and writing entity edges.
@@ -55,16 +58,62 @@ import java.util.Set;
             new String[] {AppPackage._ID, AppPackage.NAME};
 
     /* package */ EntityEdgeDbHelper(@NonNull Context context) {
-        super(
+        this(
                 context,
                 Environment.buildPath(
                                 Environment.getDataSystemCeDirectory(context.getUserId()), DB_NAME)
-                        .getPath(),
+                        .getPath());
+    }
+
+    @VisibleForTesting
+    /* package */ EntityEdgeDbHelper(@NonNull Context context, @NonNull String dbPath) {
+        super(
+                context,
+                dbPath,
                 DB_VERSION,
                 new SQLiteDatabase.OpenParams.Builder()
                         .addOpenFlags(SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
                         .setSynchronousMode(SQLiteDatabase.SYNC_MODE_NORMAL)
                         .build());
+    }
+
+    /**
+     * Executes write and/or read access to the database in a single transaction.
+     *
+     * @param operation The function that runs inside the transaction with the passed-in database.
+     * @return The result of the transaction.
+     */
+    @Nullable
+    /* package */ <T> T writableTransaction(@NonNull Function<SQLiteDatabase, T> operation) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransactionNonExclusive();
+        return completeTransaction(db, operation);
+    }
+
+    /**
+     * Executes read access to the database in a single read-only transaction.
+     *
+     * @param operation The function that runs inside the transaction with the passed-in database.
+     * @return The result of the transaction.
+     */
+    @Nullable
+    /* package */ <T> T readOnlyTransaction(@NonNull Function<SQLiteDatabase, T> operation) {
+        SQLiteDatabase db = getReadableDatabase();
+        db.beginTransactionReadOnly();
+        return completeTransaction(db, operation);
+    }
+
+    @Nullable
+    private static <T> T completeTransaction(
+            @NonNull SQLiteDatabase db, @NonNull Function<SQLiteDatabase, T> operation) {
+        T result = null;
+        try {
+            result = operation.apply(db);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+            return result;
+        }
     }
 
     @Override
