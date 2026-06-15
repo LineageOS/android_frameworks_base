@@ -77,6 +77,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnit
+import java.util.Optional
 
 private const val OP_PACKAGE_NAME = "biometric.testapp"
 
@@ -706,7 +707,7 @@ open class AuthContainerViewTest : SysuiTestCase() {
             faceProps,
             kosmos.wakefulnessLifecycle,
             kosmos.userManager,
-            null /* authContextPlugins */,
+            Optional.empty() /* authContextPlugins */,
             kosmos.lockPatternUtils,
             kosmos.interactionJankMonitor,
             { kosmos.promptSelectorInteractor },

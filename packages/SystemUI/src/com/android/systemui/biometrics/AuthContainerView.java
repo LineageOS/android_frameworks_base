@@ -65,7 +65,6 @@ import com.android.app.animation.Interpolators;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.widget.LockPatternUtils;
-import com.android.systemui.biometrics.AuthController.ScaleFactorProvider;
 import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor;
 import com.android.systemui.biometrics.plugins.AuthContextPlugins;
 import com.android.systemui.biometrics.shared.model.BiometricModalities;
@@ -81,6 +80,7 @@ import com.android.systemui.biometrics.ui.viewmodel.CredentialViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.PromptFallbackViewModel;
 import com.android.systemui.biometrics.ui.viewmodel.PromptViewModel;
 import com.android.systemui.compose.ComposeInitializer;
+import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.res.R;
@@ -97,9 +97,14 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.inject.Provider;
+
+import dagger.assisted.Assisted;
+import dagger.assisted.AssistedFactory;
+import dagger.assisted.AssistedInject;
 
 /**
  * Top level container/controller for the BiometricPrompt UI.
@@ -290,17 +295,19 @@ public class AuthContainerView extends LinearLayout
     }
 
     // TODO(b/251476085): remove Config and further decompose these properties out of view classes
-    AuthContainerView(@NonNull Config config,
-            @NonNull CoroutineScope applicationCoroutineScope,
-            @Nullable List<FingerprintSensorPropertiesInternal> fpProps,
-            @Nullable List<FaceSensorPropertiesInternal> faceProps,
+    @AssistedInject
+    AuthContainerView(
+            @Assisted @NonNull Config config,
+            @Application @NonNull CoroutineScope applicationCoroutineScope,
+            @Assisted("fpProps") @Nullable List<FingerprintSensorPropertiesInternal> fpProps,
+            @Assisted("faceProps") @Nullable List<FaceSensorPropertiesInternal> faceProps,
             @NonNull WakefulnessLifecycle wakefulnessLifecycle,
             @NonNull UserManager userManager,
-            @Nullable AuthContextPlugins authContextPlugins,
+            @NonNull Optional<AuthContextPlugins> authContextPlugins,
             @NonNull LockPatternUtils lockPatternUtils,
             @NonNull InteractionJankMonitor jankMonitor,
             @NonNull Provider<PromptSelectorInteractor> promptSelectorInteractorProvider,
-            @NonNull PromptViewModel promptViewModel,
+            @Assisted @NonNull PromptViewModel promptViewModel,
             @NonNull CredentialViewModel.Factory credentialViewModelFactory,
             @NonNull @Background DelayableExecutor bgExecutor,
             @NonNull VibratorHelper vibratorHelper,
@@ -312,7 +319,7 @@ public class AuthContainerView extends LinearLayout
         mLockPatternUtils = lockPatternUtils;
         mEffectiveUserId = userManager.getCredentialOwnerProfile(mConfig.mUserId);
         mWindowManager = WindowManagerUtils.getWindowManager(getContext());
-        mAuthContextPlugins = authContextPlugins;
+        mAuthContextPlugins = authContextPlugins.orElse(null);
         mWakefulnessLifecycle = wakefulnessLifecycle;
         mApplicationCoroutineScope = applicationCoroutineScope;
 
@@ -785,11 +792,6 @@ public class AuthContainerView extends LinearLayout
         }
     }
 
-    @Override
-    public PromptViewModel getViewModel() {
-        return mPromptViewModel;
-    }
-
     @VisibleForTesting
     static WindowManager.LayoutParams getLayoutParams(IBinder windowToken, CharSequence title,
             boolean isCredentialView) {
@@ -824,5 +826,16 @@ public class AuthContainerView extends LinearLayout
         if (mConfig != null) {
             pw.println("    config.sensorIds exist=" + (mConfig.mSensorIds != null));
         }
+    }
+
+    /** Factory to create {@link AuthContainerView} instances. */
+    @AssistedFactory
+    public interface Factory {
+        AuthContainerView create(
+                @Assisted AuthControllerUi.Config config,
+                @Assisted("fpProps") @Nullable List<FingerprintSensorPropertiesInternal> fpProps,
+                @Assisted("faceProps") @Nullable List<FaceSensorPropertiesInternal> faceProps,
+                @Assisted PromptViewModel promptViewModel
+        );
     }
 }
