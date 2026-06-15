@@ -1,0 +1,28 @@
+{
+  "presubmit": [
+    {
+      "name": "CtsSecurityTestCases",
+      "options": [
+        {
+          "include-filter": "android.security.cts.advancedprotection.*"
+        }
+      ]
+    },
+    {
+      "name": "FrameworksServicesTests",
+      "options": [
+        {
+          "include-filter": "com.android.server.security.advancedprotection.*"
+        }
+      ]
+    },
+    {
+      "name": "FrameworksCoreTests",
+      "options": [
+        {
+          "include-filter": "android.security.advancedprotection.*"
+        }
+      ]
+    }
+  ]
+}
