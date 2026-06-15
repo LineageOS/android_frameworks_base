@@ -36,8 +36,8 @@ import com.android.wm.shell.common.pip.IPipAnimationListener.PipResources;
 public class PipSurfaceTransactionHelper {
     private final int mCornerRadius;
     private final int mShadowRadius;
-    private BoxShadowSettings mBoxShadowSettings;
-    private BorderSettings mBorderSettings;
+    private BoxShadowSettings mBoxShadowSettings = new BoxShadowSettings();
+    private BorderSettings mBorderSettings = new BorderSettings();
     private final Matrix mTmpTransform = new Matrix();
     private final float[] mTmpFloat9 = new float[9];
     private final RectF mTmpSourceRectF = new RectF();
@@ -47,8 +47,12 @@ public class PipSurfaceTransactionHelper {
     public PipSurfaceTransactionHelper(PipResources res) {
         mCornerRadius = res.cornerRadius;
         mShadowRadius = res.shadowRadius;
-        mBoxShadowSettings = res.boxShadowSettings;
-        mBorderSettings = res.borderSettings;
+        if (res.boxShadowSettings != null) {
+            mBoxShadowSettings = res.boxShadowSettings;
+        }
+        if (res.borderSettings != null) {
+            mBorderSettings = res.borderSettings;
+        }
     }
 
     public PictureInPictureSurfaceTransaction scale(
