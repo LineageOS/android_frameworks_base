@@ -26,9 +26,18 @@ import com.android.wm.shell.shared.GroupedTaskInfo;
 oneway interface IRecentTasksListener {
 
     /**
-     * Called when the set of recent tasks change.
+     * Bitwise flags representing aspects of recent tasks that have changed.
      */
-    void onRecentTasksChanged();
+    const int FLAG_TASK_ORDER = 1 << 0;
+    const int FLAG_FOCUS = 1 << 1;
+    const int FLAG_ROUNDED_CORNERS = 1 << 2;
+
+    /**
+     * Called when the set of recent tasks change.
+     *
+     * @param updatedFlags Additive bitwise flags indicating exactly what properties changed.
+     */
+    void onRecentTasksChanged(int updatedFlags);
 
     /**
      * Called when a running task appears.
