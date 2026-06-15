@@ -90,6 +90,10 @@ public final class PerfettoCategories {
             new PerfettoTrace.Category("bitmap");
 
     @NonNull
+    public static final PerfettoTrace.Category NET_POLICY_CATEGORY =
+            new PerfettoTrace.Category("net_policy");
+
+    @NonNull
     public static final PerfettoTrace.Category SERVICE_STATE_CATEGORY =
             new PerfettoTrace.Category("service_state");
 
@@ -147,6 +151,7 @@ public final class PerfettoCategories {
                     FREEZER_CATEGORY,
                     JOB_SCHEDULER_CATEGORY,
                     MQ_CATEGORY,
+                    NET_POLICY_CATEGORY,
                     PROC_LIFECYCLE_CATEGORY,
                     PROC_STATE_CATEGORY,
                     PROC_STATE_COUNTER_CATEGORY,
