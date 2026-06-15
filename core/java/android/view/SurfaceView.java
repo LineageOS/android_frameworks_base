@@ -27,6 +27,7 @@ import static android.view.WindowManagerPolicyConstants.APPLICATION_PANEL_SUBLAY
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -338,6 +339,8 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
     private BLASTBufferQueue mBlastBufferQueue;
     private boolean mUseBlastBufferQueueAidl =
             com.android.graphics.libgui.flags.Flags.useBlastBufferQueueAidl();
+    private boolean mUseRemoteBlastBufferQueue =
+            com.android.graphics.libgui.flags.Flags.useRemoteBlastBufferQueue();
 
     private final ConcurrentLinkedQueue<WindowManager.LayoutParams> mEmbeddedWindowParams =
             new ConcurrentLinkedQueue<>();
@@ -2421,6 +2424,40 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      */
     public SurfaceControl getSurfaceControl() {
         return mSurfaceControl;
+    }
+
+    /**
+     * Get a Surface for use with PixelCopy. Since this Surface may be retrieved from a remote
+     * BLASTBufferQueue, it should only be used immediately after being returned, and should not be
+     * cached or stored.
+     *
+     * @return a new Surface instance to be used for PixelCopy.
+     */
+    @Hide
+    public @NonNull SurfaceForPixelCopy getSurfaceForPixelCopy() {
+        if (mUseBlastBufferQueueAidl && mUseRemoteBlastBufferQueue && mBlastBufferQueue != null) {
+            return new SurfaceForPixelCopy(mBlastBufferQueue.getSurfaceForPixelCopy(), true);
+        }
+        return new SurfaceForPixelCopy(mSurfaceHolder.getSurface(), false);
+    }
+
+    @Hide
+    static class SurfaceForPixelCopy {
+        private final Surface mSurface;
+        private final boolean mIsTemporary;
+
+        SurfaceForPixelCopy(@NonNull Surface surface, boolean isTemporary) {
+            mSurface = surface;
+            mIsTemporary = isTemporary;
+        }
+
+        @NonNull Surface getSurface() {
+            return mSurface;
+        }
+
+        boolean isTemporary() {
+            return mIsTemporary;
+        }
     }
 
     /**

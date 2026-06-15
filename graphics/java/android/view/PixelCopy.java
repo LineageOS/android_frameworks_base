@@ -108,7 +108,9 @@ public final class PixelCopy {
      */
     public static void request(@NonNull SurfaceView source, @NonNull Bitmap dest,
             @NonNull OnPixelCopyFinishedListener listener, @NonNull Handler listenerThread) {
-        request(source.getHolder().getSurface(), dest, listener, listenerThread);
+        final SurfaceView.SurfaceForPixelCopy surfaceForPixelCopy = source.getSurfaceForPixelCopy();
+        request(surfaceForPixelCopy.getSurface(), dest,
+                wrapListener(listener, surfaceForPixelCopy), listenerThread);
     }
 
     /**
@@ -133,8 +135,26 @@ public final class PixelCopy {
     public static void request(@NonNull SurfaceView source, @Nullable Rect srcRect,
             @NonNull Bitmap dest, @NonNull OnPixelCopyFinishedListener listener,
             @NonNull Handler listenerThread) {
-        request(source.getHolder().getSurface(), srcRect,
-                dest, listener, listenerThread);
+        final SurfaceView.SurfaceForPixelCopy surfaceForPixelCopy = source.getSurfaceForPixelCopy();
+        request(surfaceForPixelCopy.getSurface(), srcRect, dest,
+                wrapListener(listener, surfaceForPixelCopy), listenerThread);
+    }
+
+    private static OnPixelCopyFinishedListener wrapListener(
+            @NonNull OnPixelCopyFinishedListener listener,
+            @NonNull SurfaceView.SurfaceForPixelCopy surfaceForPixelCopy) {
+        return new OnPixelCopyFinishedListener() {
+            @Override
+            public void onPixelCopyFinished(int copyResult) {
+                try {
+                    listener.onPixelCopyFinished(copyResult);
+                } finally {
+                    if (surfaceForPixelCopy.isTemporary()) {
+                        surfaceForPixelCopy.getSurface().release();
+                    }
+                }
+            }
+        };
     }
 
     /**
@@ -360,13 +380,19 @@ public final class PixelCopy {
      */
     public static final class Request {
         private final Surface mSource;
+        private final boolean mShouldReleaseSource;
         private final Rect mSourceInsets;
         private Rect mSrcRect;
         private Bitmap mDest;
 
         private Request(Surface source, Rect sourceInsets) {
+            this(source, sourceInsets, false);
+        }
+
+        private Request(Surface source, Rect sourceInsets, boolean shouldReleaseSource) {
             this.mSource = source;
             this.mSourceInsets = sourceInsets;
+            this.mShouldReleaseSource = shouldReleaseSource;
         }
 
         /**
@@ -450,7 +476,18 @@ public final class PixelCopy {
              */
             @SuppressLint("BuilderSetStyle")
             public static @NonNull Builder ofSurface(@NonNull SurfaceView source) {
-                return ofSurface(source.getHolder().getSurface());
+                final SurfaceView.SurfaceForPixelCopy surfaceForPixelCopy =
+                        source.getSurfaceForPixelCopy();
+                final Surface surface = surfaceForPixelCopy.getSurface();
+                if (surface == null || !surface.isValid()) {
+                    if (surface != null && surfaceForPixelCopy.isTemporary()) {
+                        surface.release();
+                    }
+                    throw new IllegalArgumentException("Source must not be null & must be valid");
+                }
+                final Request request =
+                        new Request(surface, null, surfaceForPixelCopy.isTemporary());
+                return new Builder(request);
             }
 
             private void requireNotBuilt() {
@@ -526,8 +563,16 @@ public final class PixelCopy {
          */
         public void request(@NonNull Executor callbackExecutor,
                             @NonNull Consumer<Result> listener) {
+            final Consumer<Result> wrappedListener = (result) -> {
+                try {
+                    listener.accept(result);
+                } finally {
+                    maybeReleaseSource();
+                }
+            };
+
             if (!mSource.isValid()) {
-                callbackExecutor.execute(() -> listener.accept(
+                callbackExecutor.execute(() -> wrappedListener.accept(
                         new Result(ERROR_SOURCE_INVALID, null)));
                 return;
             }
@@ -535,10 +580,16 @@ public final class PixelCopy {
                     adjustSourceRectForInsets(mSourceInsets, mSrcRect), mDest) {
                 @Override
                 public void onCopyFinished(int result) {
-                    callbackExecutor.execute(() -> listener.accept(
+                    callbackExecutor.execute(() -> wrappedListener.accept(
                             new Result(result, mDestinationBitmap)));
                 }
             });
+        }
+
+        private void maybeReleaseSource() {
+            if (mShouldReleaseSource && mSource != null) {
+                mSource.release();
+            }
         }
     }
 
