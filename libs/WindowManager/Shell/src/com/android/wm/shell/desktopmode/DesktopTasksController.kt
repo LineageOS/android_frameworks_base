@@ -2879,7 +2879,9 @@ class DesktopTasksController(
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         logV("moveTaskToFront taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
         val wct = WindowContainerTransaction()
-        addMoveTaskToFrontChanges(wct = wct, deskId = deskId, taskInfo = taskInfo)
+        if (addMoveTaskToFrontChanges(wct = wct, deskId = deskId, taskInfo = taskInfo)) {
+            return
+        }
         startLaunchTransition(
             transitionType = TRANSIT_TO_FRONT,
             wct = wct,
@@ -2892,17 +2894,23 @@ class DesktopTasksController(
         )
     }
 
-    /** Applies the necessary [wct] changes to move [taskInfo] to front. */
+    /**
+     * Applies the necessary [wct] changes to move [taskInfo] to front.
+     *
+     * @return true if the transition was handled by the tiling manager, false otherwise.
+     */
     fun addMoveTaskToFrontChanges(
         wct: WindowContainerTransaction,
         deskId: Int?,
         taskInfo: RunningTaskInfo,
-    ) {
+    ): Boolean {
         logV("addMoveTaskToFrontChanges taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
+        // TODO(b/524089998): Move transition logic out of this builder method to align with the
+        //  convention of returning void or a runnable.
         // If a task is tiled, another task should be brought to foreground with it so let
         // tiling controller handle the request.
         if (snapController.moveTaskToFrontIfTiled(taskInfo)) {
-            return
+            return true
         }
         if (deskId == null) {
             // Not a desktop task, just move to the front.
@@ -2911,6 +2919,7 @@ class DesktopTasksController(
             // A desktop task with multiple desks enabled, reorder it within its desk.
             desksOrganizer.reorderTaskToFront(wct, deskId, taskInfo)
         }
+        return false
     }
 
     /**
