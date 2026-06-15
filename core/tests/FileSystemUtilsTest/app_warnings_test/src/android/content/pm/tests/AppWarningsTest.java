@@ -158,12 +158,30 @@ public class AppWarningsTest {
         return object;
     }
 
+    private UiObject2 findWarningDetail(String detailText) {
+        UiDevice device = UiDevice.getInstance(mInstrumentation);
+        device.waitForWindowUpdate(null, TIMEOUT);
+        UiObject2 object = device.wait(Until.findObject(By.textContains(detailText)), TIMEOUT);
+        return object;
+    }
+
     @Test
     public void testWarnings() throws Exception {
         // install this using target prerparer
         launchTestApp();
         Assert.assertTrue(findCompatWaring() != null);
     }
+
+    @Test
+    public void testDoubleWarnings() throws Exception {
+        launchTestApp();
+        Assert.assertTrue(findCompatWaring() != null);
+        Assert.assertTrue("Should diagnose LOAD misalignment",
+                findWarningDetail("LOAD segment") != null);
+        Assert.assertTrue("Should diagnose RELRO misalignment",
+                findWarningDetail("RELRO segment") != null);
+    }
+
 
     @Test
     public void testNoWarnings() throws Exception {

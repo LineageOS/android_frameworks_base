@@ -39,9 +39,12 @@ public class AppWarningsHostTest extends BaseHostJUnit4Test {
     private static final String TEST_APP_COMPAT_DISABLED = "page_size_compat_disabled_app.apk";
     private static final String TEST_APP_NON_DEBUG = "app_with_4kb_elf_no_override.apk";
     private static final String TEST_APP_DEBUG = "app_with_4kb_elf_no_override_debuggable.apk";
+    private static final String TEST_APP_DOUBLE_UNALIGNED =
+            "app_with_double_unaligned_elf_no_override_debuggable.apk";
 
     private static final String TEST_NO_WARNINGS = "testNoWarnings";
     private static final String TEST_WARNINGS = "testWarnings";
+    private static final String TEST_DOUBLE_WARNINGS = "testDoubleWarnings";
     private static final String TEST_INSTALL_VIA_SESSION = "installAppViaSession";
 
     private static final int DEVICE_WAIT_TIMEOUT = 120000;
@@ -120,6 +123,13 @@ public class AppWarningsHostTest extends BaseHostJUnit4Test {
     public void runAppWith4KbLib_installedByAdb()
             throws FileNotFoundException, DeviceNotAvailableException, TargetSetupError {
         runPageSizeWarningsTest(TEST_APP_DEBUG, TEST_WARNINGS);
+    }
+
+    @Test
+    @AppModeFull
+    public void runAppWithDoubleUnalignedLib_installedByAdb()
+            throws FileNotFoundException, DeviceNotAvailableException, TargetSetupError {
+        runPageSizeWarningsTest(TEST_APP_DOUBLE_UNALIGNED, TEST_DOUBLE_WARNINGS);
     }
 
     @Test
