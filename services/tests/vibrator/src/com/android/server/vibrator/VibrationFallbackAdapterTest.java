@@ -94,7 +94,8 @@ public class VibrationFallbackAdapterTest {
                     .build();
 
     private final SparseArray<VibrationEffect> mFallbackEffects = new SparseArray<>();
-    private final SparseArray<VibrationEffect> mPrimitiveWaveformFallbackEffects = new SparseArray<>();
+    private final SparseArray<VibrationEffect> mPrimitiveWaveformFallbackEffects =
+            new SparseArray<>();
     private final SparseArray<VibrationEffect> mPrimitivePwleFallbackEffects = new SparseArray<>();
 
     @Mock private VibrationSettings mSettings;
@@ -105,7 +106,8 @@ public class VibrationFallbackAdapterTest {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         when(mSettings.getFallbackEffects()).thenReturn(mFallbackEffects);
-        when(mSettings.getPrimitiveWaveformFallbackEffects()).thenReturn(mPrimitiveWaveformFallbackEffects);
+        when(mSettings.getPrimitiveWaveformFallbackEffects())
+                .thenReturn(mPrimitiveWaveformFallbackEffects);
         when(mSettings.getPrimitivePwleFallbackEffects()).thenReturn(mPrimitivePwleFallbackEffects);
         mAdapter = new VibrationFallbackAdapter(mSettings);
     }
@@ -119,7 +121,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrebakedFallback_withTimeShifting() {
         mFallbackEffects.put(
                 EFFECT_THUD,
@@ -144,7 +146,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrebakedFallback_forClick_whenUnsupported() {
         mFallbackEffects.put(
                 EFFECT_CLICK,
@@ -169,7 +171,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrimitiveFallback_withDelayPreservation() {
         mPrimitiveWaveformFallbackEffects.put(
                 PRIMITIVE_CLICK,
@@ -196,7 +198,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPresetFallback_withScalingAndStartTime() {
         mPrimitiveWaveformFallbackEffects.put(
                 PRIMITIVE_CLICK,
@@ -218,7 +220,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrimitiveFallback_toBasicPwle() {
         BasicPwleSegment pwleSegment = new BasicPwleSegment(0f, 1f, 0.5f, 1.0f, 50);
         VibrationEffect fallbackEffect =
@@ -238,7 +240,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPresetFallback_toBasicPwle() {
         BasicPwleSegment pwleSegment = new BasicPwleSegment(0f, 1f, 0.5f, 1.0f, 50);
         VibrationEffect fallbackEffect =
@@ -263,7 +265,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrimitiveFallback_prefersWaveformWhenPwleUnsupported() {
         BasicPwleSegment pwleSegment = new BasicPwleSegment(0f, 1f, 0.5f, 1.0f, 50);
         VibrationEffect pwleFallback =
@@ -288,7 +290,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPrimitiveFallback_withoutAmpControl_mapsToOnOff() {
         StepSegment stepSegment = new StepSegment(0.5f, 20, -1);
         VibrationEffect fallbackEffect =
@@ -312,7 +314,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPwleToWaveform_disjointPwleSequences_processedSeparately() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(
@@ -337,7 +339,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPwleToWaveform_fallbackStaircase_withoutAmpControl() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(Arrays.asList(new BasicPwleSegment(0f, 1f, 0f, 1f, 50, 200)));
@@ -364,7 +366,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testPwleToWaveform_withAmpControl_smallAmplitudeFix() {
         // A PWLE segment that goes to 0 amplitude
         List<VibrationEffectSegment> segments =
@@ -389,7 +391,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testStepSegment_withoutAmpControl_mapsToOnOff() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(
@@ -412,7 +414,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testStepSegment_withoutAmpControl_mapsToOnOff_mergesAdjacent() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(
@@ -440,7 +442,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testStepSegment_withoutAmpControl_mapsToOnOff_updatesRepeatIndex() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(
@@ -476,7 +478,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testMixedPwleSegments_withoutAmpControl_onlyBasicPwleFallbacked() {
         android.os.vibrator.PwleSegment mockPwle =
                 org.mockito.Mockito.mock(android.os.vibrator.PwleSegment.class);
@@ -507,7 +509,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testStepSegment_withAmpControl_preservesAmplitude() {
         List<VibrationEffectSegment> segments =
                 new ArrayList<>(Arrays.asList(new StepSegment(0.5f, 100, 200)));
@@ -522,7 +524,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testAdvancedPwle_skipsFallback() {
         // PWLE (Advanced) should NOT fallback if we removed support for it
         List<VibrationEffectSegment> segments =
@@ -534,7 +536,7 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testRecursiveCascading() {
         // Primitive -> PWLE -> Waveform
 
@@ -689,14 +691,106 @@ public class VibrationFallbackAdapterTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testLongBasicPwleEffectsFallbackToWaveform_goldenData() {
         runGoldenDataTest(VibrationFallbackAdapterGoldenData.ENTRIES, "group 1");
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMPOSITION_API)
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
     public void testLongBasicPwleEffectsFallbackToWaveform_goldenData_group2() {
         runGoldenDataTest(VibrationFallbackAdapterGoldenData.ENTRIES_2, "group 2");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withManySegmentsWithinDurationLimit_doesNotTruncate() {
+        // Create a list of BasicPwleSegments that is larger than the default max
+        // envelope size (128).
+        // Since EMPTY_VIBRATOR_INFO does not configure the max envelope size, it defaults to 128.
+        // Let's create a list of 150 segments.
+        // Under the new logic, we don't truncate by size in fallback, only by overall duration.
+        // 150 segments of 10ms = 1500ms, which is well within the default overall
+        // duration limit (~35 minutes).
+        List<VibrationEffectSegment> segments = new ArrayList<>();
+        for (int i = 0; i < 150; i++) {
+            segments.add(new BasicPwleSegment(0f, 1f, 0f, 1f, 10, i == 0 ? 0 : -1));
+        }
+
+        // Run the adapter
+        assertEquals(-1, mAdapter.adaptToVibrator(EMPTY_VIBRATOR_INFO, segments, -1));
+
+        // The number of resulting segments should NOT be truncated.
+        // All 150 segments should be preserved, resulting in a total duration of 150 * 10 = 1500ms.
+        long totalDuration = 0;
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            totalDuration += ((StepSegment) s).getDuration();
+        }
+        assertEquals(1500, totalDuration);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withTooLongSegment_preservesDuration() {
+        // Create a single BasicPwleSegment with a very long duration (20,000ms).
+        // Since EMPTY_VIBRATOR_INFO does not configure the max control point duration,
+        // it defaults to 16383ms.
+        // Under the new overall limit (128 * 16383ms = ~35 minutes), 20,000ms is well
+        // within the limit and should be preserved.
+        List<VibrationEffectSegment> segments = new ArrayList<>(
+                Arrays.asList(new BasicPwleSegment(0f, 1f, 0f, 1f, 20000, 0)));
+
+        // Run the adapter
+        assertEquals(-1, mAdapter.adaptToVibrator(EMPTY_VIBRATOR_INFO, segments, -1));
+
+        // The resulting staircase should preserve the full duration (20000ms) since
+        // it is within the overall fallback duration limit.
+        long totalDuration = 0;
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            totalDuration += ((StepSegment) s).getDuration();
+        }
+        assertEquals(20000, totalDuration);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
+    public void testPwleToWaveform_withDurationExceedingOverallLimit_truncates() {
+        // Configure VibratorInfo with small limits: size 2, duration 1000ms.
+        // Overall limit = 2 * 1000 = 2000ms.
+        VibratorInfo info = new VibratorInfo.Builder(0)
+                .setMaxEnvelopeEffectSize(2)
+                .setMaxEnvelopeEffectControlPointDurationMillis(1000)
+                .build();
+
+        // Create a single segment of 3000ms (exceeds overall limit of 2000ms)
+        List<VibrationEffectSegment> segments = new ArrayList<>(
+                Arrays.asList(new BasicPwleSegment(0f, 1f, 0f, 1f, 3000, 0)));
+
+        // Run the adapter
+        assertEquals(-1, mAdapter.adaptToVibrator(info, segments, -1));
+
+        // The total duration of the resulting staircase should be fully preserved (3000ms),
+        // even though it was truncated by the limit.
+        long totalDuration = 0;
+        for (VibrationEffectSegment s : segments) {
+            assertTrue(s instanceof StepSegment);
+            totalDuration += ((StepSegment) s).getDuration();
+        }
+        assertEquals(3000, totalDuration);
+
+        // The last segment should be a silent StepSegment representing the truncated part
+        // (1000ms @ 0 amplitude) to preserve the original timeline.
+        StepSegment lastSegment = (StepSegment) segments.get(segments.size() - 1);
+        assertEquals(0f, lastSegment.getAmplitude(), 1e-5f);
+        assertEquals(1000, lastSegment.getDuration());
+
+        // The JND active part before the silent tail should have a duration of exactly 2000ms
+        long jndDuration = 0;
+        for (int i = 0; i < segments.size() - 1; i++) {
+            jndDuration += ((StepSegment) segments.get(i)).getDuration();
+        }
+        assertEquals(2000, jndDuration);
     }
 }

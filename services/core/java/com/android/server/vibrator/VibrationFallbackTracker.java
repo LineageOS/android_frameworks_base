@@ -125,6 +125,17 @@ final class VibrationFallbackTracker {
         mPendingReasons.add(reason);
     }
 
+    /** Records that the vibration was truncated due to overall duration limits. */
+    void recordTruncation(long originalDuration, long newDuration) {
+        String message = "BasicPWLE vibration fallback truncated from " + originalDuration
+                + " ms to " + newDuration + " ms due to overall duration limit.";
+        Slog.w(mTag != null ? mTag : "VibrationFallbackAdapter", message);
+        if (this != NO_OP) {
+            addReason("truncated from " + originalDuration + " to " + newDuration
+                    + " ms due to duration limit");
+        }
+    }
+
     /**
      * Prints the fallback story (either detailed transitions or a simple summary) based on debug
      * level.
