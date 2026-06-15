@@ -33,14 +33,14 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.companion.datatransfer.continuity.FeatureController;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.util.ArrayList;
@@ -157,39 +157,33 @@ public class HandoffController extends FeatureController {
         getInboundHandoffRequestHandler().pushTaskToAssociation(associationId, taskId);
     }
 
-    /**
-     * Returns a list of {@link RemoteTaskInfo} for available tasks on the local device.
-     */
+    /** Returns a list of {@link RemoteTaskInfo} for available tasks on the local device. */
     @NonNull
     public List<RemoteTaskInfo> getLocalTasks() {
         return mLocalTaskStore.getLocalTasks();
     }
 
-    /**
-     * Returns a list of {@link RemoteTask} for available tasks on remote devices.
-     */
+    /** Returns a list of {@link RemoteTask} for available tasks on remote devices. */
     @NonNull
     public List<RemoteTask> getRemoteTasks() {
         return mRemoteTaskListenerHolder.getLastBroadcastedTasks();
     }
 
     @Override
-    public void onAssociationConnected(@NonNull AssociationInfo associationInfo) {
-        maybeListenToActivityTaskManager();
-        Slog.v(getTag(), "Association connected: " + associationInfo.getId());
-        getTaskBroadcaster().onDeviceConnected();
-    }
-
-    @Override
-    public void onAssociationDisconnected(int associationId) {
-        Slog.v(getTag(), "Association disconnected: " + associationId);
-        synchronized (this) {
-            if (mTaskContinuityMessenger.getConnectedAssociations().isEmpty()) {
-                unlistenFromActivityTaskManager();
-            }
+    public void onAssociationsChanged(@NonNull List<AssociationInfo> associationInfos) {
+        Slog.v(getTag(), "Associations changed: " + associationInfos.size());
+        if (associationInfos.isEmpty()) {
+            unlistenFromActivityTaskManager();
+        } else {
+            maybeListenToActivityTaskManager();
+            getTaskBroadcaster().onDeviceConnected();
         }
 
-        mRemoteTaskListenerHolder.notifyRemoteTasksChangedForAssociation(associationId, null);
+        List<Integer> availableAssociationIds = new ArrayList<>();
+        for (AssociationInfo associationInfo : associationInfos) {
+            availableAssociationIds.add(associationInfo.getId());
+        }
+        mRemoteTaskListenerHolder.updateAvailableDevices(availableAssociationIds);
     }
 
     @Override

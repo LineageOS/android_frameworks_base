@@ -103,6 +103,33 @@ public class RemoteTaskListenerHolderTest {
     }
 
     @Test
+    public void updateAvailableDevices_removesTasksForMissingAssociationsAndNotifiesListeners() {
+        List<RemoteTask> tasks = List.of(createRemoteTask(1, 1), createRemoteTask(2, 1));
+        FakeRemoteTaskListener listener1 = new FakeRemoteTaskListener();
+        FakeRemoteTaskListener listener2 = new FakeRemoteTaskListener();
+        mRemoteTaskListenerHolder.addListener(listener1);
+        mRemoteTaskListenerHolder.addListener(listener2);
+        mRemoteTaskListenerHolder.notifyAllRemoteTasksChanged(tasks);
+
+        mRemoteTaskListenerHolder.updateAvailableDevices(List.of(2));
+
+        listener1.verifyListenerEvents(List.of(), tasks, List.of(createRemoteTask(2, 1)));
+        listener2.verifyListenerEvents(List.of(), tasks, List.of(createRemoteTask(2, 1)));
+    }
+
+    @Test
+    public void updateAvailableDevices_doesNotNotifyIfNoTasksRemoved() {
+        List<RemoteTask> tasks = List.of(createRemoteTask(1, 1), createRemoteTask(2, 1));
+        FakeRemoteTaskListener listener = new FakeRemoteTaskListener();
+        mRemoteTaskListenerHolder.addListener(listener);
+        mRemoteTaskListenerHolder.notifyAllRemoteTasksChanged(tasks);
+
+        mRemoteTaskListenerHolder.updateAvailableDevices(List.of(1, 2, 3));
+
+        listener.verifyListenerEvents(List.of(), tasks);
+    }
+
+    @Test
     public void notifyTaskHandedOff_removesTaskAndNotifiesAllListeners() {
         List<RemoteTask> tasks = List.of(createRemoteTask(1, 1), createRemoteTask(2, 1));
         FakeRemoteTaskListener listener1 = new FakeRemoteTaskListener();

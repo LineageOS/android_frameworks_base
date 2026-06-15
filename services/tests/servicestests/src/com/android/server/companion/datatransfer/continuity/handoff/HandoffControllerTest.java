@@ -33,6 +33,10 @@ import com.android.server.companion.datatransfer.continuity.handoff.messages.Han
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.FakeRemoteTaskListener;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskFactory;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.TaskBroadcaster;
@@ -205,36 +209,36 @@ public class HandoffControllerTest extends TaskContinuityTest {
     }
 
     @Test
-    public void onAssociationConnected_notifiesStoreAndBroadcaster() {
+    public void onAssociationsChanged_notifiesStoreAndBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
-        notifyAssociationConnected(associationInfo);
+        notifyAssociationsChanged(associationInfo);
         verify(mMockTaskBroadcaster).onDeviceConnected();
         verifyTaskStackBroadcasterRegistered(times(1));
     }
 
     @Test
-    public void onSecondAssociationConnected_onlyRegistersListenersOnce() {
+    public void onAssociationsChangedTwice_onlyRegistersListenersOnce() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
-        notifyAssociationConnected(associationInfo);
-        notifyAssociationConnected(associationInfo);
+        notifyAssociationsChanged(associationInfo);
+        notifyAssociationsChanged(associationInfo);
         verifyTaskStackBroadcasterRegistered(times(1));
     }
 
     @Test
-    public void onAssociationDisconnected_notifiesStoreAndBroadcaster() {
+    public void onAssociationsChangedToEmpty_notifiesStoreAndBroadcaster() {
         AssociationInfo associationInfo = createAssociationInfo(USER_ID, 1);
         FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
         mHandoffController.registerTaskListener(fakeRemoteTaskListener);
-        notifyAssociationConnected(associationInfo);
+        notifyAssociationsChanged(associationInfo);
         when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(List.of());
-        mHandoffController.onAssociationDisconnected(associationInfo.getId());
-        fakeRemoteTaskListener.verifyListenerEvents(List.of(), List.of());
+        mHandoffController.onAssociationsChanged(List.of());
+        fakeRemoteTaskListener.verifyListenerEvents(List.of());
         verifyTaskStackBroadcasterUnregistered(times(1));
     }
 
     @Test
-    public void onAssociationDisconnected_notListening_doesNotUnregisterListeners() {
-        mHandoffController.onAssociationDisconnected(1);
+    public void onAssociationsChanged_notListening_doesNotUnregisterListeners() {
+        mHandoffController.onAssociationsChanged(List.of());
         verifyTaskStackBroadcasterUnregistered(never());
     }
 
@@ -262,10 +266,10 @@ public class HandoffControllerTest extends TaskContinuityTest {
                                 remoteTaskInfo)));
     }
 
-    private void notifyAssociationConnected(AssociationInfo associationInfo) {
-        when(mMockTaskContinuityMessenger.getConnectedAssociations())
-                .thenReturn(List.of(associationInfo));
-        mHandoffController.onAssociationConnected(associationInfo);
+    private void notifyAssociationsChanged(AssociationInfo... associationInfos) {
+        List<AssociationInfo> list = List.of(associationInfos);
+        when(mMockTaskContinuityMessenger.getConnectedAssociations()).thenReturn(list);
+        mHandoffController.onAssociationsChanged(list);
     }
 
     private void verifyTaskStackBroadcasterRegistered(VerificationMode verificationMode) {

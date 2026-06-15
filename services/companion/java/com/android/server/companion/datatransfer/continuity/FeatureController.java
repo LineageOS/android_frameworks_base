@@ -29,6 +29,7 @@ import com.android.server.companion.datatransfer.continuity.messages.TaskContinu
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -145,20 +146,12 @@ public abstract class FeatureController implements TaskContinuityMessenger.Liste
             int associationId, @NonNull UniversalClipboardClipChunkData chunkData) {}
 
     /**
-     * Called when an association is connected.
+     * Called when the list of associations changes.
      *
-     * @param associationInfo The AssociationInfo of the connected device.
+     * @param associationInfos The list of associations.
      */
     @Override
-    public void onAssociationConnected(@NonNull AssociationInfo associationInfo) {}
-
-    /**
-     * Called when an association is disconnected.
-     *
-     * @param associationId The association ID of the disconnected device.
-     */
-    @Override
-    public void onAssociationDisconnected(int associationId) {}
+    public void onAssociationsChanged(@NonNull List<AssociationInfo> associationInfos) {}
 
     @Override
     public void onMessageReceived(
