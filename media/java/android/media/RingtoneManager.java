@@ -59,6 +59,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.android.internal.database.SortCursor;
+import com.android.internal.util.FrameworkStatsLog;
 
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -541,6 +542,26 @@ public class RingtoneManager {
         return getUriFromCursor(mContext, mCursor);
     }
 
+    private static void logRestoreResult(int result, int ringtoneType, int count) {
+        int statsRingtoneType = switch (ringtoneType) {
+            case RingtoneManager.TYPE_RINGTONE ->
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RINGTONE_TYPE__RINGTONE_TYPE_RINGTONE;
+            case RingtoneManager.TYPE_NOTIFICATION ->
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RINGTONE_TYPE__RINGTONE_TYPE_NOTIFICATION;
+            case RingtoneManager.TYPE_ALARM ->
+                    FrameworkStatsLog.RINGTONE_RESTORE_REPORTED__RINGTONE_TYPE__RINGTONE_TYPE_ALARM;
+            default ->
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RINGTONE_TYPE__RINGTONE_TYPE_UNKNOWN;
+        };
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.RINGTONE_RESTORE_REPORTED, result, statsRingtoneType, count);
+        Log.w(TAG, "logRestoreResult: result=" + result + " type=" + statsRingtoneType
+                + " count=" + count);
+    }
+
     /**
      * Gets the valid ringtone uri by a given uri string and ringtone type for the restore purpose.
      *
@@ -556,6 +577,10 @@ public class RingtoneManager {
             throws FileNotFoundException, IllegalArgumentException {
         if (value == null) {
             // Return a valid null. It means the null value is intended instead of a failure.
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_IDLE_NULL_INPUT,
+                    ringtoneType, 0);
             return null;
         }
 
@@ -567,6 +592,10 @@ public class RingtoneManager {
         if (ringtoneUri != null) {
             // Canonicalize it to make the result contain the right metadata of the media asset.
             ringtoneUri = contentResolver.canonicalize(ringtoneUri);
+            logRestoreResult(
+                    FrameworkStatsLog
+                        .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_SUCCESS_UNCANONICALIZE,
+                    ringtoneType, 0);
             return ringtoneUri;
         }
 
@@ -585,6 +614,9 @@ public class RingtoneManager {
                 ringtoneTypeSelection = MediaStore.Audio.AudioColumns.IS_ALARM;
                 break;
             default:
+                logRestoreResult(
+                        FrameworkStatsLog.RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_UNKNOWN,
+                        ringtoneType, 0);
                 throw new IllegalArgumentException("Unknown ringtone type: " + ringtoneType);
         }
 
@@ -604,15 +636,27 @@ public class RingtoneManager {
             throw new FileNotFoundException("Volume not found for " + baseUri);
         }
         if (cursor == null) {
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_FAIL_QUERY_NO_ITEM,
+                    ringtoneType, 0);
             throw new FileNotFoundException("Missing cursor for " + baseUri);
         } else if (cursor.getCount() == 0) {
             FileUtils.closeQuietly(cursor);
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_FAIL_QUERY_NO_ITEM,
+                    ringtoneType, 0);
             throw new FileNotFoundException("No item found for " + baseUri);
         } else if (cursor.getCount() > 1) {
             int resultCount = cursor.getCount();
             // Find more than 1 result.
             // We are not sure which one is the right ringtone file so just abandon this case.
             FileUtils.closeQuietly(cursor);
+            logRestoreResult(
+                    FrameworkStatsLog
+                    .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_FAIL_QUERY_MULTIPLE_ITEMS,
+                    ringtoneType, resultCount);
             throw new FileNotFoundException(
                     "Find multiple ringtone candidates by title+ringtone_type query: count: "
                             + resultCount);
@@ -622,11 +666,26 @@ public class RingtoneManager {
             FileUtils.closeQuietly(cursor);
         } else {
             FileUtils.closeQuietly(cursor);
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_FAIL_QUERY_NO_ITEM,
+                    ringtoneType, 0);
             throw new FileNotFoundException("Failed to read row from the result.");
         }
 
         // Canonicalize it to make the result contain the right metadata of the media asset.
         ringtoneUri = contentResolver.canonicalize(ringtoneUri);
+        if (ringtoneUri == null) {
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_FAIL_CANONICALIZE,
+                    ringtoneType, 0);
+        } else {
+            logRestoreResult(
+                    FrameworkStatsLog
+                            .RINGTONE_RESTORE_REPORTED__RESULT__RESTORE_RESULT_SUCCESS_QUERY,
+                    ringtoneType, 0);
+        }
         Log.v(TAG, "Find a valid result: " + ringtoneUri);
         return ringtoneUri;
     }
