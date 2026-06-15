@@ -804,6 +804,7 @@ java_library {
     ],
     jarjar_rules: ":framework-jarjar-rules",
     sdk_version: "core_platform",
+    libs: ["framework-annotations-lib"],
     installable: false,
 }
 

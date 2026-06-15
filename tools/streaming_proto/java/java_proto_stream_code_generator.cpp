@@ -205,7 +205,7 @@ static void write_file(CodeGeneratorResponse* response, const FileDescriptorProt
 
     // This bit of policy is android api rules specific: Raw proto classes
     // must never be in the API
-    text << "/** @hide */" << endl;
+    text << "@android.annotation.Hide" << endl;
     //    text << "@android.annotation.TestApi" << endl;
 
     if (generate_outer) {
