@@ -126,6 +126,18 @@ interface InputMethodRepository {
     suspend fun hideInputMethodPicker(displayId: Int)
 
     /**
+     * Tracks whether the input method picker dialog is being shown.
+     *
+     * @param user The user whose input method picker dialog's status needs to be tracked.
+     * @see ImeSwitcherMenuRepository.isImeSwitcherMenuVisible
+     */
+    // This was added to support the workaround for highlight of ImeIndicator chip (LaunchChip that
+    // launches the Picker as if it were a StatusBar popup), to mimic PopupChip behaviour.
+    // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+    // InputMethodPicker, once the latter is embeddable, then dismantle this workaround.
+    fun isInputMethodPickerShown(user: UserHandle): Flow<Boolean>
+
+    /**
      * Returns the language settings intent for the currently selected input method.
      *
      * @param user The user to query.
@@ -139,6 +151,7 @@ class InputMethodRepositoryImpl
 constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val inputMethodManager: InputMethodManager,
+    private val imeSwitcherMenuRepository: ImeSwitcherMenuRepository,
     private val secureSettings: SecureSettings,
 ) : InputMethodRepository {
 
@@ -244,6 +257,16 @@ constructor(
         withContext(backgroundDispatcher) {
             inputMethodManager.hideInputMethodPickerFromSystem(displayId)
         }
+    }
+
+    override fun isInputMethodPickerShown(user: UserHandle): Flow<Boolean> {
+        // Proper way to interact with InputMethodPicker is via InputMethodManager APIs, while
+        // ImeSwitcherMenuRepository is in the Picker's internal impl in SystemUI. It's directly
+        // accessed here in SystemUI as an expediency workaround for highlight of ImeIndicator chip
+        // (LaunchChip opening Picker as if it were a StatusBar popup) to mimic PopupChip behaviour.
+        return imeSwitcherMenuRepository
+            .isImeSwitcherMenuVisible(user.identifier)
+            .flowOn(backgroundDispatcher)
     }
 
     override suspend fun getCurrentImeLanguageSettingsIntent(
