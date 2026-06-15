@@ -171,10 +171,10 @@ fun SwipeToReveal(
             // Keep revealedContentBoxWidth up to date with the latest value.
             revealedContentBoxWidth.value = placeable.measuredWidth
 
-            // Place the revealed content on the correct side, depending on the direction of the
-            // reveal.
-            val alignedToStart = revealAmount() >= 0f
             layout(constraints.maxWidth, constraints.maxHeight) {
+                // Place the revealed content on the correct side, depending on the direction of the
+                // reveal.
+                val alignedToStart = revealAmount() >= 0f
                 coordinates?.size?.let { size ->
                     placeable.place(
                         x = if (alignedToStart) 0 else size.width - placeable.measuredWidth,
