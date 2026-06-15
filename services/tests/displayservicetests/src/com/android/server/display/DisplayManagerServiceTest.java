@@ -7200,7 +7200,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testRefreshRateEventDeferredForSleepingApp_WithFlagsEnabled() throws Exception {
         when(mMockFlags.isRefreshRateEventForForegroundAppsEnabled()).thenReturn(true);
@@ -7248,7 +7248,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testRefreshRateEventDispatchedWhenAppBecomesVisible() throws Exception {
         when(mMockFlags.isRefreshRateEventForForegroundAppsEnabled()).thenReturn(true);
@@ -7292,7 +7292,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testRefreshRateEventDiscardedForSleepingApp_WithFlagsDisabled() throws Exception {
         when(mMockFlags.isRefreshRateEventForForegroundAppsEnabled()).thenReturn(true);
@@ -7329,7 +7329,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testRefreshRateEventDeferredButOtherEventsDispatched_dispatchPending()
             throws Exception {
@@ -7390,7 +7390,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @EnableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testPendingSnapshotEventDispatched_dispatchPending() throws Exception {
         when(mMockFlags.isRefreshRateEventForForegroundAppsEnabled()).thenReturn(true);
@@ -7441,7 +7441,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testPendingRefreshRateEventDiscardedOnDispatch_WithFlagsDisabled()
             throws Exception {
@@ -7492,7 +7492,7 @@ public class DisplayManagerServiceTest {
 
     @Test
     @EnableFlags(Flags.FLAG_REFRESH_RATE_EVENT_FOR_FOREGROUND_APPS)
-    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS)
+    @DisableFlags(Flags.FLAG_DEFER_REFRESH_RATE_EVENTS_FOR_SLEEPING_APPS2)
     @SuppressWarnings("GuardedBy")
     public void testPendingCombinedEvent_RRDiscarded_OthersDispatched_WithFlagsDisabled()
             throws Exception {

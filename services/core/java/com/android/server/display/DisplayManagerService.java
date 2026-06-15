@@ -5222,7 +5222,7 @@ public final class DisplayManagerService extends SystemService {
         public boolean shouldReceiveRefreshRateWithChangeUpdate(int eventMask) {
             if (mFlags.isRefreshRateEventForForegroundAppsEnabled()
                     && (eventMask & DisplayManagerGlobal.EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0) {
-                if (Flags.deferRefreshRateEventsForSleepingApps()) {
+                if (Flags.deferRefreshRateEventsForSleepingApps2()) {
                     return mImportance <= mMaxImportanceForRRCallbacks
                             || mUid <= Process.SYSTEM_UID;
                 } else {
@@ -5424,7 +5424,7 @@ public final class DisplayManagerService extends SystemService {
             // We want to keep the refresh rate event in the pending events list if the app is not
             // in the foreground
             if (rrEvent != 0 && !shouldReceiveRefreshRateWithChangeUpdate(rrEvent)) {
-                if (Flags.deferRefreshRateEventsForSleepingApps()) {
+                if (Flags.deferRefreshRateEventsForSleepingApps2()) {
                     // Defer the refresh rate event
                     synchronized (mCallback) {
                         addDisplayEvents(displayId, rrEvent);
@@ -5732,7 +5732,7 @@ public final class DisplayManagerService extends SystemService {
                 }
 
                 if (mPendingDisplayEvents != null && !mPendingDisplayEvents.isEmpty()) {
-                    if (Flags.deferRefreshRateEventsForSleepingApps()) {
+                    if (Flags.deferRefreshRateEventsForSleepingApps2()) {
                         ArrayList<Event> toTransmit = new ArrayList<>();
                         for (int i = 0; i < mPendingDisplayEvents.size(); i++) {
                             Event event = mPendingDisplayEvents.get(i);
@@ -5795,7 +5795,7 @@ public final class DisplayManagerService extends SystemService {
                                         + displayEvent.displayId + "/"
                                         + eventMask + " to " + mUid + "/" + mPid);
                             }
-                            if (!Flags.deferRefreshRateEventsForSleepingApps()
+                            if (!Flags.deferRefreshRateEventsForSleepingApps2()
                                     && !shouldReceiveRefreshRateWithChangeUpdate(eventMask)) {
                                 // Remove the DisplayManagerGlobal
                                 // .EVENT_DISPLAY_REFRESH_RATE_CHANGED from the mask
