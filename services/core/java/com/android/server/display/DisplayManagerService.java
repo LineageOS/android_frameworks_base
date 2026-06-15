@@ -1464,6 +1464,14 @@ public final class DisplayManagerService extends SystemService {
                     changed.set(true);
                 }
             });
+
+            // Invoke multi-display callback for all displays at once if any changed
+            if (changed.get() && shouldSendDisplayChangeEvent) {
+                if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+                    deliverDisplaysChangedEventLocked(/* transaction= */ null);
+                }
+            }
+
             if (Flags.virtualDisplaysSupportDesktopMode()
                       && Flags.virtualDisplaysConnectedDisplaysInDms() && changed.get()) {
                 mLogicalDisplayMapper.updateLogicalDisplaysLocked();
@@ -3150,9 +3158,6 @@ public final class DisplayManagerService extends SystemService {
         if (changed && shouldSendDisplayChangeEvent) {
             sendDisplayEventsIfEnabledLocked(display,
                     DisplayManagerGlobal.EVENT_DISPLAY_BASIC_CHANGED);
-            if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
-                deliverDisplaysChangedEventLocked(/* transaction= */ null);
-            }
         }
         return changed;
     }
