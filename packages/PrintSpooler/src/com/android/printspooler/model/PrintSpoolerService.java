@@ -68,6 +68,7 @@ import com.android.internal.util.Preconditions;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.printspooler.R;
+import com.android.printspooler.flags.Flags;
 import com.android.printspooler.stats.StatsAsyncLogger;
 
 import libcore.io.IoUtils;
@@ -609,6 +610,10 @@ public final class PrintSpoolerService extends Service {
                 MetricsLogger.histogram(this, PRINT_JOB_STATE_HISTO, state);
                 switch (state) {
                     case PrintJobInfo.STATE_COMPLETED:
+                        if (Flags.enableLiveUpdateNotifications()) {
+                            mNotificationController.onPrintJobCompleted(printJob);
+                        }
+                        // $fall-through$
                     case PrintJobInfo.STATE_CANCELED:
                         mPrintJobs.remove(printJob);
                         removePrintJobFileLocked(printJob.getId());

@@ -25,4 +25,11 @@
     <color name="ic_pdf_printer_color">@color/materialColorPrimary</color>
 
     <color name="print_button_background">@color/materialColorPrimary</color>
+
+    <!-- TODO: Check into using semantic color constants. -->
+    <color name="print_status_queued">#4E8FF8</color> <!-- Blue -->
+    <color name="print_status_printing">#1AA64A</color> <!-- Green -->
+    <color name="print_status_completed">#1AA64A</color> <!-- Green -->
+    <color name="print_status_blocked">#FCBD00</color> <!-- Yellow -->
+    <color name="print_status_failed">#F55E57</color> <!-- Red -->
 </resources>
