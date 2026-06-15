@@ -473,7 +473,7 @@ fun StatusBarRoot(
                 agentIconComposer.Content(
                     viewModel = agentIconViewModel,
                     iconColor = tint,
-                    onAgentIconWidthChanged = {},
+                    onAgentIconWidthChanged = statusBarViewModel::onAgentIconWidthChanged,
                     modifier = Modifier,
                 )
             }
@@ -589,7 +589,10 @@ private fun addStartSideComposable(
                                     clockViewModel = checkNotNull(clockViewModel),
                                     textColor = tint,
                                     modifier =
-                                        Modifier.padding(end = 2.dp)
+                                        Modifier.padding(
+                                                start = statusBarViewModel.clockPaddingStart,
+                                                end = 2.dp,
+                                            )
                                             .wrapContentSize()
                                             .onGloballyPositioned { coordinates ->
                                                 val boundsInWindow = coordinates.boundsInWindow()

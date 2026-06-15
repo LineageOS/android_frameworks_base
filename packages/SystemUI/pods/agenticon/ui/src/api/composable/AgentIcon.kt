@@ -24,6 +24,14 @@ import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 
 /** Interface for the AgentIcon UI composer. */
 interface AgentIcon {
+    /**
+     * Renders the agent icon content.
+     *
+     * @param onAgentIconWidthChanged should be invoked whenever the width of the agent **icon**
+     *   changes. It should not be invoked for temporary whisper width changes. The agent icon width
+     *   value will be used to align the rest of the status bar content to make room for the agent
+     *   icon.
+     */
     @Composable
     fun Content(
         viewModel: AgentIconViewModel,

@@ -32,6 +32,7 @@ import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.TYPE_EXTERNAL
 import android.view.View
+import androidx.compose.ui.unit.dp
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
@@ -821,6 +822,27 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
                 DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE)
 
             assertThat(underTest.isAgentIconVisible).isFalse()
+        }
+
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun clockPaddingStart_flagDisabled_alwaysZero() =
+        kosmos.runTest {
+            underTest.onAgentIconWidthChanged(10.dp)
+            assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun clockPaddingStart_flagEnabled_matchesAgentIconWidth() =
+        kosmos.runTest {
+            assertThat(underTest.clockPaddingStart).isEqualTo(0.dp)
+
+            underTest.onAgentIconWidthChanged(10.dp)
+            assertThat(underTest.clockPaddingStart).isEqualTo(10.dp)
+
+            underTest.onAgentIconWidthChanged(25.dp)
+            assertThat(underTest.clockPaddingStart).isEqualTo(25.dp)
         }
 
     @Test

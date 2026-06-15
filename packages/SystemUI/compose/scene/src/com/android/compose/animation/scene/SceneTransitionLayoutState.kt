@@ -1128,11 +1128,11 @@ internal class HoistedSceneTransitionLayoutStateImpl(
         get() = mutableDelegate.currentTransitions
 
     override fun isIdle(content: ContentKey?): Boolean {
-        return mutableDelegate.isIdle()
+        return mutableDelegate.isIdle(content)
     }
 
     override fun isTransitioning(from: ContentKey?, to: ContentKey?): Boolean {
-        return mutableDelegate.isTransitioning()
+        return mutableDelegate.isTransitioning(from = from, to = to)
     }
 
     override fun isTransitioningBetween(content: ContentKey, other: ContentKey): Boolean {
