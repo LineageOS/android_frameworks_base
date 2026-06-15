@@ -22,8 +22,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.model.sysUiState
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_ACTIONS_SHOWING
 import com.android.systemui.statusbar.quickactions.av.ui.viewmodel.avControlsPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.media.ui.viewmodel.mediaControlPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
@@ -125,5 +127,26 @@ class QuickActionsInteractorTest : SysuiTestCase() {
             assertThat(underTest.activePanel).isNull()
             assertThat(sceneInteractor.currentOverlaysAsState).doesNotContain(Overlays.QuickActions)
             assertThat(sceneInteractor.currentOverlaysAsState).contains(Overlays.Bouncer)
+        }
+
+    @Test
+    fun toggle_whenNoActivePanel_setsSysUiStateFlagShowing() =
+        kosmos.runTest {
+            underTest.toggle(panel1)
+
+            assertThat(kosmos.sysUiState.flags and SYSUI_STATE_QUICK_ACTIONS_SHOWING)
+                .isNotEqualTo(0L)
+        }
+
+    @Test
+    fun close_whenActivePanel_clearsSysUiStateFlagShowing() =
+        kosmos.runTest {
+            underTest.toggle(panel1)
+            assertThat(kosmos.sysUiState.flags and SYSUI_STATE_QUICK_ACTIONS_SHOWING)
+                .isNotEqualTo(0L)
+
+            underTest.close()
+
+            assertThat(kosmos.sysUiState.flags and SYSUI_STATE_QUICK_ACTIONS_SHOWING).isEqualTo(0L)
         }
 }

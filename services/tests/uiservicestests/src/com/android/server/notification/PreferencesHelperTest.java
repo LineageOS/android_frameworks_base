@@ -4753,6 +4753,32 @@ public class PreferencesHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testCreateNotificationChannel_fixedPermissionLocksImportance() {
+        when(mPermissionHelper.isPermissionFixed(PKG_O, mUserId)).thenReturn(true);
+
+        NotificationChannel channel =
+                new NotificationChannel("id_fixed", "name", IMPORTANCE_HIGH);
+        mHelper.createNotificationChannel(PKG_O, UID_O, channel, true, false, UID_O, false);
+
+        assertTrue(channel.isImportanceLockedByCriticalDeviceFunction());
+        assertTrue(mHelper.getNotificationChannel(PKG_O, UID_O, "id_fixed", false)
+                .isImportanceLockedByCriticalDeviceFunction());
+    }
+
+    @Test
+    public void testCreateNotificationChannel_notFixedPermissionDoesNotLockImportance() {
+        when(mPermissionHelper.isPermissionFixed(PKG_O, mUserId)).thenReturn(false);
+
+        NotificationChannel channel =
+                new NotificationChannel("id_not_fixed", "name", IMPORTANCE_HIGH);
+        mHelper.createNotificationChannel(PKG_O, UID_O, channel, true, false, UID_O, false);
+
+        assertFalse(channel.isImportanceLockedByCriticalDeviceFunction());
+        assertFalse(mHelper.getNotificationChannel(PKG_O, UID_O, "id_not_fixed", false)
+                .isImportanceLockedByCriticalDeviceFunction());
+    }
+
+    @Test
     public void testUpdateDefaultApps_add_multiUser() {
         NotificationChannel a = new NotificationChannel("a", "a", IMPORTANCE_HIGH);
         NotificationChannel b = new NotificationChannel("b", "b", IMPORTANCE_LOW);

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
+import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.calendarPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.domain.interactor.quickActionsInteractor
 
@@ -35,6 +36,7 @@ var Kosmos.largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.F
                     quickActionsInteractor,
                     calendarPopupViewModelFactory,
                     homeStatusBarVisibilityInteractor,
+                    deviceProvisioningInteractor,
                 )
             }
         }

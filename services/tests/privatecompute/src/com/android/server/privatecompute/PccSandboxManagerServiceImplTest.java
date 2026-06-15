@@ -16,6 +16,7 @@
 
 package com.android.server.privatecompute;
 
+import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING;
 import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 
 import static com.google.common.util.concurrent.MoreExecutors.newDirectExecutorService;
@@ -500,6 +501,7 @@ public class PccSandboxManagerServiceImplTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testWriteToAuditLogInternal_auditModeToggledOff_clearsAllPreviousLogs() {
         // This tests that when auditing is on for two users, then turned off, the following
         // enable clears all previous logs, for all users.
@@ -517,9 +519,63 @@ public class PccSandboxManagerServiceImplTest {
         // deleteAuditLogFilesAllUsers is called once so far (when creating the audit mode context
         // for the first user).
         verify(mInjector, times(1)).deleteAuditLogFilesAllUsers();
-        // Disable audit mode - Logs are not cleared, so they can be read.
+
+        clearInvocations(mAlarmManager);
+
+        // Disable audit mode - Logs are not cleared immediately, so they can be read.
         when(mInjector.auditModeEnabled()).thenReturn(false);
         mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
+        // Verify that deletion is deferred via a scheduled alarm instead of executing immediately.
+        // The total number of deletion calls should remain at 1 (no additional calls made).
+        verify(mInjector, times(1)).deleteAuditLogFilesAllUsers();
+
+        // Capture the alarm listener and trigger it to simulate cleanup after 12h.
+        ArgumentCaptor<AlarmManager.OnAlarmListener> listenerCaptor =
+                ArgumentCaptor.forClass(AlarmManager.OnAlarmListener.class);
+        verify(mAlarmManager).set(
+                anyInt(), anyLong(), anyString(), listenerCaptor.capture(), any());
+        AlarmManager.OnAlarmListener listener = listenerCaptor.getValue();
+        listener.onAlarm();
+
+        // Now it should be called again (Call 2)
+        verify(mInjector, times(2)).deleteAuditLogFilesAllUsers();
+
+        // Enable audit mode (and trigger the write call again): This should clear all past logs.
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
+        verify(mInjector, times(3)).deleteAuditLogFilesAllUsers();
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
+    public void testWriteToAuditLogInternal_auditModeToggledOff_clearsAllPreviousLogs_noFlag() {
+        when(mInjector.auditModeEnabled()).thenReturn(true);
+        when(mPackageManagerInternal.isSameApp(
+                        eq(TEST_PACKAGE_NAME), anyInt(), anyInt()))
+                .thenReturn(true);
+        when(mInternal.isPccTrustedSystemComponent(anyInt(), anyString())).thenReturn(true);
+        List<PersistableBundle> data = new ArrayList<>(1);
+        data.add(new PersistableBundle());
+        when(mInjector.getCallingUid()).thenReturn(0);
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+        when(mInjector.getCallingUid()).thenReturn(UserHandle.PER_USER_RANGE * 10);
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+        // deleteAuditLogFilesAllUsers is called once so far (when creating the audit mode context
+        // for the first user).
+        verify(mInjector, times(1)).deleteAuditLogFilesAllUsers();
+
+        clearInvocations(mAlarmManager);
+
+        // Disable audit mode - Logs are cleared immediately when flag is disabled.
+        when(mInjector.auditModeEnabled()).thenReturn(false);
+        mService.writeToAuditLogInternal(data, TEST_PACKAGE_NAME);
+
+        // Now it should be called again (Call 2)
+        verify(mInjector, times(2)).deleteAuditLogFilesAllUsers();
+        // Verify that the alarm IS scheduled (old behavior).
+        verify(mAlarmManager, times(1)).set(anyInt(), anyLong(), anyString(), any(), any());
 
         // Enable audit mode (and trigger the write call again): This should clear all past logs.
         when(mInjector.auditModeEnabled()).thenReturn(true);

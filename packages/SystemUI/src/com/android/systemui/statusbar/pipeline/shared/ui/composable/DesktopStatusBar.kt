@@ -267,7 +267,7 @@ private fun DateTimeChip(
             rippleColor = rippleColor,
             horizontalArrangement =
                 Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
-            isClickable = true,
+            isClickable = largeScreenViewModel.isCalendarChipClickable,
         ) {
             val clockViewModel =
                 rememberViewModel("HomeStatusBar.Clock") {

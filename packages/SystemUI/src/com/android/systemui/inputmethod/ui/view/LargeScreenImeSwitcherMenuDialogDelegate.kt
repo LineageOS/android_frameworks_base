@@ -21,7 +21,7 @@ import android.util.IndentingPrintWriter
 import android.util.Slog
 import android.view.Gravity
 import android.view.WindowInsets
-import android.view.WindowManager
+import android.view.WindowManager.LayoutParams
 import android.view.inputmethod.Flags
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
@@ -33,11 +33,13 @@ import com.android.systemui.inputmethod.ui.ImeSwitcherMenuUi
 import com.android.systemui.inputmethod.ui.composable.ImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.composable.LargeScreenImeSwitcherMenuContent
 import com.android.systemui.inputmethod.ui.viewmodel.ImeSwitcherMenuViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
 import com.android.systemui.util.Assert
+import com.android.systemui.util.dimens.dpToPx
 import javax.inject.Inject
 
 /** Large-screen implementation of the IME Switcher Menu UI. */
@@ -59,38 +61,48 @@ constructor(
             it.dismiss()
         }
         val dialog =
-            sysuiDialogFactory.create(context = context, dialogDelegate = this) {
-                if (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop()) {
+            if (Flags.imeSwitcherMenuSystemuiStyleUpdateDesktop()) {
+                sysuiDialogFactory.create(
+                    context = context,
+                    theme = R.style.Theme_SystemUI_Dialog_ImeSwitcher,
+                    dialogDelegate = this,
+                ) {
                     LargeScreenImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
-                } else {
+                }
+            } else {
+                sysuiDialogFactory.create(context = context, dialogDelegate = this) {
                     ImeSwitcherMenuContent(viewModelFactory) { it.dismiss() }
                 }
             }
 
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.let {
-            it.attributes.apply {
-                // Use an alternate token for the dialog for that window manager can group the token
-                // with other IME windows based on type vs. grouping based on whichever token
-                // happens to get selected by the system later on.
-                token = dialog.context.windowContextToken
-                gravity = resolveGravity(entryPoint)
-                x = HORIZONTAL_OFFSET
-                privateFlags =
-                    privateFlags or WindowManager.LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS
-                type = WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG
-                // Used for debugging only, not user visible.
-                title = WINDOW_TITLE
-                fitInsetsTypes =
-                    fitInsetsTypes or
-                        WindowInsets.Type.statusBars() or
-                        WindowInsets.Type.navigationBars() or
-                        WindowInsets.Type.displayCutout()
-            }
-            if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
-                it.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            }
-            it.setHideOverlayWindows(true)
+            it.attributes =
+                it.attributes.apply {
+                    // Use an alternate token for the dialog so that window manager can group the
+                    // token with other IME windows based on type vs. grouping based on whichever
+                    // token happens to get selected by the system later on.
+                    token = dialog.context.windowContextToken
+                    gravity = resolveGravity(entryPoint)
+                    x = resolveOffsetX(entryPoint)
+                    y = resolveOffsetY(entryPoint)
+                    windowAnimations = resolveAnimation(entryPoint)
+                    privateFlags =
+                        privateFlags or
+                            LayoutParams.SYSTEM_FLAG_SHOW_FOR_ALL_USERS or
+                            LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS
+                    type = LayoutParams.TYPE_INPUT_METHOD_DIALOG
+                    // Used for debugging only, not user visible.
+                    title = WINDOW_TITLE
+                    fitInsetsTypes =
+                        fitInsetsTypes or
+                            WindowInsets.Type.statusBars() or
+                            WindowInsets.Type.navigationBars() or
+                            WindowInsets.Type.displayCutout()
+                    if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
+                        flags = flags and LayoutParams.FLAG_DIM_BEHIND.inv()
+                    }
+                }
         }
 
         currentDialog = dialog
@@ -144,15 +156,32 @@ constructor(
         pw.run { printSection("$TAG $description") { println("isShowing: $isShowing") } }
     }
 
+    private fun isTopEndAligned(@IMPickerEntryPoint entryPoint: Int): Boolean =
+        entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP ||
+            entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS
+
     private fun resolveGravity(@IMPickerEntryPoint entryPoint: Int): Int {
         val gravity =
-            when (entryPoint) {
-                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
-                InputMethodManager.IM_PICKER_ENTRY_POINT_QUICK_SETTINGS ->
-                    Gravity.TOP or Gravity.END
-                else -> Gravity.BOTTOM or Gravity.END
-            }
+            if (isTopEndAligned(entryPoint)) Gravity.TOP or Gravity.END
+            else Gravity.BOTTOM or Gravity.END
         return Gravity.getAbsoluteGravity(gravity, context.resources.configuration.layoutDirection)
+    }
+
+    private fun resolveOffsetX(@IMPickerEntryPoint entryPoint: Int): Int {
+        val offsetDp =
+            if (isTopEndAligned(entryPoint)) TOP_END_HORIZONTAL_OFFSET_DP else DEFAULT_OFFSET_DP
+        return offsetDp.dpToPx(context).toInt()
+    }
+
+    private fun resolveOffsetY(@IMPickerEntryPoint entryPoint: Int): Int {
+        val offsetDp =
+            if (isTopEndAligned(entryPoint)) TOP_END_VERTICAL_OFFSET_DP else DEFAULT_OFFSET_DP
+        return offsetDp.dpToPx(context).toInt()
+    }
+
+    private fun resolveAnimation(@IMPickerEntryPoint entryPoint: Int): Int {
+        return if (isTopEndAligned(entryPoint)) com.android.internal.R.style.Animation_DropDownDown
+        else 0 // Use default window animation
     }
 
     @SysUISingleton
@@ -197,9 +226,18 @@ constructor(
 
         /**
          * The horizontal offset from the menu to the edge of the screen corresponding to
-         * [Gravity.END].
+         * [Gravity.END] for Quick Settings and Status bar chip.
          */
-        private const val HORIZONTAL_OFFSET = 16
+        private const val TOP_END_HORIZONTAL_OFFSET_DP = 24
+
+        /**
+         * The vertical offset from the menu to the edge of the screen corresponding to
+         * [Gravity.TOP] for Quick Settings and Status bar chip.
+         */
+        private const val TOP_END_VERTICAL_OFFSET_DP = 0
+
+        /** The uniform default offset from the menu to the edge of the screen. */
+        private const val DEFAULT_OFFSET_DP = 16
 
         /** The desired width of the dialog, in dp units. */
         private const val DESIRED_WITH_DP = 320

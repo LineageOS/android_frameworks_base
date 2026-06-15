@@ -71,6 +71,13 @@ interface OnTaskResizeAnimationListener {
      * @param taskId a task that's being animated.
      */
     fun onAnimationEnd(taskId: Int)
+
+    /**
+     * Notifies that a transition was consumed/aborted before the animation started.
+     *
+     * @param taskId a task that was undergoing transition.
+     */
+    fun onTransitionConsumed(taskId: Int) {}
 }
 
 /**

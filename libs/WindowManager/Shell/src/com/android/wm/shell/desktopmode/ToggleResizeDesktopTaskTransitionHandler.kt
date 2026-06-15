@@ -233,7 +233,10 @@ class ToggleResizeDesktopTaskTransitionHandler(
         aborted: Boolean,
         finishTransaction: SurfaceControl.Transaction?,
     ) {
-        pendingTransitionSpecs.remove(transition)
+        val spec = pendingTransitionSpecs.remove(transition)
+        if (spec != null) {
+            onTaskResizeAnimationListener.onTransitionConsumed(spec.taskId)
+        }
     }
 
     override fun handleRequest(
@@ -266,6 +269,22 @@ class ToggleResizeDesktopTaskTransitionHandler(
 
     private fun isValidTaskChange(change: TransitionInfo.Change): Boolean =
         change.taskInfo != null && change.taskInfo?.taskId != INVALID_TASK_ID
+
+    /**
+     * Returns whether the task with the given [taskId] is currently undergoing a toggle-resize
+     * (maximize/restore/snap) transition.
+     *
+     * This checks both [pendingTransitionSpecs] (for the preparation phase before the animation
+     * starts) and [boundsAnimators] (for the active animation phase) to cover the entire lifetime
+     * of the transition.
+     */
+    fun isTransitioning(taskId: Int): Boolean =
+        if (Flags.deferWindowDecorRelayoutDuringToggleResize()) {
+            pendingTransitionSpecs.values.any { it.taskId == taskId } ||
+                boundsAnimators.containsKey(taskId)
+        } else {
+            false
+        }
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")

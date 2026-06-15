@@ -1294,6 +1294,108 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun testOnTaskInfoChanged_duringToggleResizing_defersRelayout() {
+        val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
+        shellInit.init()
+        verify(mockDesktopTasksController)
+            .setOnTaskResizeAnimationListener(listenerCaptor.capture())
+        val resizeListener = listenerCaptor.firstValue
+
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskSurface = SurfaceControl()
+        val decoration = setUpMockDecorationForTask(task)
+
+        onTaskOpening(task, taskSurface)
+        assertTrue(windowDecorByTaskIdSpy.contains(task.taskId))
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(true)
+
+        desktopModeWindowDecorViewModel.onTaskInfoChanged(task)
+
+        verify(decoration, never()).relayout(any(), any(), any())
+        verify(decoration).updateTaskInfo(task)
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(false)
+
+        resizeListener.onAnimationEnd(task.taskId)
+
+        verify(decoration).relayout(eq(task), any(), anyOrNull())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun testOnTaskInfoChanged_duringToggleResizing_transitionConsumed_triggersRelayout() {
+        val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
+        shellInit.init()
+        verify(mockDesktopTasksController)
+            .setOnTaskResizeAnimationListener(listenerCaptor.capture())
+        val resizeListener = listenerCaptor.firstValue
+
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskSurface = SurfaceControl()
+        val decoration = setUpMockDecorationForTask(task)
+
+        onTaskOpening(task, taskSurface)
+        assertTrue(windowDecorByTaskIdSpy.contains(task.taskId))
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(true)
+
+        desktopModeWindowDecorViewModel.onTaskInfoChanged(task)
+
+        verify(decoration, never()).relayout(any(), any(), any())
+        verify(decoration).updateTaskInfo(task)
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(false)
+
+        resizeListener.onTransitionConsumed(task.taskId)
+
+        verify(decoration).relayout(eq(task), any(), anyOrNull())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun testOnTaskInfoChanged_duringToggleResizing_flagDisabled_doesNotDeferRelayout() {
+        val listenerCaptor = argumentCaptor<OnTaskResizeAnimationListener>()
+        shellInit.init()
+        verify(mockDesktopTasksController)
+            .setOnTaskResizeAnimationListener(listenerCaptor.capture())
+
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskSurface = SurfaceControl()
+        val decoration = setUpMockDecorationForTask(task)
+
+        onTaskOpening(task, taskSurface)
+        assertTrue(windowDecorByTaskIdSpy.contains(task.taskId))
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(true)
+
+        desktopModeWindowDecorViewModel.onTaskInfoChanged(task)
+
+        verify(decoration).relayout(eq(task), any(), anyOrNull())
+        verify(decoration, never()).updateTaskInfo(task)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_WINDOW_DECOR_RELAYOUT_DURING_TOGGLE_RESIZE)
+    fun testOnTaskInfoChanged_flagEnabled_notToggleResizing_doesNotDeferRelayout() {
+        shellInit.init()
+        val task = createTask(windowingMode = WINDOWING_MODE_FREEFORM)
+        val taskSurface = SurfaceControl()
+        val decoration = setUpMockDecorationForTask(task)
+
+        onTaskOpening(task, taskSurface)
+        assertTrue(windowDecorByTaskIdSpy.contains(task.taskId))
+
+        whenever(mockDesktopTasksController.isToggleResizing(task.taskId)).thenReturn(false)
+
+        desktopModeWindowDecorViewModel.onTaskInfoChanged(task)
+
+        verify(decoration).relayout(eq(task), any(), anyOrNull())
+        verify(decoration, never()).updateTaskInfo(task)
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY)
     fun testGestureExclusionChanged_updatesDecorations() {
         val captor = argumentCaptor<ISystemGestureExclusionListener>()

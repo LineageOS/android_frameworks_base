@@ -19,7 +19,9 @@ package com.android.systemui.statusbar.quickactions.domain.interactor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.model.sysuiStateInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.shade.domain.interactor.shadeDisplaysInteractor
 import com.android.systemui.statusbar.commandQueue
 import com.android.systemui.statusbar.quickactions.data.repository.quickActionChipsRepository
 import com.android.systemui.util.compose.state.snapshotFlowBuilder
@@ -33,5 +35,7 @@ val Kosmos.quickActionsInteractor by
             applicationScope = testScope.backgroundScope,
             mainDispatcher = testDispatcher,
             snapshotFlowBuilder = snapshotFlowBuilder,
+            sysuiStateInteractor = sysuiStateInteractor,
+            shadeDisplaysInteractor = { shadeDisplaysInteractor },
         )
     }
