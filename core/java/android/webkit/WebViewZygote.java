@@ -21,6 +21,7 @@ import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.ChildZygoteProcess;
 import android.os.IZygoteProcess;
+import android.os.NativeZygoteProcess;
 import android.os.Process;
 import android.os.UserHandle;
 import android.os.ZygoteProcess;
@@ -104,6 +105,9 @@ public class WebViewZygote {
     static void onWebViewProviderChanged(PackageInfo packageInfo) {
         synchronized (sLock) {
             sPackage = packageInfo;
+            if (isNativeWebViewZygoteEnabledForPackage(packageInfo)) {
+                NativeZygoteProcess.prewarmNativeZygote();
+            }
             stopZygoteLocked();
         }
     }
