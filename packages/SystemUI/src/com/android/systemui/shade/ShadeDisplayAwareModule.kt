@@ -54,7 +54,6 @@ import com.android.systemui.shade.data.repository.ShadeDisplaysRepositoryImpl
 import com.android.systemui.shade.display.ShadeDisplayPolicyModule
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractorImpl
-import com.android.systemui.shade.domain.interactor.ShadeDialogDismissInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysDialogInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractorImpl
@@ -280,12 +279,6 @@ object ShadeDisplayAwareModule {
     @IntoMap
     @ClassKey(ShadeDisplaysDialogInteractor::class)
     fun provideShadeDisplayDialogInteractor(impl: ShadeDisplaysDialogInteractor): CoreStartable =
-        impl
-
-    @Provides
-    @IntoMap
-    @ClassKey(ShadeDialogDismissInteractor::class)
-    fun provideShadeDialogDismissInteractor(impl: ShadeDialogDismissInteractor): CoreStartable =
         impl
 
     @Provides
