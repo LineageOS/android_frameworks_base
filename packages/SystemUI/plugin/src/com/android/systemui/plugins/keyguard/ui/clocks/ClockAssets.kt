@@ -25,7 +25,8 @@ data class ClockAssets(
 /** Supported atlas image types */
 enum class AtlasImageType {
     Lockscreen,
-    AOD;
+    AOD,
+    AOD_LLM;
 
     // Declared to provide static extension point
     companion object
