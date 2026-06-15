@@ -42,6 +42,7 @@ import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
+import com.android.systemui.shared.Flags.enableSurfaceShadow
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import com.android.systemui.statusbar.ui.SystemBarUtilsState
@@ -132,7 +133,7 @@ constructor(
             )
 
     /** Whether to add a shadow to the notifications shade overlay. */
-    val addShadow by
+    private val addShadowInternal by
         combine(
                 selectedUserInteractor.isCurrentUserHeadlessSystemUser,
                 windowRootViewBlurInteractor.isBlurCurrentlySupported,
@@ -144,6 +145,14 @@ constructor(
                     selectedUserInteractor.isCurrentUserHeadlessSystemUser.value &&
                         !windowRootViewBlurInteractor.isBlurCurrentlySupported.value
             )
+
+    val addShadow: Boolean
+        get() =
+            if (enableSurfaceShadow()) {
+                resources.getBoolean(com.android.internal.R.bool.config_enableSurfaceShadow)
+            } else {
+                addShadowInternal
+            }
 
     /** @see ShadeModeInteractor.notificationStackHorizontalAlignment */
     val alignmentOnWideScreens: Alignment.Horizontal
