@@ -20,8 +20,8 @@ import android.bpfprogs.flags.Flags;
 import android.content.Context;
 import android.os.Binder;
 import android.os.SystemClock;
+import android.util.LongSparseArray;
 import android.util.Slog;
-import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -37,9 +37,7 @@ import java.io.FileDescriptor;
 import java.io.FileReader;
 import java.io.PrintWriter;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -49,16 +47,20 @@ public class PowerAttributionService extends SystemService {
     private static final String TAG = "PowerAttributionService";
     private static final long POLLING_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1);
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
+    private static final int KEY_PID_SHIFT = 32;
     @VisibleForTesting static final int MAX_CPUS = 8;
 
     public static class CpuEnergyAttributionStats {
         public long energy;
         public long duration;
+        public String name;
+        public int pid;
     }
 
     private final Context mContext;
     @GuardedBy("mProcessStats")
-    private final SparseArray<CpuEnergyAttributionStats> mProcessStats = new SparseArray<>();
+    private final LongSparseArray<CpuEnergyAttributionStats> mProcessStats =
+            new LongSparseArray<>();
     @VisibleForTesting boolean mEnabled = false;
     private long mSessionStartTimeNs = 0;
     private final Binder mService = new Binder() {
@@ -169,22 +171,36 @@ public class PowerAttributionService extends SystemService {
 
     void pollEnergyDataInternal() {
         try {
-            Map<Integer, long[]> deltas = new HashMap<>();
-            nativePollEnergy(deltas);
+            // Data is flattened into tuple of (key, energy, duration)
+            long[] flattened = nativePollEnergy();
+            if (flattened == null) {
+                Slog.d(TAG, "Failed to poll deltas from BPF");
+                return;
+            }
 
             synchronized (mProcessStats) {
-                deltas.forEach((pid, val) -> {
-                    CpuEnergyAttributionStats stats = mProcessStats.get(pid);
+                for (int i = 0; i < flattened.length; i += 3) {
+                    long key = flattened[i];
+                    long energy = flattened[i + 1];
+                    long duration = flattened[i + 2];
+                    int pid = (int) (key >>> KEY_PID_SHIFT);
+
+                    CpuEnergyAttributionStats stats = mProcessStats.get(key);
                     if (stats == null) {
                         stats = new CpuEnergyAttributionStats();
-                        mProcessStats.put(pid, stats);
+                        stats.pid = pid;
+                        mProcessStats.put(key, stats);
                     }
-                    stats.energy += val[0];
-                    stats.duration += val[1];
-                });
-            }
-            if (deltas.isEmpty()) {
-                Slog.d(TAG, "Failed to poll deltas from BPF");
+                    stats.energy += energy;
+                    stats.duration += duration;
+
+                    if (stats.name == null || "unknown".equals(stats.name)) {
+                        String resolvedName = getProcessName(pid);
+                        if (!"unknown".equals(resolvedName)) {
+                            stats.name = resolvedName;
+                        }
+                    }
+                }
             }
         } catch (Throwable t) {
             Slog.e(TAG, "Error polling energy data", t);
@@ -208,8 +224,7 @@ public class PowerAttributionService extends SystemService {
         if (args != null && args.length > 0 && (("--clear".equals(args[0])))) {
             synchronized (mProcessStats) {
                 // Poll once to clear the BPF map
-                Map<Integer, long[]> discard = new HashMap<>();
-                nativePollEnergy(discard);
+                nativePollEnergy();
 
                 mProcessStats.clear();
                 mSessionStartTimeNs = SystemClock.elapsedRealtimeNanos();
@@ -219,15 +234,17 @@ public class PowerAttributionService extends SystemService {
         }
 
         // Get snapshot while holding lock, then do processing/formatting
-        SparseArray<CpuEnergyAttributionStats> snapshot = new SparseArray<>();
+        LongSparseArray<CpuEnergyAttributionStats> snapshot = new LongSparseArray<>();
         synchronized (mProcessStats) {
             for (int i = 0; i < mProcessStats.size(); i++) {
-                int pid = mProcessStats.keyAt(i);
+                long key = mProcessStats.keyAt(i);
                 CpuEnergyAttributionStats original = mProcessStats.valueAt(i);
                 CpuEnergyAttributionStats copy = new CpuEnergyAttributionStats();
                 copy.energy = original.energy;
                 copy.duration = original.duration;
-                snapshot.put(pid, copy);
+                copy.name = original.name;
+                copy.pid = original.pid;
+                snapshot.put(key, copy);
             }
         }
 
@@ -248,16 +265,15 @@ public class PowerAttributionService extends SystemService {
             ipw.println("--------------------------------------------------------------------------"
                     + "-----------------------");
             for (int i = 0; i < snapshot.size(); i++) {
-                int pid = snapshot.keyAt(i);
                 CpuEnergyAttributionStats stats = snapshot.valueAt(i);
-
                 double energyMws = stats.energy / (NANOS_PER_SECOND * 1000);
                 double durationSec = stats.duration / NANOS_PER_SECOND;
                 double powerMw = (durationSec > 0) ? (energyMws / durationSec) : 0;
 
-                String name = getProcessName(pid);
+                String name = stats.name != null ? stats.name : "unknown";
+
                 ipw.println(String.format(Locale.getDefault(),
-                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", pid, name, energyMws,
+                        "%-8d | %-30s | %-15.6f | %-15.6f | %-12.3f", stats.pid, name, energyMws,
                         durationSec, powerMw));
             }
         }
@@ -265,9 +281,9 @@ public class PowerAttributionService extends SystemService {
     }
 
     @VisibleForTesting
-    SparseArray<CpuEnergyAttributionStats> getProcessStatsForTest() {
+    LongSparseArray<CpuEnergyAttributionStats> getProcessStatsForTest() {
         synchronized (mProcessStats) {
-            SparseArray<CpuEnergyAttributionStats> copy = new SparseArray<>();
+            LongSparseArray<CpuEnergyAttributionStats> copy = new LongSparseArray<>();
             for (int i = 0; i < mProcessStats.size(); i++) {
                 copy.put(mProcessStats.keyAt(i), mProcessStats.valueAt(i));
             }
@@ -301,6 +317,6 @@ public class PowerAttributionService extends SystemService {
         return "unknown";
     }
     native boolean nativeInit();
-    native void nativePollEnergy(Map<Integer, long[]> statsMap);
+    native long[] nativePollEnergy();
     native void nativeSetTopology(int[] cpuToPolicy);
 }

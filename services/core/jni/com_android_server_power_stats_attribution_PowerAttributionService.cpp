@@ -34,10 +34,7 @@ static const char* ATTRIB_MAP_PATH = "/sys/fs/bpf/wattson/map_wattson_process_at
 
 static bpf::BpfMap<uint32_t, struct global_soc_state> gSocMap;
 static android::base::unique_fd gProcessAttributionMapFd;
-
-static jclass gIntClass;
-static jmethodID gIntInit;
-static jmethodID gMapPutMethod;
+static constexpr int KEY_PID_SHIFT = 32;
 
 static jboolean nativeInit(JNIEnv* env, jobject) {
     gSocMap.init(SOC_MAP_PATH);
@@ -55,17 +52,18 @@ static jboolean nativeInit(JNIEnv* env, jobject) {
     return JNI_TRUE;
 }
 
-static void nativePollEnergy(JNIEnv* env, jobject, jobject jStatsMap) {
+static jlongArray nativePollEnergy(JNIEnv* env, jobject) {
     if (gProcessAttributionMapFd.get() < 0) {
         LOG(WARNING) << "nativePollEnergy: BPF process attribution map FD is not valid";
-        return;
+        return nullptr;
     }
 
+    std::vector<jlong> flattened;
     int count = 0;
-    uint32_t curKey;
+    struct process_key curKey;
     int res = android::bpf::getFirstMapKey(gProcessAttributionMapFd, &curKey);
     while (res == 0) {
-        uint32_t nextKey;
+        struct process_key nextKey;
         int next_res = android::bpf::getNextMapKey(gProcessAttributionMapFd, &curKey, &nextKey);
 
         struct process_attribution perCpuAttr[MAX_CPUS] = {};
@@ -80,15 +78,14 @@ static void nativePollEnergy(JNIEnv* env, jobject, jobject jStatsMap) {
                 total_duration += perCpuAttr[i].duration;
             }
 
-            ScopedLocalRef<jobject> jPid(env,
-                                         env->NewObject(gIntClass, gIntInit,
-                                                        static_cast<jint>(curKey)));
-            ScopedLocalRef<jlongArray> jStats(env, env->NewLongArray(2));
-            jlong stats[2] = {static_cast<jlong>(total_energy), static_cast<jlong>(total_duration)};
-            env->SetLongArrayRegion(jStats.get(), 0, 2, stats);
-            ScopedLocalRef<jobject> prev(env,
-                                         env->CallObjectMethod(jStatsMap, gMapPutMethod, jPid.get(),
-                                                               jStats.get()));
+            uint64_t start_time_ms = curKey.start_time / 1000000;
+            jlong packed_key =
+                    ((jlong)curKey.tgid << KEY_PID_SHIFT) | (jlong)(start_time_ms & UINT32_MAX);
+
+            // Flatten data into tuple of: (key, energy, duration)
+            flattened.push_back(packed_key);
+            flattened.push_back((jlong)total_energy);
+            flattened.push_back((jlong)total_duration);
         }
         if (next_res != 0) break;
         curKey = nextKey;
@@ -99,6 +96,12 @@ static void nativePollEnergy(JNIEnv* env, jobject, jobject jStatsMap) {
         LOG(DEBUG) << "Consumed " << count
                    << " combined attribution entries from BPF (Per-CPU aggregated)";
     }
+
+    if (flattened.empty()) return nullptr;
+
+    jlongArray result = env->NewLongArray(flattened.size());
+    env->SetLongArrayRegion(result, 0, flattened.size(), flattened.data());
+    return result;
 }
 
 static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
@@ -130,19 +133,11 @@ static void nativeSetTopology(JNIEnv* env, jobject, jintArray jCpuToPolicy) {
 
 static const JNINativeMethod gMethods[] = {
         {"nativeInit", "()Z", (void*)nativeInit},
-        {"nativePollEnergy", "(Ljava/util/Map;)V", (void*)nativePollEnergy},
+        {"nativePollEnergy", "()[J", (void*)nativePollEnergy},
         {"nativeSetTopology", "([I)V", (void*)nativeSetTopology},
 };
 
 int register_android_server_power_stats_attribution_PowerAttributionService(JNIEnv* env) {
-    jclass mapClass = env->FindClass("java/util/Map");
-    gMapPutMethod = env->GetMethodID(mapClass, "put",
-                                     "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
-    jclass localClass = env->FindClass("java/lang/Integer");
-    gIntClass = (jclass)env->NewGlobalRef(localClass);
-    gIntInit = env->GetMethodID(gIntClass, "<init>", "(I)V");
-    env->DeleteLocalRef(localClass);
-
     return jniRegisterNativeMethods(env,
                                     "com/android/server/power/stats/attribution/"
                                     "PowerAttributionService",

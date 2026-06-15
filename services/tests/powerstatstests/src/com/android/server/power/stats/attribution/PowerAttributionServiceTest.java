@@ -19,7 +19,7 @@ package com.android.server.power.stats.attribution;
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
-import android.util.SparseArray;
+import android.util.LongSparseArray;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -51,7 +51,7 @@ public class PowerAttributionServiceTest {
 
     private static class TestPowerAttributionService extends PowerAttributionService {
         boolean mInitResult = true;
-        Map<Integer, long[]> mMockDeltas = new HashMap<>();
+        LongSparseArray<CpuEnergyAttributionStats> mMockDeltas = new LongSparseArray<>();
         Map<Integer, String> mMockProcessNames = new HashMap<>();
 
         TestPowerAttributionService(Context context) {
@@ -64,8 +64,14 @@ public class PowerAttributionServiceTest {
         }
 
         @Override
-        void nativePollEnergy(Map<Integer, long[]> statsMap) {
-            statsMap.putAll(mMockDeltas);
+        long[] nativePollEnergy() {
+            long[] result = new long[mMockDeltas.size() * 3];
+            for (int i = 0; i < mMockDeltas.size(); i++) {
+                result[i * 3] = mMockDeltas.keyAt(i);
+                result[i * 3 + 1] = mMockDeltas.valueAt(i).energy;
+                result[i * 3 + 2] = mMockDeltas.valueAt(i).duration;
+            }
+            return result;
         }
 
         @Override
@@ -102,7 +108,7 @@ public class PowerAttributionServiceTest {
     public void testPollEnergyDataInternal_handlesExceptions() {
         TestPowerAttributionService throwingService = new TestPowerAttributionService(mContext) {
             @Override
-            void nativePollEnergy(Map<Integer, long[]> statsMap) {
+            long[] nativePollEnergy() {
                 throw new RuntimeException("BPF JNI read error");
             }
         };
@@ -181,8 +187,11 @@ public class PowerAttributionServiceTest {
         mService.mEnabled = true;
         mService.mMockProcessNames.put(pid, name);
 
-        long[] val = new long[] {5_000_000_000L, 2_000_000_000L}; // energy, duration
-        mService.mMockDeltas.put(pid, val);
+        CpuEnergyAttributionStats delta = new CpuEnergyAttributionStats();
+        delta.energy = 5_000_000_000L;
+        delta.duration = 2_000_000_000L;
+        long key = (Integer.toUnsignedLong(pid) << 32) | 500L;
+        mService.mMockDeltas.put(key, delta);
 
         mService.pollEnergyDataInternal();
 
@@ -209,22 +218,58 @@ public class PowerAttributionServiceTest {
         mService.mInitResult = true;
         mService.mMockProcessNames.put(pid, name);
 
-        // First poll
-        long[] val = new long[] {energy, 1_000_000_000L};
-        mService.mMockDeltas.put(pid, val);
-        mService.pollEnergyDataInternal();
+        CpuEnergyAttributionStats delta = new CpuEnergyAttributionStats();
+        delta.energy = energy;
+        delta.duration = 1_000_000_000L;
+        long key = (Integer.toUnsignedLong(pid) << 32) | 500L;
 
-        SparseArray<CpuEnergyAttributionStats> stats = mService.getProcessStatsForTest();
-        CpuEnergyAttributionStats s1 = stats.get(pid);
-        assertThat(s1).isNotNull();
-        assertThat(s1.energy).isEqualTo(energy);
-
-        // Subsequent polls
         for (int i = 1; i <= iterations; i++) {
+            mService.mMockDeltas.clear();
+            mService.mMockDeltas.put(key, delta);
             mService.pollEnergyDataInternal();
 
-            stats = mService.getProcessStatsForTest();
-            assertThat(stats.get(pid).energy).isEqualTo(energy * (i + 1));
+            LongSparseArray<CpuEnergyAttributionStats> stats = mService.getProcessStatsForTest();
+            assertThat(stats.get(key).energy).isEqualTo(energy * i);
         }
+    }
+
+    @Test
+    public void testPollEnergyDataInternal_handlesPidReuse() {
+        final int pid = 1001;
+        final String name1 = "com.android.phone";
+        final String name2 = "com.android.settings";
+        final long energy1 = 1_000_000_000L;
+        final long energy2 = 2_000_000_000L;
+
+        mService.mInitResult = true;
+
+        // First instance of PID
+        mService.mMockProcessNames.put(pid, name1);
+        CpuEnergyAttributionStats delta1 = new CpuEnergyAttributionStats();
+        delta1.energy = energy1;
+        delta1.duration = 1_000_000_000L;
+        long key1 = (Integer.toUnsignedLong(pid) << 32) | 500L;
+
+        // Second instance of PID (reused by different process)
+        CpuEnergyAttributionStats delta2 = new CpuEnergyAttributionStats();
+        delta2.energy = energy2;
+        delta2.duration = 1_000_000_000L;
+        long key2 = (Integer.toUnsignedLong(pid) << 32) | 1000L;
+
+        mService.mMockDeltas.put(key1, delta1);
+        mService.pollEnergyDataInternal();
+        mService.mMockProcessNames.put(pid, name2);     // Simulate PID reuse by different process
+        mService.mMockDeltas.clear();
+        mService.mMockDeltas.put(key2, delta2);
+        mService.pollEnergyDataInternal();
+
+        LongSparseArray<CpuEnergyAttributionStats> stats = mService.getProcessStatsForTest();
+        assertThat(stats.get(key1)).isNotNull();
+        assertThat(stats.get(key2)).isNotNull();
+        assertThat(stats.get(key1).name).isEqualTo(name1);
+        assertThat(stats.get(key2).name).isEqualTo(name2);
+        assertThat(stats.get(key1).energy).isEqualTo(energy1);
+        assertThat(stats.get(key2).energy).isEqualTo(energy2);
+        assertThat(stats.size()).isEqualTo(2);
     }
 }
