@@ -1089,6 +1089,46 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
+    fun startAnimation_slideToDeskTransition_returnsSlideToDeskStartAnimReturnValue() {
+        whenever(
+                slideToDeskFromFullscreenTransitionHandler.startAnimation(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(false)
+        val transition = Binder()
+        val fromDeskId = 1
+        val desktopTask = createFreeformTask().apply { parentTaskId = fromDeskId }
+        mixedHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideToDeskFromFullscreen(
+                transition = transition,
+                toDesktopTask = desktopTask.taskId,
+            )
+        )
+
+        val started =
+            mixedHandler.startAnimation(
+                transition = transition,
+                info =
+                    createTransitionInfo(
+                        TRANSIT_OPEN,
+                        changes = listOf(createChange(task = desktopTask, mode = TRANSIT_OPEN)),
+                    ),
+                startTransaction = StubTransaction(),
+                finishTransaction = StubTransaction(),
+                finishCallback = mock<TransitionFinishCallback>(),
+            )
+
+        assertFalse("Should not start animation", started)
+        verify(slideToDeskFromFullscreenTransitionHandler)
+            .startAnimation(eq(transition), any(), any(), any(), any())
+    }
+
+    @Test
     fun startAnimation_clientEnterFullscreenTransition_delegatesToClientFullscreenHandler() {
         val transition = Binder()
         val fromDeskId = 1

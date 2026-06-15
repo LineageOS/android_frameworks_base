@@ -264,13 +264,12 @@ class DesktopMixedTransitionHandler(
                     finishCallback,
                 )
             is PendingMixedTransition.SlideToDeskFromFullscreen ->
-                animateSlideToDeskFromFullscreen(
-                    pending,
-                    transition,
-                    info,
-                    startTransaction,
-                    finishTransaction,
-                    finishCallback,
+                slideToDeskFromFullscreenTransitionHandler.startAnimation(
+                    transition = transition,
+                    info = info,
+                    startTransaction = startTransaction,
+                    finishTransaction = finishTransaction,
+                    finishCallback = finishCallback,
                 )
             is PendingMixedTransition.ClientEnterFullscreenFromDesktop ->
                 animateClientEnterFullscreenFromDesktopTransition(
@@ -558,25 +557,6 @@ class DesktopMixedTransitionHandler(
             finishTransaction,
             finishCb,
         )
-    }
-
-    private fun animateSlideToDeskFromFullscreen(
-        pending: PendingMixedTransition.SlideToDeskFromFullscreen,
-        transition: IBinder,
-        info: TransitionInfo,
-        startTransaction: SurfaceControl.Transaction,
-        finishTransaction: SurfaceControl.Transaction,
-        finishCallback: TransitionFinishCallback,
-    ): Boolean {
-        logV("animateSlideToDeskFromFullscreen")
-        slideToDeskFromFullscreenTransitionHandler.startAnimation(
-            transition = transition,
-            info = info,
-            startTransaction = startTransaction,
-            finishTransaction = finishTransaction,
-            finishCallback = finishCallback,
-        )
-        return true
     }
 
     private fun animateClientEnterFullscreenFromDesktopTransition(
