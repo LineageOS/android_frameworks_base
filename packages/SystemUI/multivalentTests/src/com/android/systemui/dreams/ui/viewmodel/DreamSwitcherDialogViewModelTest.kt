@@ -18,6 +18,7 @@ package com.android.systemui.dreams.ui.viewmodel
 
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.platform.test.annotations.DisableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -30,6 +31,7 @@ import com.android.systemui.dreams.shared.model.DreamAppModel
 import com.android.systemui.dreams.shared.model.DreamItemModel
 import com.android.systemui.dreams.shared.model.DreamPlaylistModel
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runTest
@@ -49,7 +51,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.KArgumentCaptor
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
 @SmallTest
@@ -60,15 +65,22 @@ class DreamSwitcherDialogViewModelTest : SysuiTestCase() {
 
     private lateinit var activatableJob: Job
 
+    private val Kosmos.imageLoader: ImageLoader by
+        Kosmos.Fixture {
+            mock {
+                on { loadDrawableSync(any<Icon>(), any(), any(), any(), any()) } doReturn mock()
+            }
+        }
+
     private val Kosmos.underTest: DreamSwitcherDialogViewModel by
         Kosmos.Fixture {
             DreamSwitcherDialogViewModel(
-                context,
                 dreamInteractor,
                 userTracker,
                 testDispatcher,
                 activityStarter,
                 powerInteractor,
+                imageLoader,
                 dreamDialogController,
             )
         }
