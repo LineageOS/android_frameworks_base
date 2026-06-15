@@ -45,9 +45,7 @@ public class DisplayManagerFlags {
             com.android.graphics.surfaceflinger.flags.Flags::syncedResolutionSwitch
     );
 
-    private final FlagState mFastHdrTransitions = new FlagState(
-            Flags.FLAG_FAST_HDR_TRANSITIONS,
-            Flags::fastHdrTransitions);
+
 
     private final FlagState mSensorBasedBrightnessThrottling = new FlagState(
             Flags.FLAG_SENSOR_BASED_BRIGHTNESS_THROTTLING,
@@ -111,9 +109,7 @@ public class DisplayManagerFlags {
         return mSyncedResolutionSwitch.isEnabled();
     }
 
-    public boolean isFastHdrTransitionsEnabled() {
-        return mFastHdrTransitions.isEnabled();
-    }
+
 
     public boolean isSensorBasedBrightnessThrottlingEnabled() {
         return mSensorBasedBrightnessThrottling.isEnabled();
@@ -199,7 +195,6 @@ public class DisplayManagerFlags {
         pw.println("DisplayManagerFlags:");
         pw.println("--------------------");
         pw.println(" " + mSyncedResolutionSwitch);
-        pw.println(" " + mFastHdrTransitions);
         pw.println(" " + mSensorBasedBrightnessThrottling);
         pw.println(" " + mBlockAutobrightnessChangesOnStylusUsage);
         pw.println(" " + mGetSupportedRefreshRatesFlagState);
