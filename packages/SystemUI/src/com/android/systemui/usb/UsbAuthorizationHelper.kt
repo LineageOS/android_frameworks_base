@@ -32,6 +32,8 @@ import android.provider.Settings
 import android.util.ArrayMap
 import android.util.Log
 import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListView
 import android.widget.TextView
@@ -200,11 +202,23 @@ constructor(
         // Configure and assign the listview
         val listView = view.findViewById<ListView>(R.id.device_list)
         val adapter =
-            ArrayAdapter<String>(
-                parentActivity,
-                android.R.layout.simple_list_item_1,
-                pendingDevices.values.map { getProductNameString(it) }.toTypedArray(),
-            )
+            object :
+                ArrayAdapter<String>(
+                    parentActivity,
+                    android.R.layout.simple_list_item_1,
+                    pendingDevices.values.map { getProductNameString(it) }.toTypedArray(),
+                ) {
+                override fun getView(
+                    position: Int,
+                    convertView: View?,
+                    parent: ViewGroup,
+                ): View {
+                    val itemView = super.getView(position, convertView, parent)
+                    itemView.isClickable = false
+                    itemView.isLongClickable = false
+                    return itemView
+                }
+            }
         listView.adapter = adapter
         listView.choiceMode = ListView.CHOICE_MODE_NONE
         setListViewHeight(listView)
