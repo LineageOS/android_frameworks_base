@@ -807,7 +807,11 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
 
         if ((mEnabledFeatures & FLAG_FEATURE_TOUCH_EXPLORATION) != 0) {
-            TouchExplorer explorer = new TouchExplorer(displayContext, mAms);
+            Handler handler = null;
+            if (Flags.inputSharedLooper()) {
+                handler = mHandler;
+            }
+            TouchExplorer explorer = new TouchExplorer(displayContext, mAms, null, handler);
             if ((mEnabledFeatures & FLAG_SERVICE_HANDLES_DOUBLE_TAP) != 0) {
                 explorer.setServiceHandlesDoubleTap(true);
             }
@@ -863,8 +867,13 @@ public class AccessibilityInputFilter extends InputFilter implements EventStream
         }
 
         if ((mEnabledFeatures & FLAG_FEATURE_INJECT_MOTION_EVENTS) != 0) {
+            Looper looper = mContext.getMainLooper();
+            if (Flags.inputSharedLooper()) {
+                looper = mHandler.getLooper();
+            }
+
             MotionEventInjector injector =
-                    new MotionEventInjector(mContext.getMainLooper(), mAms.getTraceManager());
+                    new MotionEventInjector(looper, mAms.getTraceManager());
             addFirstEventHandler(displayId, injector);
             mMotionEventInjectors.put(displayId, injector);
         }

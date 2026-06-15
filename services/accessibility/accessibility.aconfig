@@ -179,6 +179,16 @@ flag {
 }
 
 flag {
+    name: "input_shared_looper"
+    namespace: "accessibility"
+    description: "AccessibilityInputFilter shares its looper with touch-based classes it instantiates."
+    bug: "522298201"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "manager_lifecycle_user_change"
     namespace: "accessibility"
     description: "Use A11yManagerService's Lifecycle to change users, instead of listening for user changed events."
