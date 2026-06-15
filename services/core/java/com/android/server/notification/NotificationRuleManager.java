@@ -189,7 +189,7 @@ public class NotificationRuleManager {
                     if (targetUser != USER_ALL) {
                         try {
                             NotificationRule rule = NotificationRule.readXml(parser, forRestore,
-                                    mContext);
+                                    userId, mContext);
                             List<NotificationRule> rulesForUser =
                                     mNotificationRules.getOrDefault(targetUser, new ArrayList<>());
                             // the static bundle rule might already exist if we're upgrading

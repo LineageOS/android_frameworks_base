@@ -65,12 +65,14 @@ import android.app.Flags;
 import android.app.NotificationRule;
 import android.app.NotificationRule.DynamicBundle;
 import android.app.backup.BackupRestoreEventLogger;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -106,6 +108,9 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 @EnableFlags({Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
 public class NotificationRuleManagerTest extends UiServiceTestCase {
+    private static final String PKG_NAME = "pkg.name";
+    private static final String PKG_PROFILE_NAME = "pkg.profile";
+
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -116,8 +121,13 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
     private UserInfo mUser;
     private UserInfo mUserSecondary;
     private UserInfo mUserProfile;
+    private UserInfo mUserSecondaryProfile;
     @Mock
     private UserManagerInternal mUmInternal;
+    @Mock
+    private UserManager mUm;
+    @Mock
+    private PackageManager mPm;
 
     private NotificationRuleManager underTest;
 
@@ -128,16 +138,35 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         mUser = new UserInfo(ActivityManager.getCurrentUser(), "current", UserInfo.FLAG_FULL);
         mUserSecondary = new UserInfo(mUser.id + 10, "secondary", UserInfo.FLAG_FULL);
         mUserProfile = new UserInfo(mUser.id + 1, "profile", UserInfo.FLAG_PROFILE);
+        mUserSecondaryProfile = new UserInfo(mUserSecondary.id + 10, "managed", null,
+                UserInfo.FLAG_PROFILE, UserManager.USER_TYPE_PROFILE_MANAGED);
 
         LocalServices.removeServiceForTest(UserManagerInternal.class);
         LocalServices.addService(UserManagerInternal.class, mUmInternal);
 
+        mContext.setMockPackageManager(mPm);
+        mContext.addMockSystemService(UserManager.class, mUm);
+
         when(mUmInternal.getProfileParentId(mUser.id)).thenReturn(mUser.id);
         when(mUmInternal.getProfileParentId(mUserSecondary.id)).thenReturn(mUserSecondary.id);
         when(mUmInternal.getProfileParentId(mUserProfile.id)).thenReturn(mUser.id);
+        when(mUmInternal.getProfileParentId(mUserSecondaryProfile.id)).thenReturn(
+                mUserSecondary.id);
+
+        when(mUm.getUserInfo(mUser.id)).thenReturn(mUser);
+        when(mUm.getUserInfo(mUserProfile.id)).thenReturn(mUserProfile);
+        when(mUm.getUserInfo(mUserSecondary.id)).thenReturn(mUserSecondary);
+        when(mUm.getUserInfo(mUserSecondaryProfile.id)).thenReturn(mUserSecondaryProfile);
+
+        when(mUm.getProfileParent(mUser.id)).thenReturn(mUser);
+        when(mUm.getProfileParent(mUserSecondary.id)).thenReturn(mUserSecondary);
+        when(mUm.getProfileParent(mUserProfile.id)).thenReturn(mUser);
+        when(mUm.getProfileParent(mUserSecondaryProfile.id)).thenReturn(mUserSecondary);
+        when(mUm.getProfiles(mUser.id)).thenReturn(List.of(mUser, mUserProfile));
+        when(mUm.getProfiles(mUserSecondary.id)).thenReturn(
+                List.of(mUserSecondary, mUserSecondaryProfile));
 
         underTest = new NotificationRuleManager(mContext, mNmPrivate);
-
     }
 
     private void writeAndReadXml(boolean forBackupRestore, int userId)
@@ -170,14 +199,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                 .setEnabled(isEnabled).build();
     }
 
-    static NotificationRule createFullRule(int id, String name, boolean isEnabled) {
-        int primaryAction = NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
-        String editAction = "editAction";
-        String bundleName = "bundleName";
-        String emojiIcon = "\uD83D\uDE42";
-        int lightColor = Color.RED;
-        List<String> modes = List.of("manual", "bedtime");
-        Uri soundHaptics = Settings.System.DEFAULT_NOTIFICATION_URI;
+    private static NotificationRule.Filter createFullFilter() {
         List<String> categories = List.of(CATEGORY_MESSAGE, CATEGORY_ALARM);
         int contactLevel = NotificationRule.Filter.CONTACT_LEVEL_CONTACT;
         int conversationLevel = CONVERSATION_LEVEL_PRIORITY;
@@ -191,6 +213,35 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                 new NotificationRule.PerUserPackageIdentifier(UserHandle.SYSTEM, "pkg", "def"));
         List<Integer> staticBundleTypes = List.of(Adjustment.TYPE_NEWS, Adjustment.TYPE_PROMOTION);
         List<UserHandle> userHandles = List.of(UserHandle.SYSTEM, UserHandle.CURRENT);
+        List<Integer> appStoreCategories = List.of(APP_STORE_CATEGORY_GAMES,
+                APP_STORE_CATEGORY_ENTERTAINMENT);
+        int messageType = MESSAGE_TYPE_DIRECT;
+
+        return new NotificationRule.Filter.Builder()
+                .setCategories(categories)
+                .setContactLevel(contactLevel)
+                .setConversationLevel(conversationLevel)
+                .setContacts(contacts)
+                .setExcludedPackageUids(excludedPackages)
+                .setFlags(flagMask)
+                .setIncludedPackageUids(includedPackages)
+                .setKeywords(keywords)
+                .setShortcutIds(shortcutIds)
+                .setStaticBundleTypes(staticBundleTypes)
+                .setUsers(userHandles)
+                .setMessageType(messageType)
+                .setAppStoreCategories(appStoreCategories)
+                .build();
+    }
+
+    static NotificationRule createFullRule(int id, String name, boolean isEnabled) {
+        int primaryAction = NotificationRule.Action.PRIMARY_ACTION_BUNDLE;
+        String editAction = "editAction";
+        String bundleName = "bundleName";
+        String emojiIcon = "\uD83D\uDE42";
+        int lightColor = Color.RED;
+        List<String> modes = List.of("manual", "bedtime");
+        Uri soundHaptics = Settings.System.DEFAULT_NOTIFICATION_URI;
         List<Integer> days = List.of(0, 1);
         int startHour = 1;
         int startMinute = 30;
@@ -199,11 +250,8 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         double latitude = 5.0;
         double longitude = 20.0;
         float radius = 10f;
-        int messageType = MESSAGE_TYPE_DIRECT;
         LocalDateTime oneTimeStart = LocalDateTime.now();
         LocalDateTime oneTimeEnd = oneTimeStart.plusHours(2);
-        List<Integer> appStoreCategories = List.of(APP_STORE_CATEGORY_GAMES,
-                APP_STORE_CATEGORY_ENTERTAINMENT);
 
         return new NotificationRule.Builder(id,
                 new NotificationRule.Action.Builder(primaryAction)
@@ -220,21 +268,7 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
                                 latitude, longitude, radius),
                         NotificationRule.Condition.createOneTimeCondition(oneTimeStart, oneTimeEnd))
                 )
-                .setFilters(List.of(new NotificationRule.Filter.Builder()
-                        .setCategories(categories)
-                        .setContactLevel(contactLevel)
-                        .setConversationLevel(conversationLevel)
-                        .setContacts(contacts)
-                        .setExcludedPackageUids(excludedPackages)
-                        .setFlags(flagMask)
-                        .setIncludedPackageUids(includedPackages)
-                        .setKeywords(keywords)
-                        .setShortcutIds(shortcutIds)
-                        .setStaticBundleTypes(staticBundleTypes)
-                        .setUsers(userHandles)
-                        .setMessageType(messageType)
-                        .setAppStoreCategories(appStoreCategories)
-                        .build()))
+                .setFilters(List.of(createFullFilter()))
                 .setCanBeDisabled(false)
                 .setEditIntentAction(editAction)
                 .setEnabled(isEnabled)
@@ -674,8 +708,35 @@ public class NotificationRuleManagerTest extends UiServiceTestCase {
         NotificationRule rule1User1 = createFullRule(100, "test", true);
         NotificationRule rule2User1 = createFullRule(101, "another", false);
         underTest.setNotificationRules(mUser.id, List.of(rule1User1, rule2User1));
-        NotificationRule rule1User2 = createFullRule(101, "secondary", true);
-        NotificationRule rule2User2 = createFullRule(102, "third", false);
+
+        // Because backup & restore uses package names and user types, set up included & excluded
+        // package lists for mUserSecondary's rules so that the package manager & user manager know
+        // about them.
+        int pkgUid = UserHandle.getUid(mUserSecondary.id, 1);
+        int pkgProfileUid = UserHandle.getUid(mUserSecondaryProfile.id, 1);
+        when(mPm.getPackagesForUid(pkgUid)).thenReturn(new String[]{PKG_NAME});
+        when(mPm.getPackagesForUid(pkgProfileUid)).thenReturn(new String[]{PKG_PROFILE_NAME});
+        when(mPm.getPackageUidAsUser(PKG_NAME, mUserSecondary.id)).thenReturn(pkgUid);
+        when(mPm.getPackageUidAsUser(PKG_PROFILE_NAME, mUserSecondaryProfile.id)).thenReturn(
+                pkgProfileUid);
+
+        // start with full filter; replace the included & excluded packages & users
+        List<NotificationRule.Filter> filterList = new ArrayList<>();
+        filterList.add(new NotificationRule.Filter.Builder(createFullFilter())
+                .setIncludedPackageUids(List.of(pkgUid))
+                .setExcludedPackageUids(List.of(pkgProfileUid))
+                .setUsers(List.of(UserHandle.of(mUserSecondary.id),
+                        UserHandle.of(mUserSecondaryProfile.id)))
+                .build());
+
+        NotificationRule rule1User2 = new NotificationRule.Builder(
+                createFullRule(101, "secondary", true))
+                .setFilters(filterList)
+                .build();
+        NotificationRule rule2User2 = new NotificationRule.Builder(
+                createFullRule(102, "third", false))
+                .setFilters(filterList)
+                .build();
         NotificationRule rule3User2 = createRule(103, true);
         underTest.setNotificationRules(mUserSecondary.id,
                 List.of(rule1User2, rule2User2, rule3User2));

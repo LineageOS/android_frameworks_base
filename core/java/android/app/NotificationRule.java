@@ -16,6 +16,9 @@
 
 package android.app;
 
+import static android.content.pm.UserInfo.FLAG_FULL;
+import static android.content.pm.UserInfo.FLAG_MANAGED_PROFILE;
+
 import android.annotation.ColorInt;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -25,15 +28,21 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.annotation.UserIdInt;
 import android.app.modes.ContextualMode;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ShortcutInfo;
+import android.content.pm.UserInfo;
+import android.content.pm.UserInfo.UserInfoFlag;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 
@@ -146,6 +155,8 @@ public final class NotificationRule implements Parcelable {
     private static final String MESSAGE_TYPE_TAG = "messageType";
     private static final String STORE_TAG = "storeCategory";
 
+    // tag used for backup & restore in place of user ID/uid
+    private static final String USER_TYPE_ATTR = "userType";
 
     private final List<Filter> mFilters = new ArrayList<>();
     private boolean mEnabled = true;
@@ -262,9 +273,47 @@ public final class NotificationRule implements Parcelable {
                 + '}';
     }
 
+    // Used for backup. Calculates the user type for the specified target user ID, where the
+    // backup ID is the specified (possibly-)parent user ID. The backup user ID may be the same
+    // as the target; the target is otherwise expected to be a profile of the backup user ID.
+    // The returned value is a flag of type UserInfo.UserInfoFlag if known; otherwise -1.
+    private static @UserInfoFlag int userTypeForId(@UserIdInt int targetUserId,
+            @UserIdInt int backupUserId, UserManager um) {
+        if (targetUserId == backupUserId) {
+            return FLAG_FULL;
+        } else {
+            for (UserInfo info : um.getProfiles(backupUserId)) {
+                if (info.id == targetUserId && info.isManagedProfile()) {
+                    return FLAG_MANAGED_PROFILE;
+                }
+                // TODO: b/488353471 - support other profile types if necessary
+            }
+        }
+        return -1;
+    }
+
+    // Used for restore. Gets the user ID (if one exists) of the user of the specified type
+    // associated with the parent user.
+    private static int userIdForType(@UserIdInt int parentUserId, @UserInfoFlag int userType,
+            UserManager um) {
+        switch (userType) {
+            case FLAG_FULL:
+                return parentUserId;
+            case FLAG_MANAGED_PROFILE:
+                for (UserInfo info : um.getProfiles(parentUserId)) {
+                    if (info.isManagedProfile()) {
+                        return info.id;
+                    }
+                }
+            default:
+                return -1;
+        }
+    }
+
     @Hide
     public static NotificationRule readXml(TypedXmlPullParser parser, boolean forRestore,
-            @Nullable Context context) throws XmlPullParserException, IOException {
+            @UserIdInt int userId, @Nullable Context context)
+            throws XmlPullParserException, IOException {
         int type = parser.getEventType();
         String tag = parser.getName();
         if (type != XmlPullParser.START_TAG || !RULE_TAG.equals(tag)) return null;
@@ -291,7 +340,7 @@ public final class NotificationRule implements Parcelable {
                     }
                 }
                 if (FILTER_TAG.equals(tag)) {
-                    Filter filter = Filter.readXml(parser);
+                    Filter filter = Filter.readXml(parser, forRestore, userId, context);
                     filters.add(filter);
                 }
             }
@@ -339,7 +388,7 @@ public final class NotificationRule implements Parcelable {
         if (!getFilters().isEmpty()) {
             out.startTag(null, FILTERS_TAG);
             for (Filter filter : getFilters()) {
-                filter.writeXml(out);
+                filter.writeXml(out, forBackup, userId, context);
             }
             out.endTag(null, FILTERS_TAG);
         }
@@ -1791,12 +1840,15 @@ public final class NotificationRule implements Parcelable {
         }
 
         @Hide
-        public static NotificationRule.Filter readXml(TypedXmlPullParser parser)
+        public static NotificationRule.Filter readXml(TypedXmlPullParser parser, boolean forRestore,
+                @UserIdInt int userId, Context context)
                 throws XmlPullParserException, IOException {
             int type = parser.getEventType();
             String tag = parser.getName();
             if (type != XmlPullParser.START_TAG || !FILTER_TAG.equals(tag)) return null;
             NotificationRule.Filter.Builder builder = new NotificationRule.Filter.Builder();
+            PackageManager pm = context.getPackageManager();
+            UserManager um = context.getSystemService(UserManager.class);
 
             type = parser.next();
             tag = parser.getName();
@@ -1805,12 +1857,43 @@ public final class NotificationRule implements Parcelable {
                 tag = parser.getName();
                 if (type == XmlPullParser.START_TAG) {
                     if (INCLUDED_PACKAGES_TAG.equals(tag)) {
-                        builder.addIncludedPackageUid(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                        if (forRestore) {
+                            String pkgName = parser.getAttributeValue(null, PKG_ATTR);
+                            int pkgUserId = userIdForType(userId,
+                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
+                                    um);
+
+                            try {
+                                builder.addIncludedPackageUid(
+                                        pm.getPackageUidAsUser(pkgName, pkgUserId));
+                            } catch (NameNotFoundException e) {
+                                // TODO: b/488353471 - store data for packages we can't yet find
+                            }
+                        } else {
+                            builder.addIncludedPackageUid(
+                                    parser.getAttributeInt(null, VALUE_ATTR, 0));
+                        }
                     } else if (EXCLUDED_PACKAGES_TAG.equals(tag)) {
-                        builder.addExcludedPackageUid(parser.getAttributeInt(null, VALUE_ATTR, 0));
+                        if (forRestore) {
+                            String pkgName = parser.getAttributeValue(null, PKG_ATTR);
+                            int pkgUserId = userIdForType(userId,
+                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
+                                    um);
+
+                            try {
+                                builder.addExcludedPackageUid(
+                                        pm.getPackageUidAsUser(pkgName, pkgUserId));
+                            } catch (NameNotFoundException e) {
+                                // TODO: b/488353471 - store data for packages we can't yet find
+                            }
+                        } else {
+                            builder.addExcludedPackageUid(
+                                    parser.getAttributeInt(null, VALUE_ATTR, 0));
+                        }
                     } else if (SHORTCUT_ID_TAG.equals(tag)) {
-                        int userId = parser.getAttributeInt(null, USER_ATTR, 0);
-                        builder.addShortcutId(new PerUserPackageIdentifier(UserHandle.of(userId),
+                        int shortcutUserId = parser.getAttributeInt(null, USER_ATTR, 0);
+                        builder.addShortcutId(
+                                new PerUserPackageIdentifier(UserHandle.of(shortcutUserId),
                                 parser.getAttributeValue(null, PKG_ATTR),
                                 parser.getAttributeValue(null, VALUE_ATTR)));
                     } else if (KEYWORD_TAG.equals(tag)) {
@@ -1823,7 +1906,19 @@ public final class NotificationRule implements Parcelable {
                     } else if (CONTACT_TAG.equals(tag)) {
                         builder.addContact(Uri.parse(parser.getAttributeValue(null, VALUE_ATTR)));
                     } else if (USER_TAG.equals(tag)) {
-                        builder.addUser(UserHandle.of(parser.getAttributeInt(null, VALUE_ATTR, 0)));
+                        if (forRestore) {
+                            int targetUserId = userIdForType(userId,
+                                    parser.getAttributeInt(null, USER_TYPE_ATTR, -1),
+                                    um);
+                            if (targetUserId >= 0) {
+                                builder.addUser(UserHandle.of(targetUserId));
+                            } else {
+                                // TODO: b/488353471 - store data for profiles that don't yet exist
+                            }
+                        } else {
+                            builder.addUser(
+                                    UserHandle.of(parser.getAttributeInt(null, VALUE_ATTR, 0)));
+                        }
                     } else if (CATEGORY_TAG.equals(tag)) {
                         builder.addCategory(parser.getAttributeValue(null, VALUE_ATTR));
                     } else if (STATIC_BUNDLE_TYPE_TAG.equals(tag)) {
@@ -1844,16 +1939,39 @@ public final class NotificationRule implements Parcelable {
         }
 
         @Hide
-        public void writeXml(TypedXmlSerializer out) throws IOException {
+        public void writeXml(TypedXmlSerializer out, boolean forBackup, @UserIdInt int userId,
+                Context context)
+                throws IOException {
             out.startTag(null, FILTER_TAG);
+            // used for backup to translate package uids to package name / user type
+            PackageManager pm = context.getPackageManager();
+            UserManager um = context.getSystemService(UserManager.class);
             for (int uid : getIncludedPackageUids()) {
                 out.startTag(null, INCLUDED_PACKAGES_TAG);
-                out.attributeInt(null, VALUE_ATTR, uid);
+                if (forBackup) {
+                    String[] packageNames = pm.getPackagesForUid(uid);
+                    if (packageNames.length > 0) {
+                        out.attribute(null, PKG_ATTR, packageNames[0]);
+                        out.attributeInt(null, USER_TYPE_ATTR,
+                                userTypeForId(UserHandle.getUserId(uid), userId, um));
+                    }
+                } else {
+                    out.attributeInt(null, VALUE_ATTR, uid);
+                }
                 out.endTag(null, INCLUDED_PACKAGES_TAG);
             }
             for (int uid : getExcludedPackageUids()) {
                 out.startTag(null, EXCLUDED_PACKAGES_TAG);
-                out.attributeInt(null, VALUE_ATTR, uid);
+                if (forBackup) {
+                    String[] packageNames = pm.getPackagesForUid(uid);
+                    if (packageNames.length > 0) {
+                        out.attribute(null, PKG_ATTR, packageNames[0]);
+                        out.attributeInt(null, USER_TYPE_ATTR,
+                                userTypeForId(UserHandle.getUserId(uid), userId, um));
+                    }
+                } else {
+                    out.attributeInt(null, VALUE_ATTR, uid);
+                }
                 out.endTag(null, EXCLUDED_PACKAGES_TAG);
             }
             for (PerUserPackageIdentifier shortcutId : getShortcutIds()) {
@@ -1894,9 +2012,15 @@ public final class NotificationRule implements Parcelable {
 
             for (UserHandle user : getUsers()) {
                 out.startTag(null, USER_TAG);
-                out.attributeInt(null, VALUE_ATTR, user.getIdentifier());
+                if (forBackup) {
+                    out.attributeInt(null, USER_TYPE_ATTR,
+                            userTypeForId(user.getIdentifier(), userId, um));
+                } else {
+                    out.attributeInt(null, VALUE_ATTR, user.getIdentifier());
+                }
                 out.endTag(null, USER_TAG);
             }
+
             out.startTag(null, MESSAGE_TYPE_TAG);
             out.attributeInt(null, VALUE_ATTR, getMessageType());
             out.endTag(null, MESSAGE_TYPE_TAG);
