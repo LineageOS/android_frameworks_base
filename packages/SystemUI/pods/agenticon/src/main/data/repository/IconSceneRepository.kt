@@ -26,7 +26,7 @@ import javax.inject.Inject
 
 @SysUISingleton
 class IconSceneRepository @Inject constructor() {
+    // TODO(b/514310130): Should this be a single object instead?
     var icon by mutableStateOf<UntrustedIconModel?>(null)
-    var animateIndefinitely by mutableStateOf(false)
     var clickIntent by mutableStateOf<PendingIntent?>(null)
 }

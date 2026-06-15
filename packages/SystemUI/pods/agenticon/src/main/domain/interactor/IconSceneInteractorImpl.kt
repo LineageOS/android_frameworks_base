@@ -28,9 +28,6 @@ class IconSceneInteractorImpl @Inject constructor(private val repository: IconSc
     override val icon: UntrustedIconModel?
         get() = repository.icon
 
-    override val animateIndefinitely: Boolean
-        get() = repository.animateIndefinitely
-
     override val clickIntent: PendingIntent?
         get() = repository.clickIntent
 }

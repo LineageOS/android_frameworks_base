@@ -16,40 +16,124 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
+import android.agenticon.AgentTaskEvent
+import android.agenticon.AgentTaskOutcome
+import android.agenticon.AgentTaskState
+import android.agenticon.AgentTaskUpdate
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
-import com.android.systemui.agenticon.data.repository.AgentIconDemoCommandRepository
+import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
-import com.android.systemui.agenticon.shared.model.AgentIconModel
+import com.android.systemui.agenticon.shared.model.AgentIconStl
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.demomode.domain.interactor.DemoModeInteractor
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Main
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @SysUISingleton
 class AgentIconInteractorImpl
 @Inject
 constructor(
-    private val demoModeInteractor: DemoModeInteractor,
-    private val agentIconDemoCommandRepository: AgentIconDemoCommandRepository,
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val whisperSceneRepository: WhisperSceneRepository,
+    @Application private val applicationScope: CoroutineScope,
+    @Main private val mainDispatcher: CoroutineDispatcher,
 ) : AgentIconInteractor {
 
-    override val agentIconState: AgentIconModel
-        get() {
-            return if (!StatusBarAgentIcon.isEnabled) {
-                AgentIconModel.Gone
-            } else if (demoModeInteractor.isInDemoMode) {
-                agentIconDemoCommandRepository.demoAgentIconState
-            } else {
-                // TODO: b/512445704 - Implement real agent icon support.
-                AgentIconModel.Gone
-            }
-        }
+    private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
 
     override val stlState: HoistedSceneTransitionLayoutState
         get() = agentIconRepository.stlState
+
+    override fun setAgentTask(request: AgentTaskUpdate): AgentTaskOutcome {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return AgentTaskOutcome.Builder().setStateChanged(false).setEventShown(false).build()
+        }
+
+        val stateChanged = processState(request.agentTaskState)
+        val eventShown = processEvent(request.agentTaskEvent)
+
+        return AgentTaskOutcome.Builder()
+            .setStateChanged(stateChanged)
+            .setEventShown(eventShown)
+            .build()
+    }
+
+    private fun processEvent(event: AgentTaskEvent?): Boolean {
+        if (event == null) return false
+        whisperSceneRepository.text = event.text.toString()
+        whisperSceneRepository.background =
+            event.textBackground?.let {
+                // TODO(b/514311839): Do not hardcode appPackagName
+                UntrustedIconModel(icon = it, contentDescription = null, appPackageName = "")
+            }
+        whisperSceneRepository.clickIntent = event.clickAction
+
+        whisperTimeoutJob?.cancel()
+        whisperTimeoutJob =
+            applicationScope.launch(mainDispatcher) {
+                transitionToScene(AgentIconStl.Scenes.Whisper)
+
+                delay(5.seconds)
+
+                val targetScene =
+                    if (iconSceneRepository.icon != null) {
+                        AgentIconStl.Scenes.Icon
+                    } else {
+                        AgentIconStl.Scenes.Gone
+                    }
+                transitionToScene(targetScene)
+
+                whisperTimeoutJob = null
+            }
+        return true
+    }
+
+    private fun processState(state: AgentTaskState?): Boolean {
+        if (state == null) return false
+        iconSceneRepository.icon =
+            UntrustedIconModel(
+                icon = state.icon,
+                contentDescription = state.contentDescription.toString(),
+                appPackageName = "",
+            )
+        iconSceneRepository.clickIntent = state.clickAction
+
+        if (whisperTimeoutJob == null) {
+            launchTransitionToScene(AgentIconStl.Scenes.Icon)
+        }
+        return true
+    }
+
+    private suspend fun transitionToScene(scene: SceneKey) {
+        withContext(mainDispatcher) {
+            agentIconRepository.stlState.uiBoundState?.setTargetScene(scene)
+                ?: agentIconRepository.stlState.snapTo(scene)
+        }
+    }
+
+    private fun launchTransitionToScene(scene: SceneKey) {
+        applicationScope.launch(mainDispatcher) { transitionToScene(scene) }
+    }
+
+    override fun clearAgentTask() {
+        iconSceneRepository.icon = null
+        iconSceneRepository.clickIntent = null
+        whisperSceneRepository.text = null
+        whisperSceneRepository.background = null
+        whisperSceneRepository.clickIntent = null
+        whisperTimeoutJob?.cancel()
+        whisperTimeoutJob = null
+        launchTransitionToScene(AgentIconStl.Scenes.Gone)
+    }
 }

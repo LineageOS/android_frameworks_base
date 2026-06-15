@@ -17,16 +17,12 @@
 package com.android.systemui.agenticon.ui.viewmodel
 
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
-import com.android.systemui.agenticon.shared.model.AgentIconModel
 
 /**
  * View model for the agent icon state in the status bar, which shows the status of agentic
  * processes.
  */
 interface AgentIconViewModel {
-    /** The current state of the agent icon. */
-    val agentIconState: AgentIconModel
-
     /** State for the SceneTransitionLayout of the agent icon. */
     val stlState: HoistedSceneTransitionLayoutState
 

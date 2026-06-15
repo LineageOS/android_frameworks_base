@@ -21,6 +21,5 @@ import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 
 interface IconSceneInteractor {
     val icon: UntrustedIconModel?
-    val animateIndefinitely: Boolean
     val clickIntent: PendingIntent?
 }

@@ -24,7 +24,6 @@ import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.plugins.ActivityStarter
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.withContext
 
 class WhisperSceneViewModelImpl
 @Inject
@@ -39,16 +38,11 @@ constructor(
     override val background: UntrustedIconModel?
         get() = interactor.background
 
-    override fun onClick() {
+    override fun launchAgentIntent() {
         interactor.clickIntent?.let { activityStarter.postStartActivityDismissingKeyguard(it) }
     }
 
-    override suspend fun loadBackground(context: Context): Drawable? {
-        val customBackground = background ?: return null
-        return withContext(uiBackgroundCoroutineContext) {
-            customBackground.icon.loadDrawable(
-                context.createPackageContext(customBackground.appPackageName, /* flags= */ 0)
-            )
-        }
+    override suspend fun loadBackgroundDrawable(context: Context): Drawable? {
+        return interactor.background?.loadDrawable(context, uiBackgroundCoroutineContext)
     }
 }

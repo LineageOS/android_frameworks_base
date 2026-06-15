@@ -26,6 +26,7 @@ import javax.inject.Inject
 
 @SysUISingleton
 class WhisperSceneRepository @Inject constructor() {
+    // TODO(b/514310130): Should this be a single object instead?
     var text by mutableStateOf<String?>(null)
     var background by mutableStateOf<UntrustedIconModel?>(null)
     var clickIntent by mutableStateOf<PendingIntent?>(null)

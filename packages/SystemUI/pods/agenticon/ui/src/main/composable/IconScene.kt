@@ -35,14 +35,18 @@ import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
 @Composable
 fun IconScene(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.clickable { viewModel.onClick() }) {
+    Box(modifier = modifier.clickable { viewModel.launchAgentIntent() }) {
         // TODO: b/514310130 - Support all forms of icons, including animations.
-        Image(
-            painter = rememberIconDrawablePainter(viewModel = viewModel),
-            contentDescription = viewModel.icon?.contentDescription,
-            colorFilter = ColorFilter.tint(iconColor),
-            modifier = Modifier.size(AgentIconDimensions.Height),
-        )
+        val icon = viewModel.icon
+        // TODO(b/514310130): Don't transition to scene when icon is null?
+        if (icon != null) {
+            Image(
+                painter = rememberIconDrawablePainter(viewModel = viewModel),
+                contentDescription = icon.contentDescription,
+                colorFilter = ColorFilter.tint(iconColor),
+                modifier = Modifier.size(AgentIconDimensions.Height),
+            )
+        }
     }
 }
 
@@ -51,8 +55,8 @@ fun IconScene(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifie
 fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
     val drawable by
-        produceState<Drawable?>(initialValue = null, viewModel, context) {
-            value = viewModel.loadDrawable(context)
+        produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
+            value = viewModel.loadIconDrawable(context)
         }
     return rememberDrawablePainter(drawable)
 }
