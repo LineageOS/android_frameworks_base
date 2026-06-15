@@ -711,7 +711,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         unregisterUiTestAutomationServiceLocked();
         restoreRotationStateLocked();
         try {
-            mActivityManager.stopDelegateShellPermissionIdentity();
+            mActivityManager.stopDelegateShellPermissionIdentity(savedOwningUid);
             // Only root can add override permission states. We can only clear them
             // if the current process (the am process) is also root. In binderDied(),
             // attempting to clear overrides when running as shell would throw a
