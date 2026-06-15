@@ -16,19 +16,28 @@
 
 package android.graphics;
 
+import android.app.EmptyActivity;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.gui.BLASTBufferQueueState;
 import android.gui.IBLASTBufferQueue;
 import android.gui.ITransactionHangCallback;
 import android.gui.ITransactionReadyCallback;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
+import android.view.PixelCopy;
 import android.view.Surface;
 import android.view.SurfaceControl;
+import android.view.SurfaceHolder;
+import android.view.SurfaceView;
+import android.view.ViewGroup;
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.filters.SmallTest;
 import java.util.Arrays;
 import java.util.Collection;
@@ -36,6 +45,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.lang.reflect.Field;
+import org.junit.Rule;
 import org.junit.runners.Parameterized;
 import org.junit.runner.RunWith;
 import org.junit.Test;
@@ -49,6 +60,9 @@ import static org.junit.Assert.fail;
 @SmallTest
 @RunWith(Parameterized.class)
 public class BLASTBufferQueueTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     static {
         System.loadLibrary("blastBufferQueueTest_jni");
     }
@@ -197,6 +211,15 @@ public class BLASTBufferQueueTest {
             }
         }
 
+        @Override
+        public Surface getSurfaceForPixelCopy() throws RemoteException {
+            if (mType == BLASTBufferQueueType.AIDL) {
+                return mIbbq.getSurfaceForPixelCopy();
+            } else {
+                return mBbq.getSurfaceForPixelCopy();
+            }
+        }
+
         // These methods are not part of the AIDL interface, but are useful for tests
         void setTransactionHangCallback(ITransactionHangCallback callback)
                 throws RemoteException {
@@ -279,6 +302,14 @@ public class BLASTBufferQueueTest {
 
         @Override
         public void clearRemote(BLASTBufferQueueState state) throws RemoteException {
+        }
+
+        boolean getSurfaceForPixelCopyCalled = false;
+
+        @Override
+        public Surface getSurfaceForPixelCopy() throws RemoteException {
+            getSurfaceForPixelCopyCalled = true;
+            return null;
         }
     }
 
@@ -852,5 +883,142 @@ public class BLASTBufferQueueTest {
 
         sc.release();
         localBbq.destroy();
+    }
+
+    private TestBBQImpl mMockBBQ;
+
+    private Surface setupRemoteBbqSurface(SurfaceView surfaceView) throws Exception {
+        final CountDownLatch surfaceCreatedLatch = new CountDownLatch(1);
+        if (!surfaceView.getHolder().getSurface().isValid()) {
+            surfaceView.getHolder().addCallback(new SurfaceHolder.Callback() {
+                @Override
+                public void surfaceCreated(SurfaceHolder holder) {
+                    surfaceCreatedLatch.countDown();
+                }
+                @Override
+                public void surfaceChanged(SurfaceHolder holder, int format, int width,
+                        int height) {}
+                @Override
+                public void surfaceDestroyed(SurfaceHolder holder) {}
+            });
+            assertTrue(surfaceCreatedLatch.await(5, TimeUnit.SECONDS));
+        }
+        Surface localSurface = surfaceView.getHolder().getSurface();
+        assertTrue(localSurface.isValid());
+
+        Field bbqField = SurfaceView.class.getDeclaredField("mBlastBufferQueue");
+        bbqField.setAccessible(true);
+        BLASTBufferQueue localBBQ = (BLASTBufferQueue) bbqField.get(surfaceView);
+        assertNotNull(localBBQ);
+
+        mMockBBQ = getTestBBQImpl("MockRemoteBBQ", false);
+        localBBQ.setRemoteForTest(mMockBBQ);
+
+        Surface remoteSurface = mMockBBQ.createSurface(false);
+        assertNotNull(remoteSurface);
+        assertTrue(remoteSurface.isValid());
+        Canvas canvas = remoteSurface.lockCanvas(null);
+        canvas.drawColor(Color.RED);
+        remoteSurface.unlockCanvasAndPost(canvas);
+        return remoteSurface;
+    }
+
+    @Test
+    public void testPixelCopy_SurfaceView_withRemoteBBQ() throws Exception {
+        if (mType != BLASTBufferQueueType.AIDL) return;
+
+        mSetFlagsRule.enableFlags(
+                com.android.graphics.libgui.flags.Flags.FLAG_USE_BLAST_BUFFER_QUEUE_AIDL,
+                com.android.graphics.libgui.flags.Flags.FLAG_USE_REMOTE_BLAST_BUFFER_QUEUE);
+
+        Surface remoteSurface = null;
+        try (ActivityScenario<EmptyActivity> scenario =
+                     ActivityScenario.launch(EmptyActivity.class)) {
+            final SurfaceView[] surfaceViewRef = new SurfaceView[1];
+            scenario.onActivity(
+                    activity -> {
+                        SurfaceView sv = new SurfaceView(activity);
+                        surfaceViewRef[0] = sv;
+                        activity.setContentView(sv, new ViewGroup.LayoutParams(100, 100));
+                    });
+
+            SurfaceView surfaceView = surfaceViewRef[0];
+            remoteSurface = setupRemoteBbqSurface(surfaceView);
+
+            Bitmap dest = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888);
+            HandlerThread handlerThread = new HandlerThread("PixelCopyHelper");
+            handlerThread.start();
+            Handler handler = new Handler(handlerThread.getLooper());
+
+            // Test the 3 ways of calling PixelCopy
+
+            // PixelCopy.request(SurfaceView, Bitmap, ...)
+            {
+                CountDownLatch copyLatch = new CountDownLatch(1);
+                final int[] copyResult = new int[1];
+                dest.eraseColor(Color.TRANSPARENT);
+                PixelCopy.request(
+                        surfaceView,
+                        dest,
+                        result -> {
+                            copyResult[0] = result;
+                            copyLatch.countDown();
+                        },
+                        handler);
+                assertTrue(copyLatch.await(5, TimeUnit.SECONDS));
+                assertEquals(PixelCopy.SUCCESS, copyResult[0]);
+                assertEquals(Color.RED, dest.getPixel(50, 50));
+            }
+
+            // PixelCopy.request(SurfaceView, Rect, Bitmap, ...)
+            {
+                CountDownLatch copyLatch = new CountDownLatch(1);
+                final int[] copyResult = new int[1];
+                dest.eraseColor(Color.TRANSPARENT);
+                Rect srcRect = new Rect(0, 0, 100, 100);
+                PixelCopy.request(
+                        surfaceView,
+                        srcRect,
+                        dest,
+                        result -> {
+                            copyResult[0] = result;
+                            copyLatch.countDown();
+                        },
+                        handler);
+                assertTrue(copyLatch.await(5, TimeUnit.SECONDS));
+                assertEquals(PixelCopy.SUCCESS, copyResult[0]);
+                assertEquals(Color.RED, dest.getPixel(50, 50));
+            }
+
+            // PixelCopy.Request.Builder.ofSurface(SurfaceView)
+            {
+                CountDownLatch copyLatch = new CountDownLatch(1);
+                final PixelCopy.Result[] copyResult = new PixelCopy.Result[1];
+                PixelCopy.Request request =
+                        PixelCopy.Request.Builder.ofSurface(surfaceView)
+                                .setDestinationBitmap(dest)
+                                .build();
+                PixelCopy.request(
+                        request,
+                        handler::post,
+                        result -> {
+                            copyResult[0] = result;
+                            copyLatch.countDown();
+                        });
+                assertTrue(copyLatch.await(5, TimeUnit.SECONDS));
+                assertEquals(PixelCopy.SUCCESS, copyResult[0].getStatus());
+                assertEquals(Color.RED, copyResult[0].getBitmap().getPixel(50, 50));
+            }
+
+            handlerThread.quit();
+        } finally {
+            if (remoteSurface != null) {
+                remoteSurface.release();
+            }
+            if (mMockBBQ != null) {
+                mMockBBQ.destroy();
+                mMockBBQ = null;
+            }
+        }
     }
 }
