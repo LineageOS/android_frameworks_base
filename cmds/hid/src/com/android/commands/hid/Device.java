@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 
 public class Device {
@@ -58,6 +59,8 @@ public class Device {
     private final OutputStream mOutputStream;
     private long mTimeToSend;
     private final Object mCond = new Object();
+    private int mMissingOutputsSectionCount = 0;
+    private final Map<ByteBuffer, Integer> mLoggedMissingOutputs = new HashMap<>();
     /**
      * The report id of the report received in UHID_EVENT_TYPE_SET_REPORT.
      * Used for SET_REPORT_REPLY.
@@ -144,6 +147,22 @@ public class Device {
     }
 
     public void close() {
+        if (mMissingOutputsSectionCount > 0) {
+            Log.e(
+                    TAG,
+                    "Total OUTPUT requests ignored due to missing 'outputs' section: "
+                            + mMissingOutputsSectionCount);
+        }
+        for (Map.Entry<ByteBuffer, Integer> entry : mLoggedMissingOutputs.entrySet()) {
+            Log.w(
+                    TAG,
+                    "Requested response for output "
+                            + byteArrayToHexString(entry.getKey().array())
+                            + " was missing "
+                            + entry.getValue()
+                            + " times");
+        }
+
         Message msg = mHandler.obtainMessage(MSG_CLOSE_DEVICE);
         mHandler.sendMessageAtTime(msg, Math.max(SystemClock.uptimeMillis(), mTimeToSend) + 1);
         try {
@@ -296,14 +315,26 @@ public class Device {
         public void onDeviceOutput(byte rtype, byte[] data) {
             sendReportOutput(UHID_EVENT_TYPE_UHID_OUTPUT, rtype, data);
             if (mOutputs == null) {
-                Log.e(TAG, "Received OUTPUT request, but 'outputs' section is not found");
+                // Log the missing outputs section only once and increase the count subsequently.
+                if (mMissingOutputsSectionCount == 0) {
+                    Log.e(TAG, "Received OUTPUT request, but 'outputs' section is not found");
+                }
+                mMissingOutputsSectionCount++;
                 return;
             }
-            byte[] response = mOutputs.get(ByteBuffer.wrap(data));
+            ByteBuffer key = ByteBuffer.wrap(data);
+            byte[] response = mOutputs.get(key);
+            // Log the missing output response in Hex format and update the count.
             if (response == null) {
-                Log.i(
-                        TAG,
-                        "Requested response for output " + Arrays.toString(data) + " is not found");
+                int count = mLoggedMissingOutputs.getOrDefault(key, 0);
+                if (count == 0) {
+                    Log.w(
+                            TAG,
+                            "Requested response for output "
+                                    + byteArrayToHexString(data)
+                                    + " is not found");
+                }
+                mLoggedMissingOutputs.put(key, count + 1);
                 return;
             }
 
@@ -323,5 +354,17 @@ public class Device {
             msg.setAsynchronous(true);
             msg.sendToTarget();
         }
+    }
+
+    private static String byteArrayToHexString(byte[] data) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("[");
+        for (int i = 0; i < data.length; i++) {
+            if (i > 0) sb.append(", ");
+            // Format each byte as a two-digit hex value with masking the sign-extension.
+            sb.append(String.format("0x%02x", data[i] & 0xFF));
+        }
+        sb.append("]");
+        return sb.toString();
     }
 }
