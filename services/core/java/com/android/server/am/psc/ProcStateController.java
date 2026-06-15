@@ -858,6 +858,12 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAllowOomManagement)
 
+        // LINT.IfChange(evaluateProcState_ServiceBindingEdge_Cached)
+        if (edge.getSource().getProcState() >= PROCESS_STATE_CACHED_ACTIVITY) {
+            return PROCESS_STATE_CACHED_EMPTY;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_Cached)
+
         // TODO: b/479360024 - Implement the method.
         return MAX_PROCESS_STATE;
     }

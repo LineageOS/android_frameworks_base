@@ -2111,12 +2111,15 @@ public class OomAdjusterImpl extends OomAdjuster {
             }
             // LINT.ThenChange(CapabilityController.java:evaluateNetworkPolicy)
 
+            // LINT.IfChange(computeServiceHostOomAdjLSP_Cached)
             if (clientProcState >= PROCESS_STATE_CACHED_ACTIVITY) {
                 // If the other app is cached for any reason, for purposes here
                 // we are going to consider it empty.  The specific cached state
                 // doesn't propagate except under certain conditions.
                 clientProcState = PROCESS_STATE_CACHED_EMPTY;
             }
+            // LINT.ThenChange(
+            //     ProcStateController.java:evaluateProcState_ServiceBindingEdge_Cached)
             String adjType = null;
 
             // LINT.IfChange(computeServiceHostOomAdjLSP_BindAllowOomManagement)

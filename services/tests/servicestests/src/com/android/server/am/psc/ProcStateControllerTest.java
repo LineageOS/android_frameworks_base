@@ -1470,4 +1470,24 @@ public class ProcStateControllerTest {
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
     }
+
+    @Test
+    public void evaluateProcState_ServiceBindingEdge_SourceCached() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .build();
+
+        // Source is cached activity, should return PROCESS_STATE_CACHED_EMPTY.
+        source.setProcState(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+
+        // Source is cached empty, should return PROCESS_STATE_CACHED_EMPTY.
+        source.setProcState(PROCESS_STATE_CACHED_EMPTY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_CACHED_EMPTY);
+    }
 }
