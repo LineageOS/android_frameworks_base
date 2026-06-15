@@ -2251,6 +2251,8 @@ public class OomAdjusterImpl extends OomAdjuster {
                     }
                 }
             }
+
+            // LINT.IfChange(computeServiceHostOomAdjLSP_BindImportantBackground)
             if (cr.notHasFlag(Context.BIND_NOT_FOREGROUND
                     | Context.BIND_IMPORTANT_BACKGROUND)) {
                 // This will treat important bound services identically to
@@ -2289,12 +2291,10 @@ public class OomAdjusterImpl extends OomAdjuster {
                     // flag, and this is already considered in preceding code, so within this
                     // specific block we only need to consider the case when the compat change is
                     // disabled.
-                    // LINT.IfChange(bindTopClient)
                     if (!client.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY)) {
                         // TOP process passes all capabilities to the service.
                         capability |= client.getCurCapability();
                     }
-                    // LINT.ThenChange(CapabilityController.java:evaluateTopSourcePolicy)
                 }
             } else if (cr.notHasFlag(Context.BIND_IMPORTANT_BACKGROUND)) {
                 if (clientProcState < PROCESS_STATE_TRANSIENT_BACKGROUND) {
@@ -2307,6 +2307,9 @@ public class OomAdjusterImpl extends OomAdjuster {
                             PROCESS_STATE_IMPORTANT_BACKGROUND;
                 }
             }
+            // LINT.ThenChange(
+            //     CapabilityController.java:evaluateTopSourcePolicy|
+            //     ProcStateController.java:ServiceBindingEdge_evaluateMainPolicy)
 
             if (cr.hasFlag(Context.BIND_SCHEDULE_LIKE_TOP_APP) && clientIsSystem) {
                 schedGroup = SCHED_GROUP_TOP_APP;

@@ -41,8 +41,13 @@ import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
+import static android.content.Context.BIND_FOREGROUND_SERVICE;
+import static android.content.Context.BIND_FOREGROUND_SERVICE_WHILE_AWAKE;
 import static android.content.Context.BIND_IMPORTANT;
+import static android.content.Context.BIND_IMPORTANT_BACKGROUND;
+import static android.content.Context.BIND_NOT_FOREGROUND;
 import static android.content.Context.BIND_TREAT_LIKE_ACTIVITY;
+import static android.content.Context.BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -867,8 +872,8 @@ final class ProcStateController {
         }
         // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_Cached)
 
-        // TODO: b/479360024 - Implement the method.
         @ProcessState int procState = evaluatePersistentPolicy(edge);
+        procState = Math.min(procState, evaluateMainPolicy(edge, globalArgs));
         procState = Math.min(procState, evaluateTreatLikeActivityPolicy(edge));
         return procState;
     }
@@ -909,6 +914,53 @@ final class ProcStateController {
         return MAX_PROCESS_STATE;
     }
     // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindAboveClient)
+
+    /**
+     * Evaluates the propagated process state based on the main service binding policy,
+     * including BIND_IMPORTANT_BACKGROUND, BIND_NOT_FOREGROUND, and foreground service flags.
+     *
+     * @param edge The service binding edge representing the connection.
+     * @param globalArgs The global arguments containing state like device awake status.
+     * @return The evaluated process state, or the source process state if no special flags or
+     *         states apply.
+     */
+    @VisibleForTesting
+    @GuardedBy("edge.getSource().mProcLock")
+    // LINT.IfChange(ServiceBindingEdge_evaluateMainPolicy)
+    static @ProcessState int evaluateMainPolicy(@NonNull ServiceBindingEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final @ProcessState int sourceProcState = edge.getSource().getProcState();
+
+        if (edge.hasFlags(BIND_IMPORTANT_BACKGROUND)) {
+            return Math.max(sourceProcState, PROCESS_STATE_IMPORTANT_BACKGROUND);
+        }
+        if (edge.hasFlags(BIND_NOT_FOREGROUND)) {
+            return Math.max(sourceProcState, PROCESS_STATE_TRANSIENT_BACKGROUND);
+        }
+
+        if (sourceProcState > PROCESS_STATE_TOP) {
+            return sourceProcState;
+        }
+        if (sourceProcState == PROCESS_STATE_TOP) {
+            return PROCESS_STATE_BOUND_TOP;
+        }
+
+        // Special handling for above-top states (persistent processes).
+        // These should not bring the current process into the top state, since they are not on top.
+        // Instead give them the best bound state after that.
+        // TODO: b/524805762 - Rethink the monotonicity issue.
+        if (edge.hasFlags(BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE)) {
+            return PROCESS_STATE_FOREGROUND_SERVICE;
+        }
+        if (edge.hasFlags(BIND_FOREGROUND_SERVICE)) {
+            return PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+        }
+        if (globalArgs.isAwake() && edge.hasFlags(BIND_FOREGROUND_SERVICE_WHILE_AWAKE)) {
+            return PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
+        }
+        return PROCESS_STATE_IMPORTANT_FOREGROUND;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeServiceHostOomAdjLSP_BindImportantBackground)
 
     /**
      * Evaluates the propagated process state based on the

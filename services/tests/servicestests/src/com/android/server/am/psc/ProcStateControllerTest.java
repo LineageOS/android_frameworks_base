@@ -40,8 +40,13 @@ import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
 import static android.content.Context.BIND_ABOVE_CLIENT;
 import static android.content.Context.BIND_ALLOW_OOM_MANAGEMENT;
+import static android.content.Context.BIND_FOREGROUND_SERVICE;
+import static android.content.Context.BIND_FOREGROUND_SERVICE_WHILE_AWAKE;
 import static android.content.Context.BIND_IMPORTANT;
+import static android.content.Context.BIND_IMPORTANT_BACKGROUND;
+import static android.content.Context.BIND_NOT_FOREGROUND;
 import static android.content.Context.BIND_TREAT_LIKE_ACTIVITY;
+import static android.content.Context.BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE;
 import static android.content.Context.BIND_WAIVE_PRIORITY;
 
 import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
@@ -54,6 +59,7 @@ import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VI
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager.ProcessState;
@@ -85,13 +91,14 @@ import java.util.List;
 @RavenwoodKeepWholeClass
 @SuppressWarnings("GuardedBy")
 public class ProcStateControllerTest {
+    private OomAdjuster.GlobalState mOomGlobalState;
     private GlobalArgs mGlobalArgs;
     private ProcStateController mProcStateController;
 
     @Before
     public void setUp() {
-        mGlobalArgs = new GlobalArgs(mock(OomAdjuster.GlobalState.class),
-                new OomAdjuster.Constants());
+        mOomGlobalState = mock(OomAdjuster.GlobalState.class);
+        mGlobalArgs = new GlobalArgs(mOomGlobalState, new OomAdjuster.Constants());
         mProcStateController = new ProcStateController(mGlobalArgs, /*serviceLock=*/ new Object(),
                 /*procLock=*/ new Object());
     }
@@ -1628,6 +1635,160 @@ public class ProcStateControllerTest {
                 .isEqualTo(PROCESS_STATE_PERSISTENT);
         assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
                 .isEqualTo(MAX_PROCESS_STATE);
+    }
+
+    @Test
+    public void evaluateMainPolicy_BindImportantBackground() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_IMPORTANT_BACKGROUND)
+                .build();
+
+        // Source state < PROCESS_STATE_IMPORTANT_BACKGROUND
+        source.setProcState(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_BACKGROUND);
+
+        // Source state >= PROCESS_STATE_IMPORTANT_BACKGROUND
+        source.setProcState(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_BACKGROUND);
+    }
+
+    @Test
+    public void evaluateMainPolicy_BindNotForeground() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_NOT_FOREGROUND)
+                .build();
+
+        // Source state < PROCESS_STATE_TRANSIENT_BACKGROUND
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TRANSIENT_BACKGROUND);
+
+        // Source state >= PROCESS_STATE_TRANSIENT_BACKGROUND
+        source.setProcState(PROCESS_STATE_BACKUP);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BACKUP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BACKUP);
+    }
+
+    @Test
+    public void evaluateMainPolicy_SourceStateAtMostTop() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(0)
+                .build();
+
+        // Source state > PROCESS_STATE_TOP
+        source.setProcState(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+
+        // Source state == PROCESS_STATE_TOP
+        source.setProcState(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BOUND_TOP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BOUND_TOP);
+    }
+
+    @Test
+    public void evaluateMainPolicy_AboveTopStates_NoFlags() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(0)
+                .build();
+
+        // Source state < PROCESS_STATE_TOP (persistent process)
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
+    }
+
+    @Test
+    public void evaluateMainPolicy_AboveTopStates_TreatLikeVisibleFgs() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_TREAT_LIKE_VISIBLE_FOREGROUND_SERVICE)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void evaluateMainPolicy_AboveTopStates_ForegroundService() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_FOREGROUND_SERVICE)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+    }
+
+    @Test
+    public void evaluateMainPolicy_AboveTopStates_FgsWhileAwake() {
+        final TestProcessNode source = new TestProcessNode.Builder().build();
+        final TestProcessNode target = new TestProcessNode.Builder().build();
+        final TestServiceBindingEdge edge = new TestServiceBindingEdge.Builder()
+                .withSource(source)
+                .withTarget(target)
+                .withFlags(BIND_FOREGROUND_SERVICE_WHILE_AWAKE)
+                .build();
+
+        source.setProcState(PROCESS_STATE_PERSISTENT);
+
+        // Device is awake
+        when(mOomGlobalState.isAwake()).thenReturn(true);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BOUND_FOREGROUND_SERVICE);
+
+        // Device is asleep
+        when(mOomGlobalState.isAwake()).thenReturn(false);
+        assertThat(ProcStateController.evaluateMainPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
     }
 
     @Test
