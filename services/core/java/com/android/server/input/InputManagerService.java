@@ -3639,7 +3639,7 @@ public class InputManagerService extends IInputManager.Stub
         }
         Objects.requireNonNull(customizationData);
         mPeripheralCustomizationController.addPeripheralCustomization(UserHandle.getCallingUserId(),
-                customizationData, Binder.getCallingUid());
+                customizationData, Binder.getCallingUid(), Binder.getCallingPid());
     }
 
     @Override
