@@ -210,6 +210,7 @@ class SourceTransformer(
     }
 
     private fun buildCompiledCall(
+        throwableExpr: String?,
         level: LogLevel,
         groupSource: String,
         messageHash: Long,
@@ -219,6 +220,7 @@ class SourceTransformer(
     ): CompiledCall {
         return CompiledCall(
             implClass = generatedProtoLogImplClass,
+            throwableExpression = throwableExpr,
             level = level,
             groupExpression = groupSource,
             messageHash = messageHash,
@@ -310,23 +312,54 @@ class SourceTransformer(
             )
         }
 
-        val level = getLogLevel(methodName)
-        val groupSource = args[0].text
-        val groupName = CodeUtils.resolveGroupName(groupSource)
-        val formatString = stringResolver.resolveValue(args[1], parsingContext)
+        // TODO: b/524201404 - Refactor Throwable argument detection
+        val formatAndIndex = resolveFormatStringAndIndex(args, stringResolver, parsingContext)
 
-        val logCall = ProtoLogTool.LogCall(formatString, level, groupName, filePath, lineNum)
+        if (formatAndIndex == null) {
+            val expectedFormatArgIndex = if (args.size >= 3) 2 else 1
+            val argText =
+                if (args.size > expectedFormatArgIndex) args[expectedFormatArgIndex].text
+                else "missing"
+            throw InvalidProtoLogCallException(
+                "ProtoLog format string must be a compile-time constant. " +
+                    "Expected at index $expectedFormatArgIndex, but found '$argText'. " +
+                    "Ensure the message is a String literal.",
+                parsingContext,
+            )
+        }
+
+        val level = getLogLevel(methodName)
+        val (formatString, formatIndex) = formatAndIndex
+        val throwableExpr = if (formatIndex == 2) args[0].text else null
+        val groupSource = if (formatIndex == 2) args[1].text else args[0].text
+        val varArgs = if (formatIndex == 2) args.drop(3) else args.drop(2)
+
+        val logCall =
+            ProtoLogTool.LogCall(
+                formatString,
+                level,
+                CodeUtils.resolveGroupName(groupSource),
+                filePath,
+                lineNum,
+            )
 
         val argTypes = parseArgTypes(formatString, parsingContext) ?: return null
 
-        val varArgs = args.drop(2)
         validateArgsCount(argTypes.size, varArgs.size, callElement.text, parsingContext)
 
         val messageHash = logCall.hash
         val paramMask = LogDataType.logDataTypesToBitMask(argTypes)
 
         val callData =
-            buildCompiledCall(level, groupSource, messageHash, paramMask, argTypes, varArgs)
+            buildCompiledCall(
+                throwableExpr,
+                level,
+                groupSource,
+                messageHash,
+                paramMask,
+                argTypes,
+                varArgs,
+            )
         val replacementString = callBuilder.buildReplacement(callData)
 
         val edit = buildEdit(parsedCall.targetElement, replacementString, fileContent)
@@ -377,5 +410,30 @@ class SourceTransformer(
     private fun getLineNumber(offset: Int, lineStarts: IntArray): Int {
         val idx = lineStarts.binarySearch(offset)
         return if (idx >= 0) idx + 1 else -idx - 1
+    }
+
+    private fun resolveFormatStringAndIndex(
+        args: List<PsiElement>,
+        stringResolver: StaticStringResolver,
+        parsingContext: ParsingContext,
+    ): Pair<String, Int>? {
+        // Attempt Overload 1: ProtoLog.x(group, messageString, args...)
+        try {
+            val format = stringResolver.resolveValue(args[1], parsingContext)
+            return Pair(format, 1)
+        } catch (e: InvalidProtoLogCallException) {
+            // args[1] is not a constant string. This is expected if it's Overload 2.
+        }
+
+        // Attempt Overload 2: ProtoLog.x(throwable, group, messageString, args...)
+        if (args.size >= 3) {
+            try {
+                val format = stringResolver.resolveValue(args[2], parsingContext)
+                return Pair(format, 2)
+            } catch (e: InvalidProtoLogCallException) {
+                // args[2] is not a constant string.
+            }
+        }
+        return null
     }
 }
