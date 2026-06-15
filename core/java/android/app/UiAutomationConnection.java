@@ -433,7 +433,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            mActivityManager.stopDelegateShellPermissionIdentity(mOwningUid);
+            mActivityManager.stopDelegateShellPermissionIdentity();
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
@@ -449,7 +449,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            return mActivityManager.getDelegatedShellPermissions(mOwningUid);
+            return mActivityManager.getDelegatedShellPermissions();
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
