@@ -67,6 +67,7 @@ import android.view.animation.Interpolator;
 import com.android.internal.protolog.ProtoLog;
 import com.android.internal.view.IDragAndDropPermissions;
 import com.android.server.LocalServices;
+import com.android.server.dataleakprevention.DataLeakPreventionManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 
 import java.util.ArrayList;
@@ -405,6 +406,21 @@ class DragState {
             if (DEBUG_DRAG) Slog.d(TAG_WM, "Drop outside a valid window " + name);
             Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
             return false;
+        }
+
+        if (android.app.dataleakprevention.flags.Flags.enableDataLeakPrevention()) {
+            final DataLeakPreventionManagerInternal dataLeakPreventionManagerInternal =
+                    LocalServices.getService(DataLeakPreventionManagerInternal.class);
+            if (dataLeakPreventionManagerInternal != null
+                    && !dataLeakPreventionManagerInternal.isDragAndDropAllowed(mUid,
+                            dropWindow.getOwningUid(), mData)) {
+                endDragLocked(false /* consumed */, false /* relinquishDragSurfaceToDropTarget */);
+                if (DEBUG_DRAG) {
+                    Slog.d(TAG_WM, "Dropping to window " + dropWindow.getName()
+                            + " is blocked by data leak prevention.");
+                }
+                return false;
+            }
         }
 
         if (DEBUG_DRAG) Slog.d(TAG_WM, "Sending DROP to " + dropWindow.getName());

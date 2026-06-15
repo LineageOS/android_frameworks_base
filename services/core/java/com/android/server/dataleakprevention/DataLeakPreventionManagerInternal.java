@@ -18,8 +18,10 @@ package com.android.server.dataleakprevention;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.content.ClipData;
 
 /**
  * Local system service interface for {@link DataLeakPreventionService}.
@@ -35,4 +37,15 @@ public abstract class DataLeakPreventionManagerInternal {
      */
     public abstract void onDataLeakPreventionPolicyChanged(
             @UserIdInt int userId, @NonNull DataLeakPrevention policy);
+
+    /**
+     * Checks if a drag and drop operation is allowed.
+     *
+     * @param sourceUid the UID of the calling application that started the drag and drop operation
+     * @param targetUid the UID of the package that the operation is targeting to drop onto
+     * @param clipData the ClipData being transferred in the drag and drop operation
+     * @return true if the drag and drop operation is allowed, false otherwise
+     */
+    public abstract boolean isDragAndDropAllowed(
+            int sourceUid, int targetUid, @Nullable ClipData clipData);
 }
