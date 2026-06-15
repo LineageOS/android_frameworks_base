@@ -16,7 +16,9 @@
 
 package com.android.systemui.display.data.repository
 
+import android.content.ContentResolver
 import android.hardware.display.DisplayManager
+import android.os.UserHandle
 import android.os.fakeHandler
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -998,6 +1000,22 @@ class DisplayRepositoryTest : SysuiTestCase() {
             assertThat(displayRepository.getDisplay(1)).isNotNull()
         }
 
+    @Test
+    fun isMirroringEnabledForUser_registersObserverForUserAll() =
+        testScope.runTest {
+            val mockContentResolver = mock<ContentResolver>()
+            kosmos.contentResolver = mockContentResolver
+            val repository = kosmos.displayRepositoryFromDisplayLib
+            val userId = 123
+
+            val value by collectLastValue(repository.isMirroringEnabledForUser(userId))
+
+            // Verify that the observer is registered for UserHandle.USER_ALL (using the 4-argument
+            // version)
+            verify(mockContentResolver)
+                .registerContentObserver(any(), eq(false), any(), eq(UserHandle.USER_ALL))
+        }
+
     private fun Iterable<Display>.ids(): List<Int> = map { it.displayId }
 
     private fun Iterable<Set<Display>>.toIdSets(): List<Set<Int>> = map { it.ids().toSet() }
@@ -1073,10 +1091,11 @@ class DisplayRepositoryTest : SysuiTestCase() {
         displayListener.value.onDisplayAdded(id)
     }
 
-    // There is no test for isMirroringEnabled as we can't really set the Secure setting to true on
-    // real devices. It would require implement an abstraction just to mock this, which is not worth
-    // it. Note this abstraction is already there in SystemUI (SettingsProxy), but as this is from a
-    // different lib (displaylib), it's not worth duplicating it or moving it to a shared lib.
+    // There is no test for isMirroringEnabled (or isMirroringEnabledForUser) as we can't really
+    // set the Secure setting to true on real devices. It would require implementing an
+    // abstraction just to mock this, which is not worth it. Note this abstraction is already
+    // there in SystemUI (SettingsProxy), but as this is from a different lib (displaylib),
+    // it's not worth duplicating it or moving it to a shared lib.
     //
     // @Test
     // fun isMirroringEnabled_settingChange_propagated()
