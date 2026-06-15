@@ -10360,12 +10360,61 @@ package android.app.permissionui {
 
 package android.app.privatecompute {
 
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryRequest extends android.app.privatecompute.EgressRequest<android.app.privatecompute.AssistantQueryResponse> implements android.os.Parcelable {
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query getQuery();
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Builder {
+    ctor public AssistantQueryRequest.Builder(@NonNull android.app.privatecompute.AssistantQueryRequest.Query);
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest build();
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Query implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public String getQueryId();
+    method @NonNull public String getQueryString();
+    method @NonNull public String getSessionId();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryRequest.Query> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Query.Builder {
+    ctor public AssistantQueryRequest.Query.Builder(@NonNull String, @NonNull String);
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query build();
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query.Builder setQueryId(@Nullable String);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryResponse extends android.app.privatecompute.EgressResponse implements android.os.Parcelable {
+    method @NonNull public String getQueryId();
+    method @Nullable public String getQueryResponse();
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryResponse> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryResponse.Builder {
+    ctor public AssistantQueryResponse.Builder(@NonNull String);
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse build();
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryResponse(@Nullable String);
+  }
+
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class DataMigrationToPccService extends android.app.Service {
     ctor public DataMigrationToPccService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onMigrationRequested(@NonNull java.util.function.Consumer<android.app.privatecompute.MigrationRequestResult>);
     field public static final long MIGRATION_TIMEOUT_MS = 60000L; // 0xea60L
     field public static final String SERVICE_INTERFACE = "android.app.privatecompute.DataMigrationToPccService";
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressRequest<R extends android.app.privatecompute.EgressResponse> implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.EgressRequest<?>> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressResponse implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.EgressResponse> CREATOR;
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class MigrationException extends Exception {
@@ -10389,6 +10438,23 @@ package android.app.privatecompute {
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public class PccClient {
     method @NonNull public static android.app.privatecompute.PccClient createInstance(@NonNull android.content.Context, @NonNull android.os.IBinder);
     method public void sendData(@NonNull android.os.Bundle);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
+    ctor public PccEgressException(int);
+    ctor public PccEgressException(int, @Nullable String);
+    method public int describeContents();
+    method public int getStatusCode();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException> CREATOR;
+    field public static final int STATUS_FAILURE_CALLER_NOT_PCC = 2; // 0x2
+    field public static final int STATUS_FAILURE_INDICATOR_UNAVAILABLE = 5; // 0x5
+    field public static final int STATUS_FAILURE_INVALID_REQUEST = 7; // 0x7
+    field public static final int STATUS_FAILURE_MISSING_CONSENT = 1; // 0x1
+    field public static final int STATUS_FAILURE_NO_RESPONSE_FROM_PROXY = 6; // 0x6
+    field public static final int STATUS_FAILURE_REQUEST_TOO_LARGE = 3; // 0x3
+    field public static final int STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST = 4; // 0x4
+    field public static final int STATUS_FAILURE_UNKNOWN = -1; // 0xffffffff
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class PccSandboxManager {
