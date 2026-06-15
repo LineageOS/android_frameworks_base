@@ -914,6 +914,8 @@
         <attr name="actionModeSelectAllDrawable" format="reference" />
         <!-- Drawable to use for the Share action button in WebView selection action modes. -->
         <attr name="actionModeShareDrawable" format="reference" />
+        <!-- Drawable to use for the Look Up action button in Contextual Action Bar. -->
+        <attr name="actionModeLookUpDrawable" format="reference" />
         <!-- Drawable to use for the Find action button in WebView selection action modes. -->
         <attr name="actionModeFindDrawable" format="reference" />
         <!-- Drawable to use for the Web Search action button in WebView selection action modes. -->

@@ -23,6 +23,7 @@ flag {
   namespace: "text"
   description: "Enables the 'Look Up' action in context menus."
   bug: "472178600"
+  is_exported: true
 }
 
 flag {

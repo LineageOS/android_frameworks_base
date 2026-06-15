@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyChar;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -38,6 +39,10 @@ import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
@@ -45,7 +50,9 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
+import android.view.ActionMode;
 import android.view.ContextMenu;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.textclassifier.TextClassification;
 
@@ -57,6 +64,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 import org.mockito.verification.VerificationMode;
 
 /**
@@ -99,10 +108,13 @@ public class TextViewContextMenuTest {
     @Rule public final SetFlagsRule mSetFlagsRule = SET_FLAGS_CLASS_RULE.createSetFlagsRule();
     @Rule public final TestableContext mContext =
             spy(new TestableContext(getInstrumentation().getContext()));
+    private @Mock PackageManager mPackageManager;
 
     @Before
     public void setUp() {
+        MockitoAnnotations.openMocks(this);
         mMockHelper = mock(SelectionActionModeHelper.class);
+        mContext.setMockPackageManager(mPackageManager);
     }
 
     @Test
@@ -369,4 +381,281 @@ public class TextViewContextMenuTest {
             doReturn("test").when(spy).getSelectedText();
         }, TextView.ID_AUTOFILL, never());
     }
+
+    private ResolveInfo createFakeResolveInfo() {
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.activityInfo = new ActivityInfo();
+        resolveInfo.activityInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.activityInfo.applicationInfo.packageName = "com.example.fake";
+        resolveInfo.activityInfo.name = "FakeActivity";
+        return resolveInfo;
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenNoTextSelected() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("");
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenTextIsBlank() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("   ");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenNoIntentHandlers() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemVisibleWhenAvailable() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        when(mPackageManager.resolveActivity(intentCaptor.capture(), anyInt()))
+                .thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                times(1));
+
+        verify(mPackageManager).resolveActivity(any(Intent.class), anyInt());
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Intent.ACTION_LOOK_UP_TEXT);
+        assertThat(capturedIntent.getType()).isEqualTo("text/plain");
+        assertThat(capturedIntent.getPackage()).isNull();
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemStartsActivityWithIntent() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt()))
+                .thenReturn(createFakeResolveInfo());
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        doNothing().when(mContext).startActivity(any());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+                    et.onTextContextMenuItem(android.R.id.lookUpText);
+                },
+                android.R.id.lookUpText,
+                times(1));
+
+        verify(mContext).startActivity(intentCaptor.capture());
+        Intent capturedIntent = intentCaptor.getValue();
+        assertThat(capturedIntent.getAction()).isEqualTo(Intent.ACTION_LOOK_UP_TEXT);
+        assertThat(capturedIntent.getType()).isEqualTo("text/plain");
+        assertThat(capturedIntent.getPackage()).isNull();
+        assertThat(capturedIntent.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo("test");
+    }
+
+    @Test
+    @DisableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenFlagDisabled() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenDeviceNotProvisioned() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                    doReturn(false).when(et).isDeviceProvisioned();
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedWhenCanNotStartActivity() {
+        doReturn(false).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotAddedForPassword() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        verifyMenuItemNotAdded(
+                (et) -> {
+                    et.setTextIsSelectable(true);
+                    et.setText("test");
+                    et.setTransformationMethod(
+                            android.text.method.PasswordTransformationMethod.getInstance());
+                    et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+                },
+                android.R.id.lookUpText,
+                never());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemVisibleInActionMode() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+        et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mock(ActionMode.class))
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        ActionMode.Callback capturedCallback = callbackCaptor.getValue();
+        assertThat(capturedCallback).isNotNull();
+
+        ActionMode mode = mock(ActionMode.class);
+        Menu menu = mock(Menu.class);
+        MenuItem mockMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(mockMenuItem);
+
+        capturedCallback.onCreateActionMode(mode, menu);
+
+        verify(menu, times(1)).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+    }
+
+    @Test
+    @DisableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotVisibleInActionModeWhenFlagDisabled() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+        et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mock(ActionMode.class))
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        ActionMode.Callback capturedCallback = callbackCaptor.getValue();
+        assertThat(capturedCallback).isNotNull();
+
+        ActionMode mode = mock(ActionMode.class);
+        Menu menu = mock(Menu.class);
+        MenuItem mockMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(mockMenuItem);
+
+        capturedCallback.onCreateActionMode(mode, menu);
+
+        verify(menu, never()).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    public void testLookUpMenuItemNotVisibleInActionModeForPassword() {
+        doReturn(true).when(mContext).canStartActivityForResult();
+        when(mPackageManager.resolveActivity(any(), anyInt())).thenReturn(createFakeResolveInfo());
+
+        EditText et = spy(new EditText(mContext));
+        et.setTextIsSelectable(true);
+        et.setText("test");
+        et.setTransformationMethod(
+                android.text.method.PasswordTransformationMethod.getInstance());
+        et.onTextContextMenuItem(TextView.ID_SELECT_ALL);
+
+        ArgumentCaptor<ActionMode.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(ActionMode.Callback.class);
+        doReturn(mock(ActionMode.class))
+                .when(et)
+                .startActionMode(callbackCaptor.capture(), anyInt());
+
+        Editor editor = et.getEditorForTesting();
+        editor.startActionModeInternal(Editor.TextActionMode.SELECTION);
+
+        ActionMode.Callback capturedCallback = callbackCaptor.getValue();
+        assertThat(capturedCallback).isNotNull();
+
+        ActionMode mode = mock(ActionMode.class);
+        Menu menu = mock(Menu.class);
+        MenuItem mockMenuItem = newMockMenuItem();
+        when(menu.add(anyInt(), anyInt(), anyInt(), anyInt())).thenReturn(mockMenuItem);
+
+        capturedCallback.onCreateActionMode(mode, menu);
+
+        verify(menu, never()).add(anyInt(), eq(android.R.id.lookUpText), anyInt(), anyInt());
+    }
 }
+
