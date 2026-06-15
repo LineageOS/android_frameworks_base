@@ -1,11 +1,19 @@
 package com.android.codegen
 
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration
-import com.github.javaparser.ast.expr.*
+import com.github.javaparser.ast.expr.AnnotationExpr
+import com.github.javaparser.ast.expr.ArrayInitializerExpr
+import com.github.javaparser.ast.expr.ClassExpr
+import com.github.javaparser.ast.expr.DoubleLiteralExpr
+import com.github.javaparser.ast.expr.Expression
+import com.github.javaparser.ast.expr.IntegerLiteralExpr
+import com.github.javaparser.ast.expr.LongLiteralExpr
+import com.github.javaparser.ast.expr.MarkerAnnotationExpr
+import com.github.javaparser.ast.expr.NormalAnnotationExpr
+import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr
 import com.github.javaparser.ast.nodeTypes.NodeWithAnnotations
 import com.github.javaparser.ast.type.ClassOrInterfaceType
 import com.github.javaparser.ast.type.Type
-
 
 fun ClassPrinter.getInputSignatures(): List<String> {
     return generateInputSignaturesForClass(classAst) +
@@ -105,18 +113,19 @@ private fun ClassPrinter.appendExpr(sb: StringBuilder, ex: Expression?) {
 
 private fun ClassPrinter.getFullClassName(type: Type): String {
     return if (type is ClassOrInterfaceType) {
-
         getFullClassName(buildString {
             type.scope.ifPresent { append(it).append(".") }
             append(type.nameAsString)
         }) + (type.typeArguments.orElse(null)?.let { args -> args.joinToString(",") {getFullClassName(it)}}?.let { "<$it>" } ?: "")
-    } else getFullClassName(type.asString())
+    } else {
+        getFullClassName(type.asString())
+    }
 }
 
 private fun ClassPrinter.getFullClassName(className: String): String {
     if (className.endsWith("[]")) return getFullClassName(className.removeSuffix("[]")) + "[]"
 
-    if (className.matches("\\.[a-z]".toRegex())) return className //qualified name
+    if (className.matches("\\.[a-z]".toRegex())) return className // qualified name
 
     if ("." in className) return getFullClassName(className.substringBeforeLast(".")) + "." + className.substringAfterLast(".")
 
@@ -125,9 +134,10 @@ private fun ClassPrinter.getFullClassName(className: String): String {
     }?.nameAsString?.let { return it }
 
     val thisPackagePrefix = fileAst.packageDeclaration.map { it.nameAsString + "." }.orElse("")
-    val thisClassPrefix = thisPackagePrefix + classAst.nameAsString + "."
+    val canonicalClassPrefix = thisPackagePrefix + enclosingClassPrefix
+    val thisClassPrefix = canonicalClassPrefix + classAst.nameAsString + "."
 
-    if (classAst.nameAsString == className) return thisPackagePrefix + classAst.nameAsString
+    if (classAst.nameAsString == className) return canonicalClassPrefix + classAst.nameAsString
 
     nestedTypes.find {
         it.nameAsString == className
@@ -143,9 +153,9 @@ private fun ClassPrinter.getFullClassName(className: String): String {
         return "java.lang.$className"
     }
 
-    if (className[0].isLowerCase()) return className //primitive
+    if (className[0].isLowerCase()) return className // primitive
 
-    if (className[0] == '?') return className //wildcard
+    if (className[0] == '?') return className // wildcard
 
     return thisPackagePrefix + className
 }
