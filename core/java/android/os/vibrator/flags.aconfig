@@ -146,3 +146,13 @@ flag {
         purpose: PURPOSE_FEATURE
     }
 }
+
+flag {
+    namespace: "haptics"
+    name: "vibration_xml_apis_v2"
+    description: "Enables vibration XML APIs v2."
+    bug: "506752517"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
