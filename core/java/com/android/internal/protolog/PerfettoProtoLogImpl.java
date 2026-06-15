@@ -459,6 +459,13 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     }
 
     @Override
+    public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
+            @NonNull IProtoLogGroup group, long messageHash, long paramsMask,
+            @Nullable Object[] args) {
+        log(tr, logLevel, group, new Message(messageHash, paramsMask), args);
+    }
+
+    @Override
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object... args) {
         try {
@@ -469,30 +476,49 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         }
     }
 
+    @Override
+    public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
+            @NonNull IProtoLogGroup group, @NonNull String messageString,
+            @NonNull Object... args) {
+        try {
+            log(tr, logLevel, group, new Message(messageString), args);
+        } catch (InvalidFormatStringException e) {
+            Slog.e(LOG_TAG, "Invalid protolog string format", e);
+            log(tr, logLevel, group, new Message("INVALID MESSAGE"), new Object[0]);
+        }
+    }
+
     /**
      * SLog wrapper.
      */
     @VisibleForTesting
     public void passToLogcat(
             @NonNull String tag, @NonNull LogLevel level, @NonNull String message) {
+        passToLogcat(null, tag, level, message);
+    }
+
+    @VisibleForTesting
+    public void passToLogcat(
+            @Nullable Throwable tr, @NonNull String tag, @NonNull LogLevel level,
+            @NonNull String message) {
         switch (level) {
             case DEBUG:
-                Slog.d(tag, message);
+                Slog.d(tag, message, tr);
                 break;
             case VERBOSE:
-                Slog.v(tag, message);
+                Slog.v(tag, message, tr);
                 break;
             case INFO:
-                Slog.i(tag, message);
+                Slog.i(tag, message, tr);
                 break;
             case WARN:
-                Slog.w(tag, message);
+                Slog.w(tag, message, tr);
                 break;
             case ERROR:
-                Slog.e(tag, message);
+                Slog.e(tag, message, tr);
                 break;
             case WTF:
-                Slog.wtf(tag, message);
+                Slog.wtf(tag, message, tr);
                 break;
         }
     }
@@ -615,11 +641,16 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
 
     private void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull Message message, @Nullable Object[] args) {
+        log(null, logLevel, group, message, args);
+    }
+
+    private void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
+            @NonNull IProtoLogGroup group, @NonNull Message message, @Nullable Object[] args) {
         if (android.tracing.Flags.javaNativeProtolog()) {
-            logToProtoNative(logLevel, group, message, args);
+            logToProtoNative(tr, logLevel, group, message, args);
 
             if (group.isLogToLogcat()) {
-                logToLogcat(group.getTag(), logLevel, message, args);
+                logToLogcat(tr, group.getTag(), logLevel, message, args);
             }
 
             return;
@@ -628,7 +659,10 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         if (isProtoEnabled() || mAsyncInitInProgress) {
             long tsNanos = SystemClock.elapsedRealtimeNanos();
             final String stacktrace;
-            if (logLevel == LogLevel.WTF
+            final boolean isProvidedThrowable = tr != null;
+            if (tr != null) {
+                stacktrace = Log.getStackTraceString(tr);
+            } else if (logLevel == LogLevel.WTF
                     || mCollectStackTraceGroupCounts.getOrDefault(group.name(), 0) > 0) {
                 stacktrace = collectStackTrace();
             } else {
@@ -643,7 +677,8 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
 
             Runnable traceInBackground = () -> {
                 try {
-                    logToProto(logLevel, group, message, args, tsNanos, stacktrace);
+                    logToProto(logLevel, group, message, args, tsNanos, stacktrace,
+                            isProvidedThrowable);
                 } catch (RuntimeException e) {
                     // An error occurred during the logging process itself.
                     // Log this error along with information about the original log call.
@@ -672,19 +707,19 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             mSingleThreadedExecutor.execute(traceInBackground);
         }
         if (group.isLogToLogcat()) {
-            logToLogcat(group.getTag(), logLevel, message, args);
+            logToLogcat(tr, group.getTag(), logLevel, message, args);
         }
     }
 
-    private void logToProtoNative(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
-            @NonNull Message message, @Nullable Object[] args) {
+    private void logToProtoNative(@Nullable Throwable tr, @NonNull LogLevel logLevel,
+            @NonNull IProtoLogGroup group, @NonNull Message message, @Nullable Object[] args) {
         final int level = logLevel.ordinal() + 1;
         final Object[] argsSafety = args == null ? new Object[0] : args;
         if (message.mMessageHash != null) {
-            ProtoLogNative.log(level, group.getTag(), message.mMessageHash,
+            ProtoLogNative.log(tr, level, group.getTag(), message.mMessageHash,
                     message.getMessageMask(), argsSafety);
         } else {
-            ProtoLogNative.log(level, group.getTag(), message.getMessage(), argsSafety);
+            ProtoLogNative.log(tr, level, group.getTag(), message.getMessage(), argsSafety);
         }
     }
 
@@ -716,8 +751,8 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
     @NonNull
     abstract String getLogcatMessageString(@NonNull Message message);
 
-    private void logToLogcat(@NonNull String tag, @NonNull LogLevel level, @NonNull Message message,
-            @Nullable Object[] args) {
+    private void logToLogcat(@Nullable Throwable tr, @NonNull String tag, @NonNull LogLevel level,
+            @NonNull Message message, @Nullable Object[] args) {
         if (!mLogcatReady) {
             Log.w(LOG_TAG, "Trying to log a protolog message with hash "
                     + message.getMessageHash() + " to logcat before the service is ready to accept "
@@ -726,10 +761,10 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         }
 
         String messageString = getLogcatMessageString(message);
-        logToLogcat(tag, level, messageString, args);
+        logToLogcat(tr, tag, level, messageString, args);
     }
 
-    private void logToLogcat(@NonNull String tag, @NonNull LogLevel level,
+    private void logToLogcat(@Nullable Throwable tr, @NonNull String tag, @NonNull LogLevel level,
             @NonNull String messageString, @Nullable Object[] args) {
         String message;
         if (args != null) {
@@ -743,12 +778,12 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         } else {
             message = messageString;
         }
-        passToLogcat(tag, level, message);
+        passToLogcat(tr, tag, level, message);
     }
 
     private void logToProto(@NonNull LogLevel level, @NonNull IProtoLogGroup logGroup,
             @NonNull Message message, @Nullable Object[] args, long tsNanos,
-            @Nullable String stacktrace) {
+            @Nullable String stacktrace, boolean alwaysLogStacktrace) {
         mDataSource.trace(ctx -> {
             // Ensures the message we are logging here was added to the execution queue after this
             // tracing instance was started and before it was stopped.
@@ -787,7 +822,9 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
             }
 
             int internedStacktrace = 0;
-            if (tlsState.getShouldCollectStacktrace(logGroup.name())) {
+            boolean shouldGroupCollectStacktrace =
+                    tlsState.getShouldCollectStacktrace(logGroup.name());
+            if (stacktrace != null && (shouldGroupCollectStacktrace || alwaysLogStacktrace)) {
                 // Intern stackstraces before creating the trace packet for the proto message so
                 // that the interned stacktrace strings appear before in the trace to make the
                 // trace processing easier.
@@ -860,7 +897,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
                 }
             }
 
-            if (tlsState.getShouldCollectStacktrace(logGroup.name())) {
+            if (stacktrace != null && (shouldGroupCollectStacktrace || alwaysLogStacktrace)) {
                 os.write(STACKTRACE_IID, internedStacktrace);
             }
 
@@ -946,7 +983,7 @@ public abstract class PerfettoProtoLogImpl extends IProtoLogClient.Stub implemen
         return UUID.nameUUIDFromBytes(fullStringIdentifier.getBytes()).getMostSignificantBits();
     }
 
-    private static final int STACK_SIZE_TO_PROTO_LOG_ENTRY_CALL = 6;
+    private static final int STACK_SIZE_TO_PROTO_LOG_ENTRY_CALL = 7;
 
     @NonNull
     private String collectStackTrace() {

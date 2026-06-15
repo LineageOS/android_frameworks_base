@@ -56,8 +56,20 @@ public class ProtoLogImpl {
     }
 
     /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void d(@Nullable Throwable tr, IProtoLogGroup group, long messageHash,
+            long paramsMask, Object... args) {
+        getSingleInstance().log(tr, LogLevel.DEBUG, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
     public static void v(IProtoLogGroup group, long messageHash, long paramsMask, Object... args) {
         getSingleInstance().log(LogLevel.VERBOSE, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void v(@Nullable Throwable tr, IProtoLogGroup group, long messageHash,
+            long paramsMask, Object... args) {
+        getSingleInstance().log(tr, LogLevel.VERBOSE, group, messageHash, paramsMask, args);
     }
 
     /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
@@ -66,8 +78,20 @@ public class ProtoLogImpl {
     }
 
     /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void i(@Nullable Throwable tr, IProtoLogGroup group, long messageHash,
+            long paramsMask, Object... args) {
+        getSingleInstance().log(tr, LogLevel.INFO, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
     public static void w(IProtoLogGroup group, long messageHash, long paramsMask, Object... args) {
         getSingleInstance().log(LogLevel.WARN, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void w(@Nullable Throwable tr, IProtoLogGroup group, long messageHash,
+            long paramsMask, Object... args) {
+        getSingleInstance().log(tr, LogLevel.WARN, group, messageHash, paramsMask, args);
     }
 
     /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
@@ -76,9 +100,22 @@ public class ProtoLogImpl {
     }
 
     /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void e(@Nullable Throwable tr, IProtoLogGroup group, long messageHash,
+            long paramsMask, Object... args) {
+        getSingleInstance().log(tr, LogLevel.ERROR, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
     public static void wtf(
             IProtoLogGroup group, long messageHash, long paramsMask, Object... args) {
         getSingleInstance().log(LogLevel.WTF, group, messageHash, paramsMask, args);
+    }
+
+    /** Used by the ProtoLogTool, do not call directly - use {@code ProtoLog} class instead. */
+    public static void wtf(
+            @Nullable Throwable tr, IProtoLogGroup group, long messageHash, long paramsMask,
+            Object... args) {
+        getSingleInstance().log(tr, LogLevel.WTF, group, messageHash, paramsMask, args);
     }
 
     /**
