@@ -36,11 +36,14 @@ interface EditModeLayoutTabViewModel {
      */
     val selectedComponentForMove: QsShadeComponent?
 
-    /** Callback when a component is double tapped. */
-    fun onComponentDoubleTap(component: QsShadeComponent)
+    /** Callback when a movement is started on [component]. */
+    fun onStartMove(component: QsShadeComponent)
 
-    /** Callback when a component is tapped. */
-    fun onComponentTap(component: QsShadeComponent)
+    /** Callback when a movement is ended on [component]. */
+    fun onEndMove(component: QsShadeComponent)
+
+    /** Callback to cancel an ongoing move. */
+    fun cancelMove()
 
     /** Callback when [source] is moved to [target]'s position. */
     fun onMove(source: QsShadeComponent, target: QsShadeComponent?)

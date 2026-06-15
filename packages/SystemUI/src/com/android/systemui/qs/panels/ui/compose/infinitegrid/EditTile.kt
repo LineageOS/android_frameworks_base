@@ -41,6 +41,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.clipScrollableContainer
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.indication
@@ -116,6 +117,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
@@ -498,7 +500,19 @@ private fun EditTabsPager(
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) { page ->
             val tab = EditModeTabsViewModel.Tabs.getOrNull(page) ?: EditModeTab.EditingTab
-            content(tab)
+            // Because we are using beyondViewportPageCount to keep pages composed, we need to wrap
+            // each page in a focus group and stop navigation from switching to an offscreen page.
+            Box(
+                Modifier.focusGroup().focusProperties {
+                    onEnter = {
+                        if (page != pagerState.currentPage) {
+                            cancelFocusChange()
+                        }
+                    }
+                }
+            ) {
+                content(tab)
+            }
         }
 
         tabsComposer.Content(
