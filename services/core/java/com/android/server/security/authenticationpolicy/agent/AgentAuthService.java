@@ -19,6 +19,7 @@ package com.android.server.security.authenticationpolicy.agent;
 import static com.android.server.security.authenticationpolicy.agent.AgentSessionMap.Key;
 
 import static android.Manifest.permission.TEST_BIOMETRIC;
+
 import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -60,9 +61,13 @@ import com.android.server.security.authenticationpolicy.StrongAuthListener;
 import java.time.Clock;
 import java.time.Instant;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * This sub-service contains an internal authentication API for agents running on
@@ -86,6 +91,7 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     private final StrongAuthListener mStrongAuthListener;
 
     private LockSettingsInternal mLockSettings;
+    private PackageManager mPackageManager;
     private BiometricManager mBiometricManager;
     private KeyguardManager mKeyguardManager;
     private CompanionDeviceManager mCompanionDeviceManager;
@@ -119,24 +125,28 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         mHandler.post(() -> {
             final KeyguardManager keyguardManager =
                 Objects.requireNonNull(mContext.getSystemService(KeyguardManager.class));
+            final PackageManager packageManager = mContext.getPackageManager();
             start(Objects.requireNonNull(LocalServices.getService(LockSettingsInternal.class)),
+                    packageManager,
                     Objects.requireNonNull(mContext.getSystemService(BiometricManager.class)),
                     keyguardManager,
                     Objects.requireNonNull(mContext.getSystemService(CompanionDeviceManager.class)),
                     new CrossDeviceAuthenticatedMessageParser(
-                        mContext.getPackageManager(), keyguardManager, mClock),
+                        packageManager, keyguardManager, mClock),
                     ActivityManager.getCurrentUser());
         });
     }
 
     @VisibleForTesting
     void start(@NonNull LockSettingsInternal lockSettings,
+            @NonNull PackageManager packageManager,
             @NonNull BiometricManager biometricManager,
             @NonNull KeyguardManager keyguardManager,
             @NonNull CompanionDeviceManager companionDeviceManager,
             @NonNull CrossDeviceAuthenticatedMessageParser payloadHelper,
             @UserIdInt int initialUserId) {
         mLockSettings = lockSettings;
+        mPackageManager = packageManager;
         mBiometricManager = biometricManager;
         mKeyguardManager = keyguardManager;
         mCompanionDeviceManager = companionDeviceManager;
@@ -436,21 +446,15 @@ public class AgentAuthService implements AgentAuthServiceInternal {
                     "Message timestamp is expired: " + messageTime);
         }
 
-        // package checks
-        // TODO: expand this check with manifest info & signatures
-        if (!originatingPackage.equals(payload.getPackageName())) {
-            throw new CrossDeviceAuthenticationException(
-                    CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
-                    "Originating package does not match payload: " +
-                    payload.getPackageName() + " vs " + originatingPackage);
-        }
-
         // foreground check
         if (!payload.wasCallingPackageInForeground()) {
             throw new CrossDeviceAuthenticationException(
                     CrossDeviceAuthenticationException.ERROR_NOT_IN_FOREGROUND,
                     "Calling package was not in foreground at request time");
         }
+
+        // package & signature checks
+        verifyPackageAndSignaturesOrThrow(originatingPackage, payload);
 
         // device specific checks
         verifyDeviceStateOrThrow(request);
@@ -460,6 +464,69 @@ public class AgentAuthService implements AgentAuthServiceInternal {
 
         // return public facing message on success
         return mPayloadHelper.toMessage(payload);
+    }
+
+    private void verifyPackageAndSignaturesOrThrow(
+            String originatingPackage,
+            CrossDeviceAuthenticationSourceDeviceInfo payload)
+            throws CrossDeviceAuthenticationException {
+        try {
+            final String originatingCanonical = mPackageManager.currentToCanonicalPackageNames(
+                    new String[]{ originatingPackage })[0];
+            final String payloadCanonical = mPackageManager.currentToCanonicalPackageNames(
+                    new String[]{ payload.getPackageName() })[0];
+
+            if (!originatingCanonical.equals(payloadCanonical)) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                        "Originating package does not match payload: " +
+                        payload.getPackageName() + " (canonical: " + payloadCanonical + ") vs " +
+                        originatingPackage + " (canonical: " + originatingCanonical + ")");
+            }
+
+            final PackageInfo localPackageInfo = mPackageManager.getPackageInfo(
+                    originatingPackage,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES));
+
+            if (localPackageInfo == null || localPackageInfo.signingInfo == null) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                        "Failed to retrieve local package signing info for " + originatingPackage);
+            }
+
+            final Signature[] localSignatures = localPackageInfo.signingInfo.hasMultipleSigners()
+                    ? localPackageInfo.signingInfo.getApkContentsSigners()
+                    : localPackageInfo.signingInfo.getSigningCertificateHistory();
+
+            if (localSignatures == null || localSignatures.length == 0) {
+                 throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                        "No signatures found for local package " + originatingPackage);
+            }
+
+            final List<Signature> remoteSignatures = payload.getSignatures();
+            if (remoteSignatures == null || remoteSignatures.isEmpty()) {
+                 throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                        "No signatures found in payload for " + originatingPackage);
+            }
+
+            final Set<Signature> rSigs = Arrays.stream(localSignatures)
+                    .collect(Collectors.toSet());
+            final boolean signatureMatch = remoteSignatures.stream()
+                    .anyMatch(rSigs::contains);
+
+            if (!signatureMatch) {
+                throw new CrossDeviceAuthenticationException(
+                        CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                        "Signature mismatch for package " + originatingPackage);
+            }
+
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_INVALID_PACKAGE,
+                    "Package " + originatingPackage + " is not installed on this device", e);
+        }
     }
 
     private void verifyDeviceStateOrThrow(AgentSessionMap.Request request)
