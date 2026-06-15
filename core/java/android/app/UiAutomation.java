@@ -581,7 +581,7 @@ public final class UiAutomation {
     public void adoptShellPermissionIdentity() {
         try {
             // Calling out without a lock held.
-            mUiAutomationConnection.adoptShellPermissionIdentity(Process.myUid(), null);
+            mUiAutomationConnection.adoptShellPermissionIdentity(null);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
@@ -607,7 +607,7 @@ public final class UiAutomation {
     public void adoptShellPermissionIdentity(@Nullable String... permissions) {
         try {
             // Calling out without a lock held.
-            mUiAutomationConnection.adoptShellPermissionIdentity(Process.myUid(), permissions);
+            mUiAutomationConnection.adoptShellPermissionIdentity(permissions);
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
