@@ -102,7 +102,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
@@ -1190,6 +1189,7 @@ private fun ContentScope.Navigation(
                                         // can decide whether to accept the next
                                         // onValueChangeFinished or reject it if the drag was overly
                                         // vertical.
+                                        val touchSlop = viewConfiguration.touchSlop
                                         awaitPointerEventScope {
                                             var down: PointerInputChange? = null
                                             while (true) {
@@ -1218,19 +1218,26 @@ private fun ContentScope.Navigation(
                                                         val change = event.changes.last()
 
                                                         if (change.id == down?.id) {
-                                                            if (!isDrag) {
-                                                                val thumbX =
-                                                                    size.width * currentProgress
-                                                                // Add some forgiveness to hit
-                                                                // target by 20dp radius
-                                                                isDragStartedOnThumb =
-                                                                    abs(down.position.x - thumbX) <
-                                                                        20.dp.toPx()
-                                                            }
-                                                            isDrag = true
-                                                            if (isDragStartedOnThumb) {
-                                                                sliderDragDelta.value =
-                                                                    change.position - down.position
+                                                            val dragDistance =
+                                                                (change.position - down.position)
+                                                                    .getDistance()
+                                                            if (dragDistance > touchSlop) {
+                                                                if (!isDrag) {
+                                                                    val thumbX =
+                                                                        size.width * currentProgress
+                                                                    // Add some forgiveness to hit
+                                                                    // target by 20dp radius
+                                                                    isDragStartedOnThumb =
+                                                                        abs(
+                                                                            down.position.x - thumbX
+                                                                        ) < 20.dp.toPx()
+                                                                }
+                                                                isDrag = true
+                                                                if (isDragStartedOnThumb) {
+                                                                    sliderDragDelta.value =
+                                                                        change.position -
+                                                                            down.position
+                                                                }
                                                             }
                                                         }
                                                     }
