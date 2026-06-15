@@ -168,6 +168,9 @@ import com.android.wm.shell.pip2.phone.PipTransitionState
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.recents.RecentTasksController
 import com.android.wm.shell.recents.RecentsTransitionHandler
+import com.android.wm.shell.recents.RecentsTransitionStateListener
+import com.android.wm.shell.recents.RecentsTransitionStateListener.RecentsTransitionState
+import com.android.wm.shell.recents.RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
 import com.android.wm.shell.recents.RecentsTransitionStateTracker
 import com.android.wm.shell.shared.R as SharedR
 import com.android.wm.shell.shared.TransactionPool
@@ -383,6 +386,8 @@ class DesktopTasksController(
     val draggingTaskId
         get() = dragToDesktopTransitionHandler.draggingTaskId
 
+    @RecentsTransitionState private var recentsTransitionState = TRANSITION_STATE_NOT_RUNNING
+
     private lateinit var splitScreenController: SplitScreenController
     lateinit var freeformTaskTransitionStarter: FreeformTaskTransitionStarter
     // Launch cookie used to identify a drag and drop transition to fullscreen after it has begun.
@@ -428,6 +433,20 @@ class DesktopTasksController(
         updateCurrentUser(ActivityManager.getCurrentUser())
         desktopFullscreenRequestHandler.desktopTasksController = this
         dragToDesktopTransitionHandler.dragToDesktopStateListener = dragToDesktopStateListener
+        recentsTransitionHandler.addTransitionStateListener(
+            object : RecentsTransitionStateListener {
+                override fun onTransitionStateChanged(
+                    @RecentsTransitionState state: Int,
+                    displayId: Int,
+                ) {
+                    logV(
+                        "Recents transition state changed: %s",
+                        RecentsTransitionStateListener.stateToString(state),
+                    )
+                    recentsTransitionState = state
+                }
+            }
+        )
         dragAndDropController.addListener(this)
         desksOrganizer.addOnDesktopTaskInfoChangedListener { taskInfo ->
             onTaskInfoChanged(taskInfo)
@@ -4213,14 +4232,8 @@ class DesktopTasksController(
             return null
         }
         val windowingLayerChange = request.windowingLayerChange
-        val recentsTransitionState = recentsTransitionStateTracker.forDisplay(triggerTask.displayId)
-        val nonSyntheticRecentsAnimationRunning =
-            if (recentsTransitionState == null) {
-                false
-            } else {
-                recentsTransitionState.isRecentsTransitionAnimating() &&
-                    !recentsTransitionState.isSyntheticTransition()
-            }
+        val recentsAnimationRunning =
+            RecentsTransitionStateListener.isAnimating(recentsTransitionState)
         val isDragAndDropFullscreenTransition = taskContainsDragAndDropCookie(triggerTask)
         val shouldHandleRequest =
             when {
@@ -4228,8 +4241,8 @@ class DesktopTasksController(
                     reason = "triggerTask's display doesn't support desktop mode"
                     false
                 }
-                nonSyntheticRecentsAnimationRunning -> {
-                    reason = "non synthetic recents animation is running"
+                recentsAnimationRunning -> {
+                    reason = "recents animation is running"
                     false
                 }
                 request.flags.and(WindowManager.TRANSIT_FLAG_AVOID_MOVE_TO_FRONT) != 0 -> {
@@ -5150,59 +5163,24 @@ class DesktopTasksController(
                 addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
             runOnTransitStart?.invoke(transition)
             return wct
-        } else {
-            // At this point we know the fullscreen task launch is not moving to desktop, and also
-            // that it wasn't previously a desktop task. However it's possible a desk is active and
-            // needs to be deactivated.
-            val activeDeskId = repository.getActiveDeskId(task.displayId)
-            ProtoLog.d(
-                WM_SHELL_DESKTOP_MODE,
-                "%s: handleFullscreenTaskLaunch: task is not moving to desktop, activeDeskId=%d",
-                TAG,
-                activeDeskId,
-            )
-            // In any case, |addMoveToFullscreenChanges| will ensure the desk is deactivated if
-            // needed.
-            val wct = WindowContainerTransaction()
-            val runOnTransitStart =
-                addMoveToFullscreenChanges(
-                    wct = wct,
-                    taskInfo = task,
-                    exitAction = DeskExitAction.DEACTIVATE,
-                )
-            if (
-                shouldAnimateSlideDeskToFullscreen(
-                    triggerTask = task,
-                    requestType = requestType,
-                    isAnyDeskActive = activeDeskId != null,
-                    remoteTransition = remoteTransition,
-                )
-            ) {
-                // This branch is reached when a fullscreen task is opening and not a subject to
-                // desktop-first policy, e.g. new or existing task launch desktop task into a
-                // fullscreen one. The branch itself handles existing fullscreen task launches, all
-                // other cases will be passed down to other handlers.
-                desktopMixedTransitionHandler.addPendingMixedTransition(
-                    PendingMixedTransition.SlideFromDeskToFullscreen(transition)
-                )
-            } else {
-                // Otherwise the animation doesn't need to be handled by the mixed handler, it's
-                // probably going to be animated by the remote.
-            }
-            runOnTransitStart?.invoke(transition)
-            return wct
+        } else if (
+            Flags.enableTaskbarDeskToFullscreenSwitch() &&
+                isSwitchingFromDeskToFullscreen(task, requestType, remoteTransition)
+        ) {
+            // This branch is reached when a fullscreen task is opening and not a subject to
+            // desktop-first policy, e.g. new or existing task launch desktop task into a
+            // fullscreen one. The branch itself handles existing fullscreen task launches, all
+            // other cases will be passed down to other handlers.
+            return createSlideFromDeskToFullscreenTransition(task, transition)
         }
+        return null
     }
 
-    private fun shouldAnimateSlideDeskToFullscreen(
+    private fun isSwitchingFromDeskToFullscreen(
         triggerTask: RunningTaskInfo,
         @WindowManager.TransitionType requestType: Int,
-        isAnyDeskActive: Boolean,
         remoteTransition: RemoteTransition? = null,
     ): Boolean {
-        if (!Flags.enableTaskbarDeskToFullscreenSwitch()) {
-            return false
-        }
         val isHomeVisible =
             shellTaskOrganizer.getRunningTasks(triggerTask.displayId).any {
                 it.activityType == ACTIVITY_TYPE_HOME && it.isVisible
@@ -5211,25 +5189,49 @@ class DesktopTasksController(
         // To animate from a desk to fullscreen there must be a desk, either active or deactivated.
         // When we're at home in a desktop-first mode, we're in a state when the user sees an empty
         // desk.
+        val isAnyDeskActive = desksController.isAnyDeskActive(triggerTask.displayId)
         val isEmptyHomeDesk =
             isHomeVisible &&
                 rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(triggerTask.displayId)
         val isDesktopShown = isAnyDeskActive || isEmptyHomeDesk
-        val shouldAnimateSlide =
-            triggerTask.isFullscreen &&
-                TransitionUtil.isOpeningType(requestType) &&
-                isDesktopShown &&
-                remoteTransition == null
+
         ProtoLog.d(
             WM_SHELL_DESKTOP_MODE,
-            "shouldAnimateSlideDeskToFullscreen: isHomeVisible=%b, isAnyDeskActive=%b, " +
-                "isEmptyHomeDesk=%b -> shouldAnimateSlide=%b",
+            "isSwitchingFromDeskToFullscreen:" +
+                " isHomeVisible=%b, isAnyDeskActive=%b, isEmptyHomeDesk=%b",
             isHomeVisible,
             isAnyDeskActive,
             isEmptyHomeDesk,
-            shouldAnimateSlide,
         )
-        return shouldAnimateSlide
+        return triggerTask.isFullscreen &&
+            TransitionUtil.isOpeningType(requestType) &&
+            isDesktopShown &&
+            remoteTransition == null
+    }
+
+    private fun createSlideFromDeskToFullscreenTransition(
+        task: RunningTaskInfo,
+        transition: IBinder,
+    ): WindowContainerTransaction {
+        val wct = WindowContainerTransaction()
+        val exitAction =
+            getDeskExitAction(
+                triggerTaskId = task.taskId,
+                displayId = task.displayId,
+                userId = task.userId,
+                triggerSite = "createSlideFromDeskToFullscreenTransition",
+                forceExitDesktop = true,
+            )
+        val runOnTransitStart =
+            addMoveToFullscreenChanges(wct = wct, taskInfo = task, exitAction = exitAction)
+
+        desktopMixedTransitionHandler.addPendingMixedTransition(
+            PendingMixedTransition.SlideFromDeskToFullscreen(transition)
+        )
+
+        runOnTransitStart?.invoke(transition)
+
+        return wct
     }
 
     private fun shouldFreeformTaskLaunchSwitchToFullscreen(task: RunningTaskInfo): Boolean =
@@ -7539,11 +7541,11 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(taskInfo.userId)
         val inImmersive = repository.isTaskInFullImmersiveState(taskInfo.taskId)
         val requestingImmersive = taskInfo.requestingImmersive
-        val isRecentsTransitionRunning =
-            recentsTransitionStateTracker
-                .forDisplay(taskInfo.displayId)
-                ?.isRecentsTransitionRunning() ?: false
-        if (inImmersive && !requestingImmersive && !isRecentsTransitionRunning) {
+        if (
+            inImmersive &&
+                !requestingImmersive &&
+                !RecentsTransitionStateListener.isRunning(recentsTransitionState)
+        ) {
             logV(
                 "onTaskInfoChanged taskId=%d stopped requesting immersive," +
                     " breaking out of desktop-immersive mode",
