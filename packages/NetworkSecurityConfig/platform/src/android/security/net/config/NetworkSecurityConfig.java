@@ -21,8 +21,6 @@ import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_DISA
 import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_ENABLED;
 import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_OPPORTUNISTIC;
 
-import static com.android.org.conscrypt.net.flags.Flags.certificateTransparencyDefaultEnabled;
-
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -173,10 +171,8 @@ public final class NetworkSecurityConfig {
 
     /** Sets the NetworkSecurityPolicy for the associated TrustManager */
     void setNetworkSecurityPolicy(libcore.net.NetworkSecurityPolicy policy) {
-        if (certificateTransparencyDefaultEnabled()) {
-            getTrustManager().setNetworkSecurityPolicy(
-                    new ConscryptNetworkSecurityPolicy(policy));
-        }
+        getTrustManager().setNetworkSecurityPolicy(
+                new ConscryptNetworkSecurityPolicy(policy));
     }
 
     /** @hide */
@@ -231,9 +227,8 @@ public final class NetworkSecurityConfig {
                 defaultEnabled ->
                         defaultEnabled != null
                                 ? defaultEnabled
-                                : certificateTransparencyDefaultEnabled()
-                                        && CompatChanges.isChangeEnabled(
-                                                DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY));
+                                : CompatChanges.isChangeEnabled(
+                                        DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY));
     }
 
     /**
