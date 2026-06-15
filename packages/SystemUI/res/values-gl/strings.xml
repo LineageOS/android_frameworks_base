@@ -111,10 +111,11 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"O teu administrador de TI bloqueou a opción de facer capturas de pantalla"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Copiar"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Copiar a captura de pantalla no portapapeis"</string>
-    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
-    <skip />
+    <string name="screenshot_copied_label" msgid="8377141745994076903">"Copiouse a captura"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Editar"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Editar a captura de pantalla"</string>
+    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
+    <skip />
     <string name="screenshot_share_label" msgid="1653061117238861559">"Compartir"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Compartir captura de pantalla"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Capturar máis"</string>
@@ -503,8 +504,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Buscando dispositivos..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Non hai conexión Ethernet nin wifi"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Desconectar"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"Audio"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"O micrófono actual é"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Saída"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Entrada"</string>
@@ -525,6 +525,8 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Activando…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Aforro datos activo"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# dispositivo}other{# dispositivos}}"</string>
+    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
+    <skip />
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Lanterna"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Cámara en uso"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Intensidade da lanterna"</string>
@@ -1073,10 +1075,8 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Botón <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Inicio"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Volver"</string>
-    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
-    <skip />
-    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
-    <skip />
+    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"Máis brillo"</string>
+    <string name="keyboard_key_brightness_down" msgid="8349888216115897833">"Menos brillo"</string>
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Espazo"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Intro"</string>
@@ -1127,14 +1127,14 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"Ver aplicacións recentes"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Percorrer aplicacións recentes cara adiante"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Percorrer aplicacións recentes cara atrás"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Alternar o enfoque entre as ventás do sistema"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
     <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Abrir lista de aplicacións"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Abrir configuración"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Abrir o asistente dixital"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"Busca contextual"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"Punteiro máxico"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Pantalla de bloqueo"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Crear nota"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitarefa"</string>
@@ -1155,10 +1155,8 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Alternar escritorios"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Mover a ventá activa entre os escritorios"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Entrada"</string>
-    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
-    <skip />
-    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
-    <skip />
+    <string name="group_input_make_keyboard_brighter" msgid="4941465076004910118">"Aumentar a retroiluminación do teclado"</string>
+    <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Atenuar a retroiluminación do teclado"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Cambiar ao seguinte idioma"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Cambiar ao idioma anterior"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Acceder aos emojis"</string>
@@ -1245,8 +1243,10 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Mostrar iconas das notificacións que teñan baixa prioridade"</string>
     <string name="other" msgid="429768510980739978">"Outros"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"aumentar o tamaño do atallo"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"reducir o tamaño do atallo"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Quitar o atallo"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Colocar un atallo"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"activar o modo de posición"</string>
@@ -1255,6 +1255,10 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"anular a selección"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Engadir <xliff:g id="NAME">%1$s</xliff:g> á última posición"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Atallo xa engadido"</string>
+    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
+    <skip />
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Engadiuse o atallo"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Quitouse o atallo"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Editor de configuración rápida."</string>

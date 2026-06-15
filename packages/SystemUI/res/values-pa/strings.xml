@@ -111,10 +111,11 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"ਤੁਹਾਡੇ ਆਈ.ਟੀ. ਪ੍ਰਸ਼ਾਸਕ ਵੱਲੋਂ ਸਕ੍ਰੀਨਸ਼ਾਟ ਲੈਣ ਦੀ ਸੁਵਿਧਾ ਨੂੰ ਬਲਾਕ ਕੀਤਾ ਗਿਆ ਹੈ"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"ਕਾਪੀ ਕਰੋ"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"ਸਕ੍ਰੀਨਸ਼ਾਟ ਨੂੰ ਕਲਿੱਪਬੋਰਡ \'ਤੇ ਕਾਪੀ ਕਰੋ"</string>
-    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
-    <skip />
+    <string name="screenshot_copied_label" msgid="8377141745994076903">"ਸਕ੍ਰੀਨਸ਼ਾਟ ਕਾਪੀ ਕੀਤਾ"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"ਸਕ੍ਰੀਨਸ਼ਾਟ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
+    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
+    <skip />
     <string name="screenshot_share_label" msgid="1653061117238861559">"ਸਾਂਝਾ ਕਰੋ"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"ਸਕ੍ਰੀਨਸ਼ਾਟ ਸਾਂਝਾ ਕਰੋ"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"ਹੋਰ ਕੈਪਚਰ ਕਰੋ"</string>
@@ -503,8 +504,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"ਡੀਵਾਈਸ ਖੋਜੇ ਜਾ ਰਹੇ ਹਨ..."</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"ਕੋਈ Wi‑Fi ਜਾਂ ਈਥਰਨੈੱਟ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਹੈ"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"ਡਿਸਕਨੈਕਟ ਕਰੋ"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"ਆਡੀਓ"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"ਮੌਜੂਦਾ ਮਾਈਕ ਇਹ ਹੈ"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"ਆਊਟਪੁੱਟ"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"ਇਨਪੁੱਟ"</string>
@@ -525,6 +525,8 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"ਚਾਲੂ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"ਡਾਟਾ ਸੇਵਰ ਚਾਲੂ ਹੈ"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# ਡੀਵਾਈਸ}one{# ਡੀਵਾਈਸ}other{# ਡੀਵਾਈਸ}}"</string>
+    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
+    <skip />
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"ਫਲੈਸ਼ਲਾਈਟ"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"ਕੈਮਰਾ ਵਰਤੋਂ ਵਿੱਚ ਹੈ"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"ਫਲੈਸ਼ਲਾਈਟ ਦੀ ਤੀਬਰਤਾ"</string>
@@ -563,8 +565,7 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"ਸ਼ੁਰੂ ਕਰੋ"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"ਬੰਦ ਕਰੋ"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"ਬੱਗ ਰਿਪੋਰਟ"</string>
-    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
-    <skip />
+    <string name="qs_record_issue_input_events" msgid="8074666631205535896">"ਸਪਰਸ਼, ਮਾਊਸ ਅਤੇ ਕੀ-ਬੋਰਡ ਇਨਪੁੱਟ ਰਿਕਾਰਡ ਕਰੋ"</string>
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"ਤੁਹਾਡੇ ਡੀਵਾਈਸ ਦੀ ਕਿਹੜੀ ਸੁਵਿਧਾ ਪ੍ਰਭਾਵਿਤ ਹੋਈ ਸੀ?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"ਸਮੱਸਿਆ ਦੀ ਕਿਸਮ ਚੁਣੋ"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"ਸਕ੍ਰੀਨ ਰਿਕਾਰਡ"</string>
@@ -1073,10 +1074,8 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"ਬਟਨ <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Back"</string>
-    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
-    <skip />
-    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
-    <skip />
+    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"ਚਮਕ ਵਧਾਓ"</string>
+    <string name="keyboard_key_brightness_down" msgid="8349888216115897833">"ਚਮਕ ਘਟਾਓ"</string>
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Space"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Enter"</string>
@@ -1127,14 +1126,14 @@
     <string name="group_system_overview_open_apps" msgid="5659958952937994104">"ਹਾਲੀਆ ਐਪਾਂ ਦੇਖੋ"</string>
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"ਹਾਲ ਹੀ ਵਿੱਚ ਖੋਲ੍ਹੀਆਂ ਗਈਆਂ ਐਪਾਂ \'ਤੇ ਅੱਗੇ ਜਾਓ"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"ਹਾਲ ਹੀ ਵਿੱਚ ਖੋਲ੍ਹੀਆਂ ਗਈਆਂ ਐਪਾਂ \'ਤੇ ਵਾਪਸ ਜਾਓ"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus (6420133300692580552) -->
+    <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"ਸਿਸਟਮ ਵਿੰਡੋਆਂ ਵਿਚਕਾਰ ਫੋਕਸ ਬਦਲੋ"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
     <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"ਐਪਾਂ ਦੀ ਸੂਚੀ ਖੋਲ੍ਹੋ"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ਡਿਜੀਟਲ ਸਹਾਇਕ ਖੋਲ੍ਹੋ"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"ਸੰਦਰਭੀ ਖੋਜ"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"ਮੈਜਿਕ ਪੁਆਇੰਟਰ"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"ਲਾਕ ਸਕ੍ਰੀਨ"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"ਨੋਟ ਲਿਖੋ"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"ਮਲਟੀਟਾਸਕਿੰਗ"</string>
@@ -1155,10 +1154,8 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"ਵੱਖ-ਵੱਖ ਡੈਸਕਟਾਪਾਂ ਵਿਚਕਾਰ ਸਵਿੱਚ ਕਰੋ"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"ਕਿਰਿਆਸ਼ੀਲ ਵਿੰਡੋ ਨੂੰ ਇੱਕ ਤੋਂ ਦੂਜੇ ਡੈਸਕਟਾਪ \'ਤੇ ਲਿਜਾਓ"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"ਇਨਪੁੱਟ"</string>
-    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
-    <skip />
-    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
-    <skip />
+    <string name="group_input_make_keyboard_brighter" msgid="4941465076004910118">"ਕੀ-ਬੋਰਡ ਨੂੰ ਚਮਕਦਾਰ ਬਣਾਓ"</string>
+    <string name="group_input_dim_keyboard" msgid="3401082821962057718">"ਕੀ-ਬੋਰਡ ਦੀ ਚਮਕ ਘਟਾਓ"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"ਅਗਲੀ ਭਾਸ਼ਾ \'ਤੇ ਸਵਿੱਚ ਕਰੋ"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"ਪਿਛਲੀ ਭਾਸ਼ਾ \'ਤੇ ਸਵਿੱਚ ਕਰੋ"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"ਇਮੋਜੀ ਤੱਕ ਪਹੁੰਚ ਕਰੋ"</string>
@@ -1245,8 +1242,10 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"ਘੱਟ ਤਰਜੀਹ ਵਾਲੇ ਸੂਚਨਾ ਪ੍ਰਤੀਕਾਂ ਨੂੰ ਦਿਖਾਓ"</string>
     <string name="other" msgid="429768510980739978">"ਹੋਰ"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"ਟਾਇਲ ਦਾ ਆਕਾਰ ਵਧਾਓ"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"ਟਾਇਲ ਦਾ ਆਕਾਰ ਘਟਾਓ"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"ਟਾਇਲ ਹਟਾਓ"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"ਥਾਂ ਟਾਇਲ"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"ਪਲੇਸਮੈਂਟ ਮੋਡ ਚਾਲੂ ਕਰੋ"</string>
@@ -1255,6 +1254,10 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ਅਣਚੁਣਿਆ ਕਰੋ"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g> ਨੂੰ ਆਖਰੀ ਪੋਜੀਸ਼ਨ \'ਤੇ ਸ਼ਾਮਲ ਕਰੋ"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"ਟਾਇਲ ਨੂੰ ਪਹਿਲਾਂ ਹੀ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ"</string>
+    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
+    <skip />
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"ਟਾਇਲ ਨੂੰ ਸ਼ਾਮਲ ਕੀਤਾ ਗਿਆ"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"ਟਾਇਲ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਗਿਆ"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"ਤਤਕਾਲ ਸੈਟਿੰਗਾਂ ਸੰਪਾਦਕ।"</string>

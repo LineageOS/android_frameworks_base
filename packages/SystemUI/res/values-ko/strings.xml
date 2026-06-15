@@ -69,7 +69,7 @@
     <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"알 수 없는 제품(<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
     <string name="usb_authorization_allow" msgid="5517449937301874244">"허용"</string>
     <string name="usb_authorization_deny" msgid="8156333001876101456">"허용 안함"</string>
-    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 휴먼 인터페이스 기기(HID)에 액세스하도록 허용하시겠습니까?"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 인간 인터페이스 장치(HID)에 액세스하도록 허용하시겠습니까?"</string>
     <string name="hid_permission_dialog_message" msgid="5712410833213763837">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 다음 HID에 직접 액세스해야 합니다. 신뢰할 수 있는 앱인지 확인하세요. 한 번에 하나의 앱만 HID에 액세스할 수 있습니다."</string>
     <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"거부"</string>
     <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"이번만 허용"</string>
@@ -111,10 +111,11 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"IT 관리자가 스크린샷 촬영을 허용하지 않습니다."</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"복사"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"클립보드에 스크린샷 복사"</string>
-    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
-    <skip />
+    <string name="screenshot_copied_label" msgid="8377141745994076903">"스크린샷 복사됨"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"수정"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"스크린샷 수정"</string>
+    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
+    <skip />
     <string name="screenshot_share_label" msgid="1653061117238861559">"공유"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"스크린샷 공유"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"더 캡처하기"</string>
@@ -503,8 +504,7 @@
     <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"기기 검색 중…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Wi‑Fi 또는 이더넷 연결 없음"</string>
     <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"연결 해제"</string>
-    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
-    <skip />
+    <string name="quick_settings_audio_tile_detail_title" msgid="6372896496645656134">"오디오"</string>
     <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"현재 마이크:"</string>
     <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"출력"</string>
     <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"입력"</string>
@@ -525,6 +525,8 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"켜는 중..."</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"데이터 절약 모드"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{기기 #대}other{기기 #대}}"</string>
+    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
+    <skip />
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"손전등"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"카메라 사용 중"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"손전등 밝기"</string>
@@ -563,8 +565,7 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"시작"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"중지"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"버그 신고"</string>
-    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
-    <skip />
+    <string name="qs_record_issue_input_events" msgid="8074666631205535896">"터치, 마우스, 키보드 입력 기록"</string>
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"기기 경험의 어떤 부분에 영향이 있었나요?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"문제 유형 선택"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"화면 녹화"</string>
@@ -1073,10 +1074,8 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> 버튼"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"뒤로"</string>
-    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
-    <skip />
-    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
-    <skip />
+    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"밝기 높이기"</string>
+    <string name="keyboard_key_brightness_down" msgid="8349888216115897833">"밝기 낮추기"</string>
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Space"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Enter"</string>
@@ -1128,12 +1127,13 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"최근 앱 간 앞으로 순환"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"최근 앱 간 뒤로 순환"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"시스템 창 간에 포커스 순환"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"앱 목록 열기"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"설정 열기"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"디지털 어시스턴트 열기"</string>
     <string name="group_system_access_contextual_search" msgid="525635757621336007">"문맥 검색"</string>
-    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
-    <skip />
+    <string name="group_system_access_contextual_cursor" msgid="1326407815108422772">"매직 포인터"</string>
     <string name="group_system_lock_screen" msgid="7391191300363416543">"화면 잠금"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"메모 작성"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"멀티태스킹"</string>
@@ -1154,10 +1154,8 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"데스크톱 간에 이동"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"데스크톱 간 활성 창 이동"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"입력"</string>
-    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
-    <skip />
-    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
-    <skip />
+    <string name="group_input_make_keyboard_brighter" msgid="4941465076004910118">"키보드 더 밝게"</string>
+    <string name="group_input_dim_keyboard" msgid="3401082821962057718">"키보드 어둡게"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"다음 언어로 전환"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"이전 언어로 전환"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"이모티콘 열기"</string>
@@ -1244,8 +1242,10 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"우선순위가 낮은 알림 아이콘 표시"</string>
     <string name="other" msgid="429768510980739978">"기타"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"타일 크기 늘리기"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"타일 크기 줄이기"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"타일 삭제"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"타일 배치"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"배치 모드 사용 설정"</string>
@@ -1254,6 +1254,10 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"선택 해제"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"마지막 위치에 <xliff:g id="NAME">%1$s</xliff:g> 추가"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"타일이 이미 추가되어 있음"</string>
+    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
+    <skip />
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"타일 추가됨"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"타일 삭제됨"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"빠른 설정 편집기"</string>

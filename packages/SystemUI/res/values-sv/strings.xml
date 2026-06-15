@@ -111,10 +111,11 @@
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"Möjligheten att ta skärmbilder blockeras av IT-administratören"</string>
     <string name="screenshot_copy_label" msgid="3551237076438128722">"Kopiera"</string>
     <string name="screenshot_copy_description" msgid="2857172429942249976">"Kopiera skärmbilden till urklipp"</string>
-    <!-- no translation found for screenshot_copied_label (8377141745994076903) -->
-    <skip />
+    <string name="screenshot_copied_label" msgid="8377141745994076903">"Skärmbild kopierad"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Redigera"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Redigera skärmbild"</string>
+    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
+    <skip />
     <string name="screenshot_share_label" msgid="1653061117238861559">"Dela"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Dela skärmbild"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Fånga mer"</string>
@@ -524,6 +525,8 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Aktiverar …"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Databesparing på"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# enhet}other{# enheter}}"</string>
+    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
+    <skip />
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Fick­lampa"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Kameran används"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Ficklampans ljusstyrka"</string>
@@ -562,8 +565,7 @@
     <string name="qs_record_issue_start" msgid="2979831312582567056">"Starta"</string>
     <string name="qs_record_issue_stop" msgid="3531747965741982657">"Stoppa"</string>
     <string name="qs_record_issue_bug_report" msgid="8229031766918650079">"Felrapport"</string>
-    <!-- no translation found for qs_record_issue_input_events (8074666631205535896) -->
-    <skip />
+    <string name="qs_record_issue_input_events" msgid="8074666631205535896">"Spara inmatning med tryck, mus och tangentbord"</string>
     <string name="qs_record_issue_dropdown_header" msgid="5995983175678658329">"Vilken enhetsupplevelse påverkades?"</string>
     <string name="qs_record_issue_dropdown_prompt" msgid="2526949919167046219">"Välj problemtyp"</string>
     <string name="qs_record_issue_dropdown_screenrecord" msgid="6396141928484257626">"Skärminspelning"</string>
@@ -1072,10 +1074,8 @@
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"Knappen <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Start"</string>
     <string name="keyboard_key_back" msgid="4185420465469481999">"Tillbaka"</string>
-    <!-- no translation found for keyboard_key_brightness_up (1235009735967325237) -->
-    <skip />
-    <!-- no translation found for keyboard_key_brightness_down (8349888216115897833) -->
-    <skip />
+    <string name="keyboard_key_brightness_up" msgid="1235009735967325237">"Öka ljusstyrkan"</string>
+    <string name="keyboard_key_brightness_down" msgid="8349888216115897833">"Minska ljusstyrkan"</string>
     <string name="keyboard_key_tab" msgid="4592772350906496730">"Tab"</string>
     <string name="keyboard_key_space" msgid="6980847564173394012">"Blanksteg"</string>
     <string name="keyboard_key_enter" msgid="8633362970109751646">"Retur"</string>
@@ -1127,6 +1127,8 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Bläddra framåt bland de senaste apparna"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Bläddra bakåt bland de senaste apparna"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Växla fokus mellan systemfönster"</string>
+    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
+    <skip />
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Öppna applistan"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Öppna inställningarna"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Öppna digital assistent"</string>
@@ -1152,10 +1154,8 @@
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Flytta mellan skrivbord"</string>
     <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Flytta det aktiva fönstret mellan skrivbord"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Inmatning"</string>
-    <!-- no translation found for group_input_make_keyboard_brighter (4941465076004910118) -->
-    <skip />
-    <!-- no translation found for group_input_dim_keyboard (3401082821962057718) -->
-    <skip />
+    <string name="group_input_make_keyboard_brighter" msgid="4941465076004910118">"Gör tangentbordets belysning starkare"</string>
+    <string name="group_input_dim_keyboard" msgid="3401082821962057718">"Gör tangentbordets belysning svagare"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Byt till nästa språk"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Byt till föregående språk"</string>
     <string name="input_access_emoji" msgid="8105642858900406351">"Öppna emojis"</string>
@@ -1242,8 +1242,10 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Visa ikoner för aviseringar med låg prioritet"</string>
     <string name="other" msgid="429768510980739978">"Annat"</string>
-    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"öka rutans storlek"</string>
-    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"minska rutans storlek"</string>
+    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
+    <skip />
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Ta bort ruta"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Placera ruta"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"aktivera placeringsläge"</string>
@@ -1252,6 +1254,10 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"avmarkera"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Lägg till <xliff:g id="NAME">%1$s</xliff:g> på den sista platsen"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Kortet har redan lagts till"</string>
+    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
+    <skip />
+    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
+    <skip />
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Kortet har lagts till"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Kortet har tagits bort"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Redigerare för snabbinställningar."</string>
