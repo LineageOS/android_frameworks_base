@@ -27,6 +27,7 @@
 
 #include <mutex>
 #include <optional>
+#include <limits>
 
 #ifdef __ANDROID__  // Layoutlib does not support hardware acceleration
 
@@ -73,6 +74,8 @@ class PixelStorage;
 typedef void (*FreeFunc)(void* addr, void* context);
 
 static constexpr uint64_t UNDEFINED_BITMAP_ID = 0u;
+// equivalent to -1 for mSourceId in Java whose data type is long.
+static constexpr uint64_t UNDEFINED_SOURCE_ID = std::numeric_limits<uint64_t>::max();
 
 class Bitmap : public SkPixelRef {
 public:
@@ -109,7 +112,9 @@ public:
                                     BitmapPalette palette);
 #endif
     static sk_sp<Bitmap> createFrom(const SkImageInfo& info, size_t rowBytes, int fd, void* addr,
-                                    size_t size, bool readOnly);
+                                    size_t size, bool readOnly,
+                                    uint64_t id = UNDEFINED_BITMAP_ID,
+                                    uint64_t sourceId = UNDEFINED_SOURCE_ID);
     static sk_sp<Bitmap> createFrom(const SkImageInfo&, SkPixelRef&);
 
     int rowBytesAsPixels() const { return rowBytes() >> mInfo.shiftPerPixel(); }
@@ -128,6 +133,18 @@ public:
         return OoprNodeHandle{.id = mId, .kind = kOoprNodeKind_HwuiBitmap};
     }
 #endif
+
+    uint64_t getSourceId() const { return mSourceId; }
+    void setSourceId(uint64_t sourceId) { mSourceId = sourceId; }
+
+    /**
+     * Returns the global identity of the bitmap for shared memory deduplication.
+     * If the bitmap was unparceled from a source, it returns the source's original ID.
+     * Otherwise, it returns this bitmap's local ID.
+     */
+    uint64_t getSharedId() const {
+        return mSourceId != UNDEFINED_SOURCE_ID ? mSourceId : mId;
+    }
 
     void getSkBitmap(SkBitmap* outBitmap);
 
@@ -207,12 +224,13 @@ public:
   static bool compress(const SkBitmap& bitmap, JavaCompressFormat format,
                        int32_t quality, SkWStream* stream);
 private:
-    static sk_sp<Bitmap> allocateAshmemBitmap(size_t size, const SkImageInfo& i, size_t rowBytes);
+    static sk_sp<Bitmap> allocateAshmemBitmap(size_t size, const SkImageInfo& i, size_t rowBytes,
+                                              uint64_t sourceId = UNDEFINED_SOURCE_ID);
 
     Bitmap(void* address, size_t allocSize, const SkImageInfo& info, size_t rowBytes);
     Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info);
     Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info, size_t rowBytes,
-           uint64_t id = UNDEFINED_BITMAP_ID);
+           uint64_t id = UNDEFINED_BITMAP_ID, uint64_t sourceId = UNDEFINED_SOURCE_ID);
 #ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
     Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes,
            BitmapPalette palette);
@@ -261,6 +279,8 @@ private:
     sk_sp<SkImage> mImage;  // Cache is used only for HW Bitmaps with Skia pipeline.
 
     uint64_t mId;                // unique ID for this bitmap
+    // source Id where this bitmap is orignated from
+    uint64_t mSourceId = UNDEFINED_SOURCE_ID;
     static uint64_t getId(PixelStorageType type);
 
     // for tracing total number and memory usage of bitmaps
