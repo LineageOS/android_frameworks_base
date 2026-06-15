@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Menedżer urządzeń wirtualnych"</string>
     <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Zezwolić aplikacji &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na korzystanie z automatyzacji ekranu z użyciem aplikacji &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Aplikacja <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> będzie mogła wyświetlać zawartość ekranu tej aplikacji i wchodzić z nią w interakcje, aby pomagać w wykonywaniu zadań, nawet gdy działa w tle"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Aplikacja <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> będzie mogła wyświetlać zawartość ekranu tej aplikacji i wchodzić z nią w interakcje, aby pomagać w wykonywaniu zadań, nawet gdy będzie działać w tle"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Tylko tym razem"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Nie zezwalaj"</string>
     <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Zawsze zezwalaj"</string>

@@ -18,11 +18,11 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="1092971641119916701">"Virtual Device Manager"</string>
-    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"‏לתת לאפליקציה &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; הרשאה להשתמש באינטראקציה אוטומטית עם התוכן במסך עם &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"האפליקציה <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> תוכל לראות את תוכן המסך של האפליקציה הזו ולקיים איתו אינטראקציה כדי לעזור לך במשימות, גם כשהאפליקציה פועלת ברקע"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"‏לתת לאפליקציה &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; הרשאה להפעיל משימות אוטומטיות במסך עם &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"אפליקציית <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> תוכל לראות את התוכן במסך של האפליקציה הזו ולעזור לך במשימות, גם כשהאפליקציה פועלת ברקע"</string>
     <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"רק הפעם"</string>
     <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"אין אישור"</string>
-    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"אישור לתמיד"</string>
+    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"אישור קבוע"</string>
     <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"האפליקציה <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> משתמשת באפליקציה <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
     <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"אם האפליקציה <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> תעצור עכשיו, יכול להיות שההתקדמות שלה תימחק באפליקציית <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>.<xliff:g id="EMPTY_LINE">
 
