@@ -26,7 +26,6 @@ import android.app.StatusBarManager.DISABLE_NONE
 import android.app.StatusBarManager.DISABLE_NOTIFICATION_ALERTS
 import android.app.StatusBarManager.DISABLE_NOTIFICATION_ICONS
 import android.app.StatusBarManager.DISABLE_SYSTEM_INFO
-import com.android.systemui.Flags
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.statusbar.disableflags.DisableFlagsLogger
@@ -51,24 +50,12 @@ data class DisableFlagsModel(
 
     /** Returns true if the shade is allowed based on the flags. */
     fun isShadeEnabled(): Boolean {
-        val isExpandDisabled =
-            if (Flags.blockShadeOnLockscreenDuringProvisioning()) {
-                (disable1 and DISABLE_EXPAND) != 0
-            } else {
-                false
-            }
-        return !isExpandDisabled && (disable2 and DISABLE2_NOTIFICATION_SHADE) == 0
+        return (disable1 and DISABLE_EXPAND) == 0 && (disable2 and DISABLE2_NOTIFICATION_SHADE) == 0
     }
 
     /** Returns true if full quick settings are allowed based on the flags. */
     fun isQuickSettingsEnabled(): Boolean {
-        val isExpandDisabled =
-            if (Flags.blockShadeOnLockscreenDuringProvisioning()) {
-                (disable1 and DISABLE_EXPAND) != 0
-            } else {
-                false
-            }
-        return !isExpandDisabled && (disable2 and DISABLE2_QUICK_SETTINGS) == 0
+        return (disable1 and DISABLE_EXPAND) == 0 && (disable2 and DISABLE2_QUICK_SETTINGS) == 0
     }
 
     val isClockEnabled = (disable1 and DISABLE_CLOCK) == 0
