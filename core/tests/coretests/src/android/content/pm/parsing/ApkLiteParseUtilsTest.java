@@ -59,6 +59,10 @@ import java.io.OutputStream;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import android.permission.flags.Flags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 
 @Presubmit
 public class ApkLiteParseUtilsTest {
@@ -85,6 +89,34 @@ public class ApkLiteParseUtilsTest {
     private static final long TEST_SDK1_VERSION = 1;
     private static final String TEST_SDK2_NAME = "com.test.sdk2";
     private static final long TEST_SDK2_VERSION = 2;
+    private static final String TEST_APP_WITH_DEVICE_ADMIN = "CtsAdminApp.apk";
+    private static final String TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS =
+            "CtsInstallerCujTestRegisteredAppStoreApp.apk";
+    private static final String TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_PERMISSION =
+            "CtsInstallerCujTestRegisteredAppStoreMissingPermissionApp.apk";
+    private static final String TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_LOW_TARGET_SDK =
+            "CtsInstallerCujTestRegisteredAppStoreLowTargetSdkApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_RECEIVER =
+            "CtsInstallerCujTestRegisteredAppStoreMissingReceiverApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_LAUNCHER =
+            "CtsInstallerCujTestRegisteredAppStoreMissingLauncherApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_SHOW_APP_INFO =
+            "CtsInstallerCujTestRegisteredAppStoreMissingShowAppInfoApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_SESSION_DETAILS =
+            "CtsInstallerCujTestRegisteredAppStoreMissingSessionDetailsApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_POST_NOTIFICATIONS =
+            "CtsInstallerCujTestRegisteredAppStoreMissingPostNotificationsApp.apk";
+    private static final String
+            TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_INSTALL_PERMISSIONS =
+            "CtsInstallerCujTestRegisteredAppStoreMissingInstallPermissionsApp.apk";
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final PackageParser2 mPackageParser2 = new PackageParser2(
             null, null, null, new FakePackageParser2Callback());
@@ -237,6 +269,180 @@ public class ApkLiteParseUtilsTest {
                 .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
         assertThat(result.isError()).isTrue();
         assertThat(result.getErrorMessage()).contains("Bad uses-sdk-library declaration");
+    }
+
+    @Test
+    public void testParseApkLite_isHasDeviceAdminReceiver()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(TEST_APP_WITH_DEVICE_ADMIN);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isHasDeviceAdminReceiver()).isTrue();
+    }
+
+    @Test
+    public void testParseApkLite_isHasDeviceAdminReceiver_missingPermission()
+            throws Exception {
+        // Just use an app the doesn't have device admin receiver.
+        File apkFile = copyApkToTmpDir(TEST_APP_USING_STATIC_LIB);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isHasDeviceAdminReceiver()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isTrue();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_flagDisabled()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingPermission()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_PERMISSION);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_lowTargetSdk()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_LOW_TARGET_SDK);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingReceiver()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_RECEIVER);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingLauncher()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_LAUNCHER);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingShowAppInfo()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_SHOW_APP_INFO);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingSessionDetails()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_SESSION_DETAILS);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingPostNotifications()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_POST_NOTIFICATIONS);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REGISTERED_APP_STORE)
+    public void testParseApkLite_isRegisteredAppStoreCandidate_missingInstallPermissions()
+            throws Exception {
+        File apkFile = copyApkToTmpDir(
+                TEST_APP_WITH_REGISTERED_APP_STORE_ELEMENTS_MISSING_INSTALL_PERMISSIONS);
+        ParseResult<ApkLite> result = ApkLiteParseUtils
+                .parseApkLite(ParseTypeImpl.forDefaultParsing().reset(), apkFile, 0);
+
+        assertThat(result.isError()).isFalse();
+        ApkLite baseApk = result.getResult();
+
+        assertThat(baseApk.isRegisteredAppStoreCandidate()).isFalse();
     }
 
     private String getPackageCertDigest(String packageName) throws Exception {
