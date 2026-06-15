@@ -5112,8 +5112,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
                     false /* checkShell */, "clear application data");
+            // If the caller is not system, check if the package has App Lock enabled.
+            // The internal wrapper isPackageAppLockEnabledInternal which uses Process.myUid() is
+            // called to bypass the calling UID check since this is an internal operation.
             if (android.security.Flags.appLockApis() && android.security.Flags.appLockCore()
-                    && callingUid != SYSTEM_UID && isPackageAppLockEnabled(packageName, userId)) {
+                    && callingUid != SYSTEM_UID
+                    && isPackageAppLockEnabledInternal(snapshot, packageName, userId)) {
                 if (observer != null) {
                     mHandler.post(() -> {
                         try {
@@ -7794,10 +7798,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 return false;
             }
             final Computer snapshot = snapshotComputer();
-            // Use Process.myUid here because this is the PackageManagerInternal implementation, it
-            // isn't called outside of system_server
-            return mAppLockPackageHelper.isPackageAppLockEnabled(snapshot, packageName, userId,
-                    Process.myUid());
+            // Calling the internal wrapper is safe here because this is the PackageManagerInternal
+            // implementation, which isn't called outside of system_server.
+            return isPackageAppLockEnabledInternal(snapshot, packageName, userId);
         }
 
         @Override
@@ -8922,5 +8925,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     @Nullable
     public String getSystemAppUpdateOwnerPackageName(String packageName) {
         return mInjector.getSystemConfig().getSystemAppUpdateOwnerPackageName(packageName);
+    }
+
+    /**
+     * Wrapper for {@link AppLockPackageHelper#isPackageAppLockEnabled} passing Process.myUid().
+     * This is for internal usage only and should be used with caution as it bypasses the calling
+     * UID check.
+     */
+    @VisibleForTesting
+    boolean isPackageAppLockEnabledInternal(Computer snapshot, String packageName, int userId) {
+        return mAppLockPackageHelper.isPackageAppLockEnabled(snapshot, packageName, userId,
+                /* callingUid= */ Process.myUid());
     }
 }
