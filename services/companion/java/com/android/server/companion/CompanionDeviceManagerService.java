@@ -101,6 +101,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ExceptionUtils;
+import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.content.PackageMonitor;
@@ -175,6 +176,10 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CrossDeviceSyncService mCrossDeviceSyncService;
     private final Object mPackageLock = new Object();
 
+    private final CompanionMessageServiceCatalog mMessageServiceCatalog;
+    private final CompanionMessageServiceMonitor mMessageServiceMonitor;
+    private final CompanionMessageProcessor mMessageProcessor;
+
     public CompanionDeviceManagerService(Context context) {
         super(context);
 
@@ -245,6 +250,14 @@ public class CompanionDeviceManagerService extends SystemService {
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
 
         mCrossDeviceSyncService = new CrossDeviceSyncServiceImpl(getContext());
+
+        mMessageServiceCatalog = new CompanionMessageServiceCatalog(context);
+        mMessageServiceMonitor =
+                new CompanionMessageServiceMonitor(
+                        mMessageServiceCatalog, FgThread.get().getExecutor());
+        mMessageProcessor =
+                new CompanionMessageProcessor(
+                        context, mTransportManager, mMessageServiceCatalog, mAssociationStore);
     }
 
     @Override
@@ -285,6 +298,12 @@ public class CompanionDeviceManagerService extends SystemService {
                 mCrossDeviceSyncService.onCreate();
                 LocalServices.addService(CrossDeviceSyncService.class, mCrossDeviceSyncService);
             }
+            if (Flags.messageReceiver()) {
+                mMessageServiceCatalog.registerComponentsForAllPackages();
+                mMessageServiceMonitor.register(
+                        context, FgThread.get().getLooper(), UserHandle.ALL, true);
+                mMessageProcessor.init();
+            }
         }
     }
 
@@ -315,6 +334,14 @@ public class CompanionDeviceManagerService extends SystemService {
         });
     }
 
+    @Override
+    public void onUserStopped(@NonNull TargetUser user) {
+        if (!Flags.messageReceiver()) return;
+
+        final int userId = user.getUserIdentifier();
+        mMessageProcessor.onUserStopped(userId);
+    }
+
     private void onPackageRemoveOrDataClearedInternal(
             @UserIdInt int userId, @NonNull String packageName) {
         // Clear all associations for the package.
@@ -336,6 +363,9 @@ public class CompanionDeviceManagerService extends SystemService {
             mObservableUuidStore.removeObservableUuid(userId, uuid.uuid(), packageName);
         }
         mCompanionExemptionProcessor.removePackage(userId, packageName);
+        if (Flags.messageReceiver()) {
+            mMessageProcessor.onPackageRemoved(userId, packageName);
+        }
     }
 
     private void onPackageModifiedInternal(@UserIdInt int userId, @NonNull String packageName) {
