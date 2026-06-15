@@ -1031,22 +1031,6 @@ class SupervisionServiceTest {
         assertFailsWith<SecurityException> { setUserRestriction() }
     }
 
-    private fun setUserRestriction() {
-        service.setUserRestrictionForUser(
-            USER_ID,
-            UserManager.DISALLOW_ADD_USER,
-            /* enabled= */ false,
-        )
-
-        verify(mockDpmInternal)
-            .setUserRestrictionForUser(
-                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-                eq(UserManager.DISALLOW_ADD_USER),
-                eq(false),
-                eq(USER_ID),
-            )
-    }
-
     @Test
     fun setSupervisionRecoveryInfo_noPermission_throwsException() {
         injector.setCallingUid(9876)
@@ -1126,6 +1110,1039 @@ class SupervisionServiceTest {
 
         verify(mockPackageManagerInternal)
             .unsuspendForSuspendingPackage(eq(packageName), eq(USER_ID), eq(USER_ID))
+    }
+
+    @Test
+    fun clearPackageSuspensions_unsuspendsSupervisionPackages() {
+        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
+        for ((role, packageName) in supervisionRoleHolders) {
+            setRoleHoldersAsUser(role, UserHandle.of(USER_ID), listOf(packageName))
+        }
+
+        setSupervisionEnabledForUser(USER_ID, false)
+
+        for (packageName in supervisionRoleHolders.values) {
+            verify(mockPackageManagerInternal)
+                .unsuspendForSuspendingPackage(eq(packageName), eq(USER_ID), eq(USER_ID))
+        }
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    fun clearPackageSuspensions_noSupervisionPackages_doesNothing() {
+        setSupervisionEnabledForUser(USER_ID, false)
+
+        verify(mockPackageManagerInternal, never())
+            .unsuspendForSuspendingPackage(any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun clearPackageSuspensions_noSupervisionPackages_unsuspendsSystemEntityPackages() {
+        setSupervisionEnabledForUser(USER_ID, false)
+
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
+    fun canLaunchPinRecovery_noEmailAndAlternativeRecoveryMethods_returnsFalse() {
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
+        assertThat(service.canLaunchPinRecovery(USER_ID)).isFalse()
+    }
+
+    @Test
+    fun canLaunchPinRecovery_hasPendingEmailButNoAlternativeRecoveryMethods_returnsTrue() {
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
+        setSupervisionRecoveryInfo(state = STATE_PENDING)
+        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
+    fun canLaunchPinRecovery_hasVerifiedEmailButNoAlternativeRecoveryMethods_returnsTrue() {
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
+    fun canLaunchPinRecovery_noEmailButHasAlternativeRecoveryMethods_returnsTrue() {
+        val supervisionPackage = "com.example.supervisionapp"
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage),
+        )
+        mockSupervisionApprovalActivity(supervisionPackage)
+
+        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun setPolicy_packagePolicyTypeBlocked_unsuspendsAndHidesPackage() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun setPolicy_packagePolicyTypeAllowed_unsuspendsAndUnhidesPackage() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        mockApplicationInfo(PACKAGE_NAME)
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(2).toMillis())
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_TIME_LIMIT_BUILDER.setTimeLimit(Duration.ofHours(1)).build(),
+            expectedSuspended = true,
+            expectedHidden = false,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    fun setPolicy_packagePolicyTypeBlocked_withoutPackageUsageApis_doesNotUnsuspendPackage() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    fun setPolicy_packagePolicyTypeAllowed_withoutPackageUsageApis_doesNotUnsuspendPackage() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyBlocked_sendsNotification() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // The app will be hidden after the policy is set.
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
+
+        // The policy is set to blocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
+
+        // After the policy is set, the app is hidden.
+        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
+
+        // A notification is sent since the app is hidden.
+        verifyApplicationHiddenNotification(
+            PACKAGE_NAME,
+            hidden = true,
+            expectedIntent = getSupervisionSettingsIntent(),
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyBlocked_noPendingNotification_doesNotSendNotification() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // The app will be hidden after the policy is set.
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
+
+        // The policy is set to blocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
+
+        // Verify that hasPendingNotification is true, then manually set it to false.
+        val policyData = getPolicyData(policy)
+        assertThat(policyData?.hasPendingNotification).isTrue()
+        policyData?.hasPendingNotification = false
+        // After the policy is set, the app is hidden.
+        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
+
+        // No notification is sent.
+        verify(mockNotificationManager, never())
+            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyUnblocked_sendsNotification() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // The app will not be hidden after the policy is set.
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = false)
+        val launchIntent = mockPackageLaunchIntent(PACKAGE_NAME)
+
+        // The policy is set to unblocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
+
+        // After the policy is set, the app is unhidden.
+        simulatePackageAppeared(PACKAGE_NAME, USER_ID)
+
+        // A notification is sent since the app is unhidden.
+        verifyApplicationHiddenNotification(
+            PACKAGE_NAME,
+            hidden = false,
+            expectedIntent = launchIntent,
+        )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyUnblocked_noAppIntent_notificationHasNoIntent() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // The app will not be hidden after the policy is set.
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = false)
+        mockPackageLaunchIntent(PACKAGE_NAME, launchIntent = null)
+
+        // The policy is set to unblocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
+
+        // After the policy is set, the app is unhidden.
+        simulatePackageAppeared(PACKAGE_NAME, USER_ID)
+
+        // A notification is sent since the app is unhidden.
+        verifyApplicationHiddenNotification(PACKAGE_NAME, hidden = false, expectedIntent = null)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyBlocked_packageNotFound_doesNotSendNotification() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // The app will be hidden after the policy is set.
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
+        // But then, the app is not found.
+        whenever(
+                mockPackageManager.getApplicationInfoAsUser(
+                    PACKAGE_NAME,
+                    PackageManager.MATCH_UNINSTALLED_PACKAGES,
+                    UserHandle.of(USER_ID),
+                )
+            )
+            .thenThrow(PackageManager.NameNotFoundException())
+
+        // The policy is set to blocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
+
+        // The package disappeared callback is received for some reason.
+        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
+
+        // No notification is sent since the app is not found.
+        verify(mockNotificationManager, never())
+            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_packagePolicyUnblocked_stillHidden_doesNotSendNotification() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // triggerBootCompleted() is required for the PackageMonitor to be registered.
+        triggerBootCompleted()
+        // Even after policy is set, the app will still be hidden
+        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
+
+        // The policy is set to unblocked.
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_ALLOWED,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
+
+        // The package disappeared callback is received for some reason.
+        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
+
+        // No notification is sent since the app is still hidden.
+        verify(mockNotificationManager, never())
+            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun getPolicies_returnsExpectedPolicies() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+
+        // Verify that when no policies are set, an empty list is returned.
+        val policies = service.getPolicies(USER_ID)
+        assertThat(policies).isEmpty()
+
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
+
+        val policiesAfterInsertion = service.getPolicies(USER_ID)
+        assertThat(policiesAfterInsertion).containsExactly(policy)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_nonSystemCallerWithoutPermission_throwsSecurityException() {
+        injector.setCallingUid(1234) // Non-system uid.
+        context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
+
+        assertFailsWith<SecurityException> { service.setPolicy(USER_ID, PACKAGE_POLICY_BLOCKED) }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun setPolicy_supervisionDisabled_throwsIllegalStateException() {
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+
+        assertFailsWith<IllegalStateException> {
+            service.setPolicy(USER_ID, PACKAGE_POLICY_BLOCKED)
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun getPolicies_nonSystemCallerWithoutPermission_throwsSecurityException() {
+        injector.setCallingUid(1234) // Non-system uid.
+        context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
+
+        assertFailsWith<SecurityException> { service.getPolicies(USER_ID) }
+    }
+
+    @Test
+    fun hasValidRecoveryMethod_noVerifiedEmailAndAlternativeRecoveryMethods_returnsFalse() {
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
+        setSupervisionRecoveryInfo(state = STATE_PENDING)
+        assertThat(service.hasValidRecoveryMethod(USER_ID)).isFalse()
+    }
+
+    @Test
+    fun hasValidRecoveryMethod_hasVerifiedEmailButNoAlternativeRecoveryMethods_returnsTrue() {
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+        assertThat(service.hasValidRecoveryMethod(USER_ID)).isTrue()
+    }
+
+    @Test
+    fun hasValidRecoveryMethod_noVerifiedEmailButHasAlternativeRecoveryMethods_returnsTrue() {
+        val supervisionPackage = "com.example.supervisionapp"
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage),
+        )
+        mockSupervisionApprovalActivity(supervisionPackage)
+        whenever(mockPackageManager.getComponentEnabledSetting(any()))
+            .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+        setSupervisionRecoveryInfo(state = STATE_PENDING)
+
+        assertThat(service.hasValidRecoveryMethod(USER_ID)).isTrue()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun onDisableSupervision_clearsPolicies() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val policy =
+            setAndVerifyPackagePolicy(
+                PACKAGE_POLICY_BLOCKED,
+                expectedSuspended = false,
+                expectedHidden = true,
+            )
+
+        assertThat(service.getUserDataLocked(USER_ID).policies).isNotEmpty()
+
+        setSupervisionEnabledForUser(USER_ID, false)
+    }
+
+    @Test
+    fun querySupervisionApprovalActivities_returnsEnabledActivities() {
+        val supervisionPackage = "com.example.supervisionapp"
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage),
+        )
+        val resolveInfo1 =
+            supervisionApprovalActivityResolveInfo(supervisionPackage, "Use supervision app")
+        val resolveInfo2 =
+            supervisionApprovalActivityResolveInfo(
+                supervisionPackage,
+                "Use another supervision app",
+            )
+        mockSupervisionApprovalActivities(supervisionPackage, listOf(resolveInfo1, resolveInfo2))
+
+        val result = service.querySupervisionApprovalActivities(USER_ID)
+
+        assertThat(result).containsExactly(resolveInfo1, resolveInfo2).inOrder()
+    }
+
+    @Test
+    fun getUsersThatRequirePlatformCredential_usersHaveNoSupervisionRoleHolders_returnsUsers() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
+        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), emptyList())
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID_SECONDARY),
+            emptyList(),
+        )
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
+            .thenReturn(
+                listOf(
+                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
+                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
+                )
+            )
+
+        val result = service.getUsersThatRequirePlatformCredential()
+
+        assertThat(result).hasSize(2)
+        assertThat(result.map { it.id }).containsExactly(USER_ID, USER_ID_SECONDARY)
+    }
+
+    @Test
+    fun getUsersThatRequirePlatformCredential_multipleRoleHolders_onlyOneRoleHolderHasSupervisionActivity_returnsUser() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+
+        val supervisionPackage = "com.example.supervisionapp"
+        val supervisionPackage2 = "com.example.supervisionapp2"
+
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage, supervisionPackage2),
+        )
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
+            .thenReturn(listOf(UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE)))
+        // Only return a supervision activity for one supervision package.
+        mockSupervisionApprovalActivity(supervisionPackage)
+
+        val result = service.getUsersThatRequirePlatformCredential()
+
+        assertThat(result.map { it.id }).containsExactly(USER_ID)
+    }
+
+    @Test
+    fun getUsersThatRequirePlatformCredential_returnsUsersWithNoSupervisionActivities() {
+        val supervisionPackage = "com.example.supervisionapp"
+        val supervisionPackage2 = "com.example.supervisionapp2"
+
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage),
+        )
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID_SECONDARY),
+            listOf(supervisionPackage2),
+        )
+
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
+            .thenReturn(
+                listOf(
+                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
+                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
+                )
+            )
+        // Only return a supervision activity for one supervision package.
+        mockSupervisionApprovalActivity(supervisionPackage)
+
+        val result = service.getUsersThatRequirePlatformCredential()
+
+        assertThat(result).hasSize(1)
+        assertThat(result.map { it.id }).containsExactly(USER_ID_SECONDARY)
+    }
+
+    @Test
+    fun getUsersThatRequirePlatformCredential_filtersOutUnsupervisedUsers() {
+        val supervisionPackage = "com.example.supervisionapp"
+
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, false)
+        setRoleHoldersAsUser(
+            RoleManager.ROLE_SUPERVISION,
+            UserHandle.of(USER_ID),
+            listOf(supervisionPackage),
+        )
+
+        // Set up 2 users on the device
+        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
+            .thenReturn(
+                listOf(
+                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
+                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
+                )
+            )
+        // Return no supervision approval activity for supervised user
+        whenever(
+                mockPackageManager.queryIntentActivities(
+                    argThat { intent: Intent ->
+                        intent.action == SupervisionManager.ACTION_CONFIRM_SUPERVISION_APPROVAL &&
+                            intent.`package` == supervisionPackage
+                    },
+                    any<Int>(),
+                )
+            )
+            .thenReturn(emptyList<ResolveInfo>())
+
+        val result = service.getUsersThatRequirePlatformCredential()
+
+        assertThat(result).hasSize(1)
+        assertThat(result.map { it.id }).containsExactly(USER_ID)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun onBootCompleted_upgradeFromVersion0_clearsHiddenApplications() {
+        // Setup settings file with version 0
+        val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v0, 0)
+        val userInfo = UserInfo(USER_ID, "testuser", 0)
+        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
+
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
+            .thenReturn(emptyList())
+        whenever(
+                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
+            )
+            .thenReturn(emptyList())
+
+        triggerBootCompleted()
+
+        verify(mockDpmInternal)
+            .clearHiddenApplicationsForRole(RoleManager.ROLE_SUPERVISION, USER_ID)
+        verify(mockDpmInternal)
+            .clearHiddenApplicationsForRole(RoleManager.ROLE_SYSTEM_SUPERVISION, USER_ID)
+        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onBootCompleted_upgradeFromVersion2_unsuspendsApps() {
+        // Setup settings file with version 2
+        val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v2, 2)
+        val userInfo = UserInfo(USER_ID, "testuser", 0)
+        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
+
+        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
+            .thenReturn(listOf("com.example.supervisionapp1"))
+        whenever(
+                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
+            )
+            .thenReturn(listOf("com.example.supervisionapp2"))
+
+        triggerBootCompleted()
+
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq("com.example.supervisionapp1"),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
+        verify(mockPackageManagerInternal)
+            .unsuspendForSuspendingPackage(
+                eq("com.example.supervisionapp2"),
+                eq(USER_ID),
+                eq(USER_ID),
+            )
+        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onBootCompleted_sameVersion_doesNotUpgrade() {
+        val settings =
+            loadSupervisionSettings(
+                ServicestestsR.xml.supervision_settings_current_version,
+                SupervisionSettings.getTargetVersion(),
+            )
+
+        // Trigger boot phase
+        triggerBootCompleted()
+
+        // Verify upgrade did not happen
+        verify(mockDpmInternal, never()).removePoliciesForAdmins(any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    fun dump_includesVersionInfo() {
+        loadSupervisionSettings(ServicestestsR.xml.supervision_settings_dump, 5)
+
+        val dumpOutput = dumpSupervisionService()
+
+        assertThat(dumpOutput).contains("version: 5")
+        assertThat(dumpOutput).contains("previousVersion: 2")
+        assertThat(dumpOutput).contains("upgraded: true")
+    }
+
+    @Test
+    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
+    fun onPullAtom_populatesData() {
+        // Mock user info
+        whenever(mockUserManagerInternal.getUserInfo(USER_ID))
+            .thenReturn(UserInfo(USER_ID, "user0", FLAG_FULL))
+        whenever(mockUserManagerInternal.getUserInfo(USER_ID_SECONDARY))
+            .thenReturn(UserInfo(USER_ID_SECONDARY, "user1", FLAG_FULL))
+
+        // Populate SupervisionSettings by enabling supervision
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
+
+        whenever(mockUserManagerInternal.getSupervisingProfileId()).thenReturn(SUPERVISING_USER_ID)
+        whenever(mockKeyguardManager.isDeviceSecure(SUPERVISING_USER_ID)).thenReturn(true)
+        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
+
+        val data = mutableListOf<StatsEvent>()
+        val result = service.onPullAtom(FrameworkStatsLog.SUPERVISION_STATE, data)
+
+        assertThat(result).isEqualTo(StatsManager.PULL_SUCCESS)
+        assertThat(data).hasSize(2) // Expecting 2 atoms, one for each full user
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_affectsOnlyTargetUser() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
+        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
+        val limitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+        val limitPolicy2 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            limitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID,
+        )
+        setAndVerifyPackagePolicy(
+            limitPolicy2,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID_SECONDARY,
+        )
+
+        // 3. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // 4. Stub getDailyUsageMillis to reflect limit exhaustion only for USER_ID
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), eq(PACKAGE_NAME)))
+            .thenReturn(Duration.ofHours(1).toMillis())
+        whenever(
+                mockUsageStatsManagerInternal.getDailyUsageMillis(
+                    eq(USER_ID_SECONDARY),
+                    eq(PACKAGE_NAME),
+                )
+            )
+            .thenReturn(Duration.ofMinutes(10).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+
+        // 5. Trigger threshold exhaustion event for USER_ID
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        awaitServiceThreadIdle()
+
+        // 6. Assert USER_ID is suspended
+        verify(mockPackageManagerInternal)
+            .setPackagesSuspendedBySystemEntity(
+                eq(USER_ID),
+                eq(arrayOf(PACKAGE_NAME)),
+                eq(true), // Suspended
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                any(),
+            )
+
+        // 7. Assert USER_ID_SECONDARY is NOT suspended
+        verify(mockPackageManagerInternal, never())
+            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_warningTime_doesNotSuspend() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // 1. Set a 10-minute time-limit policy
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofMinutes(10))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        // 2. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // 3. Clear existing mock invocations from setup phase
+        clearInvocations(mockPackageManagerInternal)
+
+        // 4. Simulate a threshold of 5 minutes warning remaining
+        val warningRemainingMillis = Duration.ofMinutes(5).toMillis()
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, 0L, warningRemainingMillis)
+        awaitServiceThreadIdle()
+
+        // 5. Assert that no package suspension occurred
+        verifyPackageSuspendedBySystemNotCalled()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_zeroRemaining_suspendsApp() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // 1. Set a 1-hour time-limit policy
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        // 2. Capture the registered AppUsageLimitListener
+        val listener = captureAppUsageLimitListener()
+
+        // Mock that daily usage has reached the 1-hour limit
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+
+        // 3. Trigger limit reached event (0 ms remaining)
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        awaitServiceThreadIdle()
+
+        // 4. Assert that the package is correctly suspended
+        verifyPackageSuspendedBySystem(suspended = true)
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onDailyUsageReset_unsuspendsAndRegistersLimits() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
+        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
+        val limitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+        val limitPolicy2 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            limitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID,
+        )
+        setAndVerifyPackagePolicy(
+            limitPolicy2,
+            expectedSuspended = false,
+            expectedHidden = false,
+            userId = USER_ID_SECONDARY,
+        )
+
+        // 2. Capture the listener
+        val listener = captureAppUsageLimitListener()
+
+        // 3. Force both apps into a suspended state by exhausting their time limits
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
+        listener.onUsageThresholdReached(
+            USER_ID_SECONDARY,
+            PACKAGE_NAME,
+            Duration.ofHours(1).toMillis(),
+            0L,
+        )
+        awaitServiceThreadIdle()
+        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID)
+        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID_SECONDARY)
+
+        // 4. Simulate a new day where USER_ID is running but USER_ID_SECONDARY is not running
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(0L)
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
+            .thenReturn(0L)
+
+        // 5. Mock that USER_ID is running but USER_ID_SECONDARY is not running
+        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID))).thenReturn(true)
+        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID_SECONDARY))).thenReturn(false)
+
+        clearInvocations(mockPackageManagerInternal)
+        clearInvocations(mockUsageStatsManagerInternal)
+
+        listener.onDailyUsageReset()
+        awaitServiceThreadIdle()
+
+        // 6. Verify that USER_ID (running) is unsuspended and its limit re-registered
+        verifyPackageSuspendedBySystem(suspended = false, userId = USER_ID)
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
+
+        // 7. Verify that USER_ID_SECONDARY (not running) is NOT unsuspended or re-registered
+        verify(mockPackageManagerInternal, never())
+            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+        verify(mockUsageStatsManagerInternal, never())
+            .addAppUsageLimit(eq(USER_ID_SECONDARY), any(), any(), any(), any())
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onSupervisionDisabled_ensuresUsageLimitsAreRemoved() {
+        // 1. Set a time-limit policy
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        // 2. Disable supervision for the user
+        clearInvocations(mockUsageStatsManagerInternal)
+        setSupervisionEnabledForUserInternal(USER_ID, false)
+        awaitServiceThreadIdle()
+
+        // 3. Verify that the app usage limit is cleaned up
+        verify(mockUsageStatsManagerInternal)
+            .removeAppUsageLimit(
+                eq(USER_ID),
+                eq(PACKAGE_NAME),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+            )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onPackageUsagePolicyUpdate_updatesUsageLimits() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // 1. Set first time-limit policy (1 hour)
+        val timeLimitPolicy1 =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy1,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
+
+        // 2. Update to a new time-limit policy (2 hours)
+        val timeLimitPolicy2 =
+            PackageUsagePolicy.Builder(timeLimitPolicy1).setTimeLimit(Duration.ofHours(2)).build()
+
+        clearInvocations(mockUsageStatsManagerInternal)
+        service.setPolicy(USER_ID, timeLimitPolicy2)
+        awaitServiceThreadIdle()
+
+        // 3. Verify that the app usage limit is updated
+        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(2))
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUserStarting_appUsage_suspendsAppIfLimitReached() {
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        // 1. Set up a time limit policy before user is logged on
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        // 2. Mock that daily usage has already reached the 1-hour limit
+        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
+            .thenReturn(Duration.ofHours(1).toMillis())
+
+        clearInvocations(mockPackageManagerInternal)
+        clearInvocations(mockUsageStatsManagerInternal)
+
+        // 3. Simulate user starting lifecycle
+        simulateUserStarting(USER_ID)
+        awaitServiceThreadIdle()
+
+        // 4. Verify that user starting suspends the package and removes the app usage limit
+        verifyPackageSuspendedBySystem(suspended = true)
+        verify(mockUsageStatsManagerInternal)
+            .removeAppUsageLimit(
+                eq(USER_ID),
+                eq(PACKAGE_NAME),
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+            )
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
+        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
+    )
+    fun onUsageThresholdReached_unknownPackageOrUser_noOp() {
+        // 1. Enable supervision & set up policy for USER_ID and PACKAGE_NAME.
+        setSupervisionEnabledForUserInternal(USER_ID, true)
+        val timeLimitPolicy =
+            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
+                .setTimeLimit(Duration.ofHours(1))
+                .build()
+        setAndVerifyPackagePolicy(
+            timeLimitPolicy,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
+
+        // 2. Capture the listener
+        val listener = captureAppUsageLimitListener()
+
+        clearInvocations(mockPackageManagerInternal)
+
+        // 3. Trigger callback with an unknown package name
+        listener.onUsageThresholdReached(USER_ID, "com.unknown.app", 0L, 0L)
+        awaitServiceThreadIdle()
+        verifyPackageSuspendedBySystemNotCalled()
+
+        // 4. Trigger callback with an unsupervised/unknown user ID
+        listener.onUsageThresholdReached(USER_ID_SECONDARY, PACKAGE_NAME, 0L, 0L)
+        awaitServiceThreadIdle()
+        verifyPackageSuspendedBySystemNotCalled()
+    }
+
+    private fun setUserRestriction() {
+        service.setUserRestrictionForUser(
+            USER_ID,
+            UserManager.DISALLOW_ADD_USER,
+            /* enabled= */ false,
+        )
+
+        verify(mockDpmInternal)
+            .setUserRestrictionForUser(
+                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+                eq(UserManager.DISALLOW_ADD_USER),
+                eq(false),
+                eq(USER_ID),
+            )
     }
 
     /**
@@ -1232,394 +2249,12 @@ class SupervisionServiceTest {
         }
     }
 
-    @Test
-    fun clearPackageSuspensions_unsuspendsSupervisionPackages() {
-        assertThat(service.isSupervisionEnabledForUser(USER_ID)).isFalse()
-        for ((role, packageName) in supervisionRoleHolders) {
-            setRoleHoldersAsUser(role, UserHandle.of(USER_ID), listOf(packageName))
-        }
-
-        setSupervisionEnabledForUser(USER_ID, false)
-
-        for (packageName in supervisionRoleHolders.values) {
-            verify(mockPackageManagerInternal)
-                .unsuspendForSuspendingPackage(eq(packageName), eq(USER_ID), eq(USER_ID))
-        }
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
-    fun clearPackageSuspensions_noSupervisionPackages_doesNothing() {
-        setSupervisionEnabledForUser(USER_ID, false)
-
-        verify(mockPackageManagerInternal, never())
-            .unsuspendForSuspendingPackage(any(), any(), any())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun clearPackageSuspensions_noSupervisionPackages_unsuspendsSystemEntityPackages() {
-        setSupervisionEnabledForUser(USER_ID, false)
-
-        verify(mockPackageManagerInternal)
-            .unsuspendForSuspendingPackage(
-                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-                eq(USER_ID),
-                eq(USER_ID),
-            )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun canLaunchPinRecovery_noEmailAndAlternativeRecoveryMethods_returnsFalse() {
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
-        assertThat(service.canLaunchPinRecovery(USER_ID)).isFalse()
-    }
-
-    @Test
-    fun canLaunchPinRecovery_hasPendingEmailButNoAlternativeRecoveryMethods_returnsTrue() {
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
-        setSupervisionRecoveryInfo(state = STATE_PENDING)
-        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun canLaunchPinRecovery_hasVerifiedEmailButNoAlternativeRecoveryMethods_returnsTrue() {
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
-        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
-        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun canLaunchPinRecovery_noEmailButHasAlternativeRecoveryMethods_returnsTrue() {
-        val supervisionPackage = "com.example.supervisionapp"
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage),
-        )
-        mockSupervisionApprovalActivity(supervisionPackage)
-
-        assertThat(service.canLaunchPinRecovery(USER_ID)).isTrue()
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun setPolicy_packagePolicyTypeBlocked_unsuspendsAndHidesPackage() {
-        setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_BLOCKED,
-            expectedSuspended = false,
-            expectedHidden = true,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun setPolicy_packagePolicyTypeAllowed_unsuspendsAndUnhidesPackage() {
-        setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_ALLOWED,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun setPolicy_packagePolicyTypeTimeLimit_suspendsAndUnhidesPackage() {
-        mockApplicationInfo(PACKAGE_NAME)
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
-            .thenReturn(Duration.ofHours(2).toMillis())
-        setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_TIME_LIMIT_BUILDER.setTimeLimit(Duration.ofHours(1)).build(),
-            expectedSuspended = true,
-            expectedHidden = false,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
-    fun setPolicy_packagePolicyTypeBlocked_withoutPackageUsageApis_doesNotUnsuspendPackage() {
-        setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_BLOCKED,
-            expectedSuspended = false,
-            expectedHidden = true,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
-    fun setPolicy_packagePolicyTypeAllowed_withoutPackageUsageApis_doesNotUnsuspendPackage() {
-        setAndVerifyPackagePolicy(
-            PACKAGE_POLICY_ALLOWED,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyBlocked_sendsNotification() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // The app will be hidden after the policy is set.
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
-
-        // The policy is set to blocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
-
-        // After the policy is set, the app is hidden.
-        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
-
-        // A notification is sent since the app is hidden.
-        verifyApplicationHiddenNotification(
-            PACKAGE_NAME,
-            hidden = true,
-            expectedIntent = getSupervisionSettingsIntent(),
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyBlocked_noPendingNotification_doesNotSendNotification() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // The app will be hidden after the policy is set.
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
-
-        // The policy is set to blocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
-
-        // Verify that hasPendingNotification is true, then manually set it to false.
-        val policyData = getPolicyData(policy)
-        assertThat(policyData?.hasPendingNotification).isTrue()
-        policyData?.hasPendingNotification = false
-        // After the policy is set, the app is hidden.
-        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
-
-        // No notification is sent.
-        verify(mockNotificationManager, never())
-            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyUnblocked_sendsNotification() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // The app will not be hidden after the policy is set.
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = false)
-        val launchIntent = mockPackageLaunchIntent(PACKAGE_NAME)
-
-        // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
-
-        // After the policy is set, the app is unhidden.
-        simulatePackageAppeared(PACKAGE_NAME, USER_ID)
-
-        // A notification is sent since the app is unhidden.
-        verifyApplicationHiddenNotification(
-            PACKAGE_NAME,
-            hidden = false,
-            expectedIntent = launchIntent,
-        )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyUnblocked_noAppIntent_notificationHasNoIntent() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // The app will not be hidden after the policy is set.
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = false)
-        mockPackageLaunchIntent(PACKAGE_NAME, launchIntent = null)
-
-        // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
-
-        // After the policy is set, the app is unhidden.
-        simulatePackageAppeared(PACKAGE_NAME, USER_ID)
-
-        // A notification is sent since the app is unhidden.
-        verifyApplicationHiddenNotification(PACKAGE_NAME, hidden = false, expectedIntent = null)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyBlocked_packageNotFound_doesNotSendNotification() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // The app will be hidden after the policy is set.
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
-        // But then, the app is not found.
-        whenever(
-                mockPackageManager.getApplicationInfoAsUser(
-                    PACKAGE_NAME,
-                    PackageManager.MATCH_UNINSTALLED_PACKAGES,
-                    UserHandle.of(USER_ID),
-                )
-            )
-            .thenThrow(PackageManager.NameNotFoundException())
-
-        // The policy is set to blocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
-
-        // The package disappeared callback is received for some reason.
-        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
-
-        // No notification is sent since the app is not found.
-        verify(mockNotificationManager, never())
-            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_packagePolicyUnblocked_stillHidden_doesNotSendNotification() {
-        // triggerBootCompleted() is required for the PackageMonitor to be registered.
-        triggerBootCompleted()
-        // Even after policy is set, the app will still be hidden
-        setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
-
-        // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
-
-        // The package disappeared callback is received for some reason.
-        simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
-
-        // No notification is sent since the app is still hidden.
-        verify(mockNotificationManager, never())
-            .notifyAsUser(any(), any<Int>(), any<Notification>(), eq(UserHandle.of(USER_ID)))
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun getPolicies_returnsExpectedPolicies() {
-
-        // Verify that when no policies are set, an empty list is returned.
-        val policies = service.getPolicies(USER_ID)
-        assertThat(policies).isEmpty()
-
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
-
-        val policiesAfterInsertion = service.getPolicies(USER_ID)
-        assertThat(policiesAfterInsertion).containsExactly(policy)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_nonSystemCallerWithoutPermission_throwsSecurityException() {
-        injector.setCallingUid(1234) // Non-system uid.
-        context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
-
-        assertFailsWith<SecurityException> { service.setPolicy(USER_ID, PACKAGE_POLICY_BLOCKED) }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun setPolicy_supervisionDisabled_throwsIllegalStateException() {
-        setSupervisionEnabledForUserInternal(USER_ID, false)
-
-        assertFailsWith<IllegalStateException> {
-            service.setPolicy(USER_ID, PACKAGE_POLICY_BLOCKED)
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun getPolicies_nonSystemCallerWithoutPermission_throwsSecurityException() {
-        injector.setCallingUid(1234) // Non-system uid.
-        context.permissions[MANAGE_SUPERVISION] = PERMISSION_DENIED
-
-        assertFailsWith<SecurityException> { service.getPolicies(USER_ID) }
-    }
-
-    @Test
-    fun hasValidRecoveryMethod_noVerifiedEmailAndAlternativeRecoveryMethods_returnsFalse() {
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
-        setSupervisionRecoveryInfo(state = STATE_PENDING)
-        assertThat(service.hasValidRecoveryMethod(USER_ID)).isFalse()
-    }
-
-    @Test
-    fun hasValidRecoveryMethod_hasVerifiedEmailButNoAlternativeRecoveryMethods_returnsTrue() {
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), listOf())
-        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
-        assertThat(service.hasValidRecoveryMethod(USER_ID)).isTrue()
-    }
-
-    @Test
-    fun hasValidRecoveryMethod_noVerifiedEmailButHasAlternativeRecoveryMethods_returnsTrue() {
-        val supervisionPackage = "com.example.supervisionapp"
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage),
-        )
-        mockSupervisionApprovalActivity(supervisionPackage)
-        whenever(mockPackageManager.getComponentEnabledSetting(any()))
-            .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
-        setSupervisionRecoveryInfo(state = STATE_PENDING)
-
-        assertThat(service.hasValidRecoveryMethod(USER_ID)).isTrue()
-    }
-
     private fun setAndVerifyPackagePolicy(
         policy: PackageUsagePolicy,
         expectedSuspended: Boolean,
         expectedHidden: Boolean,
         userId: Int = USER_ID,
     ): PackageUsagePolicy {
-        setSupervisionEnabledForUserInternal(userId, true)
         service.setPolicy(userId, policy)
         awaitServiceThreadIdle()
 
@@ -1650,7 +2285,6 @@ class SupervisionServiceTest {
             )
 
         verifySupervisionAppServiceEvent(userId) {
-            verify(it).onSetSupervisionEnabled(eq(userId), eq(true))
             // Supervision apps are notified of the policy change.
             verify(it).onPolicyChanged(eq(policy))
         }
@@ -1850,43 +2484,6 @@ class SupervisionServiceTest {
         verifyListener(mockSupervisionListener)
     }
 
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun onDisableSupervision_clearsPolicies() {
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
-
-        assertThat(service.getUserDataLocked(USER_ID).policies).isNotEmpty()
-
-        setSupervisionEnabledForUser(USER_ID, false)
-    }
-
-    @Test
-    fun querySupervisionApprovalActivities_returnsEnabledActivities() {
-        val supervisionPackage = "com.example.supervisionapp"
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage),
-        )
-        val resolveInfo1 =
-            supervisionApprovalActivityResolveInfo(supervisionPackage, "Use supervision app")
-        val resolveInfo2 =
-            supervisionApprovalActivityResolveInfo(
-                supervisionPackage,
-                "Use another supervision app",
-            )
-        mockSupervisionApprovalActivities(supervisionPackage, listOf(resolveInfo1, resolveInfo2))
-
-        val result = service.querySupervisionApprovalActivities(USER_ID)
-
-        assertThat(result).containsExactly(resolveInfo1, resolveInfo2).inOrder()
-    }
-
     private val systemSupervisionPackage: String
         get() = context.getResources().getString(R.string.config_systemSupervision)
 
@@ -1940,124 +2537,6 @@ class SupervisionServiceTest {
                     UserInfo(userId, "user$userId", USER_ICON, flags, USER_TYPE)
                 }
         whenever(mockUserManagerInternal.getUsers(any<Boolean>())).thenReturn(userInfos)
-    }
-
-    @Test
-    fun getUsersThatRequirePlatformCredential_usersHaveNoSupervisionRoleHolders_returnsUsers() {
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
-        setRoleHoldersAsUser(RoleManager.ROLE_SUPERVISION, UserHandle.of(USER_ID), emptyList())
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID_SECONDARY),
-            emptyList(),
-        )
-        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
-            .thenReturn(
-                listOf(
-                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
-                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
-                )
-            )
-
-        val result = service.getUsersThatRequirePlatformCredential()
-
-        assertThat(result).hasSize(2)
-        assertThat(result.map { it.id }).containsExactly(USER_ID, USER_ID_SECONDARY)
-    }
-
-    @Test
-    fun getUsersThatRequirePlatformCredential_multipleRoleHolders_onlyOneRoleHolderHasSupervisionActivity_returnsUser() {
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-
-        val supervisionPackage = "com.example.supervisionapp"
-        val supervisionPackage2 = "com.example.supervisionapp2"
-
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage, supervisionPackage2),
-        )
-        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
-            .thenReturn(listOf(UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE)))
-        // Only return a supervision activity for one supervision package.
-        mockSupervisionApprovalActivity(supervisionPackage)
-
-        val result = service.getUsersThatRequirePlatformCredential()
-
-        assertThat(result.map { it.id }).containsExactly(USER_ID)
-    }
-
-    @Test
-    fun getUsersThatRequirePlatformCredential_returnsUsersWithNoSupervisionActivities() {
-        val supervisionPackage = "com.example.supervisionapp"
-        val supervisionPackage2 = "com.example.supervisionapp2"
-
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage),
-        )
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID_SECONDARY),
-            listOf(supervisionPackage2),
-        )
-
-        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
-            .thenReturn(
-                listOf(
-                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
-                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
-                )
-            )
-        // Only return a supervision activity for one supervision package.
-        mockSupervisionApprovalActivity(supervisionPackage)
-
-        val result = service.getUsersThatRequirePlatformCredential()
-
-        assertThat(result).hasSize(1)
-        assertThat(result.map { it.id }).containsExactly(USER_ID_SECONDARY)
-    }
-
-    @Test
-    fun getUsersThatRequirePlatformCredential_filtersOutUnsupervisedUsers() {
-        val supervisionPackage = "com.example.supervisionapp"
-
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, false)
-        setRoleHoldersAsUser(
-            RoleManager.ROLE_SUPERVISION,
-            UserHandle.of(USER_ID),
-            listOf(supervisionPackage),
-        )
-
-        // Set up 2 users on the device
-        whenever(mockUserManagerInternal.getUsers(any<UserFilter>()))
-            .thenReturn(
-                listOf(
-                    UserInfo(USER_ID, "user0", USER_ICON, FLAG_FULL, USER_TYPE),
-                    UserInfo(USER_ID_SECONDARY, "user1", USER_ICON, FLAG_FULL, USER_TYPE),
-                )
-            )
-        // Return no supervision approval activity for supervised user
-        whenever(
-                mockPackageManager.queryIntentActivities(
-                    argThat { intent: Intent ->
-                        intent.action == SupervisionManager.ACTION_CONFIRM_SUPERVISION_APPROVAL &&
-                            intent.`package` == supervisionPackage
-                    },
-                    any<Int>(),
-                )
-            )
-            .thenReturn(emptyList<ResolveInfo>())
-
-        val result = service.getUsersThatRequirePlatformCredential()
-
-        assertThat(result).hasSize(1)
-        assertThat(result.map { it.id }).containsExactly(USER_ID)
     }
 
     private fun supervisionApprovalActivityResolveInfo(
@@ -2114,96 +2593,6 @@ class SupervisionServiceTest {
         return Settings.Secure.getIntForUser(context.contentResolver, name, USER_ID)
     }
 
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun onBootCompleted_upgradeFromVersion0_clearsHiddenApplications() {
-        // Setup settings file with version 0
-        val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v0, 0)
-        val userInfo = UserInfo(USER_ID, "testuser", 0)
-        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
-
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
-            .thenReturn(emptyList())
-        whenever(
-                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
-            )
-            .thenReturn(emptyList())
-
-        triggerBootCompleted()
-
-        verify(mockDpmInternal)
-            .clearHiddenApplicationsForRole(RoleManager.ROLE_SUPERVISION, USER_ID)
-        verify(mockDpmInternal)
-            .clearHiddenApplicationsForRole(RoleManager.ROLE_SYSTEM_SUPERVISION, USER_ID)
-        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onBootCompleted_upgradeFromVersion2_unsuspendsApps() {
-        // Setup settings file with version 2
-        val settings = loadSupervisionSettings(ServicestestsR.xml.supervision_settings_v2, 2)
-        val userInfo = UserInfo(USER_ID, "testuser", 0)
-        whenever(mockUserManagerInternal.getUsers(false)).thenReturn(listOf(userInfo))
-
-        whenever(mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
-            .thenReturn(listOf("com.example.supervisionapp1"))
-        whenever(
-                mockRoleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SYSTEM_SUPERVISION), any())
-            )
-            .thenReturn(listOf("com.example.supervisionapp2"))
-
-        triggerBootCompleted()
-
-        verify(mockPackageManagerInternal)
-            .unsuspendForSuspendingPackage(
-                eq("com.example.supervisionapp1"),
-                eq(USER_ID),
-                eq(USER_ID),
-            )
-        verify(mockPackageManagerInternal)
-            .unsuspendForSuspendingPackage(
-                eq("com.example.supervisionapp2"),
-                eq(USER_ID),
-                eq(USER_ID),
-            )
-        assertThat(settings.version).isEqualTo(SupervisionSettings.getTargetVersion())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onBootCompleted_sameVersion_doesNotUpgrade() {
-        val settings =
-            loadSupervisionSettings(
-                ServicestestsR.xml.supervision_settings_current_version,
-                SupervisionSettings.getTargetVersion(),
-            )
-
-        // Trigger boot phase
-        triggerBootCompleted()
-
-        // Verify upgrade did not happen
-        verify(mockDpmInternal, never()).removePoliciesForAdmins(any(), any())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
-    fun dump_includesVersionInfo() {
-        loadSupervisionSettings(ServicestestsR.xml.supervision_settings_dump, 5)
-
-        val dumpOutput = dumpSupervisionService()
-
-        assertThat(dumpOutput).contains("version: 5")
-        assertThat(dumpOutput).contains("previousVersion: 2")
-        assertThat(dumpOutput).contains("upgraded: true")
-    }
-
     private fun dumpSupervisionService(): String {
         val stringWriter = StringWriter()
         val printWriter = PrintWriter(stringWriter)
@@ -2246,347 +2635,6 @@ class SupervisionServiceTest {
         settings.loadUserData()
         assertThat(settings.version).isEqualTo(expectedVersion)
         return settings
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_UI_UPDATES)
-    fun onPullAtom_populatesData() {
-        // Mock user info
-        whenever(mockUserManagerInternal.getUserInfo(USER_ID))
-            .thenReturn(UserInfo(USER_ID, "user0", FLAG_FULL))
-        whenever(mockUserManagerInternal.getUserInfo(USER_ID_SECONDARY))
-            .thenReturn(UserInfo(USER_ID_SECONDARY, "user1", FLAG_FULL))
-
-        // Populate SupervisionSettings by enabling supervision
-        setSupervisionEnabledForUserInternal(USER_ID, true)
-        setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
-
-        whenever(mockUserManagerInternal.getSupervisingProfileId()).thenReturn(SUPERVISING_USER_ID)
-        whenever(mockKeyguardManager.isDeviceSecure(SUPERVISING_USER_ID)).thenReturn(true)
-        setSupervisionRecoveryInfo(state = STATE_VERIFIED)
-
-        val data = mutableListOf<StatsEvent>()
-        val result = service.onPullAtom(FrameworkStatsLog.SUPERVISION_STATE, data)
-
-        assertThat(result).isEqualTo(StatsManager.PULL_SUCCESS)
-        assertThat(data).hasSize(2) // Expecting 2 atoms, one for each full user
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onUsageThresholdReached_affectsOnlyTargetUser() {
-        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
-        val limitPolicy1 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-        val limitPolicy2 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            limitPolicy1,
-            expectedSuspended = false,
-            expectedHidden = false,
-            userId = USER_ID,
-        )
-        setAndVerifyPackagePolicy(
-            limitPolicy2,
-            expectedSuspended = false,
-            expectedHidden = false,
-            userId = USER_ID_SECONDARY,
-        )
-
-        // 3. Capture the registered AppUsageLimitListener
-        val listener = captureAppUsageLimitListener()
-
-        // 4. Stub getDailyUsageMillis to reflect limit exhaustion only for USER_ID
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), eq(PACKAGE_NAME)))
-            .thenReturn(Duration.ofHours(1).toMillis())
-        whenever(
-                mockUsageStatsManagerInternal.getDailyUsageMillis(
-                    eq(USER_ID_SECONDARY),
-                    eq(PACKAGE_NAME),
-                )
-            )
-            .thenReturn(Duration.ofMinutes(10).toMillis())
-
-        clearInvocations(mockPackageManagerInternal)
-
-        // 5. Trigger threshold exhaustion event for USER_ID
-        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
-        awaitServiceThreadIdle()
-
-        // 6. Assert USER_ID is suspended
-        verify(mockPackageManagerInternal)
-            .setPackagesSuspendedBySystemEntity(
-                eq(USER_ID),
-                eq(arrayOf(PACKAGE_NAME)),
-                eq(true), // Suspended
-                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-                any(),
-            )
-
-        // 7. Assert USER_ID_SECONDARY is NOT suspended
-        verify(mockPackageManagerInternal, never())
-            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onUsageThresholdReached_warningTime_doesNotSuspend() {
-        // 1. Set a 10-minute time-limit policy
-        val timeLimitPolicy =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofMinutes(10))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-        awaitServiceThreadIdle()
-
-        // 2. Capture the registered AppUsageLimitListener
-        val listener = captureAppUsageLimitListener()
-
-        // 3. Clear existing mock invocations from setup phase
-        clearInvocations(mockPackageManagerInternal)
-
-        // 4. Simulate a threshold of 5 minutes warning remaining
-        val warningRemainingMillis = Duration.ofMinutes(5).toMillis()
-        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, 0L, warningRemainingMillis)
-        awaitServiceThreadIdle()
-
-        // 5. Assert that no package suspension occurred
-        verifyPackageSuspendedBySystemNotCalled()
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onUsageThresholdReached_zeroRemaining_suspendsApp() {
-        // 1. Set a 1-hour time-limit policy
-        val timeLimitPolicy =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-        awaitServiceThreadIdle()
-
-        // 2. Capture the registered AppUsageLimitListener
-        val listener = captureAppUsageLimitListener()
-
-        // Mock that daily usage has reached the 1-hour limit
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
-            .thenReturn(Duration.ofHours(1).toMillis())
-
-        clearInvocations(mockPackageManagerInternal)
-
-        // 3. Trigger limit reached event (0 ms remaining)
-        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
-        awaitServiceThreadIdle()
-
-        // 4. Assert that the package is correctly suspended
-        verifyPackageSuspendedBySystem(suspended = true)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onDailyUsageReset_unsuspendsAndRegistersLimits() {
-        // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
-        val limitPolicy1 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-        val limitPolicy2 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            limitPolicy1,
-            expectedSuspended = false,
-            expectedHidden = false,
-            userId = USER_ID,
-        )
-        setAndVerifyPackagePolicy(
-            limitPolicy2,
-            expectedSuspended = false,
-            expectedHidden = false,
-            userId = USER_ID_SECONDARY,
-        )
-        awaitServiceThreadIdle()
-
-        // 2. Capture the listener
-        val listener = captureAppUsageLimitListener()
-
-        // 3. Force both apps into a suspended state by exhausting their time limits
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
-            .thenReturn(Duration.ofHours(1).toMillis())
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
-            .thenReturn(Duration.ofHours(1).toMillis())
-
-        listener.onUsageThresholdReached(USER_ID, PACKAGE_NAME, Duration.ofHours(1).toMillis(), 0L)
-        listener.onUsageThresholdReached(
-            USER_ID_SECONDARY,
-            PACKAGE_NAME,
-            Duration.ofHours(1).toMillis(),
-            0L,
-        )
-        awaitServiceThreadIdle()
-        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID)
-        verifyPackageSuspendedBySystem(suspended = true, userId = USER_ID_SECONDARY)
-
-        // 4. Simulate a new day where USER_ID is running but USER_ID_SECONDARY is not running
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
-            .thenReturn(0L)
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID_SECONDARY), any()))
-            .thenReturn(0L)
-
-        // 5. Mock that USER_ID is running but USER_ID_SECONDARY is not running
-        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID))).thenReturn(true)
-        whenever(mockUserManagerInternal.isUserRunning(eq(USER_ID_SECONDARY))).thenReturn(false)
-
-        clearInvocations(mockPackageManagerInternal)
-        clearInvocations(mockUsageStatsManagerInternal)
-
-        listener.onDailyUsageReset()
-        awaitServiceThreadIdle()
-
-        // 6. Verify that USER_ID (running) is unsuspended and its limit re-registered
-        verifyPackageSuspendedBySystem(suspended = false, userId = USER_ID)
-        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
-
-        // 7. Verify that USER_ID_SECONDARY (not running) is NOT unsuspended or re-registered
-        verify(mockPackageManagerInternal, never())
-            .setPackagesSuspendedBySystemEntity(eq(USER_ID_SECONDARY), any(), any(), any(), any())
-        verify(mockUsageStatsManagerInternal, never())
-            .addAppUsageLimit(eq(USER_ID_SECONDARY), any(), any(), any(), any())
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onSupervisionDisabled_ensuresUsageLimitsAreRemoved() {
-        // 1. Set a time-limit policy
-        val timeLimitPolicy =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-        awaitServiceThreadIdle()
-
-        // 2. Disable supervision for the user
-        clearInvocations(mockUsageStatsManagerInternal)
-        setSupervisionEnabledForUserInternal(USER_ID, false)
-        awaitServiceThreadIdle()
-
-        // 3. Verify that the app usage limit is cleaned up
-        verify(mockUsageStatsManagerInternal)
-            .removeAppUsageLimit(
-                eq(USER_ID),
-                eq(PACKAGE_NAME),
-                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-            )
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onPackageUsagePolicyUpdate_updatesUsageLimits() {
-        // 1. Set first time-limit policy (1 hour)
-        val timeLimitPolicy1 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy1,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-        awaitServiceThreadIdle()
-
-        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
-
-        // 2. Update to a new time-limit policy (2 hours)
-        val timeLimitPolicy2 =
-            PackageUsagePolicy.Builder(timeLimitPolicy1).setTimeLimit(Duration.ofHours(2)).build()
-
-        clearInvocations(mockUsageStatsManagerInternal)
-        service.setPolicy(USER_ID, timeLimitPolicy2)
-        awaitServiceThreadIdle()
-
-        // 3. Verify that the app usage limit is updated
-        verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(2))
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS,
-        Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS,
-    )
-    fun onUserStarting_appUsage_suspendsAppIfLimitReached() {
-        // 1. Set up a time limit policy before user is logged on
-        val timeLimitPolicy =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
-        awaitServiceThreadIdle()
-
-        // 2. Mock that daily usage has already reached the 1-hour limit
-        whenever(mockUsageStatsManagerInternal.getDailyUsageMillis(eq(USER_ID), any()))
-            .thenReturn(Duration.ofHours(1).toMillis())
-
-        clearInvocations(mockPackageManagerInternal)
-        clearInvocations(mockUsageStatsManagerInternal)
-
-        // 3. Simulate user starting lifecycle
-        simulateUserStarting(USER_ID)
-        awaitServiceThreadIdle()
-
-        // 4. Verify that user starting suspends the package and removes the app usage limit
-        verifyPackageSuspendedBySystem(suspended = true)
-        verify(mockUsageStatsManagerInternal)
-            .removeAppUsageLimit(
-                eq(USER_ID),
-                eq(PACKAGE_NAME),
-                eq(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
-            )
     }
 
     private companion object {
