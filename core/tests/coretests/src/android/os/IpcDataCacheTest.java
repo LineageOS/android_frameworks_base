@@ -483,9 +483,7 @@ public class IpcDataCacheTest {
         IpcDataCache.setTestMode(false);
         try {
             IpcDataCache.setTestMode(false);
-            if (android.app.Flags.enforcePicTestmodeProtocol()) {
-                fail("expected an IllegalStateException");
-            }
+            fail("expected an IllegalStateException");
         } catch (IllegalStateException e) {
             // The expected exception.
         }
@@ -525,9 +523,7 @@ public class IpcDataCacheTest {
         IpcDataCache.setCacheTestMode(false);
         try {
             IpcDataCache.setCacheTestMode(false);
-            if (android.app.Flags.enforcePicTestmodeProtocol()) {
-                fail("expected an IllegalStateException");
-            }
+            fail("expected an IllegalStateException");
         } catch (IllegalStateException e) {
             // The expected exception.
         }
