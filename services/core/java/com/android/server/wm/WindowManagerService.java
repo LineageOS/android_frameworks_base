@@ -8647,14 +8647,6 @@ public class WindowManagerService extends IWindowManager.Stub
         }
 
         @Override
-        public int getInputMethodWindowVisibleHeight(int displayId) {
-            synchronized (mGlobalLock) {
-                final DisplayContent dc = mRoot.getDisplayContent(displayId);
-                return dc.getInputMethodWindowVisibleHeight();
-            }
-        }
-
-        @Override
         public void setDismissImeOnBackKeyPressed(boolean dismissImeOnBackKeyPressed) {
             mPolicy.setDismissImeOnBackKeyPressed(dismissImeOnBackKeyPressed);
         }
