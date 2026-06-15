@@ -5418,6 +5418,54 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_EXIT_DESKTOP_ON_KEYGUARD_OCCLUDE_BUGFIX)
+    fun onKeyguardOccludingTaskChanged_multipleTasks_bugFixFlagEnabled_deactivates() {
+        val deskId = 0
+        val displayId = DEFAULT_DISPLAY
+
+        // Setup two freeform tasks in the desk
+        val taskToFullscreen = setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 1)
+        setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 2)
+
+        // The task moving to fullscreen (occluding keyguard)
+        val occludingTask =
+            DesktopTestHelpers.createFullscreenTaskBuilder(displayId = displayId)
+                .setTaskId(taskToFullscreen.taskId)
+                .build()
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(occludingTask)).thenReturn(deskId)
+
+        val wct = WindowContainerTransaction()
+        controller.onKeyguardOccludingTaskChanged(occludingTask, wct)
+
+        // Verify deactivateDesk WAS called on desksOrganizer
+        verify(desksOrganizer).deactivateDesk(eq(wct), eq(deskId), any())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_EXIT_DESKTOP_ON_KEYGUARD_OCCLUDE_BUGFIX)
+    fun onKeyguardOccludingTaskChanged_multipleTasks_bugFixFlagDisabled_doesNotDeactivate() {
+        val deskId = 0
+        val displayId = DEFAULT_DISPLAY
+
+        // Setup two freeform tasks in the desk
+        val taskToFullscreen = setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 1)
+        setUpFreeformTask(displayId = displayId, deskId = deskId, taskId = 2)
+
+        // The task moving to fullscreen (occluding keyguard)
+        val occludingTask =
+            DesktopTestHelpers.createFullscreenTaskBuilder(displayId = displayId)
+                .setTaskId(taskToFullscreen.taskId)
+                .build()
+        whenever(desksOrganizer.getDeskIdFromTaskInfo(occludingTask)).thenReturn(deskId)
+
+        val wct = WindowContainerTransaction()
+        controller.onKeyguardOccludingTaskChanged(occludingTask, wct)
+
+        // Verify deactivateDesk WAS NOT called on desksOrganizer
+        verify(desksOrganizer, never()).deactivateDesk(any(), eq(deskId), anyBoolean())
+    }
+
+    @Test
     fun handleRequest_freeformTask_notInDesktop_noForceEnterDesktop_movesTaskToDesk() {
         desktopState.enterDesktopByDefaultOnFreeformDisplay = false
         taskRepository.setDeskInactive(deskId = 0)
