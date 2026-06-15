@@ -26,6 +26,8 @@ import android.os.ICancellationSignal;
 import android.view.Surface;
 import android.view.SurfaceControl;
 import com.android.internal.os.IResultReceiver;
+import android.companion.virtual.computercontrol.IStabilityListener;
+import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
 
 /**
  * Interface for computer control session management.
@@ -143,6 +145,40 @@ interface IComputerControlSession {
 
     /** Closes this session. */
     void close();
+
+    /**
+     * Registers a stability listener to be notified when the session becomes stable or unstable.
+     *
+     * @param timeoutMillis the timeout in milliseconds after which the listener is notified
+     *                      if the session remains unstable.
+     * @param listener the stability listener callback interface.
+     */
+    void addStabilityListener(long timeoutMillis, in IStabilityListener listener);
+
+    /**
+     * Unregisters a previously registered stability listener.
+     *
+     * @param listener the stability listener callback interface to unregister.
+     */
+    void removeStabilityListener(in IStabilityListener listener);
+
+    /**
+     * Requests a snapshot of the visible UI elements on the virtual display.
+     *
+     * @param receiver the callback interface to receive the UI snapshot result.
+     */
+    void requestUiSnapshot(in IUiSnapshotResultReceiver receiver);
+
+    /**
+     * Notifies the system that the first frame has been rendered on the client side.
+     */
+    void notifyFirstFrameReceived();
+
+    /** Callback for receiving the UI snapshot result. */
+    oneway interface IUiSnapshotResultReceiver {
+        void onUiSnapshotResult(in @nullable ComputerControlUiSnapshot snapshot,
+                IInteractionResultReceiver.Result result);
+    }
 
     /** Callback for receiving a result of an interaction. */
     oneway interface IInteractionResultReceiver {

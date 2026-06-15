@@ -22,6 +22,8 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_AUDIO;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_BLOCKED_ACTIVITY;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
+import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_CALLER_INTERACTION;
+import static android.companion.virtual.computercontrol.ComputerControlSession.UNSTABLE_REASON_INSETS_CHANGE;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
 import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
@@ -46,13 +48,17 @@ import android.companion.virtual.VirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlAccessibilityProxy;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.ComputerControlUiSnapshot;
 import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.IComputerControlSession;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
+import android.companion.virtual.computercontrol.IStabilityListener;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
@@ -77,6 +83,7 @@ import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.Parcel;
@@ -98,6 +105,8 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.view.autofill.AutofillManagerInternal;
 import android.view.inputmethod.EditorInfo;
 
@@ -130,6 +139,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -222,6 +232,18 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     private final ComputerControlAudioCapture mAudioCapture;
     private final ComputerControlAudioInjector mAudioInjector;
 
+    @Nullable
+    private final ComputerControlAccessibilityProxy mA11yProxy;
+    private final AccessibilityManager mAccessibilityManager;
+
+    private final Object mStabilityListenerLock = new Object();
+    @GuardedBy("mStabilityListenerLock")
+    @Nullable
+    private IStabilityListener mStabilityListener;
+    @GuardedBy("mStabilityListenerLock")
+    @Nullable
+    private IBinder.DeathRecipient mStabilityListenerDeathRecipient;
+
     @Override
     protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
             @Nullable String[] args) {
@@ -290,6 +312,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     mStatsController.onSessionActive();
                     setAutofillRestriction(/*restricted= */ true);
                     mSessionTimeoutTimer.resume();
+                    if (mA11yProxy != null) {
+                        mAccessibilityManager.registerDisplayProxy(mA11yProxy);
+                    }
                 }
 
                 @Override
@@ -301,6 +326,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                     mStatsController.onSessionBlocked(reason);
                     setAutofillRestriction(/*restricted= */ false);
                     mSessionTimeoutTimer.pause();
+                    if (mA11yProxy != null) {
+                        mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+                    }
                 }
 
                 // Shared configuration updates when transitioning between non-closed states.
@@ -638,6 +666,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             request.appToken().linkToDeath(this, 0);
             mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
                     () -> close(CLOSE_REASON_SESSION_TIMED_OUT));
+
+            mAccessibilityManager = context.getSystemService(AccessibilityManager.class);
+            if (Flags.computerControlSystemOwnedA11yProxy()) {
+                mA11yProxy = new ComputerControlAccessibilityProxy(mVirtualDisplayId,
+                        new Handler(FgThread.get().getLooper()));
+            } else {
+                mA11yProxy = null;
+            }
         } catch (RemoteException e) {
             if (virtualDevice != null) {
                 virtualDevice.close();
@@ -870,6 +906,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (!android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()) {
             throw new UnsupportedOperationException("startShortcut is not enabled");
         }
+        if (mA11yProxy != null) {
+            mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
         if (!checkLaunchAllowed(packageName, "launch shortcut")) {
             return;
         }
@@ -917,8 +956,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Nullable
     public ICancellationSignal tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
             IInteractionResultReceiver receiver) throws RemoteException {
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
         if (shouldDisallowInteractions("tap")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         mStatsController.onTap();
@@ -928,7 +973,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             mVirtualTouchscreen.sendTouchEvent(
                     createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
             result.send(IInteractionResultReceiver.Result.SUCCESS);
-        });
+        }, unstablePeriod);
     }
 
     @Override
@@ -937,21 +982,34 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
             @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
             IInteractionResultReceiver receiver) throws RemoteException {
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
         if (shouldDisallowInteractions("swipe")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         mStatsController.onSwipe();
         return performAsyncInteraction(receiver, result ->
-                createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS));
+                createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS),
+                unstablePeriod);
     }
 
     @Override
     @Nullable
     public ICancellationSignal longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
             IInteractionResultReceiver receiver) throws RemoteException {
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
         if (shouldDisallowInteractions("longPress")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         int longPressStepCount =
@@ -960,15 +1018,22 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                                 * LONG_PRESS_TIMEOUT_MULTIPLIER / TOUCH_EVENT_DELAY_MS);
         mStatsController.onLongPress();
         return performAsyncInteraction(receiver, result ->
-                createSwipeInteraction(result, x, y, x, y, longPressStepCount));
+                createSwipeInteraction(result, x, y, x, y, longPressStepCount),
+                unstablePeriod);
     }
 
     @Override
     @Nullable
     public ICancellationSignal performAction(@ComputerControlSession.Action int actionCode,
             IInteractionResultReceiver receiver) throws RemoteException {
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
         if (shouldDisallowInteractions("performAction")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         mStatsController.onPerformAction(actionCode);
@@ -983,7 +1048,7 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
                 Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
                 result.send(IInteractionResultReceiver.Result.FAILED);
             }
-        });
+        }, unstablePeriod);
     }
 
     @Override
@@ -1103,6 +1168,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
 
     private void launchApplicationWithIntent(@NonNull Intent launchIntent,
             @Nullable Bundle options, @NonNull String packageName) {
+        if (mA11yProxy != null) {
+            mA11yProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
         if (!checkLaunchAllowed(packageName, "launch application")) {
             return;
         }
@@ -1257,8 +1325,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     @Nullable
     public ICancellationSignal insertText(@NonNull String text, boolean replaceExisting,
             boolean commit, IInteractionResultReceiver receiver) {
+        final var unstablePeriod = mA11yProxy != null
+                ? mA11yProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
         if (shouldDisallowInteractions("insertText")) {
             deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
 
@@ -1267,18 +1341,25 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         if (data == null) {
             Slog.e(TAG, "Unable to insert text: No input connection data found!");
             deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         final IRemoteComputerControlInputConnection ic = data.inputConnection();
         if (ic == null) {
             Slog.e(TAG, "Unable to insert text: No input connection found!");
             deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            if (unstablePeriod != null) {
+                unstablePeriod.close();
+            }
             return null;
         }
         mStatsController.onInsertText();
         return performAsyncInteraction(receiver, result ->
                 createInsertTextInteraction(result, ic, data.editorInfo(), text,
-                        replaceExisting, commit));
+                        replaceExisting, commit),
+                unstablePeriod);
     }
 
     private AsyncInteraction createInsertTextInteraction(AsyncInteractionResultSender result,
@@ -1668,6 +1749,114 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         close(CLOSE_REASON_CALLER_INITIATED);
     }
 
+    @Override
+    public void addStabilityListener(long timeoutMillis, IStabilityListener listener)
+            throws RemoteException {
+        if (listener == null) {
+            return;
+        }
+        if (mA11yProxy == null) {
+            return;
+        }
+        synchronized (mStabilityListenerLock) {
+            if (mStabilityListener != null) {
+                throw new IllegalStateException("A stability listener is already set.");
+            }
+            IBinder.DeathRecipient deathRecipient = () -> removeStabilityListener(listener);
+            listener.asBinder().linkToDeath(deathRecipient, 0);
+
+            mStabilityListener = listener;
+            mStabilityListenerDeathRecipient = deathRecipient;
+
+            mA11yProxy.setStabilityListener(timeoutMillis, Runnable::run,
+                    new ComputerControlSession.StabilityListener() {
+                        @Override
+                        public void onSessionStable() {
+                            synchronized (mStabilityListenerLock) {
+                                if (mStabilityListener == listener) {
+                                    try {
+                                        listener.onSessionStable();
+                                    } catch (RemoteException e) {
+                                        Slog.e(TAG, "Failed to call onSessionStable", e);
+                                    }
+                                }
+                            }
+                        }
+
+                        @Override
+                        public void onSessionUnstable(int reason) {
+                            synchronized (mStabilityListenerLock) {
+                                if (mStabilityListener == listener) {
+                                    try {
+                                        listener.onSessionUnstable(reason);
+                                    } catch (RemoteException e) {
+                                        Slog.e(TAG, "Failed to call onSessionUnstable", e);
+                                    }
+                                }
+                            }
+                        }
+                    });
+        }
+    }
+
+    @Override
+    public void removeStabilityListener(IStabilityListener listener) {
+        if (listener == null) {
+            return;
+        }
+        if (mA11yProxy == null) {
+            return;
+        }
+        synchronized (mStabilityListenerLock) {
+            if (mStabilityListener == null
+                    || !mStabilityListener.asBinder().equals(listener.asBinder())) {
+                return;
+            }
+            try {
+                mStabilityListener.asBinder().unlinkToDeath(mStabilityListenerDeathRecipient, 0);
+            } catch (NoSuchElementException e) {
+                // Ignore, binder already died
+            }
+            mStabilityListener = null;
+            mStabilityListenerDeathRecipient = null;
+            mA11yProxy.clearStabilityListener();
+        }
+    }
+
+    @Override
+    public void requestUiSnapshot(IUiSnapshotResultReceiver receiver) throws RemoteException {
+        if (receiver == null) {
+            return;
+        }
+        if (mA11yProxy == null) {
+            receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.FAILED);
+            return;
+        }
+        if (!(mLifecycle.getCurrentState() instanceof LifecycleState.Active)) {
+            Slog.e(TAG, "Cannot request UI Snapshot: Session is not active");
+            receiver.onUiSnapshotResult(null, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return;
+        }
+
+        Binder.withCleanCallingIdentity(() -> {
+            List<AccessibilityWindowInfo> windows = mA11yProxy.getWindows();
+            ComputerControlUiSnapshot snapshot =
+                    ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows);
+            try {
+                receiver.onUiSnapshotResult(snapshot, IInteractionResultReceiver.Result.SUCCESS);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to call onUiSnapshotResult", e);
+            }
+        });
+    }
+
+    @Override
+    public void notifyFirstFrameReceived() {
+        if (mA11yProxy != null) {
+            mA11yProxy.onImageAvailable();
+        }
+    }
+
     void close(@ComputerControlSession.SessionCloseReason int closeReason) {
         mLifecycle.updateLifecycleState((config) -> {
             if (config.mClosed != null) {
@@ -1707,6 +1896,10 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         mPowerSync.close();
         mAudioInjector.close();
         mAudioCapture.close();
+        if (mA11yProxy != null) {
+            mAccessibilityManager.unregisterDisplayProxy(mA11yProxy);
+            mA11yProxy.close();
+        }
         mVirtualDevice.close(); // closes also the VirtualAudioDevice
         mRequest.appToken().unlinkToDeath(this, 0);
         makeSessionNotificationCancellable();
@@ -2001,6 +2194,9 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         } else {
             wm.updateViewLayout(mInsetsProviderView, mInsetsProviderLayoutParams);
         }
+        if (mA11yProxy != null) {
+            mA11yProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
+        }
     }
 
     private static WindowManager.LayoutParams createInsetsProviderLayoutParams() {
@@ -2141,31 +2337,41 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
      */
     private ICancellationSignal performAsyncInteraction(
             IInteractionResultReceiver clientReceiver,
-            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
-        var displayOnCanceller = new CancellationSignal();
-        var currentInteractionRef = new AtomicReference<AsyncInteraction>();
-        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
-            if (!displayOnSuccess) {
-                Slog.w(TAG, "Failed to ensure display is on for input interaction");
-                deliverResult(clientReceiver, IInteractionResultReceiver.Result.FAILED);
+            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder,
+            @Nullable ComputerControlAccessibilityProxy.UnstablePeriod unstablePeriod) {
+        final var displayOnCanceller = new CancellationSignal();
+        final var currentInteractionRef = new AtomicReference<AsyncInteraction>();
+        final var unstablePeriodRef = new AtomicReference<>(unstablePeriod);
+        final var isCompleted = new AtomicBoolean(false);
+
+        final AsyncInteractionResultSender sender = (result) -> {
+            if (!isCompleted.compareAndSet(false, true)) {
                 return;
             }
+            final var openUnstablePeriod = unstablePeriodRef.getAndSet(null);
+            if (openUnstablePeriod != null) {
+                openUnstablePeriod.close();
+            }
 
-            AsyncInteractionResultSender sender = (result) -> {
-                AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
-                if (interaction == null) {
-                    throw new IllegalStateException("Interaction result callback fired more than"
-                            + " once");
-                }
+            final AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
+            if (interaction != null) {
                 // Clean up the ongoing interaction, since it is now complete.
                 synchronized (mInputInteractionLock) {
                     if (mInputInteraction == interaction) {
                         mInputInteraction = null;
                     }
                 }
+            }
 
-                deliverResult(clientReceiver, result);
-            };
+            deliverResult(clientReceiver, result);
+        };
+
+        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
+            if (!displayOnSuccess) {
+                Slog.w(TAG, "Failed to ensure display is on for input interaction");
+                sender.send(IInteractionResultReceiver.Result.FAILED);
+                return;
+            }
 
             AsyncInteraction interaction = interactionBuilder.apply(sender);
             currentInteractionRef.set(interaction);
@@ -2186,10 +2392,12 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             @RequiresNoPermission
             public void cancel() {
                 displayOnCanceller.cancel();
-                var interaction = currentInteractionRef.get();
+                final var interaction = currentInteractionRef.get();
                 if (interaction != null) {
                     Slog.d(TAG, "Canceling input interaction: remote cancel request");
                     interaction.cancel(/* isRemoteCancelRequest= */true);
+                } else {
+                    sender.send(IInteractionResultReceiver.Result.CANCELLED);
                 }
             }
         };
