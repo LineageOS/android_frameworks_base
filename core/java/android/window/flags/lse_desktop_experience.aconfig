@@ -149,6 +149,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_move_to_display_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim when moving a task to another display."
+    bug: "523061369"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_non_resizable_maximize_bugfix"
     namespace: "lse_desktop_experience"
     description: "Updates desktop scrim calculation to check actual task bounds when maximized."

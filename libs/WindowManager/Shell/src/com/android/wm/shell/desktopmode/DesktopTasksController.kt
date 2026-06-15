@@ -3490,6 +3490,7 @@ class DesktopTasksController(
         val repository = userRepositories.getProfile(userId)
         val activationRunnable: RunOnTransitStart?
         val deactivationRunnable: RunOnTransitStart?
+        var newBounds: Rect? = null
 
         if (desktopState.isProjectedMode() && displayId == DEFAULT_DISPLAY) {
             logV("addMoveToDisplayChanges: moving task to default display during projected mode")
@@ -3522,20 +3523,25 @@ class DesktopTasksController(
                 addMoveToDeskTaskChanges(wct = wct, task = task, deskId = destinationDeskId)
             } else {
                 desksOrganizer.moveTaskToDesk(wct, destinationDeskId, task)
-                if (bounds != null) {
-                    wct.setBounds(task.token, bounds)
-                } else {
-                    applyFreeformDisplayChange(
-                        wct,
-                        task,
-                        displayController.getDisplayLayout(displayId),
-                        displayController.getDisplayLayout(task.displayId),
-                        // Tiling state will be broken if it exists when a task is moved to next
-                        // display.
-                        DesktopTaskTilingState.NONE,
-                        destinationDeskId,
-                    )
-                }
+                // Only necessary to set newBounds here. For all other cases, such as moving a
+                // fullscreen window, or projected mode, the moved window should be ignored during
+                // the scrim effect evaluation.
+                newBounds =
+                    if (bounds != null) {
+                        wct.setBounds(task.token, bounds)
+                        bounds
+                    } else {
+                        applyFreeformDisplayChange(
+                            wct,
+                            task,
+                            displayController.getDisplayLayout(displayId),
+                            displayController.getDisplayLayout(task.displayId),
+                            // Tiling state will be broken if it exists when a task is moved to next
+                            // display.
+                            DesktopTaskTilingState.NONE,
+                            destinationDeskId,
+                        )
+                    }
             }
 
             activationRunnable =
@@ -3543,7 +3549,12 @@ class DesktopTasksController(
                     deskId = destinationDeskId,
                     wct = wct,
                     newTask = task,
-                    pendingTaskBounds = bounds,
+                    pendingTaskBounds =
+                        if (com.android.window.flags.Flags.desktopScrimMoveToDisplayBugfix()) {
+                            newBounds
+                        } else {
+                            bounds
+                        },
                     userId = userId,
                     enterReason = enterReason,
                 )
@@ -3582,6 +3593,13 @@ class DesktopTasksController(
         return RunOnTransitStart { transition ->
             deactivationRunnable?.invoke(transition)
             activationRunnable?.invoke(transition)
+            if (com.android.window.flags.Flags.desktopScrimMoveToDisplayBugfix()) {
+                desktopScrimController.updateDesktopScrimIfNeeded(
+                    task.displayId,
+                    task.userId,
+                    excludeTaskId = task.taskId,
+                )
+            }
         }
     }
 

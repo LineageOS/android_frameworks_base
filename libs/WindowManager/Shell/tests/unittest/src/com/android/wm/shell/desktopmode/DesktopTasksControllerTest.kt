@@ -3847,6 +3847,7 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_MOVE_TO_DISPLAY_BUGFIX)
     fun moveToNextDisplay_movingToDesktop_sendsScrimUpdate() {
         val transition = Binder()
         val sourceDeskId = 0
@@ -3876,6 +3877,15 @@ class DesktopTasksControllerTest : ShellTestCase() {
                 excludeTaskId = eq(task.taskId),
                 targetDeskId = eq(targetDeskId),
                 pendingTaskBounds = eq(TASK_BOUNDS),
+                ignoreVisibility = eq(false),
+            )
+        verify(desktopScrimController)
+            .updateDesktopScrimIfNeeded(
+                eq(DEFAULT_DISPLAY),
+                eq(task.userId),
+                excludeTaskId = eq(task.taskId),
+                targetDeskId = isNull(),
+                pendingTaskBounds = isNull(),
                 ignoreVisibility = eq(false),
             )
     }
