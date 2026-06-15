@@ -2342,6 +2342,33 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun moveTaskToDesk_activateDeskFalse_returnsSuccessAndDoesNothing() {
+        val callback = mock<IMoveToDeskCallback>()
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 2)
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = 2)
+        task.isVisible = true
+
+        val started =
+            controller.moveTaskToDesk(
+                taskId = task.taskId,
+                deskId = 3,
+                transitionSource = UNKNOWN,
+                activateDesk = false,
+                moveToDeskCallback = callback,
+            )
+
+        assertTrue(started)
+        val arg = argumentCaptor<MoveToDeskResult>()
+        verify(callback).onMoveToDeskResult(arg.capture())
+        assertThat(arg.lastValue.type).isEqualTo(MoveToDeskResultType.SUCCESS)
+
+        // Verify we didn't actually execute transition or activate desk
+        verifyEnterDesktopWCTNotExecuted()
+        verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
+    }
+
+    @Test
     fun moveTaskToDesk_lockTaskMode_doesNothing() {
         whenever(lockTaskChangeListener.isTaskLocked).thenReturn(true)
 

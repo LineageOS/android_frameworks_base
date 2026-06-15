@@ -106,14 +106,16 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         assertNotNull(wct)
         verify(desktopTasksController)
             .moveTaskToDesk(
-                eq(TASK_ID_0),
-                eq(DESK_ID_0),
-                eq(USER_ID_0),
-                any(),
-                eq(LAYER_SWITCH),
-                isNull(),
-                isNull(),
-                eq(TRANSITION_TOKEN),
+                taskId = eq(TASK_ID_0),
+                deskId = eq(DESK_ID_0),
+                userId = eq(USER_ID_0),
+                wct = any(),
+                transitionSource = eq(LAYER_SWITCH),
+                remoteTransition = isNull(),
+                moveToDesktopCallback = isNull(),
+                moveToDeskCallback = isNull(),
+                targetTransition = eq(TRANSITION_TOKEN),
+                activateDesk = eq(true),
             )
         assertCallbackSuccess()
     }
@@ -225,12 +227,7 @@ class NormalAppLayerControllerTest : ShellTestCase() {
         val taskInfo = makeTaskInfo(TASK_ID_0, DISPLAY_ID_0, USER_ID_0)
 
         val wct =
-            normalAppLayerController.moveTaskToNormalLayer(
-                TRANSITION_TOKEN,
-                taskInfo,
-                callback,
-            )
-
+            normalAppLayerController.moveTaskToNormalLayer(TRANSITION_TOKEN, taskInfo, callback)
 
         assertNotNull(wct)
         // Inherit the windowing mode from the display.
@@ -277,8 +274,7 @@ class NormalAppLayerControllerTest : ShellTestCase() {
     private fun setupRootTaskDisplayAreaOrganizer(windowingMode: Int) {
         val tda = DisplayAreaInfo(MockToken().token(), DISPLAY_ID_0, 0)
         tda.configuration.windowConfiguration.windowingMode = windowingMode
-        whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DISPLAY_ID_0))
-            .thenReturn(tda)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayAreaInfo(DISPLAY_ID_0)).thenReturn(tda)
     }
 
     private fun makeTaskInfo(taskId: Int, displayId: Int, userId: Int): RunningTaskInfo {
