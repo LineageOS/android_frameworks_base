@@ -22,7 +22,6 @@ import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEF
 import static android.view.Display.INVALID_DISPLAY;
 
 import android.agenticon.AgentTaskUpdate;
-import com.android.internal.statusbar.IAgentTaskCallback;
 import android.annotation.Nullable;
 import android.app.ITransientNotificationCallback;
 import android.app.StatusBarManager;
@@ -70,12 +69,15 @@ import com.android.internal.annotations.KeepForWeakReference;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.statusbar.DisableStates;
 import com.android.internal.statusbar.IAddTileResultCallback;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.IStatusBar;
 import com.android.internal.statusbar.IUndoMediaTransferCallback;
 import com.android.internal.statusbar.LetterboxDetails;
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.util.GcUtils;
 import com.android.internal.view.AppearanceRegion;
+import com.android.systemui.commandqueue.CommandQueuePodCallback;
+import com.android.systemui.commandqueue.CommandQueuePodInterface;
 import com.android.systemui.dump.DumpHandler;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.settings.DisplayTracker;
@@ -99,9 +101,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * thread, and calls onto Callbacks.  It also takes care of
  * coalescing these calls so they don't stack up.  For the calls
  * are coalesced, note that they are all idempotent.
+ *
+ * IMPORTANT: For any new callbacks, add the callbacks to {@link CommandQueuePodCallback} and NOT
+ * here. This will allow pods to listen to CommandQueue callbacks.
  */
 public class CommandQueue extends IStatusBar.Stub implements
-        CallbackController<Callbacks> {
+        CommandQueuePodInterface, CallbackController<Callbacks> {
     private static final String TAG = CommandQueue.class.getSimpleName();
 
     private static final int INDEX_MASK = 0xffff;
@@ -209,7 +214,8 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final String SHOW_IME_SWITCHER_KEY = "showImeSwitcherKey";
 
     private final Object mLock = new Object();
-    private final List<Callbacks> mCallbacks = new CopyOnWriteArrayList<Callbacks>();
+    private final List<Callbacks> mCallbacks = new CopyOnWriteArrayList<>();
+    private final List<CommandQueuePodCallback> mPodCallbacks = new CopyOnWriteArrayList<>();
     private final Handler mHandler = new H(Looper.getMainLooper());
     /** A map of display id - disable flag pair */
     private final SparseArray<Pair<Integer, Integer>> mDisplayDisabled = new SparseArray<>();
@@ -241,6 +247,9 @@ public class CommandQueue extends IStatusBar.Stub implements
 
     /**
      * These methods are called back on the main thread.
+     *
+     * IMPORTANT: For any new callbacks, add the callbacks to {@link CommandQueuePodCallback} and
+     * NOT here. This will allow pods to listen to CommandQueue callbacks.
      */
     public interface Callbacks {
         default void setIcon(String slot, StatusBarIcon icon) { }
@@ -627,11 +636,8 @@ public class CommandQueue extends IStatusBar.Stub implements
          */
         default void onConfigurationChanged() {}
 
-        /**
-         * @see IStatusBar#setAgentTask(AgentTaskUpdate, IAgentTaskCallback, String, int)
-         */
-        default void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
-                String packageName, int userId) {}
+        // IMPORTANT: For any new callbacks, add the callbacks to {@link CommandQueuePodCallback}
+        // and NOT here. This will allow pods to listen to CommandQueue callbacks.
     }
 
     @VisibleForTesting
@@ -680,6 +686,16 @@ public class CommandQueue extends IStatusBar.Stub implements
     @Override
     public void removeCallback(@NonNull Callbacks callbacks) {
         mCallbacks.remove(callbacks);
+    }
+
+    @Override
+    public void addPodCallback(@NonNull CommandQueuePodCallback callback) {
+        mPodCallbacks.add(callback);
+    }
+
+    @Override
+    public void removePodCallback(@NonNull CommandQueuePodCallback callback) {
+        mPodCallbacks.remove(callback);
     }
 
     public void setIcon(String slot, StatusBarIcon icon) {
@@ -2216,7 +2232,7 @@ public class CommandQueue extends IStatusBar.Stub implements
                     IAgentTaskCallback callback = (IAgentTaskCallback) args.arg2;
                     String agentPackageName = (String) args.arg3;
                     int agentUserId = args.argi1;
-                    for (Callbacks cb : mCallbacks) {
+                    for (CommandQueuePodCallback cb : mPodCallbacks) {
                         cb.setAgentTask(request, callback, agentPackageName, agentUserId);
                     }
                     args.recycle();

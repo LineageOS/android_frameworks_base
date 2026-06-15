@@ -16,8 +16,14 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +34,7 @@ import com.android.compose.animation.scene.transitions
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import javax.inject.Inject
+import kotlin.math.max
 
 class AgentIconImpl @Inject constructor() : AgentIcon {
     @Composable
@@ -41,6 +48,51 @@ class AgentIconImpl @Inject constructor() : AgentIcon {
     }
 }
 
+private val agentIconTransitions = transitions {
+    from(AgentIconStl.Scenes.Icon, to = AgentIconStl.Scenes.Whisper) {
+        spec = tween(durationMillis = 500)
+
+        val turningPoint = 0.2f
+        val wiggleEasing = Easing { fraction ->
+            if (fraction <= turningPoint) {
+                val progressInSegment = fraction / turningPoint
+                -0.25f * progressInSegment
+            } else {
+                val progressInSegment = (fraction - turningPoint) / (1f - turningPoint)
+                -0.25f + 1.25f * progressInSegment
+            }
+        }
+        fractionRange(easing = wiggleEasing) { translate(AgentIconStl.Elements.Icon, x = 60.dp) }
+
+        fractionRange(start = turningPoint) {
+            scaleDraw(
+                AgentIconStl.Elements.Whisper,
+                scaleX = 0f,
+                scaleY = 0f,
+                pivot = Offset(0f, 0.5f),
+            )
+            fade(AgentIconStl.Elements.Whisper)
+        }
+
+        fractionRange(start = turningPoint + 0.1f, end = max(1f, turningPoint + 0.5f)) {
+            fade(AgentIconStl.Elements.Icon)
+        }
+    }
+
+    from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Whisper) {
+        spec = tween(durationMillis = 500)
+
+        scaleDraw(AgentIconStl.Elements.Whisper, scaleX = 0f, scaleY = 0f, pivot = Offset(0f, 0.5f))
+        fade(AgentIconStl.Elements.Whisper)
+    }
+
+    from(AgentIconStl.Scenes.Gone, to = AgentIconStl.Scenes.Icon) {
+        spec = tween(durationMillis = 500)
+
+        fade(AgentIconStl.Elements.Icon)
+    }
+}
+
 /** Renders the agent UI based on the given view model state. */
 @Composable
 private fun AgentUi(
@@ -51,13 +103,25 @@ private fun AgentUi(
 ) {
     val density = LocalDensity.current
 
+    // TODO(b/514310130): Move this logic into interactor instead of using callback lambda
+    val isIdleOnGone = viewModel.stlState.isIdle(AgentIconStl.Scenes.Gone)
+    LaunchedEffect(isIdleOnGone, onAgentIconWidthChanged) {
+        if (isIdleOnGone) {
+            onAgentIconWidthChanged(0.dp)
+        }
+    }
+
     SceneTransitionLayout(
         state = viewModel.stlState,
-        transitions = transitions {},
+        transitions = agentIconTransitions,
         modifier = modifier,
         debugName = "AgentIcon",
     ) {
-        scene(AgentIconStl.Scenes.Gone) { onAgentIconWidthChanged(0.dp) }
+        scene(AgentIconStl.Scenes.Gone) {
+            // The gone scene needs to have the same height as the other scenes otherwise the STL
+            // size itself is animating which interferes with the defined scene transitions
+            Spacer(modifier = Modifier.height(AgentIconDimensions.Height))
+        }
 
         scene(AgentIconStl.Scenes.Icon) {
             IconScene(
@@ -73,4 +137,9 @@ private fun AgentUi(
 
         scene(AgentIconStl.Scenes.Whisper) { WhisperScene(viewModel.whisperSceneViewModel) }
     }
+}
+
+// TODO: b/514310130 - Consider aligning agent icon dimensions with halo dimensions.
+object AgentIconDimensions {
+    val Height = 24.dp
 }

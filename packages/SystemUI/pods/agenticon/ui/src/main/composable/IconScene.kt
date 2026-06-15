@@ -29,13 +29,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
 @Composable
-fun IconScene(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.clickable { viewModel.launchAgentIntent() }) {
+fun ContentScope.IconScene(
+    viewModel: IconSceneViewModel,
+    iconColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier =
+            modifier.element(AgentIconStl.Elements.Icon).clickable { viewModel.launchAgentIntent() }
+    ) {
         // TODO: b/514310130 - Support all forms of icons, including animations.
         val icon = viewModel.icon
         // TODO(b/514310130): Don't transition to scene when icon is null?
@@ -59,9 +67,4 @@ fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
             value = viewModel.loadIconDrawable(context)
         }
     return rememberDrawablePainter(drawable)
-}
-
-// TODO: b/514310130 - Consider aligning agent icon dimensions with halo dimensions.
-object AgentIconDimensions {
-    val Height = 24.dp
 }

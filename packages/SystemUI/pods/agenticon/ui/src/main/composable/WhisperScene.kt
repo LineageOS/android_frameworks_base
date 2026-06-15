@@ -36,15 +36,22 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
 
 /** Renders the agent's whisper UI, with text and optional background. */
 // TODO: b/514310130 - Limit size to camera cutout.
 // TODO: b/514310130 - Add fade gradient at the end if text is too large.
 @Composable
-fun WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifier = Modifier) {
-    Box(modifier = modifier.clickable { viewModel.launchAgentIntent() }) {
+fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifier = Modifier) {
+    Box(
+        modifier =
+            modifier.element(AgentIconStl.Elements.Whisper).clickable {
+                viewModel.launchAgentIntent()
+            }
+    ) {
         Box(modifier = Modifier.height(AgentIconDimensions.Height)) {
             // TODO: b/514310130 - Determine text color based on best contrast with background.
             val (painter, textColor) =
