@@ -4215,6 +4215,10 @@ class DesktopTasksController(
                     reason = "non synthetic recents animation is running"
                     false
                 }
+                request.flags.and(WindowManager.TRANSIT_FLAG_AVOID_MOVE_TO_FRONT) != 0 -> {
+                    reason = "avoid move to front flag is set"
+                    false
+                }
                 // Don't handle request if this was a tear to fullscreen transition.
                 // handleFullscreenTaskLaunch moves fullscreen intents to freeform;
                 // this is an exception to the rule

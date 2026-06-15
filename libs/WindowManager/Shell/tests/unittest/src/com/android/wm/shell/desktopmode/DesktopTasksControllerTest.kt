@@ -5534,6 +5534,24 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleRequest_avoidMoveToFront_doesNotHandleRequest() {
+        // Set up a visible freeform task so a fullscreen task should normally be handled
+        val freeformTask = setUpFreeformTask()
+        markTaskVisible(freeformTask)
+
+        // Open a fullscreen task with TRANSIT_FLAG_AVOID_MOVE_TO_FRONT flag, check that it is
+        // skipped
+        val fullscreenTask = createFullscreenTask()
+        val request =
+            createTransition(
+                fullscreenTask,
+                type = TRANSIT_OPEN,
+                flags = WindowManager.TRANSIT_FLAG_AVOID_MOVE_TO_FRONT,
+            )
+        assertThat(controller.handleRequest(Binder(), request)).isNull()
+    }
+
+    @Test
     fun onRecentsInDesktopAnimationFinishing_launchOccurred_skipsDeactivation() {
         val activeDeskId = 1
         defaultDisplayRecentsTransitionStateListener.onTransitionStateChanged(
@@ -12347,8 +12365,9 @@ class DesktopTasksControllerTest : ShellTestCase() {
         task: RunningTaskInfo?,
         @WindowManager.TransitionType type: Int = TRANSIT_OPEN,
         userChange: TransitionRequestInfo.UserChange? = null,
+        flags: Int = 0,
     ): TransitionRequestInfo {
-        return TransitionRequestInfo(type, task, /* remoteTransition= */ null).apply {
+        return TransitionRequestInfo(type, task, /* remoteTransition= */ null, flags).apply {
             userChange?.let { setUserChange(it) }
         }
     }
