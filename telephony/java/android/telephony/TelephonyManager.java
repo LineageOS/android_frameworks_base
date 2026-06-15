@@ -1358,6 +1358,16 @@ public class TelephonyManager {
     public static final int USSD_ERROR_SERVICE_UNAVAIL = -2;
 
     /**
+     * Failure code returned when a USSD request has failed to execute because the calling app
+     * is not allowed to send USSD requests.
+     * <p>
+     * Returned via {@link TelephonyManager.UssdResponseCallback#onReceiveUssdResponseFailed(
+     * TelephonyManager, String, int)}.
+     */
+    @FlaggedApi(Flags.FLAG_RESTRICT_SEND_USSD_REQUEST)
+    public static final int USSD_ERROR_NOT_ALLOWED = -3;
+
+    /**
      * Value for {@link CarrierConfigManager#KEY_CDMA_ROAMING_MODE_INT} which leaves the roaming
      * mode set to the radio default or to the user's preference if they've indicated one.
      *
