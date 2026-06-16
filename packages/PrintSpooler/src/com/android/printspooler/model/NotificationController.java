@@ -282,10 +282,12 @@ final class NotificationController {
         }
 
         if (Flags.enableLiveUpdateNotifications()) {
-            ProgressStyle progressStyle = computeNotificationProgressStyle(
-                    printJob.getState(),
-                    printJob.getProgress());
-            builder.setStyle(progressStyle);
+            if (!printJob.isCancelling()) {
+                ProgressStyle progressStyle = computeNotificationProgressStyle(
+                        printJob.getState(),
+                        printJob.getProgress());
+                builder.setStyle(progressStyle);
+            }
         } else {
             if (printJob.getState() == PrintJobInfo.STATE_STARTED
                     || printJob.getState() == PrintJobInfo.STATE_QUEUED) {
