@@ -18,6 +18,7 @@ package com.android.server.autofill;
 
 import static android.service.autofill.FillEventHistory.Event.UI_TYPE_INLINE;
 import static android.service.autofill.augmented.Helper.logResponse;
+import static android.service.personalcontext.Flags.allowNullAutofillValueInHint;
 import static android.service.personalcontext.Flags.enablePersonalContextService;
 
 import static com.android.server.autofill.Helper.sDebug;
@@ -588,7 +589,7 @@ final class RemoteAugmentedAutofillService {
                     @NonNull ComponentName activityComponent,
                     @NonNull AutofillId focusedId,
                     @NonNull IBinder augmentedAutofillClient,
-            @Nullable AutofillValue focusedValue,
+                    @Nullable AutofillValue focusedValue,
                     @Nullable InlineSuggestionsRequest inlineSuggestionsRequest) {
         CompletableFuture<AugmentedAutofillInlineSuggestionsResponseData> future =
                 new CompletableFuture<>();
@@ -607,7 +608,8 @@ final class RemoteAugmentedAutofillService {
             future.complete(null);
             return future;
         }
-        if (focusedValue == null || inlineSuggestionsRequest == null) {
+        if (inlineSuggestionsRequest == null
+                || (!allowNullAutofillValueInHint() && focusedValue == null)) {
             if (sDebug) {
                 Slog.d(TAG, "No inline suggestions request, not sending personal context trigger");
             }
