@@ -4643,7 +4643,6 @@
                 android:protectionLevel="internal|role" />
 
     <!-- Allows an application to query the device stolen state.
-        @FlaggedApi("android.app.admin.flags.device_theft_api_enabled")
         @hide
         @SystemApi
     -->
