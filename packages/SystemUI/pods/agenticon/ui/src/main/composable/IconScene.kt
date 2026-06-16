@@ -16,14 +16,17 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -33,6 +36,9 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun ContentScope.IconScene(
@@ -44,7 +50,6 @@ fun ContentScope.IconScene(
         modifier =
             modifier.element(AgentIconStl.Elements.Icon).clickable { viewModel.launchAgentIntent() }
     ) {
-        // TODO: b/514310130 - Support all forms of icons, including animations.
         val icon = viewModel.icon
         // TODO(b/514310130): Don't transition to scene when icon is null?
         if (icon != null) {
@@ -62,9 +67,28 @@ fun ContentScope.IconScene(
 @Composable
 fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val drawable by
         produceState<Drawable?>(initialValue = null, viewModel.icon, context) {
             value = viewModel.loadIconDrawable(context)
         }
-    return rememberDrawablePainter(drawable)
+    val painter = rememberDrawablePainter(drawable)
+    DisposableEffect(painter) {
+        val loadedDrawable = drawable
+        // TODO: b/514310130 - Support other forms of animated icons.
+        if (loadedDrawable is AnimatedVectorDrawable) {
+            scope.launch {
+                // Allow the animation for a maximum for 3 seconds.
+                loadedDrawable.forceAnimationOnUI()
+                delay(3.seconds)
+                loadedDrawable.stop()
+            }
+        }
+        onDispose {
+            if (loadedDrawable is AnimatedVectorDrawable) {
+                loadedDrawable.stop()
+            }
+        }
+    }
+    return painter
 }

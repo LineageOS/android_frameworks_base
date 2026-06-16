@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.ui.composable
 
+import android.graphics.drawable.AnimatedVectorDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -89,5 +91,18 @@ private fun rememberWhisperBackgroundPainter(viewModel: WhisperSceneViewModel): 
         produceState<Drawable?>(initialValue = null, viewModel.background, context) {
             value = viewModel.loadBackgroundDrawable(context)
         }
-    return rememberDrawablePainter(drawable)
+    val painter = rememberDrawablePainter(drawable)
+    DisposableEffect(painter) {
+        val loadedDrawable = drawable
+        // TODO: b/514310130 - Support other forms of animated icons.
+        if (loadedDrawable is AnimatedVectorDrawable) {
+            loadedDrawable.forceAnimationOnUI()
+        }
+        onDispose {
+            if (loadedDrawable is AnimatedVectorDrawable) {
+                loadedDrawable.stop()
+            }
+        }
+    }
+    return painter
 }
