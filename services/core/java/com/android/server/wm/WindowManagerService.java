@@ -9982,15 +9982,23 @@ public class WindowManagerService extends IWindowManager.Stub
         // apps to go behind home. See b/117376413
         if (task.isActivityTypeHome()) {
             // Only ignore root home task if the requested focus home Task is in the same
-            // TaskDisplayArea or RootDisplayArea as the current focus window.
+            // TaskDisplayArea or RootDisplayArea as the current focus window or focused app.
             final WindowState curFocusedWindow = getFocusedWindow();
+            DisplayArea commonParent = null;
+
             if (curFocusedWindow != null) {
-                final DisplayArea commonParent = curFocusedWindow.isActivityWindow()
+                commonParent = curFocusedWindow.isActivityWindow()
                         ? curFocusedWindow.getDisplayArea()
                         : curFocusedWindow.getRootDisplayArea();
-                if (commonParent != null && task.isDescendantOf(commonParent)) {
-                    return;
+            } else {
+                final ActivityRecord focusedApp = mRoot.getTopFocusedDisplayContent().mFocusedApp;
+                if (focusedApp != null) {
+                    commonParent = focusedApp.getDisplayArea();
                 }
+            }
+
+            if (commonParent != null && task.isDescendantOf(commonParent)) {
+                return;
             }
         }
 
