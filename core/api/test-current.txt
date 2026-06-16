@@ -1031,6 +1031,7 @@ package android.companion {
     method @NonNull public android.companion.AssociationInfo.Builder setTimeApproved(long);
     method @FlaggedApi("android.companion.enable_data_sync") @NonNull public android.companion.AssociationInfo.Builder setTimeMetadataSent(long);
     method @NonNull public android.companion.AssociationInfo.Builder setTransportFlags(int);
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setTrustTypes(@Nullable int[]);
   }
 
   public final class AssociationRequest implements android.os.Parcelable {

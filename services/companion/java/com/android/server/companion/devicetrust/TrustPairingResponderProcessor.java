@@ -1,0 +1,429 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.companion.devicetrust;
+
+import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
+import static android.app.PendingIntent.FLAG_IMMUTABLE;
+import static android.app.PendingIntent.FLAG_ONE_SHOT;
+import static android.companion.CompanionResources.EXTRA_ASSOCIATION_ID;
+import static android.companion.CompanionResources.EXTRA_PIN_CODE;
+import static android.companion.CompanionResources.EXTRA_REMOTE_DEVICE_NAME;
+import static android.companion.CompanionResources.EXTRA_RESULT_RECEIVER;
+import static android.companion.CompanionResources.RESULT_CODE_TRUST_PAIRING_APPROVED;
+import static android.content.ComponentName.createRelative;
+
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_ACK;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_CANCEL;
+import static com.android.server.companion.devicetrust.TrustPairingConstants.TRUST_PAIRING_MSG_INIT;
+import static com.android.server.companion.utils.Utils.prepareForIpc;
+
+import android.annotation.NonNull;
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
+import android.companion.AssociationInfo;
+import android.companion.CompanionDeviceManager;
+import android.companion.IOnMessageReceivedListener;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManagerInternal;
+import android.os.Binder;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.ResultReceiver;
+import android.os.UserHandle;
+import android.util.Slog;
+import android.util.SparseArray;
+
+import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
+import com.android.server.companion.association.AssociationStore;
+import com.android.server.companion.devicepresence.CompanionAppBinder;
+import com.android.server.companion.devicepresence.CompanionServiceConnector;
+import com.android.server.companion.transport.CompanionTransportManager;
+import com.android.server.companion.transport.Transport;
+import com.android.server.companion.utils.CryptoUtils;
+
+public class TrustPairingResponderProcessor {
+    private static final String TAG = "CDM_TrustPairingResponderProcessor";
+
+    private final Context mContext;
+    private final AssociationStore mAssociationStore;
+    private final CompanionTransportManager mTransportManager;
+    private final CompanionAppBinder mCompanionAppBinder;
+    private final PackageManagerInternal mPackageManagerInternal;
+    private final ComponentName mTrustPairingResponderActivity;
+
+    private static final class PairingState {
+        boolean mLocalConsented;
+        boolean mRemoteAckReceived;
+    }
+
+    @GuardedBy("mLock")
+    private final SparseArray<PairingState> mPairingStates = new SparseArray<>();
+    private final Object mLock = new Object();
+
+    public TrustPairingResponderProcessor(@NonNull Context context,
+            @NonNull AssociationStore associationStore,
+            @NonNull CompanionTransportManager transportManager,
+            @NonNull CompanionAppBinder companionAppBinder,
+            @NonNull PackageManagerInternal packageManagerInternal) {
+        mContext = context;
+        mAssociationStore = associationStore;
+        mTransportManager = transportManager;
+        mCompanionAppBinder = companionAppBinder;
+        mPackageManagerInternal = packageManagerInternal;
+        mTrustPairingResponderActivity = createRelative(
+                mContext.getString(R.string.config_companionDeviceManagerPackage),
+                ".TrustPairingResponderActivity");
+
+        mTransportManager.addListener(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                mOnMessageReceivedListener);
+    }
+
+    private final IOnMessageReceivedListener mOnMessageReceivedListener =
+            new IOnMessageReceivedListener.Stub() {
+                @Override
+                public void onMessageReceived(int associationId, byte[] data) {
+                    if (data == null || data.length == 0) {
+                        Slog.w(TAG, "Received empty trust pairing message");
+                        return;
+                    }
+                    if (data[0] == TRUST_PAIRING_MSG_INIT) {
+                        onTrustPairingInitMsgReceived(associationId, data);
+                    } else if (data[0] == TRUST_PAIRING_MSG_ACK) {
+                        onTrustPairingAckMsgReceived(associationId, data);
+                    } else if (data[0] == TRUST_PAIRING_MSG_CANCEL) {
+                        onTrustPairingCancelMsgReceived(associationId, data);
+                    } else {
+                        Slog.w(TAG, "Received unknown trust pairing message flag on responder: "
+                                + data[0]);
+                    }
+                }
+            };
+
+    private void onTrustPairingAckMsgReceived(int associationId, byte[] data) {
+        Slog.i(TAG, "onTrustPairingAckMsgReceived id=[" + associationId + "] on responder");
+        synchronized (mLock) {
+            PairingState state = mPairingStates.get(associationId);
+            if (state != null) {
+                state.mRemoteAckReceived = true;
+                checkAndCompleteTrustPairingLocked(associationId, state);
+            } else {
+                Slog.w(TAG, "Pairing state is null when receiving remote ACK on responder for id=["
+                        + associationId + "]");
+            }
+        }
+    }
+
+    private void onTrustPairingCancelMsgReceived(int associationId, byte[] data) {
+        Slog.i(TAG, "onTrustPairingCancelMsgReceived id=[" + associationId + "] on responder");
+
+        AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        if (association != null) {
+            int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
+                    0, association.getUserId());
+
+            Intent cancelIntent = new Intent();
+            cancelIntent.setComponent(mTrustPairingResponderActivity);
+            cancelIntent.putExtra(EXTRA_ASSOCIATION_ID, associationId);
+            cancelIntent.putExtra("cancel", true);
+            cancelIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            PendingIntent pendingCancelIntent = Binder.withCleanCallingIdentity(() ->
+                    PendingIntent.getActivityAsUser(
+                            mContext, /*requestCode */ -packageUid, cancelIntent,
+                            FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                            ActivityOptions.makeBasic()
+                                    .setPendingIntentCreatorBackgroundActivityStartMode(
+                                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                                    .toBundle(),
+                            UserHandle.CURRENT)
+            );
+
+            CompanionServiceConnector connector = mCompanionAppBinder
+                    .getPrimaryServiceConnector(association.getUserId(),
+                            association.getPackageName());
+            if (connector != null) {
+                connector.postOnTrustPairingCanceledFromRemote(association,
+                        pendingCancelIntent.getIntentSender());
+            } else {
+                Slog.e(TAG, "Could not get primary service connector to post "
+                        + "onTrustPairingCanceledFromRemote");
+            }
+
+            synchronized (mLock) {
+                mPairingStates.remove(associationId);
+            }
+        } else {
+            synchronized (mLock) {
+                mPairingStates.remove(associationId);
+            }
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void checkAndCompleteTrustPairingLocked(int associationId,
+            @NonNull PairingState state) {
+        if (state.mLocalConsented && state.mRemoteAckReceived) {
+            Slog.i(TAG, "Both local consent and remote ACK received on responder. "
+                    + "Updating association id=[" + associationId + "] to trusted.");
+            mAssociationStore.updateAssociation(associationId,
+                    a -> new AssociationInfo.Builder(a).setTrusted(true).build());
+            AssociationInfo updatedAssociation = mAssociationStore
+                    .getAssociationById(associationId);
+            if (updatedAssociation != null) {
+                mCompanionAppBinder.bindCompanionAppIfNeeded(updatedAssociation.getUserId(),
+                        updatedAssociation.getPackageName(), updatedAssociation.isSelfManaged(),
+                        null);
+                CompanionServiceConnector connector = mCompanionAppBinder
+                        .getPrimaryServiceConnector(updatedAssociation.getUserId(),
+                                updatedAssociation.getPackageName());
+                if (connector != null) {
+                    connector.postOnDeviceTrusted(updatedAssociation);
+                } else {
+                    Slog.e(TAG, "Could not get primary service connector to post "
+                            + "onDeviceTrusted on responder");
+                }
+            }
+            mPairingStates.remove(associationId);
+        }
+    }
+
+    private void onTrustPairingInitMsgReceived(int associationId, byte[] data) {
+        Slog.i(TAG, "onTrustPairingInitMsgReceived id=[" + associationId + "]");
+
+        synchronized (mLock) {
+            mPairingStates.put(associationId, new PairingState());
+        }
+
+        try {
+            AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+            if (association == null) {
+                Slog.w(TAG, "Association id=[" + associationId + "] does not exist.");
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+                return;
+            }
+
+            Transport transport = mTransportManager.getTransport(associationId);
+            if (transport == null) {
+                Slog.w(TAG, "Transport is null for association id=[" + associationId + "]");
+                postOnTrustPairingFailure(association,
+                        CompanionDeviceManager.TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+                return;
+            }
+
+            byte[] sessionUnique = transport.getSessionKey();
+            if (sessionUnique == null) {
+                Slog.e(TAG, "Session unique key is null for association id=["
+                        + associationId + "]");
+                postOnTrustPairingFailure(association,
+                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+                return;
+            }
+
+            if (data.length < 18) {
+                Slog.e(TAG, "Received INIT message too short for association id=["
+                        + associationId + "]");
+                postOnTrustPairingFailure(association,
+                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+                return;
+            }
+            java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(data);
+            buffer.get();
+            byte[] nonce = new byte[16];
+            buffer.get(nonce);
+            int numTrustTypes = buffer.get() & 0xFF;
+            if (buffer.remaining() < numTrustTypes * 4) {
+                Slog.e(TAG, "Received INIT message with incomplete trust types for association id=["
+                        + associationId + "]");
+                postOnTrustPairingFailure(association,
+                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+                return;
+            }
+            int[] trustTypes = new int[numTrustTypes];
+            for (int i = 0; i < numTrustTypes; i++) {
+                trustTypes[i] = buffer.getInt();
+            }
+
+            String pinCode = CryptoUtils.generatePinCode(sessionUnique, nonce);
+            Slog.i(TAG, "Generated Trust Pairing PIN=[" + pinCode
+                    + "] on responder for association id=[" + associationId + "]");
+
+            int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
+                    0, association.getUserId());
+
+            Bundle extras = new Bundle();
+            extras.putInt(EXTRA_ASSOCIATION_ID, associationId);
+            extras.putString(EXTRA_PIN_CODE, pinCode);
+            extras.putCharSequence(EXTRA_REMOTE_DEVICE_NAME, association.getDisplayName());
+            extras.putIntArray(android.companion.CompanionResources.EXTRA_TRUST_TYPES, trustTypes);
+            extras.putParcelable(EXTRA_RESULT_RECEIVER,
+                    prepareForIpc(mOnTrustPairingConfirmationReceiver));
+
+            Intent intent = new Intent();
+            intent.setComponent(mTrustPairingResponderActivity);
+            intent.putExtras(extras);
+
+            PendingIntent pendingIntent = Binder.withCleanCallingIdentity(() ->
+                    PendingIntent.getActivityAsUser(
+                            mContext, /*requestCode */ packageUid, intent,
+                            FLAG_ONE_SHOT | FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                            ActivityOptions.makeBasic()
+                                    .setPendingIntentCreatorBackgroundActivityStartMode(
+                                            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                                    .toBundle(),
+                            UserHandle.CURRENT)
+            );
+
+            mCompanionAppBinder.bindCompanionAppIfNeeded(association.getUserId(),
+                    association.getPackageName(), association.isSelfManaged(), null);
+
+            CompanionServiceConnector connector = mCompanionAppBinder
+                    .getPrimaryServiceConnector(association.getUserId(),
+                            association.getPackageName());
+
+            if (connector != null) {
+                connector.postOnTrustPairingResponsePending(association,
+                        pendingIntent.getIntentSender());
+            } else {
+                Slog.e(TAG, "Could not get primary service connector to post "
+                        + "onTrustPairingResponsePending");
+                synchronized (mLock) {
+                    mPairingStates.remove(associationId);
+                }
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to process onTrustPairingInitMsgReceived for association id=["
+                    + associationId + "]", e);
+            try {
+                AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+                postOnTrustPairingFailure(association,
+                        CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+            } catch (Exception ignored) {
+            }
+            synchronized (mLock) {
+                mPairingStates.remove(associationId);
+            }
+        }
+    }
+
+    private final ResultReceiver mOnTrustPairingConfirmationReceiver =
+            new ResultReceiver(Handler.getMain()) {
+                @Override
+                protected void onReceiveResult(int resultCode, Bundle data) {
+                    int associationId = data != null ? data.getInt(EXTRA_ASSOCIATION_ID, -1) : -1;
+                    if (associationId == -1) {
+                        Slog.w(TAG, "Association ID is missing from trust pairing confirmation.");
+                        return;
+                    }
+
+                    AssociationInfo association = mAssociationStore
+                            .getAssociationById(associationId);
+                    if (association == null) {
+                        Slog.w(TAG, "Association id=[" + associationId + "] does not exist.");
+                        synchronized (mLock) {
+                            mPairingStates.remove(associationId);
+                        }
+                        return;
+                    }
+
+                    if (resultCode == RESULT_CODE_TRUST_PAIRING_APPROVED) {
+                        Slog.i(TAG, "Trust pairing approved on responder for association id=["
+                                + associationId + "]");
+
+                        Transport transport = mTransportManager.getTransport(associationId);
+                        if (transport != null) {
+                            try {
+                                transport.sendMessage(
+                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        new byte[] { TRUST_PAIRING_MSG_ACK });
+                            } catch (Exception e) {
+                                Slog.e(TAG, "Failed to send trust pairing ACK message "
+                                        + "from responder", e);
+                            }
+                        } else {
+                            Slog.w(TAG, "Transport is null when sending trust pairing ACK "
+                                    + "from responder");
+                        }
+
+                        synchronized (mLock) {
+                            PairingState state = mPairingStates.get(associationId);
+                            if (state != null) {
+                                state.mLocalConsented = true;
+                                checkAndCompleteTrustPairingLocked(associationId, state);
+                            } else {
+                                Slog.w(TAG, "Pairing state is null when receiving local consent "
+                                        + "on responder for id=["
+                                        + associationId + "]");
+                            }
+                        }
+                    } else {
+                        Slog.i(TAG, "Trust pairing cancelled on responder for association id=["
+                                + associationId + "]");
+
+                        Transport transport = mTransportManager.getTransport(associationId);
+                        if (transport != null) {
+                            try {
+                                transport.sendMessage(
+                                        CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
+                                        new byte[] { TRUST_PAIRING_MSG_CANCEL });
+                            } catch (Exception e) {
+                                Slog.e(TAG, "Failed to send trust pairing CANCEL message "
+                                        + "from responder", e);
+                            }
+                        }
+
+                        postOnTrustPairingFailure(association,
+                                CompanionDeviceManager.TRUST_PAIRING_CANCELED);
+
+                        synchronized (mLock) {
+                            mPairingStates.remove(associationId);
+                        }
+                    }
+                }
+            };
+
+    private void postOnTrustPairingFailure(AssociationInfo association, int errorCode) {
+        if (association != null) {
+            mCompanionAppBinder.bindCompanionAppIfNeeded(association.getUserId(),
+                    association.getPackageName(), association.isSelfManaged(), null);
+            CompanionServiceConnector connector = mCompanionAppBinder
+                    .getPrimaryServiceConnector(association.getUserId(),
+                            association.getPackageName());
+            if (connector != null) {
+                connector.postOnTrustPairingFailure(association, errorCode);
+            } else {
+                Slog.e(TAG, "Could not get primary service connector to post onTrustPairingFailure");
+            }
+        }
+    }
+}

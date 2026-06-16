@@ -19,6 +19,7 @@ package android.companion;
 import android.companion.AssociationInfo;
 import android.companion.ActionRequest;
 import android.companion.DevicePresenceEvent;
+import android.content.IntentSender;
 import android.os.ParcelUuid;
 
 /** @hide */
@@ -27,4 +28,10 @@ oneway interface ICompanionDeviceService {
     void onDeviceDisappeared(in AssociationInfo associationInfo);
     void onDevicePresenceEvent(in DevicePresenceEvent event);
     void onActionRequested(in AssociationInfo associationInfo, in ActionRequest request);
+    void onTrustPairingResponsePending(in AssociationInfo associationInfo,
+        in IntentSender intentSender);
+    void onDeviceTrusted(in AssociationInfo associationInfo);
+    void onTrustPairingCanceledFromRemote(in AssociationInfo associationInfo,
+        in IntentSender cancelIntentSender);
+    void onTrustPairingFailure(in AssociationInfo associationInfo, int errorCode);
 }

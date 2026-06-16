@@ -104,6 +104,11 @@ class RawTransport extends Transport {
         return "PARTICIPANT";
     }
 
+    @Override
+    public boolean isSecure() {
+        return false;
+    }
+
     private void sendMessage(@NonNull byte[] data)
             throws IOException {
         synchronized (mRemoteOut) {

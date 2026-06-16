@@ -18,6 +18,7 @@ package com.android.server.companion.datatransfer.contextsync;
 
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_CONTEXT_SYNC;
 
+import android.annotation.RequiresNoPermission;
 import android.app.admin.DevicePolicyManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
@@ -103,6 +104,7 @@ public class CrossDeviceSyncController {
         mCompanionTransportManager = companionTransportManager;
         mCompanionTransportManager.addListener(new IOnTransportsChangedListener.Stub() {
             @Override
+            @RequiresNoPermission
             public void onTransportsChanged(List<AssociationInfo> newAssociations) {
                 final long token = Binder.clearCallingIdentity();
                 try {
