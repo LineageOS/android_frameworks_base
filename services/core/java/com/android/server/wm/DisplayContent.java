@@ -7301,6 +7301,11 @@ class DisplayContent extends RootDisplayArea implements WindowManagerPolicy.Disp
         forAllTasks((t) -> { t.getRootTask().removeChild(t, "removeAllTasks"); });
     }
 
+    @VisibleForTesting
+    void disposePointerEventDispatcher() {
+        mPointerEventDispatcher.dispose();
+    }
+
     @NonNull
     Context getDisplayUiContext() {
         return mDisplayPolicy.getSystemUiContext();

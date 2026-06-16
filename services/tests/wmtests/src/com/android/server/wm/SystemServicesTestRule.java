@@ -475,6 +475,10 @@ public class SystemServicesTestRule implements TestRule {
                 dc.getDisplayPolicy().release();
                 // Unregister SensorEventListener (foldable device may register for hinge angle).
                 dc.getDisplayRotation().onDisplayRemoved();
+                // Explicitly dispose the PointerEventDispatcher to release its native
+                // InputEventReceiver resources, preventing asynchronous finalizer thread crashes
+                // when this discarded DisplayContent instance is garbage collected.
+                dc.disposePointerEventDispatcher();
             }
             mWmService.mAppCompatCameraPolicy.dispose();
         }
