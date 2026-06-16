@@ -12603,6 +12603,8 @@ public final class ViewRootImpl implements ViewParent,
     void changeCanvasOpacity(boolean opaque) {
         Log.d(mTag, "changeCanvasOpacity: opaque=" + opaque);
         opaque = opaque & ((mView.mPrivateFlags & View.PFLAG_REQUEST_TRANSPARENT_REGIONS) == 0);
+        // Do not allow opaque canvas on non-opaque format windows.
+        opaque = opaque && !PixelFormat.formatHasAlpha(mWindowAttributes.format);
         if (mAttachInfo.mThreadedRenderer != null) {
             mAttachInfo.mThreadedRenderer.setOpaque(opaque);
         }
