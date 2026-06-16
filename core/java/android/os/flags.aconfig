@@ -198,14 +198,6 @@ flag {
 }
 
 flag {
-    name: "cpu_gpu_headrooms"
-    namespace: "game"
-    description: "Feature flag for adding CPU/GPU headroom API"
-    bug: "346604998"
-    is_exported: true
-}
-
-flag {
     name: "disallow_add_guest"
     namespace: "security"
     description: "Introduces the ability to restrict other users from adding a guest."

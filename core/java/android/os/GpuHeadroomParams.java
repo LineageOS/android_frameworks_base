@@ -16,7 +16,6 @@
 
 package android.os;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -31,7 +30,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>This class is immutable and one should use the {@link Builder} to build a new instance.
  */
-@FlaggedApi(Flags.FLAG_CPU_GPU_HEADROOMS)
 public final class GpuHeadroomParams {
 
     @Hide
