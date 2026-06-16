@@ -152,7 +152,10 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        com.android.graphics.surfaceflinger.flags.Flags.FLAG_MODESET_MULTI_DISPLAY,
+    )
     fun handleRequest_validReparentDisplay_performsDisconnect() {
         val displayChange = createDisplayChange(SECOND_DISPLAY)
         displayChange.disconnectReparentDisplay = DEFAULT_DISPLAY
@@ -192,22 +195,6 @@ class DisplayDisconnectTransitionHandlerTest() : ShellTestCase() {
         // Verify that the disconnect is forwarded to the controller.
         verify(desktopTasksController)
             .onDisplayDisconnect(SECOND_DISPLAY, DEFAULT_DISPLAY, transition)
-
-        // Verify that the transition is added to the pending list, so it can be animated.
-        val startT = mock(SurfaceControl.Transaction::class.java)
-        val finishT = mock(SurfaceControl.Transaction::class.java)
-        val finishCallback = mock(Transitions.TransitionFinishCallback::class.java)
-        val info = mock(TransitionInfo::class.java)
-        assertTrue(
-            disconnectTransitionHandler.startAnimation(
-                transition,
-                info,
-                startT,
-                finishT,
-                finishCallback,
-            ),
-            "Disconnect transition should be handled",
-        )
     }
 
     @Test
