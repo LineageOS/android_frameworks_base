@@ -16,10 +16,19 @@
 
 package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.screencapture.common.ScreenCaptureUi
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 import javax.inject.Inject
@@ -31,10 +40,15 @@ private val PREVIEW_WIDTH = 230.dp
 private val PREVIEW_MAX_HEIGHT = 224.dp
 private val ICON_SIZE = 24.dp
 
+private val EMPHASIZED_DECELERATE = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
+private val STANDARD_EASING = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+private val STANDARD_ACCELERATE = CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)
+
 class LargeScreenCaptureShareScreenContent
 @Inject
 constructor(
-    private val screenCaptureShareScreenViewModelFactory: ScreenCaptureShareScreenViewModel.Factory
+    @ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
+    private val screenCaptureShareScreenViewModelFactory: ScreenCaptureShareScreenViewModel.Factory,
 ) : ScreenCaptureContent {
 
     @Composable
@@ -53,11 +67,26 @@ constructor(
                 )
             }
 
-        if (!screenCaptureShareScreenViewModel.isUiVisible) {
-            // Render nothing, the activity will finish itself when the async work is done.
-            return
-        }
+        val initialOffsetPx = with(density) { 40.dp.roundToPx() }
+        val targetOffsetPx = with(density) { 20.dp.roundToPx() }
 
-        PreShareUI(shareScreenViewModel = screenCaptureShareScreenViewModel)
+        visibilityTransition.AnimatedVisibility(
+            visible = { it },
+            enter =
+                slideInVertically(
+                    animationSpec = tween(durationMillis = 300, easing = EMPHASIZED_DECELERATE),
+                    initialOffsetY = { initialOffsetPx },
+                ) + fadeIn(animationSpec = tween(durationMillis = 300, easing = STANDARD_EASING)),
+            exit =
+                slideOutVertically(
+                    animationSpec = tween(durationMillis = 150, easing = STANDARD_ACCELERATE),
+                    targetOffsetY = { targetOffsetPx },
+                ) +
+                    fadeOut(
+                        animationSpec = tween(durationMillis = 150, easing = STANDARD_ACCELERATE)
+                    ),
+        ) {
+            PreShareUI(shareScreenViewModel = screenCaptureShareScreenViewModel)
+        }
     }
 }

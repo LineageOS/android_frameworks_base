@@ -32,15 +32,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
@@ -50,8 +44,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
@@ -196,43 +188,13 @@ constructor(
                         .launchIn(this)
                 }
 
-                if (!visibleState.targetState && visibleState.isIdle) {
+                if (!visibleState.targetState && transition.isIdle) {
                     // Dismiss the activity only after the exit animation has completed.
                     SideEffect { finishAndRemoveTask() }
                 }
 
-                val density = LocalDensity.current
-                val emphasizedDecelerate = remember { CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f) }
-                val standardEasing = remember { CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f) }
-                val initialOffsetPx = with(density) { 40.dp.roundToPx() }
-                val standardAccelerate = remember { CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f) }
-                val targetOffsetPx = with(density) { 20.dp.roundToPx() }
-
-                AnimatedVisibility(
-                    visibleState = visibleState,
-                    enter =
-                        slideInVertically(
-                            animationSpec =
-                                tween(durationMillis = 300, easing = emphasizedDecelerate),
-                            initialOffsetY = { initialOffsetPx },
-                        ) +
-                            fadeIn(
-                                animationSpec = tween(durationMillis = 300, easing = standardEasing)
-                            ),
-                    exit =
-                        slideOutVertically(
-                            animationSpec =
-                                tween(durationMillis = 150, easing = standardAccelerate),
-                            targetOffsetY = { targetOffsetPx },
-                        ) +
-                            fadeOut(
-                                animationSpec =
-                                    tween(durationMillis = 150, easing = standardAccelerate)
-                            ),
-                ) {
-                    Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
-                        uiComponent.screenCaptureContent.Content()
-                    }
+                Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    uiComponent.screenCaptureContent.Content()
                 }
             }
         }
@@ -313,3 +275,6 @@ constructor(
         private const val TAG = "ShareScreenActivity"
     }
 }
+
+private val Transition<*>.isIdle: Boolean
+    get() = (currentState == targetState) && !isRunning
