@@ -20,11 +20,14 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.provider.Settings;
 import android.util.Log;
 
 import java.lang.annotation.Retention;
@@ -187,6 +190,19 @@ public class MultisensoryManager {
     @TestApi
     public static @NonNull @Token int[] getMultisensoryTokens() {
         return MULTISENSORY_TOKENS.clone();
+    }
+
+    /** Get the audio resource path for a given multisensory token. */
+    @TestApi
+    public static @Nullable String getSoundResourceForToken(
+            @NonNull ContentResolver contentResolver, @Token int tokenConstant) {
+        return switch (tokenConstant) {
+            case TOKEN_UNLOCK ->
+                    Settings.Global.getString(contentResolver, Settings.Global.UNLOCK_SOUND);
+            case TOKEN_LOCK ->
+                    Settings.Global.getString(contentResolver, Settings.Global.LOCK_SOUND);
+            default -> null;
+        };
     }
 
     private static final String TAG = "MultisensoryManager";
