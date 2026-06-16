@@ -462,11 +462,15 @@ public final class Choreographer {
     public static void releaseInstance() {
         Choreographer old = sThreadInstance.get();
         sThreadInstance.remove();
-        old.dispose();
+        if (old != null) {
+            old.dispose();
+        }
     }
 
     private void dispose() {
-        mDisplayEventReceiver.dispose();
+        if (mDisplayEventReceiver != null) {
+            mDisplayEventReceiver.dispose();
+        }
     }
 
     /**
