@@ -10541,6 +10541,13 @@ public final class ViewRootImpl implements ViewParent,
         }
         mTransaction.setOpaque(mSurfaceControl, opaque);
         applyTransactionOnDraw(mTransaction);
+
+        // Keep renderer opacity in sync with SurfaceControl; otherwise
+        // SkiaPipeline skips canvas->clear() and stale pixels bleed through.
+        if (renderer != null) {
+            renderer.setOpaque(opaque);
+        }
+
         mIsSurfaceOpaque = opaque;
     }
 
