@@ -654,6 +654,8 @@ bool JavaClassGenerator::Generate(StringPiece package_name_to_generate,
       if (out != nullptr && type->named_type.type == ResourceType::kStyleable && is_public) {
         // When generating a public R class, we don't want Styleable to be part
         // of the API. It is only emitted for documentation purposes.
+        // The @doconly doc tag will be replaced with the @android.annotation.DocOnly
+        // annotation by the AnnotationProcessor.
         class_def->GetCommentBuilder()->AppendComment("@doconly");
       }
 

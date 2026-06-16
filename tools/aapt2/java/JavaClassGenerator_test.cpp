@@ -666,7 +666,8 @@ TEST(JavaClassGeneratorTest, PublicRegisterStyleableWithDocOnly) {
   EXPECT_TRUE(generator.Generate("android", &out));
   out.Flush();
 
-  EXPECT_THAT(output, HasSubstr("@doconly"));
+  EXPECT_THAT(output, HasSubstr("@android.annotation.DocOnly"));
+  EXPECT_THAT(output, Not(HasSubstr("@doconly")));
 }
 
 }  // namespace aapt
