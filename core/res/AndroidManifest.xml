@@ -5215,11 +5215,9 @@
         to enter PiP when the user leaves the app.
         This permission should only be used for certain PiP
         <a href="{@docRoot}training/tv/get-started/multitasking#usage-types">usage types</a>.
-        @FlaggedApi(android.app.Flags.FLAG_ENABLE_TV_IMPLICIT_ENTER_PIP_RESTRICTION)
      -->
     <permission android:name="android.permission.TV_IMPLICIT_ENTER_PIP"
         android:protectionLevel="normal"
-        android:featureFlag="android.app.enable_tv_implicit_enter_pip_restriction"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- ================================== -->

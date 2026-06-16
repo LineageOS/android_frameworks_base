@@ -3292,12 +3292,9 @@ public class Activity extends ContextThemeWrapper
 
     private boolean isTvImplicitEnterPipProhibited() {
         PackageManager pm = getPackageManager();
-        if (android.app.Flags.enableTvImplicitEnterPipRestriction()) {
-            return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                    && pm.checkPermission(Manifest.permission.TV_IMPLICIT_ENTER_PIP,
-                    getPackageName()) == PackageManager.PERMISSION_DENIED;
-        }
-        return false;
+        return pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                && pm.checkPermission(Manifest.permission.TV_IMPLICIT_ENTER_PIP,
+                getPackageName()) == PackageManager.PERMISSION_DENIED;
     }
 
     /**
