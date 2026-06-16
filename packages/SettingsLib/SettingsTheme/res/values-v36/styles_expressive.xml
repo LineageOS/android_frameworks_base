@@ -462,6 +462,7 @@
         <item name="android:background">@drawable/settingslib_expressive_button_background_filled</item>
         <item name="backgroundTint">@color/settingslib_materialColorPrimary</item>
         <item name="android:textColor">@color/settingslib_materialColorOnPrimary</item>
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
     </style>
 
     <style name="Widget.SettingsLib.DialogButton.Outline">
@@ -469,6 +470,7 @@
         <item name="android:background">@drawable/settingslib_expressive_button_background_outline</item>
         <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
     </style>
 
     <style name="SettingslibSliderStyle.Expressive" parent="">
