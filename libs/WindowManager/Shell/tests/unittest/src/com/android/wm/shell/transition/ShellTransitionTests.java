@@ -71,6 +71,7 @@ import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -1922,6 +1923,79 @@ public class ShellTransitionTests extends ShellTestCase {
                 new StubTransaction());
 
         assertTrue(info.getChanges().isEmpty());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_REMOVE_OPENING_INFO_TYPE_ALPHA_CASE)
+    public void testSetupStartState_openingCoveredByOpaque() {
+        final RunningTaskInfo coveringTask = createTaskInfo(1);
+        final RunningTaskInfo openingTask = createTaskInfo(2);
+        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
+                .build();
+        coveringChange.setStartAbsBounds(new Rect(0, 0, 1000, 1000));
+        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
+                .build();
+        openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(coveringChange)
+                .addChange(openingChange)
+                .build();
+
+        SurfaceControl.Transaction startT = mock(StubTransaction.class);
+        SurfaceControl.Transaction finishT = mock(StubTransaction.class);
+        Transitions.setupStartState(info, startT, finishT);
+
+        verify(startT, never()).setAlpha(eq(openingChange.getLeash()), eq(0.f));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_REMOVE_OPENING_INFO_TYPE_ALPHA_CASE)
+    public void testSetupStartState_openingPartiallyCovered() {
+        final RunningTaskInfo coveringTask = createTaskInfo(1);
+        final RunningTaskInfo openingTask = createTaskInfo(2);
+        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
+                .build();
+        coveringChange.setStartAbsBounds(new Rect(0, 0, 200, 200));
+        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
+                .build();
+        openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(coveringChange)
+                .addChange(openingChange)
+                .build();
+
+        SurfaceControl.Transaction startT = mock(StubTransaction.class);
+        SurfaceControl.Transaction finishT = mock(StubTransaction.class);
+        Transitions.setupStartState(info, startT, finishT);
+
+        verify(startT).setAlpha(eq(openingChange.getLeash()), eq(0.f));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_REMOVE_OPENING_INFO_TYPE_ALPHA_CASE)
+    public void testSetupStartState_openingCoveredByTranslucent() {
+        final RunningTaskInfo coveringTask = createTaskInfo(1);
+        final RunningTaskInfo openingTask = createTaskInfo(2);
+        // Covering task fully covers but is translucent
+        final TransitionInfo.Change coveringChange = new ChangeBuilder(coveringTask, TRANSIT_CLOSE)
+                .setFlags(FLAG_TRANSLUCENT).build();
+        coveringChange.setStartAbsBounds(new Rect(0, 0, 1000, 1000));
+        final TransitionInfo.Change openingChange = new ChangeBuilder(openingTask, TRANSIT_OPEN)
+                .build();
+        openingChange.setStartAbsBounds(new Rect(100, 100, 500, 500));
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(coveringChange)
+                .addChange(openingChange)
+                .build();
+
+        SurfaceControl.Transaction startT = mock(StubTransaction.class);
+        SurfaceControl.Transaction finishT = mock(StubTransaction.class);
+        Transitions.setupStartState(info, startT, finishT);
+
+        verify(startT).setAlpha(eq(openingChange.getLeash()), eq(0.f));
     }
 
     class TestTransitionHandler implements Transitions.TransitionHandler {
