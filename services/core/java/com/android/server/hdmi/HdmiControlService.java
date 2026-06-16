@@ -26,7 +26,6 @@ import static android.hardware.hdmi.HdmiControlManager.POWER_CONTROL_MODE_NONE;
 import static android.hardware.hdmi.HdmiControlManager.SOUNDBAR_MODE_DISABLED;
 import static android.hardware.hdmi.HdmiControlManager.SOUNDBAR_MODE_ENABLED;
 import static android.hardware.hdmi.HdmiControlManager.TV_SEND_STANDBY_ON_SLEEP_ENABLED;
-import static android.media.tv.flags.Flags.hdmiControlEnhancedBehavior;
 
 import static com.android.server.hdmi.Constants.ADDR_UNREGISTERED;
 import static com.android.server.hdmi.Constants.DISABLED;
@@ -5291,10 +5290,6 @@ public class HdmiControlService extends SystemService {
         } else {
             tv().startArcAction(enabled, callback);
         }
-    }
-
-    protected boolean isHdmiControlEnhancedBehaviorFlagEnabled() {
-        return hdmiControlEnhancedBehavior();
     }
 
     @VisibleForTesting

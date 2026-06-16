@@ -21,7 +21,6 @@ import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED;
 import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED_STANDBY;
 import static android.media.tv.flags.Flags.tifUnbindInactiveTis;
 import static android.media.tv.flags.Flags.kidsModeTvdbSharing;
-import static android.media.tv.flags.Flags.hdmiControlEnhancedBehavior;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -232,10 +231,6 @@ public final class TvInputManagerService extends SystemService {
     @Override
     public void onStart() {
         publishBinderService(Context.TV_INPUT_SERVICE, new BinderService());
-
-        if (!hdmiControlEnhancedBehavior()) {
-           return;
-        }
 
         // To ensure the TV claims CEC active source status correctly, a receiver is registered to
         // monitor wake-up and sleep intents. Upon wake-up, this receiver sends a delayed message

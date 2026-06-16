@@ -152,11 +152,6 @@ public class HdmiCecLocalDevicePlaybackTest {
                     protected void sendBroadcastAsUser(@RequiresPermission Intent intent) {
                         // do nothing
                     }
-
-                    @Override
-                    protected boolean isHdmiControlEnhancedBehaviorFlagEnabled() {
-                        return true;
-                    }
                 };
 
         mHdmiControlService.setHdmiCecConfig(new FakeHdmiCecConfig(context));
