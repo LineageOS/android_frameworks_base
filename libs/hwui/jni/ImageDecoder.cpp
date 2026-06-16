@@ -53,10 +53,44 @@
 #include "NinePatchPeeker.h"
 #include "Utils.h"
 
+#include <mutex>
+
 using namespace android;
 
 jclass gImageDecoder_class;
 jmethodID gImageDecoder_isP010SupportedForHEVCMethodID;
+jmethodID gImageDecoder_isP010SupportedForAV1MethodID;
+
+static std::once_flag gHEVCP010Once;
+static bool gHEVCP010Supported = false;
+
+static std::once_flag gAV1P010Once;
+static bool gAV1P010Supported = false;
+
+static bool isHEVCP010Supported(JNIEnv* env) {
+    std::call_once(gHEVCP010Once, [env]() {
+        gHEVCP010Supported = env->CallStaticBooleanMethod(
+                gImageDecoder_class, gImageDecoder_isP010SupportedForHEVCMethodID);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            gHEVCP010Supported = false;
+        }
+    });
+    return gHEVCP010Supported;
+}
+
+static bool isAV1P010Supported(JNIEnv* env) {
+    std::call_once(gAV1P010Once, [env]() {
+        gAV1P010Supported = env->CallStaticBooleanMethod(
+                gImageDecoder_class, gImageDecoder_isP010SupportedForAV1MethodID);
+        if (env->ExceptionCheck()) {
+            env->ExceptionClear();
+            gAV1P010Supported = false;
+        }
+    });
+    return gAV1P010Supported;
+}
+
 static jclass    gSize_class;
 static jclass    gRect_class;
 static jclass    gDecodeException_class;
@@ -296,11 +330,27 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         return nullptr;
     }
 
+    SkColorType defaultColorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
+    SkEncodedImageFormat format = decoder->mCodec->getEncodedFormat();
+
+    if (defaultColorType == kRGBA_1010102_SkColorType) {
+        if (format == SkEncodedImageFormat::kHEIF) {
+            if (isHEVCP010Supported(env)) {
+                opts |= DecodeOptions::P10Supported;
+            }
+        } else if (format == SkEncodedImageFormat::kAVIF) {
+            if (isAV1P010Supported(env)) {
+                opts |= DecodeOptions::P10Supported;
+            }
+        }
+    }
+
     SkColorType colorType =
             computeOutputColorType(static_cast<ImageDecoderAllocator>(allocator),
-                                   decoder->mCodec->computeOutputColorType(kN32_SkColorType),
-                                   decoder->mCodec->getEncodedFormat(),
+                                   defaultColorType,
+                                   format,
                                    decoder->opaque(), decoder->gray(), opts);
+
 
     const bool isHardware = isHardwareConfigAllowed(
             colorType, static_cast<ImageDecoderAllocator>(allocator), requireMutable);
@@ -563,6 +613,9 @@ int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
     gImageDecoder_isP010SupportedForHEVCMethodID =
             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
+    gImageDecoder_isP010SupportedForAV1MethodID =
+            GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForAV1", "()Z");
+
 
     gSize_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/util/Size"));
     gSize_constructorMethodID = GetMethodIDOrDie(env, gSize_class, "<init>", "(II)V");
