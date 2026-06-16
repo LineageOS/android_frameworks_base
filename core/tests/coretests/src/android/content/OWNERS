@@ -6,4 +6,5 @@ per-file *Shortcut* = file:/core/java/android/content/pm/SHORTCUT_OWNERS
 per-file *ComponentCallbacks* = file:/services/core/java/com/android/server/wm/OWNERS
 per-file *ComponentCallbacks* = charlesccchen@google.com
 per-file ContentCaptureOptions* = file:/core/java/android/view/contentcapture/OWNERS
-
+per-file Broadcast* = file:/BROADCASTS_OWNERS
+per-file *ReceiverFinishController* = file:/BROADCASTS_OWNERS

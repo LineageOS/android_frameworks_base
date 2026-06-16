@@ -16,6 +16,9 @@
 
 package android.content;
 
+import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
+
 import static org.junit.Assert.fail;
 
 import androidx.test.InstrumentationRegistry;
@@ -28,6 +31,7 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @RunWith(AndroidJUnit4.class)
 @SmallTest
@@ -67,5 +71,32 @@ public class BroadcastReceiverTests {
                 mContext.unregisterReceiver(receivers.remove(i));
             }
         }
+    }
+
+    @Test
+    public void testFinishController() {
+        final BroadcastReceiver.PendingResult result = new BroadcastReceiver.PendingResult(
+                /* resultCode= */ 0,
+                /* resultData= */ null,
+                /* resultExtras= */ null,
+                BroadcastReceiver.PendingResult.TYPE_UNREGISTERED,
+                /* ordered= */ false,
+                /* sticky= */ false,
+                /* token= */ null,
+                /* userId= */ 0,
+                /* flags= */ 0);
+
+        final AtomicBoolean finishReceiverInvoked = new AtomicBoolean(false);
+        final ReceiverFinishController controller = (res) -> {
+            finishReceiverInvoked.set(true);
+            assertThat(res).isEqualTo(result);
+        };
+
+        result.setFinishController(controller);
+        result.finish();
+
+        assertWithMessage("FinishController was not called")
+                .that(finishReceiverInvoked.get())
+                .isTrue();
     }
 }
