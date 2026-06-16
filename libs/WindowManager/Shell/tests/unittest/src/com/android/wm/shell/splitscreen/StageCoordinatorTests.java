@@ -36,6 +36,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSIT
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_MAIN;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_SIDE;
 import static com.android.wm.shell.splitscreen.SplitScreen.STAGE_TYPE_UNDEFINED;
+import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_APP_FINISHED;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_CHILD_TASK_ENTER_PIP;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DESKTOP_MODE;
 import static com.android.wm.shell.splitscreen.SplitScreenController.EXIT_REASON_DRAG_DIVIDER;
@@ -217,6 +218,8 @@ public class StageCoordinatorTests extends ShellTestCase {
             new MockToken("mDisplayAreaInfoToken").token(), DEFAULT_DISPLAY, 0);
     private final ActivityManager.RunningTaskInfo mMainChildTaskInfo =
             new TestRunningTaskInfoBuilder("mainChildTaskInfo").setVisible(true).build();
+    private final ActivityManager.RunningTaskInfo mSideChildTaskInfo =
+            new TestRunningTaskInfoBuilder().setVisible(true).build();
     private final ArgumentCaptor<WindowContainerTransaction> mWctCaptor =
             ArgumentCaptor.forClass(WindowContainerTransaction.class);
     private final WindowContainerTransaction mWct = spy(new WindowContainerTransaction());
@@ -290,6 +293,11 @@ public class StageCoordinatorTests extends ShellTestCase {
             consumer.accept(mMainChildTaskInfo);
             return null;
         }).when(mMainStage).doForAllChildTaskInfos(any());
+        doAnswer(invocation -> {
+            Consumer<ActivityManager.RunningTaskInfo> consumer = invocation.getArgument(0);
+            consumer.accept(mSideChildTaskInfo);
+            return null;
+        }).when(mSideStage).doForAllChildTaskInfos(any());
     }
 
     @Test
@@ -1512,6 +1520,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     @Test
     public void testPrepareExitSplitScreen_ChildTaskEnterPip_MainStageToTop() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mStageCoordinator.isSplitScreenVisible()).thenReturn(true);
         mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_MAIN, mWct,
                 EXIT_REASON_CHILD_TASK_ENTER_PIP);
 
@@ -1522,6 +1531,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     @Test
     public void testPrepareExitSplitScreen_ChildTaskEnterPip_SideStageToTop() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mStageCoordinator.isSplitScreenVisible()).thenReturn(true);
         mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_SIDE, mWct,
                 EXIT_REASON_CHILD_TASK_ENTER_PIP);
 
@@ -1532,6 +1542,7 @@ public class StageCoordinatorTests extends ShellTestCase {
     @Test
     public void testPrepareExitSplitScreen_ChildTaskEnterPip_UnkonwnStageToTop() {
         when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mStageCoordinator.isSplitScreenVisible()).thenReturn(true);
         mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_UNDEFINED, mWct,
                 EXIT_REASON_CHILD_TASK_ENTER_PIP);
 
@@ -1754,5 +1765,27 @@ public class StageCoordinatorTests extends ShellTestCase {
         } catch (RemoteException e) {
             // ignore
         }
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_TRANSIT_INVISIBLE_EXISTENCE_CHANGE_V2)
+    public void testPrepareExitSplitScreen_splitScreenNotVisible_noStageToTop() {
+        when(mStageCoordinator.isSplitActive()).thenReturn(true);
+        when(mStageCoordinator.isSplitScreenVisible()).thenReturn(false);
+
+        mStageCoordinator.prepareExitSplitScreen(STAGE_TYPE_MAIN, mWct,
+                EXIT_REASON_APP_FINISHED);
+
+        verify(mSideStage).removeAllTasks(eq(mWct), eq(false), any());
+        verify(mMainStage).deactivate(eq(mWct), eq(false), any());
+
+        // Verify main child tasks are updated in wct for windowing mode
+        WindowContainerTransaction.Change mainChange = mWct.getChanges()
+                .get(mMainChildTaskInfo.token.asBinder());
+        WindowContainerTransaction.Change sideChange = mWct.getChanges()
+                .get(mSideChildTaskInfo.token.asBinder());
+        assertThat(mainChange).isNotNull();
+        assertEquals(WINDOWING_MODE_UNDEFINED, mainChange.getWindowingMode());
+        assertThat(sideChange).isNull();
     }
 }

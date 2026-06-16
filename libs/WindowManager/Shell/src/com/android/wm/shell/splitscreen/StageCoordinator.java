@@ -1859,14 +1859,16 @@ public class StageCoordinator extends StageCoordinatorAbstract {
      * an existing WindowContainerTransaction (rather than applying immediately). This is intended
      * to be used when exiting split might be bundled with other window operations.
      *
-     * @param stageToTop The stage to move to the top
+     * @param stageToTop The stage to move to the top, if split screen is visible
      */
     void prepareExitSplitScreen(@StageType int stageToTop,
             @NonNull WindowContainerTransaction wct, @ExitReason int exitReason) {
         if (!isSplitActive()) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "prepareExitSplitScreen: stageToTop=%s reason=%s",
                 stageTypeToString(stageToTop), exitReasonToString(exitReason));
-        mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE,
+        final boolean moveStageToTop = !Flags.transitInvisibleExistenceChangeV2()
+                || isSplitScreenVisible();
+        mSideStage.removeAllTasks(wct, stageToTop == STAGE_TYPE_SIDE && moveStageToTop,
                 getNewParentTokenForStage(mSideStage, mRootTDAOrganizer));
 
         if (exitReason != EXIT_REASON_DESKTOP_MODE) {
@@ -1887,7 +1889,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
             prepareMovingSplitScreenRoot(wct, DEFAULT_DISPLAY, false /* onTop */);
         }
 
-        deactivateSplit(wct, stageToTop);
+        deactivateSplit(wct, moveStageToTop ? stageToTop : STAGE_TYPE_UNDEFINED);
         mSplitState.exit();
     }
 
