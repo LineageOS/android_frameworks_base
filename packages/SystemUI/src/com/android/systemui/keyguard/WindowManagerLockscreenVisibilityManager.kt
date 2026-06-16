@@ -21,6 +21,7 @@ import android.app.trust.TrustManager
 import android.os.RemoteException
 import android.util.Log
 import com.android.internal.widget.LockPatternUtils
+import com.android.systemui.Flags as SysuiFlags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dagger.qualifiers.UiBackground
@@ -31,7 +32,7 @@ import com.android.systemui.keyguard.ui.binder.KeyguardSurfaceBehindParamsApplie
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
-import com.android.window.flags.Flags
+import com.android.window.flags.Flags as WmFlags
 import com.android.wm.shell.keyguard.KeyguardTransitions
 import com.android.wm.shell.shared.compat.SurfaceTransition
 import java.util.concurrent.Executor
@@ -126,7 +127,7 @@ constructor(
     private var goingAwayRemoteAnimationParams: SurfaceTransition.Params? = null
 
     private val enableNewKeyguardShellTransitions: Boolean =
-        Flags.ensureKeyguardDoesTransitionStartingBugFix()
+        WmFlags.ensureKeyguardDoesTransitionStartingBugFix()
 
     fun onKeyguardServiceSystemReady() {
         keyguardGoingAwayRequestedForUserId = selectedUserInteractor.getSelectedUserId()
@@ -360,6 +361,20 @@ constructor(
                 startKeyguardTransition(lockscreenShowing, aodVisible)
             } else {
                 try {
+                    if (
+                        SceneContainerFlag.isEnabled &&
+                            SysuiFlags.endGoingAwayTransitionOnLockscreenShown()
+                    )
+                        if (lockscreenShowing && isKeyguardGoingAway) {
+                            Log.d(
+                                TAG,
+                                "Re-showing lockscreen while keyguard is going away -" +
+                                    " end going away animation.",
+                            )
+                            // If we're showing lockscreen explicitly while keyguard is going away,
+                            // cancel the going away animation since we're no longer going away.
+                            endKeyguardGoingAwayAnimation()
+                        }
                     activityTaskManagerService.setLockScreenShown(lockscreenShowing, aodVisible)
                 } catch (e: RemoteException) {
                     Log.e(TAG, "Remote exception", e)
