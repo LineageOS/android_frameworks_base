@@ -276,7 +276,7 @@ fun StatusBarRoot(
         }
     val agentIconViewModel =
         if (StatusBarAgentIcon.isEnabled) {
-            rememberViewModel("AgentIconViewModel") { agentIconViewModelFactory.create() }
+            rememberViewModel("AgentIconViewModel-statusBar") { agentIconViewModelFactory.create() }
         } else {
             null
         }

@@ -22,11 +22,14 @@ import android.graphics.Rect
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height as heightDp
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,10 +44,14 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.scene.ElementContentScope
 import com.android.compose.modifiers.height
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.ui.composable.AgentIcon
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
@@ -62,6 +69,7 @@ import com.android.systemui.statusbar.phone.KeyguardStatusBarView
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.ui.composable.WithAdaptiveTint
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
@@ -82,6 +90,8 @@ constructor(
     private val viewModelFactory: KeyguardStatusBarViewModel.Factory,
     private val batteryViewModelFactory: BatteryViewModel.ShowPercentWhenChargingOrSetting.Factory,
     private val systemStatusIconsViewModelFactory: SystemStatusIconsViewModel.Factory,
+    private val agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+    private val agentIconComposer: AgentIcon,
 ) : LockscreenElementProvider {
     override val elements: List<LockscreenElement> by lazy { listOf(StatusBarElement()) }
 
@@ -92,13 +102,20 @@ constructor(
 
         @Composable
         override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
-            StatusBar(viewModelFactory = viewModelFactory, modifier = Modifier.fillMaxWidth())
+            StatusBar(
+                viewModelFactory = viewModelFactory,
+                agentIconSceneViewModelFactory = agentIconSceneViewModelFactory,
+                agentIconComposer = agentIconComposer,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
     @Composable
     fun StatusBar(
         viewModelFactory: KeyguardStatusBarViewModel.Factory,
+        agentIconSceneViewModelFactory: IconSceneViewModel.Factory,
+        agentIconComposer: AgentIcon,
         modifier: Modifier = Modifier,
     ) {
         val context = LocalContext.current
@@ -130,6 +147,15 @@ constructor(
 
         val viewModel =
             rememberViewModel("KeyguardStatusBarViewModel") { viewModelFactory.create() }
+
+        val agentIconSceneViewModel =
+            if (StatusBarAgentIcon.isEnabled) {
+                rememberViewModel("AgentIconSceneViewModel-lockscreen") {
+                    agentIconSceneViewModelFactory.create()
+                }
+            } else {
+                null
+            }
 
         DisposableEffect(view) {
             val disposable = KeyguardStatusBarViewBinder.bind(view, viewModel)
@@ -163,6 +189,14 @@ constructor(
                     systemIconsView.visibility = View.GONE
                 }
 
+                setUpAgentIcon(
+                    parentView = view,
+                    viewModel = viewModel,
+                    context = context,
+                    agentIconSceneViewModel = agentIconSceneViewModel,
+                    agentIconComposer = agentIconComposer,
+                )
+
                 viewController.init()
                 view
             },
@@ -174,6 +208,47 @@ constructor(
                 )
             },
         )
+    }
+}
+
+private fun setUpAgentIcon(
+    parentView: View,
+    context: Context,
+    viewModel: KeyguardStatusBarViewModel,
+    agentIconSceneViewModel: IconSceneViewModel?,
+    agentIconComposer: AgentIcon,
+) {
+    if (StatusBarAgentIcon.isEnabled && agentIconSceneViewModel != null) {
+        val agentIconComposeView =
+            ComposeView(context).apply {
+                setContent {
+                    WithAdaptiveTint(
+                        isDarkProvider = { bounds -> viewModel.isAreaDark.isDarkTheme(bounds) }
+                    ) { tint ->
+                        Box(modifier = Modifier.fillMaxHeight()) {
+                            agentIconComposer.StateIconOnlyContent(
+                                viewModel = agentIconSceneViewModel,
+                                iconColor = tint,
+                                modifier =
+                                    Modifier.combinedClickable(
+                                        onClick = {},
+                                        onLongClick = {
+                                            agentIconSceneViewModel.launchAgentIntent()
+                                        },
+                                        // TODO: b/515407627 - Provide onLongClickLabel once we
+                                        // determine how much information can be shared on
+                                        // lockscreen.
+                                    )
+                                        .padding(end = 12.dp)
+                                        .align(Alignment.CenterStart),
+                            )
+                        }
+                    }
+                }
+            }
+        val placeholderView =
+            parentView.findViewById<ViewGroup>(R.id.keyguard_agent_icon_placeholder)
+        placeholderView.addView(agentIconComposeView)
     }
 }
 

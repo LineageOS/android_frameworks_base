@@ -46,13 +46,24 @@ fun ContentScope.IconScene(
     iconColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    AgentIconContent(
+        viewModel = viewModel,
+        iconColor = iconColor,
         modifier =
-            modifier.element(AgentIconStl.Elements.Icon).clickable { viewModel.launchAgentIntent() }
-    ) {
-        val icon = viewModel.icon
-        // TODO(b/514310130): Don't transition to scene when icon is null?
-        if (icon != null) {
+            modifier.element(AgentIconStl.Elements.Icon).clickable { viewModel.launchAgentIntent() },
+    )
+}
+
+@Composable
+fun AgentIconContent(
+    viewModel: IconSceneViewModel,
+    iconColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val icon = viewModel.icon
+    // TODO(b/514310130): Don't transition to scene when icon is null?
+    if (icon != null) {
+        Box(modifier = modifier) {
             Image(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
@@ -65,7 +76,7 @@ fun ContentScope.IconScene(
 
 /** Remembers a painter for a specific [IconSceneViewModel]. */
 @Composable
-fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
+private fun rememberIconDrawablePainter(viewModel: IconSceneViewModel): Painter {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val drawable by

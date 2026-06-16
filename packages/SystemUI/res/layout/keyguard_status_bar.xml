@@ -73,12 +73,21 @@
         android:gravity="center"
         android:visibility="gone" />
 
+    <FrameLayout
+        android:id="@+id/keyguard_agent_icon_placeholder"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:paddingTop="@dimen/status_bar_padding_top"
+        android:layout_marginStart="@dimen/keyguard_carrier_text_margin"
+        android:gravity="center_vertical"
+        />
+
     <com.android.keyguard.CarrierText
         android:id="@+id/keyguard_carrier_text"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:paddingTop="@dimen/status_bar_padding_top"
-        android:layout_marginStart="@dimen/keyguard_carrier_text_margin"
+        android:layout_toEndOf="@id/keyguard_agent_icon_placeholder"
         android:layout_toStartOf="@id/system_icons_container"
         android:gravity="center_vertical"
         android:ellipsize="marquee"

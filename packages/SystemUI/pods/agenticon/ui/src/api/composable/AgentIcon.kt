@@ -21,11 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
 
 /** Interface for the AgentIcon UI composer. */
 interface AgentIcon {
     /**
-     * Renders the agent icon content.
+     * Renders the agent icon content, including both the state icon and the temporary event
+     * whisper.
      *
      * @param onAgentIconWidthChanged should be invoked whenever the width of the agent **icon**
      *   changes. It should not be invoked for temporary whisper width changes. The agent icon width
@@ -39,4 +41,8 @@ interface AgentIcon {
         onAgentIconWidthChanged: (Dp) -> Unit,
         modifier: Modifier,
     )
+
+    /** Renders **just** the agent's state icon content. Does not render the temporary whisper. */
+    @Composable
+    fun StateIconOnlyContent(viewModel: IconSceneViewModel, iconColor: Color, modifier: Modifier)
 }
