@@ -210,11 +210,7 @@ constructor(
             ) {
                 if (isFullWidth) {
                     Box(
-                        Modifier.padding(
-                                start = notificationStackPadding,
-                                end = notificationStackPadding,
-                                top = 4.dp,
-                            )
+                        Modifier.padding(start = 32.dp, end = notificationStackPadding, top = 4.dp)
                             .clickable(role = Role.Button) { viewModel.onClockClicked() }
                     ) {
                         with(lockscreenElements) {
