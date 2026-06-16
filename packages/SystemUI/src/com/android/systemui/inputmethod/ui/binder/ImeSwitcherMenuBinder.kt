@@ -103,8 +103,12 @@ constructor(
     ) {
         if (entryPoint != null && displayId != null) {
             val current = userUiInstances[userId]
-            if (current != null && current.displayId != displayId) {
-                // Dismiss if the UI is currently showing on a different display.
+            if (
+                current != null &&
+                    (current.displayId != displayId || current.entryPoint != entryPoint)
+            ) {
+                // Dismiss if the UI is currently showing on a different display or entry point
+                // changed.
                 current.ui.dismiss()
                 userUiInstances.remove(userId)
             }
@@ -115,7 +119,7 @@ constructor(
                         uiFactory.create(getContext(displayId), entryPoint) { context ->
                             viewModelFactory.create(context, userId)
                         }
-                    DisplayUiInstance(ui, displayId)
+                    DisplayUiInstance(ui, displayId, entryPoint)
                 }
                 .also { it.ui.show() }
         } else {
@@ -152,12 +156,17 @@ constructor(
     }
 
     /**
-     * Helper class for grouping a UI instance with the displayId it was created for.
+     * Helper class for grouping a UI instance with the displayId and entryPoint it was created for.
      *
      * @param ui the actual UI instance.
      * @param displayId the ID of the display the UI was created for.
+     * @param entryPoint the entry point where the UI was requested from.
      */
-    private data class DisplayUiInstance(val ui: ImeSwitcherMenuUi, val displayId: Int)
+    private data class DisplayUiInstance(
+        val ui: ImeSwitcherMenuUi,
+        val displayId: Int,
+        @IMPickerEntryPoint val entryPoint: Int,
+    )
 
     companion object {
 
