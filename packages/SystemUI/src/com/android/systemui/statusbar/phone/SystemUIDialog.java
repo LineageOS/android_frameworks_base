@@ -395,6 +395,13 @@ public final class SystemUIDialog extends AlertDialog {
         return mDelegate.shouldStashTaskbar(this);
     }
 
+    /**
+     * Returns whether this dialog should be dismissed when the shade collapses.
+     */
+    public boolean shouldDismissOnShadeCollapse() {
+        return mDelegate.shouldDismissOnShadeCollapse(this);
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
