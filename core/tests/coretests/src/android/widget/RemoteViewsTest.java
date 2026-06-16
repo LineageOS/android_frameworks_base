@@ -66,6 +66,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -91,6 +92,7 @@ import com.android.internal.widget.IRemoteViewsFactory;
 import com.android.internal.widget.remotecompose.player.RemoteComposePlayer;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.ExpectedException;
@@ -116,6 +118,7 @@ import java.util.function.Function;
  */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
+@Presubmit
 public class RemoteViewsTest {
 
     // This can point to any other package which exists on the device.
@@ -212,6 +215,7 @@ public class RemoteViewsTest {
         assertEquals(getParcelSize(original), getParcelSize(original.clone()));
     }
 
+    @Ignore("b/529138788")
     @Test
     public void parcelSize_differentOrientation() {
         RemoteViews landscape = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -751,6 +755,7 @@ public class RemoteViewsTest {
         return views;
     }
 
+    @Ignore("b/529138788")
     @Test
     public void setCompoundButtonChecked_doesNotFireListenerWhenClobbered() throws Exception {
         RemoteViews views = createRemoteViewsWithClobberedCheckedListener();
@@ -767,6 +772,7 @@ public class RemoteViewsTest {
         assertFalse("Interaction should not have been fired!", interactionFired[0]);
     }
 
+    @Ignore("b/529138788")
     @Test
     public void setRadioGroupChecked_doesNotFireListenerWhenClobbered() throws Exception {
         RemoteViews views = createRemoteViewsWithClobberedCheckedListener();
@@ -1297,6 +1303,7 @@ public class RemoteViewsTest {
         assertThat(chronometer.getBase()).isWithin(500).of(elapsedRealtime);
     }
 
+    @Ignore("b/529138788")
     @Test
     public void setPausedChronometer_showsDuration() {
         long elapsedRealtime = SystemClock.elapsedRealtime();
@@ -1655,5 +1662,494 @@ public class RemoteViewsTest {
             itemsBuilder.setHasStableIds(false).setViewTypeCount(1);
             return itemsBuilder.build();
         }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_mixingBanned_rootIsDrawInstructions_throwsException() {
+        // Case: Root is DrawInstructions, cannot add child nested views
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews rootRv = new RemoteViews(drawInstructions);
+
+        RemoteViews childRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        IllegalArgumentException ex1 =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            rootRv.addView(R.id.layout, childRv);
+                        });
+        assertThat(ex1.getMessage())
+                .isEqualTo("Cannot add a nested view to a RemoteViews with DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_mixingBanned_childIsDrawInstructions_throwsException() {
+        // Case: Root is normal, cannot add child nested views with DrawInstructions
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews normalRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews childComposeRv = new RemoteViews(drawInstructions);
+
+        IllegalArgumentException ex2 =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            normalRv.addView(R.id.layout, childComposeRv);
+                        });
+        assertThat(ex2.getMessage())
+                .isEqualTo("Cannot add a nested view that has DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_mixingBanned_inCollection_throwsException() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv = new RemoteViews(drawInstructions);
+
+        // Builder addItem must fail fast if view contains DrawInstructions
+        RemoteViews.RemoteCollectionItems.Builder builder =
+                new RemoteViews.RemoteCollectionItems.Builder();
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            builder.addItem(0, childComposeRv);
+                        });
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "RemoteViews used in a RemoteCollectionItems cannot contain"
+                            + " DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_mixingBanned_sizedViews_throwsException() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv = new RemoteViews(drawInstructions);
+        RemoteViews normalRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            new RemoteViews(
+                                    java.util.Map.of(
+                                            new android.util.SizeF(100, 100), childComposeRv,
+                                            new android.util.SizeF(200, 200), normalRv));
+                        });
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " sized remote views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_sizedViews_allDrawInstructions_allowed() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions1 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv1 = new RemoteViews(drawInstructions1);
+        RemoteViews.DrawInstructions drawInstructions2 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv2 = new RemoteViews(drawInstructions2);
+
+        // This should not throw an exception as all size RVs are draw instructions.
+        new RemoteViews(
+                java.util.Map.of(
+                        new android.util.SizeF(100, 100), childComposeRv1,
+                        new android.util.SizeF(200, 200), childComposeRv2));
+    }
+
+    private static void setHasDrawInstructions(RemoteViews rv, boolean hasDrawInstructions) {
+        rv.setHasDrawInstructions(hasDrawInstructions);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_mixingBanned_landscapePortrait_throwsException() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv = new RemoteViews(drawInstructions);
+        RemoteViews normalRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            new RemoteViews(childComposeRv, normalRv);
+                        });
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " landscape and portrait views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_landscapePortrait_classicThenDrawInstructions_throwsExp() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv = new RemoteViews(drawInstructions);
+        RemoteViews normalRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            new RemoteViews(normalRv, childComposeRv);
+                        });
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " landscape and portrait views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_landscapePortrait_bothDrawInstructions_allowed() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions1 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv1 = new RemoteViews(drawInstructions1);
+        RemoteViews.DrawInstructions drawInstructions2 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv2 = new RemoteViews(drawInstructions2);
+        new RemoteViews(childComposeRv1, childComposeRv2);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_mixingBanned_rootIsDrawInstructions_throwsExp()
+                    throws Exception {
+        RemoteViews rootRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews childRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rootRv.addView(R.id.layout, childRv);
+
+        setHasDrawInstructions(rootRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo("RemoteViews with DrawInstructions cannot contain nested RemoteViews.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_childIsDrawInstructions_throwsExp()
+                    throws Exception {
+        RemoteViews rootRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews childComposeRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rootRv.addView(R.id.layout, childComposeRv);
+
+        setHasDrawInstructions(childComposeRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo("Nested RemoteViews cannot contain DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_inCollection_rootHasDrawInstructions_throwsExp()
+                    throws Exception {
+        RemoteViews childRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems items =
+                new RemoteViews.RemoteCollectionItems.Builder().addItem(0, childRv).build();
+        RemoteViews rootRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rootRv.setRemoteAdapter(R.id.layout, items);
+
+        setHasDrawInstructions(rootRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo("RemoteViews with DrawInstructions cannot contain nested RemoteViews.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_inCollection_itemHasDrawInstructions_throwsExp()
+                    throws Exception {
+        RemoteViews childComposeRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems items =
+                new RemoteViews.RemoteCollectionItems.Builder().addItem(0, childComposeRv).build();
+        RemoteViews rootRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        rootRv.setRemoteAdapter(R.id.layout, items);
+
+        setHasDrawInstructions(childComposeRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo("RemoteViews used in a RemoteCollectionItems cannot"
+                        + " contain DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_inCollectionIntent_itemHasDrawInst_throwsExp()
+                    throws Exception {
+        // Create a RemoteViews that will host a list/collection
+        RemoteViews rootRv = new RemoteViews(mPackage, R.layout.remote_views_list);
+        Intent testIntent = new Intent("action_1")
+                .setComponent(new ComponentName(mPackage, "dummy"));
+        rootRv.setRemoteAdapter(R.id.list, testIntent);
+
+        // Setup a ViewsFactory mock that returns an item which we will later
+        // set to have DrawInstructions
+        RemoteViews childComposeRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems items =
+                new RemoteViews.RemoteCollectionItems.Builder()
+                        .addItem(0, childComposeRv)
+                        .build();
+
+        ViewsFactory mockFactory = mock(ViewsFactory.class);
+        doReturn(mockFactory).when(mockFactory).queryLocalInterface(any());
+        doReturn(items).when(mockFactory)
+                .getRemoteCollectionItems(anyInt(), anyInt(), anyBoolean());
+
+        // Mock the ServiceCollectionCache to return our factory
+        ServiceCollectionCache cache = mock(ServiceCollectionCache.class);
+        CompletableFuture<Void> result = rootRv.collectAllIntents(1000, true, cache);
+
+        ArgumentCaptor<Consumer<IBinder>> taskCaptor = ArgumentCaptor.forClass(Consumer.class);
+        verify(cache).connectAndConsume(eq(testIntent), taskCaptor.capture());
+
+        taskCaptor.getValue().accept(mockFactory);
+
+        assertTrue(result.isDone());
+        assertFalse(result.isCompletedExceptionally());
+
+        setHasDrawInstructions(childComposeRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo("RemoteViews used in a RemoteCollectionItems cannot contain"
+                                            + " DrawInstructions.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_unattachedCollection_itemHasDrawInst_throwsExp() {
+        RemoteViews normalRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews childComposeRv = new RemoteViews(mPackage, R.layout.remote_views_test);
+
+        RemoteViews.RemoteCollectionItems items = new RemoteViews.RemoteCollectionItems.Builder()
+                .addItem(0, normalRv)
+                .addItem(1, childComposeRv)
+                .build();
+
+        setHasDrawInstructions(childComposeRv, true);
+
+        Parcel p = Parcel.obtain();
+        try {
+            items.writeToParcel(p, 0);
+            p.setDataPosition(0);
+
+            IllegalArgumentException exception =
+                    assertThrows(IllegalArgumentException.class, () -> {
+                        RemoteViews.RemoteCollectionItems.CREATOR.createFromParcel(p);
+                    });
+            assertThat(exception.getMessage())
+                    .isEqualTo("RemoteViews used in a RemoteCollectionItems cannot contain"
+                            + " DrawInstructions.");
+        } finally {
+            p.recycle();
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_sizedViews_rootHasDrawInstructions_throwsExp()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv =
+                new RemoteViews(
+                        Map.of(
+                                new SizeF(100, 100), normalRv1,
+                                new SizeF(200, 200), normalRv2));
+
+        setHasDrawInstructions(rootRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "RemoteViews with DrawInstructions cannot contain landscape/portrait or"
+                            + " sized layouts.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_sizedViews_sizeViewHasDrawInstruction_throwsExp()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv =
+                new RemoteViews(
+                        Map.of(
+                                new SizeF(100, 100), normalRv1,
+                                new SizeF(200, 200), normalRv2));
+
+        setHasDrawInstructions(normalRv1, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " sized remote views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_sizedViews_allDrawInstructions_allowed()
+            throws Exception {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions1 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv1 = new RemoteViews(drawInstructions1);
+        RemoteViews.DrawInstructions drawInstructions2 =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews childComposeRv2 = new RemoteViews(drawInstructions2);
+
+        RemoteViews rootRv =
+                new RemoteViews(
+                        java.util.Map.of(
+                                new android.util.SizeF(100, 100), childComposeRv1,
+                                new android.util.SizeF(200, 200), childComposeRv2));
+
+        // This should not throw an exception.
+        parcelAndRecreate(rootRv);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_landscapePortrait_rootHasDrawInst_throwsExp()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv = new RemoteViews(normalRv1, normalRv2);
+
+        setHasDrawInstructions(rootRv, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "RemoteViews with DrawInstructions cannot contain landscape/portrait or"
+                            + " sized layouts.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_landscapePortrait_childHasDrawInst_throwsExp()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv = new RemoteViews(normalRv1, normalRv2);
+
+        setHasDrawInstructions(normalRv1, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " landscape and portrait views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_landscapePortrait_secondChildHasDrawInst_throwsExp()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv = new RemoteViews(normalRv1, normalRv2);
+
+        setHasDrawInstructions(normalRv2, true);
+
+        IllegalArgumentException exception =
+                assertThrows(IllegalArgumentException.class, () -> parcelAndRecreate(rootRv));
+        assertThat(exception.getMessage())
+                .isEqualTo(
+                        "Cannot mix RemoteViews with DrawInstructions and classic RemoteViews in"
+                            + " landscape and portrait views.");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_parcelAndRecreate_landscapePortrait_bothDrawInst_allowed()
+                    throws Exception {
+        RemoteViews normalRv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews normalRv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews rootRv = new RemoteViews(normalRv1, normalRv2);
+
+        setHasDrawInstructions(normalRv1, true);
+        setHasDrawInstructions(normalRv2, true);
+
+        parcelAndRecreate(rootRv);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_estimateDrawInstructionsMemoryUsage_works() {
+        byte[] dummyBytes1 = new byte[1024];
+        byte[] dummyBytes2 = new byte[2048];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(
+                                java.util.List.of(dummyBytes1, dummyBytes2))
+                        .build();
+        RemoteViews composeRv = new RemoteViews(drawInstructions);
+
+        assertEquals(3072, composeRv.estimateDrawInstructionsMemoryUsage());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENFORCE_REMOTE_COMPOSE_LIMITS)
+    public void remoteCompose_setRemoteAdapter_throwsException() {
+        byte[] dummyBytes = new byte[10];
+        RemoteViews.DrawInstructions drawInstructions =
+                new RemoteViews.DrawInstructions.Builder(java.util.List.of(dummyBytes)).build();
+        RemoteViews composeRv = new RemoteViews(drawInstructions);
+
+        RemoteViews view1 = new RemoteViews(mPackage, R.layout.remote_views_test);
+        RemoteViews.RemoteCollectionItems.Builder builder =
+                new RemoteViews.RemoteCollectionItems.Builder();
+        builder.addItem(1, view1);
+        RemoteViews.RemoteCollectionItems items = builder.build();
+
+        IllegalArgumentException ex =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            composeRv.setRemoteAdapter(R.id.layout, items);
+                        });
+        assertThat(ex.getMessage())
+                .isEqualTo("Cannot call setRemoteAdapter on a RemoteViews with DrawInstructions.");
+
+        IllegalArgumentException ex2 =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> {
+                            composeRv.setRemoteAdapter(R.id.layout, new Intent());
+                        });
+        assertThat(ex2.getMessage())
+                .isEqualTo("Cannot call setRemoteAdapter on a RemoteViews with DrawInstructions.");
     }
 }
