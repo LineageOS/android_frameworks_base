@@ -27,6 +27,7 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams.NotificationParams;
 import android.companion.virtual.computercontrol.IComputerControlSession.IInteractionResultReceiver;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -334,13 +335,22 @@ public final class ComputerControlSession implements AutoCloseable {
     private final InjectedA11yManager mA11yManager;
     private final ComputerControlAccessibilityProxy mAccessibilityProxy;
 
+    private final Object mStabilityListenerLock = new Object();
+    @GuardedBy("mStabilityListenerLock")
+    private StabilityListener mStabilityListener = null;
+    @GuardedBy("mStabilityListenerLock")
+    private IStabilityListener mRemoteStabilityListener = null;
+    private final AtomicBoolean mIsFirstFrameReceived = new AtomicBoolean(false);
+
     private final IComputerControlLifecycleCallback mRemoteLifecycleCallback =
             new IComputerControlLifecycleCallback.Stub() {
                 @Override
                 public void onActive() {
                     synchronized (mLifecycle) {
                         mLifecycle.onActive();
-                        mA11yManager.registerDisplayProxy(mAccessibilityProxy);
+                        if (mAccessibilityProxy != null) {
+                            mA11yManager.registerDisplayProxy(mAccessibilityProxy);
+                        }
                     }
                 }
 
@@ -349,7 +359,9 @@ public final class ComputerControlSession implements AutoCloseable {
                         @Nullable String blockingPackage) {
                     synchronized (mLifecycle) {
                         mLifecycle.onBlocked(reason, blockingPackage);
-                        mA11yManager.unregisterDisplayProxy(mAccessibilityProxy);
+                        if (mAccessibilityProxy != null) {
+                            mA11yManager.unregisterDisplayProxy(mAccessibilityProxy);
+                        }
                     }
                 }
 
@@ -394,7 +406,9 @@ public final class ComputerControlSession implements AutoCloseable {
         display.getDisplayInfo(displayInfo);
         mDisplaySize = new Size(displayInfo.logicalWidth, displayInfo.logicalHeight);
 
-        mAccessibilityProxy = new ComputerControlAccessibilityProxy(displayId, mHandler);
+        mAccessibilityProxy = Flags.computerControlSystemOwnedA11yProxy()
+                ? null
+                : new ComputerControlAccessibilityProxy(displayId, mHandler);
 
         // ImageReader requires maxImages to be at least 2 for acquireLatestImage() to work.
         mImageReader = ImageReader.newInstance(displayInfo.logicalWidth,
@@ -418,7 +432,9 @@ public final class ComputerControlSession implements AutoCloseable {
     @Deprecated
     public void launchApplication(@NonNull String packageName) {
         launchApplication(packageName, /* className= */ null);
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
     }
 
     /**
@@ -431,7 +447,9 @@ public final class ComputerControlSession implements AutoCloseable {
     @Deprecated
     public void launchApplication(@NonNull ComponentName component) {
         launchApplication(component.getPackageName(), component.getClassName());
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
     }
 
     /**
@@ -451,7 +469,9 @@ public final class ComputerControlSession implements AutoCloseable {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
     }
 
     /**
@@ -471,7 +491,9 @@ public final class ComputerControlSession implements AutoCloseable {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_CALLER_INTERACTION);
+        }
     }
 
     /**
@@ -735,14 +757,43 @@ public final class ComputerControlSession implements AutoCloseable {
             }
         }
 
-        final List<AccessibilityWindowInfo> windows = getAccessibilityWindows();
-        executor.execute(() -> {
-            if (cancellationSignal != null && cancellationSignal.isCanceled()) {
-                receiver.onError(new ScreenshotException(ScreenshotException.ERROR_CANCELED));
-            } else {
-                receiver.onResult(ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows));
-            }
-        });
+        if (mAccessibilityProxy != null) {
+            final List<AccessibilityWindowInfo> windows = getAccessibilityWindows();
+            executor.execute(() -> {
+                if (cancellationSignal != null && cancellationSignal.isCanceled()) {
+                    receiver.onError(new ScreenshotException(ScreenshotException.ERROR_CANCELED));
+                } else {
+                    receiver.onResult(
+                            ComputerControlUiSnapshot.fromAccessibilityWindowInfos(windows));
+                }
+            });
+            return;
+        }
+
+        try {
+            mSession.requestUiSnapshot(
+                    new IComputerControlSession.IUiSnapshotResultReceiver.Stub() {
+                        @Override
+                        public void onUiSnapshotResult(ComputerControlUiSnapshot snapshot,
+                                int result) {
+                            Binder.withCleanCallingIdentity(() -> {
+                                if (cancellationSignal != null && cancellationSignal.isCanceled()) {
+                                    executor.execute(() -> receiver.onError(new ScreenshotException(
+                                            ScreenshotException.ERROR_CANCELED)));
+                                    return;
+                                }
+                                if (result == IInteractionResultReceiver.Result.SUCCESS) {
+                                    executor.execute(() -> receiver.onResult(snapshot));
+                                } else {
+                                    executor.execute(() -> receiver.onError(new ScreenshotException(
+                                            translateResultToScreenshotError(result))));
+                                }
+                            });
+                        }
+                    });
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
+        }
     }
 
     /** Local adapter for making screenshot requests synchronous. */
@@ -965,7 +1016,53 @@ public final class ComputerControlSession implements AutoCloseable {
         Objects.requireNonNull(duration);
         Objects.requireNonNull(executor);
         Objects.requireNonNull(listener);
-        mAccessibilityProxy.setStabilityListener(duration.toMillis(), executor, listener);
+        synchronized (mLifecycle) {
+            if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
+                Log.w(TAG, "Cannot set stability listener: Session is closed");
+                return;
+            }
+        }
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.setStabilityListener(duration.toMillis(), executor, listener);
+            return;
+        }
+
+        final IStabilityListener listenerToAdd;
+        synchronized (mStabilityListenerLock) {
+            if (mStabilityListener != null) {
+                throw new IllegalStateException("A stability listener is already set.");
+            }
+            mStabilityListener = listener;
+            mRemoteStabilityListener = new IStabilityListener.Stub() {
+                @Override
+                public void onSessionStable() {
+                    synchronized (mStabilityListenerLock) {
+                        if (mStabilityListener != listener) {
+                            return;
+                        }
+                    }
+                    Binder.withCleanCallingIdentity(
+                            () -> executor.execute(listener::onSessionStable));
+                }
+
+                @Override
+                public void onSessionUnstable(int reason) {
+                    synchronized (mStabilityListenerLock) {
+                        if (mStabilityListener != listener) {
+                            return;
+                        }
+                    }
+                    Binder.withCleanCallingIdentity(
+                            () -> executor.execute(() -> listener.onSessionUnstable(reason)));
+                }
+            };
+            listenerToAdd = mRemoteStabilityListener;
+        }
+        try {
+            mSession.addStabilityListener(duration.toMillis(), listenerToAdd);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -975,7 +1072,30 @@ public final class ComputerControlSession implements AutoCloseable {
      * @throws IllegalStateException if a listener was not previously set.
      */
     public void clearStabilityListener() {
-        mAccessibilityProxy.clearStabilityListener();
+        synchronized (mLifecycle) {
+            if (mLifecycle.getCurrentState() instanceof LifecycleState.Closed) {
+                Log.w(TAG, "Cannot clear stability listener: Session is closed");
+                return;
+            }
+        }
+        if (mAccessibilityProxy == null) {
+            final IStabilityListener listenerToRemove;
+            synchronized (mStabilityListenerLock) {
+                if (mStabilityListener == null) {
+                    throw new IllegalStateException("A stability listener is not set.");
+                }
+                listenerToRemove = mRemoteStabilityListener;
+                mStabilityListener = null;
+                mRemoteStabilityListener = null;
+            }
+            try {
+                mSession.removeStabilityListener(listenerToRemove);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        } else {
+            mAccessibilityProxy.clearStabilityListener();
+        }
     }
 
     /**
@@ -1025,6 +1145,11 @@ public final class ComputerControlSession implements AutoCloseable {
     @NonNull
     @Deprecated
     public List<AccessibilityWindowInfo> getAccessibilityWindows() {
+        if (mAccessibilityProxy == null) {
+            Log.w(TAG, "getAccessibilityWindows() is deprecated and not supported when "
+                    + "computer_control_system_owned_a11y_proxy is enabled.");
+            return Collections.emptyList();
+        }
         // TODO: b/452703212: Implement this inside system_server instead of the client.
         synchronized (mLifecycle) {
             if (!(mLifecycle.getCurrentState() instanceof LifecycleState.Active)) {
@@ -1225,12 +1350,20 @@ public final class ComputerControlSession implements AutoCloseable {
                 mImageReader = null;
             }
         }
-        mAccessibilityProxy.close();
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.close();
+        }
+        synchronized (mStabilityListenerLock) {
+            mStabilityListener = null;
+            mRemoteStabilityListener = null;
+        }
     }
 
     @Hide
     public void onMirrorInsetsChanged() {
-        mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
+        if (mAccessibilityProxy != null) {
+            mAccessibilityProxy.resetStabilityState(UNSTABLE_REASON_INSETS_CHANGE);
+        }
     }
 
     /** Record of a single screenshot request callback. */
@@ -1264,7 +1397,17 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     private void onImageAvailable() {
-        mAccessibilityProxy.onImageAvailable();
+        if (mAccessibilityProxy == null) {
+            if (mIsFirstFrameReceived.compareAndSet(false, true)) {
+                try {
+                    mSession.notifyFirstFrameReceived();
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        } else {
+            mAccessibilityProxy.onImageAvailable();
+        }
 
         synchronized (mImageReaderLock) {
             if (mImageReader == null) {
@@ -1414,13 +1557,16 @@ public final class ComputerControlSession implements AutoCloseable {
             throw new IllegalArgumentException(
                     "executor must not be null when receiver is provided");
         }
-        var unstablePeriod = mAccessibilityProxy.newUnstablePeriod(
-                UNSTABLE_REASON_CALLER_INTERACTION);
+        final var unstablePeriod = mAccessibilityProxy != null
+                ? mAccessibilityProxy.newUnstablePeriod(UNSTABLE_REASON_CALLER_INTERACTION)
+                : null;
 
         return new IInteractionResultReceiver.Stub() {
             @Override
             public void onInteractionResult(int result) {
-                unstablePeriod.close();
+                if (unstablePeriod != null) {
+                    unstablePeriod.close();
+                }
 
                 // Notify the callback
                 if (executor == null || receiver == null) {
