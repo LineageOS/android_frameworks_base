@@ -118,6 +118,7 @@ public class NotificationShadeWindowControllerImpl
     private final LayoutParams mShadeWindowLayoutParams;
     private final LayoutParams mLpChanged;
     private final long mLockScreenDisplayTimeout;
+    private final boolean mAllowUserActivityOnKeyguard;
     private final float mKeyguardPreferredRefreshRate; // takes precedence over max
     private final float mKeyguardMaxRefreshRate;
     private final KeyguardViewMediator mKeyguardViewMediator;
@@ -208,6 +209,7 @@ public class NotificationShadeWindowControllerImpl
         mLastKeyguardRotationAllowed = mKeyguardStateController.isKeyguardScreenRotationAllowed();
         mLockScreenDisplayTimeout =
                 context.getResources().getInteger(R.integer.config_lockScreenDisplayTimeout);
+        mAllowUserActivityOnKeyguard = Flags.allowUserActivityOnKeyguard();
         mShadeInteractorLazy = shadeInteractorLazy;
         ((SysuiStatusBarStateController) statusBarStateController)
                 .addCallback(
@@ -634,7 +636,8 @@ public class NotificationShadeWindowControllerImpl
     }
 
     private void applyInputFeatures(NotificationShadeWindowState state) {
-        if (state.isKeyguardShowingAndNotOccluded()
+        if (!mAllowUserActivityOnKeyguard
+                && state.isKeyguardShowingAndNotOccluded()
                 && state.statusBarState == StatusBarState.KEYGUARD
                 && !state.qsExpanded && !state.forceUserActivity) {
             mLpChanged.inputFeatures |=

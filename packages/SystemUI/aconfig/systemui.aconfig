@@ -3,6 +3,16 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "allow_user_activity_on_keyguard"
+    namespace: "systemui"
+    description: "Allow user activity on keyguard to support mouse/keyboard wake on desktop."
+    bug: "515035355"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "alternate_bouncer_handler_thread"
     namespace: "systemui"
     description: "Moves the AlternateBouncer window to a separate thread. Previously, the AlternateBouncer window shared the main thread with the rest of System UI."
