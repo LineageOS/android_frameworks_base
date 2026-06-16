@@ -69,10 +69,10 @@ public class FgsTempAllowListTest {
     @Test
     public void testExpired() {
         FgsTempAllowList<String> allowList = new FgsTempAllowList();
-        // temp allow for 2000ms.
-        allowList.add(10001, 2000, "uid1-2000ms");
-        // sleep for 3000ms.
-        SystemClock.sleep(3000);
+        // temp allow for 50ms.
+        allowList.add(10001, 50, "uid1-50ms");
+        // sleep for 100ms.
+        SystemClock.sleep(100);
         // entry expired.
         assertFalse(allowList.isAllowed(10001));
         assertNull(allowList.get(10001));
