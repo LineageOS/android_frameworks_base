@@ -18,11 +18,11 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import androidx.compose.ui.geometry.Rect
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
-import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpUmoInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpMediaAlertInteractor
 
-class UmoHunViewModel(
+class HeadsUpMediaAlertViewModel(
     val mediaViewModelFactory: MediaViewModel.Factory,
-    private val interactor: HeadsUpUmoInteractor,
+    private val interactor: HeadsUpMediaAlertInteractor,
 ) {
     fun setBounds(bounds: Rect?) {
         interactor.setBounds(bounds)

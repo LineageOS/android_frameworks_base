@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.stack.data.repository
 import com.android.systemui.animation.Expandable
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
@@ -78,6 +79,7 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     )
 
     val removedNotifications = mutableListOf<RemovedNotification>()
+    val removedAlerts = mutableListOf<String>()
 
     override fun removeNotification(
         key: String,
@@ -88,6 +90,10 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         return true
     }
 
+    override fun removeAlertImmediately(key: String) {
+        removedAlerts.add(key)
+    }
+
     fun setNotifications(notifications: List<HeadsUpRowRepository>) {
         this.orderedHeadsUpRows.value = notifications.toList()
     }
@@ -95,4 +101,17 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     fun setNotifications(vararg notifications: HeadsUpRowRepository) {
         this.orderedHeadsUpRows.value = notifications.toList()
     }
+
+    override fun showMediaAlert(session: MediaSessionModel): HeadsUpRowRepository {
+        val showMediaAlertRow = FakeHeadsUpRowRepository(key = session.key.toString())
+        orderedHeadsUpRows.value += showMediaAlertRow
+        return showMediaAlertRow
+    }
 }
+
+class FakeHeadsUpRowRepository(
+    override val key: String = "fake_key",
+    override val elementKey: Any = "fake_element_key",
+    override val pinnedStatus: MutableStateFlow<PinnedStatus> =
+        MutableStateFlow(PinnedStatus.NotPinned),
+) : HeadsUpRowRepository

@@ -23,8 +23,8 @@ import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
-/** An alert for the UMO, backed by a [MediaSessionModel]. */
-class AlertingUmoEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
+/** An alert for media controls, backed by a [MediaSessionModel]. */
+class AlertingMediaEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
 
     private var bounds: Rect? = null
 
@@ -70,7 +70,7 @@ class AlertingUmoEntryImpl(val session: MediaSessionModel) : AlertingAdapter {
     override fun getSnoozeKey(userId: Int): String? = null
 
     override fun hasMismatchedEntry(other: AlertingAdapter): Boolean =
-        other !is AlertingUmoEntryImpl || other.session.key != session.key
+        other !is AlertingMediaEntryImpl || other.session.key != session.key
 
     override fun hasMismatchedEntry(entry: NotificationEntry): Boolean = true
 
