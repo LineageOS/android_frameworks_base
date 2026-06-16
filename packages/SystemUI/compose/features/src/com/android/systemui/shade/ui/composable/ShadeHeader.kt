@@ -714,7 +714,7 @@ private fun ContentScope.Clock(
                         val _clockText = viewModel.clockViewModel.clockText
                         textColor?.let { view.setTextColor(it.toArgb()) }
                     },
-                    modifier = clockModifier,
+                    modifier = clockModifier.defaultMinSize(minWidth = 48.dp),
                 )
             } else {
                 Clock(
