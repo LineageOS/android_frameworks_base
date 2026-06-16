@@ -674,8 +674,8 @@ policy_metadata {
 policy_metadata {
   identifier {
     field_name: "SAFE_BOOT"
-    class_name: "PolicyIdentifier"
-    package_name: "android.app.admin"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
   }
   type {
     class_name: "Integer"
@@ -685,13 +685,13 @@ policy_metadata {
   type_specific_metadata {
     enum_metadata {
       default_value: 2
-      int_def_name: "android.app.admin.PolicyIdentifier.SafeBootValue"
-      documentation: "Possible values {@link SAFE_BOOT} "
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.SafeBootValue"
+      documentation: "Possible values {@link #SAFE_BOOT} "
       values {
         field_name {
           field_name: "SAFE_BOOT_DISALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
         }
         int_value: 1
         documentation: "Safe boot is disallowed."
@@ -699,8 +699,8 @@ policy_metadata {
       values {
         field_name {
           field_name: "SAFE_BOOT_ALLOWED"
-          class_name: "PolicyIdentifier"
-          package_name: "android.app.admin"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
         }
         int_value: 2
         documentation: "Safe boot is allowed."

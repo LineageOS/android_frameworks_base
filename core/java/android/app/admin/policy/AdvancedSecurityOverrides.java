@@ -16,15 +16,19 @@
 
 package android.app.admin.policy;
 
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
 import static android.app.admin.DevicePolicyManager.RESOURCE_PER_USER;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SAFE_BOOT;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_UNTRUSTED_APPS;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_VERIFY_APPS;
 import static android.processor.devicepolicy.AllowedDpcTypes.ALLOWED;
+import static android.processor.devicepolicy.AllowedDpcTypes.DISALLOWED;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -48,6 +52,55 @@ import java.lang.annotation.RetentionPolicy;
 public class AdvancedSecurityOverrides {
 
     private AdvancedSecurityOverrides() {}
+
+    /** Safe boot is disallowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_DISALLOWED = 1;
+
+    /** Safe boot is allowed. */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    public static final int SAFE_BOOT_ALLOWED = 2;
+
+    /** Possible values {@link #SAFE_BOOT} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"SAFE_BOOT_"},
+            value = {
+                SAFE_BOOT_DISALLOWED,
+                SAFE_BOOT_ALLOWED,
+            })
+    public @interface SafeBootValue {}
+
+    /**
+     * Policy that controls whether the user is allowed to reboot the device into safe boot mode.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_SAFE_BOOT}. Using both simultaneously will cause undefined
+     * behavior.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SAFE_BOOT)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_SAFE_BOOT,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED,
+                                            financedDeviceOwner = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = SafeBootValue.class,
+            defaultValue = SAFE_BOOT_ALLOWED,
+            resolutionMechanism = @EnumResolutionMechanism(custom = true))
+    public static final PolicyIdentifier<Integer> SAFE_BOOT = new PolicyIdentifier<>("SAFE_BOOT");
 
     /**
      * Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources

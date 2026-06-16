@@ -157,6 +157,12 @@ public class PolicyDefinitionFactory {
                             .build();
                 });
         addFactory(
+                AdvancedSecurityOverrides.SAFE_BOOT,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 AdvancedSecurityOverrides.UNTRUSTED_APPS,
                 builder -> {
                     // This (pre-existing) enum policy is stored as two booleans inside DPE.
@@ -242,12 +248,6 @@ public class PolicyDefinitionFactory {
                             .setResolutionMechanism(new MostRecent<>())
                             .setEnforcerCallback(PolicyEnforcerCallbacks::setLockScreenInfoPolicy)
                             .build();
-                });
-        addFactory(
-                PolicyIdentifier.SAFE_BOOT,
-                builder -> {
-                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
-                    return null;
                 });
         addFactory(
                 PolicyIdentifier.USER_CONFIGURED_VPN,
