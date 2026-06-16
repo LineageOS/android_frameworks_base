@@ -77,7 +77,7 @@ constructor(@VerboseMobileViewLog private val buffer: LogBuffer) {
                 int1 = subId
                 int2 = icon.level
                 long1 = icon.numberOfLevels.toLong()
-                // See SettingsLib/res/drawable/ic_mobile_level_list.xml for how the
+                // See SignalDrawable.java for how the
                 // SignalDrawableState level is used for rendering.
                 long2 = packedSignalDrawableState.toLong()
                 bool1 = icon.showExclamationMark
