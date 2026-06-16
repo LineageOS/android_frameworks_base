@@ -188,6 +188,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
         boolean forceCancelDialog = getIntent().getBooleanExtra(EXTRA_FORCE_CANCEL_CONFIRMATION,
                 false);
         if (forceCancelDialog) {
@@ -209,7 +211,6 @@ public class CompanionAssociationActivity extends FragmentActivity implements
             return;
         }
 
-        super.onCreate(savedInstanceState);
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
     }
 
