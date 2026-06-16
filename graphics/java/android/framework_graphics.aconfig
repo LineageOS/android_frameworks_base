@@ -97,7 +97,7 @@ flag {
 }
 
 flag {
-    name: "native_allocation_registry_dedupe_ashmem_bitmaps"
+    name: "native_allocation_registry_dedupe_ashmem_bitmaps_v2"
     namespace: "system_performance"
     description: "Deduplicate ashmem-backed bitmap memory tracking within a process."
     bug: "494534833"

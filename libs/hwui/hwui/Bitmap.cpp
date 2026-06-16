@@ -788,7 +788,7 @@ static std::unordered_map<uint64_t, int> sSharedIdCount;
 
 static bool perfettoDedupeEnabled() {
     using namespace com::android::graphics::hwui::flags;
-    static bool enabled = perfetto_tracking_dedupe_ashmem_bitmaps();
+    static bool enabled = perfetto_tracking_dedupe_ashmem_bitmaps_v2();
     return enabled;
 }
 
