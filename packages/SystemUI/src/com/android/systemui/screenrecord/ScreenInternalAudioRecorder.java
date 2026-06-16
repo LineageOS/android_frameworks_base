@@ -52,12 +52,14 @@ public class ScreenInternalAudioRecorder {
     private boolean mStarted;
 
     private int mTrackId = -1;
+    private final ScreenRecordAudioHelper mAudioHelper;
 
-    public ScreenInternalAudioRecorder(String outFile, MediaProjection mp, boolean includeMicInput)
-            throws IOException {
+    public ScreenInternalAudioRecorder(String outFile, MediaProjection mp, boolean includeMicInput,
+            ScreenRecordAudioHelper audioHelper) throws IOException {
         mMic = includeMicInput;
         mMuxer = new MediaMuxer(outFile, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         mMediaProjection = mp;
+        mAudioHelper = audioHelper;
         Log.d(TAG, "creating audio file " + outFile);
         setupSimple();
     }
@@ -298,8 +300,15 @@ public class ScreenInternalAudioRecorder {
             throw new IllegalStateException("Recording already started");
         }
         mStarted = true;
+
+        if (mMic) {
+            // Setup BT SCO before starting internal audio capture to avoid routing
+            // transition glitches.
+            mAudioHelper.setupBtScoIfNeeded();
+            mAudioRecordMic.startRecording();
+        }
+
         mAudioRecord.startRecording();
-        if (mMic) mAudioRecordMic.startRecording();
         Log.d(TAG, "channel count " + mAudioRecord.getChannelCount());
         mCodec.start();
         if (mAudioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
@@ -313,6 +322,7 @@ public class ScreenInternalAudioRecorder {
      */
     public synchronized void end() {
         mStarted = false;
+        mAudioHelper.clearBtScoIfNeeded();
         mAudioRecord.stop();
         if (mMic) {
             mAudioRecordMic.stop();
