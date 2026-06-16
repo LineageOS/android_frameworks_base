@@ -174,6 +174,15 @@ fun ContentScope.PinInputDisplay(viewModel: PinBouncerViewModel, modifier: Modif
     }
 }
 
+/** Represents the state of an individual slot in the hinting PIN input display. */
+private sealed interface PinSlotState {
+    /** An entered digit represented by a dot (●) using the shape animation at [position]. */
+    data class Dot(val position: Int) : PinSlotState
+
+    /** An empty slot placeholder represented by a circle (◦). */
+    data object Circle : PinSlotState
+}
+
 /**
  * A pin input display that shows a placeholder circle (◦) for every digit in the pin not yet
  * entered.
@@ -201,13 +210,13 @@ private fun HintingPinInputDisplay(
     // This list is re-generated upon each pin entry, it is modelled as a  [MutableStateList] to
     // allow the clear-all animation to replace the shapes asynchronously, see LaunchedEffect below.
     // Note that when a [ClearAll] token is added to the input (and the clear-all animation plays)
-    // the [currentPinLength] does not change; the [pinEntryDrawable] is remembered until the
+    // the [currentPinLength] does not change; the [pinEntrySlots] is remembered until the
     // clear-all animation finishes and the [currentClearAll] state is manually advanced.
-    val pinEntryDrawable =
+    val pinEntrySlots =
         remember(currentPinLength) {
             buildList {
-                    repeat(currentPinLength) { add(shapeAnimations.getShapeToDot(it)) }
-                    repeat(hintedPinLength - currentPinLength) { add(shapeAnimations.dotToCircle) }
+                    repeat(currentPinLength) { add(PinSlotState.Dot(it)) }
+                    repeat(hintedPinLength - currentPinLength) { add(PinSlotState.Circle) }
                 }
                 .toMutableStateList()
         }
@@ -223,9 +232,9 @@ private fun HintingPinInputDisplay(
 
         // Staggered replace of all dot (●) shapes with an animation from dot (●) to circle (◦).
         for (index in 0 until hintedPinLength) {
-            if (!shapeAnimations.isDotShape(pinEntryDrawable[index])) break
+            if (pinEntrySlots[index] is PinSlotState.Circle) break
 
-            pinEntryDrawable[index] = shapeAnimations.dotToCircle
+            pinEntrySlots[index] = PinSlotState.Circle
             delay(shapeAnimations.dismissStaggerDelay)
         }
 
@@ -245,10 +254,17 @@ private fun HintingPinInputDisplay(
         horizontalArrangement = Arrangement.Center,
         modifier = modifier.height(shapeAnimations.shapeSize),
     ) {
-        pinEntryDrawable.forEachIndexed { index, loadableAnimation ->
-            // Key the loop by [index] and [loadableAnimation], so that updating a shape drawable at
+        pinEntrySlots.forEachIndexed { index, slotState ->
+            // Key the loop by [index] and [slotState], so that updating a shape drawable at
             // index will play the new animation (by remembering a new [atEnd]).
-            key(index, loadableAnimation) {
+            key(index, slotState) {
+                val loadableAnimation =
+                    when (slotState) {
+                        is PinSlotState.Circle -> shapeAnimations.dotToCircle
+                        is PinSlotState.Dot -> {
+                            shapeAnimations.getShapeToDot(slotState.position)
+                        }
+                    }
                 // [rememberAnimatedVectorPainter] requires a `atEnd` boolean to switch from `false`
                 // to `true` for the animation to play. This animation is suppressed when
                 // playAnimation is false, always rendering the end-state of the animation.
@@ -607,16 +623,6 @@ private class ShapeAnimations(
      */
     fun getShapeToDot(position: Int): LoadableAnimation {
         return shapesToDot[position.mod(shapesToDot.size)]
-    }
-
-    /**
-     * Whether the [shapeAnimation] is a image returned by [getShapeToDot], and thus is ending in
-     * the dot (●) shape.
-     *
-     * `false` if the shape's end state is the circle (◦).
-     */
-    fun isDotShape(shapeAnimation: LoadableAnimation): Boolean {
-        return shapeAnimation != dotToCircle
     }
 
     // spec: http://shortn/_DEhE3Xl2bi
