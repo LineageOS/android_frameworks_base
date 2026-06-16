@@ -140,6 +140,15 @@ public class FocusEventDebugView extends RelativeLayout {
     }
 
     @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mFocusEventDebugGlobalMonitor != null) {
+            mFocusEventDebugGlobalMonitor.dispose();
+            mFocusEventDebugGlobalMonitor = null;
+        }
+    }
+
+    @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         handleKeyEvent(event);
         return super.dispatchKeyEvent(event);
