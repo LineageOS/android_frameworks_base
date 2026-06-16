@@ -2096,8 +2096,7 @@ public class BackgroundActivityStartController {
         joiner.add(prefix + "------ Activity Security " + action + " Debug Logging Start ------");
         joiner.add(prefix + "Block Enabled: " + enforceBlock);
         if (!enforceBlock) {
-            joiner.add(prefix + "Restrictions Enabled: " + android.security
-                    .Flags.asmRestrictionsV2());
+            joiner.add(prefix + "Restrictions Enabled: true");
             joiner.add(prefix + "Top Activity Opted In: " + topActivityOptedIn);
             joiner.add(prefix + "Compat Change Enabled: " + CompatChanges.isChangeEnabled(
                     ASM_RESTRICTIONS, callingUid));
@@ -2504,8 +2503,7 @@ public class BackgroundActivityStartController {
     }
 
     static boolean shouldRestrictActivitySwitch(int uid) {
-        return android.security.Flags.asmRestrictionsV2()
-                && CompatChanges.isChangeEnabled(ASM_RESTRICTIONS, uid);
+        return CompatChanges.isChangeEnabled(ASM_RESTRICTIONS, uid);
     }
 
     private String getDebugPackageName(String packageName, int uid) {
