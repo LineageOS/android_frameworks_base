@@ -270,6 +270,7 @@ java_library_static {
         "android.media.audiopolicy-aconfig-java",
         "cbor-java",
         "com.android.media.audio-aconfig-java",
+        "com.android.input.flags-aconfig-java",
         "statsd_audio_java_gen",
         "icu4j_calendar_astronomer",
         "android.security.aaid_aidl-java",
