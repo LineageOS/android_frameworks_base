@@ -406,6 +406,7 @@ private fun ContentScope.QuickSettingsLayout(
     audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
+    val contentScope = this
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
@@ -457,13 +458,14 @@ private fun ContentScope.QuickSettingsLayout(
             showMedia = qsContainerViewModel.showMedia,
             shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
-                Media(
+                contentScope.Media(
                     viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Compact,
                     behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
                     onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
                     modifier = Modifier,
                     location = Media.Location.QS,
+                    elementKeyPrefix = "media_qs",
                 )
             },
             sliders = {
