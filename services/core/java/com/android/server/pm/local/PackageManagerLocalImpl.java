@@ -21,7 +21,6 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.content.pm.Flags;
 import android.content.pm.SigningDetails;
 import android.os.Binder;
 import android.os.Build;
@@ -99,13 +98,9 @@ public class PackageManagerLocalImpl implements PackageManagerLocal {
     @NonNull
     @Override
     public FilteredSnapshot withUnownedFilteredSnapshot(@NonNull PackageDataSnapshot computer) {
-        if (Flags.alternativeForDexoptCleanup()) {
-            return new FilteredSnapshotImpl(Binder.getCallingUid(), Binder.getCallingUserHandle(),
-                    computer,
-                    /* parentSnapshot= */ null, /* uncommittedPs= */ null, /* unowned= */ true);
-        } else {
-            return withFilteredSnapshot();
-        }
+        return new FilteredSnapshotImpl(Binder.getCallingUid(), Binder.getCallingUserHandle(),
+                computer,
+                /* parentSnapshot= */ null, /* uncommittedPs= */ null, /* unowned= */ true);
     }
 
     @Override

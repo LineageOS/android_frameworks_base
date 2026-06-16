@@ -769,11 +769,6 @@ public abstract class PackageManagerInternal {
     public abstract boolean hasInstantApplicationMetadata(String packageName, int userId);
 
     /**
-     * Updates a package last used time.
-     */
-    public abstract void notifyPackageUse(String packageName, int reason);
-
-    /**
      * Notify the package is force stopped.
      */
     public abstract void onPackageProcessKilledForUninstall(String packageName);

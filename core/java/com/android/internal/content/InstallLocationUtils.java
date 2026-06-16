@@ -25,7 +25,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller.SessionParams;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
-import android.content.pm.dex.DexMetadataHelper;
 import android.content.pm.parsing.PackageLite;
 import android.os.Environment;
 import android.os.IBinder;
@@ -449,28 +448,17 @@ public class InstallLocationUtils {
             String abiOverride) throws IOException {
         long sizeBytes = 0;
 
-        if (android.content.pm.Flags.alternativeForDexoptCleanup()) {
-            Path path = pkg.getPath() != null ? Paths.get(pkg.getPath()) : null;
-            if (path == null || !Files.isDirectory(path)) { // monolithic
-                sizeBytes += new File(pkg.getBaseApkPath()).length();
-            } else { // cluster
-                try (DirectoryStream<Path> stream = Files.newDirectoryStream(path)) {
-                    for (Path child : stream) {
-                        if (!Files.isDirectory(child)) {
-                            sizeBytes += child.toFile().length();
-                        }
+        Path path = pkg.getPath() != null ? Paths.get(pkg.getPath()) : null;
+        if (path == null || !Files.isDirectory(path)) { // monolithic
+            sizeBytes += new File(pkg.getBaseApkPath()).length();
+        } else { // cluster
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(path)) {
+                for (Path child : stream) {
+                    if (!Files.isDirectory(child)) {
+                        sizeBytes += child.toFile().length();
                     }
                 }
             }
-        } else {
-            // Include raw APKs, and possibly unpacked resources
-            for (String codePath : pkg.getAllApkPaths()) {
-                final File codeFile = new File(codePath);
-                sizeBytes += codeFile.length();
-            }
-
-            // Include raw dex metadata files
-            sizeBytes += DexMetadataHelper.getPackageDexMetadataSize(pkg);
         }
 
         if (pkg.isExtractNativeLibs()) {

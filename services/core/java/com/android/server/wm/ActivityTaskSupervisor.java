@@ -40,7 +40,6 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Intent.ACTION_VIEW;
-import static android.content.pm.PackageManager.NOTIFY_PACKAGE_USE_ACTIVITY;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.PowerManager.PARTIAL_WAKE_LOCK;
@@ -1051,8 +1050,6 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         EventLogTags.writeWmRestartActivity(r.mUserId, System.identityHashCode(r),
                 task.mTaskId, r.shortComponentName);
         updateHomeProcessIfNeeded(r);
-        mService.getPackageManagerInternalLocked().notifyPackageUse(
-                r.intent.getComponent().getPackageName(), NOTIFY_PACKAGE_USE_ACTIVITY);
         mService.getAppWarningsLocked().onStartActivity(r);
 
         final Configuration procConfig = proc.prepareConfigurationForLaunchingActivity();

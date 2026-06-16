@@ -2506,7 +2506,6 @@ public class PackageParserTest {
 
         Set<String> nonSerializedFields = new HashSet<>();
         nonSerializedFields.add("mExtras");
-        nonSerializedFields.add("packageUsageTimeMillis");
         nonSerializedFields.add("isStub");
 
         for (Field f : fields) {

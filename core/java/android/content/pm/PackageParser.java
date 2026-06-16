@@ -7415,9 +7415,6 @@ public class PackageParser {
 
             mPreferredOrder = dest.readInt();
 
-            // long[] packageUsageTimeMillis is not persisted because it isn't information that
-            // is parsed from the APK.
-
             // Object mExtras is not persisted because it is not information that is read from
             // the APK, rather, it is supplied by callers.
 
@@ -7556,9 +7553,6 @@ public class PackageParser {
             dest.writeParcelable(mSigningDetails, flags);
 
             dest.writeInt(mPreferredOrder);
-
-            // long[] packageUsageTimeMillis is not persisted because it isn't information that
-            // is parsed from the APK.
 
             // Object mExtras is not persisted because it is not information that is read from
             // the APK, rather, it is supplied by callers.

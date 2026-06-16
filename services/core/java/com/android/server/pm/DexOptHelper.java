@@ -170,19 +170,9 @@ public final class DexOptHelper {
         try (PackageManagerLocal.FilteredSnapshot snapshot =
                         getPackageManagerLocal().withUnownedFilteredSnapshot(computer)) {
             if (packageName != null) {
-                if (Flags.alternativeForDexoptCleanup()) {
-                    // The caller has already vetted the package name against the computer, so
-                    // IllegalArgumentException cannot happen.
-                    DexOptHelper.getArtManagerLocal().dumpPackage(ipw, snapshot, packageName);
-                } else {
-                    try {
-                        DexOptHelper.getArtManagerLocal().dumpPackage(ipw, snapshot, packageName);
-                    } catch (IllegalArgumentException e) {
-                        // Package isn't found, but that should only happen due to race. It can
-                        // happen because the snapshot is not created from the computer.
-                        ipw.println(e);
-                    }
-                }
+                // The caller has already vetted the package name against the computer, so
+                // IllegalArgumentException cannot happen.
+                DexOptHelper.getArtManagerLocal().dumpPackage(ipw, snapshot, packageName);
             } else {
                 DexOptHelper.getArtManagerLocal().dump(ipw, snapshot);
             }

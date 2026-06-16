@@ -814,9 +814,8 @@ public class InstantAppRegistry implements Watchable, Snappable {
                 continue;
             }
 
-            long lastUsedAtMillis = com.android.art.flags.Flags.packageLastUsedApi()
-                    ? dexUseManagerLocal.getPackageLastUsedAtMillis(pkg.getPackageName())
-                    : ps.getTransientState().getLatestPackageUseTimeInMills();
+            long lastUsedAtMillis =
+                    dexUseManagerLocal.getPackageLastUsedAtMillis(pkg.getPackageName());
 
             if (now - lastUsedAtMillis < maxInstalledCacheDuration) {
                 continue;

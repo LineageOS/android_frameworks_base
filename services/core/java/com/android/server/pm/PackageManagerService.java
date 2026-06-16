@@ -1003,8 +1003,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     private final @NonNull String mRequiredSdkSandboxPackage;
     private final @Nullable ComponentName mDeveloperVerificationServiceProvider;
     private final @Nullable String mDeveloperVerificationPolicyDelegatePackage;
-    @GuardedBy("mLock")
-    private final PackageUsage mPackageUsage = new PackageUsage();
 
     private final DomainVerificationConnection mDomainVerificationConnection;
 
@@ -2420,10 +2418,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 setting.updateProcesses();
             }
 
-            // Now that we know all the packages we are keeping,
-            // read and update their last usage times.
-            mPackageUsage.read(packageSettings);
-
             EventLog.writeEvent(EventLogTags.BOOT_PROGRESS_PMS_SCAN_END,
                     SystemClock.uptimeMillis());
             Slog.i(TAG, "Time to scan packages: "
@@ -3111,25 +3105,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
     }
 
-    private void notifyPackageUseInternal(String packageName, int reason) {
-        long time = System.currentTimeMillis();
-        synchronized (mLock) {
-            final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
-            if (pkgSetting == null) {
-                return;
-            }
-            pkgSetting.getPkgState().setLastPackageUsageTimeInMills(reason, time);
-        }
-    }
-
     /*package*/ DexOptHelper getDexOptHelper() {
         return mDexOptHelper;
     }
 
     public void shutdown() {
         synchronized (mLock) {
-            mPackageUsage.writeNow(mSettings.getPackagesLocked());
-
             if (mHandler.hasMessages(WRITE_SETTINGS)
                     || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)
                     || mHandler.hasMessages(WRITE_PACKAGE_LIST)) {
@@ -6025,25 +6006,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
 
         @Override
-        public void notifyPackageUse(String packageName, int reason) {
-            final int callingUid = Binder.getCallingUid();
-            final int callingUserId = UserHandle.getUserId(callingUid);
-            Computer snapshot = snapshotComputer();
-            final boolean notify;
-            if (snapshot.getInstantAppPackageName(callingUid) != null) {
-                notify = snapshot.isCallerSameApp(packageName, callingUid);
-            } else {
-                notify = !snapshot.isInstantAppInternal(packageName, callingUserId,
-                        Process.SYSTEM_UID);
-            }
-            if (!notify) {
-                return;
-            }
-
-            notifyPackageUseInternal(packageName, reason);
-        }
-
-        @Override
         public void overrideLabelAndIcon(@NonNull ComponentName componentName,
                 @NonNull String nonLocalizedLabel, int icon, int userId) {
             if (TextUtils.isEmpty(nonLocalizedLabel)) {
@@ -7494,11 +7456,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                     mIsolatedUidListeners.remove(entry);
                 }
             }
-        }
-
-        @Override
-        public void notifyPackageUse(String packageName, int reason) {
-            PackageManagerService.this.notifyPackageUseInternal(packageName, reason);
         }
 
         @Nullable
