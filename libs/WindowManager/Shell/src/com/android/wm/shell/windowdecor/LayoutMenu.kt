@@ -1171,9 +1171,19 @@ class LayoutMenu(
                     backgroundMask = menuBackgroundColor,
                     fillPadding = fillPadding,
                 )
+            val focusedStroke = colorScheme.secondary.toArgb()
+            val focusedDrawable =
+                createMaximizeOrImmersiveButtonDrawable(
+                    strokeColor = focusedStroke,
+                    fillColor = activeStrokeAndFill,
+                    backgroundColor = activeBackground,
+                    backgroundMask = menuBackgroundColor,
+                    fillPadding = fillPadding,
+                    strokeWidth = 2 * outlineStroke,
+                )
             return StateListDrawable().apply {
                 addState(intArrayOf(android.R.attr.state_pressed), activeDrawable)
-                addState(intArrayOf(android.R.attr.state_focused), activeDrawable)
+                addState(intArrayOf(android.R.attr.state_focused), focusedDrawable)
                 addState(intArrayOf(android.R.attr.state_selected), activeDrawable)
                 addState(intArrayOf(android.R.attr.state_hovered), activeDrawable)
                 // Inactive drawable.
@@ -1196,6 +1206,7 @@ class LayoutMenu(
             @ColorInt backgroundColor: Int,
             @ColorInt backgroundMask: Int?,
             fillPadding: Rect,
+            strokeWidth: Int = outlineStroke,
         ): LayerDrawable {
             val layers = mutableListOf<Drawable>()
             // First (bottom) layer, effectively the button's border ring once its inner shape is
@@ -1258,7 +1269,7 @@ class LayoutMenu(
             return LayerDrawable(layers.toTypedArray()).apply {
                 when (numberOfLayers) {
                     3 -> {
-                        setLayerInset(1, outlineStroke)
+                        setLayerInset(1, strokeWidth)
                         setLayerInset(
                             2,
                             fillPadding.left,
@@ -1268,7 +1279,7 @@ class LayoutMenu(
                         )
                     }
                     4 -> {
-                        setLayerInset(intArrayOf(1, 2), outlineStroke)
+                        setLayerInset(intArrayOf(1, 2), strokeWidth)
                         setLayerInset(
                             3,
                             fillPadding.left,

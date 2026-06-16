@@ -192,4 +192,39 @@ class LayoutMenuTests : ShellTestCase() {
 
         assertThat(actionCalled).isTrue()
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_CONSOLIDATED_WINDOW_OPTIONS)
+    fun testLayoutMenuView_buttonsAreFocusable() {
+        val layoutMenuView =
+            LayoutMenuView(
+                context = mContext,
+                windowDecorationActions = mockWindowDecorationActions,
+                desktopModeUiEventLogger = mockDesktopModeUiEventLogger,
+                sizeToggleDirection = LayoutMenuView.SizeToggleDirection.MAXIMIZE,
+                immersiveConfig =
+                    LayoutMenuView.ImmersiveConfig.Visible(
+                        LayoutMenuView.ImmersiveToggleDirection.ENTER
+                    ),
+                showSnapOptions = true,
+                showSizeToggleOption = true,
+                splitScreenController = mockSplitScreenController,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+                bubbleFeatureConfig = mockBubbleFeatureConfig,
+            )
+
+        val sizeButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_size_toggle_button)
+        val immersiveButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_immersive_toggle_button)
+        val snapLeftButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_snap_left_button)
+        val snapRightButton =
+            layoutMenuView.rootView.findViewById<View>(R.id.layout_menu_snap_right_button)
+
+        assertThat(sizeButton.isFocusable).isTrue()
+        assertThat(immersiveButton.isFocusable).isTrue()
+        assertThat(snapLeftButton.isFocusable).isTrue()
+        assertThat(snapRightButton.isFocusable).isTrue()
+    }
 }
