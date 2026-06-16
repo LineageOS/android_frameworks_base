@@ -7173,8 +7173,7 @@ status_t ResTable::parsePackage(const ResTable_package* const pkg,
 
             const uint32_t typeSize = dtohl(type->header.size);
             const size_t newEntryCount = dtohl(type->entryCount);
-            const size_t entrySize = type->flags & ResTable_type::FLAG_OFFSET16 ?
-                                       sizeof(uint16_t) : sizeof(uint32_t);
+            const size_t entrySize = type_offset_size(type->flags);
             if (kDebugLoadTableNoisy) {
                 printf("Type off %p: type=0x%x, headerSize=0x%x, size=%u\n",
                         (void*)(base-(const uint8_t*)chunk),

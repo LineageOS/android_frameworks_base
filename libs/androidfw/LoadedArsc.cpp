@@ -101,12 +101,16 @@ static bool VerifyResTableType(incfs::map_ptr<ResTable_type> header) {
     return false;
   }
 
+  const uint8_t flags = header->flags;
+  if ((flags & ResTable_type::FLAG_SPARSE) != 0 && (flags & ResTable_type::FLAG_OFFSET16) != 0) {
+    LOG(ERROR) << "RES_TABLE_TYPE_TYPE cannot have both FLAG_SPARSE and FLAG_OFFSET16 set.";
+    return false;
+  }
+
   // Make sure that there is enough room for the entry offsets.
   const size_t offsets_offset = dtohs(header->header.headerSize);
   const size_t entries_offset = dtohl(header->entriesStart);
-  const size_t offsets_length = header->flags & ResTable_type::FLAG_OFFSET16
-                                    ? sizeof(uint16_t) * entry_count
-                                    : sizeof(uint32_t) * entry_count;
+  const size_t offsets_length = type_offset_size(header->flags) * entry_count;
 
   if (offsets_offset > entries_offset || entries_offset - offsets_offset < offsets_length) {
     LOG(ERROR) << "RES_TABLE_TYPE_TYPE entry offsets overlap actual entry data.";
