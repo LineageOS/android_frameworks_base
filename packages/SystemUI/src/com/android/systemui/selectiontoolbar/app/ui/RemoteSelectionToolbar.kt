@@ -43,6 +43,7 @@ import android.view.View.MeasureSpec
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import android.view.animation.Animation
 import android.view.animation.AnimationSet
 import android.view.animation.AnimationUtils
@@ -59,6 +60,7 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.window.InputTransferToken
+import androidx.annotation.VisibleForTesting
 import com.android.internal.R
 import com.android.internal.util.Preconditions
 import com.android.internal.widget.floatingtoolbar.FloatingToolbar
@@ -337,12 +339,14 @@ class RemoteSelectionToolbar(
             }
             surfaceControlViewHost =
                 SurfaceControlViewHost(
-                    context,
-                    context.display,
-                    hostInputToken,
-                    "RemoteSelectionToolbar",
-                )
-            surfaceControlViewHost!!.setView(contentHolder, popupWidth, popupHeight)
+                        context,
+                        context.display,
+                        hostInputToken,
+                        "RemoteSelectionToolbar",
+                    )
+                    .apply {
+                        setView(contentHolder, getWindowLayoutParams(popupWidth, popupHeight))
+                    }
         }
         if (surfacePackage == null) {
             surfacePackage = surfaceControlViewHost!!.surfacePackage
@@ -396,7 +400,7 @@ class RemoteSelectionToolbar(
             callback.onUpdated(createWidgetInfo())
         }
 
-        surfaceControlViewHost!!.relayout(popupWidth, popupHeight)
+        surfaceControlViewHost!!.relayout(getWindowLayoutParams(popupWidth, popupHeight))
 
         state = TOOLBAR_STATE_SHOWN
         // TODO(b/215681595): Use Choreographer to coordinate for show between different thread
@@ -1142,7 +1146,7 @@ class RemoteSelectionToolbar(
             if (isShowing) {
                 preparePopupContent()
                 val widgetInfo = createWidgetInfo()
-                surfaceControlViewHost!!.relayout(popupWidth, popupHeight)
+                surfaceControlViewHost!!.relayout(getWindowLayoutParams(popupWidth, popupHeight))
                 callback.onUpdated(widgetInfo)
             }
             if (isOverflowOpen) {
@@ -1516,6 +1520,19 @@ class RemoteSelectionToolbar(
             contentContainer.tag = FloatingToolbar.FLOATING_TOOLBAR_TAG
             contentContainer.clipToOutline = true
             return contentContainer
+        }
+
+        /**
+         * @return the layout parameters for a [SurfaceControlViewHost] that is a trusted overlay.
+         */
+        @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+        fun getWindowLayoutParams(width: Int, height: Int): WindowManager.LayoutParams {
+            return SurfaceControlViewHost.LayoutParams(width, height, true)
+                .toWindowManagerLayoutParams()
+                .apply {
+                    privateFlags =
+                        privateFlags or WindowManager.LayoutParams.PRIVATE_FLAG_TRUSTED_OVERLAY
+                }
         }
 
         /**

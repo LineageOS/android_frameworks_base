@@ -741,7 +741,7 @@ public class SurfaceControlViewHost {
          * set for SCVH.
          */
         @Hide
-        WindowManager.LayoutParams toWindowManagerLayoutParams() {
+        public WindowManager.LayoutParams toWindowManagerLayoutParams() {
             final WindowManager.LayoutParams wmLayoutParams =
                     new WindowManager.LayoutParams(
                             mWidth,
