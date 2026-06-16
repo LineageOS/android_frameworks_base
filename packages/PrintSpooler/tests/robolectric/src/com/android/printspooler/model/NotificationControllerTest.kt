@@ -108,7 +108,8 @@ class NotificationControllerTest {
             "Print job completed"
         ).whenever(spiedContext).getString(eq(R.string.print_completed))
 
-        controller = NotificationController(spiedContext)
+        val mockCustomIconCache = mock<CustomPrinterIconCache>()
+        controller = NotificationController(spiedContext, mockCustomIconCache)
     }
 
     private fun mockPrintJob(

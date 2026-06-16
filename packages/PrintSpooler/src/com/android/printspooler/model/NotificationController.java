@@ -73,14 +73,16 @@ final class NotificationController {
 
     private final Context mContext;
     private final NotificationManager mNotificationManager;
+    private final CustomPrinterIconCache mCustomIconCache;
 
     /**
      * Mapping from printJobIds to their notification Ids.
      */
     private final ArraySet<PrintJobId> mNotifications;
 
-    public NotificationController(Context context) {
+    NotificationController(Context context, CustomPrinterIconCache customIconCache) {
         mContext = context;
+        mCustomIconCache = customIconCache;
         mNotificationManager = (NotificationManager)
                 mContext.getSystemService(Context.NOTIFICATION_SERVICE);
         mNotifications = new ArraySet<>(0);
@@ -144,6 +146,13 @@ final class NotificationController {
         // Remove the print job ID from mNotifications to prevent updateNotifications()
         // from cancelling the success notification.
         mNotifications.remove(printJob.getId());
+
+        if (Flags.enableLiveUpdateNotifications() && printJob.getPrinterId() != null) {
+            Icon customIcon = mCustomIconCache.getIcon(printJob.getPrinterId());
+            if (customIcon != null) {
+                builder.setLargeIcon(customIcon);
+            }
+        }
 
         mNotificationManager.notify(printJob.getId().flattenToString(), 0, builder.build());
     }
@@ -309,6 +318,12 @@ final class NotificationController {
                 builder.setContentText(status);
             } else {
                 builder.setContentText(printJob.getPrinterName());
+            }
+        }
+        if (Flags.enableLiveUpdateNotifications() && printJob.getPrinterId() != null) {
+            Icon customIcon = mCustomIconCache.getIcon(printJob.getPrinterId());
+            if (customIcon != null) {
+                builder.setLargeIcon(customIcon);
             }
         }
 

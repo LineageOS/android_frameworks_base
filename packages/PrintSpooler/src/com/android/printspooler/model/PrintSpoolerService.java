@@ -141,8 +141,9 @@ public final class PrintSpoolerService extends Service {
         super.onCreate();
 
         mPersistanceManager = new PersistenceManager();
-        mNotificationController = new NotificationController(PrintSpoolerService.this);
         mCustomIconCache = new CustomPrinterIconCache(getCacheDir());
+        mNotificationController = new NotificationController(
+                PrintSpoolerService.this, mCustomIconCache);
         mKeepAwake = getSystemService(PowerManager.class).newWakeLock(PARTIAL_WAKE_LOCK,
                 "Active Print Job");
 
