@@ -1844,6 +1844,28 @@ public class PackageInstaller {
     }
 
     /**
+     * Checks if a package being installed is a registered app store.
+     */
+    @FlaggedApi(android.permission.flags.Flags.FLAG_REGISTERED_APP_STORE)
+    @SystemApi
+    @RequiresPermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStore(@NonNull InstallInfo installInfo) {
+        Objects.requireNonNull(installInfo);
+        // Make a binder call to PackageInstallerService to check if the app being installed
+        // is a registered app store only if its manifest meets the criteria of
+        // being a registered app store.
+        if (!installInfo.isRegisteredAppStoreCandidate()) {
+            return false;
+        }
+        try {
+            return mInstaller.isInstallingRegisteredAppStorePackage(
+                    installInfo.getPackageName(), installInfo.mPkg.getSigningDetails());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * An installation that is being actively staged. For an install to succeed,
      * all existing and new packages must have identical package names, version
      * codes, and signing certificates.
@@ -2885,6 +2907,14 @@ public class PackageInstaller {
 
         InstallInfo(ParseResult<PackageLite> result) {
             mPkg = result.getResult();
+        }
+
+        /**
+         * @return {@code true} if the app is a registered app store candidate.
+         */
+        @Hide
+        public boolean isRegisteredAppStoreCandidate() {
+            return mPkg != null && mPkg.isRegisteredAppStoreCandidate();
         }
 
         /**

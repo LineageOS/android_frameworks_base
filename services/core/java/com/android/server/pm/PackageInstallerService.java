@@ -81,6 +81,7 @@ import android.content.pm.PackageItemInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.DeleteFlags;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.SigningDetails;
 import android.content.pm.VersionedPackage;
 import android.content.pm.parsing.FrameworkParsingPackageUtils;
 import android.graphics.Bitmap;
@@ -2264,6 +2265,21 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStorePackage(
+            @NonNull String packageName, @NonNull SigningDetails signingDetails) {
+        isInstallingRegisteredAppStorePackage_enforcePermission();
+        Objects.requireNonNull(packageName);
+        Objects.requireNonNull(signingDetails);
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+
+        // TODO(b/452944332): implement allowlist validation
+        return false;
+    }
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
             int installerUid) {
         int count = 0;
