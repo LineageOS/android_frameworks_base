@@ -16,6 +16,8 @@
 
 package com.android.server.wm;
 
+import static android.view.WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_BACK_PREVIEW;
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_EMBEDDED_WINDOWS;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
@@ -330,6 +332,7 @@ class EmbeddedWindowController {
         private final InputTransferToken mInputTransferToken;
 
         private boolean mIsFocusable;
+        private int mInputFeatures;
 
         // The EmbeddedWindow can only request the IME. All other insets types are requested by
         // the host window.
@@ -518,12 +521,21 @@ class EmbeddedWindowController {
             mIsFocusable = isFocusable;
         }
 
+        void setInputFeatures(int inputFeatures) {
+            mInputFeatures = inputFeatures;
+        }
+
         /**
          * When an embedded window is touched when it's not currently focus, we need to switch
          * focus to that embedded window unless the embedded window was marked as not focusable.
          */
         @Override
         public boolean receiveFocusFromTapOutside() {
+            if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+                if ((mInputFeatures & INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH) != 0) {
+                    return false;
+                }
+            }
             return mIsFocusable;
         }
 
