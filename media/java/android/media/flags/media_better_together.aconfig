@@ -90,13 +90,6 @@ flag {
 }
 
 flag {
-    name: "enable_media_route_2_provider_info_builder_caching"
-    namespace: "media_better_together"
-    description: "Enables caching for mPackageName and mIsSystem of provider info in MediaRoute2ProviderInfo."
-    bug: "441980279"
-}
-
-flag {
     name: "enable_media_router_metric_logger_encapsulation"
     namespace: "media_better_together"
     description: "Enable the refactored, thread-safe encapsulation of MediaRouterMetricLogger."
