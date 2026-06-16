@@ -18,36 +18,29 @@ package com.android.server.vibrator;
 
 import static android.os.VibrationEffect.Composition.DELAY_TYPE_PAUSE;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_CLICK;
-import static android.os.VibrationEffect.DEFAULT_AMPLITUDE;
 import static android.os.VibrationEffect.EFFECT_CLICK;
-import static android.os.VibrationEffect.EFFECT_POP;
 import static android.os.VibrationEffect.EFFECT_THUD;
-import static android.os.VibrationEffect.EFFECT_TICK;
 
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.mockito.Mockito.when;
 
 import android.hardware.vibrator.IVibrator;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
 import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PresetSegment;
 import android.os.vibrator.PrimitiveSegment;
 import android.os.vibrator.PwleSegment;
 import android.os.vibrator.StepSegment;
-import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
-import android.os.vibrator.Flags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
-import android.content.Context;
-import android.os.Handler;
-
-import static org.mockito.Mockito.when;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -112,13 +105,6 @@ public class VibrationFallbackAdapterTest {
         mAdapter = new VibrationFallbackAdapter(mSettings);
     }
 
-    private static VibratorInfo createVibratorInfoWithEffects(int... supportedEffects) {
-        return new VibratorInfo.Builder(0)
-                .setSupportedEffects(supportedEffects)
-                .setQFactor(TEST_Q_FACTOR)
-                .setFrequencyProfile(TEST_FREQUENCY_PROFILE)
-                .build();
-    }
 
     @Test
     @EnableFlags(Flags.FLAG_HAPTICS_FALLBACK_SUPPORT)
