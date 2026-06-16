@@ -1,0 +1,4 @@
+# Bug component: 34867
+
+include /packages/SystemUI/src/com/android/systemui/inputmethod/OWNERS
+include /packages/SystemUI/TEST_OWNERS
