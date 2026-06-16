@@ -48,7 +48,7 @@ public class PowerAttributionService extends SystemService {
     private static final long POLLING_INTERVAL_MS = TimeUnit.MINUTES.toMillis(1);
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private static final int KEY_PID_SHIFT = 32;
-    @VisibleForTesting static final int MAX_CPUS = 8;
+    @VisibleForTesting static final int MAX_CPUS = 16;
 
     public static class CpuEnergyAttributionStats {
         public long energy;

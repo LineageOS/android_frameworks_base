@@ -123,7 +123,8 @@ public class PowerAttributionServiceTest {
 
         mService.parseRelatedCpus(0, "0 1 2 3", cpuToClusterMap);
 
-        assertThat(cpuToClusterMap).isEqualTo(new int[] {0, 0, 0, 0, -1, -1, -1, -1});
+        assertThat(cpuToClusterMap)
+                .isEqualTo(new int[] {0, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1});
     }
 
     @Test
@@ -133,7 +134,8 @@ public class PowerAttributionServiceTest {
 
         mService.parseRelatedCpus(4, "  4 5   6  ", cpuToClusterMap);
 
-        assertThat(cpuToClusterMap).isEqualTo(new int[] {-1, -1, -1, -1, 4, 4, 4, -1});
+        assertThat(cpuToClusterMap)
+                .isEqualTo(new int[] {-1, -1, -1, -1, 4, 4, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1});
     }
 
     @Test
@@ -143,7 +145,8 @@ public class PowerAttributionServiceTest {
 
         mService.parseRelatedCpus(0, "0 2 5", cpuToClusterMap);
 
-        assertThat(cpuToClusterMap).isEqualTo(new int[] {0, -1, 0, -1, -1, 0, -1, -1});
+        assertThat(cpuToClusterMap)
+                .isEqualTo(new int[] {0, -1, 0, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1});
     }
 
     @Test
@@ -154,7 +157,9 @@ public class PowerAttributionServiceTest {
         mService.parseRelatedCpus(1, null, cpuToClusterMap);
         mService.parseRelatedCpus(1, "", cpuToClusterMap);
 
-        assertThat(cpuToClusterMap).isEqualTo(new int[] {-1, -1, -1, -1, -1, -1, -1, -1});
+        assertThat(cpuToClusterMap)
+                .isEqualTo(
+                        new int[] {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1});
     }
 
     @Test
@@ -167,7 +172,7 @@ public class PowerAttributionServiceTest {
 
         int[] topology = mService.discoverTopology(cpufreqDir.getAbsolutePath());
 
-        int[] expected = new int[] {0, 0, 0, 0, 4, 4, 4, 7};
+        int[] expected = new int[] {0, 0, 0, 0, 4, 4, 4, 7, -1, -1, -1, -1, -1, -1, -1, -1};
         assertThat(topology).isEqualTo(expected);
     }
 
@@ -175,7 +180,7 @@ public class PowerAttributionServiceTest {
     public void testDiscoverTopology_missingCpufreqDir() {
         int[] topology = mService.discoverTopology("/nonexistent/path/to/cpufreq");
 
-        int[] expected = new int[] {-1, -1, -1, -1, -1, -1, -1, -1};
+        int[] expected = new int[] {-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         assertThat(topology).isEqualTo(expected);
     }
 
