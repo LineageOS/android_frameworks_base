@@ -122,7 +122,6 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.am.BroadcastProcessQueue.BroadcastConsumer;
 import com.android.server.am.BroadcastProcessQueue.BroadcastPredicate;
-import com.android.server.am.BroadcastProcessQueue.BroadcastRecordConsumer;
 import com.android.server.am.BroadcastRecord.DeliveryState;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.pm.UserJourneyLogger;
@@ -475,7 +474,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
         }
 
         // If app isn't running, and there's nothing in the queue, clean up
-        if (queue.isEmpty() && queue.isOutgoingEmpty() && !queue.isActive()
+        if (queue.isEmpty() && !queue.isActive()
                 && !queue.isProcessWarm()) {
             removeProcessQueue(queue.processName, queue.uid);
         }
@@ -705,10 +704,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
         final BroadcastProcessQueue queue = getProcessQueue(app);
         if (queue != null) {
             setQueueProcess(queue, app);
-            // Outgoing broadcasts should be cleared when the process dies but there have been
-            // issues due to AMS not always informing the BroadcastQueue of process deaths.
-            // So, clear them when a new process starts as well.
-            queue.clearOutgoingBroadcasts();
         }
 
         boolean didSomething = false;
@@ -783,7 +778,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
                 demoteFromRunningLocked(queue);
             }
 
-            queue.clearOutgoingBroadcasts();
 
             // Skip any pending registered receivers, since the old process
             // would never be around to receive them
@@ -830,25 +824,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     @Override
     public void enqueueBroadcastLocked(@NonNull BroadcastRecord r) {
-        // TODO: Apply delivery group policies and FLAG_REPLACE_PENDING to collapse the
-        // outgoing broadcasts.
-        // TODO: Add traces/logs for the enqueueing outgoing broadcasts logic.
-        if (Flags.deferOutgoingBroadcasts() && isProcessFreezable(r.callerApp)) {
-            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
-                    r.callerApp.processName, r.callerApp.uid);
-            if (queue.getOutgoingBroadcastCount() >= mConstants.MAX_FROZEN_OUTGOING_BROADCASTS) {
-                r.callerApp.killLocked("Too many outgoing broadcasts in cached state",
-                        ApplicationExitInfo.REASON_OTHER,
-                        ApplicationExitInfo.SUBREASON_EXCESSIVE_OUTGOING_BROADCASTS_WHILE_CACHED,
-                        true /* noisy */);
-                return;
-            }
-            queue.enqueueOutgoingBroadcast(r);
-            mHistory.onBroadcastFrozenLocked(r);
-            mService.getCachedAppOptimizer().freezeAppAsyncImmediateLSP(r.callerApp);
-            return;
-        }
-
         if (r.callerApp != null) {
             final int numPending = mHistory.getPendingBroadcastCountForSenderProcess(
                     r.callingUid, r.callerApp.processName);
@@ -1864,9 +1839,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
     };
 
     @GuardedBy("mService")
-    final BroadcastRecordConsumer mBroadcastRecordConsumerEnqueue = this::enqueueBroadcastLocked;
-
-    @GuardedBy("mService")
     private final BroadcastConsumer mBroadcastConsumerSkipDueToExcessiveCount = (r, i) -> {
         setDeliveryState(null, null, r, i, r.receivers.get(i), BroadcastRecord.DELIVERY_SKIPPED,
                 "mBroadcastConsumerSkipDueToExcessiveCount");
@@ -2233,9 +2205,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
             final BroadcastProcessQueue queue = getProcessQueue(app.processName, app.uid);
             if (queue == null || queue.app == null || queue.app.getPid() != app.getPid()) {
                 return;
-            }
-            if (!isProcessFreezable(app)) {
-                queue.enqueueOutgoingBroadcasts(mBroadcastRecordConsumerEnqueue);
             }
             refreshProcessQueueLocked(queue);
         }

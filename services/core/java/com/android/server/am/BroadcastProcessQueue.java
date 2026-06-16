@@ -49,7 +49,6 @@ import dalvik.annotation.optimization.NeverCompile;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Objects;
 
@@ -243,10 +242,6 @@ class BroadcastProcessQueue {
      */
     private long mForcedDelayedDurationMs;
 
-    /**
-     * List of outgoing broadcasts from a freezable process.
-     */
-    private final ArrayList<BroadcastRecord> mOutgoingBroadcasts = new ArrayList<>();
 
     /**
      * The timestamp, in {@link SystemClock#uptimeMillis()}, at which a cold start was initiated
@@ -276,24 +271,6 @@ class BroadcastProcessQueue {
         }
     }
 
-    public void enqueueOutgoingBroadcast(@NonNull BroadcastRecord record) {
-        mOutgoingBroadcasts.add(record);
-    }
-
-    public int getOutgoingBroadcastCount() {
-        return mOutgoingBroadcasts.size();
-    }
-
-    public void enqueueOutgoingBroadcasts(@NonNull BroadcastRecordConsumer consumer) {
-        for (int i = 0; i < mOutgoingBroadcasts.size(); ++i) {
-            consumer.accept(mOutgoingBroadcasts.get(i));
-        }
-        mOutgoingBroadcasts.clear();
-    }
-
-    public void clearOutgoingBroadcasts() {
-        mOutgoingBroadcasts.clear();
-    }
 
     /**
      * Enqueue the given broadcast to be dispatched to this process at some
@@ -877,9 +854,6 @@ class BroadcastProcessQueue {
         return mActiveIndex;
     }
 
-    public boolean isOutgoingEmpty() {
-        return mOutgoingBroadcasts.isEmpty();
-    }
 
     public boolean isEmpty() {
         return mPending.isEmpty() && mPendingUrgent.isEmpty() && mPendingOffload.isEmpty();
@@ -1550,7 +1524,7 @@ class BroadcastProcessQueue {
 
     @NeverCompile
     public void dumpLocked(@UptimeMillisLong long now, @NonNull IndentingPrintWriter pw) {
-        if ((mActive == null) && isEmpty() && isOutgoingEmpty()) return;
+        if ((mActive == null) && isEmpty()) return;
 
         pw.print(toShortString());
         pw.print(" ");
@@ -1561,11 +1535,6 @@ class BroadcastProcessQueue {
         dumpProcessState(pw);
         dumpBroadcastCounts(pw);
 
-        if (!mOutgoingBroadcasts.isEmpty()) {
-            for (int i = 0; i < mOutgoingBroadcasts.size(); ++i) {
-                dumpOutgoingRecord(now, pw, mOutgoingBroadcasts.get(i));
-            }
-        }
 
         if (mActive != null) {
             dumpRecord("ACTIVE", now, pw, mActive, mActiveIndex);
@@ -1644,14 +1613,6 @@ class BroadcastProcessQueue {
         pw.println();
     }
 
-    @NeverCompile
-    private void dumpOutgoingRecord(@UptimeMillisLong long now,
-            @NonNull IndentingPrintWriter pw, @NonNull BroadcastRecord record) {
-        pw.print("OUTGOING ");
-        TimeUtils.formatDuration(record.enqueueTime, now, pw);
-        pw.print(' ');
-        pw.println(record.toShortString());
-    }
 
     @NeverCompile
     private void dumpRecord(@Nullable String flavor, @UptimeMillisLong long now,

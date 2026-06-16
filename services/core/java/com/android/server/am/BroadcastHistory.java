@@ -66,11 +66,6 @@ public class BroadcastHistory {
     }
 
     /**
-     * List of broadcasts in frozen processes that are yet to be enqueued.
-     */
-    private final ArrayList<BroadcastRecord> mFrozenBroadcasts = new ArrayList<>();
-
-    /**
      * List of broadcasts which are being delivered or yet to be delivered.
      */
     private final ArrayList<BroadcastRecord> mPendingBroadcasts = new ArrayList<>();
@@ -110,12 +105,8 @@ public class BroadcastHistory {
     private final SparseArray<ArrayMap<String, Integer>> mPendingBroadcastCountsPerProcess =
             new SparseArray<>();
 
-    void onBroadcastFrozenLocked(@NonNull BroadcastRecord r) {
-        mFrozenBroadcasts.add(r);
-    }
 
     void onBroadcastEnqueuedLocked(@NonNull BroadcastRecord r) {
-        mFrozenBroadcasts.remove(r);
         if (mPendingBroadcasts.add(r)) {
             updatePendingBroadcastCounterAndLogToTrace(r, /* delta= */ 1);
         }
@@ -277,10 +268,6 @@ public class BroadcastHistory {
             final BroadcastRecord r = mPendingBroadcasts.get(i);
             r.dumpDebug(proto, BroadcastQueueProto.PENDING_BROADCASTS);
         }
-        for (int i = 0; i < mFrozenBroadcasts.size(); ++i) {
-            final BroadcastRecord r = mFrozenBroadcasts.get(i);
-            r.dumpDebug(proto, BroadcastQueueProto.FROZEN_BROADCASTS);
-        }
 
         int lastIndex = mHistoryNext;
         int ringIndex = lastIndex;
@@ -319,7 +306,6 @@ public class BroadcastHistory {
             @Nullable String dumpIntentAction,
             @NonNull SimpleDateFormat sdf, boolean dumpAll) {
         boolean needSep = true;
-        dumpBroadcastList(pw, sdf, mFrozenBroadcasts, dumpIntentAction, dumpAll, "Frozen");
         dumpBroadcastList(pw, sdf, mPendingBroadcasts, dumpIntentAction, dumpAll, "Pending");
 
         int i;
