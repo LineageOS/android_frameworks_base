@@ -40418,6 +40418,7 @@ package android.provider {
 
   @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Directory {
     method public static boolean notifyChange(@NonNull android.content.Context, @NonNull android.net.Uri, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal);
+    method public static boolean requestRefresh(@NonNull android.content.Context, @Nullable android.os.CancellationSignal);
     field @NonNull public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_directory";
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
     field @NonNull public static final android.net.Uri CONTENT_URI;
