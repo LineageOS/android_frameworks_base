@@ -922,7 +922,10 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
      * {@link InsetsStateController#notifyInsetsChanged}.
      */
     boolean isReadyToDispatchInsetsState() {
-        if (!mHasSurface) {
+        if (!mHasSurface && !mIsImWindow) {
+            // Postpone insets dispatch until the window has a surface (relayout to visible) to
+            // prevent layout with zero size frame. The IME window is excluded as the IME client
+            // may expect to receive the insets state before its surface is created.
             return false;
         }
         final boolean visible = mToken.shouldCheckTokenVisibleRequested()
