@@ -2761,7 +2761,6 @@ class DesktopTasksController(
         } else {
             moveTaskToFront(task, remoteTransition, unminimizeReason)
         }
-
     }
 
     /**
@@ -5511,7 +5510,11 @@ class DesktopTasksController(
         return boundsWithinDisplay
     }
 
-    @VisibleForTesting
+    /**
+     * Returns the initial bounds for a task when entering a desk. These can be restored bounds
+     * based on a previous session or newly calculated based on the tasks and displays
+     * configuration.
+     */
     fun getInitialBounds(displayLayout: DisplayLayout, taskInfo: TaskInfo, deskId: Int): Rect {
         val repository = userRepositories.getProfile(taskInfo.userId)
         // If caption insets should be excluded from app bounds, ensure caption insets

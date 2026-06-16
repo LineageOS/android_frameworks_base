@@ -1790,6 +1790,7 @@ public abstract class WMShellModule {
             DesksController desksController,
             DesktopConfig desktopConfig,
             Optional<FreeformFallbackTransitionHandler> freeformFallbackTransitionHandler,
+            DisplayController displayController,
             DesktopState desktopState
     ) {
         if (desktopState.canEnterDesktopModeOrShowAppHandle()) {
@@ -1803,7 +1804,8 @@ public abstract class WMShellModule {
                             desksOrganizer,
                             desksController,
                             desktopConfig,
-                            freeformFallbackTransitionHandler
+                            freeformFallbackTransitionHandler,
+                            displayController
                     )
             );
         }
