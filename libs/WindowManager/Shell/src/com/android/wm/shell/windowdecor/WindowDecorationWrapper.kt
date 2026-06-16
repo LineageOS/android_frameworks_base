@@ -328,6 +328,9 @@ private constructor(
                         cornerRadius,
                     )
             }
+            desktopWindowDecor != null -> {
+                // no op
+            }
             else -> error("Expected Non-null window decoration")
         }
 

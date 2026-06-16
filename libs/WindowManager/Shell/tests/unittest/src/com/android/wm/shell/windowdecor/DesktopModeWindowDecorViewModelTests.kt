@@ -1950,6 +1950,25 @@ class DesktopModeWindowDecorViewModelTests : DesktopModeWindowDecorViewModelTest
         verify(mockDecoration).close()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun testCommitsCornerRadiusOnLaunches() {
+        val secondaryDisplay = createVirtualDisplay() ?: return
+        val secondaryDisplayId = secondaryDisplay.display.displayId
+        val task =
+            createTask(displayId = secondaryDisplayId, windowingMode = WINDOWING_MODE_FREEFORM)
+        val windowDecor = setUpMockDecorationForTask(task)
+
+        val startT = StubTransaction()
+        desktopModeWindowDecorViewModel.onTaskOpening(
+            task,
+            SurfaceControl(),
+            startT,
+            StubTransaction(),
+        )
+        verify(windowDecor).commitTaskCornerRadius(t = startT, onlyCommitWhenChanged = false)
+    }
+
     private fun createOpenTaskDecoration(
         @WindowingMode windowingMode: Int,
         taskSurface: SurfaceControl = SurfaceControl(),
