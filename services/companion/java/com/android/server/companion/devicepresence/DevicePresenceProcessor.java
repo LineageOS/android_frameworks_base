@@ -1085,6 +1085,11 @@ public class DevicePresenceProcessor implements AssociationStore.OnChangeListene
      */
     public void notifySelfManagedDevicePresenceEvent(int associationId, boolean isAppeared) {
         Slog.i(TAG, "notifySelfManagedDeviceAppeared() id=" + associationId);
+        final AssociationInfo association = mAssociationStore.getAssociationById(associationId);
+        if (association == null) {
+            Slog.w(TAG, "Presence event for non-existent association: " + associationId);
+            return;
+        }
         mAssociationStore.getAssociationWithCallerChecks(associationId);
 
         final int eventType = isAppeared
