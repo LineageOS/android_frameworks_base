@@ -53,9 +53,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.ComposeView
@@ -139,7 +139,6 @@ import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewMo
 import com.android.systemui.util.boundsOnScreen
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.awaitCancellation
 
@@ -870,8 +869,7 @@ fun Modifier.forwardDragAndSwipeToShadeRootView(
                         dispatchAndConsume(event, view)
                     } else {
                         // If not intercepting, check if we should start.
-                        val dy = mainChange.position.y - down.position.y
-                        if (abs(dy) > touchSlop) {
+                        if (mainChange.exceedsTouchSlop(down.position, touchSlop)) {
                             isIntercepting = true
 
                             // Slop exceeded. Dispatch the cached events...
@@ -914,4 +912,8 @@ private fun dispatchAndConsume(event: PointerEvent, legacyView: View) {
         }
     }
     event.changes.forEach { it.consume() }
+}
+
+internal fun PointerInputChange.exceedsTouchSlop(downPosition: Offset, touchSlop: Float): Boolean {
+    return (position - downPosition).getDistance() > touchSlop
 }

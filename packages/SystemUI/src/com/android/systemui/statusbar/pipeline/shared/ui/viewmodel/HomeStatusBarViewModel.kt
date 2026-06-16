@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import com.android.app.tracing.FlowTracing.traceEach
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.systemui.Flags
+import com.android.systemui.LauncherProxyService
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
@@ -167,6 +168,9 @@ interface HomeStatusBarViewModel : Activatable {
 
     /** Notifies that the status bar was tapped. */
     fun onStatusBarTap(eventX: Float)
+
+    /** Closes the Launcher All Apps panel. */
+    fun closeLauncherSystemDialogs()
 
     /** Notifies that there was a long press on the status bar. */
     fun onStatusBarLongPressed()
@@ -327,6 +331,7 @@ constructor(
     private val selectedUserInteractor: SelectedUserInteractor,
     private val scrollToTopInteractor: ScrollToTopInteractor,
     private val windowDecorations: Optional<WindowDecorations>,
+    private val launcherProxyService: LauncherProxyService,
 ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
 
     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
@@ -493,6 +498,10 @@ constructor(
     override fun onStatusBarTap(eventX: Float) {
         logger.d({ double1 = eventX.toDouble() }, { "Statusbar Tap at x=$double1" })
         scrollToTopInteractor.onScrollToTop(thisDisplayId, eventX.toInt())
+    }
+
+    override fun closeLauncherSystemDialogs() {
+        launcherProxyService.proxy?.closeSystemDialogs(thisDisplayId)
     }
 
     override fun onClockClicked() {
