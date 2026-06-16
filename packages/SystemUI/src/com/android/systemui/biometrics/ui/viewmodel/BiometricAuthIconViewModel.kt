@@ -40,6 +40,8 @@ import com.android.systemui.securelockdevice.ui.viewmodel.SecureLockDeviceBiomet
 import com.android.systemui.util.kotlin.Quad
 import com.android.systemui.util.kotlin.Quint
 import com.android.systemui.util.kotlin.Sextuple
+import com.android.systemui.util.kotlin.Septuple
+import com.android.systemui.util.kotlin.Octuple
 import com.android.systemui.util.kotlin.combine
 import com.android.systemui.util.kotlin.sample
 import dagger.assisted.Assisted
@@ -192,7 +194,9 @@ constructor(
                             isAuthenticated,
                             isAuthenticating,
                             showingError,
-                            ::Quint,
+                            fingerprintPropertyInteractor.isPeripheralFps,
+                            fingerprintPropertyInteractor.peripheralSensorLocation,
+                            ::Septuple,
                         )
                         .sample(previousIconWasError) {
                             (
@@ -200,7 +204,9 @@ constructor(
                                 isInRearDisplayMode: Boolean,
                                 authState: PromptAuthState,
                                 isAuthenticating: Boolean,
-                                showingError: Boolean),
+                                showingError: Boolean,
+                                isPeripheralFps: Boolean,
+                                location: PeripheralFingerprintSensorLocation),
                             previousIconWasError: Boolean ->
                             getSfpsIconViewAsset(
                                 previousIconWasError,
@@ -209,6 +215,8 @@ constructor(
                                 authState.isAuthenticated,
                                 isAuthenticating,
                                 showingError,
+                                isPeripheralFps,
+                                location,
                             )
                         }
                 BiometricAuthModalities.NonSfps ->
@@ -281,7 +289,9 @@ constructor(
                             isAuthenticating,
                             isPendingConfirmation,
                             showingError,
-                            ::Sextuple,
+                            fingerprintPropertyInteractor.isPeripheralFps,
+                            fingerprintPropertyInteractor.peripheralSensorLocation,
+                            ::Octuple,
                         )
                         .sample(previousIconWasError) {
                             (
@@ -290,7 +300,9 @@ constructor(
                                 authState: PromptAuthState,
                                 isAuthenticating: Boolean,
                                 isPendingConfirmation: Boolean,
-                                showingError: Boolean),
+                                showingError: Boolean,
+                                isPeripheralFps: Boolean,
+                                location: PeripheralFingerprintSensorLocation),
                             previousIconWasError: Boolean ->
                             getCoexSfpsIconViewAsset(
                                 previousIconWasError,
@@ -300,6 +312,8 @@ constructor(
                                 isAuthenticating,
                                 isPendingConfirmation,
                                 showingError,
+                                isPeripheralFps,
+                                location,
                             )
                         }
                 BiometricAuthModalities.StandaloneFps ->
@@ -315,7 +329,7 @@ constructor(
                                 authState: PromptAuthState,
                                 showingError: Boolean),
                             previousIconWasError: Boolean ->
-                            getStandaloneFpsIconViewAsset(
+                            getPeripheralFpsIconViewAsset(
                                 authState.isAuthenticated,
                                 showingError,
                                 location,
@@ -613,7 +627,7 @@ constructor(
     }
 
     @RawRes
-    fun getStandaloneFpsIconViewAsset(
+    fun getPeripheralFpsIconViewAsset(
         isAuthenticated: Boolean,
         showingError: Boolean,
         location: PeripheralFingerprintSensorLocation,
@@ -621,12 +635,12 @@ constructor(
         return when {
             isAuthenticated -> R.raw.fingerprint_dialogue_fingerprint_to_success_lottie
             showingError -> R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-            else -> getStandaloneFpsAuthenticatingAsset(location)
+            else -> getPeripheralFpsAuthenticatingAsset(location)
         }
     }
 
     @RawRes
-    private fun getStandaloneFpsAuthenticatingAsset(
+    private fun getPeripheralFpsAuthenticatingAsset(
         location: PeripheralFingerprintSensorLocation
     ): Int {
         return when (location) {
@@ -640,8 +654,9 @@ constructor(
                 R.raw.fingerprint_standalone_left_side
             PeripheralFingerprintSensorLocation.LEFT_OF_POWER_BUTTON_TOP_RIGHT ->
                 R.raw.fingerprint_standalone_left_of_power_button_top_right
+            PeripheralFingerprintSensorLocation.KEYBOARD_TOP_RIGHT,
             PeripheralFingerprintSensorLocation.POWER_BUTTON_TOP_RIGHT_KEY ->
-                R.raw.fingerprint_standalone_power_button_top_right
+                R.raw.fingerprint_standalone_keyboard_top_right
             else -> R.raw.fingerprint_standalone
         }
     }
@@ -654,7 +669,12 @@ constructor(
         isAuthenticated: Boolean,
         isAuthenticating: Boolean,
         showingError: Boolean,
+        isPeripheralFps: Boolean,
+        location: PeripheralFingerprintSensorLocation,
     ): Int {
+        if (isPeripheralFps) {
+            return getPeripheralFpsIconViewAsset(isAuthenticated, showingError, location)
+        }
         return if (isAuthenticated) {
             if (previousIconWasError) {
                 R.raw.biometricprompt_sfps_error_to_success
@@ -741,7 +761,12 @@ constructor(
         isAuthenticating: Boolean,
         isPendingConfirmation: Boolean,
         showingError: Boolean,
+        isPeripheralFps: Boolean,
+        location: PeripheralFingerprintSensorLocation,
     ): Int {
+        if (isPeripheralFps) {
+            return getPeripheralFpsIconViewAsset(authState.isAuthenticated, showingError, location)
+        }
         return if (authState.isAuthenticatedAndExplicitlyConfirmed) {
             R.raw.biometricprompt_sfps_unlock_to_success
         } else if (isPendingConfirmation) {
