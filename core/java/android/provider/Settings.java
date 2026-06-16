@@ -12444,6 +12444,12 @@ public final class Settings {
         public static final String STATUS_BAR_AGENT_ICON_ENABLED = "status_bar_agent_icon_enabled";
 
         /**
+         * Whether to show the mute icon in the Status Bar.
+         * Default is 1 (show setting).
+         */
+        @Hide
+        public static final String STATUS_BAR_SHOW_MUTE_ICON = "status_bar_show_mute_icon";
+        /**
          * Specifies whether the web action API is enabled.
          */
         @SystemApi

@@ -47,6 +47,7 @@ class HomeStatusBarIconBlockListInteractorTest : SysuiTestCase() {
 
             // GIVEN the vibrate is set to show (not blocked)
             fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 1)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 1)
 
             val latest by collectLastValue(underTest.iconBlockList)
 
@@ -65,6 +66,7 @@ class HomeStatusBarIconBlockListInteractorTest : SysuiTestCase() {
 
             // GIVEN the vibrate icon is set to be hidden
             fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 0)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 1)
 
             val latest by collectLastValue(underTest.iconBlockList)
 
@@ -82,6 +84,7 @@ class HomeStatusBarIconBlockListInteractorTest : SysuiTestCase() {
             )
 
             fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 0)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 1)
 
             val latest by collectLastValue(underTest.iconBlockList)
 
@@ -99,5 +102,26 @@ class HomeStatusBarIconBlockListInteractorTest : SysuiTestCase() {
 
             // ... blocked
             assertThat(latest).containsExactly("test1", "test2", "volume")
+        }
+
+    @Test
+    fun iconBlockList_checksMuteSetting() =
+        kosmos.runTest {
+            // GIVEN a list of blocked icons
+            overrideResource(
+                R.array.config_collapsed_statusbar_icon_blocklist,
+                arrayOf("test1", "test2"),
+            )
+
+            // GIVEN the mute icon is set to be hidden
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON, 0)
+            fakeSecureSettingsRepository.setInt(Settings.Secure.STATUS_BAR_SHOW_VIBRATE_ICON, 1)
+
+            val latest by collectLastValue(underTest.iconBlockList)
+
+            val muteSlot = mContext.getString(com.android.internal.R.string.status_bar_mute)
+
+            // THEN the mute is in the blocklist
+            assertThat(latest).containsExactly("test1", "test2", muteSlot)
         }
 }

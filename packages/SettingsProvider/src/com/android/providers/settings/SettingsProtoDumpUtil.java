@@ -2682,6 +2682,9 @@ class SettingsProtoDumpUtil {
         dumpSetting(s, p,
                 Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
                 SecureSettingsProto.StatusBar.AGENT_ICON_ENABLED);
+        dumpSetting(s, p,
+                Settings.Secure.STATUS_BAR_SHOW_MUTE_ICON,
+                SecureSettingsProto.StatusBar.SHOW_MUTE_ICON);
         p.end(statusBarToken);
 
         dumpSetting(s, p,
