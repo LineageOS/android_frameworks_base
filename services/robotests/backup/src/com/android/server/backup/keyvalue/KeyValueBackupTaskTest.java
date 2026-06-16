@@ -97,7 +97,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.util.Pair;
 
@@ -110,7 +109,6 @@ import com.android.server.backup.BackupRestoreTask;
 import com.android.server.backup.BackupRestoreTask.CancellationReason;
 import com.android.server.backup.BackupWakeLock;
 import com.android.server.backup.DataChangedJournal;
-import com.android.server.backup.Flags;
 import com.android.server.backup.KeyValueBackupJob;
 import com.android.server.backup.PackageManagerBackupAgent;
 import com.android.server.backup.TransportManager;
@@ -179,7 +177,6 @@ import java.util.stream.Stream;
             ShadowSystemServiceRegistry.class,
         })
 @Presubmit
-@EnableFlags(Flags.FLAG_ENABLE_KV_BACKUP_LOGS_FROM_TRANSPORT_WITH_PROPER_FLOW_ID)
 // this test needs a free running main looper otherwise BackupAgent.waitForSharedPrefs will deadlock
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 public class KeyValueBackupTaskTest  {
