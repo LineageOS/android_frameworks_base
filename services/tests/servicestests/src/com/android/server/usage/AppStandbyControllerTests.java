@@ -75,6 +75,7 @@ import android.app.ActivityManager;
 import android.app.usage.AppStandbyInfo;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager;
+import android.app.usage.Flags;
 import android.app.usage.UsageStatsManagerInternal;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
@@ -92,6 +93,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
@@ -118,6 +120,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -1252,6 +1255,37 @@ public class AppStandbyControllerTests {
     }
 
     /**
+     * Test that when determining if an app can be placed in the RESTRICTED bucket, the auto
+     * restricted bucket delay is correctly compared against the adjusted elapsed time rather than
+     * raw elapsed realtime (which resets on reboot).
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_RESTRICTED_DELAY_ELAPSED_TIME)
+    public void testRestrictedDelay_elapsedTimeBaseAdjustment() throws Exception {
+        reportEvent(mController, USER_INTERACTION, 0, PACKAGE_1);
+        waitAndAssertBucket(STANDBY_BUCKET_ACTIVE, PACKAGE_1);
+
+        // Simulate a scenario where the device has rebooted. mElapsedRealtime is small (1000ms),
+        // but AppIdleHistory has restored a large mElapsedDuration (100 hours) from disk.
+        mInjector.mElapsedRealtime = 1000;
+        AppIdleHistory history = mController.getAppIdleHistoryForTest();
+        setAppIdleHistoryElapsedFields(history, 1000L, 100 * HOUR_MS);
+
+        // Set the last used time to 98 hours ago in the adjusted elapsed timebase.
+        AppIdleHistory.AppUsageHistory appUsage = history.getAppUsageHistory(
+                PACKAGE_1, USER_ID, mInjector.mElapsedRealtime);
+        appUsage.lastUsedByUserElapsedTime = 98 * HOUR_MS - 1000;
+
+        // Attempt to put the app into the RESTRICTED bucket.
+        mController.setAppStandbyBucket(PACKAGE_1, USER_ID, STANDBY_BUCKET_RESTRICTED,
+                REASON_MAIN_FORCED_BY_SYSTEM);
+
+        // Because mAppIdleHistory.getElapsedTime(elapsedRealtime) correctly accounts for the
+        // prior elapsed duration, the app should immediately transition to the RESTRICTED bucket.
+        waitAndAssertBucket(STANDBY_BUCKET_RESTRICTED, PACKAGE_1);
+    }
+
+    /**
      * Test that an app is "timed out" into the RESTRICTED bucket if prediction tries to put it into
      * a low bucket after the RESTRICTED timeout.
      */
@@ -2177,6 +2211,16 @@ public class AppStandbyControllerTests {
         mController.setAppStandbyBucket(pkg, user, bucket, reason);
         mStateChangedLatch.await(1, TimeUnit.SECONDS);
         waitAndAssertBucket("Failed to set package bucket", bucket, PACKAGE_1);
+    }
+
+    private void setAppIdleHistoryElapsedFields(AppIdleHistory history, long elapsedSnapshot,
+            long elapsedDuration) throws Exception {
+        Field snapshotField = AppIdleHistory.class.getDeclaredField("mElapsedSnapshot");
+        snapshotField.setAccessible(true);
+        snapshotField.set(history, elapsedSnapshot);
+        Field durationField = AppIdleHistory.class.getDeclaredField("mElapsedDuration");
+        durationField.setAccessible(true);
+        durationField.set(history, elapsedDuration);
     }
 
     private void rearmLatch(String pkgName) {

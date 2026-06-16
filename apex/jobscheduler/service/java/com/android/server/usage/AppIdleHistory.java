@@ -159,6 +159,9 @@ public class AppIdleHistory {
     // Version of the xml file.
     private static final String ATTR_VERSION = "version";
 
+    // TODO (522999685): Update AppIdleHistory to use the monotonic timebase instead of its custom
+    // elapsed-since-born timebase.
+
     // device on time = mElapsedDuration + (timeNow - mElapsedSnapshot)
     private long mElapsedSnapshot; // Elapsed time snapshot when last write of mDeviceOnDuration
     private long mElapsedDuration; // Total device on duration since device was "born"
@@ -172,13 +175,13 @@ public class AppIdleHistory {
     private boolean mScreenOn;
 
     static class AppUsageHistory {
-        // Last used time (including system usage), using elapsed timebase
+        // Last used time (including system usage), using elapsed time since device was "born"
         long lastUsedElapsedTime;
-        // Last time the user used the app, using elapsed timebase
+        // Last time the user used the app, using elapsed time since device was "born"
         long lastUsedByUserElapsedTime;
-        // Last used time using screen_on timebase
+        // Last used time using screen_on time since device was "born"
         long lastUsedScreenTime;
-        // Last predicted time using elapsed timebase
+        // Last predicted time, using elapsed time since device was "born"
         long lastPredictedTime;
         // Last predicted bucket
         @UsageStatsManager.StandbyBuckets
@@ -192,16 +195,17 @@ public class AppIdleHistory {
         int bucketingReason;
         // In-memory only, last bucket for which the listeners were informed
         int lastInformedBucket;
-        // The last time a job was run for this app, using elapsed timebase
+        // The last time a job was run for this app, using elapsed time since device was born
         long lastJobRunTime;
         // The estimated time the app will be launched next, in milliseconds since epoch.
         @CurrentTimeMillisLong
         long nextEstimatedLaunchTime;
         // Contains standby buckets that apps were forced into and the corresponding expiry times
-        // (in elapsed timebase) for each bucket state. App will stay in the highest bucket until
-        // it's expiry time is elapsed and will be moved to the next highest bucket.
+        // (elapsed time since device was born) for each bucket state. App will stay in the highest
+        // bucket until its expiry time is elapsed and will be moved to the next highest bucket.
         SparseLongArray bucketExpiryTimesMs;
-        // The last time an agent attempted to put the app into the RESTRICTED bucket.
+        // The last time an agent attempted to put the app into the RESTRICTED bucket, using
+        // elapsed time since device was "born".
         long lastRestrictAttemptElapsedTime;
         // The last reason the app was marked to be put into the RESTRICTED bucket.
         int lastRestrictReason;
@@ -365,7 +369,7 @@ public class AppIdleHistory {
         } else {
             // Set the expiry time if applicable
             if (expiryElapsedRealtimeMs > nowElapsedRealtimeMs) {
-                // Convert to elapsed timebase
+                // Convert to elapsed time since device was "born"
                 final long expiryTimeMs = getElapsedTime(expiryElapsedRealtimeMs);
                 if (appUsageHistory.bucketExpiryTimesMs == null) {
                     appUsageHistory.bucketExpiryTimesMs = new SparseLongArray();
@@ -513,7 +517,7 @@ public class AppIdleHistory {
     /**
      * Update the prediction for the app but don't change the actual bucket
      * @param app The app for which the prediction was made
-     * @param elapsedTimeAdjusted The elapsed time in the elapsed duration timebase
+     * @param elapsedTimeAdjusted The elapsed time since device was "born"
      * @param bucket The predicted bucket
      */
     public void updateLastPrediction(AppUsageHistory app, long elapsedTimeAdjusted, int bucket) {
@@ -534,7 +538,7 @@ public class AppIdleHistory {
 
     /**
      * Marks the last time a job was run, with the given elapsedRealtime. The time stored is
-     * based on the elapsed timebase.
+     * based on the elapsed time since device was "born".
      * @param packageName
      * @param userId
      * @param elapsedRealtime
