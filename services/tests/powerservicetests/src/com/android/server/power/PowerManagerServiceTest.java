@@ -2683,7 +2683,8 @@ public class PowerManagerServiceTest {
     public void testDreamFailure_immediateFailure_goesToDozing() {
         createService();
         startSystem();
-        setPluggedIn(true);
+        setPluggedIn(true); // TODO(b/458631623): remove this once FLAG_DREAM_POLICY_ENABLED removed
+        setDreamPolicyAllowedAlways();
 
         doAnswer(invocation -> {
             // Success for dozing, fails for dreaming.
@@ -2703,7 +2704,8 @@ public class PowerManagerServiceTest {
     public void testDreamFailure_asyncFailure_goesToDozing() {
         createService();
         startSystem();
-        setPluggedIn(true);
+        setPluggedIn(true); // TODO(b/458631623): remove this once FLAG_DREAM_POLICY_ENABLED removed
+        setDreamPolicyAllowedAlways();
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -2724,7 +2726,8 @@ public class PowerManagerServiceTest {
     public void testDreamFailure_notStartDreamFailure_wakesUpDevice() {
         createService();
         startSystem();
-        setPluggedIn(true);
+        setPluggedIn(true); // TODO(b/458631623): remove this once FLAG_DREAM_POLICY_ENABLED removed
+        setDreamPolicyAllowedAlways();
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -2745,7 +2748,8 @@ public class PowerManagerServiceTest {
     public void testDreamFailure_flagDisabled_wakesUpDevice() {
         createService();
         startSystem();
-        setPluggedIn(true);
+        setPluggedIn(true); // TODO(b/458631623): remove this once FLAG_DREAM_POLICY_ENABLED removed
+        setDreamPolicyAllowedAlways();
 
         doAnswer(invocation -> {
             // Success for dozing, fails for dreaming.
