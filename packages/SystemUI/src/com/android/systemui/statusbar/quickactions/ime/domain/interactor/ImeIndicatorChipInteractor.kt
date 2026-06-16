@@ -142,7 +142,7 @@ constructor(
     fun toggleInputMethodPicker(displayId: Int) {
         scope.launch {
             inputMethodRepository.toggleInputMethodPicker(
-                showAuxiliarySubtypes = true,
+                showAuxiliarySubtypes = false,
                 entryPoint = InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
                 displayId = displayId,
             )

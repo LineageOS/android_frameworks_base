@@ -54,6 +54,12 @@ class FakeInputMethodRepository : InputMethodRepository {
      */
     var inputMethodPickerShownDisplayId: Int? = null
 
+    /**
+     * Whether auxiliary IME subtypes were included in the input method picker dialog when it was
+     * shown, or `null` if the dialog was not shown.
+     */
+    var inputMethodPickerAuxShown: Boolean? = null
+
     fun setSelectedInputMethodSubtypeId(subtypeId: Int?) {
         selectedSubtypeId.value = subtypeId
     }
@@ -88,6 +94,7 @@ class FakeInputMethodRepository : InputMethodRepository {
         // treats InputMethodPicker as global singleton.
         inputMethodPickerShownEntryPoint = entryPoint
         inputMethodPickerShownDisplayId = displayId
+        inputMethodPickerAuxShown = showAuxiliarySubtypes
 
         if (entryPoint == InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP) {
             _statusBarChipInputMethodPickerDisplayId.update { displayId }
@@ -113,6 +120,7 @@ class FakeInputMethodRepository : InputMethodRepository {
         // treats InputMethodPicker as global singleton.
         inputMethodPickerShownEntryPoint = null
         inputMethodPickerShownDisplayId = null
+        inputMethodPickerAuxShown = null
         _statusBarChipInputMethodPickerDisplayId.update { Display.INVALID_DISPLAY }
     }
 

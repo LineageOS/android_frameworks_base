@@ -260,6 +260,7 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
 
             assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
                 .isEqualTo(Display.DEFAULT_DISPLAY)
+            assertThat(fakeInputMethodRepository.inputMethodPickerAuxShown).isFalse()
 
             chip.onClick(context)
             testScope.runCurrent()
