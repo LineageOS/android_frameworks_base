@@ -1332,6 +1332,286 @@ public class ProcStateControllerTest {
     }
 
     /**
+     * Asserts that priority overriding and {@link Math#min(int, int)} aggregation function
+     * correctly across the policies evaluated in {@link ProcStateController#evaluateProcState}.
+     * Specifically, this verifies that each policy overrides lower-priority policies and is
+     * overridden by higher-priority policies.
+     */
+    @Test
+    public void evaluateProcState_ProcessEdge_PolicyOverrides() {
+        final long nowMs = 1000000;
+        final TestProcessNode topApp = new TestProcessNode.Builder().build();
+
+        // Top (2) vs ActiveInstrumentation (4)
+        TestProcessNode node = new TestProcessNode.Builder()
+                .withHasActiveInstrumentation(true)
+                .build();
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, node, nowMs);
+        ProcessEdge edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateTopPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateActiveInstrumentationPolicy(edge))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+
+        // ActiveInstrumentation (4) vs HasExternalProcessHandle (6)
+        mGlobalArgs.updateArgs(PROCESS_STATE_TOP, topApp, nowMs);
+        node = new TestProcessNode.Builder()
+                .withHasActiveInstrumentation(true)
+                .addProvider(new TestProcessProviderRecord(true))
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateActiveInstrumentationPolicy(edge))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+
+        // RunningRemoteAnimation (2) vs ForegroundService (4)
+        node = new TestProcessNode.Builder()
+                .withRunningRemoteAnimation(true)
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateRunningRemoteAnimationPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+
+        // ForegroundService (4) vs Activity (Perceptible: 7)
+        node = new TestProcessNode.Builder()
+                .withHasForegroundServices(true)
+                .withHasNonShortForegroundServices(true)
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(nowMs - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateForegroundServicePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_FOREGROUND_SERVICE);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_FOREGROUND_SERVICE);
+
+        // Activity (Visible: 2) vs HasOverlayUi (6)
+        node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withActivityStateFlags(ACTIVITY_STATE_FLAG_IS_VISIBLE)
+                .withHasOverlayUi(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_TOP);
+        assertThat(ProcStateController.evaluateHasOverlayUiPolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TOP);
+
+        // HasExternalProcessHandle (6) vs ForceToImportant (8)
+        node = new TestProcessNode.Builder()
+                .addProvider(new TestProcessProviderRecord(true))
+                .withForcedToImportant(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHasExternalProcessHandlePolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
+
+        // HasOverlayUi (6) vs Toast (8)
+        node = new TestProcessNode.Builder()
+                .withHasOverlayUi(true)
+                .withToastActive(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHasOverlayUiPolicy(edge))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_FOREGROUND);
+        assertThat(ProcStateController.evaluateToastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_FOREGROUND);
+
+        // Activity (Perceptible: 7) vs ForceToImportant (8)
+        node = new TestProcessNode.Builder()
+                .withHasActivities(true)
+                .withPerceptibleTaskStoppedTimeMillis(nowMs - PERCEPTIBLE_TASK_TIMEOUT_MILLIS + 1)
+                .withForcedToImportant(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateActivityPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_IMPORTANT_BACKGROUND);
+        assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_IMPORTANT_BACKGROUND);
+
+        // ForceToImportant (8) vs Backup (9)
+        node = new TestProcessNode.Builder()
+                .withForcedToImportant(true)
+                .withIsBackupProcess(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateForceToImportantPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateBackupProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BACKUP);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TRANSIENT_BACKGROUND);
+
+        // Toast (8) vs StartRequestedService (10)
+        node = new TestProcessNode.Builder()
+                .withToastActive(true)
+                .withHasStartedServices(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateToastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_TRANSIENT_BACKGROUND);
+        assertThat(ProcStateController.evaluateStartRequestedServicePolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_TRANSIENT_BACKGROUND);
+
+        // Backup (9) vs HasExecutingServices (10)
+        node = new TestProcessNode.Builder()
+                .withIsBackupProcess(true)
+                .withHasExecutingServices(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateBackupProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_BACKUP);
+        assertThat(ProcStateController.evaluateHasExecutingServicesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_BACKUP);
+
+        // StartRequestedService (10) vs ReceivingBroadcast (11)
+        node = new TestProcessNode.Builder()
+                .withHasStartedServices(true)
+                .withReceivingBroadcast(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateStartRequestedServicePolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateReceivingBroadcastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_RECEIVER);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_SERVICE);
+
+        // HasExecutingServices (10) vs HeavyWeight (13)
+        node = new TestProcessNode.Builder()
+                .withHasExecutingServices(true)
+                .withIsHeavyWeightProcess(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHasExecutingServicesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_SERVICE);
+        assertThat(ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HEAVY_WEIGHT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_SERVICE);
+
+        // ReceivingBroadcast (11) vs Home (14)
+        node = new TestProcessNode.Builder()
+                .withReceivingBroadcast(true)
+                .withIsHomeProcess(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateReceivingBroadcastPolicy(edge))
+                .isEqualTo(PROCESS_STATE_RECEIVER);
+        assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HOME);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_RECEIVER);
+
+        // HeavyWeight (13) vs ProviderRetainTime (16)
+        node = new TestProcessNode.Builder()
+                .withIsHeavyWeightProcess(true)
+                .withProviderRetainTimeMs(nowMs + 1000)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHeavyWeightProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HEAVY_WEIGHT);
+        assertThat(ProcStateController.evaluateProviderRetainTimePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_HEAVY_WEIGHT);
+
+        // Home (14) vs PreviousProcess (16)
+        node = new TestProcessNode.Builder()
+                .withIsHomeProcess(true)
+                .withIsPreviousProcess(true)
+                .withHasActivities(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHomeProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_HOME);
+        assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_HOME);
+
+        // ProviderRetainTime (16) vs TreatLikeActivity (17)
+        node = new TestProcessNode.Builder()
+                .withProviderRetainTimeMs(nowMs + 1000)
+                .withIsTreatLikeActivity(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateProviderRetainTimePolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateTreatLikeActivityPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+
+        // PreviousProcess (16) vs HasClientActivities (18)
+        node = new TestProcessNode.Builder()
+                .withIsPreviousProcess(true)
+                .withHasActivities(true)
+                .withHasClientActivities(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluatePreviousProcessPolicy(edge, mGlobalArgs))
+                .isEqualTo(PROCESS_STATE_LAST_ACTIVITY);
+        assertThat(ProcStateController.evaluateHasClientActivitiesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY_CLIENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_LAST_ACTIVITY);
+
+        // TreatLikeActivity (17) vs HasRecentTasks (19)
+        node = new TestProcessNode.Builder()
+                .withIsTreatLikeActivity(true)
+                .withHasRecentTasks(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateTreatLikeActivityPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY);
+        assertThat(ProcStateController.evaluateHasRecentTasksPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_RECENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY);
+
+        // HasClientActivities (18) vs HasRecentTasks (19)
+        node = new TestProcessNode.Builder()
+                .withHasClientActivities(true)
+                .withHasRecentTasks(true)
+                .build();
+        edge = new ProcessEdge(node);
+        assertThat(ProcStateController.evaluateHasClientActivitiesPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_ACTIVITY_CLIENT);
+        assertThat(ProcStateController.evaluateHasRecentTasksPolicy(edge))
+                .isEqualTo(PROCESS_STATE_CACHED_RECENT);
+        assertThat(ProcStateController.evaluateProcState(edge, mGlobalArgs))
+                .isAtMost(PROCESS_STATE_CACHED_ACTIVITY_CLIENT);
+    }
+
+    /**
      * Asserts that while the individual policy evaluates to an expected high-priority state,
      * the overall process state evaluation (evaluateProcState) correctly bypasses these policies
      * and returns {@link android.app.ActivityManager#PROCESS_STATE_CACHED_EMPTY} when the process
