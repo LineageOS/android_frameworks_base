@@ -93,6 +93,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.modifiers.thenIf
 import com.android.keyguard.PinShapeAdapter
 import com.android.systemui.Flags.focusAnythingOnBouncer2
+import com.android.systemui.Flags.lazyLoadPinShapeAnimations
 import com.android.systemui.bouncer.shared.constants.PinBouncerConstants
 import com.android.systemui.bouncer.ui.viewmodel.EntryToken.Digit
 import com.android.systemui.bouncer.ui.viewmodel.PinBouncerViewModel
@@ -262,7 +263,13 @@ private fun HintingPinInputDisplay(
                     when (slotState) {
                         is PinSlotState.Circle -> shapeAnimations.dotToCircle
                         is PinSlotState.Dot -> {
-                            shapeAnimations.getShapeToDot(slotState.position)
+                            if (lazyLoadPinShapeAnimations()) {
+                                rememberShapeAnimation(
+                                    shapeAnimations.getShapeResId(slotState.position)
+                                )
+                            } else {
+                                shapeAnimations.getShapeToDot(slotState.position)
+                            }
                         }
                     }
                 // [rememberAnimatedVectorPainter] requires a `atEnd` boolean to switch from `false`
@@ -528,7 +535,6 @@ private class PinInputRow(val shapeAnimations: ShapeAnimations) {
 }
 
 private class PinInputEntry(val digit: Digit, val shapeAnimations: ShapeAnimations) {
-    private val shape = shapeAnimations.getShapeToDot(digit.sequenceNumber)
     // horizontal space occupied, used to shift contents as individual digits are animated in/out
     private val entryWidth =
         Animatable(shapeAnimations.shapeSize, Dp.VectorConverter, label = "Width of pin ($digit)")
@@ -572,6 +578,12 @@ private class PinInputEntry(val digit: Digit, val shapeAnimations: ShapeAnimatio
     fun Content() {
         val animatedShapeSize by shapeSize.asState()
         val animatedEntryWidth by entryWidth.asState()
+        val shape =
+            if (lazyLoadPinShapeAnimations()) {
+                rememberShapeAnimation(shapeAnimations.getShapeResId(digit.sequenceNumber))
+            } else {
+                shapeAnimations.getShapeToDot(digit.sequenceNumber)
+            }
 
         val dotColor = MaterialTheme.colorScheme.onSurface
         val shapeHeight = shapeAnimations.shapeSize
@@ -615,14 +627,23 @@ private class ShapeAnimations(
     val shapeSize: Dp,
     /** Transitions from the dot (●) to the circle (◦). Used for the hinting pin input only. */
     val dotToCircle: LoadableAnimation,
+    /** Resource IDs for animations transitioning from nothing via a shape to the dot (●). */
+    val shapes: List<Int>,
     /** Each of the animations transition from nothing via a shape to the dot (●). */
-    private val shapesToDot: List<LoadableAnimation>,
+    private val shapesToDot: List<LoadableAnimation>? = null,
 ) {
     /**
      * Returns a transition from nothing via shape to the dot (●)., specific to the input position.
      */
+    @Deprecated("Use getShapeResId when lazyLoadPinShapeAnimations is enabled")
     fun getShapeToDot(position: Int): LoadableAnimation {
-        return shapesToDot[position.mod(shapesToDot.size)]
+        val list = shapesToDot ?: error("shapesToDot not initialized")
+        return list[position.mod(list.size)]
+    }
+
+    /** Returns the animation resource ID specific to the input [position]. */
+    fun getShapeResId(position: Int): Int {
+        return shapes[position.mod(shapes.size)]
     }
 
     // spec: http://shortn/_DEhE3Xl2bi
@@ -636,11 +657,16 @@ private class ShapeAnimations(
 @Composable
 private fun ContentScope.rememberShapeAnimations(pinShapes: PinShapeAdapter): ShapeAnimations {
     val dotToCircle: LoadableAnimation = rememberShapeAnimation(PinBouncerConstants.pinDotAvd)
-    val shapesToDot: List<LoadableAnimation> = pinShapes.shapes.map { rememberShapeAnimation(it) }
+    val shapesToDot: List<LoadableAnimation>? =
+        if (!lazyLoadPinShapeAnimations()) {
+            pinShapes.shapes.map { rememberShapeAnimation(it) }
+        } else {
+            null
+        }
     val shapeSize = dimensionResource(R.dimen.password_shape_size)
 
-    return remember(dotToCircle, shapesToDot, shapeSize) {
-        ShapeAnimations(shapeSize, dotToCircle, shapesToDot)
+    return remember(dotToCircle, pinShapes.shapes, shapesToDot, shapeSize) {
+        ShapeAnimations(shapeSize, dotToCircle, pinShapes.shapes, shapesToDot)
     }
 }
 
@@ -667,6 +693,12 @@ private fun ContentScope.rememberShapeAnimation(@DrawableRes resourceId: Int): L
     }
 
     return loadableAnimation
+}
+
+@Composable
+private fun rememberShapeAnimation(@DrawableRes resourceId: Int): LoadableAnimation {
+    val animation = AnimatedImageVector.animatedVectorResource(resourceId)
+    return remember(animation) { LoadableAnimation.Loaded(animation) }
 }
 
 @Composable
