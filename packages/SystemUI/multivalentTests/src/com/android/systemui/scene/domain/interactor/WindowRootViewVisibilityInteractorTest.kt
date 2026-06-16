@@ -30,6 +30,8 @@ import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
@@ -38,12 +40,15 @@ import com.android.systemui.scene.data.repository.WindowRootViewVisibilityReposi
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.NotificationPresenter
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.init.NotificationsController
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.mockito.any
@@ -98,15 +103,16 @@ class WindowRootViewVisibilityInteractorTest(flags: FlagsParameterization) : Sys
         windowRootViewVisibilityRepository =
             WindowRootViewVisibilityRepository(iStatusBarService, executor)
         powerInteractor = kosmos.powerInteractor
-
         underTest =
             WindowRootViewVisibilityInteractor(
                     testScope.backgroundScope,
                     windowRootViewVisibilityRepository,
                     keyguardRepository,
                     headsUpManager,
+                    kosmos.shadeInteractor,
                     powerInteractor,
                     kosmos.activeNotificationsInteractor,
+                    kosmos.headsUpNotificationInteractor,
                     kosmos::sceneInteractor,
                 )
                 .apply { setUp(notificationPresenter, notificationsController) }
@@ -335,6 +341,158 @@ class WindowRootViewVisibilityInteractorTest(flags: FlagsParameterization) : Sys
 
         assertThat(underTest.isLockscreenOrShadeVisible.value).isFalse()
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun isShadeOrHunVisible_true() =
+        kosmos.runTest {
+            val actual by collectLastValue(underTest.isShadeOrHunVisible)
+            if (SceneContainerFlag.isEnabled) {
+                // Idle: Current scene is Shade
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(Scenes.Shade))
+                )
+                testScope.runCurrent()
+                assertThat(actual).isTrue()
+
+                // Test Transition States: To Shade
+                val arbitraryProgress = flowOf(0.5f)
+                val userInputOngoing = flowOf(true)
+
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(
+                        ObservableTransitionState.Transition(
+                            fromScene = Scenes.Gone,
+                            toScene = Scenes.Shade,
+                            currentScene = flowOf(Scenes.Shade),
+                            progress = arbitraryProgress,
+                            isInitiatedByUserInput = true,
+                            isUserInputOngoing = userInputOngoing,
+                        )
+                    )
+                )
+                testScope.runCurrent()
+                assertThat(actual).isTrue()
+
+                // Transition: From Shade
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(
+                        ObservableTransitionState.Transition(
+                            fromScene = Scenes.Shade,
+                            toScene = Scenes.Gone,
+                            currentScene = flowOf(Scenes.Gone),
+                            progress = arbitraryProgress,
+                            isInitiatedByUserInput = true,
+                            isUserInputOngoing = userInputOngoing,
+                        )
+                    )
+                )
+                testScope.runCurrent()
+                assertThat(actual).isTrue()
+            } else {
+                underTest.setIsLockscreenOrShadeVisible(true)
+
+                assertThat(actual).isTrue()
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun isShadeOrHunVisible_false() =
+        kosmos.runTest {
+            val actual by collectLastValue(underTest.isShadeOrHunVisible)
+            if (SceneContainerFlag.isEnabled) {
+                // Idle: Current scene is Gone
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(Scenes.Gone))
+                )
+                testScope.runCurrent()
+                assertThat(actual).isFalse()
+
+                // Idle: Current scene is Lockscreen
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(Scenes.Lockscreen))
+                )
+                testScope.runCurrent()
+                assertThat(actual).isFalse()
+
+                // Transition: To a scene that is not Shade.
+                val arbitraryProgress = flowOf(0.5f)
+                val userInputOngoing = flowOf(true)
+
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(
+                        ObservableTransitionState.Transition(
+                            fromScene = Scenes.Gone,
+                            toScene = Scenes.Lockscreen,
+                            currentScene = flowOf(Scenes.Lockscreen),
+                            progress = arbitraryProgress,
+                            isInitiatedByUserInput = true,
+                            isUserInputOngoing = userInputOngoing,
+                        )
+                    )
+                )
+                testScope.runCurrent()
+                assertThat(actual).isFalse()
+            } else {
+                underTest.setIsLockscreenOrShadeVisible(false)
+
+                assertThat(actual).isFalse()
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun isShadeOrHunVisible_true_withPinnedRows() =
+        kosmos.runTest {
+            val actual by collectLastValue(underTest.isShadeOrHunVisible)
+            if (SceneContainerFlag.isEnabled) {
+                // Idle: Current scene is Gone (shade is not expanded)
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(Scenes.Gone))
+                )
+                testScope.runCurrent()
+                assertThat(actual).isFalse()
+
+                // GIVEN a pinned heads up row exists
+                kosmos.headsUpNotificationRepository.setNotifications(
+                    FakeHeadsUpRowRepository(
+                        key = "key 0",
+                        pinnedStatus = PinnedStatus.PinnedBySystem,
+                    )
+                )
+                testScope.runCurrent()
+
+                // THEN shade is considered visible because of the pinned row
+                assertThat(actual).isTrue()
+            } else {
+                // Not applicable when SceneContainer is disabled
+            }
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun isShadeOrHunVisible_false_whenAsleep() =
+        kosmos.runTest {
+            val actual by collectLastValue(underTest.isShadeOrHunVisible)
+            if (SceneContainerFlag.isEnabled) {
+                // Idle: Current scene is Shade
+                kosmos.sceneInteractor.setTransitionState(
+                    flowOf(ObservableTransitionState.Idle(Scenes.Shade))
+                )
+                testScope.runCurrent()
+                assertThat(actual).isTrue()
+
+                // WHEN the device goes to sleep
+                powerInteractor.setAsleepForTest()
+                testScope.runCurrent()
+
+                // THEN shade is no longer considered visible
+                assertThat(actual).isFalse()
+            } else {
+                // Not applicable when SceneContainer is disabled
+            }
+        }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test

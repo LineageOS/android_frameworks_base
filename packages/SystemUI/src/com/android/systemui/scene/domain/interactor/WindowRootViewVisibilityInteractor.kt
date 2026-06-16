@@ -28,8 +28,10 @@ import com.android.systemui.scene.data.repository.WindowRootViewVisibilityReposi
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.NotificationPresenter
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.init.NotificationsController
 import javax.inject.Inject
@@ -53,8 +55,10 @@ constructor(
     private val windowRootViewVisibilityRepository: WindowRootViewVisibilityRepository,
     private val keyguardRepository: KeyguardRepository,
     private val headsUpManager: HeadsUpManager,
+    private val shadeInteractor: ShadeInteractor,
     powerInteractor: PowerInteractor,
     private val activeNotificationsInteractor: ActiveNotificationsInteractor,
+    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     sceneInteractorProvider: Provider<LegacySceneInteractor>,
 ) : CoreStartable {
 
@@ -107,6 +111,24 @@ constructor(
                 }
                 .distinctUntilChanged()
                 .stateIn(scope, SharingStarted.Eagerly, false)
+        }
+
+    /**
+     * True if the shade or a heads-up notification is visible (and the device is awake), false
+     * otherwise.
+     */
+    val isShadeOrHunVisible: StateFlow<Boolean> =
+        if (!SceneContainerFlag.isEnabled) {
+            windowRootViewVisibilityRepository.isLockscreenOrShadeVisible
+        } else {
+            combine(
+                    shadeInteractor.isShadeAnyExpanded,
+                    headsUpNotificationInteractor.hasPinnedRows,
+                    powerInteractor.isAwake,
+                ) { isExpanded, hasPinnedRows, isAwake ->
+                    (isExpanded || hasPinnedRows) && isAwake
+                }
+                .stateIn(scope, SharingStarted.Eagerly, initialValue = false)
         }
 
     /**
