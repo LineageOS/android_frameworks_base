@@ -457,7 +457,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testMove_withBoundsRestoration() = runOnUiThread {
         whenever(mockTaskMover.onMoveUpdate(any(), any(), any(), any()))
             .thenReturn(mockWindowContainerTransaction)
@@ -589,7 +588,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testMove_withBoundsRestoration_noSavedBounds_isMaximized() = runOnUiThread {
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
 
@@ -625,7 +623,6 @@ class ResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testMove_noSavedBounds_isTiled_doesNotRestoreBounds() = runOnUiThread {
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
 

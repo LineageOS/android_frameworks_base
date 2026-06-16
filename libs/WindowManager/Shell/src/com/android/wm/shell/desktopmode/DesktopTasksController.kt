@@ -3753,10 +3753,8 @@ class DesktopTasksController(
             deskId,
         )
 
-        if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-            val previousBounds = taskInfo.configuration.windowConfiguration.bounds
-            repository.saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, previousBounds)
-        }
+        val previousBounds = taskInfo.configuration.windowConfiguration.bounds
+        repository.saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, previousBounds)
 
         val isTiled =
             snapController.snapToHalfScreen(
@@ -7034,11 +7032,9 @@ class DesktopTasksController(
             IndicatorType.TO_BUBBLE_LEFT_INDICATOR,
             IndicatorType.TO_BUBBLE_RIGHT_INDICATOR -> {
                 // TODO(b/391928049): add support fof dragging desktop apps to a bubble
-                if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-                    // TODO: b/391928049 - Explore coexistence between restoring bounds and bubbles
-                    val repository = userRepositories.getProfile(taskInfo.userId)
-                    repository.removeBoundsBeforeSnapOrMaximize(taskInfo.taskId)
-                }
+                // TODO: b/391928049 - Explore coexistence between restoring bounds and bubbles
+                val repository = userRepositories.getProfile(taskInfo.userId)
+                repository.removeBoundsBeforeSnapOrMaximize(taskInfo.taskId)
                 if (
                     !desktopState.isEligibleWindowDropTarget(motionEvent.displayId, taskInfo.taskId)
                 ) {

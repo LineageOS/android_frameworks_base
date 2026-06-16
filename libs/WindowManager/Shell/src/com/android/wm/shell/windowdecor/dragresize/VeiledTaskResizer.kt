@@ -16,7 +16,6 @@
 
 package com.android.wm.shell.windowdecor.dragresize
 
-import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.desktopmode.DesktopState
@@ -60,11 +59,9 @@ class VeiledTaskResizer(
                 session.windowDecoration.showResizeVeil(session.repositionTaskBounds)
                 // Clear the stored pre-snapped/maximized bounds to prevent unintended restoration
                 // if the user manually resizes the window.
-                if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-                    session.desktopRepository?.removeBoundsBeforeSnapOrMaximize(
-                        session.windowDecoration.taskInfo.taskId
-                    )
-                }
+                session.desktopRepository?.removeBoundsBeforeSnapOrMaximize(
+                    session.windowDecoration.taskInfo.taskId
+                )
                 session.isResizingOrAnimatingResize = true
             } else {
                 session.windowDecoration.updateResizeVeil(session.repositionTaskBounds)

@@ -314,14 +314,6 @@ flag {
 }
 
 flag {
-    name: "enable_bounds_restoring_on_drag_exit"
-    namespace: "lse_desktop_experience"
-    description: "Enables restoring to previous bounds when exiting via dragging for \n"
-                 "snapped, tiled and maximized windows in freeform."
-    bug: "447375505"
-}
-
-flag {
     name: "enable_bug_fixes_for_secondary_display"
     namespace: "lse_desktop_experience"
     description: "Bugfixes / papercuts to bring Desktop Windowing to secondary displays."

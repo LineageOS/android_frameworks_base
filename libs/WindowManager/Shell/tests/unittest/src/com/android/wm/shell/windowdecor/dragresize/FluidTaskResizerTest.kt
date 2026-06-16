@@ -177,7 +177,6 @@ class FluidTaskResizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testResize_removesPreSnapOrPreMaximizeBounds() {
         taskResizer.onResizeUpdate(dragSession, 150f, 110f)
 
@@ -185,7 +184,6 @@ class FluidTaskResizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testResize_noBoundsChange_doesNotRemovePreSnapOrPreMaximizeBounds() {
         taskResizer.onResizeUpdate(dragSession, 100f, 100f)
 

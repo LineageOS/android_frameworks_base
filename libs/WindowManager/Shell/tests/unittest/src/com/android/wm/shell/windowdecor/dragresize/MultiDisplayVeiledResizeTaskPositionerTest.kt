@@ -475,7 +475,6 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testDragMove_whenSnappedOrMaximized_restoresBounds() = runOnUiThread {
         val prevBounds = Rect(100, 250, 200, 500) // width=100, height=250
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(true)
@@ -517,7 +516,6 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testManualDragResize_clearsPreviousBoundsAndDoesNotRestore() = runOnUiThread {
         // Given a task hasBoundsBeforeSnapOrMaximize
         val prevBounds = Rect(10, 20, 90, 80) // width=80, height=60
@@ -567,7 +565,6 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testDragMove_awaitsResizeTransition_beforeMoving() = runOnUiThread {
         val prevBounds = Rect(10, 20, 90, 80) // width=80, height=60
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(true)
@@ -1153,7 +1150,6 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testDragMove_whenMaximized_noSavedBounds_fallsBackToInitialBounds() = runOnUiThread {
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
         // Repository returns null for cached bounds
@@ -1210,7 +1206,6 @@ class MultiDisplayVeiledResizeTaskPositionerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testDragMove_whenSnapped_noSavedBounds_doesNotRestoreBounds() = runOnUiThread {
         whenever(mockDesktopRepository.hasBoundsBeforeSnapOrMaximize(any())).thenReturn(false)
         whenever(mockDesktopRepository.getBoundsBeforeSnapOrMaximize(TASK_ID)).thenReturn(null)

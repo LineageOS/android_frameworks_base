@@ -23,7 +23,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.view.SurfaceControl
 import android.view.WindowManager
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -137,28 +136,26 @@ class ResizeTaskPositioner(
                 )
                 .also {
                     dragSession = it
-                    if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-                        val profile =
-                            desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
-                        it.desktopRepository = profile
+                    val profile =
+                        desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
+                    it.desktopRepository = profile
 
-                        val displayLayout =
-                            displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
-                        val isMaximized =
-                            displayLayout?.let { layout ->
-                                isTaskMaximized(windowDecoration.taskInfo, layout)
-                            } ?: false
+                    val displayLayout =
+                        displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
+                    val isMaximized =
+                        displayLayout?.let { layout ->
+                            isTaskMaximized(windowDecoration.taskInfo, layout)
+                        } ?: false
 
-                        it.shouldRestoreBoundsOnMove =
-                            profile.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
-                                isMaximized
-                        logD(
-                            TAG,
-                            windowDecoration.taskInfo.taskId,
-                            "onDragPositioningStart: shouldRestoreBoundsOnMove=%b",
-                            it.shouldRestoreBoundsOnMove,
-                        )
-                    }
+                    it.shouldRestoreBoundsOnMove =
+                        profile.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
+                            isMaximized
+                    logD(
+                        TAG,
+                        windowDecoration.taskInfo.taskId,
+                        "onDragPositioningStart: shouldRestoreBoundsOnMove=%b",
+                        it.shouldRestoreBoundsOnMove,
+                    )
                 }
 
         displayController

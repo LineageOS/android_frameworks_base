@@ -20,7 +20,6 @@ import android.graphics.Rect
 import android.hardware.display.DisplayTopology
 import android.os.Handler
 import android.view.Choreographer
-import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.jank.Cuj
@@ -75,10 +74,7 @@ class MultiDisplayTaskMover(
         }
         // A transition is in progress to restore the window to its pre-snapped or pre-maximized
         // bounds. Defer the move until the transition is complete to avoid visual glitches.
-        if (
-            DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue &&
-                session.pendingBoundsRestoreTransition != null
-        ) {
+        if (session.pendingBoundsRestoreTransition != null) {
             logD(
                 TAG,
                 session.windowDecoration.taskInfo.taskId,
@@ -89,10 +85,7 @@ class MultiDisplayTaskMover(
 
         // The window is currently snapped or maximized. On the first drag-move event,
         // calculate and apply its pre-snapped or pre-maximized bounds to initiate the restoration.
-        if (
-            DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue &&
-                session.shouldRestoreBoundsOnMove
-        ) {
+        if (session.shouldRestoreBoundsOnMove) {
             session.shouldRestoreBoundsOnMove = false
 
             // Fetch cached bounds, or calculate standard initial bounds as a fallback
