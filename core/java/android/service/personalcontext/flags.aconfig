@@ -127,6 +127,13 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "per_app_setting_resource_default"
+    description: "Use resource config for default per-app personal context mode"
+    bug: "520152008"
+}
+
+flag {
+    namespace: "personal_context"
     name: "public_apis"
     is_exported: true
     description: "Expose APIs to the public"
