@@ -133,6 +133,7 @@ import com.android.systemui.statusbar.notification.shared.NsslTouchDispatchFix;
 import com.android.systemui.statusbar.notification.shared.ParentAlphaListener;
 import com.android.systemui.statusbar.notification.shared.ScrollShadeOnBottomNotifExpand;
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent;
+import com.android.systemui.statusbar.notification.stack.shared.model.NotificationShadeChildType;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimBounds;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape;
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState;
@@ -6923,6 +6924,15 @@ public class NotificationStackScrollLayout
         mScrollViewFields.useAccordionExpansion = useAccordion;
     }
 
+    @Override
+    public void setUnclippedChildTypes(Set<NotificationShadeChildType> types) {
+        if (!dualShadeNsslExpansionFix()) {
+            return;
+        }
+        mScrollViewFields.unclippedChildTypes = types;
+        invalidate(); // Trigger a redraw to apply the new clipping rules
+    }
+
     private void updateDismissBehavior() {
         // On the split keyguard, dismissing with clipping without a visual boundary looks odd,
         // so let's use the content dismiss behavior instead.
@@ -7049,11 +7059,19 @@ public class NotificationStackScrollLayout
             for (int i = 0; i < getChildCount(); i++) {
                 // TODO(b/388469101) draw these children in z-order
                 ExpandableView child = getChildAtIndex(i);
-                if (shouldSkipBlurForChild(child)) {
+                if (shouldDrawUnclipped(child)) {
                     super.drawChild(canvas, child, getDrawingTime());
                 }
             }
-        } else if (hunRenderingWithoutBlurFix() && hasHeadsUpNotifications()) {
+        } else if (hasUnclippedTransitionViews()
+                || (hunRenderingWithoutBlurFix() && hasHeadsUpNotifications())) {
+            // Use a custom drawing pass when elements need to be drawn outside the
+            // strict NSSL clipping bounds:
+            // 1. The ViewModel requests specific logical view types (e.g. NotificationRow, Shelf)
+            //    to be unclipped during transitions, preventing them from being cropped.
+            // 2. When rendering HUNs that expand beyond the stack.
+            // In these cases, first draw the clipped children, then remove the clip
+            // to draw the unclipped children.
             int saveCount = canvas.save();
             if (!mLaunchingNotification) {
                 applyClipToCanvas(canvas);
@@ -7061,10 +7079,10 @@ public class NotificationStackScrollLayout
             super.dispatchDraw(canvas);
             canvas.restoreToCount(saveCount);
 
-            // Draw heads-up notifications on the unclipped canvas
+            // Draw heads-up notifications and unclipped elements on the unclipped canvas
             for (int i = 0; i < getChildCount(); i++) {
                 ExpandableView child = getChildAtIndex(i);
-                if (shouldSkipBlurForChild(child)) {
+                if (shouldDrawUnclipped(child)) {
                     super.drawChild(canvas, child, getDrawingTime());
                 }
             }
@@ -7093,8 +7111,9 @@ public class NotificationStackScrollLayout
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         boolean shouldUseClipping =
                 mShouldUseRoundedRectClipping || mShouldUseNegativeRoundedRectClipping;
-        if (mBlurEffect != null || (hunRenderingWithoutBlurFix() && hasHeadsUpNotifications())) {
-            if (shouldSkipBlurForChild(child)) {
+        boolean hasHeadsUpNotifications = hunRenderingWithoutBlurFix() && hasHeadsUpNotifications();
+        if (hasUnclippedTransitionViews() || mBlurEffect != null || hasHeadsUpNotifications) {
+            if (shouldDrawUnclipped(child)) {
                 // skip drawing this child during the regular dispatchDraw pass
                 return false;
             } else {
@@ -7133,17 +7152,74 @@ public class NotificationStackScrollLayout
         }
     }
 
+
     private boolean hasHeadsUpNotifications() {
         return (mTopHeadsUpRow != null && mTopHeadsUpRow.isHeadsUpState())
                 || mHeadsUpAnimatingAway;
     }
 
-    private boolean shouldSkipBlurForChild(View child) {
-        if (child instanceof ExpandableView row) {
-            return row.isHeadsUpState();
-        } else {
-            return false;
+    private boolean hasUnclippedTransitionViews() {
+        return dualShadeNsslExpansionFix() && !mScrollViewFields.unclippedChildTypes.isEmpty();
+    }
+
+    @Nullable
+    private NotificationShadeChildType getShadeChildType(View view) {
+        if (view instanceof ExpandableNotificationRow) {
+            return NotificationShadeChildType.NotificationRow;
+        } else if (view instanceof NotificationShelf) {
+            return NotificationShadeChildType.Shelf;
+        } else if (view instanceof FooterView) {
+            return NotificationShadeChildType.Footer;
+        } else if (view instanceof SectionHeaderView) {
+            return NotificationShadeChildType.SectionHeader;
         }
+        return null;
+    }
+
+    /**
+     * Determines whether a given child view should bypass the standard clipping bounds and be
+     * drawn on the unclipped canvas layer.
+     *
+     * <p>Views are drawn unclipped when the ViewModel requests their specific view type to be
+     * unclipped during scene transitions, or if the view is a Heads Up Notification (HUN).
+     *
+     * @param child the view to check
+     * @return true if the view should be drawn unclipped
+     */
+    private boolean shouldDrawUnclipped(View child) {
+        if (child instanceof ExpandableView row) {
+            if (dualShadeNsslExpansionFix()) {
+                // If a notification is launching, NSSL disables its global clip entirely.
+                // Everything draws unclipped in the first pass,
+                // so we skip the second pass entirely.
+                if (mLaunchingNotification) {
+                    return false;
+                }
+
+                // Never draw invisible children on the unclipped canvas unless animating.
+                if (child.getVisibility() != View.VISIBLE && child.getAnimation() == null) {
+                    return false;
+                }
+
+                // Always unclip any ExpandableView in a physical Heads Up state (legacy parity)
+                if (row.isHeadsUpState()) {
+                    return true;
+                }
+
+                NotificationShadeChildType type = getShadeChildType(child);
+                if (type == null) {
+                    return false;
+                }
+
+                // Check if the ViewModel has marked this logical view type to draw unclipped
+                return mScrollViewFields.unclippedChildTypes.contains(type);
+            } else {
+                if (row.isHeadsUpState() && !mLaunchingNotification) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

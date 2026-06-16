@@ -21,6 +21,7 @@ import com.android.app.tracing.coroutines.flow.collectLatestTraced
 import com.android.app.tracing.coroutines.flow.collectTraced
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Flags
+import com.android.systemui.Flags.dualShadeNsslExpansionFix
 import com.android.systemui.common.ui.view.onLayoutChanged
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.AndroidUi
@@ -132,6 +133,11 @@ constructor(
             launch {
                 viewModel.isCurrentSceneLockscreen.collectTraced {
                     view.setCurrentSceneLockscreen(it)
+                }
+            }
+            if (DualShadeFlag.isEnabled && dualShadeNsslExpansionFix()) {
+                launch {
+                    viewModel.unclippedChildTypes.collectTraced { view.setUnclippedChildTypes(it) }
                 }
             }
             launch { viewModel.isScrollable.collectTraced { view.setScrollingEnabled(it) } }
