@@ -461,6 +461,14 @@ public class UsageStatsService extends SystemService implements
         }
     }
 
+    @VisibleForTesting
+    void putUserUsageStatsServiceForTest(int userId, UserUsageStatsService service) {
+        synchronized (mLock) {
+            mUserState.put(userId, service);
+            mUserUnlockedStates.add(userId);
+        }
+    }
+
     @Override
     public void onBootPhase(int phase) {
         mAppStandby.onBootPhase(phase);
@@ -1966,7 +1974,8 @@ public class UsageStatsService extends SystemService implements
 
     private boolean shouldDeleteObsoleteData(UserHandle userHandle) {
         final SupervisionManagerInternal smInternal = getSupervisionManagerInternal();
-        // If supervision is not enabled for the given user, obsolete data should be deleted.
+        // If supervision is not enabled for the given user, obsolete data should be deleted and
+        // only 10 days of daily stats should be kept.
         return smInternal == null
                 || !smInternal.isSupervisionEnabledForUser(userHandle.getIdentifier());
     }

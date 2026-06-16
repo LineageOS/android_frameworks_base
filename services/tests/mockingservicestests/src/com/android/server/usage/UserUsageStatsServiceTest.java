@@ -35,6 +35,7 @@ import android.app.usage.UsageEvents;
 import android.app.usage.UsageEvents.Event;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
+import android.os.FileUtils;
 import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -769,6 +770,64 @@ public class UserUsageStatsServiceTest {
         return cal.getTimeInMillis();
     }
 
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testQueryAppUsageDuration_nonMidnightQuery_returnsMidnightAlignedDurations()
+            throws Exception {
+        long currentTimeMillis = System.currentTimeMillis();
+
+        Instant todayMidnight =
+                Instant.ofEpochMilli(currentTimeMillis)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate()
+                        .atStartOfDay(ZoneId.systemDefault())
+                        .toInstant();
+        Instant tomorrowMidnight =
+                todayMidnight.atZone(ZoneId.systemDefault()).plusDays(1).toInstant();
+        Instant dayAfterTomorrowMidnight =
+                tomorrowMidnight.atZone(ZoneId.systemDefault()).plusDays(1).toInstant();
+
+        // Day 1 usage at Noon today (1 second)
+        IntervalStats day1Stats = createIntervalStats(
+                todayMidnight.toEpochMilli(), tomorrowMidnight.toEpochMilli());
+        long noonTodayEpoch = todayMidnight.toEpochMilli() + 12 * DateUtils.HOUR_IN_MILLIS;
+        addUsageEvent(day1Stats, TEST_PACKAGE_NAME, noonTodayEpoch, 1000);
+        getDatabase().putUsageStats(UsageStatsManager.INTERVAL_DAILY, day1Stats);
+
+        // Day 2 usage at Noon tomorrow (2 seconds)
+        IntervalStats day2Stats = createIntervalStats(
+                tomorrowMidnight.toEpochMilli(), dayAfterTomorrowMidnight.toEpochMilli());
+        long noonTomorrowEpoch = tomorrowMidnight.toEpochMilli() + 12 * DateUtils.HOUR_IN_MILLIS;
+        addUsageEvent(day2Stats, TEST_PACKAGE_NAME, noonTomorrowEpoch, 2000);
+        getDatabase().putUsageStats(UsageStatsManager.INTERVAL_DAILY, day2Stats);
+
+        // Advance the active in-memory stats bucket past the query range (Day 3).
+        // This ensures the query looks up both Day 1 and Day 2 from the database (on disk).
+        mService.mCurrentStats[UsageStatsManager.INTERVAL_DAILY] = createIntervalStats(
+                dayAfterTomorrowMidnight.toEpochMilli(),
+                dayAfterTomorrowMidnight.toEpochMilli() + DateUtils.HOUR_IN_MILLIS);
+
+        // Query from 9 AM today to 9 AM tomorrow
+        long queryStartTime = todayMidnight.toEpochMilli() + 9 * DateUtils.HOUR_IN_MILLIS;
+        long queryEndTime = tomorrowMidnight.toEpochMilli() + 9 * DateUtils.HOUR_IN_MILLIS;
+
+        List<AppUsageDuration> appUsageDurations =
+                mService.queryAppUsageDuration(
+                        new AppUsageDurationQuery.Builder(
+                                        queryStartTime,
+                                        queryEndTime,
+                                        UsageStatsManager.INTERVAL_DAILY)
+                                .build());
+
+        assertNotNull(appUsageDurations);
+        assertEquals("Expected usage for 2 separate days", 2, appUsageDurations.size());
+
+        // Verify that despite the 9 AM query, the returned buckets are aligned to midnight
+        verifyAppUsageDuration(appUsageDurations.get(0), todayMidnight, tomorrowMidnight);
+        verifyAppUsageDuration(
+                appUsageDurations.get(1), tomorrowMidnight, dayAfterTomorrowMidnight);
+    }
+
     private IntervalStats createIntervalStats(long beginTime, long endTime) {
         IntervalStats stats = new IntervalStats();
         stats.beginTime = beginTime;
@@ -777,8 +836,82 @@ public class UserUsageStatsServiceTest {
     }
 
     private UsageStatsDatabase getDatabase() throws Exception {
+        return getDatabase(mService);
+    }
+
+    private UsageStatsDatabase getDatabase(UserUsageStatsService service) throws Exception {
         Field dbField = UserUsageStatsService.class.getDeclaredField("mDatabase");
         dbField.setAccessible(true);
-        return (UsageStatsDatabase) dbField.get(mService);
+        return (UsageStatsDatabase) dbField.get(service);
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_supervisionEnabled_setsRetentionTo30Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_1_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            assertEquals(
+                    UserUsageStatsService.SUPERVISED_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    @Test
+    @DisableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_flagDisabled_setsRetentionTo10Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_2_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, false);
+
+            assertEquals(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS})
+    public void testInit_flagEnabled_supervisionDisabled_setsRetentionTo10Days() throws Exception {
+        HashMap<String, Long> installedPkgs = new HashMap<>();
+        installedPkgs.put(TEST_PACKAGE_NAME, System.currentTimeMillis());
+
+        File testDir = new File(InstrumentationRegistry.getContext().getCacheDir(),
+                "test_init_3_" + System.currentTimeMillis());
+        try {
+            UserUsageStatsService service = new UserUsageStatsService(
+                    mContext, TEST_USER_ID, testDir, mStatsUpdatedListener);
+            service.init(System.currentTimeMillis(), installedPkgs, true);
+
+            assertEquals(
+                    UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS,
+                    getDatabase(service).getDailyStatRetentionDays());
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    private void verifyAppUsageDuration(
+            AppUsageDuration appUsageDuration, Instant startTime, Instant endTime) {
+        assertEquals(TEST_PACKAGE_NAME, appUsageDuration.getPackageName());
+        assertEquals(startTime.toEpochMilli(), appUsageDuration.getStartTimeMillis());
+        assertEquals(endTime.toEpochMilli(), appUsageDuration.getEndTimeMillis());
     }
 }
