@@ -65,6 +65,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.collectValues
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -1322,9 +1323,23 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
             assertThat(alpha).isEqualTo(1f)
 
             // WHEN the device leaves Dozing.
-            keyguardTransitionRepository.transitionTo(from = DOZING, to = GONE)
-            // THEN Notification Container Alpha is 0 to prevent possible flicker.
+            keyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = DOZING,
+                to = GONE,
+                testScope,
+            )
             assertThat(alpha).isEqualTo(0f)
+
+            keyguardTransitionRepository.sendTransitionStep(
+                TransitionStep(
+                    from = DOZING,
+                    to = UNDEFINED,
+                    value = 1f,
+                    transitionState = TransitionState.FINISHED,
+                )
+            )
+            runCurrent()
+            assertThat(alpha).isEqualTo(1f)
 
             // WHEN the notification shade is started to be opened afterwards
             shadeTestUtil.setShadeExpansion(0.1f)
