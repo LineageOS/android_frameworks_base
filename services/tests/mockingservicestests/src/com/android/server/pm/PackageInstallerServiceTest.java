@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -555,5 +556,43 @@ public class PackageInstallerServiceTest {
         sessions = service.getAllSessions(TEST_USER_ID);
         assertThat(sessions.getList()).hasSize(1);
         assertThat(sessions.getList().get(0).getAppPackageName()).isEqualTo(appPackageName);
+    }
+
+    @Test
+    public void testOnSessionChanged_stagedSession_usesRunNow() {
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        PackageInstallerService.InternalCallback callback = service.new InternalCallback();
+        PackageInstallerSession mockSession = mock(PackageInstallerSession.class);
+        when(mockSession.isStaged()).thenReturn(true);
+
+        // Reset handler to clear any posts during initialization
+        reset(mMockHandler);
+
+        callback.onSessionChanged(mockSession);
+
+        // Verify that handler.post was NOT called (because runNow bypasses it)
+        verify(mMockHandler, times(0)).post(any(Runnable.class));
+    }
+
+    @Test
+    public void testOnSessionChanged_nonStagedSession_usesSchedule() {
+        final PackageInstallerService service = new PackageInstallerService(
+                rule.mocks().getContext(), mPms, null, null);
+        service.systemReady();
+
+        PackageInstallerService.InternalCallback callback = service.new InternalCallback();
+        PackageInstallerSession mockSession = mock(PackageInstallerSession.class);
+        when(mockSession.isStaged()).thenReturn(false);
+
+        // Reset handler to clear any posts during initialization
+        reset(mMockHandler);
+
+        callback.onSessionChanged(mockSession);
+
+        // Verify that handler.post WAS called (because schedule uses it)
+        verify(mMockHandler, times(1)).post(any(Runnable.class));
     }
 }

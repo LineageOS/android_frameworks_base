@@ -2769,7 +2769,11 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
         public void onSessionChanged(PackageInstallerSession session) {
             session.markUpdated();
-            mSettingsWriteRequest.schedule();
+            if (session.isStaged()) {
+                mSettingsWriteRequest.runNow();
+            } else {
+                mSettingsWriteRequest.schedule();
+            }
             // TODO(b/210359798): Remove the session.isStaged() check. Some apps assume this
             // broadcast is sent by only staged sessions and call isStagedSessionApplied() without
             // checking if it is a staged session or not and cause exception.
