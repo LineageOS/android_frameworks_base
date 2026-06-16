@@ -639,10 +639,10 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Creates a new cross device authentication using a mock source device instead of the
-     * device under test. This can be used in test along with
+     * Creates a new cross device authentication request using a mock source device instead of the
+     * device under test. This can be used in tests along with
      * {@link #parseCrossDeviceAuthenticationRequest} to simulate a cross device authentication
-     * scenarios originating from different device types.
+     * scenarios originating from different device types on a single device.
      *
      * @param testSourceDevice the test source device information to use instead of the device
      *                         under test
@@ -661,6 +661,41 @@ public final class AuthenticationPolicyManager {
             @NonNull DeviceId deviceId,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
+        createTestCrossDeviceAuthenticationRequest(
+                testSourceDevice, deviceId, /* shouldSendToRemote */ false,
+                callbackExecutor, callback);
+    }
+
+    /**
+     * Creates a new cross device authentication request using a mock source device instead of the
+     * device under test.
+     *
+     * This method allows the caller to specify whether to send the request payload to the
+     * remote device or to process it locally. In most cases, prefer to use
+     * {@link #createTestCrossDeviceAuthenticationRequest(
+     * CrossDeviceAuthenticationSourceDeviceInfo, DeviceId, Executor, OutcomeReceiver)}. This
+     * method is only helpful when testing on multiple physical devices.
+     *
+     * @param testSourceDevice the test source device information to use instead of the device
+     *                         under test
+     * @param deviceId the ID of the device where this request will be processed
+     * @param shouldSendToRemote whether to send the request payload to the remote device as normal,
+     *                           or treat it as if it was received from the remote device
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the encrypted request on success, or an exception on failure
+     */
+    @TestApi
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES,
+            android.Manifest.permission.TEST_BIOMETRIC
+    })
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public void createTestCrossDeviceAuthenticationRequest(
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo testSourceDevice,
+            @NonNull DeviceId deviceId,
+            boolean shouldSendToRemote,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
         Objects.requireNonNull(testSourceDevice, "testSourceDevice cannot be null");
         Objects.requireNonNull(deviceId, "deviceId cannot be null");
         Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
@@ -668,7 +703,7 @@ public final class AuthenticationPolicyManager {
 
         try {
             mAuthenticationPolicyService.createTestCrossDeviceAuthenticationRequest(
-                    testSourceDevice, deviceId,
+                    testSourceDevice, deviceId, shouldSendToRemote,
                     new ICreateCrossDeviceAuthenticationCallback.Stub() {
                         @Override
                         public void onSuccess(byte[] result) {

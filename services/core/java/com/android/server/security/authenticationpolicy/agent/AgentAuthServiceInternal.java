@@ -35,6 +35,7 @@ public interface AgentAuthServiceInternal {
     void createTestCrossDeviceAuthenticationRequest(
             CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
             DeviceId deviceId,
+            boolean shouldSendToRemote,
             ICreateCrossDeviceAuthenticationCallback callback);
 
     /** Parses a cross-device authentication request. */

@@ -21,6 +21,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static com.google.common.truth.Truth.assertThat;
@@ -289,7 +291,7 @@ public class CDMAgentMonitorTest {
         mTestableLooper.processAllMessages();
 
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
-        verify(mMockService, Mockito.times(2)).requestAction(
+        verify(mMockService, times(2)).requestAction(
                 actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
 
         List<ActionRequest> requests = actionCaptor.getAllValues();
@@ -350,7 +352,70 @@ public class CDMAgentMonitorTest {
         mTestableLooper.processAllMessages();
 
         // Verify message NOT sent yet
-        verify(mMockService, Mockito.never()).sendMessage(anyInt(), any(), any());
+        verify(mMockService, never()).sendMessage(anyInt(), any(), any());
+
+        // Verify transport activation requested
+        final ArgumentCaptor<ActionRequest> actionCaptor =
+                ArgumentCaptor.forClass(ActionRequest.class);
+        verify(mMockService).requestAction(
+                actionCaptor.capture(), eq(SERVICE_NAME), eq("pkg"), eq(new int[]{associationId}));
+        assertThat(actionCaptor.getValue().getAction()).isEqualTo(ActionRequest.REQUEST_TRANSPORT);
+        assertThat(actionCaptor.getValue().getOperation()).isEqualTo(ActionRequest.OP_ACTIVATE);
+
+        // Simulate transport connected
+        transportsListener.onTransportsChanged(List.of(association));
+        mTestableLooper.processAllMessages();
+
+        // Verify message is now sent (flushed)
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{associationId})
+        );
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_byId_transportReady_sendsMessage() throws Exception {
+        final int associationId = 123;
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
+                .thenReturn(List.of(association));
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(true);
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(associationId, payload);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(payload),
+                eq(new int[]{associationId})
+        );
+    }
+
+    @Test
+    public void testSendInitiateAuthMessage_byId_transportNotReady_queuesAndFlushes() throws Exception {
+        final int associationId = 123;
+        final AssociationInfo association = createAssociation(associationId, true);
+
+        when(mMockService.getAllAssociationsForUser(eq(USER_ID)))
+                .thenReturn(List.of(association));
+        when(mMockService.isSystemDataTransportAttached(associationId))
+                .thenReturn(false);
+
+        final ArgumentCaptor<IOnTransportsChangedListener> transportCaptor =
+                ArgumentCaptor.forClass(IOnTransportsChangedListener.class);
+        verify(mMockService).addOnTransportsChangedListener(transportCaptor.capture());
+        final IOnTransportsChangedListener transportsListener = transportCaptor.getValue();
+
+        final byte[] payload = new byte[]{1, 2, 3};
+        mMonitor.sendInitiateAuthMessage(associationId, payload);
+        mTestableLooper.processAllMessages();
+
+        // Verify message NOT sent yet
+        verify(mMockService, never()).sendMessage(anyInt(), any(), any());
 
         // Verify transport activation requested
         ArgumentCaptor<ActionRequest> actionCaptor = ArgumentCaptor.forClass(ActionRequest.class);
