@@ -49,10 +49,7 @@ import java.util.HashSet;
 import java.util.List;
 
 @RunWith(JUnit4.class)
-@EnableFlags({
-    android.timezone.flags.Flags.FLAG_ENABLE_TIME_ZONE_TRANSITION_TELEMETRY_LOGGING,
-    android.timezone.flags.Flags.FLAG_ENABLE_PERMANENT_TIME_ZONE_CORRECTNESS_TELEMETRY_LOGGING
-})
+@EnableFlags(android.timezone.flags.Flags.FLAG_ENABLE_PERMANENT_TIME_ZONE_CORRECTNESS_TELEMETRY_LOGGING)
 public class TimeZoneDetectorTelemetryImplTest {
 
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();

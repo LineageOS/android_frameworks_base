@@ -19,20 +19,6 @@ flag {
 }
 
 flag {
-    name: "enable_automatic_time_zone_rejection_logging"
-    namespace: "location"
-    description: "Enable logging of rejections of automatic time zone changes events."
-    bug: "417458133"
-}
-
-flag {
-    name: "enable_time_zone_transition_telemetry_logging"
-    namespace: "location"
-    description: "Enable logging of time zone transitions."
-    bug: "417458133"
-}
-
-flag {
     name: "enable_permanent_time_zone_correctness_telemetry_logging"
     namespace: "location"
     description: "Enable logging of time zone providers inconsistencies."
