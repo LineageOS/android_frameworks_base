@@ -9392,6 +9392,9 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public class DeviceConnectivityManagement {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_RESET;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_DISALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2

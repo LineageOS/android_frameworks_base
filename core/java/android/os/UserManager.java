@@ -1051,6 +1051,12 @@ public class UserManager {
      * <p>This restriction has no effect on non-Admin users since they cannot reset the network
      * settings of the device.
      *
+     * {@if (flag(android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_NETWORK_RESET)) {
+     * <p>Note: This restriction shares internal state with the policy
+     * <code>android.app.admin.policy.DeviceConnectivityManagement#NETWORK_RESET</code>.
+     * Using both simultaneously will cause undefined behavior.
+     * }}
+     *
      * <p>Holders of the permission
      * {@link android.Manifest.permission#MANAGE_DEVICE_POLICY_MOBILE_NETWORK}
      * can set this restriction using the DevicePolicyManager APIs mentioned below.
