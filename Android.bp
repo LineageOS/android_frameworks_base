@@ -156,7 +156,6 @@ filegroup {
         // etc.
         ":framework-javastream-protos",
         ":statslog-framework-java-gen", // FrameworkStatsLog.java
-        ":statslog-hwui-java-gen", // HwuiStatsLog.java
         ":audio_policy_configuration_V7_0",
     ],
 }
@@ -409,6 +408,9 @@ java_defaults {
     ],
     sdk_version: "core_platform",
     static_libs: [
+        "statslog-telephony",
+        "statslog-telephony-common",
+        "statslog-hwui",
         "aconfig_storage_reader_java",
         "android.hardware.common.fmq-V1-java",
         "bouncycastle-repackaged-unbundled",

@@ -305,7 +305,6 @@ java_library {
 
     srcs: [
         ":services-main-sources",
-        ":statslog-privatecompute-java-gen",
     ],
 
     // The convention is to name each service module 'services.$(module_name)'
@@ -356,6 +355,7 @@ java_library {
         "service-blobstore",
         "service-jobscheduler",
         "android.hidl.base-V1.0-java",
+        "statslog-privatecompute",
     ] + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
         true: ["services.signal-collectors"],
         default: [],
