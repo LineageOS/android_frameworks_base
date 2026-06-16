@@ -324,7 +324,6 @@ public final class PolicyDefinition<V> {
                     // usb data signaling is enabled by default, hence disabling it is more
                     // restrictive.
                     FALSE_MORE_RESTRICTIVE,
-                    POLICY_FLAG_GLOBAL_ONLY_POLICY,
                     (Boolean value, Context context, Integer userId, PolicyKey policyKey) ->
                             PolicyEnforcerCallbacks.setUsbDataSignalingEnabled(value, context),
                     new BooleanPolicySerializer(),
