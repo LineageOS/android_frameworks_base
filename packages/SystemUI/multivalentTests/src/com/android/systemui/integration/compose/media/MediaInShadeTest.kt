@@ -212,12 +212,19 @@ class MediaInShadeTest(private val isSplitShade: Boolean, private val orientatio
     fun playAndPauseUmo() =
         kosmos.runTest {
             val pauseIcon =
-                AppCompatResources.getDrawable(context, R.drawable.ic_media_pause_button)
+                AppCompatResources.getDrawable(applicationContext, R.drawable.ic_media_pause_button)
             val pauseBg =
-                AppCompatResources.getDrawable(context, R.drawable.ic_media_pause_button_container)
-            val playIcon = AppCompatResources.getDrawable(context, R.drawable.ic_media_play_button)
+                AppCompatResources.getDrawable(
+                    applicationContext,
+                    R.drawable.ic_media_pause_button_container,
+                )
+            val playIcon =
+                AppCompatResources.getDrawable(applicationContext, R.drawable.ic_media_play_button)
             val playBg =
-                AppCompatResources.getDrawable(context, R.drawable.ic_media_play_button_container)
+                AppCompatResources.getDrawable(
+                    applicationContext,
+                    R.drawable.ic_media_play_button_container,
+                )
 
             fun updateMediaDataState(isPlaying: Boolean) {
                 val playOrPauseAction =
