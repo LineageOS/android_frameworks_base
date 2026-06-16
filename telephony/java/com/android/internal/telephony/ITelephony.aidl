@@ -215,8 +215,10 @@ interface ITelephony {
      * @param subId The subscription to use.
      * @param ussdRequest the USSD command to be executed.
      * @param wrappedCallback receives a callback result.
+     * @param callingPackage The package making the call.
      */
-    void handleUssdRequest(int subId, String ussdRequest, in ResultReceiver wrappedCallback);
+    void handleUssdRequest(int subId, String ussdRequest, in ResultReceiver wrappedCallback,
+        String callingPackage);
 
     /**
      * Handles PIN MMI commands (PIN/PIN2/PUK/PUK2), which are initiated
