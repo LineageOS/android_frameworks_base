@@ -99,6 +99,7 @@ import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateElementFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags
 import com.android.systemui.Flags.groupedPrivacyChip
 import com.android.systemui.clock.ClockModernizationShadeHeader
 import com.android.systemui.clock.ui.composable.Clock
@@ -344,28 +345,89 @@ fun ContentScope.ExpandedShadeHeader(
                 Modifier.fillMaxWidth()
                     .defaultMinSize(minHeight = ShadeHeader.Dimensions.ExpandedHeight),
         ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                if (!viewModel.isPrivacyChipVisible) {
-                    Box(
-                        modifier =
-                            Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup).fillMaxWidth()
-                    ) {
-                        ShadeCarrierGroup(
-                            viewModel = viewModel,
-                            modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
+            if (Flags.shadeHeaderClockInLayout()) {
+                Layout(
+                    contents =
+                        listOf(
+                            {
+                                Clock(
+                                    viewModel = viewModel,
+                                    onClick = viewModel::onClockClicked,
+                                    scale = 2.57f,
+                                    textColor = textColor,
+                                    modifier =
+                                        Modifier.sysuiResTag("expanded_header_clock")
+                                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                            .wrapContentSize(Alignment.CenterStart),
+                                )
+                            },
+                            {
+                                if (!viewModel.isPrivacyChipVisible) {
+                                    Box(
+                                        modifier =
+                                            Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
+                                    ) {
+                                        ShadeCarrierGroup(
+                                            viewModel = viewModel,
+                                            modifier = Modifier.widthIn(max = 180.dp),
+                                        )
+                                    }
+                                }
+                            },
+                        ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { measurables, constraints ->
+                    val clockMeasurable = measurables[0].first()
+                    val carrierGroupMeasurable = measurables.getOrNull(1)?.firstOrNull()
+
+                    val clockPlaceable = clockMeasurable.measure(constraints.copy(minWidth = 0))
+                    val clockActualWidth = (clockPlaceable.width * 2.57f).roundToInt()
+
+                    val carrierGroupPlaceable =
+                        carrierGroupMeasurable?.measure(
+                            constraints.copy(
+                                minWidth = 0,
+                                maxWidth = maxOf(0, constraints.maxWidth - clockActualWidth),
+                            )
                         )
+
+                    val height = maxOf(clockPlaceable.height, carrierGroupPlaceable?.height ?: 0)
+
+                    layout(constraints.maxWidth, height) {
+                        clockPlaceable.placeRelative(0, (height - clockPlaceable.height) / 2)
+                        carrierGroupPlaceable?.let {
+                            it.placeRelative(
+                                constraints.maxWidth - it.width,
+                                (height - it.height) / 2,
+                            )
+                        }
                     }
                 }
-                Clock(
-                    viewModel = viewModel,
-                    onClick = viewModel::onClockClicked,
-                    scale = 2.57f,
-                    textColor = textColor,
-                    modifier =
-                        Modifier.sysuiResTag("expanded_header_clock")
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                            .wrapContentSize(Alignment.CenterStart),
-                )
+            } else {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    if (!viewModel.isPrivacyChipVisible) {
+                        Box(
+                            modifier =
+                                Modifier.element(ShadeHeader.Elements.ShadeCarrierGroup)
+                                    .fillMaxWidth()
+                        ) {
+                            ShadeCarrierGroup(
+                                viewModel = viewModel,
+                                modifier = Modifier.align(Alignment.CenterEnd).widthIn(max = 180.dp),
+                            )
+                        }
+                    }
+                    Clock(
+                        viewModel = viewModel,
+                        onClick = viewModel::onClockClicked,
+                        scale = 2.57f,
+                        textColor = textColor,
+                        modifier =
+                            Modifier.sysuiResTag("expanded_header_clock")
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .wrapContentSize(Alignment.CenterStart),
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
