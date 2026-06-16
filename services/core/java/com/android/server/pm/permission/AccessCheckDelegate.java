@@ -70,15 +70,18 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
             @Nullable String[] permissions);
 
     /**
-     * Removes the assigned Shell permission delegate.
+     * Removes the assigned Shell permission delegate for a specific UID.
+     *
+     * @param uid the UID whose shell permission delegation should be removed
      */
-    void removeShellPermissionDelegate();
+    void removeShellPermissionDelegate(int uid);
 
     /**
+     * @param uid the UID whose shell permission delegation to get
      * @return a list of permissions delegated to Shell's permission state
      */
     @NonNull
-    List<String> getDelegatedPermissionNames();
+    List<String> getDelegatedPermissionNames(int uid);
 
     /**
      * @return whether there exists a Shell permission delegate
@@ -173,8 +176,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                     PackageMetrics.INVALIDATION_REASON_SET_SHELL_PERMISSION_DELEGATE);
         }
 
+        /**
+         * Removes the assigned Shell permission delegate for a specific UID.
+         */
         @Override
-        public void removeShellPermissionDelegate() {
+        public void removeShellPermissionDelegate(int uid) {
             synchronized (mLock) {
                 mDelegatePackage = null;
                 mDelegatePermissions = null;
@@ -261,7 +267,7 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         }
 
         @Override
-        public List<String> getDelegatedPermissionNames() {
+        public List<String> getDelegatedPermissionNames(int uid) {
             synchronized (mLock) {
                 return mDelegatePermissions == null ? null : List.of(mDelegatePermissions);
             }
