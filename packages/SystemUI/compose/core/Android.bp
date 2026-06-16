@@ -56,6 +56,7 @@ android_library {
         "PlatformComposeCore_tunable",
         "PlatformMotionTestingComposeValues",
         "androidx.annotation_annotation",
+        "androidx.collection_collection",
         "androidx.compose.animation_animation",
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",

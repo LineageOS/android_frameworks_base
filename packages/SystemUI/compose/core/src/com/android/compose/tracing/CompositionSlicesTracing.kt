@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.compose
+package com.android.compose.tracing
 
 import android.os.Trace
 import androidx.compose.runtime.Composer
