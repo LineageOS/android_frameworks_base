@@ -183,6 +183,16 @@ object SceneWindowRootViewBinder {
                         sharedNotificationContainer
                     )
                     view.addView(sharedNotificationContainer)
+                    // Reset any margins in case the sharedNotificationContainer still holds
+                    // non-zero margins from its time as a child of legacyView.
+                    val marginLayoutParams =
+                        sharedNotificationContainer.layoutParams as? ViewGroup.MarginLayoutParams
+                    marginLayoutParams?.apply {
+                        leftMargin = 0
+                        topMargin = 0
+                        rightMargin = 0
+                        bottomMargin = 0
+                    }
 
                     if (DualShadeFlag.isEnabled) {
                         view.addView(
