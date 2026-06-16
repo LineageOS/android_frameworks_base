@@ -2446,6 +2446,8 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         if (mAnimatedNotificationBackground != null) {
             mAnimatedNotificationBackground.reset();
         }
+
+        removeChildrenWithKeepInParent();
     }
 
     /**
