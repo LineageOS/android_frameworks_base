@@ -23,6 +23,8 @@ import static com.android.server.wm.Task.TAG_VISIBILITY;
 import android.annotation.Nullable;
 import android.util.Slog;
 
+import com.android.window.flags.Flags;
+
 import java.util.ArrayList;
 
 /** Helper class to ensure activities are in the right visible state for a container. */
@@ -250,13 +252,28 @@ class EnsureActivitiesVisibleHelper {
         if (DEBUG_VISIBILITY) {
             Slog.v(TAG_VISIBILITY, "Start and freeze screen for " + r);
         }
-        if (!r.isVisibleRequested() || r.mLaunchTaskBehind) {
+        final boolean wasVisibleRequested = r.isVisibleRequested();
+        if (!wasVisibleRequested || r.mLaunchTaskBehind) {
             if (DEBUG_VISIBILITY) {
                 Slog.v(TAG_VISIBILITY, "Starting and making visible: " + r);
             }
             r.setVisibility(true);
         }
         if (r != starting && mNotifyClients) {
+            if (Flags.enableActivityEmbeddingVerticalAnimation() && !wasVisibleRequested) {
+                if (!r.mTaskSupervisor.mNoAnimActivities.contains(r)) {
+                    // If the activity was already requested to be visible, its animation options
+                    // were likely already handled by an earlier execution path (e.g.
+                    // resumeTopActivity). When transitioning from invisible to visible (such as
+                    // when launching an embedded activity in an adjacent TaskFragment), ensure
+                    // options animations are applied to the transition before starting the activity
+                    // via LaunchActivityItem or StartActivityItem, which calls
+                    // takeSceneTransitionInfo() and consumes the options.
+                    r.applyOptionsAnimation();
+                } else {
+                    r.abortAndClearOptionsAnimation();
+                }
+            }
             mTaskFragment.mTaskSupervisor.startSpecificActivity(r, andResume,
                     true /* checkConfig */);
         }
