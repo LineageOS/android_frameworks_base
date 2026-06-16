@@ -39,6 +39,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -1090,6 +1091,30 @@ public class DragDropControllerTests extends WindowTestsBase {
             }
         } finally {
             LocalServices.removeServiceForTest(DataLeakPreventionManagerInternal.class);
+        }
+    }
+
+    @Test
+    public void testPerformDrag_SetupFailureRollback() {
+        when(mWm.mInputManager.createInputChannel(Mockito.anyString()))
+                .thenThrow(new RuntimeException("Mock InputManager failure"));
+
+        final SurfaceSession appSession = new SurfaceSession();
+        try {
+            final SurfaceControl surface = new SurfaceControl.Builder(appSession).setName(
+                    "drag surface").setBufferSize(100, 100).setFormat(
+                    PixelFormat.TRANSLUCENT).build();
+            // Verify that the exception is thrown to the caller
+            assertThrows(RuntimeException.class, () -> {
+                mTarget.performDrag(TEST_PID, TEST_UID, mWindow.mClient,
+                        View.DRAG_FLAG_GLOBAL, surface, InputDevice.SOURCE_MOUSE, 0, 0, 0,
+                        0, 0, 0, 0, ClipData.newPlainText("label", "text"));
+            });
+
+            // Verify that drag state was cleaned up and is not active
+            assertFalse(mTarget.dragDropActiveLocked());
+        } finally {
+            appSession.kill();
         }
     }
 

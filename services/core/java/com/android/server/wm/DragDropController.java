@@ -180,6 +180,7 @@ class DragDropController {
         final IBinder dragToken = new Binder();
         final boolean callbackResult = mCallback.get().prePerformDrag(window, dragToken,
                 touchSource, touchX, touchY, thumbCenterX, thumbCenterY, data);
+        DragState createdDragState = null;
         try {
             DisplayContent displayContent = null;
             IBinder sourceInputChannelToken = null;
@@ -221,6 +222,7 @@ class DragDropController {
                             DRAG_SHADOW_ALPHA_TRANSPARENT : 1;
                     mDragState = new DragState(mService, this, dragToken, surface, flags,
                             dragWindow, touchSource, metaState);
+                    createdDragState = mDragState;
                     surface = null;
                     mDragState.mPid = callerPid;
                     mDragState.mUid = callerUid;
@@ -313,6 +315,17 @@ class DragDropController {
                 }
             }
             return dragToken;    // success!
+        } catch (RuntimeException e) {
+            Slog.e(TAG_WM, "Exception while executing performDrag", e);
+            if (createdDragState != null) {
+                synchronized (mService.mGlobalLock) {
+                    if (mDragState == createdDragState) {
+                        Slog.d(TAG_WM, "Rolling back failed drag start due to exception");
+                        mDragState.closeLocked();
+                    }
+                }
+            }
+            throw e;
         } finally {
             mCallback.get().postPerformDrag();
         }
