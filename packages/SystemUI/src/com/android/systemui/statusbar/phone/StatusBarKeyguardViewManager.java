@@ -536,6 +536,9 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                     (event) -> {
                         Log.d(TAG, "Notifying keyguardShowing=true due to a lockNow event.");
                         mKeyguardStateController.notifyKeyguardState(true, mLastOccluded);
+                        // See http://b/521974220 - this fix is needed to avoid having the
+                        // NotificationShadeWindowController state get stuck while dreaming.
+                        mNotificationShadeWindowController.setKeyguardShowing(true);
                     });
         }
 
