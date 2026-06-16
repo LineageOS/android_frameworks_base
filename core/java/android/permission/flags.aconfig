@@ -704,7 +704,7 @@ flag {
     is_exported: true
     namespace: "android_core_networking"
     description: "Enable the new USE_LOOPBACK_INTERFACE install permission required for traffic on loopback interface."
-    bug: "430058614"
+    bug: "524298733"
 }
 
 flag {
