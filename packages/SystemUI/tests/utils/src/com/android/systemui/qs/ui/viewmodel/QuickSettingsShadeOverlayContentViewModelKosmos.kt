@@ -18,6 +18,7 @@ package com.android.systemui.qs.ui.viewmodel
 
 import android.content.applicationContext
 import android.content.res.mainResources
+import com.android.systemui.accessibility.data.repository.accessibilityRepository
 import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
 import com.android.systemui.development.ui.viewmodel.buildNumberViewModelFactory
@@ -67,6 +68,7 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                         expandedAudioTileDetailsFeatureInteractor,
                     selectedUserInteractor = selectedUserInteractor,
                     nightDisplayButtonInteractor = nightDisplayButtonInteractor,
+                    accessibilityRepository = accessibilityRepository,
                 )
             }
         }
