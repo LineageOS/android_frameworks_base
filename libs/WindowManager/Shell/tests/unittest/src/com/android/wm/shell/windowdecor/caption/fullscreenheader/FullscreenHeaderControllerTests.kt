@@ -21,6 +21,7 @@ import android.app.ActivityManager.TaskDescription
 import android.app.assist.AssistContent
 import android.graphics.Insets
 import android.graphics.Point
+import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Looper
 import android.platform.test.annotations.DisableFlags
@@ -51,6 +52,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.windowdecor.DefaultWindowDecoration
 import com.android.wm.shell.windowdecor.HandleMenu
 import com.android.wm.shell.windowdecor.LayoutMenu
 import com.android.wm.shell.windowdecor.LayoutMenuFactory
@@ -66,6 +68,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import java.util.Optional
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -270,7 +273,9 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         val controller =
             createFullscreenHeaderController(
                 taskInfo,
-                statusBarHoverResolver = { statusBarHovered },
+                statusBarHoverPositionProvider = {
+                    if (statusBarHovered) Optional.of(PointF(0f, 0f)) else Optional.empty()
+                },
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
 
@@ -280,7 +285,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // Test that caption becomes visible when status bar is hovered
         statusBarHovered = true
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(true, 0f, 0f)
         // Immediately after, caption is not yet visible
         assertFalse(controller.shouldShowCaption())
         assertFalse(onCaptionVisibilityChangedCalled)
@@ -294,7 +299,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // Test that caption becomes hidden when status bar is not hovered
         statusBarHovered = false
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(false, 0f, 0f)
 
         // Immediately after, caption is still visible
         assertTrue(controller.shouldShowCaption())
@@ -318,7 +323,9 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         val controller =
             createFullscreenHeaderController(
                 taskInfo,
-                statusBarHoverResolver = { statusBarHovered },
+                statusBarHoverPositionProvider = {
+                    if (statusBarHovered) Optional.of(PointF(0f, 0f)) else Optional.empty()
+                },
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
 
@@ -334,7 +341,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // Test that caption becomes visible when status bar is hovered
         statusBarHovered = true
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(true, 0f, 0f)
         // Immediately after, caption is not yet visible
         assertFalse(controller.shouldShowCaption())
         assertFalse(onCaptionVisibilityChangedCalled)
@@ -348,7 +355,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // Test that caption becomes hidden when status bar is not hovered
         statusBarHovered = false
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(false, 0f, 0f)
 
         // Immediately after, caption is still visible
         assertTrue(controller.shouldShowCaption())
@@ -548,7 +555,10 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     fun shouldShowCaption_onSwipeDown_returnsTrueWithTimeout() = runTest {
         val taskInfo = createFullscreenTask()
         val controller =
-            createFullscreenHeaderController(taskInfo, statusBarHoverResolver = { false })
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverPositionProvider = { Optional.empty() },
+            )
 
         // Ensure flow collectors are started before emitting events
         testScope.testScheduler.runCurrent()
@@ -580,7 +590,10 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
     fun shouldShowCaption_flagOn_onSwipeDown_returnsTrueWithTimeout() = runTest {
         val taskInfo = createFullscreenTask()
         val controller =
-            createFullscreenHeaderController(taskInfo, statusBarHoverResolver = { false })
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverPositionProvider = { Optional.empty() },
+            )
 
         // Ensure flow collectors are started before emitting events
         testScope.testScheduler.runCurrent()
@@ -679,13 +692,15 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         val controller =
             createFullscreenHeaderController(
                 taskInfo,
-                statusBarHoverResolver = { statusBarHovered },
+                statusBarHoverPositionProvider = {
+                    if (statusBarHovered) Optional.of(PointF(0f, 0f)) else Optional.empty()
+                },
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
 
         // 1. Hover to make it visible
         statusBarHovered = true
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(true, 0f, 0f)
         testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
         assertTrue(controller.shouldShowCaption())
         assertTrue(onCaptionVisibilityChangedCalled)
@@ -716,7 +731,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
         // 3. Stop hovering (simulate mouse moving to menu)
         statusBarHovered = false
-        controller.onStatusBarHoverChanged()
+        controller.onStatusBarHoverChanged(false, 0f, 0f)
 
         // Advance time by more than debounce delay
         testScheduler.advanceTimeBy(getHeaderGestureDelay() + 50)
@@ -844,7 +859,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         val controller =
             createFullscreenHeaderController(
                 taskInfo,
-                statusBarHoverResolver = { true },
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
                 onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
             )
 
@@ -925,6 +940,41 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
         assertTrue(result.isCaptionVisible)
     }
 
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun onStatusBarHoverChanged_outsideBounds_staysInvisible() = runTest {
+        val taskInfo = createFullscreenTask()
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // Let the initial flow emission run and settle
+        testScheduler.runCurrent()
+        assertFalse(
+            onCaptionVisibilityChangedCalled
+        ) // Initial callback not triggered for the default false state
+        assertFalse(controller.shouldShowCaption())
+
+        // Reset the tracker for the actual hover target check
+        onCaptionVisibilityChangedCalled = false
+
+        // Hover outside bounds (X=1200)
+        controller.onStatusBarHoverChanged(true, 1200f, 0f)
+
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(
+            onCaptionVisibilityChangedCalled
+        ) // No new callback should be triggered since the state did not change
+    }
+
     private fun FullscreenHeaderController.relayoutWithResult(
         taskInfo: RunningTaskInfo
     ): CaptionRelayoutResult {
@@ -949,12 +999,18 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
 
     private fun createFullscreenHeaderController(
         taskInfo: RunningTaskInfo,
-        statusBarHoverResolver: (Int) -> Boolean = { false },
+        statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
         onCaptionVisibilityChangedListener: () -> Unit = {},
         mainScope: CoroutineScope = testScope,
         mainScopeImmediate: CoroutineScope = testScope,
         taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
-        initialShowCaption: Boolean = statusBarHoverResolver(taskInfo.displayId),
+        initialShowCaption: Boolean =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                statusBarHoverPositionProvider(taskInfo.displayId).orElse(null),
+                taskInfo,
+                mockDisplayController,
+                mockTaskOrganizer,
+            ),
         windowDecorCaptionRepository: WindowDecorCaptionRepository = mock(),
     ) =
         FullscreenHeaderController(
@@ -983,7 +1039,7 @@ class FullscreenHeaderControllerTests : ShellTestCase() {
             gestureInterceptor = mock(),
             appToWebRepository = appToWebRepository,
             focusTransitionObserver = mock(),
-            statusBarHoverResolver = statusBarHoverResolver,
+            statusBarHoverPositionProvider = statusBarHoverPositionProvider,
             onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
             initialShowCaption = initialShowCaption,
             layoutMenuFactory = mockLayoutMenuFactory,

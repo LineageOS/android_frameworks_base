@@ -62,7 +62,6 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.util.SparseArray;
-import android.util.SparseBooleanArray;
 import android.view.Choreographer;
 import android.view.IWindowManager;
 import android.view.InputChannel;
@@ -131,7 +130,6 @@ import com.android.wm.shell.freeform.FreeformTaskTransitionStarter;
 import com.android.wm.shell.gamecontrols.GameControlsHelper;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController;
 import com.android.wm.shell.pinnedlayer.phone.PinnedLayerUiState;
-import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.recents.RecentsTransitionStateTracker;
 import com.android.wm.shell.shared.FocusTransitionListener;
@@ -240,7 +238,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
     private final FluidTaskResizer mFluidTaskResizer;
     private final VeiledTaskResizer mVeiledTaskResizer;
     private final MultiDisplayTaskMover mMultiDisplayTaskMover;
-    private final SparseBooleanArray mStatusBarHoveredByDisplayId = new SparseBooleanArray();
+    private final SparseArray<PointF> mStatusBarHoverPositionByDisplayId = new SparseArray<>();
     private boolean mTransitionDragActive;
 
     private SparseArray<EventReceiver> mEventReceiversByDisplay = new SparseArray<>();
@@ -883,7 +881,11 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         ProtoLog.d(WM_SHELL_WINDOW_DECORATION,
                 "onStatusBarHoverChanged displayId=%d hovered=%b x=%f y=%f",
                 displayId, hovered, x, y);
-        mStatusBarHoveredByDisplayId.put(displayId, hovered);
+        if (hovered) {
+            mStatusBarHoverPositionByDisplayId.put(displayId, new PointF(x, y));
+        } else {
+            mStatusBarHoverPositionByDisplayId.remove(displayId);
+        }
         forAllWindowDecorations((decoration) -> {
             if (decoration.getTaskInfo().displayId == displayId) {
                 decoration.onStatusBarHoverChanged(hovered, x, y);
@@ -919,8 +921,8 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
         return mWindowDecorations;
     }
 
-    private boolean isStatusBarHovered(int displayId) {
-        return mStatusBarHoveredByDisplayId.get(displayId);
+    private Optional<PointF> getStatusBarHoverPosition(int displayId) {
+        return Optional.ofNullable(mStatusBarHoverPositionByDisplayId.get(displayId));
     }
 
     private void onExclusionRegionChanged(int displayId, @NonNull Region exclusionRegion) {
@@ -2034,7 +2036,7 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
                     mCaptionVisibilityHelper,
                     mFocusTransitionObserver,
                     mRecentsTransitionStateTracker,
-                    (displayId) -> isStatusBarHovered(displayId),
+                    (displayId) -> getStatusBarHoverPosition(displayId),
                     mLockTaskChangeListener,
                     mPinnedLayerController,
                     mDesktopTasksController,

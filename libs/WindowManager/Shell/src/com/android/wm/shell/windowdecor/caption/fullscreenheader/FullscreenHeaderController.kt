@@ -19,6 +19,7 @@ package com.android.wm.shell.windowdecor.caption.fullscreenheader
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
 import android.graphics.Point
+import android.graphics.PointF
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Trace
@@ -60,6 +61,7 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.DefaultLayoutMenuFactory
+import com.android.wm.shell.windowdecor.DefaultWindowDecoration
 import com.android.wm.shell.windowdecor.DesktopHeaderManageWindowsMenu
 import com.android.wm.shell.windowdecor.HandleMenu
 import com.android.wm.shell.windowdecor.HandleMenu.Companion.shouldShowChangeAspectRatioButton
@@ -85,6 +87,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import java.util.Optional
 import kotlin.properties.Delegates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -139,7 +142,7 @@ class FullscreenHeaderController(
     private val onCaptionGenericMotionListener: View.OnGenericMotionListener,
     private val appToWebRepository: AppToWebRepository,
     private val focusTransitionObserver: FocusTransitionObserver,
-    private val statusBarHoverResolver: (displayId: Int) -> Boolean,
+    private val statusBarHoverPositionProvider: (displayId: Int) -> Optional<PointF>,
     onCaptionVisibilityChangedListener: () -> Unit,
     initialShowCaption: Boolean,
     private val layoutMenuFactory: LayoutMenuFactory = DefaultLayoutMenuFactory,
@@ -211,8 +214,12 @@ class FullscreenHeaderController(
     private val hasCustomHeader: MutableStateFlow<Boolean> =
         MutableStateFlow(HeaderThemeResolver.isCustomHeader(taskInfo))
 
-    private val isStatusBarHovered: MutableStateFlow<Boolean> =
-        MutableStateFlow(statusBarHoverResolver(taskInfo.displayId))
+    private val isTaskAndStatusBarHovered: MutableStateFlow<Boolean> =
+        MutableStateFlow(
+            isTaskAndStatusBarHoveredAt(
+                statusBarHoverPositionProvider(taskInfo.displayId).orElse(null)
+            )
+        )
 
     private val swipeEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -231,7 +238,10 @@ class FullscreenHeaderController(
     private val isCaptionHovered: MutableStateFlow<Boolean> = MutableStateFlow(isHovered())
 
     private val isHoveredState: StateFlow<Boolean> =
-        combine(isStatusBarHovered, isCaptionHovered, isMenuOpen) { statusBar, caption, menuOpen ->
+        combine(isTaskAndStatusBarHovered, isCaptionHovered, isMenuOpen) {
+                statusBar,
+                caption,
+                menuOpen ->
                 statusBar || caption || menuOpen
             }
             .debounce(
@@ -245,7 +255,7 @@ class FullscreenHeaderController(
                 scope = mainControllerScope,
                 started = SharingStarted.Eagerly,
                 initialValue =
-                    isStatusBarHovered.value || isCaptionHovered.value || isMenuOpen.value,
+                    isTaskAndStatusBarHovered.value || isCaptionHovered.value || isMenuOpen.value,
             )
 
     private val shouldShowCaptionFlow: StateFlow<Boolean> =
@@ -767,8 +777,18 @@ class FullscreenHeaderController(
      * Called when the hover state of the status bar changes. Updates the internal state for
      * [isStatusBarHovered].
      */
-    fun onStatusBarHoverChanged() {
-        isStatusBarHovered.value = statusBarHoverResolver(taskInfo.displayId)
+    fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
+        val position = if (hovered) PointF(x, y) else null
+        isTaskAndStatusBarHovered.value = isTaskAndStatusBarHoveredAt(position)
+    }
+
+    private fun isTaskAndStatusBarHoveredAt(position: PointF?): Boolean {
+        return DefaultWindowDecoration.isTaskAndStatusBarHovered(
+            position,
+            taskInfo,
+            displayController,
+            taskOrganizer,
+        )
     }
 
     /**
