@@ -53,10 +53,12 @@ import android.companion.virtual.computercontrol.IComputerControlSession;
 import android.companion.virtual.computercontrol.IInteractiveMirror;
 import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
 import android.companion.virtual.computercontrol.LifecycleState;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
@@ -862,6 +864,49 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
     }
 
     @Override
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
+            @Nullable Bundle options) throws RemoteException {
+        if (!android.companion.virtualdevice.flags.Flags.computerControlStartShortcut()) {
+            throw new UnsupportedOperationException("startShortcut is not enabled");
+        }
+        if (!checkLaunchAllowed(packageName, "launch shortcut")) {
+            return;
+        }
+
+        // We must create a package context using the owner's package name.
+        // Using mRequest.ownerContext() directly would carry the system server's package
+        // identity ("android"), causing LauncherApps to reject the call because the caller
+        // is not recognized as the default launcher.
+        final Context ownerContext = getOwnerContext();
+        LauncherApps launcherApps = ownerContext.getSystemService(LauncherApps.class);
+        if (launcherApps == null) {
+            throw new RemoteException("LauncherApps service not available");
+        }
+
+        Bundle startActivityOptions = populateLaunchOptions(options);
+        // The AI Agent (which is the default assistant on the device and is expected to be
+        // registered with the active VoiceInteractionService) has the necessary privileges
+        // to launch shortcuts. Android's ShortcutService explicitly allows access to
+        // applications registered with the VoiceInteractionService.
+        try {
+            launcherApps.startShortcut(
+                    packageName,
+                    shortcutId,
+                    /* sourceBounds= */ null,
+                    startActivityOptions,
+                    UserHandle.of(mRequest.ownerUserId()));
+        } catch (ActivityNotFoundException e) {
+            throw new IllegalArgumentException("Shortcut " + shortcutId + " not found for "
+                    + packageName + " or target activity not found", e);
+        }
+
+        // TODO(b/518627748): Also add support for noting the shortcuts usage in
+        // ComputerControlStats
+        mStatsController.onApplicationLaunched(packageName);
+    }
+
+    @Override
     public void handOverApplications() {
         mBinderDelegate.withCleanCallingIdentity(
                 () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId));
@@ -1007,12 +1052,27 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    private void launchApplicationWithIntent(@NonNull Intent launchIntent,
-            @Nullable Bundle options, @NonNull String packageName) {
+    private Context getOwnerContext() throws RemoteException {
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            return mRequest.ownerContext().createPackageContext(
+                    mRequest.ownerPackageName(), 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            throw new RemoteException("Failed to create context for owner "
+                    + mRequest.ownerPackageName() + ": " + e.getMessage());
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    private boolean checkLaunchAllowed(@NonNull String packageName,
+            @NonNull String actionDescription) {
         synchronized (mAllowlistedPackages) {
             if (!mAllowlistedPackages.contains(packageName)) {
                 throw new IllegalArgumentException(
-                        "Trying to launch "
+                        "Trying to "
+                                + actionDescription
+                                + " "
                                 + packageName
                                 + " which is not a target package for the current session");
             }
@@ -1021,10 +1081,14 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         // TODO(b/444600407): Remove this once the consent model is per-target app. While the
         // consent is general, the caller can extend the list of target packages dynamically.
         if (!isSessionActive()) {
-            Slog.e(TAG, "Cannot launch application: Agent interaction is not available");
-            return;
+            Slog.e(TAG, "Cannot " + actionDescription + ": Agent interaction is not available");
+            return false;
         }
         cancelOngoingInputInteraction();
+        return true;
+    }
+
+    private @NonNull Bundle populateLaunchOptions(@Nullable Bundle options) {
         // If we block input and screenshots in the blocked state, we simply allow all
         // activities to launch. We detect blocked state automatically when an activity
         // launch request comes in for a package that's not allowed to launch.
@@ -1034,9 +1098,16 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
             activityOptions = ActivityOptions.makeBasic();
         }
         activityOptions.setLaunchDisplayId(mVirtualDisplayId);
-        finalOptions = activityOptions.toBundle();
+        return activityOptions.toBundle();
+    }
 
-        final Bundle startActivityOptions = finalOptions;
+    private void launchApplicationWithIntent(@NonNull Intent launchIntent,
+            @Nullable Bundle options, @NonNull String packageName) {
+        if (!checkLaunchAllowed(packageName, "launch application")) {
+            return;
+        }
+
+        Bundle startActivityOptions = populateLaunchOptions(options);
         if (android.companion.virtualdevice.flags.Flags.fixComputerControlStartActivityIdentity()) {
             mActivityTaskManagerInternal.startActivityAsUser(
                     mRequest.appThread(), mRequest.ownerPackageName(),

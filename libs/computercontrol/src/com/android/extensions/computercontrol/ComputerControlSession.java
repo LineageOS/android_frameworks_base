@@ -340,6 +340,21 @@ public final class ComputerControlSession implements AutoCloseable {
     }
 
     /**
+     * Starts a shortcut in the computer control session.
+     *
+     * @param packageName the package name of the shortcut publisher.
+     * @param shortcutId the ID of the shortcut to launch.
+     * @param options additional options for launching the activity, typically constructed
+     *                using {@link android.app.ActivityOptions} (e.g., via
+     *                {@link android.app.ActivityOptions#toBundle()}). Note that the launch
+     *                display will be overridden by the session.
+     */
+    public void startShortcut(@NonNull String packageName, @NonNull String shortcutId,
+            @Nullable Bundle options) {
+        mSession.startShortcut(packageName, shortcutId, options);
+    }
+
+    /**
      * Hand over full control of the automation session to the user.
      *
      * <p>All of the applications currently automated in the session are moved from the session's
