@@ -1528,6 +1528,7 @@
         <item>pink,#FFC0CB</item>
         <item>purple,#800080</item>
         <item>yellow,#FFFF00</item>
+        <item>teal,#008080</item>
     </string-array>
 
     <!-- Default color for priority notification lights. -->
