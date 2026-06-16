@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.systemui.compose
+package com.android.compose.tracing
 
 import androidx.compose.runtime.ExperimentalComposeRuntimeApi
 import androidx.compose.runtime.InternalComposeTracingApi
@@ -23,19 +23,13 @@ import androidx.compose.runtime.RecomposerInfo
 import androidx.compose.runtime.snapshots.ObserverHandle
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.tooling.CompositionObserverHandle
-import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** Sets up recomposition cause tracing when enabled from the command. */
-@SysUISingleton
 @OptIn(ExperimentalComposeRuntimeApi::class, InternalComposeTracingApi::class)
-class RecompositionCauseTracing
-@Inject
-constructor(@Application private val coroutineScope: CoroutineScope) {
+class RecompositionCauseTracing(private val coroutineScope: CoroutineScope) {
 
     private var observeSnapshotHandle: ObserverHandle? = null
     private var recompositionTracingJob: Job? = null
