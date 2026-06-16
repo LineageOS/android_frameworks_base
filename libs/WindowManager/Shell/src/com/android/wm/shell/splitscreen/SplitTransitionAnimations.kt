@@ -18,12 +18,16 @@ package com.android.wm.shell.splitscreen
 
 import android.animation.Animator
 import android.graphics.Rect
+import android.util.RotationUtils
 import android.view.SurfaceControl
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.window.TransitionInfo
+import android.window.WindowContainerToken
 import com.android.wm.shell.animation.SizeChangeAnimation
+import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.TransitionUtil.isClosingMode
 import com.android.wm.shell.shared.animation.Interpolators
+import com.android.wm.shell.shared.split.SplitScreenConstants.FLAG_IS_DIVIDER_BAR
 import java.util.function.Consumer
 
 class SplitTransitionAnimations {
@@ -126,6 +130,80 @@ class SplitTransitionAnimations {
         va.interpolator = Interpolators.EMPHASIZED
 
         return va
+    }
+
+    fun setupEnterWithPureRotation(
+        change: TransitionInfo.Change,
+        startT: SurfaceControl.Transaction,
+        info: TransitionInfo,
+        mainRoot: WindowContainerToken,
+        sideRoot: WindowContainerToken,
+        startFadeAnimation: Consumer<SurfaceControl>,
+    ) {
+        val isDivider = change.flags == FLAG_IS_DIVIDER_BAR
+        if (isDivider) {
+            startT.setLayer(change.leash, info.changes.size)
+            return
+        }
+        val isMainChild = mainRoot == change.parent
+        val isSideChild = sideRoot == change.parent
+
+        val isDisplayWithSnapshot =
+            change.taskInfo == null &&
+                !isDivider &&
+                change.hasFlags(TransitionInfo.FLAG_IS_DISPLAY) &&
+                change.snapshot != null
+
+        if (isDisplayWithSnapshot) {
+            val rootIdx = TransitionUtil.rootIndexFor(change, info)
+            startT.reparent(change.snapshot!!, info.getRoot(rootIdx).leash)
+            startT.setLayer(change.snapshot!!, info.changes.size + 1)
+            setSnapshotTransform(startT, change, change.snapshot!!)
+            startT.show(change.snapshot!!)
+            startFadeAnimation.accept(change.snapshot!!)
+            return
+        }
+
+        if (isMainChild || isSideChild) {
+            startT.setPosition(
+                change.leash,
+                change.endRelOffset.x.toFloat(),
+                change.endRelOffset.y.toFloat(),
+            )
+            startT.setWindowCrop(
+                change.leash,
+                change.endAbsBounds.width(),
+                change.endAbsBounds.height(),
+            )
+            startT.show(change.leash)
+            startT.setAlpha(change.leash, 1.0f)
+            return
+        }
+    }
+
+    fun setSnapshotTransform(
+        t: SurfaceControl.Transaction,
+        change: TransitionInfo.Change,
+        snapshot: SurfaceControl,
+    ) {
+        val delta = RotationUtils.deltaRotation(change.startRotation, change.endRotation)
+        if (delta == 0) {
+            t.setPosition(
+                snapshot,
+                change.startAbsBounds.left.toFloat(),
+                change.startAbsBounds.top.toFloat(),
+            )
+            return
+        }
+
+        RotationUtils.rotateSurface(t, snapshot, delta)
+
+        val tmpPt = android.graphics.Point(0, 0)
+        val startWidth = change.startAbsBounds.width()
+        val startHeight = change.startAbsBounds.height()
+        RotationUtils.rotatePoint(tmpPt, delta, startWidth, startHeight)
+
+        t.setPosition(snapshot, tmpPt.x.toFloat(), tmpPt.y.toFloat())
     }
 
     companion object {

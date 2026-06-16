@@ -22,6 +22,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
+import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_TO_FRONT;
 import static android.window.WindowContainerTransaction.HierarchyOp.HIERARCHY_OP_TYPE_LAUNCH_TASK;
@@ -47,6 +48,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -75,11 +77,15 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.RemoteException;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.SurfaceControl;
 import android.window.DisplayAreaInfo;
+import android.window.IRemoteTransition;
 import android.window.RemoteTransition;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
@@ -207,10 +213,10 @@ public class StageCoordinatorTests extends ShellTestCase {
     private final TestShellExecutor mMainExecutor = new TestShellExecutor();
     private final ShellExecutor mAnimExecutor = new TestShellExecutor();
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
-    private final DisplayAreaInfo mDisplayAreaInfo = new DisplayAreaInfo(new MockToken().token(),
-            DEFAULT_DISPLAY, 0);
+    private final DisplayAreaInfo mDisplayAreaInfo = new DisplayAreaInfo(
+            new MockToken("mDisplayAreaInfoToken").token(), DEFAULT_DISPLAY, 0);
     private final ActivityManager.RunningTaskInfo mMainChildTaskInfo =
-            new TestRunningTaskInfoBuilder().setVisible(true).build();
+            new TestRunningTaskInfoBuilder("mainChildTaskInfo").setVisible(true).build();
     private final ArgumentCaptor<WindowContainerTransaction> mWctCaptor =
             ArgumentCaptor.forClass(WindowContainerTransaction.class);
     private final WindowContainerTransaction mWct = spy(new WindowContainerTransaction());
@@ -220,10 +226,12 @@ public class StageCoordinatorTests extends ShellTestCase {
     public void setup() {
         MockitoAnnotations.initMocks(this);
         mTransitions = spy(createTestTransitions());
-        WindowContainerToken token = mock(WindowContainerToken.class);
+        MockToken taskToken = new MockToken("taskToken");
+        WindowContainerToken token = taskToken.token();
         mDividerLeash = new SurfaceControl.Builder().setName("fakeDivider").build();
+        WindowContainerToken displayToken = new MockToken("displayTokenForDisplay").token();
         when(mRootDisplayAreaOrganizer.getDisplayTokenForDisplay(anyInt()))
-                .thenReturn(mock(WindowContainerToken.class));
+                .thenReturn(displayToken);
         mDesktopState = new FakeDesktopState();
 
         mStageCoordinator = spy(new StageCoordinator(mContext, DEFAULT_DISPLAY, mSyncQueue,
@@ -238,13 +246,12 @@ public class StageCoordinatorTests extends ShellTestCase {
         mSplitScreenTransitions = spy(mStageCoordinator.getSplitTransitions());
         mSplitScreenListener = mock(SplitScreenListener.class);
         mStageCoordinator.setSplitTransitions(mSplitScreenTransitions);
-        mBinder = mock(IBinder.class);
+        mBinder = token.asBinder();
         mRunningTaskInfo = mock(ActivityManager.RunningTaskInfo.class);
         mRemoteTransition = mock(RemoteTransition.class);
         mRunningTaskInfo.token = token;
 
         when(mRemoteTransition.getDebugName()).thenReturn("");
-        when(token.asBinder()).thenReturn(mBinder);
         when(mRunningTaskInfo.getToken()).thenReturn(token);
         when(mTaskOrganizer.getRunningTaskInfo(mTaskId)).thenReturn(mRunningTaskInfo);
         when(mTaskOrganizer.startNewTransition(anyInt(), any())).thenReturn(new Binder());
@@ -261,12 +268,12 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         when(mBubbleController.hasBubbles()).thenReturn(false);
 
-        mSplitRootTaskInfo = new TestRunningTaskInfoBuilder().build();
+        mSplitRootTaskInfo = new TestRunningTaskInfoBuilder("splitRootTaskInfo").build();
         mRootLeash = new SurfaceControl.Builder().setName("splitRoot").build();
         mStageCoordinator.onTaskAppeared(mSplitRootTaskInfo, mRootLeash);
 
-        mSideStage.mRootTaskInfo = new TestRunningTaskInfoBuilder().build();
-        mMainStage.mRootTaskInfo = new TestRunningTaskInfoBuilder().build();
+        mSideStage.mRootTaskInfo = new TestRunningTaskInfoBuilder("sideStageRootTaskInfo").build();
+        mMainStage.mRootTaskInfo = new TestRunningTaskInfoBuilder("mainStageRootTaskInfo").build();
         SurfaceControl mainRootLeash = new SurfaceControl.Builder().setName("mainRoot").build();
         SurfaceControl sideRootLeash = new SurfaceControl.Builder().setName("sideRoot").build();
         mMainStage.mRootLeash = mainRootLeash;
@@ -1568,5 +1575,184 @@ public class StageCoordinatorTests extends ShellTestCase {
 
         verify(mStageCoordinator).prepareExitSplitScreen(eq(STAGE_TYPE_UNDEFINED), eq(mWct),
                 eq(EXIT_REASON_CHILD_TASK_ENTER_PIP));
+    }
+
+
+    private IRemoteTransition setupEnterTransitionWithRotation(IBinder transition,
+            RemoteTransition remote) {
+        IRemoteTransition remoteRunner = mock(IRemoteTransition.class);
+        IBinder remoteBinder = mock(IBinder.class);
+        when(remoteRunner.asBinder()).thenReturn(remoteBinder);
+        when(remote.getRemoteTransition()).thenReturn(remoteRunner);
+        when(remote.asBinder()).thenReturn(remoteBinder);
+
+        mSplitScreenTransitions.setEnterTransition(
+                transition,
+                remote,
+                TRANSIT_TO_FRONT,
+                false /* resizeAnim */,
+                SNAP_TO_2_50_50
+        );
+        return remoteRunner;
+    }
+
+    private TransitionInfo createEnterTransitionInfoWithRotation(
+            SurfaceControl displayLeash,
+            WindowContainerToken topToken, SurfaceControl splitRootLeash,
+            WindowContainerToken mainToken, SurfaceControl mainLeash,
+            WindowContainerToken sideToken, SurfaceControl sideLeash,
+            SurfaceControl mainChildLeash, SurfaceControl sideChildLeash) {
+
+        TransitionInfo.Change displayChange = new TransitionInfo.Change(null, displayLeash);
+        displayChange.setMode(TRANSIT_CHANGE);
+        displayChange.setFlags(TransitionInfo.FLAG_IS_DISPLAY);
+        displayChange.setRotation(0, 3);
+        displayChange.setStartAbsBounds(new Rect(0, 0, 1080, 2364));
+        displayChange.setEndAbsBounds(new Rect(0, 0, 2364, 1080));
+
+        // Split Root (Change 4)
+        TransitionInfo.Change splitRootChange = new TransitionInfo.Change(topToken, splitRootLeash);
+        splitRootChange.setMode(TRANSIT_TO_FRONT);
+        splitRootChange.setEndAbsBounds(new Rect(0, 0, 2364, 1080));
+
+        // Stage Roots
+        TransitionInfo.Change mainChange = new TransitionInfo.Change(mainToken, mainLeash);
+        mainChange.setMode(TRANSIT_TO_FRONT);
+        mainChange.setStartAbsBounds(new Rect(0, 0, 1080, 2364));
+        mainChange.setEndAbsBounds(new Rect(0, 0, 1090, 1080));
+
+        TransitionInfo.Change sideChange = new TransitionInfo.Change(sideToken, sideLeash);
+        sideChange.setMode(TRANSIT_TO_FRONT);
+        sideChange.setStartAbsBounds(new Rect(2076, 0, 3114, 2152));
+        sideChange.setEndAbsBounds(new Rect(1114, 0, 2364, 1080));
+
+        // Stage Children (representing actual apps)
+        TransitionInfo.Change mainChildChange = new TransitionInfo.Change(
+                new MockToken("mainChildToken").token(), mainChildLeash);
+        mainChildChange.setParent(mainToken);
+        mainChildChange.setMode(TRANSIT_TO_FRONT);
+        mainChildChange.setEndRelOffset(0, 0);
+        mainChildChange.setEndAbsBounds(new Rect(0, 0, 1090, 1080));
+
+        TransitionInfo.Change sideChildChange = new TransitionInfo.Change(
+                new MockToken("sideChildToken").token(), sideChildLeash);
+        sideChildChange.setParent(sideToken);
+        sideChildChange.setMode(TRANSIT_TO_FRONT);
+        sideChildChange.setEndRelOffset(0, 0);
+        sideChildChange.setEndAbsBounds(new Rect(1114, 0, 2364, 1080));
+
+        TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_FRONT, 0, DEFAULT_DISPLAY)
+                .build();
+        info.addChange(displayChange);
+        info.addChange(splitRootChange);
+        info.addChange(mainChange);
+        info.addChange(sideChange);
+        info.addChange(mainChildChange);
+        info.addChange(sideChildChange);
+        return info;
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_FIX_ENTER_SPLIT_WITH_ROTATION)
+    public void testPlayAnimation_enterSplitWithRotation_FlagEnabled() {
+        IRemoteTransition remoteRunner = setupEnterTransitionWithRotation(mBinder,
+                mRemoteTransition);
+        SurfaceControl displayLeash = mock(SurfaceControl.class);
+        WindowContainerToken topToken = new MockToken("topToken").token();
+        SurfaceControl splitRootLeash = mock(SurfaceControl.class);
+        WindowContainerToken mainToken = new MockToken("mainToken").token();
+        SurfaceControl mainLeash = mock(SurfaceControl.class);
+        WindowContainerToken sideToken = new MockToken("sideToken").token();
+        SurfaceControl sideLeash = mock(SurfaceControl.class);
+        SurfaceControl mainChildLeash = mock(SurfaceControl.class);
+        SurfaceControl sideChildLeash = mock(SurfaceControl.class);
+        TransitionInfo info = createEnterTransitionInfoWithRotation(displayLeash, topToken,
+                splitRootLeash, mainToken, mainLeash, sideToken, sideLeash, mainChildLeash,
+                sideChildLeash);
+        SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mSplitScreenTransitions.playAnimation(mBinder, info, startT, finishT, finishCallback,
+                mainToken, sideToken, topToken);
+        verify(mSplitScreenTransitions).playInternalAnimation(eq(mBinder), eq(info), eq(startT),
+                any(WindowContainerToken.class), any(WindowContainerToken.class),
+                any(WindowContainerToken.class));
+        try {
+            verify(remoteRunner, never()).startAnimation(any(), any(), any(), any());
+        } catch (RemoteException e) {
+            // ignore
+        }
+        verify(startT).show(eq(splitRootLeash));
+        verify(startT).setAlpha(eq(splitRootLeash), eq(1.f));
+        verify(startT).setPosition(eq(mainLeash), eq(0.f), eq(0.f));
+        verify(startT).setWindowCrop(eq(mainLeash), eq(1090), eq(1080));
+        verify(startT).setPosition(eq(sideLeash), eq(1114.f), eq(0.f));
+        verify(startT).setWindowCrop(eq(sideLeash), eq(1250), eq(1080));
+        verify(startT).show(eq(mainChildLeash));
+        verify(startT).setAlpha(eq(mainChildLeash), eq(1.f));
+        verify(startT).setPosition(eq(mainChildLeash), eq(0.f), eq(0.f));
+        verify(startT).setWindowCrop(eq(mainChildLeash), eq(1090), eq(1080));
+        verify(startT).show(eq(sideChildLeash));
+        verify(startT).setAlpha(eq(sideChildLeash), eq(1.f));
+        verify(startT).setPosition(eq(sideChildLeash), eq(0.f), eq(0.f));
+        verify(startT).setWindowCrop(eq(sideChildLeash), eq(1250), eq(1080));
+        try {
+            verify(remoteRunner, never()).onTransitionConsumed(any(), anyBoolean());
+        } catch (RemoteException e) {
+            // ignore
+        }
+        mMainExecutor.flushAll();
+        try {
+            verify(remoteRunner, times(1)).onTransitionConsumed(eq(mBinder), eq(false));
+        } catch (RemoteException e) {
+            // ignore
+        }
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_FIX_ENTER_SPLIT_WITH_ROTATION)
+    public void testPlayAnimation_enterSplitWithRotation_FlagDisabled() {
+        IRemoteTransition remoteRunner = setupEnterTransitionWithRotation(mBinder,
+                mRemoteTransition);
+        SurfaceControl displayLeash = mock(SurfaceControl.class);
+        WindowContainerToken topToken = new MockToken("topToken").token();
+        SurfaceControl splitRootLeash = mock(SurfaceControl.class);
+        WindowContainerToken mainToken = new MockToken("mainToken").token();
+        SurfaceControl mainLeash = mock(SurfaceControl.class);
+        WindowContainerToken sideToken = new MockToken("sideToken").token();
+        SurfaceControl sideLeash = mock(SurfaceControl.class);
+        SurfaceControl mainChildLeash = mock(SurfaceControl.class);
+        SurfaceControl sideChildLeash = mock(SurfaceControl.class);
+        TransitionInfo info = createEnterTransitionInfoWithRotation(displayLeash, topToken,
+                splitRootLeash, mainToken, mainLeash, sideToken, sideLeash, mainChildLeash,
+                sideChildLeash);
+        SurfaceControl.Transaction startT = mock(SurfaceControl.Transaction.class);
+        SurfaceControl.Transaction finishT = mock(SurfaceControl.Transaction.class);
+        Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+        mSplitScreenTransitions.playAnimation(mBinder, info, startT, finishT, finishCallback,
+                mainToken, sideToken, topToken);
+        try {
+            verify(remoteRunner, times(1)).startAnimation(eq(mBinder), eq(info), eq(startT), any());
+        } catch (RemoteException e) {
+            // ignore
+        }
+        verify(mSplitScreenTransitions, never()).playInternalAnimation(any(IBinder.class),
+                any(TransitionInfo.class), any(SurfaceControl.Transaction.class),
+                any(WindowContainerToken.class), any(WindowContainerToken.class),
+                any(WindowContainerToken.class));
+        verify(startT, never()).show(eq(splitRootLeash));
+        verify(startT, never()).setAlpha(eq(splitRootLeash), anyFloat());
+        verify(startT, never()).show(eq(mainChildLeash));
+        verify(startT, never()).setAlpha(eq(mainChildLeash), anyFloat());
+        verify(startT, never()).show(eq(sideChildLeash));
+        verify(startT, never()).setAlpha(eq(sideChildLeash), anyFloat());
+        mMainExecutor.flushAll();
+        try {
+            verify(remoteRunner, never()).onTransitionConsumed(any(), anyBoolean());
+        } catch (RemoteException e) {
+            // ignore
+        }
     }
 }

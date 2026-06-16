@@ -1000,11 +1000,19 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
         final TransitionInfo everythingElse = subCopy(info, info.getType(), true /* withChanges */);
         final TransitionInfo displayPart = subCopy(info, TRANSIT_CHANGE, false /* withChanges */);
+        final int startDensity = mPlayer.getContext().getResources().getConfiguration().densityDpi;
+        boolean isEnteringSplitWithRotation = false;
+        if (com.android.window.flags.Flags.fixEnterSplitWithRotation()) {
+            isEnteringSplitWithRotation = isOpeningType(info.getType())
+                    && TransitionUtil.hasPureDisplayRotation(info, startDensity);
+        }
         for (int i = info.getChanges().size() - 1; i >= 0; --i) {
             TransitionInfo.Change change = info.getChanges().get(i);
             if (isWithinTask(info, change)) continue;
             displayPart.addChange(change);
-            everythingElse.getChanges().remove(i);
+            if (!isEnteringSplitWithRotation) {
+                everythingElse.getChanges().remove(i);
+            }
         }
         if (displayPart.getChanges().isEmpty()) return false;
         unlinkMissingParents(everythingElse);
@@ -1013,8 +1021,6 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
         mActiveTransitions.add(mixed);
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Animation is a mix of display change "
                 + "and split change.");
-        // We need to split the transition into 2 parts: the split part and the display part.
-        mixed.mInFlightSubAnimations = 2;
 
         Transitions.TransitionFinishCallback finishCB = (wct) -> {
             --mixed.mInFlightSubAnimations;
@@ -1024,16 +1030,36 @@ public class DefaultMixedHandler implements MixedTransitionHandler,
             finishCallback.onTransitionFinished(mixed.mFinishWCT);
         };
 
+        if (isEnteringSplitWithRotation) {
+            mixed.mInFlightSubAnimations++;
+            ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS, " Split enter animation with "
+                    + "rotation handled by split handler only.");
+            // If entering split with rotation, skip the display rotation animation and let the
+            // split handler finish the animation directly.
+            if (mSplitHandler.startPendingAnimation(transition, everythingElse, startT, finishT,
+                    finishCB)) {
+                return true;
+            } else {
+                finishCB.onTransitionFinished(null /* wct */);
+            }
+        }
+        // We need to split the transition into 2 parts: the split part and the display part.
+        mixed.mInFlightSubAnimations = 2;
         // Dispatch the display change. This will most-likely be taken by the default handler.
         // Do this first since the first handler used will apply the startT; the display change
         // needs to take a screenshot before that happens so we need it to be the first handler.
         mixed.mLeftoversHandler = mPlayer.dispatchTransition(mixed.mTransition, displayPart,
                 startT, finishT, finishCB, mSplitHandler);
 
-        // Note: at this point, startT has probably already been applied, so we are basically
-        // giving splitHandler an empty startT. This is currently OK because display-change will
-        // grab a screenshot and paste it on top anyways.
-        mSplitHandler.startPendingAnimation(transition, everythingElse, startT, finishT, finishCB);
+        // Note: at this point, startT has probably already been applied (if not using separate
+        // transaction), so we are basically giving splitHandler an empty startT. This is currently
+        // OK because display-change will grab a screenshot and paste it on top anyways
+        // (unless we use JUMPCUT).
+        if (!mSplitHandler.startPendingAnimation(transition, everythingElse, startT, finishT,
+                finishCB)) {
+            finishCB.onTransitionFinished(null /* wct */);
+        }
+
         return true;
     }
 
