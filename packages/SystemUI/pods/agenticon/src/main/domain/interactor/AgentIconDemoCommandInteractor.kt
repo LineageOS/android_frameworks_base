@@ -1,0 +1,170 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.domain.interactor
+
+import android.agenticon.AgentTaskEvent
+import android.agenticon.AgentTaskState
+import android.agenticon.AgentTaskUpdate
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.provider.AlarmClock
+import androidx.annotation.VisibleForTesting
+import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.commandline.CommandRegistry
+import com.android.systemui.statusbar.commandline.ParseableCommand
+import com.android.systemui.statusbar.commandline.Type
+import java.io.PrintWriter
+import javax.inject.Inject
+
+/**
+ * Interactor letting us trigger the agent icon UI via demo mode commands.
+ *
+ * Usage:
+ * - `adb shell cmd statusbar agenticon -i cake` -> shows cake icon
+ * - `adb shell cmd statusbar agenticon -t Hello` -> shows "Hello" whisper, default background
+ * - `adb shell cmd statusbar agenticon -t Hello -b true` -> shows "Hello" whisper, custom
+ *   background
+ * - `adb shell cmd statusbar agenticon -c` -> clear the agent icon
+ */
+@SysUISingleton
+class AgentIconDemoCommandInteractor
+@Inject
+constructor(
+    @Application private val applicationContext: Context,
+    private val commandRegistry: CommandRegistry,
+    private val interactor: AgentIconInteractor,
+) : CoreStartable {
+
+    private val fakeClickAction =
+        PendingIntent.getActivity(
+            applicationContext,
+            /* requestCode= */ 0,
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    override fun start() {
+        if (!StatusBarAgentIcon.isEnabled) {
+            return
+        }
+        // TODO(b/514311839): Block real API calls when demo mode is enabled
+        commandRegistry.registerCommand(AgentIconCommand.NAME) { AgentIconCommand(commandCallback) }
+    }
+
+    private val commandCallback =
+        object : AgentIconCommand.Callback {
+            override fun onExecute(cmd: AgentIconCommand) {
+                val state = cmd.icon?.toAgentTaskState()
+                val event = cmd.toAgentTaskEvent()
+
+                if (cmd.clear || (state == null && event == null)) {
+                    interactor.clearAgentTask()
+                } else {
+                    val update =
+                        AgentTaskUpdate.Builder()
+                            .setAgentTaskState(state)
+                            .setAgentTaskEvent(event)
+                            .build()
+                    interactor.setAgentTask(update)
+                }
+            }
+
+            private fun AgentIconCommand.toAgentTaskEvent(): AgentTaskEvent? {
+                val text = this.whisperText ?: return null
+                val backgroundIcon =
+                    if (this.addWhisperCustomBackground == true) {
+                        Icon.createWithResource(
+                            applicationContext,
+                            R.drawable.ic_screen_record_background,
+                        )
+                    } else {
+                        null
+                    }
+                return AgentTaskEvent.Builder(text, fakeClickAction)
+                    .setTextBackground(backgroundIcon)
+                    .build()
+            }
+
+            private fun String.toAgentTaskState(): AgentTaskState? {
+                val iconRes =
+                    when (this) {
+                        "cake" -> R.drawable.ic_cake
+                        "bluetooth" -> R.drawable.qs_bluetooth_icon_off
+                        "airplane" -> R.drawable.qs_airplane_icon_on
+                        else -> return null
+                    }
+                val icon = Icon.createWithResource(applicationContext, iconRes)
+                val description =
+                    when (this) {
+                        "cake" -> "Ordering cake"
+                        "bluetooth" -> "Bluetooth"
+                        "airplane" -> "Booking flight"
+                        else -> ""
+                    }
+                return AgentTaskState.Builder(icon, description, fakeClickAction).build()
+            }
+        }
+}
+
+@VisibleForTesting
+class AgentIconCommand(private val callback: Callback) : ParseableCommand(NAME) {
+    val icon: String? by
+        param(
+            longName = "icon",
+            shortName = "i",
+            description =
+                "Name of the icon to show in the agent UI. " +
+                    "Valid options: 'cake', 'bluetooth', 'airplane'",
+            valueParser = Type.String,
+        )
+    val whisperText: String? by
+        param(
+            longName = "text",
+            shortName = "t",
+            description = "Whisper text to show in the agent UI",
+            valueParser = Type.String,
+        )
+
+    val addWhisperCustomBackground: Boolean? by
+        param(
+            longName = "whisperCustomBackground",
+            shortName = "b",
+            description = "Optional background to show in the agent whisper UI",
+            valueParser = Type.Boolean,
+        )
+
+    val clear: Boolean by
+        flag(longName = "clear", shortName = "c", description = "Clear the agent icon")
+
+    override fun execute(pw: PrintWriter) {
+        callback.onExecute(this)
+    }
+
+    interface Callback {
+        fun onExecute(cmd: AgentIconCommand)
+    }
+
+    companion object {
+        @VisibleForTesting const val NAME = "agenticon"
+    }
+}

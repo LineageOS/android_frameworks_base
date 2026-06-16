@@ -489,14 +489,16 @@ public class PersonalContextManagerService extends SystemService {
 
         final ContextComponentManager componentManager = userState.componentManager();
 
+        // Always register critical components.
+        componentManager.register(userState.hintInvalidationUnderstander());
+        componentManager.register(userState.catchAllRenderer());
+
         if (areOperatingModePropertyFlagsPresentForUser(userId,
                 OperatingModeProvider.OPERATING_PROPERTY_FLAG_BUILT_IN_COMPONENTS)) {
             if (Log.isLoggable(TAG, Log.DEBUG)) {
                 Slog.d(TAG, "Registering internal components for user " + userId);
             }
 
-            componentManager.register(userState.hintInvalidationUnderstander());
-            componentManager.register(userState.catchAllRenderer());
             componentManager.register(userState.notificationActionRenderer());
             componentManager.register(userState.embeddedInsightRenderer());
 

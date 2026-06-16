@@ -184,7 +184,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.OptionalInt;
 import java.util.concurrent.Executor;
 
 /**
@@ -693,8 +692,11 @@ public class InputMethodService extends AbstractInputMethodService {
 
     private InlineSuggestionSessionController mInlineSuggestionSessionController;
 
-    private @NonNull OptionalInt mHandwritingRequestId = OptionalInt.empty();
-    private InputEventReceiver mHandwritingEventReceiver;
+    /**
+     * The state of the active stylus handwriting session. This is non-null only while a handwriting
+     * session is active.
+     */
+    @Nullable private HandwritingSession mHandwritingSession;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private ImsConfigurationTracker mConfigTracker = new ImsConfigurationTracker();
     private boolean mDestroyed;
@@ -1054,7 +1056,7 @@ public class InputMethodService extends AbstractInputMethodService {
                 @Nullable CursorAnchorInfo cursorAnchorInfo,
                 boolean isConnectionlessForDelegation) {
             if (DEBUG) Log.v(TAG, "canStartStylusHandwriting()");
-            if (mHandwritingRequestId.isPresent()) {
+            if (mHandwritingSession != null) {
                 Log.d(TAG, "There is an ongoing Handwriting session. ignoring.");
                 return;
             }
@@ -1108,22 +1110,19 @@ public class InputMethodService extends AbstractInputMethodService {
             Objects.requireNonNull(channel);
             Objects.requireNonNull(stylusEvents);
 
-            if (mHandwritingRequestId.isPresent()) {
+            if (mHandwritingSession != null) {
                 return;
             }
 
-            mHandwritingRequestId = OptionalInt.of(requestId);
             mShowInputRequested = false;
 
             mInkWindow.show();
             mSimultaneousStylusAndTouchEnabled =
                     com.android.input.flags.Flags.enableMultiDeviceInput();
 
-            // deliver previous @param stylusEvents
-            stylusEvents.forEach(this::deliverStylusHandwritingMotionEvent);
-
             // create receiver for channel
-            mHandwritingEventReceiver = new InputEventReceiver(channel, Looper.getMainLooper()) {
+            final InputEventReceiver eventReceiver = new InputEventReceiver(
+                    channel, Looper.getMainLooper()) {
                 @Override
                 public void onInputEvent(InputEvent event) {
                     boolean handled = false;
@@ -1144,6 +1143,12 @@ public class InputMethodService extends AbstractInputMethodService {
                     }
                 }
             };
+
+            mHandwritingSession = new HandwritingSession(requestId, eventReceiver);
+
+            // deliver previous @param stylusEvents
+            stylusEvents.forEach(this::deliverStylusHandwritingMotionEvent);
+
             scheduleHandwritingSessionTimeout();
         }
 
@@ -1925,6 +1930,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mRootView.getViewTreeObserver().removeOnComputeInternalInsetsListener(
                 mInsetsComputer);
         doFinishInput();
+        finishAndRemoveStylusHandwritingWindow();
         mNavigationBarController.onDestroy();
         mWindow.dismissForDestroyIfNecessary();
         if (mSettingsObserver != null) {
@@ -2852,10 +2858,7 @@ public class InputMethodService extends AbstractInputMethodService {
      */
     public final void finishStylusHandwriting() {
         if (DEBUG) Log.v(TAG, "finishStylusHandwriting()");
-        if (mInkWindow == null) {
-            return;
-        }
-        if (!mHandwritingRequestId.isPresent()) {
+        if (mHandwritingSession == null) {
             return;
         }
         if (mFinishHwRunnable != null) {
@@ -2864,12 +2867,13 @@ public class InputMethodService extends AbstractInputMethodService {
         mFinishHwRunnable = null;
         mLastHandwritingRegion = null;
 
-        final int requestId = mHandwritingRequestId.getAsInt();
-        mHandwritingRequestId = OptionalInt.empty();
+        final int requestId = mHandwritingSession.getRequestId();
+        mHandwritingSession.dispose();
+        mHandwritingSession = null;
 
-        mHandwritingEventReceiver.dispose();
-        mHandwritingEventReceiver = null;
-        mInkWindow.hide(false /* remove */);
+        if (mInkWindow != null && !mOnPreparedStylusHwCalled) {
+            mInkWindow.hide(false /* remove */);
+        }
 
         if (mConnectionlessHandwritingCallback != null) {
             Log.i(TAG, "Connectionless handwriting session did not complete successfully");
@@ -2945,7 +2949,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mOnPreparedStylusHwCalled = false;
         mStylusWindowIdleTimeoutRunnable = null;
         if (mInkWindow != null) {
-            if (mHandwritingRequestId.isPresent()) {
+            if (mHandwritingSession != null) {
                 // if handwriting session is still ongoing. This shouldn't happen.
                 finishStylusHandwriting();
             }
@@ -3441,10 +3445,7 @@ public class InputMethodService extends AbstractInputMethodService {
         mInputStarted = false;
         mStartedInputConnection = null;
         mCurCompletions = null;
-        if (!mOnPreparedStylusHwCalled) {
-            // If IME didn't prepare to show InkWindow for current handwriting session.
-            finishStylusHandwriting();
-        }
+        finishStylusHandwriting();
         // Back callback is typically unregistered in {@link #hideWindow()}, but it's possible
         // for {@link #doFinishInput()} to be called without {@link #hideWindow()} so we also
         // unregister here.
@@ -4754,6 +4755,24 @@ public class InputMethodService extends AbstractInputMethodService {
         @Override
         public void onCustomImeSwitcherButtonRequestedVisible(boolean visible) {
             InputMethodService.this.onCustomImeSwitcherButtonRequestedVisible(visible);
+        }
+    }
+
+    private static final class HandwritingSession {
+        private final int mRequestId;
+        private final InputEventReceiver mEventReceiver;
+
+        HandwritingSession(int requestId, @NonNull InputEventReceiver eventReceiver) {
+            mRequestId = requestId;
+            mEventReceiver = eventReceiver;
+        }
+
+        int getRequestId() {
+            return mRequestId;
+        }
+
+        void dispose() {
+            mEventReceiver.dispose();
         }
     }
 }

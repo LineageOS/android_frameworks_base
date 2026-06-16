@@ -172,7 +172,7 @@ VerifyResTableEntry(incfs::verified_map_ptr<ResTable_type> type, uint32_t entry_
   if (entry->is_compact())
     return entry.verified();
 
-  if (entry_size < sizeof(ResTable_map_entry)) {
+  if (entry_size < sizeof(ResTable_map_entry) || !entry->is_complex()) {
     // There needs to be room for one Res_value struct.
     if (UNLIKELY(entry_offset + entry_size > chunk_size - sizeof(Res_value))) {
       LOG(ERROR) << "No room for Res_value after ResTable_entry at offset " << entry_offset

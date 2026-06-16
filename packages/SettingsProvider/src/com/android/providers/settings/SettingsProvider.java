@@ -1274,9 +1274,7 @@ public class SettingsProvider extends ContentProvider {
             Slog.v(LOG_TAG, "getConfigSetting(" + name + ")");
         }
 
-        if (android.provider.Flags.restoreReadDeviceConfigPermission()) {
-            enforceReadPermission(getContext(), (name != null) ? getFlagNamespace(name) : null);
-        }
+
 
         // Get the value.
         synchronized (mLock) {
@@ -1488,10 +1486,7 @@ public class SettingsProvider extends ContentProvider {
             Slog.v(LOG_TAG, "getAllConfigFlags() for " + prefix);
         }
 
-        if (android.provider.Flags.restoreReadDeviceConfigPermission()) {
-            enforceReadPermission(getContext(),
-            prefix != null ? getFlagNamespace(prefix) : null);
-        }
+
 
         synchronized (mLock) {
             // Get the settings.
@@ -2678,20 +2673,7 @@ public class SettingsProvider extends ContentProvider {
             + Arrays.toString(permissions));
     }
 
-    /**
-     * Enforces READ_DEVICE_CONFIG permission if namespace is not one of public namespaces.
-     * @hide
-     */
-    public static void enforceReadPermission(@NonNull Context context, String namespace) {
-        if (context.checkCallingOrSelfPermission(Manifest.permission.READ_DEVICE_CONFIG)
-                != PackageManager.PERMISSION_GRANTED) {
-            // When namespace is null, we are returning everything so we must enforce permission
-            if (namespace == null || !DeviceConfig.getPublicNamespaces().contains(namespace)) {
-                throw new SecurityException("Permission denial: reading from settings requires:"
-                    + Manifest.permission.READ_DEVICE_CONFIG);
-            }
-        }
-    }
+
 
     /**
      * Throws an exception if write permissions are not granted for {@code flags}.

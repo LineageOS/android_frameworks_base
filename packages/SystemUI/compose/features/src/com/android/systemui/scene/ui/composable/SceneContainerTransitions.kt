@@ -356,7 +356,7 @@ class SceneContainerTransitions : SceneContainerTransitionsBuilder {
                 }
                 sharedElement(Notifications.Elements.StackPlaceholder, enabled = false)
                 sharedElement(
-                    Notifications.Elements.HeadsUpNotificationPlaceholder,
+                    Notifications.Elements.HeadsUpPlaceholder,
                     enabled = false,
                 )
             }

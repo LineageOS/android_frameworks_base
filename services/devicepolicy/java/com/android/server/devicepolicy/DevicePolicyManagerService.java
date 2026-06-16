@@ -378,7 +378,7 @@ import android.app.admin.UserRestrictionPolicyKey;
 import android.app.admin.WifiSsidPolicy;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.GeneratedPolicyMetadata;
-import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.app.admin.policy.DataLeakPrevention;
 import android.app.admin.policy.DateTime;
 import android.app.backup.IBackupManager;
 import android.app.role.OnRoleHoldersChangedListener;
@@ -8391,12 +8391,14 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             CallerIdentity caller = getCallerIdentity(who, callerPackage);
             boolean deviceScope = parent || mDeviceAdmins.isDefaultDeviceOwner(caller);
             int scope = deviceScope ? POLICY_SCOPE_DEVICE : POLICY_SCOPE_USER;
-            setEnumPolicyStoredAsBoolean(caller, PolicyIdentifier.SCREEN_CAPTURE, scope,
+            setEnumPolicyStoredAsBoolean(
+                    caller,
+                    DataLeakPrevention.SCREEN_CAPTURE,
+                    scope,
                     /* booleanValue= */ disabled,
-                    /* trueValue= */ PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED);
+                    /* trueValue= */ DataLeakPrevention.SCREEN_CAPTURE_DISALLOWED);
             return;
         }
-
         CallerIdentity caller = getCallerIdentity(who, callerPackage);
         int callerUserId = Binder.getCallingUserHandle().getIdentifier();
         int targetUserId = parent ? getProfileParentId(callerUserId) : callerUserId;
@@ -17248,15 +17250,6 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             return STATUS_USER_SETUP_COMPLETED;
         }
 
-        // Check that there are no incompatible accounts on the device. Although users that have not
-        // completed setup (above check) should not have any accounts, this can happen in testing
-        // since we can reset the flag that indicates that the user has completed setup. To ensure
-        // that this cannot be used on devices with real user data, we only allow provisioning if
-        // there are no incompatible accounts on any user.
-        if (hasIncompatibleAccountsOnAnyUser()) {
-            return STATUS_ACCOUNTS_NOT_EMPTY;
-        }
-
         return STATUS_OK;
     }
 
@@ -18682,8 +18675,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
     }
 
     @Nullable
-    @VisibleForTesting
-    volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
+    private volatile Map<Integer, Boolean> mHasIncompatibleAccounts;
 
     class CalculateHasIncompatibleAccountsTask extends AsyncTask<
             Void, Void, Map<Integer, Boolean>> {
@@ -21286,8 +21278,12 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                     : "";
         }
 
-        final ActiveAdmin requiredAdmin =
+        ActiveAdmin requiredAdmin =
                         mDeviceAdmins.getDeviceOrProfileOwnerAdmin(caller.getUserId());
+        if (Flags.multiUserManagementDeviceProvisioning() && requiredAdmin == null) {
+            // STOPSHIP(b/488989968): Update logic after fully migrating to AdminRecord.
+            requiredAdmin = mDeviceAdmins.getActiveAdminUnchecked(caller);
+        }
         final String esid = requiredAdmin != null ? requiredAdmin.mEnrollmentSpecificId : null;
         return esid != null ? esid : "";
     }
@@ -21346,7 +21342,9 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         mEsidCalculator.calculateEnterpriseId(adminPackage, organizationId);
                 saveSettingsLocked(userId);
             } else {
-                final ActiveAdmin owner = mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
+                final ActiveAdmin owner = Flags.multiUserManagementDeviceProvisioning()
+                        ? mDeviceAdmins.getActiveAdminUnchecked(caller)
+                        : mDeviceAdmins.getDeviceOrProfileOwnerAdmin(userId);
                 // As the caller is the system, it must specify the component name of the profile
                 // owner as a safety check.
                 Preconditions.checkCallAuthorization(
@@ -21354,7 +21352,8 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
                         String.format(
                                 "The Profile Owner or Device Owner may only set the Organization ID"
                                     + " on its own user, called on user %d but owner user is %d",
-                                userId, owner.getUserHandle().getIdentifier()));
+                                userId,
+                                owner != null ? owner.getUserHandle().getIdentifier() : -1));
                 Preconditions.checkState(
                         TextUtils.isEmpty(owner.mOrganizationId)
                                 || owner.mOrganizationId.equals(organizationId),

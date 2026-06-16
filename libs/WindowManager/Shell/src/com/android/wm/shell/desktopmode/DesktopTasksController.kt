@@ -2879,7 +2879,9 @@ class DesktopTasksController(
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         logV("moveTaskToFront taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
         val wct = WindowContainerTransaction()
-        addMoveTaskToFrontChanges(wct = wct, deskId = deskId, taskInfo = taskInfo)
+        if (addMoveTaskToFrontChanges(wct = wct, deskId = deskId, taskInfo = taskInfo)) {
+            return
+        }
         startLaunchTransition(
             transitionType = TRANSIT_TO_FRONT,
             wct = wct,
@@ -2892,17 +2894,23 @@ class DesktopTasksController(
         )
     }
 
-    /** Applies the necessary [wct] changes to move [taskInfo] to front. */
+    /**
+     * Applies the necessary [wct] changes to move [taskInfo] to front.
+     *
+     * @return true if the transition was handled by the tiling manager, false otherwise.
+     */
     fun addMoveTaskToFrontChanges(
         wct: WindowContainerTransaction,
         deskId: Int?,
         taskInfo: RunningTaskInfo,
-    ) {
+    ): Boolean {
         logV("addMoveTaskToFrontChanges taskId=%d deskId=%s", taskInfo.taskId, deskId?.toString())
+        // TODO(b/524089998): Move transition logic out of this builder method to align with the
+        //  convention of returning void or a runnable.
         // If a task is tiled, another task should be brought to foreground with it so let
         // tiling controller handle the request.
         if (snapController.moveTaskToFrontIfTiled(taskInfo)) {
-            return
+            return true
         }
         if (deskId == null) {
             // Not a desktop task, just move to the front.
@@ -2911,6 +2919,7 @@ class DesktopTasksController(
             // A desktop task with multiple desks enabled, reorder it within its desk.
             desksOrganizer.reorderTaskToFront(wct, deskId, taskInfo)
         }
+        return false
     }
 
     /**
@@ -4213,6 +4222,10 @@ class DesktopTasksController(
                 }
                 nonSyntheticRecentsAnimationRunning -> {
                     reason = "non synthetic recents animation is running"
+                    false
+                }
+                request.flags.and(WindowManager.TRANSIT_FLAG_AVOID_MOVE_TO_FRONT) != 0 -> {
+                    reason = "avoid move to front flag is set"
                     false
                 }
                 // Don't handle request if this was a tear to fullscreen transition.
@@ -7608,13 +7621,14 @@ class DesktopTasksController(
             taskInfo.taskId,
         )
 
+        val forceExitDesktop = Flags.exitDesktopOnKeyguardOccludeBugfix()
         val exitAction =
             getDeskExitAction(
                 triggerTaskId = taskInfo.taskId,
                 displayId = taskInfo.displayId,
                 userId = taskInfo.userId,
                 triggerSite = "onKeyguardOccludingTaskChanged",
-                forceExitDesktop = false,
+                forceExitDesktop = forceExitDesktop,
             )
         return addMoveToFullscreenChanges(
             wct = wct,
@@ -7801,6 +7815,59 @@ class DesktopTasksController(
                     remoteTransition = remoteTransition,
                     callback = callback,
                 )
+            }
+        }
+
+        override fun moveToDesk(
+            taskId: Int,
+            deskId: Int,
+            transitionSource: DesktopModeTransitionSource,
+            remoteTransition: RemoteTransition?,
+            callback: IMoveToDeskCallback?,
+        ) {
+            executeRemoteCallWithTaskPermission(controller, "moveTaskToDesk") { c ->
+                val task =
+                    c.shellTaskOrganizer.getRunningTaskInfo(taskId)
+                        ?: c.recentTasksController?.findTaskInBackground(taskId)
+
+                if (task == null) {
+                    val result =
+                        MoveToDeskResult().apply {
+                            type = MoveToDeskResultType.FAILURE_TASK_NOT_FOUND
+                        }
+                    callback?.onMoveToDeskResult(result)
+                    return@executeRemoteCallWithTaskPermission
+                }
+
+                val userId = task.userId
+                val repository = c.userRepositories.getProfile(userId)
+
+                // Check if desk exists
+                if (!repository.getAllDeskIds().contains(deskId)) {
+                    c.logW("moveToDesk: Desk does not exist")
+                    val result =
+                        MoveToDeskResult().apply {
+                            type = MoveToDeskResultType.FAILURE_DESK_NOT_FOUND
+                        }
+                    callback?.onMoveToDeskResult(result)
+                    return@executeRemoteCallWithTaskPermission
+                }
+
+                val isOverviewVisible =
+                    c.shellController.isOverviewVisible(repository.getDisplayForDesk(deskId))
+                if (
+                    com.android.launcher3.Flags.enableTasksDragAndDropInOverview() &&
+                        remoteTransition == null &&
+                        isOverviewVisible
+                ) {
+                    // TODO(b/469415370): Implement move to desk in overview transition handling.
+                    c.logD("moveTaskToDesk in overview, not implemented yet")
+                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.SUCCESS }
+                    callback?.onMoveToDeskResult(result)
+                } else {
+                    val result = MoveToDeskResult().apply { type = MoveToDeskResultType.FAILURE }
+                    callback?.onMoveToDeskResult(result)
+                }
             }
         }
 

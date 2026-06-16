@@ -20,12 +20,20 @@ import com.android.systemui.agenticon.ui.composable.AgentIcon
 import com.android.systemui.agenticon.ui.composable.AgentIconImpl
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModel
 import com.android.systemui.agenticon.ui.viewmodel.AgentIconViewModelImpl
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.IconSceneViewModelImpl
+import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModel
+import com.android.systemui.agenticon.ui.viewmodel.WhisperSceneViewModelImpl
 import dagger.Binds
 import dagger.Module
 
 @Module
 interface AgentIconUiModule {
     @Binds fun bindAgentIcon(impl: AgentIconImpl): AgentIcon
+
+    @Binds fun bindIconSceneViewModel(impl: IconSceneViewModelImpl): IconSceneViewModel
+
+    @Binds fun bindWhisperSceneViewModel(impl: WhisperSceneViewModelImpl): WhisperSceneViewModel
 
     @Binds
     fun bindAgentIconViewModelFactory(

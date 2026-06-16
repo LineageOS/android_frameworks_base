@@ -3237,7 +3237,7 @@ public class NotificationManagerService extends SystemService {
                 Clock.systemUTC(),
                 mNotificationManagerPrivate);
         mNotificationRuleManager = new NotificationRuleManager(
-                getContext(), mNotificationManagerPrivate);
+                getContext(), mNotificationManagerPrivate, Clock.systemUTC());
         mRankingHelper = new RankingHelper(getContext(), mRankingHandler, mPreferencesHelper,
                 mUsageStats, extractorNames, mPlatformCompat, groupHelper,
                 mNotificationRuleManager);

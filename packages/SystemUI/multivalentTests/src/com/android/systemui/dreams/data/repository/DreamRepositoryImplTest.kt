@@ -54,6 +54,7 @@ import com.android.systemui.user.utils.FakeUserScopedService
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.clearInvocations
@@ -70,6 +71,14 @@ import org.mockito.kotlin.whenever
 @OptIn(ExperimentalCoroutinesApi::class)
 class DreamRepositoryImplTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+
+    @Before
+    fun setup() {
+        mContext.orCreateTestableResources.addOverride(
+            com.android.internal.R.bool.config_dreamSwitcherEnabled,
+            true,
+        )
+    }
 
     private val Kosmos.dreamManager by
         Kosmos.Fixture {
@@ -112,6 +121,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_initialValue_fromManager() =
         kosmos.runTest {
             val playlist = createDreamPlaylist("Dream1")
@@ -122,6 +132,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_updatesOnPlaylistChanged() =
         kosmos.runTest {
             val dreamState by collectLastValue(underTest.dreamState)
@@ -136,6 +147,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_updatesOnUserChange() =
         kosmos.runTest {
             val dreamState by collectLastValue(underTest.dreamState)
@@ -167,6 +179,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun setActiveDream_returnsTrue() =
         kosmos.runTest {
             val componentName = ComponentName("com.android.systemui", "Dream1")
@@ -178,6 +191,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun setActiveDream_returnsFalse() =
         kosmos.runTest {
             whenever(dreamManager.setActiveDreamComponent(any())).thenReturn(false)
@@ -190,6 +204,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun setActiveDream_returnsFalseOnRemoteException() =
         kosmos.runTest {
             whenever(dreamManager.setActiveDreamComponent(any()))
@@ -202,6 +217,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_registerListener_remoteException_doesNotCrash() =
         kosmos.runTest {
             whenever(dreamManager.registerListener(any(), any()))
@@ -213,6 +229,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_fetchInitialPlaylist_remoteException_doesNotCrash() =
         kosmos.runTest {
             whenever(dreamManager.dreamPlaylist)
@@ -224,6 +241,7 @@ class DreamRepositoryImplTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
     fun dreamState_unregisterListener_remoteException_doesNotCrash() =
         kosmos.runTest {
             whenever(dreamManager.unregisterListener(any()))
@@ -232,6 +250,31 @@ class DreamRepositoryImplTest : SysuiTestCase() {
             val job = underTest.dreamState.launchIn(testScope)
             verify(dreamManager).registerListener(any(), any())
             job.cancel()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
+    fun dreamState_registerListener_unsupportedOperationException_doesNotCrash() =
+        kosmos.runTest {
+            whenever(dreamManager.registerListener(any(), any()))
+                .thenThrow(UnsupportedOperationException("Fail"))
+
+            val dreamState by collectLastValue(underTest.dreamState)
+
+            assertThat(dreamState).isEqualTo(DreamPlaylistModel.EMPTY)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DREAMS_SWITCHER)
+    fun setActiveDream_unsupportedOperationException_returnsFalse() =
+        kosmos.runTest {
+            whenever(dreamManager.setActiveDreamComponent(any()))
+                .thenThrow(UnsupportedOperationException("Fail"))
+
+            val componentName = ComponentName("com.android.systemui", "Dream1")
+            val user = UserHandle.of(0)
+
+            assertThat(underTest.setActiveDream(componentName, user)).isFalse()
         }
 
     @Test

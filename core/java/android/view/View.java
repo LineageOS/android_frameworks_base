@@ -28557,8 +28557,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     private void printStackStrace(String name) {
         StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
         Log.d(VIEW_LOG_TAG, "---- ST:" + name);
-        if (android.os.Flags.perfettoSdkTracingV3()
-                && PerfettoCategories.DEBUG_RELAYOUT.isEnabled()) {
+        if (PerfettoCategories.DEBUG_RELAYOUT.isEnabled()) {
             PerfettoTrace.expensiveDebugCallStack(
                     PerfettoCategories.DEBUG_RELAYOUT, name, stackTraceElements).emit();
         } else {

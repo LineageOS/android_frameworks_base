@@ -53,15 +53,17 @@ import java.util.concurrent.Executor;
 
 /**
  * AuthenticationPolicyManager is a centralized interface for managing authentication related
- * policies on the device. This includes device locking capabilities to protect users in "at risk"
- * environments.
+ * policies on the device.
  *
  * AuthenticationPolicyManager is designed to protect Android users by integrating with apps and
  * key system components, such as the lock screen. It is not related to enterprise control surfaces
  * and does not offer additional administrative controls.
  *
+ * <h3>Secure Lock</h3>
+ * Secure lockdown includes a set of device locking capabilities to protect users in "at risk"
+ * environments.
  * <p>
- * To use this class, call {@link #enableSecureLockDevice} to enable secure lock on the device.
+ * To use secure lock, call {@link #enableSecureLockDevice} to enable it on the device.
  * This will require the caller to have the
  * {@link android.Manifest.permission#MANAGE_SECURE_LOCK_DEVICE} permission.
  *
@@ -79,7 +81,6 @@ import java.util.concurrent.Executor;
  * {@link #isSecureLockDeviceEnabled}. This will require the caller to have the
  * {@link android.Manifest.permission#MANAGE_SECURE_LOCK_DEVICE} permission.
  *
- *
  * <p>
  * To listen for changes in the availability or enabled / disabled status of Secure Lock Device,
  * register a {@link SecureLockDeviceStatusListener} using
@@ -87,6 +88,23 @@ import java.util.concurrent.Executor;
  *
  * To unregister a previously registered listener, use
  * {@link #unregisterSecureLockDeviceStatusListener(SecureLockDeviceStatusListener)}.
+ *
+ * <h3>Cross Device Authentication Framework</h3>
+ * AuthenticationPolicyManager exposes a set of methods that can be used by privileged components
+ * to gate access to select functionality.
+ * <p>
+ * This will require the caller to have the
+ * {@link android.Manifest.permission#MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES} permission.
+ *
+ * <p>
+ * Cross device access requests can be initiated on one device by calling
+ * {@link #createCrossDeviceAuthenticationRequest(DeviceId, String, Executor OutcomeReceiver)}.
+ * The returned token should be transmitted to another device, via any means, and the receiving
+ * service should then use that token to call
+ * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
+ * before executing the request. This ensures that a common set of security checks are
+ * verified before executing the request and it decouples many form factor specific checks from
+ * the service being guarded.
  */
 @SystemApi
 @FlaggedApi(FLAG_SECURE_LOCKDOWN)

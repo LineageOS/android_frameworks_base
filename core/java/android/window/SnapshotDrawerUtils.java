@@ -151,21 +151,7 @@ public class SnapshotDrawerUtils {
         }
 
         private void drawSizeMismatchSnapshot() {
-            final SurfaceControl childSurfaceControl;
-            if (WindowManager.useClientSurface()) {
-                childSurfaceControl = mRootSurface;
-            } else {
-                final SurfaceControl.Builder builder = new SurfaceControl.Builder()
-                        .setName(mTitle + " - task-snapshot-surface")
-                        .setBLASTLayer()
-                        .setParent(mRootSurface)
-                        .setCallsite("TaskSnapshotWindow.drawSizeMismatchSnapshot")
-                        .setFormat(mSnapshot.getHardwareBufferFormat());
-                childSurfaceControl = builder.build();
-                // Show the surface here as it will still be hidden as the parent is still hidden.
-                mTransaction.show(childSurfaceControl);
-            }
-
+            final SurfaceControl childSurfaceControl = mRootSurface;
             final Rect letterboxInsets = mSnapshot.getLetterboxInsets();
             float offsetX = letterboxInsets.left;
             float offsetY = letterboxInsets.top;
@@ -183,9 +169,6 @@ public class SnapshotDrawerUtils {
             mTransaction.setColorSpace(childSurfaceControl, mSnapshot.getColorSpace());
             mSnapshot.setBufferToSurface(mTransaction, childSurfaceControl);
             mTransaction.apply();
-            if (!WindowManager.useClientSurface()) {
-                childSurfaceControl.release();
-            }
         }
     }
 

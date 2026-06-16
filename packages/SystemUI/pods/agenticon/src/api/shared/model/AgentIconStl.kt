@@ -16,6 +16,7 @@
 
 package com.android.systemui.agenticon.shared.model
 
+import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.SceneKey
 
 object AgentIconStl {
@@ -23,5 +24,10 @@ object AgentIconStl {
         val Icon = SceneKey("Icon")
         val Whisper = SceneKey("Whisper")
         val Gone = SceneKey("Gone")
+    }
+
+    object Elements {
+        val Icon = ElementKey("Icon")
+        val Whisper = ElementKey("Whisper")
     }
 }

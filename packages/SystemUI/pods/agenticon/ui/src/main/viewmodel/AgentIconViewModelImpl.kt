@@ -18,7 +18,6 @@ package com.android.systemui.agenticon.ui.viewmodel
 
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
-import com.android.systemui.agenticon.shared.model.AgentIconModel
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 
@@ -26,20 +25,11 @@ class AgentIconViewModelImpl
 @AssistedInject
 constructor(
     private val interactor: AgentIconInteractor,
-    private val iconSceneViewModelImpl: IconSceneViewModelImpl,
-    private val whisperSceneViewModelImpl: WhisperSceneViewModelImpl,
+    override val iconSceneViewModel: IconSceneViewModel,
+    override val whisperSceneViewModel: WhisperSceneViewModel,
 ) : AgentIconViewModel {
-    override val agentIconState: AgentIconModel
-        get() = interactor.agentIconState
-
     override val stlState: HoistedSceneTransitionLayoutState
         get() = interactor.stlState
-
-    override val iconSceneViewModel: IconSceneViewModel
-        get() = iconSceneViewModelImpl
-
-    override val whisperSceneViewModel: WhisperSceneViewModel
-        get() = whisperSceneViewModelImpl
 
     @AssistedFactory
     interface Factory : AgentIconViewModel.Factory {

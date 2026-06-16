@@ -45,6 +45,8 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
     private static final float SMALL_AMPLITUDE = 1f / 255f;
     private static final float MIN_AMPLITUDE_FOR_DB_CALCULATION = 0.001f;
     private static final float DEFAULT_Q_FACTOR = 20f;
+    private static final int FALLBACK_MAX_ENVELOPE_SIZE = 128;
+    private static final int FALLBACK_MAX_ENVELOPE_CONTROL_POINT_DURATION_MILLIS = 16383;
 
     private final VibrationSettings mSettings;
 
@@ -125,7 +127,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
                     }
 
                     List<VibrationEffectSegment> fallbackSegments =
-                            basicPwleToWaveformFallback(basicPwleSegments, info);
+                            basicPwleToWaveformFallback(basicPwleSegments, info, tracker);
                     segments.subList(basicPwleStartIndex, basicPwleEndIndex).clear();
                     segments.addAll(basicPwleStartIndex, fallbackSegments);
                     pwleToWaveformConverted = true;
@@ -260,17 +262,23 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
     }
 
     private static final class WaveformTransitionPoint {
-        final int time;
+        final long time;
         final float amplitude;
 
-        WaveformTransitionPoint(int time, float amplitude) {
+        WaveformTransitionPoint(long time, float amplitude) {
             this.time = time;
             this.amplitude = amplitude;
         }
     }
 
     private List<VibrationEffectSegment> basicPwleToWaveformFallback(
-            List<BasicPwleSegment> basicPwleSegments, VibratorInfo info) {
+            List<BasicPwleSegment> basicPwleSegments, VibratorInfo info,
+            VibrationFallbackTracker tracker) {
+
+        // 1. Duration Truncation Setup: Limit the overall fallback duration to protect system
+        // resources from excessively long calculations. The limit is based on the theoretical
+        // maximum duration of a fully supported PWLE composition (max size * max duration).
+        long maxDuration = getOverallFallbackDurationLimitMs(info);
 
         float q = info.getQFactor();
         if (Float.isNaN(q) || q <= 0f) {
@@ -279,71 +287,111 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
         float invQ = 1f / q;
 
         List<WaveformTransitionPoint> detectedSteps = new ArrayList<>();
-        int accumulatedDuration = 0;
 
-        // 1. Initial point & type check
+        // 2. JND Step Detection: Detect JND (Just Noticeable Difference) transition points.
+        // We start by adding the initial transition point at t=0 based on the first segment.
         BasicPwleSegment firstPwleSegment = basicPwleSegments.get(0);
-        float initialAmplitude =
-                generateAmplitudePerSharpness(
-                        firstPwleSegment.getStartIntensity(),
-                        firstPwleSegment.getStartSharpness(), invQ);
+        float initialAmplitude = generateAmplitude(
+                firstPwleSegment.getStartIntensity(), firstPwleSegment.getStartSharpness(), invQ);
         detectedSteps.add(new WaveformTransitionPoint(0, initialAmplitude));
 
-        // 2. Interpolation and step detection
+        boolean truncated = false;
+        long originalTotalDuration = 0;
         for (BasicPwleSegment segment : basicPwleSegments) {
-            int duration = (int) segment.getDuration();
-            if (duration == 0) {
+            originalTotalDuration += segment.getDuration();
+        }
+
+        // Run the interpolation loop: Interpolate segments into 1ms steps, converting
+        // intensity/sharpness to amplitude, and detect transition points while enforcing
+        // the overall duration limit.
+        long accumulatedDuration = 0;
+        for (BasicPwleSegment segment : basicPwleSegments) {
+            long segmentDuration = segment.getDuration();
+            long allowedDuration = segmentDuration;
+
+            if (segmentDuration > maxDuration - accumulatedDuration) {
+                allowedDuration = maxDuration - accumulatedDuration;
+                truncated = true;
+                if (allowedDuration <= 0) {
+                    break;
+                }
+            }
+
+            int numSteps = (int) (segmentDuration / PWLE_FALLBACK_STEP_MS);
+            if (numSteps == 0) {
                 continue;
             }
-            int numSteps = duration / PWLE_FALLBACK_STEP_MS;
+            int allowedSteps = (int) (allowedDuration / PWLE_FALLBACK_STEP_MS);
 
             float startIntensity = segment.getStartIntensity();
             float startSharpness = segment.getStartSharpness();
             float deltaIntensity = segment.getEndIntensity() - startIntensity;
             float deltaSharpness = segment.getEndSharpness() - startSharpness;
 
-            int stepTime = accumulatedDuration; // Start time of the segment
+            long stepTime = accumulatedDuration; // Start time of the segment
             float invNumSteps = 1.0f / numSteps;
             float intensityStep = deltaIntensity * invNumSteps;
             float sharpnessStep = deltaSharpness * invNumSteps;
-            for (int stepIdx = 0; stepIdx <= numSteps; stepIdx++) {
+            for (int stepIdx = 0; stepIdx <= allowedSteps; stepIdx++) {
                 float stepIntensity = startIntensity + stepIdx * intensityStep;
                 float stepSharpness = startSharpness + stepIdx * sharpnessStep;
-                float amplitude = generateAmplitudePerSharpness(stepIntensity, stepSharpness, invQ);
+                float amplitude = generateAmplitude(stepIntensity, stepSharpness, invQ);
 
-                detectAndAddStep(stepTime, amplitude, detectedSteps, stepIdx, numSteps);
+                detectAndAddStep(stepTime, amplitude, detectedSteps, stepIdx, allowedSteps);
                 stepTime += PWLE_FALLBACK_STEP_MS;
             }
-            accumulatedDuration += duration;
+            accumulatedDuration += allowedDuration;
+
+            if (truncated) {
+                break;
+            }
         }
 
-        // 3. Shift points to midpoints and generate staircase
+        if (truncated) {
+            tracker.recordTruncation(originalTotalDuration, maxDuration);
+        }
+
+        // 3. JND Midpoint Shifting: Convert the detected transition points into a staircase
+        // of StepSegments. We shift the step boundaries to the midpoints between consecutive
+        // transition points to center the JND steps and ensure a smoother perceptual ramp.
         List<VibrationEffectSegment> staircase = new ArrayList<>();
         int stepCount = detectedSteps.size();
         if (stepCount <= 1) {
             return staircase;
         }
 
-        int prevRoundedBoundary = detectedSteps.get(0).time;
+        long prevRoundedBoundary = detectedSteps.get(0).time;
         for (int stepIndex = 0; stepIndex < stepCount; stepIndex++) {
             float currentAmplitude = detectedSteps.get(stepIndex).amplitude;
-            int currentRoundedBoundary =
-                    (int)
-                            Math.rint(
-                                    stepIndex == stepCount - 1
-                                            ? detectedSteps.get(stepIndex).time
-                                            : (detectedSteps.get(stepIndex).time
-                                                            + detectedSteps.get(stepIndex + 1).time)
-                                                    / 2.0);
-            int duration = currentRoundedBoundary - prevRoundedBoundary;
+            long currentPointTime = detectedSteps.get(stepIndex).time;
+            long nextPointTime = (stepIndex == stepCount - 1)
+                    ? currentPointTime
+                    : detectedSteps.get(stepIndex + 1).time;
+            long currentRoundedBoundary =
+                    (long) Math.rint((currentPointTime + nextPointTime) / 2.0);
+            long duration = currentRoundedBoundary - prevRoundedBoundary;
             staircase.add(
                     new StepSegment(
                             Math.round(currentAmplitude * 1000f) / 1000f, // Round to 3 decimals
-                            duration));
+                            (int) duration));
             prevRoundedBoundary = currentRoundedBoundary;
         }
 
-        // 4. Amplitude control fix for 0 amplitude
+        // 4. Append truncated silence: If the effect was truncated by the duration limit,
+        // we append a silent (amplitude = 0) StepSegment for the remaining duration.
+        // This preserves the original timeline and total duration of the effect.
+        if (truncated) {
+            long remainingDuration = originalTotalDuration - accumulatedDuration;
+            if (remainingDuration > 0) {
+                int cappedRemainingDuration = (int) Math.min(
+                        remainingDuration, (long) Integer.MAX_VALUE);
+                staircase.add(new StepSegment(0f, cappedRemainingDuration));
+            }
+        }
+
+        // 5. Zero-Amplitude Hardware Fix: On devices with amplitude control, very short
+        // zero-amplitude steps (pauses) can cause clicking or hardware latency. We replace
+        // these short pauses (<= 30ms) with a tiny non-zero amplitude to keep the hardware active.
         if (info.hasAmplitudeControl()) {
             for (int stepIndex = 0; stepIndex < staircase.size(); stepIndex++) {
                 if (stepIndex != 0 && stepIndex != staircase.size() - 1) {
@@ -361,7 +409,8 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             }
         }
 
-        // Restore start time on the first segment
+        // Restore the original vibration start time (if anchored) onto the first segment
+        // of the generated staircase to preserve the timeline alignment.
         long pwleStartTime = firstPwleSegment.getStartTimeMillis();
         if (pwleStartTime >= 0 && !staircase.isEmpty()) {
             VibrationEffectSegment firstStaircaseSegment = staircase.get(0);
@@ -484,7 +533,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
      * @param numSteps The total number of steps in the current PWLE segment.
      */
     private static void detectAndAddStep(
-            int time,
+            long time,
             float amplitude,
             List<WaveformTransitionPoint> detectedSteps,
             int stepIdx,
@@ -492,7 +541,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
 
         WaveformTransitionPoint prevKeptPoint = detectedSteps.get(detectedSteps.size() - 1);
         float prevKeptAmplitude = prevKeptPoint.amplitude;
-        int prevKeptTime = prevKeptPoint.time;
+        long prevKeptTime = prevKeptPoint.time;
 
         float dbDiff =
                 Math.abs(
@@ -519,7 +568,7 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
         }
     }
 
-    private static float generateAmplitudePerSharpness(
+    private static float generateAmplitude(
             float intensity, float sharpness, float invQ) {
         float sharpnessRatio = sharpness * INV_RESONANT_SHARPNESS_RATIO;
         float sharpnessRatio2 = sharpnessRatio * sharpnessRatio;
@@ -542,5 +591,17 @@ final class VibrationFallbackAdapter implements VibrationSegmentsAdapter {
             return info.isEffectSupported(prebaked.getEffectId()) == VIBRATION_EFFECT_SUPPORT_YES;
         }
         return segment.areVibrationFeaturesSupported(info);
+    }
+
+    private static long getOverallFallbackDurationLimitMs(VibratorInfo info) {
+        int maxEnvelopeSize = info.getMaxEnvelopeEffectSize();
+        if (maxEnvelopeSize <= 0) {
+            maxEnvelopeSize = FALLBACK_MAX_ENVELOPE_SIZE;
+        }
+        long maxControlPointDuration = info.getMaxEnvelopeEffectControlPointDurationMillis();
+        if (maxControlPointDuration <= 0) {
+            maxControlPointDuration = FALLBACK_MAX_ENVELOPE_CONTROL_POINT_DURATION_MILLIS;
+        }
+        return (long) maxEnvelopeSize * maxControlPointDuration;
     }
 }

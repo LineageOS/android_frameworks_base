@@ -502,7 +502,6 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
 
     void onSystemReady() {
         mLaunchParamsPersister.onSystemReady();
-        mBalController.onSystemReady();
         registerHomeRoleObserver();
     }
 

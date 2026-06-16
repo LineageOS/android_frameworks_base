@@ -21,9 +21,9 @@ import static com.google.common.truth.Truth.assertThat;
 import android.platform.test.annotations.DisabledOnRavenwood;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.platform.test.flag.junit.FlagsParameterization;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.FrameworksBaseTrackEventLite;
 import com.android.internal.FrameworksBaseTrackEventLite.AndroidMessageQueue;
@@ -47,11 +47,7 @@ import perfetto.protos.TrackDescriptorOuterClass;
 import perfetto.protos.TrackEventConfigOuterClass;
 import perfetto.protos.TrackEventOuterClass;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
-
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -72,23 +68,11 @@ import java.util.concurrent.TimeUnit;
  * boot flag value will be run. The test output allows you to verify that you are running the
  * correct version.
  */
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(AndroidJUnit4.class)
 @DisabledOnRavenwood
 public class PerfettoTraceMessageQueueTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(
-                android.os.Flags.FLAG_PERFETTO_SDK_TRACING_V3);
-    }
-
-    @Rule public SetFlagsRule mSetFlagsRule;
-
-    public PerfettoTraceMessageQueueTest(FlagsParameterization flags) {
-        mSetFlagsRule = new SetFlagsRule(flags);
-    }
 
     private static final int MESSAGE = 1234567;
     private static final int MESSAGE_DELAYED = 7654321;
@@ -105,8 +89,6 @@ public class PerfettoTraceMessageQueueTest {
         PerfettoCategories.registerCategories();
     }
 
-    private boolean mPerfettoV3FlagWhenRunning = false;
-
     @Before
     public void setUp() {
         mCategoryNames.clear();
@@ -115,11 +97,6 @@ public class PerfettoTraceMessageQueueTest {
 
     @Test
     public void testMessageQueue() throws Exception {
-        // Only run tests if tracing is enabled
-        if (!android.os.Flags.perfettoSdkTracingV3()) {
-            return;
-        }
-
         final String mqReceiverThreadName = "mq_test_thread";
         final String mqSenderThreadName = Thread.currentThread().getName();
         final HandlerThread thread = new HandlerThread(mqReceiverThreadName);
@@ -128,15 +105,9 @@ public class PerfettoTraceMessageQueueTest {
         final CountDownLatch latch = new CountDownLatch(1);
 
         byte[] mqTraceConfig = getTraceConfig("mq").toByteArray();
-        PerfettoTrace.Session session = null;
-        com.android.internal.dev.perfetto.sdk.PerfettoTrace.Session sessionV3 = null;
-        if (mPerfettoV3FlagWhenRunning) {
-            sessionV3 =
-                    new com.android.internal.dev.perfetto.sdk.PerfettoTrace.Session(
-                            true, mqTraceConfig);
-        } else {
-            session = new PerfettoTrace.Session(true, mqTraceConfig);
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace.Session sessionV3 =
+                new com.android.internal.dev.perfetto.sdk.PerfettoTrace.Session(
+                        true, mqTraceConfig);
 
         final int expectedSendeventsCount = 5;
         final int expectedReceivedEventsCount = 4;
@@ -156,12 +127,7 @@ public class PerfettoTraceMessageQueueTest {
         ExtensionRegistryLite registry = ExtensionRegistryLite.newInstance();
         FrameworksBaseTrackEventLite.registerAllExtensions(registry);
 
-        byte[] traceData;
-        if (mPerfettoV3FlagWhenRunning) {
-            traceData = sessionV3.close();
-        } else {
-            traceData = session.close();
-        }
+        byte[] traceData = sessionV3.close();
         TraceOuterClass.Trace trace = TraceOuterClass.Trace.parseFrom(traceData, registry);
 
         int counterCount = 0;

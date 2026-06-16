@@ -436,10 +436,10 @@ public class WindowlessWindowManager implements IWindowSession {
     @Override
     public int relayout(IWindow window, WindowManager.LayoutParams inAttrs,
             int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int lastSyncSeqId, WindowRelayoutResult outRelayoutResult, SurfaceControl outSurface) {
+            int lastSyncSeqId, SurfaceControl surface, WindowRelayoutResult outRelayoutResult) {
         final ClientWindowFrames outFrames;
         final MergedConfiguration outMergedConfiguration;
-        final SurfaceControl outSurfaceControl = outSurface;
+        final SurfaceControl outSurfaceControl = surface;
         final InsetsState outInsetsState;
         final InsetsSourceControl.Array outActiveControls;
         if (outRelayoutResult != null) {
@@ -555,24 +555,6 @@ public class WindowlessWindowManager implements IWindowSession {
 
     @Override
     public void relayoutAsync(IWindow window, WindowManager.LayoutParams inAttrs,
-            int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int lastSyncSeqId) {
-        relayoutInner(window, inAttrs, requestedWidth, requestedHeight, viewFlags, flags, seq,
-                lastSyncSeqId, null /* outFrames */, null /* outMergedConfiguration */,
-                null /* outSurfaceControl */, null /* outInsetsState */,
-                null /* outActiveControls */);
-    }
-
-    @Override
-    public int relayout2(IWindow window, WindowManager.LayoutParams inAttrs,
-            int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int lastSyncSeqId, SurfaceControl surface, WindowRelayoutResult outRelayoutResult) {
-        return relayout(window, inAttrs, requestedWidth, requestedHeight, viewFlags, flags, seq,
-                lastSyncSeqId, outRelayoutResult, surface);
-    }
-
-    @Override
-    public void relayoutAsync2(IWindow window, WindowManager.LayoutParams inAttrs,
             int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
             int lastSyncSeqId, SurfaceControl surfaceControl) {
         relayoutInner(window, inAttrs, requestedWidth, requestedHeight, viewFlags, flags, seq,

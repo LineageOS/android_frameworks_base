@@ -32,9 +32,7 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
 
     /** Register the [RECOMPOSITION_CATEGORY] with the Perfetto sdk. */
     fun register() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            RECOMPOSITION_CATEGORY.register()
-        }
+        RECOMPOSITION_CATEGORY.register()
     }
 
     override fun beginSection(
@@ -43,11 +41,9 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
         flowIds: LongArray,
         terminatingFlowIds: LongArray,
     ) {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.begin(RECOMPOSITION_CATEGORY, sectionName)
-                .with(flowIds, terminatingFlowIds, debugInfo)
-                .emit()
-        }
+        PerfettoTrace.begin(RECOMPOSITION_CATEGORY, sectionName)
+            .with(flowIds, terminatingFlowIds, debugInfo)
+            .emit()
     }
 
     override fun instantEvent(
@@ -56,21 +52,17 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
         flowIds: LongArray,
         terminatingFlowIds: LongArray,
     ) {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.expensiveDebugCallStack(
-                    RECOMPOSITION_CATEGORY,
-                    sectionName,
-                    stackTraceElements,
-                )
-                .with(flowIds, terminatingFlowIds)
-                .emit()
-        }
+        PerfettoTrace.expensiveDebugCallStack(
+                RECOMPOSITION_CATEGORY,
+                sectionName,
+                stackTraceElements,
+            )
+            .with(flowIds, terminatingFlowIds)
+            .emit()
     }
 
     override fun endSection() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.end(RECOMPOSITION_CATEGORY).emit()
-        }
+        PerfettoTrace.end(RECOMPOSITION_CATEGORY).emit()
     }
 
     private fun PerfettoTrackEventBuilder.with(
@@ -86,6 +78,5 @@ object PerfettoSdkTracer : RecompositionStateTracingObserver.Tracer {
         return this
     }
 
-    override fun isEnabled(): Boolean =
-        android.os.Flags.perfettoSdkTracingV3() && RECOMPOSITION_CATEGORY.isEnabled
+    override fun isEnabled(): Boolean = RECOMPOSITION_CATEGORY.isEnabled
 }

@@ -1246,7 +1246,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     boolean showSurfaceOnCreation() {
         // The visibility of WindowState's surface will be set by WindowStateAnimator if the client
         // owns its surface.
-        return !WindowManager.useClientSurface();
+        return false;
     }
 
     void updateTrustedOverlay() {
@@ -2944,9 +2944,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
             }
             if (!isVisibleByPolicy()) {
                 mWinAnimator.hide(getPendingTransaction(), "checkPolicyVisibilityChange");
-                if (!WindowManager.useClientSurface() && mSurfaceControl != null) {
-                    getPendingTransaction().hide(mSurfaceControl);
-                }
                 if (isFocused()) {
                     ProtoLog.i(WM_DEBUG_FOCUS_LIGHT,
                             "setAnimationLocked: setting mFocusMayChange true");
@@ -3219,9 +3216,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         }
         setPolicyVisibilityFlag(LEGACY_POLICY_VISIBILITY);
         mLegacyPolicyVisibilityAfterAnim = true;
-        if (!WindowManager.useClientSurface() && mSurfaceControl != null) {
-            getPendingTransaction().show(mSurfaceControl);
-        }
         if (doAnimation) {
             mWinAnimator.applyAnimationLocked(TRANSIT_ENTER, true);
         }
@@ -3281,9 +3275,6 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
                 ProtoLog.i(WM_DEBUG_FOCUS_LIGHT,
                         "WindowState.hideLw: setting mFocusMayChange true");
                 mWmService.mFocusMayChange = true;
-            }
-            if (!WindowManager.useClientSurface() && mSurfaceControl != null) {
-                getPendingTransaction().hide(mSurfaceControl);
             }
         }
         if (mControllableInsetProvider != null) {
@@ -3474,8 +3465,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         try {
             if (DEBUG_VISIBILITY) Slog.v(TAG,
                     "Setting visibility of " + this + ": " + clientVisible);
-            final int seqId = clientVisible
-                    && (!mLastConfigReportedToClient || !WindowManager.useClientSurface())
+            final int seqId = clientVisible && !mLastConfigReportedToClient
                     ? incrementSeqForRelayout() : -1;
             if (Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER)) {
                 Trace.instant(TRACE_TAG_WINDOW_MANAGER, "wm.sendAppVis_" + getWindowTag()
@@ -3602,8 +3592,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     // various indicators of whether the client has released the surface.
     // This is in general unsafe, and most callers should use {@link #destroySurface}
     void destroySurfaceUnchecked() {
-        if (WindowManager.useClientSurface()
-                && (mInRelayout || mWmService.mAnimator.isAnimationScheduled())) {
+        if (mInRelayout || mWmService.mAnimator.isAnimationScheduled()) {
             // Use pending transaction if it will be applied with next vsync. This prevents the
             // same surface from being attached again due to pending reparent operations.
             mWinAnimator.destroySurfaceLocked(getPendingTransaction());
@@ -4817,8 +4806,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
 
         // Force the show in the next prepareSurfaceLocked() call.
         mWinAnimator.mLastAlpha = -1;
-        if (com.android.window.flags.Flags.showImeLayeringTargetWhenAdding()
-                && WindowManager.useClientSurface()) {
+        if (com.android.window.flags.Flags.showImeLayeringTargetWhenAdding()) {
             // The alpha could be set to 0 when adding a window which is IME layering target.
             mWinAnimator.mAlpha = mAttrs.alpha;
         }
@@ -6133,7 +6121,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
     void setViewVisibility(int viewVisibility) {
         mViewVisibility = viewVisibility;
 
-        if (WindowManager.useClientSurface() && viewVisibility != View.VISIBLE) {
+        if (viewVisibility != View.VISIBLE) {
             mWindowFrames.clearForceReportingResized();
         }
         if (isPublicPresentation()
@@ -6486,7 +6474,7 @@ class WindowState extends WindowContainer<WindowState> implements WindowManagerP
         mDrawHandlers.removeAll(consumedHandlers);
         mWmService.mH.removeMessages(WINDOW_STATE_BLAST_SYNC_TIMEOUT, this);
         if (applyHere) {
-            if (WindowManager.useClientSurface() && !mHasSurface && mSurfaceControl != null) {
+            if (!mHasSurface && mSurfaceControl != null) {
                 // This is consuming draw handlers when destroying client surface (from
                 // destroySurfaceUnchecked). Hide the container surface immediately to prevent old
                 // content from showing if the window becomes visible in a short time.

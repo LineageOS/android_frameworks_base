@@ -1361,6 +1361,16 @@ flag {
 }
 
 flag {
+    name: "exit_desktop_on_keyguard_occlude_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Exit desktop mode when keyguard occluding task changed to a non-desktop task to prevent UI overlap."
+    bug: "514879725"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fallback_wallpaper_dim_amount_bugfix"
     namespace: "lse_desktop_experience"
     description: "Handle the fallback wallpaper when applying dim amount on external displays"

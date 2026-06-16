@@ -2169,6 +2169,33 @@ class Linker {
       return 1;
     }
 
+    if (included_feature_base_) {
+      const std::string& base_package = *included_feature_base_;
+      for (const auto& package : final_table_.packages) {
+        for (const auto& type : package->types) {
+          if (type->named_type.type == ResourceType::kAttr) {
+            for (const auto& entry : type->entries) {
+              ResourceName base_attr_name(base_package, ResourceType::kAttr, entry->name);
+              const SymbolTable::Symbol* symbol =
+                  context_->GetExternalSymbols()->FindByName(base_attr_name);
+              if (symbol != nullptr) {
+                android::Source source;
+                if (!entry->values.empty()) {
+                  source = entry->values[0]->value->GetSource();
+                }
+                context_->GetDiagnostics()->Warn(
+                    android::DiagMessage(source)
+                    << "attribute '" << entry->name << "' already defined in base package '"
+                    << base_package << "'. Did you mean to reference '"
+                    << base_package << ":" << entry->name
+                    << "' instead of declaring a new attribute?");
+              }
+            }
+          }
+        }
+      }
+    }
+
     if (context_->GetPackageType() != PackageType::kStaticLib) {
       PrivateAttributeMover mover;
       if (context_->GetPackageId() == kAndroidPackageId &&

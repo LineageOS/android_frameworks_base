@@ -25,9 +25,11 @@ import android.os.RemoteException
 import android.provider.Settings
 import android.util.Log
 import android.util.SparseArray
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint
 import androidx.annotation.MainThread
+import androidx.annotation.VisibleForTesting
 import com.android.internal.inputmethod.IImeSwitcherMenu
 import com.android.internal.inputmethod.IImeSwitcherMenuListener
 import com.android.internal.inputmethod.ImeSwitcherMenuItemSafeList
@@ -49,6 +51,11 @@ import java.io.PrintWriter
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 /**
  * Repository interface to send and receive IPCs to System Server, for calls related to the IME
@@ -77,6 +84,21 @@ interface ImeSwitcherMenuRepository {
      * @param listener the listener to unregister.
      */
     fun unregisterModelChangeListener(listener: ModelChangeListener)
+
+    /**
+     * Tracks ID of the display where the user's IME Switcher Menu with StatusBar chip entry point
+     * is being shown. [Display.INVALID_DISPLAY] indicates that the user's IME Switcher Menu with
+     * StatusBar chip entry point is not being shown.
+     *
+     * @param userId The ID of the user whose IME Switcher Menu's status needs to be tracked.
+     */
+    // IME Switcher Menu's visibility status is sent to IMF (via notifyVisibilityChanged) then
+    // canonically maintained there, not here in SystemUI (internal UI impl). For expediency, the
+    // raw status is tracked here, as workaround for highlight of ImeIndicator chip (LaunchChip
+    // opening the Menu as if it were a StatusBar popup), to mimic PopupChip behaviour.
+    // TODO: b/518638459 - Migrate ImeIndicator chip to become a PopupChip embedding
+    // IME Switcher Menu, once the latter is embeddable, then dismantle this workaround.
+    fun statusBarChipImeSwitcherMenuDisplayId(@UserIdInt userId: Int): Flow<Int>
 
     /**
      * Notifies when the IME Switcher Menu visibility changed for the given user on the given
@@ -127,6 +149,14 @@ constructor(
     /** The stored models for each userId. */
     private val models = SparseArray<ImeSwitcherMenuModel>()
 
+    /**
+     * Flow of userId->displayId mappings indicating the display where each user's IME Switcher Menu
+     * with StatusBar chip entry point is visible. Absence of an entry for a userId indicates that
+     * the user's IME Switcher Menu with StatusBar chip entry point is not visible.
+     */
+    private val userIdsToDisplayIdsWithStatusBarChipPickersVisible =
+        MutableStateFlow(SparseArray<Int>())
+
     /** The listeners to be notified when the model tied to a user has changed. */
     private val modelChangeListeners = CopyOnWriteArrayList<ModelChangeListener>()
 
@@ -160,12 +190,29 @@ constructor(
         modelChangeListeners.remove(listener)
     }
 
+    override fun statusBarChipImeSwitcherMenuDisplayId(@UserIdInt userId: Int): Flow<Int> {
+        return userIdsToDisplayIdsWithStatusBarChipPickersVisible
+            .map { it[userId] ?: Display.INVALID_DISPLAY }
+            .distinctUntilChanged()
+    }
+
     override fun notifyVisibilityChanged(visible: Boolean, displayId: Int, @UserIdInt userId: Int) {
-        // Even when !visible, the model should NOT be nullified via updateModel(), as that could
-        // introduce race condition in multi-display scenarios, e.g. during cross-display transfer
-        // of IME Picker with brief !visible moment in between (see b/519471097 for details). Other
-        // race conditions potentially induced by the model remaining non-null, e.g. causing IME
-        // Picker to re-open unexpectedly had better be handled via other means.
+        // Even when !visible, the model should NOT be nullified via updateModelInternal(), as that
+        // could introduce race condition in multi-display scenarios, e.g. during cross-display
+        // transfer of IME Picker with brief !visible moment in between (see b/519471097 for
+        // details). Other race conditions potentially induced by the model remaining non-null, e.g.
+        // causing IME Picker to re-open unexpectedly had better be handled via other means.
+
+        // Also tracks info here, besides the canonical in IMF (received via onVisibilityChanged
+        // below, then tracked & used in IMF). Used as workaround for highlight of IME StatusBar
+        // LaunchChip (that opens IME Picker as if it were a popup), to mimic PopupChip behaviour.
+        userIdsToDisplayIdsWithStatusBarChipPickersVisible.update { it ->
+            it.clone().apply {
+                if (visible && models[userId]?.hasStatusBarChipEntryPoint() == true)
+                    put(userId, displayId)
+                else remove(userId)
+            }
+        }
 
         try {
             systemServerListener?.onVisibilityChanged(visible, displayId, userId)
@@ -209,7 +256,8 @@ constructor(
      * @param userId the ID of the user whose model to update.
      * @param model the new model, or `null` if the model was removed.
      */
-    private fun updateModel(@UserIdInt userId: Int, model: ImeSwitcherMenuModel?) {
+    @VisibleForTesting
+    fun updateModelInternal(@UserIdInt userId: Int, model: ImeSwitcherMenuModel?) {
         val current = models[userId]
         if (current != model) {
             if (model != null) {
@@ -246,12 +294,12 @@ constructor(
                         entryPoint,
                         displayId,
                     )
-                updateModel(userId, model)
+                updateModelInternal(userId, model)
             }
         }
 
         override fun hide(@UserIdInt userId: Int) {
-            mainExecutor.execute { updateModel(userId, null) }
+            mainExecutor.execute { updateModelInternal(userId, null) }
         }
 
         override fun registerListener(listener: IImeSwitcherMenuListener) {
@@ -276,7 +324,7 @@ constructor(
                             selectedImeSettingsIntent = selectedImeSettingsIntent,
                         )
 
-                    updateModel(userId, newModel)
+                    updateModelInternal(userId, newModel)
                 }
             }
         }

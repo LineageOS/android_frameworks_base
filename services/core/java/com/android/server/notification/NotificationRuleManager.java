@@ -92,6 +92,7 @@ import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -113,6 +114,8 @@ public class NotificationRuleManager {
     private NotificationManagerPrivate mNmPrivate;
     private UserManagerInternal mUmInternal;
     PackageManagerInternal mPmInternal;
+
+    Clock mClock;
 
     // tags and attributes for persistence
     private final int mVersion = 1;
@@ -142,11 +145,13 @@ public class NotificationRuleManager {
             new ArrayMap<>();
 
 
-    public NotificationRuleManager(Context context, NotificationManagerPrivate nmPrivate) {
+    public NotificationRuleManager(Context context, NotificationManagerPrivate nmPrivate,
+            Clock clock) {
         mContext = context;
         mNmPrivate = nmPrivate;
         mUmInternal = LocalServices.getService(UserManagerInternal.class);
         mPmInternal = LocalServices.getService(PackageManagerInternal.class);
+        mClock = clock;
     }
 
     // for bugreports
@@ -189,7 +194,7 @@ public class NotificationRuleManager {
                     if (targetUser != USER_ALL) {
                         try {
                             NotificationRule rule = NotificationRule.readXml(parser, forRestore,
-                                    mContext);
+                                    userId, mClock.millis(), mContext);
                             List<NotificationRule> rulesForUser =
                                     mNotificationRules.getOrDefault(targetUser, new ArrayList<>());
                             // the static bundle rule might already exist if we're upgrading

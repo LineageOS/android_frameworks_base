@@ -17,7 +17,9 @@
 package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.content.ClipData;
 import android.content.Context;
 import com.android.server.SystemService;
 
@@ -43,6 +45,13 @@ public final class DataLeakPreventionService {
         public void onDataLeakPreventionPolicyChanged(
                 int userId, @NonNull DataLeakPrevention policy) {
             // TODO: Implement policy change handling.
+        }
+
+        @Override
+        public boolean isDragAndDropAllowed(
+                int sourceUid, int targetUid, @Nullable ClipData clipData) {
+            // TODO: Implement drag/drop handling.
+            return true;
         }
     }
 

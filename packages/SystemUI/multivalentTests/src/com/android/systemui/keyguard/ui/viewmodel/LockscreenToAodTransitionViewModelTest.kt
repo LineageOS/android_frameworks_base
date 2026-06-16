@@ -38,8 +38,10 @@ import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.testKosmos
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -205,10 +207,11 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
             values.forEach { assertThat(it).isEqualTo(0f) }
         }
 
-    private fun shadeExpanded(expanded: Boolean) {
+    private suspend fun shadeExpanded(expanded: Boolean) {
         if (expanded) {
             shadeTestUtil.setQsExpansion(1f)
-            assertThat(kosmos.shadeInteractor.isAnyFullyExpanded.value).isTrue()
+            // Some slower devices are failing here. The flow doesn't update fast enough
+            withTimeout(1000L) { kosmos.shadeInteractor.isAnyFullyExpanded.first { it == true } }
         } else {
             keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
             shadeTestUtil.setQsExpansion(0f)

@@ -22,12 +22,14 @@ import static android.view.WindowInsets.Type.captionBar;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG;
 
 import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.EVENT_CONFIG;
+import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.EVENT_DESTROY;
 import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.EVENT_HIDE;
 import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.EVENT_SHOW;
 import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.eventToString;
 import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.cts.input.injectinputinprocess.InjectInputInProcessKt.clickOnViewCenter;
 import static com.android.internal.inputmethod.InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR;
+import static com.android.internal.inputmethod.InputMethodNavButtonFlags.IME_SWITCHER_BUTTON_ENABLED;
 import static com.android.internal.inputmethod.InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -51,6 +53,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.provider.Settings;
@@ -58,11 +61,16 @@ import android.server.wm.DumpOnFailure;
 import android.server.wm.LockScreenSession;
 import android.server.wm.WindowManagerStateHelper;
 import android.util.Log;
+import android.view.InputChannel;
+import android.view.InputDevice;
+import android.view.InputEventSender;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
 import android.view.WindowManagerGlobal;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethod;
 import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
@@ -82,6 +90,8 @@ import com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapper.Even
 import com.android.apps.inputmethod.simpleime.testing.TestActivity;
 import com.android.compatibility.common.util.GestureNavSwitchHelper;
 import com.android.compatibility.common.util.SystemUtil;
+import com.android.cts.input.MotionEventBuilder;
+import com.android.cts.input.PointerBuilder;
 
 import org.junit.After;
 import org.junit.Before;
@@ -92,6 +102,7 @@ import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
@@ -1502,7 +1513,9 @@ public class InputMethodServiceTest {
      * @param enable whether the IME nav bar and IME Switcher button are drawn.
      */
     private void setDrawsImeNavBarAndImeSwitcherButton(boolean enable) {
-        final int flags = enable ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_BUTTON : 0;
+        final int flags = enable
+                ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_BUTTON | IME_SWITCHER_BUTTON_ENABLED
+                : 0;
         mInputMethodService.getInputMethodInternal().onNavButtonFlagsChanged(flags);
     }
 
@@ -1519,6 +1532,82 @@ public class InputMethodServiceTest {
             controller.show(captionBar());
         } else {
             controller.hide(captionBar());
+        }
+    }
+
+    private static class TestInputEventSender extends InputEventSender {
+        TestInputEventSender(InputChannel channel, Looper looper) {
+            super(channel, looper);
+        }
+    }
+
+    /**
+     * Verifies that when the service is destroyed via {@link InputMethodService#onDestroy()},
+     * any active stylus handwriting session is immediately finished and its event receiver is
+     * disposed.
+     */
+    @Test
+    public void testOnDestroy_finishesStylusHandwriting() throws Exception {
+        waitUntilActivityReadyForInputInjection(mActivity);
+
+        // Start an active handwriting session
+        final InputChannel[] channels = InputChannel.openInputChannelPair("test");
+        final InputChannel serverChannel = channels[0];
+        final InputChannel clientChannel = channels[1];
+        final TestInputEventSender sender =
+                new TestInputEventSender(clientChannel, Looper.getMainLooper());
+        try {
+            mInstrumentation.runOnMainSync(() -> {
+                InputMethod inputMethod =
+                        mInputMethodService.getInputMethodInternal();
+                inputMethod.initInkWindow();
+                inputMethod.startStylusHandwriting(
+                        1 /* requestId */, serverChannel, new ArrayList<>());
+            });
+
+            // Wait for InkWindow to become visible
+            eventually(() -> {
+                assertWithMessage("Ink window should be visible")
+                        .that(mInputMethodService.getStylusHandwritingWindow() != null
+                                && mInputMethodService.getStylusHandwritingWindow()
+                                                .getDecorView()
+                                                .getVisibility()
+                                        == View.VISIBLE)
+                        .isTrue();
+            });
+
+            // Set up latch to wait for onDestroy
+            final CountDownLatch destroyLatch = new CountDownLatch(1);
+            mInputMethodService.setCountDownLatchForTesting(destroyLatch, EVENT_DESTROY);
+
+            executeShellCommand("ime disable " + mInputMethodId);
+
+            // Wait for onDestroy to be called
+            assertWithMessage("IME should be destroyed")
+                    .that(destroyLatch.await(EXPECT_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+                    .isTrue();
+
+            // Verify that the ink window is nullified/destroyed
+            assertWithMessage("Ink window should be null after onDestroy")
+                    .that(mInputMethodService.getStylusHandwritingWindow())
+                    .isNull();
+
+            // Publishing an event will now fail because onDestroy() explicitly disposed the
+            // receiver peer.
+            final MotionEvent testEvent2 =
+                    new MotionEventBuilder(
+                            MotionEvent.ACTION_MOVE, InputDevice.SOURCE_TOUCHSCREEN)
+                            .pointer(new PointerBuilder(0, MotionEvent.TOOL_TYPE_FINGER)
+                                            .x(10f)
+                                            .y(20f))
+                            .build();
+            assertWithMessage(
+                    "Publishing event should fail after onDestroy closes receiver peer")
+                    .that(sender.sendInputEvent(2 /* seq */, testEvent2))
+                    .isFalse();
+        } finally {
+            serverChannel.dispose();
+            sender.dispose();
         }
     }
 }

@@ -26,7 +26,6 @@ import com.android.server.LocalServices;
 
 public class PermissionBackupHelper extends BlobBackupHelper {
     private static final String TAG = "PermissionBackup";
-    private static final boolean DEBUG = false;
 
     // current schema of the backup state blob
     private static final int STATE_VERSION = 1;
@@ -47,13 +46,14 @@ public class PermissionBackupHelper extends BlobBackupHelper {
 
     @Override
     protected byte[] getBackupPayload(String key) {
-        if (DEBUG) {
-            Slog.d(TAG, "Handling backup of " + key);
-        }
+        Slog.i(TAG, "Handling backup of " + key + " for user " + mUserId);
         try {
             switch (key) {
                 case KEY_PERMISSIONS:
-                    return mPermissionManager.backupRuntimePermissions(mUserId);
+                    byte[] payload = mPermissionManager.backupRuntimePermissions(mUserId);
+                    Slog.i(TAG, "Generated backup payload size: "
+                            + (payload != null ? payload.length + " bytes" : "null"));
+                    return payload;
 
                 default:
                     Slog.w(TAG, "Unexpected backup key " + key);
@@ -66,13 +66,14 @@ public class PermissionBackupHelper extends BlobBackupHelper {
 
     @Override
     protected void applyRestoredPayload(String key, byte[] payload) {
-        if (DEBUG) {
-            Slog.d(TAG, "Handling restore of " + key);
-        }
+        Slog.i(TAG, "Handling restore of " + key + " for user " + mUserId
+                + " (payload size: "
+                + (payload != null ? payload.length + " bytes" : "null") + ")");
         try {
             switch (key) {
                 case KEY_PERMISSIONS:
                     mPermissionManager.restoreRuntimePermissions(payload, mUserId);
+                    Slog.i(TAG, "Successfully applied restored payload for user " + mUserId);
                     break;
 
                 default:

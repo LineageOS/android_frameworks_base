@@ -150,5 +150,6 @@ public class GlobalSettings {
         Settings.Global.MINMODE_ACTIVE,
         Settings.Global.WATCH_RANGING_AVAILABLE,
         Settings.Global.Wearable.WEAR_SATELLITE_MODE_ENABLED,
+        Settings.Global.AIRPLANE_MODE_SYNC,
     };
 }

@@ -3521,13 +3521,12 @@ public class ActivityRecordTests extends WindowTestsBase {
         assertFalse(activity.isVisible());
         assertFalse("Reset draw state after committing invisible", mAppWindow.isDrawn());
         assertTrue("Set pending redraw hint", mAppWindow.setReportResizeHints());
-        if (WindowManager.useClientSurface()) {
-            // If the client updated to invisible, the redraw hint should be cleared to avoid extra
-            // resize when it becomes visible again.
-            mAppWindow.getWindowFrames().clearReportResizeHints();
-            mAppWindow.setViewVisibility(View.GONE);
-            assertFalse(mAppWindow.setReportResizeHints());
-        }
+
+        // If the client updated to invisible, the redraw hint should be cleared to avoid extra
+        // resize when it becomes visible again.
+        mAppWindow.getWindowFrames().clearReportResizeHints();
+        mAppWindow.setViewVisibility(View.GONE);
+        assertFalse(mAppWindow.setReportResizeHints());
 
         // Verify that an activity without windows becomes client-invisible immediately.
         final ActivityRecord noWindowApp = new ActivityBuilder(mAtm).setCreateTask(true).build();

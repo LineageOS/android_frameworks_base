@@ -288,39 +288,23 @@ class Session extends IWindowSession.Stub implements IBinder.DeathRecipient {
     }
 
     @Override
-    public int relayout(IWindow window, WindowManager.LayoutParams attrs,
+    public int relayout(@NonNull IWindow window, @Nullable WindowManager.LayoutParams attrs,
             int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int syncSeqId, WindowRelayoutResult outRelayoutResult, SurfaceControl outSurface) {
+            int syncSeqId, @Nullable SurfaceControl surface,
+            @Nullable WindowRelayoutResult outRelayoutResult) {
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, mRelayoutTag);
         int res = mService.relayoutWindow(this, window, attrs, requestedWidth,
-                requestedHeight, viewFlags, flags, seq, syncSeqId, outRelayoutResult, outSurface);
+                requestedHeight, viewFlags, flags, seq, syncSeqId, outRelayoutResult, surface);
         Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
         return res;
     }
 
     @Override
-    public int relayout2(@NonNull IWindow window, @Nullable WindowManager.LayoutParams attrs,
-            int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int syncSeqId, @Nullable SurfaceControl surface,
-            @Nullable WindowRelayoutResult outRelayoutResult) {
-        return relayout(window, attrs, requestedWidth, requestedHeight, viewFlags, flags, seq,
-                syncSeqId, outRelayoutResult, surface);
-    }
-
-    @Override
-    public void relayoutAsync(IWindow window, WindowManager.LayoutParams attrs,
-            int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
-            int lastSyncSeqId) {
-        relayout(window, attrs, requestedWidth, requestedHeight, viewFlags, flags, seq,
-                lastSyncSeqId, null /* outRelayoutResult */, null /* outSurface */);
-    }
-
-    @Override
-    public void relayoutAsync2(@NonNull IWindow window, @Nullable WindowManager.LayoutParams attrs,
+    public void relayoutAsync(@NonNull IWindow window, @Nullable WindowManager.LayoutParams attrs,
             int requestedWidth, int requestedHeight, int viewFlags, int flags, int seq,
             int lastSyncSeqId, @Nullable SurfaceControl surface) {
         relayout(window, attrs, requestedWidth, requestedHeight, viewFlags, flags, seq,
-                lastSyncSeqId, null /* outRelayoutResult */, surface);
+                lastSyncSeqId, surface, null /* outRelayoutResult */);
     }
 
     @Override

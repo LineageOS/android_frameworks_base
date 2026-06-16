@@ -471,8 +471,7 @@ public final class LooperDoctor {
     }
 
     private static boolean isMqTracingEnabled() {
-        return android.os.Flags.perfettoSdkTracingV3()
-                && PerfettoCategories.MQ_CATEGORY.isEnabled();
+        return PerfettoCategories.MQ_CATEGORY.isEnabled();
     }
 
     private static final VarHandle sThreadRef;

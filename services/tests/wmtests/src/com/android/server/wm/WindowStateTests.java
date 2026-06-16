@@ -762,13 +762,11 @@ public class WindowStateTests extends WindowTestsBase {
 
         // Verifies that the pending state is set if the removal uses pending transaction. The
         // state prevents misordering if sync transactions occur shortly after the removal.
-        if (WindowManager.useClientSurface()) {
-            final WindowState win2 = newWindowBuilder("win", TYPE_BASE_APPLICATION).build();
-            win2.mHasSurface = true;
-            win2.mInRelayout = true;
-            win2.destroySurfaceUnchecked();
-            assertEquals(WindowAnimator.PENDING_STATE_HAS_CHANGES, mWm.mAnimator.mPendingState);
-        }
+        final WindowState win2 = newWindowBuilder("win", TYPE_BASE_APPLICATION).build();
+        win2.mHasSurface = true;
+        win2.mInRelayout = true;
+        win2.destroySurfaceUnchecked();
+        assertEquals(WindowAnimator.PENDING_STATE_HAS_CHANGES, mWm.mAnimator.mPendingState);
     }
 
     @Test
@@ -2099,8 +2097,7 @@ public class WindowStateTests extends WindowTestsBase {
         final Session session = getTestSession();
         final ClientWindowFrames outFrames = new ClientWindowFrames();
         final MergedConfiguration outConfig = new MergedConfiguration();
-        final SurfaceControl clientSurfaceControl = WindowManager.useClientSurface()
-                ? mWm.mSurfaceControlFactory.get().build() : new SurfaceControl();
+        final SurfaceControl clientSurfaceControl = mWm.mSurfaceControlFactory.get().build();
         final InsetsState outInsetsState = new InsetsState();
         final InsetsSourceControl.Array outControls = new InsetsSourceControl.Array();
         final WindowRelayoutResult outRelayoutResult = new WindowRelayoutResult(outFrames,

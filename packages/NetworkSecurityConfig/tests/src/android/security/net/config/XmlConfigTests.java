@@ -20,12 +20,8 @@ import static android.security.Flags.FLAG_ENCRYPTED_CLIENT_HELLO_CONFIGURATION;
 import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_DISABLED;
 import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_ENABLED;
 import static android.security.NetworkSecurityPolicy.DOMAIN_ENCRYPTION_MODE_OPPORTUNISTIC;
-import static android.security.net.config.NetworkSecurityConfig.defaultDomainEncryptionMode;
-
-import static com.android.org.conscrypt.net.flags.Flags.FLAG_CERTIFICATE_TRANSPARENCY_DEFAULT_ENABLED;
 
 import static libcore.net.NetworkSecurityPolicy.CERTIFICATE_TRANSPARENCY_REASON_SDK_TARGET_DEFAULT_ENABLED;
-import static libcore.net.NetworkSecurityPolicy.CERTIFICATE_TRANSPARENCY_REASON_APP_OPT_IN;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -34,19 +30,18 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
-import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
-
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -608,7 +603,6 @@ public class XmlConfigTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_CERTIFICATE_TRANSPARENCY_DEFAULT_ENABLED)
     public void getCertificateTransparencyVerificationReason_post37_isSdkTargetDefaultEnabled()
             throws Exception {
         XmlConfigSource source = new XmlConfigSource(mContext, R.xml.ct_domains,
@@ -616,17 +610,6 @@ public class XmlConfigTests {
         ApplicationConfig appConfig = new ApplicationConfig(source);
 
         assertEquals(CERTIFICATE_TRANSPARENCY_REASON_SDK_TARGET_DEFAULT_ENABLED,
-                appConfig.getCertificateTransparencyVerificationReason(""));
-    }
-
-    @Test
-    @RequiresFlagsDisabled(FLAG_CERTIFICATE_TRANSPARENCY_DEFAULT_ENABLED)
-    public void getCertificateTransparencyVerificationReason_pre37_isAppOptIn() throws Exception {
-        XmlConfigSource source = new XmlConfigSource(mContext, R.xml.ct_domains,
-                TestUtils.makeApplicationInfo());
-        ApplicationConfig appConfig = new ApplicationConfig(source);
-
-        assertEquals(CERTIFICATE_TRANSPARENCY_REASON_APP_OPT_IN,
                 appConfig.getCertificateTransparencyVerificationReason(""));
     }
 

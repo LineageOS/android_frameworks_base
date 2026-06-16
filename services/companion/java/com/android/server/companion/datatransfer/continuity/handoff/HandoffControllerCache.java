@@ -19,9 +19,12 @@ package com.android.server.companion.datatransfer.continuity.handoff;
 import android.annotation.NonNull;
 import android.companion.CompanionDeviceManager;
 import android.content.Context;
+
+import com.android.internal.os.BackgroundThread;
 import com.android.server.companion.datatransfer.continuity.MultiUserResourceCache;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.tasks.LocalTaskStore;
+
 import java.util.Objects;
 
 public class HandoffControllerCache extends MultiUserResourceCache<HandoffController> {
@@ -38,7 +41,11 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
                 userId,
                 mContext,
                 new TaskContinuityMessenger(
-                        userId, mContext, CompanionDeviceManager.FLAG_TASK_CONTINUITY),
-                new LocalTaskStore(userId, mContext));
+                        userId,
+                        CompanionDeviceManager.FLAG_TASK_CONTINUITY,
+                        mContext.getSystemService(CompanionDeviceManager.class),
+                        BackgroundThread.getExecutor()),
+                new LocalTaskStore(userId, mContext),
+                new HandoffActivityStarter(mContext));
     }
 }

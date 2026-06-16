@@ -612,6 +612,7 @@ public class KeyguardService extends Service {
             mKeyguardViewMediator.onSystemReady();
             if (SceneContainerFlag.isEnabled()) {
                 mWindowManagerLockscreenVisibilityManager.get().onKeyguardServiceSystemReady();
+                mKeyguardInteractor.setSystemReady(true);
             }
             Trace.endSection();
         }

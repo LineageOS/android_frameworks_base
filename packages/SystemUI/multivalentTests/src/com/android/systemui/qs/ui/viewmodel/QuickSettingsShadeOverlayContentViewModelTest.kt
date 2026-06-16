@@ -257,6 +257,7 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(com.android.systemui.shared.Flags.FLAG_ENABLE_SURFACE_SHADOW)
     fun addShadow_changesBasedonHsuAndBlur() =
         kosmos.runTest {
             fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
@@ -275,6 +276,19 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
             fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
             runCurrent()
             assertThat(underTest.addShadow).isFalse()
+        }
+
+    @Test
+    @EnableFlags(com.android.systemui.shared.Flags.FLAG_ENABLE_SURFACE_SHADOW)
+    fun addShadow_flagEnabled_changesBasedOnConfig() =
+        kosmos.runTest {
+            overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, false)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            overrideResource(com.android.internal.R.bool.config_enableSurfaceShadow, true)
+            runCurrent()
+            assertThat(underTest.addShadow).isTrue()
         }
 
     @Test

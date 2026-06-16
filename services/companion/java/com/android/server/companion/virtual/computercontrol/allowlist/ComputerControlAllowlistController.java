@@ -394,15 +394,17 @@ public final class ComputerControlAllowlistController {
     private boolean isPackageApprovedToRunAutomation(@NonNull String packageName,
             @NonNull SigningDetails signingDetails) {
         if (isSuperAgent(packageName, signingDetails)) {
-            Slog.i(TAG, "isPackageAllowedToCreateSession: Found super agent " + packageName);
+            Slog.i(TAG, "isPackageApprovedToRunAutomation: Found super agent " + packageName);
             return true;
         }
 
         final boolean isInAllowlist =
                 fetchBackendValue(
                         backend -> backend.isSessionOwnerAllowlisted(packageName, signingDetails));
-        Slog.i(TAG, "isPackageAllowedToCreateSession: Is there any allowlist entry for "
-                + packageName + " : " + isInAllowlist);
+        if (!isInAllowlist) {
+            Slog.i(TAG, "isPackageApprovedToRunAutomation: " + packageName
+                    + " is not in the allowlist");
+        }
         return isInAllowlist;
     }
 

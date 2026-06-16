@@ -22,12 +22,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.any;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.database.MatrixCursor;
 import android.graphics.Bitmap;
 import android.graphics.Bitmap.CompressFormat;
 import android.graphics.BitmapFactory;
@@ -36,6 +38,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
 import android.os.UserHandle;
@@ -61,6 +64,7 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
@@ -295,6 +299,32 @@ public class ImageExporterTest extends SysuiTestCase {
         expected = ContentProvider.maybeAddUserId(expected, imageUserHande.getIdentifier());
 
         assertEquals(expected, uriCaptor.getValue());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DELETE_ORPHANED_SCREENSHOTS_ON_OVERWRITE)
+    public void testCreateEntry_deletesOrphanedFile() throws Exception {
+        ContentResolver mockResolver = Mockito.mock(ContentResolver.class);
+        UserHandle mockUser = Mockito.mock(UserHandle.class);
+        Mockito.when(mockUser.getIdentifier()).thenReturn(0);
+
+        File userStorageRoot = new Environment.UserEnvironment(0).getExternalStorageDirectory();
+        File screenshotsDir = new File(userStorageRoot, "Pictures/Screenshots");
+        screenshotsDir.mkdirs();
+        File orphanedFile = new File(screenshotsDir, "test_screenshot.png");
+        orphanedFile.createNewFile();
+
+        assertTrue(orphanedFile.exists());
+
+        MatrixCursor emptyCursor = new MatrixCursor(new String[]{MediaStore.MediaColumns._ID});
+        Mockito.when(mockResolver.query(any(), any(), any(), any(), any())).thenReturn(emptyCursor);
+
+        Mockito.when(mockResolver.insert(any(), any())).thenReturn(Uri.parse("content://dummy"));
+
+        ImageExporter.createEntry(mockResolver, CompressFormat.PNG,
+                ZonedDateTime.now(ZoneId.systemDefault()), "test_screenshot.png", mockUser, true);
+
+        assertFalse("The orphaned file should have been deleted", orphanedFile.exists());
     }
 
     @SuppressWarnings("SameParameterValue")

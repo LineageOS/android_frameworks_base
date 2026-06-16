@@ -50,7 +50,7 @@ fun EditLayoutTabComponentTappedScreen(
                 fakeHapticsViewModel,
                 false,
             )
-            .apply { onComponentDoubleTap(QsShadeComponent.TILES_GRID) }
+            .apply { onStartMove(QsShadeComponent.TILES_GRID) }
     }
     EditLayoutTabScreen(viewmodel, brightness, tilesGrid, media)
 }

@@ -1690,22 +1690,20 @@ public final class ActiveServices {
                 firstLaunch,
                 0L /* TODO: stoppedDuration */);
 
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_start")
-                    .usingProcessNamedTrack(
-                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                    .addField(UID, getServiceUid(r))
-                    .addField(PID, r.getHostPid())
-                    .addField(COMPONENT_NAME, r.shortInstanceName)
-                    .addField(INTENT_ACTION, service.getAction())
-                    .addField(CALLER_UID, callingUid)
-                    .addField(CALLER_PID, callingPid)
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_start")
+                .usingProcessNamedTrack(
+                        SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                .beginProto()
+                .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                .addField(UID, getServiceUid(r))
+                .addField(PID, r.getHostPid())
+                .addField(COMPONENT_NAME, r.shortInstanceName)
+                .addField(INTENT_ACTION, service.getAction())
+                .addField(CALLER_UID, callingUid)
+                .addField(CALLER_PID, callingPid)
+                .endNested()
+                .endProto()
+                .emit();
 
         if (r.isStartRequested() && addToStarting) {
             boolean first = smap.mStartingBackground.size() == 0;
@@ -1771,19 +1769,17 @@ public final class ActiveServices {
             final String packageName = service.name.getPackageName();
             final String serviceName = service.name.getClassName();
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
-                        .usingProcessNamedTrack(
-                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                        .addField(UID, uid)
-                        .addField(PID, service.getHostPid())
-                        .addField(COMPONENT_NAME, service.shortInstanceName)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_stop")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, uid)
+                    .addField(PID, service.getHostPid())
+                    .addField(COMPONENT_NAME, service.shortInstanceName)
+                    .endNested()
+                    .endProto()
+                    .emit();
 
             FrameworkStatsLog.write(FrameworkStatsLog.SERVICE_STATE_CHANGED, uid, packageName,
                     serviceName, FrameworkStatsLog.SERVICE_STATE_CHANGED__STATE__STOP);
@@ -2846,20 +2842,18 @@ public final class ActiveServices {
                         }
                         mAm.mProcessStateController.setIsForegroundService(r, true);
 
-                        if (android.os.Flags.perfettoSdkTracingV3()) {
-                            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_start")
-                                    .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
-                                            FG_SERVICE_STATE_TRACK_NAME)
-                                    .beginProto()
-                                    .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
-                                    .addField(UID, getServiceUid(r))
-                                    .addField(PID, r.getHostPid())
-                                    .addField(COMPONENT_NAME, r.shortInstanceName)
-                                    .addField(FOREGROUND_SERVICE_TYPE, foregroundServiceType)
-                                    .endNested()
-                                    .endProto()
-                                    .emit();
-                        }
+                        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_start")
+                                .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
+                                        FG_SERVICE_STATE_TRACK_NAME)
+                                .beginProto()
+                                .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
+                                .addField(UID, getServiceUid(r))
+                                .addField(PID, r.getHostPid())
+                                .addField(COMPONENT_NAME, r.shortInstanceName)
+                                .addField(FOREGROUND_SERVICE_TYPE, foregroundServiceType)
+                                .endNested()
+                                .endProto()
+                                .emit();
 
                         // The logging of FOREGROUND_SERVICE_STATE_CHANGED__STATE__ENTER event could
                         // be deferred, make a copy of mAllowStartForeground and
@@ -2991,19 +2985,17 @@ public final class ActiveServices {
 
                 mAm.mProcessStateController.setIsForegroundService(r, false);
 
-                if (android.os.Flags.perfettoSdkTracingV3()) {
-                    PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_stop")
-                            .usingProcessNamedTrack(FG_SERVICE_STATE_TRACK_NAME.hashCode(),
-                                    FG_SERVICE_STATE_TRACK_NAME)
-                            .beginProto()
-                            .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
-                            .addField(UID, getServiceUid(r))
-                            .addField(PID, r.getHostPid())
-                            .addField(COMPONENT_NAME, r.shortInstanceName)
-                            .endNested()
-                            .endProto()
-                            .emit();
-                }
+                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "fgs_stop")
+                        .usingProcessNamedTrack(
+                                FG_SERVICE_STATE_TRACK_NAME.hashCode(), FG_SERVICE_STATE_TRACK_NAME)
+                        .beginProto()
+                        .beginNested(FG_SERVICE_STATE_CHANGED_EVENT)
+                        .addField(UID, getServiceUid(r))
+                        .addField(PID, r.getHostPid())
+                        .addField(COMPONENT_NAME, r.shortInstanceName)
+                        .endNested()
+                        .endProto()
+                        .emit();
 
                 r.mFgsExitTime = SystemClock.uptimeMillis();
                 synchronized (mAm.mProcessStats.mLock) {
@@ -4647,22 +4639,20 @@ public final class ActiveServices {
                     firstLaunch,
                     0L /* TODO */);
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_binding")
-                        .usingProcessNamedTrack(
-                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                        .addField(UID, getServiceUid(s))
-                        .addField(PID, s.getHostPid())
-                        .addField(COMPONENT_NAME, s.shortInstanceName)
-                        .addField(INTENT_ACTION, service.getAction())
-                        .addField(CALLER_UID, callingUid)
-                        .addField(CALLER_PID, callingPid)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_binding")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(s))
+                    .addField(PID, s.getHostPid())
+                    .addField(COMPONENT_NAME, s.shortInstanceName)
+                    .addField(INTENT_ACTION, service.getAction())
+                    .addField(CALLER_UID, callingUid)
+                    .addField(CALLER_PID, callingPid)
+                    .endNested()
+                    .endProto()
+                    .emit();
 
             if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "Bind " + s + " with " + b
                     + ": received=" + b.intent.received
@@ -4755,7 +4745,7 @@ public final class ActiveServices {
             if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "PUBLISHING " + r
                     + " " + b.intent.getIntent() + ": " + service);
 
-            if (r != null && android.os.Flags.perfettoSdkTracingV3()) {
+            if (r != null) {
                 PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_published")
                         .usingProcessNamedTrack(
                                 SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
@@ -4767,9 +4757,7 @@ public final class ActiveServices {
                         .endNested()
                         .endProto()
                         .emit();
-            }
 
-            if (r != null) {
                 if (b != null && !b.received) {
                     b.binder = service;
                     b.requested = true;
@@ -4913,21 +4901,19 @@ public final class ActiveServices {
 
         if (clist.size() > 0) {
             final ConnectionRecord r = clist.get(0);
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_unbinding")
-                        .usingProcessNamedTrack(
-                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                        .addField(UID, getServiceUid(r.binding.service))
-                        .addField(PID, r.binding.service.getHostPid())
-                        .addField(COMPONENT_NAME, r.binding.service.shortInstanceName)
-                        .addField(CALLER_UID, callingUid)
-                        .addField(CALLER_PID, callingPid)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_unbinding")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(r.binding.service))
+                    .addField(PID, r.binding.service.getHostPid())
+                    .addField(COMPONENT_NAME, r.binding.service.shortInstanceName)
+                    .addField(CALLER_UID, callingUid)
+                    .addField(CALLER_PID, callingPid)
+                    .endNested()
+                    .endProto()
+                    .emit();
         }
 
         final long origId = mAm.mInjector.clearCallingIdentity();
@@ -5958,20 +5944,18 @@ public final class ActiveServices {
 
         performScheduleRestartLocked(r, "Scheduling", reason, now);
 
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_restart_scheduled")
-                    .usingProcessNamedTrack(
-                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                    .addField(UID, getServiceUid(r))
-                    .addField(PID, r.getHostPid())
-                    .addField(COMPONENT_NAME, r.shortInstanceName)
-                    .addField(REASON_ENUM, serviceRestartReasonToProtoEnum(reason))
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_restart_scheduled")
+                .usingProcessNamedTrack(
+                        SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                .beginProto()
+                .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                .addField(UID, getServiceUid(r))
+                .addField(PID, r.getHostPid())
+                .addField(COMPONENT_NAME, r.shortInstanceName)
+                .addField(REASON_ENUM, serviceRestartReasonToProtoEnum(reason))
+                .endNested()
+                .endProto()
+                .emit();
 
         return true;
     }
@@ -7084,19 +7068,17 @@ public final class ActiveServices {
                 }
             }
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_destroy")
-                        .usingProcessNamedTrack(
-                                SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                        .addField(UID, getServiceUid(r))
-                        .addField(PID, r.getHostPid())
-                        .addField(COMPONENT_NAME, r.shortInstanceName)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_destroy")
+                    .usingProcessNamedTrack(
+                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                    .addField(UID, getServiceUid(r))
+                    .addField(PID, r.getHostPid())
+                    .addField(COMPONENT_NAME, r.shortInstanceName)
+                    .endNested()
+                    .endProto()
+                    .emit();
 
             if (DEBUG_SERVICE) {
                 RuntimeException here = new RuntimeException();
@@ -7319,21 +7301,19 @@ public final class ActiveServices {
         AppBindRecord b = c.binding;
         ServiceRecord s = b.service;
 
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_connection_removed")
-                    .usingProcessNamedTrack(
-                            SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(SERVICE_STATE_CHANGED_EVENT)
-                    .addField(UID, getServiceUid(s))
-                    .addField(PID, s.getHostPid())
-                    .addField(COMPONENT_NAME, s.shortInstanceName)
-                    .addField(CALLER_UID, b.client.uid)
-                    .addField(CALLER_PID, b.client.getPid())
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        PerfettoTrace.instant(SERVICE_STATE_CATEGORY, "service_connection_removed")
+                .usingProcessNamedTrack(
+                        SERVICE_STATE_TRACK_NAME.hashCode(), SERVICE_STATE_TRACK_NAME)
+                .beginProto()
+                .beginNested(SERVICE_STATE_CHANGED_EVENT)
+                .addField(UID, getServiceUid(s))
+                .addField(PID, s.getHostPid())
+                .addField(COMPONENT_NAME, s.shortInstanceName)
+                .addField(CALLER_UID, b.client.uid)
+                .addField(CALLER_PID, b.client.getPid())
+                .endNested()
+                .endProto()
+                .emit();
 
         @ServiceBindingOomAdjPolicy int serviceBindingOomAdjPolicy =
                 SERVICE_BIND_OOMADJ_POLICY_LEGACY;

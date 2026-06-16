@@ -20,9 +20,16 @@ import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 
 @SysUISingleton
 class AgentIconRepository @Inject constructor() {
-    val stlState: HoistedSceneTransitionLayoutState =
-        HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
+    /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
+    val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
+
+    /**
+     * An interruptable job that holds a timer that will trigger a transition back from the Whisper
+     * scene after the timer has run out.
+     */
+    var whisperTimeoutJob: Job? = null
 }

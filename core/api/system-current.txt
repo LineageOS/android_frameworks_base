@@ -5536,8 +5536,10 @@ package android.content.pm {
 
   @FlaggedApi("android.app.appfunctions.flags.enable_app_function_permission_v2") public final class SignedPackage implements android.os.Parcelable {
     ctor public SignedPackage(@NonNull String, @Nullable byte[]);
+    method @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") @NonNull public static android.content.pm.SignedPackage createWithCertificateDigestHistory(@NonNull String, @Nullable java.util.List<byte[]>);
     method public int describeContents();
     method @NonNull public byte[] getCertificateDigest();
+    method @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") @Nullable public java.util.List<byte[]> getCertificateDigestHistory();
     method @NonNull public String getPackageName();
     method public boolean hasCertificateDigest();
     method public void writeToParcel(@NonNull android.os.Parcel, int);

@@ -346,6 +346,27 @@ static void nativeAidlMergeWithNextTransaction(JNIEnv*, jclass clazz, jlong ptr,
     });
 }
 
+static void nativeAidlSetRemoteForTest(JNIEnv* env, jclass clazz, jlong ptr,
+                                       jobject remoteBbqBinderObj) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        sp<IBinder> binder = ibinderForJavaObject(env, remoteBbqBinderObj);
+        sp<gui::IBLASTBufferQueue> remoteBBQ = interface_cast<gui::IBLASTBufferQueue>(binder);
+        gui::BLASTBufferQueueState state;
+        ibbq->setRemote(remoteBBQ, &state);
+    });
+}
+
+static jobject nativeAidlGetSurfaceForPixelCopy(JNIEnv* env, jclass clazz, jlong ptr) {
+    return withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        android::view::Surface surface;
+        binder::Status status = ibbq->getSurfaceForPixelCopy(&surface);
+        if (!status.isOk()) {
+            return (jobject)nullptr;
+        }
+        return android_view_Surface_createFromSurface(env, surface.toSurface());
+    });
+}
+
 static jobject nativeGetIBinder(JNIEnv* env, jclass clazz, jlong ptr) {
     auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
     if (queue == nullptr) {
@@ -388,6 +409,10 @@ static const JNINativeMethod gMethods[] = {
          (void*)nativeAidlStopContinuousSyncTransaction},
         {"nativeAidlUpdate", "(JJJJI)V", (void*)nativeAidlUpdate},
         {"nativeAidlMergeWithNextTransaction", "(JJ)V", (void*)nativeAidlMergeWithNextTransaction},
+        {"nativeAidlSetRemoteForTest", "(JLandroid/os/IBinder;)V",
+         (void*)nativeAidlSetRemoteForTest},
+        {"nativeAidlGetSurfaceForPixelCopy", "(J)Landroid/view/Surface;",
+         (void*)nativeAidlGetSurfaceForPixelCopy},
         // clang-format on
 };
 

@@ -23,22 +23,30 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.android.systemui.Flags.focusAnythingOnBouncer2
 import com.android.systemui.bouncer.ui.composable.ActionButton
 import com.android.systemui.bouncer.ui.composable.DigitButton
 import com.android.systemui.bouncer.ui.viewmodel.ActionButtonAppearance
+import com.android.systemui.bouncer.ui.viewmodel.PinBouncerButton
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.res.R
@@ -53,6 +61,7 @@ fun CredentialPinPad(
     deleteButtonAppearance: ActionButtonAppearance,
     verticalSpacing: Dp = 8.dp,
     horizontalSpacing: Dp = 14.dp,
+    onButtonFocusChanged: (PinBouncerButton, Boolean) -> Unit = { _, _ -> },
 ) {
     val pinPadContent =
         @Composable {
@@ -75,7 +84,17 @@ fun CredentialPinPad(
                                     isAnimationEnabled = true,
                                     backgroundColor =
                                         MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    modifier = Modifier,
+                                    modifier =
+                                        if (focusAnythingOnBouncer2()) {
+                                            Modifier.onFocusChanged {
+                                                onButtonFocusChanged(
+                                                    PinBouncerButton.Digit(digit),
+                                                    it.isFocused,
+                                                )
+                                            }
+                                        } else {
+                                            Modifier
+                                        },
                                 )
                             }
                         }
@@ -99,7 +118,17 @@ fun CredentialPinPad(
                             elementId = "delete_button",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier,
+                            modifier =
+                                if (focusAnythingOnBouncer2()) {
+                                    Modifier.onFocusChanged {
+                                        onButtonFocusChanged(
+                                            PinBouncerButton.Backspace(),
+                                            it.isFocused,
+                                        )
+                                    }
+                                } else {
+                                    Modifier
+                                },
                         )
 
                         DigitButton(
@@ -110,7 +139,17 @@ fun CredentialPinPad(
                             scaling = { 1f },
                             isAnimationEnabled = true,
                             backgroundColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            modifier = Modifier,
+                            modifier =
+                                if (focusAnythingOnBouncer2()) {
+                                    Modifier.onFocusChanged {
+                                        onButtonFocusChanged(
+                                            PinBouncerButton.Digit(0),
+                                            it.isFocused,
+                                        )
+                                    }
+                                } else {
+                                    Modifier
+                                },
                         )
 
                         ActionButton(
@@ -129,7 +168,17 @@ fun CredentialPinPad(
                             elementId = "key_enter",
                             onPointerDown = {},
                             backgroundColor = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier,
+                            modifier =
+                                if (focusAnythingOnBouncer2()) {
+                                    Modifier.onFocusChanged {
+                                        onButtonFocusChanged(
+                                            PinBouncerButton.Confirm(),
+                                            it.isFocused,
+                                        )
+                                    }
+                                } else {
+                                    Modifier
+                                },
                         )
                     }
                 }
@@ -175,18 +224,34 @@ fun CredentialPinPad(
 }
 
 @Composable
-fun PinDisplay(pinText: String, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.height(30.dp),
-    ) {
-        repeat(pinText.length) {
-            Box(
-                modifier =
-                    Modifier.size(16.dp)
-                        .background(color = MaterialTheme.colorScheme.primary, shape = CircleShape)
-            )
+fun PinDisplay(
+    pinText: String,
+    modifier: Modifier = Modifier,
+    isKeyboardConnected: Boolean = false,
+) {
+    val pinInputHeight =
+        if (isKeyboardConnected) {
+            dimensionResource(id = R.dimen.keyguard_password_field_height)
+        } else {
+            30.dp
         }
+    val pinInputWidth = dimensionResource(id = R.dimen.keyguard_password_field_width)
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val roundedShape = remember { RoundedCornerShape(16.dp) }
+    val bulletModifier =
+        remember(primaryColor) {
+            Modifier.size(16.dp).background(color = primaryColor, shape = CircleShape)
+        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            if (isKeyboardConnected) {
+                modifier.height(pinInputHeight).width(pinInputWidth).clip(roundedShape)
+            } else {
+                modifier.height(pinInputHeight)
+            },
+    ) {
+        repeat(pinText.length) { Box(modifier = bulletModifier) }
     }
 }

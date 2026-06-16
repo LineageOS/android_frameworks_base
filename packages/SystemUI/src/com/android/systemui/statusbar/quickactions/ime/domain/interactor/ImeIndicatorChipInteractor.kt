@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.ime.domain.interactor
 
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
@@ -108,18 +109,34 @@ constructor(
                         combine(
                             hasMultipleEnabledImesOrSubtypes,
                             inputMethodRepository.selectedInputMethodSubtype(user),
-                        ) { isVisible, subtype ->
-                            ImeIndicatorChipModel(isVisible = isVisible, selectedSubtype = subtype)
+                            inputMethodRepository.statusBarChipInputMethodPickerDisplayId(user),
+                        ) { isVisible, subtype, inputMethodPickerDisplayId ->
+                            ImeIndicatorChipModel(
+                                isVisible = isVisible,
+                                selectedSubtype = subtype,
+                                inputMethodPickerDisplayId = inputMethodPickerDisplayId,
+                            )
                         }
                     }
                 } else {
-                    flowOf(ImeIndicatorChipModel(isVisible = false, selectedSubtype = null))
+                    flowOf(
+                        ImeIndicatorChipModel(
+                            isVisible = false,
+                            selectedSubtype = null,
+                            inputMethodPickerDisplayId = Display.INVALID_DISPLAY,
+                        )
+                    )
                 }
             }
             .stateIn(
                 scope = scope,
                 started = SharingStarted.WhileSubscribed(),
-                initialValue = ImeIndicatorChipModel(isFeatureEnabled, selectedSubtype = null),
+                initialValue =
+                    ImeIndicatorChipModel(
+                        isFeatureEnabled,
+                        selectedSubtype = null,
+                        inputMethodPickerDisplayId = Display.INVALID_DISPLAY,
+                    ),
             )
 
     fun toggleInputMethodPicker(displayId: Int) {

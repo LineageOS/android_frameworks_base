@@ -196,3 +196,10 @@ flag {
     description: "Controls whether to use Talisman for attestation"
     bug: "512736767"
 }
+
+flag {
+    name: "universal_clipboard_file_transfer"
+    namespace: "companion"
+    description: "Allows Universal Clipboard to transfer files and images"
+    bug: "522868570"
+}

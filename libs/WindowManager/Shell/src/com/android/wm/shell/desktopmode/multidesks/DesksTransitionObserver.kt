@@ -341,17 +341,24 @@ class DesksTransitionObserver(
                 emptyList()
             }
         val fullImmersiveDesktopTaskChanges = info.desktopTaskInFullImmersiveChanges()
-        if (deskChanges.isEmpty() && desktopWallpaperChanges.isEmpty() && homeChanges.isEmpty()) {
+        val taskChangesMovingToDisplay = info.taskChangesMovingToDisplay(desktopWallpaperChanges)
+        if (
+            deskChanges.isEmpty() &&
+                desktopWallpaperChanges.isEmpty() &&
+                taskChangesMovingToDisplay.isEmpty() &&
+                homeChanges.isEmpty()
+        ) {
             return
         }
         logD(
-            "handleIndependentDeskTransitionIfNeeded %d desk related change(s), " +
-                "%d desktop wallpaper change(s)," +
-                "%d home change(s) and %d full-immersive task change(s)",
+            "handleIndependentDeskTransitionIfNeeded %d desk related change(s) found with " +
+                "%d desktop wallpaper change(s), %d home change(s) and " +
+                "%d full-immersive task change(s) and %d task(s) moving to display",
             deskChanges.size,
             desktopWallpaperChanges.size,
             homeChanges.size,
             fullImmersiveDesktopTaskChanges.size,
+            taskChangesMovingToDisplay.size,
         )
         if (info.isRecentsType()) {
             // Recents related changes are transient, so desk activation state should not change.
@@ -373,6 +380,21 @@ class DesksTransitionObserver(
                 hasSeenDesk = true
             } else if (change.isOpeningOrToTop()) {
                 hasSeenOpeningTask = true
+            }
+
+            if (change in taskChangesMovingToDisplay) {
+                val deskId = desksOrganizer.getDeskAtEnd(change)
+                logD("taskChangesMovingToDisplay: taskId=%d, deskId=%d", taskId, deskId)
+                if (deskId != null) {
+                    activateDesk(
+                        wct,
+                        deskId,
+                        displayId = change.endDisplayId,
+                        skipReorder = false,
+                        logReason = "task=$taskId moving/opening into display",
+                    )
+                }
+                continue
             }
             if (
                 change !in deskChanges &&
@@ -568,15 +590,10 @@ class DesksTransitionObserver(
             return
         }
         val displayId = change.endDisplayId
-        val userId =
-            if (Flags.uniqueGlobalDeskIds()) {
-                desktopUserRepositories.getUserIdForDeskId(deskId)
-            } else {
-                // The [change] userId can't be used here because Desk root tasks are shared across
-                // users, so its |userId| is that of the user that created it, not the user that is
-                // using it. Use the current user id instead.
-                shellController.currentUserId
-            }
+        // The [change] userId can't be used here because Desk root tasks are shared  across
+        // users, so its |userId| is that of the user that created it, not the user that is
+        // using it. Use the current user id instead.
+        val userId = getUserIdForDesk(deskId)
         if (userId == null) {
             ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: No user found for deskId=%d", TAG, deskId)
             return
@@ -637,16 +654,13 @@ class DesksTransitionObserver(
                     logD("Pending display change found; skipping.")
                     return
                 }
-                val repository = desktopUserRepositories.getProfile(userId)
-                logD(
-                    "desk=%d of user=%d moved to front, " +
-                        "will let the organizer and repository activate",
+                activateDesk(
+                    wct,
                     deskId,
-                    userId,
+                    displayId,
+                    skipReorder = true,
+                    logReason = "desk moved to front",
                 )
-                desksOrganizer.activateDesk(wct, deskId, skipReorder = true)
-                repository.setActiveDesk(displayId, deskId)
-                desktopModeEventLogger.logSessionEnter(deskId, EnterReason.UNKNOWN_ENTER)
             }
             else -> {
                 logW(
@@ -767,6 +781,46 @@ class DesksTransitionObserver(
             c.taskInfo?.activityType == ACTIVITY_TYPE_HOME &&
                 desktopState.shouldShowHomeBehindDesktop(c.endDisplayId)
         }
+
+    private fun TransitionInfo.taskChangesMovingToDisplay(
+        wallpaperChanges: List<TransitionInfo.Change>
+    ): List<TransitionInfo.Change> {
+        return taskChanges().filter { change ->
+            !desksOrganizer.isDeskChange(change) &&
+                change !in wallpaperChanges &&
+                desksOrganizer.getDeskAtEnd(change) != null &&
+                change.startDisplayId != change.endDisplayId
+        }
+    }
+
+    private fun activateDesk(
+        wct: WindowContainerTransaction,
+        deskId: Int,
+        displayId: Int,
+        skipReorder: Boolean,
+        logReason: String,
+    ) {
+        val userId = getUserIdForDesk(deskId) ?: return
+        val repository = desktopUserRepositories.getProfile(userId)
+        logD(
+            "Activating/bringing desk=%d to front on display=%d (userId=%d) due to %s. Will let the organizer and repository activate.",
+            deskId,
+            displayId,
+            userId,
+            logReason,
+        )
+        desksOrganizer.activateDesk(wct, deskId, skipReorder)
+        repository.setActiveDesk(displayId, deskId)
+        desktopModeEventLogger.logSessionEnter(deskId, EnterReason.UNKNOWN_ENTER)
+    }
+
+    private fun getUserIdForDesk(deskId: Int): Int? {
+        return if (Flags.uniqueGlobalDeskIds()) {
+            desktopUserRepositories.getUserIdForDeskId(deskId)
+        } else {
+            shellController.currentUserId
+        }
+    }
 
     // TODO(b/478792808): Remove suppression
     @SuppressWarnings("ProtoLogNonConstantFormat")

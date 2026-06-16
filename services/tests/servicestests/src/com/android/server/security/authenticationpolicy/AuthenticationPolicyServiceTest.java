@@ -39,6 +39,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
+import android.proximity.IProximityResultCallback;
+import android.proximity.ProximityResultCode;
+import android.security.authenticationpolicy.IAuthenticationPolicyService;
+import android.security.authenticationpolicy.AuthenticationPolicyManager;
 
 import android.annotation.SuppressLint;
 import android.app.KeyguardManager;
@@ -621,5 +627,48 @@ public class AuthenticationPolicyServiceTest {
     private void toggleAdaptiveAuthSettingsOverride(int userId, boolean disable) {
         Settings.Secure.putIntForUser(mContext.getContentResolver(),
                 Settings.Secure.DISABLE_ADAPTIVE_AUTH_LIMIT_LOCK, disable ? 1 : 0, userId);
+    }
+
+    @Test
+    @EnableFlags({FLAG_AGENT_AUTH_XDEVICE_TOKEN})
+    public void testSubServicesNull_flagEnabled() throws Exception {
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(
+                        "android.permission.MANAGE_SECURE_LOCK_DEVICE",
+                        "android.permission.USE_BIOMETRIC_INTERNAL"
+                );
+        try {
+            // Remove services to simulate they are not started (e.g. on watch)
+            LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
+            LocalServices.removeServiceForTest(WatchRangingServiceInternal.class);
+
+            // Re-construct service with the flag enabled and services missing
+            AuthenticationPolicyService service =
+                    new AuthenticationPolicyService(mContext, mLockPatternUtils);
+            service.init();
+
+            IAuthenticationPolicyService binder = service.getBinderService();
+
+            assertEquals(AuthenticationPolicyManager.ERROR_UNSUPPORTED,
+                    binder.getSecureLockDeviceAvailability(UserHandle.of(PRIMARY_USER_ID)));
+            assertEquals(AuthenticationPolicyManager.ERROR_UNSUPPORTED,
+                    binder.enableSecureLockDevice(UserHandle.of(PRIMARY_USER_ID), null));
+            assertEquals(AuthenticationPolicyManager.ERROR_UNSUPPORTED,
+                    binder.disableSecureLockDevice(UserHandle.of(PRIMARY_USER_ID), null));
+            assertThat(binder.isSecureLockDeviceEnabled()).isFalse();
+
+            IProximityResultCallback callback1 = mock(IProximityResultCallback.class);
+            binder.startWatchRangingForIdentityCheck(123L, callback1);
+            verify(callback1).onError(eq(ProximityResultCode.PRIMARY_DEVICE_RANGING_NOT_SUPPORTED));
+
+            IProximityResultCallback callback2 = mock(IProximityResultCallback.class);
+            binder.isWatchRangingAvailable(callback2);
+            verify(callback2).onError(eq(ProximityResultCode.PRIMARY_DEVICE_RANGING_NOT_SUPPORTED));
+
+            binder.cancelWatchRangingForRequestId(123L);
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
     }
 }

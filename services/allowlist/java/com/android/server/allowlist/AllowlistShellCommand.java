@@ -16,6 +16,8 @@
 
 package com.android.server.allowlist;
 
+import static android.permission.flags.Flags.allowlistV2ChangesEnabled;
+
 import android.annotation.NonNull;
 import android.app.appfunctions.flags.Flags;
 import android.content.pm.SignedPackage;
@@ -27,6 +29,7 @@ import android.os.allowlist.AllowlistManager;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -68,25 +71,33 @@ public final class AllowlistShellCommand extends ShellCommand {
         pw.println("  help");
         pw.println("    Print this help text.");
         pw.println(
-                "  add-packages <ALLOWLIST_ID> <PACKAGE_NAME_1>:<CERT_DIGEST_HEX_1>,"
-                        + "<PACKAGE_NAME_2>:<CERT_DIGEST_HEX_2>,...");
+                "  add-packages <ALLOWLIST_ID> "
+                        + "<PACKAGE_NAME_1>:<CERT_DIGEST_1_1>[:<CERT_DIGEST_1_2>...],"
+                        + "<PACKAGE_NAME_2>:<CERT_DIGEST_2_1>[:<CERT_DIGEST_2_2>...],...");
         pw.println(
                 "    Add a list of packages with their optional certificate digests in hex format"
-                        + " to the shell allowlist for a given ID. Use a wildcard * to "
-                        + "represent all packages.");
+                        + " to the shell allowlist for a given ID. Multiple digests representing"
+                        + " a certificate history can be specified by separating them with"
+                        + " colons, ordered from oldest to newest. Use a wildcard * to represent"
+                        + " all packages.");
         pw.println(
-                "  add-package-multimap <ALLOWLIST_ID> <PACKAGE_NAME>:<CERT_DIGEST_HEX> "
-                        + "<TARGET_APP_1>:<CERT_DEGEST_HEX_1>,<TARGET_APP_2>:<CERT_DEGEST_HEX_2>,"
-                        + "...");
+                "  add-package-multimap <ALLOWLIST_ID> "
+                        + "<PACKAGE_NAME>:<CERT_DIGEST_1>[:<CERT_DIGEST_2>...] "
+                        + "<TARGET_APP_1>:<CERT_DIGEST_3>[:<CERT_DIGEST_4>...],...");
         pw.println(
                 "    Add a package with its certificate digest in hex format and a list of "
                         + "target apps with their optional certificate digests to the shell "
-                        + "allowlist for a given ID. Use a wildcard * to represent all "
-                        + "target apps.");
-        pw.println("  remove-package <ALLOWLIST_ID> <PACKAGE_NAME>:<CERT_DIGEST>");
+                        + "allowlist for a given ID. Multiple digests representing a certificate"
+                        + " history can be specified by separating them with colons,"
+                        + " ordered from oldest to newest. Use a wildcard * to represent all"
+                        + " target apps.");
+        pw.println("  remove-package <ALLOWLIST_ID> "
+                + "<PACKAGE_NAME>:<CERT_DIGEST_1>[:<CERT_DIGEST_2>...]");
         pw.println(
                 "    Remove a package along with its associated target apps if any from the shell"
-                        + " allowlist for a given ID.");
+                        + " allowlist for a given ID. If the package was added with a certificate"
+                        + " history, the exact matching history of colon-separated digests must"
+                        + " be provided.");
         pw.println("  clear-shell-allowlist <ALLOWLIST_ID>");
         pw.println("    Clear shell allowlist for a given allowlist ID.");
         pw.println("  list-shell-allowlist <ALLOWLIST_ID>");
@@ -151,16 +162,23 @@ public final class AllowlistShellCommand extends ShellCommand {
     @NonNull
     private SignedPackage getSignedPackageFromShell(@NonNull String packageWithCert) {
         String[] parts = packageWithCert.trim().split(":");
-        String packageName;
-        byte[] certDigestHex;
+        String packageName = parts[0];
 
         if (parts.length == 1) {
-            packageName = parts[0];
-            certDigestHex = null;
-        } else if (parts.length == 2) {
-            packageName = parts[0];
+            return new SignedPackage(packageName, null);
+        } else if (parts.length == 2 || (allowlistV2ChangesEnabled() && parts.length >= 2)) {
             try {
-                certDigestHex = HexFormat.of().parseHex(parts[1]);
+                if (allowlistV2ChangesEnabled()) {
+                    List<byte[]> certDigestHistory = new ArrayList<>();
+                    for (int i = 1; i < parts.length; i++) {
+                        certDigestHistory.add(HexFormat.of().parseHex(parts[i]));
+                    }
+                    return SignedPackage.createWithCertificateDigestHistory(
+                            packageName, certDigestHistory);
+                } else {
+                    byte[] certDigest = HexFormat.of().parseHex(parts[1]);
+                    return new SignedPackage(packageName, certDigest);
+                }
             } catch (IllegalArgumentException e) {
                 getErrPrintWriter().println(
                         "Invalid certificate digest. It needs to be in Hex format.");
@@ -169,8 +187,6 @@ public final class AllowlistShellCommand extends ShellCommand {
         } else {
             throw new IllegalArgumentException("Invalid package and cert format.");
         }
-
-        return new SignedPackage(packageName, certDigestHex);
     }
 
     private int runRemovePackage(PrintWriter pw) {

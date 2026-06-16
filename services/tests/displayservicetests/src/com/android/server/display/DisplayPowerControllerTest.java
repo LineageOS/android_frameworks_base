@@ -783,7 +783,6 @@ public final class DisplayPowerControllerTest {
 
     @Test
     public void testDisplayBrightnessHdr_SkipAnimationOnHdrAppearance() {
-        when(mDisplayManagerFlagsMock.isFastHdrTransitionsEnabled()).thenReturn(true);
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);
@@ -818,7 +817,6 @@ public final class DisplayPowerControllerTest {
 
     @Test
     public void testDisplayBrightnessHdr_SkipAnimationOnHdrRemoval() {
-        when(mDisplayManagerFlagsMock.isFastHdrTransitionsEnabled()).thenReturn(true);
         Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC);

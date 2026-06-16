@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.gui.IBLASTBufferQueue;
 import android.gui.ITransactionHangCallback;
 import android.gui.ITransactionReadyCallback;
 import android.os.IBinder;
@@ -66,6 +67,8 @@ public final class BLASTBufferQueue {
     private static native void nativeAidlUpdate(
             long ptr, long surfaceControl, long width, long height, int format);
     private static native void nativeAidlMergeWithNextTransaction(long ptr, long transactionPtr);
+    private static native void nativeAidlSetRemoteForTest(long ptr, IBinder remoteBBQ);
+    private static native Surface nativeAidlGetSurfaceForPixelCopy(long ptr);
 
     public interface WaitForBufferReleaseCallback {
         /**
@@ -304,5 +307,25 @@ public final class BLASTBufferQueue {
      */
     public void aidlMergeWithNextTransaction(SurfaceControl.Transaction t) {
         nativeAidlMergeWithNextTransaction(mNativeObject, t.mNativeObject);
+    }
+
+    /**
+     * Sets a remote IBLASTBufferQueue, directly using the AIDL method.
+     */
+    @Hide
+    public void setRemoteForTest(IBLASTBufferQueue remoteBBQ) {
+        nativeAidlSetRemoteForTest(mNativeObject, remoteBBQ.asBinder());
+    }
+
+    /**
+     * @return a new Surface instance to be used for PixelCopy.
+     */
+    @Hide
+    public Surface getSurfaceForPixelCopy() {
+        try {
+            return nativeAidlGetSurfaceForPixelCopy(mNativeObject);
+        } finally {
+            Reference.reachabilityFence(this);
+        }
     }
 }

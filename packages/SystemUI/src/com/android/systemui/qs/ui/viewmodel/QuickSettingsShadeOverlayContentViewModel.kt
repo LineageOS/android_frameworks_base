@@ -42,6 +42,7 @@ import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
+import com.android.systemui.shared.Flags.enableSurfaceShadow
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
@@ -129,7 +130,7 @@ constructor(
             )
 
     /** Whether to add a shadow to the quick settings shade overlay. */
-    val addShadow by
+    private val addShadowInternal by
         combine(
                 selectedUserInteractor.isCurrentUserHeadlessSystemUser,
                 windowRootViewBlurInteractor.isBlurCurrentlySupported,
@@ -141,6 +142,17 @@ constructor(
                     selectedUserInteractor.isCurrentUserHeadlessSystemUser.value &&
                         !windowRootViewBlurInteractor.isBlurCurrentlySupported.value
             )
+
+    val addShadow: Boolean
+        get() {
+            val result =
+                if (enableSurfaceShadow()) {
+                    resources.getBoolean(com.android.internal.R.bool.config_enableSurfaceShadow)
+                } else {
+                    addShadowInternal
+                }
+            return result
+        }
 
     val statusBarHeightPx: Int by
         systemBarUtilsState.statusBarHeight.hydratedStateOf(

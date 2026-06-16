@@ -698,7 +698,7 @@ public class StackScrollAlgorithm {
         float viewEnd = stackTop + viewState.getYTranslation() + viewState.height;
         maybeUpdateHeadsUpIsVisible(viewState, ambientState.isShadeExpanded(),
                 view.mustStayOnScreen(),
-                // TODO(b/332574413) use the position from the HeadsUpNotificationPlaceholder
+                // TODO(b/332574413) use the position from the HeadsUpPlaceholder
                 /* topVisible= */ viewState.getYTranslation() >= mNotificationScrimPadding,
                 viewEnd, /* hunMax */ ambientState.getMaxHeadsUpTranslation()
         );

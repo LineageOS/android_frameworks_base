@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -33,7 +34,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -225,6 +229,76 @@ class EditModeLayoutTabTest : SysuiTestCase() {
 
             // Assert event was logged
             assertUiEventsLogs(BRIGHTNESS, 1)
+        }
+
+    @Test
+    fun keyboard_mToMove_enterToPlace_shouldMove() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            composeRule.setLayoutTabContent()
+
+            // Focus Brightness
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).requestFocus()
+
+            // Press 'M' to select for move
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performKeyInput {
+                pressKey(Key.M)
+            }
+
+            // Focus Media
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).requestFocus()
+
+            // Press 'Enter' to place
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).performKeyInput {
+                pressKey(Key.Enter)
+            }
+
+            // Assert ordering changed
+            val expectedOrdering = QsShadeComponentOrdering(listOf(MEDIA, BRIGHTNESS, TILES_GRID))
+            kosmos.assertShadeComponents(isDualShade = false, expectedOrdering)
+
+            // Assert event was logged
+            assertUiEventsLogs(BRIGHTNESS, 1)
+        }
+
+    @Test
+    fun keyboard_mToMove_cancelByPressingMAgain_shouldNotMove() =
+        kosmos.runTest {
+            fakeShadeModeInteractor.shadeMode = ShadeMode.Single
+            val defaultOrdering = QsShadeComponentOrdering(listOf(BRIGHTNESS, MEDIA, TILES_GRID))
+            qsShadeComponentsInteractor.setQsSingleShadeComponents(defaultOrdering)
+
+            composeRule.setLayoutTabContent()
+
+            // Focus Brightness
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).requestFocus()
+
+            // Press 'M' to select for move
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performKeyInput {
+                pressKey(Key.M)
+            }
+
+            // Press 'M' again on same to cancel
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(BRIGHTNESS)).performKeyInput {
+                pressKey(Key.M)
+            }
+
+            // Focus Media
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).requestFocus()
+
+            // Press 'Enter' should do nothing because selection was cancelled
+            composeRule.onNodeWithTag(qsShadeComponentsToTestTag(MEDIA)).performKeyInput {
+                pressKey(Key.Enter)
+            }
+
+            // Assert ordering did not change
+            kosmos.assertShadeComponents(isDualShade = false, defaultOrdering)
+
+            // Assert event was not logged
+            assertNoUiEventsLogs()
         }
 
     private fun Kosmos.dragBrightnessOneBelowAndAssert(

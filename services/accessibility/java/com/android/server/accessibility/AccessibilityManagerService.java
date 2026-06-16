@@ -25,6 +25,7 @@ import static android.Manifest.permission.RETRIEVE_WINDOW_CONTENT;
 import static android.Manifest.permission.SET_SYSTEM_AUDIO_CAPTION;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+import static android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_ACCESSIBILITY_MANAGER;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_ACCESSIBILITY_MANAGER_CLIENT;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_ACCESSIBILITY_SERVICE_CLIENT;
@@ -3428,8 +3429,7 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
         // Store the list of installed services.
         mTempComponentNameSet.clear();
         for (AccessibilityServiceInfo installedService : userState.getInstalledServices()) {
-            ComponentName componentName = ComponentName.unflattenFromString(
-                    installedService.getId());
+            ComponentName componentName = installedService.getComponentName();
             mTempComponentNameSet.add(componentName);
 
             AccessibilityServiceConnection service = componentNameToServiceMap.get(componentName);
@@ -4407,12 +4407,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * 1) Check if the service assigned to accessibility button target sdk version > Q.
      *    If it isn't, remove it from the list and associated setting.
      *    (It happens when an accessibility service package is downgraded.)
-     * 2) For a service targeting sdk version > Q and requesting a11y button, it should be in the
-     *    enabled list if's assigned to a11y button.
+     * 2) For a service targeting sdk version > Q and requesting a11y button (without
+     *    requiring a shortcut), it should be in the enabled list if it is assigned
+     *    to the accessibility button.
      *    (It happens when an accessibility service package is same graded, and updated requesting
      *     a11y button flag)
-     * 3) Check if an enabled service targeting sdk version > Q and requesting a11y button is
-     *    assigned to a shortcut. If it isn't, assigns it to the accessibility button.
+     * 3) Check if an enabled service targeting sdk version > Q and requesting a11y
+     *    button or requiring a shortcut is assigned to a shortcut. If it isn't,
+     *    assigns it to the default shortcut option for that feature.
      *    (It happens when an enabled accessibility service package is upgraded.)
      *
      * @param packageName The package name to check, or {@code null} to check all services.
@@ -4449,11 +4451,15 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             }
             final boolean requestA11yButton = (serviceInfo.flags
                     & FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
-            if (requestA11yButton && !userState.mEnabledServices.contains(componentName)) {
-                // An a11y service targeting sdk version > Q and request A11y button and is assigned
-                // to a11y btn should be in the enabled list.
-                Slog.v(LOG_TAG, "Service requesting a11y button and be assigned to the button"
-                        + componentName + " should be enabled state");
+            final boolean requireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                    && (serviceInfo.flags & FLAG_REQUIRE_SHORTCUT) != 0;
+            if (requestA11yButton && !requireShortcut
+                    && !userState.mEnabledServices.contains(componentName)) {
+                // An a11y service targeting sdk version > Q and requesting a11y button (without
+                // requiring a shortcut) and assigned to a11y btn should be in the enabled list.
+                Slog.v(LOG_TAG, "Service requesting a11y button (without requiring a shortcut) "
+                        + "and be assigned to the button" + componentName
+                        + " should be enabled state");
                 return true;
             }
             return false;
@@ -4474,9 +4480,13 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 return;
             }
             final boolean requestA11yButton = (serviceInfo.flags
-                    & AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
-            if (!(serviceInfo.getResolveInfo().serviceInfo.applicationInfo
-                    .targetSdkVersion > Build.VERSION_CODES.Q && requestA11yButton)) {
+                    & FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
+            final boolean requireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                    && (serviceInfo.flags & FLAG_REQUIRE_SHORTCUT) != 0;
+            final int targetSdkVersion = serviceInfo.getResolveInfo()
+                    .serviceInfo.applicationInfo.targetSdkVersion;
+            final boolean supportsShortcutLifecycle = requestA11yButton || requireShortcut;
+            if (targetSdkVersion <= Build.VERSION_CODES.Q || !supportsShortcutLifecycle) {
                 return;
             }
             final String serviceName = componentName.flattenToString();
@@ -4486,11 +4496,10 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
             if (doesShortcutTargetsStringContain(shortcutTargets, serviceName)) {
                 return;
             }
-
-            // For enabled a11y services targeting sdk version > Q and requesting a11y button should
-            // be assigned to a shortcut.
-            Slog.v(LOG_TAG, "A enabled service requesting a11y button " + componentName
-                    + " should be assign to the button or shortcut.");
+            // For enabled a11y services targeting sdk version > Q and requesting a11y button or
+            // requiring a shortcut, they should be assigned to a shortcut if they aren't already.
+            Slog.v(LOG_TAG, "An enabled service requesting a11y button or requiring a shortcut "
+                    + componentName + " should be assigned to the button or shortcut.");
             boolean hasQsTile = !TextUtils.isEmpty(serviceInfo.getTileServiceName());
             boolean isAccessibilityTool = serviceInfo.isAccessibilityTool();
             if (hasQsTile && isAccessibilityTool) {
@@ -4526,15 +4535,21 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     }
 
     /**
-     * Remove the shortcut target for the unbound service which is requesting accessibility button
-     * and targeting sdk > Q from the accessibility button and shortcut.
+     * Removes the shortcut target for an unbound service if it only requested the accessibility
+     * button (FRAB) without requiring a shortcut (FRS).
+     *
+     * <p>This cleanup is necessary when a FRAB-only service (targeting SDK > Q) disables
+     * itself (e.g., via {@link android.accessibilityservice.AccessibilityService#disableSelf()})
+     * to avoid stale shortcut targets. Shortcuts for services requiring a shortcut (FRS) are
+     * preserved to support their on-demand lifecycle.
      *
      * @param userState The accessibility user state.
      * @param service The unbound service.
      */
     private void removeShortcutTargetForUnboundServiceLocked(AccessibilityUserState userState,
             AccessibilityServiceConnection service) {
-        if (!service.mRequestAccessibilityButton
+        if (service.mRequireShortcut
+                || !service.mRequestAccessibilityButton
                 || service.getServiceInfo().getResolveInfo().serviceInfo.applicationInfo
                 .targetSdkVersion <= Build.VERSION_CODES.Q) {
             return;
@@ -4753,20 +4768,17 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     /**
      * Perform accessibility service shortcut action.
      *
-     * 1) For {@link UserShortcutType#SOFTWARE} type and services targeting sdk
-     *    version <= Q: callbacks to accessibility service if service is bounded and requests
-     *    accessibility button.
-     * 2) For {@link UserShortcutType#HARDWARE} type and service targeting sdk
-     *    version <= Q: turns on / off the accessibility service.
-     * 3) For {@link UserShortcutType#HARDWARE} type and service targeting sdk
-     *    version > Q and request accessibility button: turn on the accessibility service if it's
-     *    not in the enabled state.
-     *    (It'll happen when a service is disabled and assigned to shortcut then upgraded.)
-     * 4) For services targeting sdk version > Q:
-     *    a) Turns on / off the accessibility service, if service does not request accessibility
-     *       button.
-     *    b) Callbacks to accessibility service if service is bounded and requests accessibility
-     *       button.
+     * 1) For services targeting SDK version <= Q:
+     *    a) Hardware shortcut: Toggles the service ON/OFF.
+     *    b) Software shortcut: Sends callback to service if bound and button requested.
+     *
+     * 2) For services targeting SDK version > Q:
+     *    a) Pure Toggle Model (Does not request Accessibility Button OR only requires shortcut):
+     *       Toggles the service ON/OFF.
+     *    b) Callback & Control Model (Requests Accessibility Button or has both flags):
+     *       - Turns ON the service if it is not enabled (For Hardware shortcut,
+     *         or if it has both flags).
+     *       - Sends callbacks to the service if it is bound and running.
      */
     private boolean performAccessibilityShortcutTargetService(int displayId,
             @UserShortcutType int shortcutType, ComponentName assignedTarget) {
@@ -4786,9 +4798,17 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                     .serviceInfo.applicationInfo.targetSdkVersion;
             final boolean requestA11yButton = (installedServiceInfo.flags
                     & FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
-            // Turns on / off the accessibility service
-            if ((targetSdk <= Build.VERSION_CODES.Q && shortcutType == HARDWARE)
-                    || (targetSdk > Build.VERSION_CODES.Q && !requestA11yButton)) {
+            final boolean requireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                    && (installedServiceInfo.flags & FLAG_REQUIRE_SHORTCUT) != 0;
+
+            final boolean isLegacyService = targetSdk <= Build.VERSION_CODES.Q;
+            final boolean isPureToggleService = !isLegacyService && !requestA11yButton;
+            final boolean isCallbackAndControlService = !isLegacyService && requestA11yButton;
+
+            // Toggle the service ON/OFF (Toggle Model)
+            final boolean shouldToggleService = (isLegacyService && shortcutType == HARDWARE)
+                    || isPureToggleService;
+            if (shouldToggleService) {
                 if (serviceConnection == null) {
                     logAccessibilityShortcutActivated(mContext, assignedTarget, shortcutType,
                             /* serviceEnabled= */ true);
@@ -4801,14 +4821,19 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
                 }
                 return true;
             }
-            if (shortcutType == HARDWARE && targetSdk > Build.VERSION_CODES.Q
-                    && requestA11yButton) {
+
+            // Enable the service if it is not already running (Callback Model)
+            final boolean shouldEnableService = isCallbackAndControlService
+                    && (shortcutType == HARDWARE || requireShortcut);
+            if (shouldEnableService) {
                 if (!userState.getEnabledServicesLocked().contains(assignedTarget)) {
                     enableAccessibilityServiceLocked(assignedTarget, mCurrentUserId);
                     return true;
                 }
             }
-            // Callbacks to a11y service if it's bounded and requests a11y button.
+            // Callbacks to a11y service if it's bound and requests a11y button.
+            // For services with new shortcut lifecycle, they also need to request the button
+            // to receive callbacks; otherwise they use the toggle model and don't reach here.
             if (serviceConnection == null
                     || !userState.mBoundServices.contains(serviceConnection)
                     || !serviceConnection.mRequestAccessibilityButton) {
@@ -5211,12 +5236,12 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
      * Enables accessibility service specified by {@code componentName} for the {@code userId}.
      */
     private void enableAccessibilityServiceLocked(ComponentName componentName, int userId) {
-        mTempComponentNameSet.clear();
+        Set<ComponentName> enabledServices = new ArraySet<>();
         readComponentNamesFromSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                userId, mTempComponentNameSet);
-        mTempComponentNameSet.add(componentName);
+                userId, enabledServices);
+        enabledServices.add(componentName);
         persistComponentNamesToSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                mTempComponentNameSet, userId);
+                enabledServices, userId);
 
         AccessibilityUserState userState = getUserStateLocked(userId);
         if (userState.mEnabledServices.add(componentName)) {
@@ -5227,13 +5252,14 @@ public class AccessibilityManagerService extends IAccessibilityManager.Stub
     /**
      * Disables accessibility service specified by {@code componentName} for the {@code userId}.
      */
-    private void disableAccessibilityServiceLocked(ComponentName componentName, int userId) {
-        mTempComponentNameSet.clear();
+    @VisibleForTesting
+    void disableAccessibilityServiceLocked(ComponentName componentName, int userId) {
+        Set<ComponentName> enabledServices = new ArraySet<>();
         readComponentNamesFromSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                userId, mTempComponentNameSet);
-        mTempComponentNameSet.remove(componentName);
+                userId, enabledServices);
+        enabledServices.remove(componentName);
         persistComponentNamesToSettingLocked(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
-                mTempComponentNameSet, userId);
+                enabledServices, userId);
 
         AccessibilityUserState userState = getUserStateLocked(userId);
         if (userState.mEnabledServices.remove(componentName)) {

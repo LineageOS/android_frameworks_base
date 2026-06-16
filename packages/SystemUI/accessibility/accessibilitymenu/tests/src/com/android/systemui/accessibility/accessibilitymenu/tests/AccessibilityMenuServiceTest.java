@@ -122,8 +122,6 @@ public class AccessibilityMenuServiceTest {
         sDisplayManager = context.getSystemService(DisplayManager.class);
         unlockSignal();
 
-        enableA11yMenuService(context);
-
         context.registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -154,6 +152,7 @@ public class AccessibilityMenuServiceTest {
     @Before
     public void setup() throws Throwable {
         sOpenBlocked.set(false);
+        enableA11yMenuService(sInstrumentation.getTargetContext());
     }
 
     @After
@@ -213,10 +212,15 @@ public class AccessibilityMenuServiceTest {
 
     private static void openMenu() throws Throwable {
         unlockSignal();
-        if (!isMenuVisible()) {
-            sInstrumentation.getTargetContext().sendBroadcast(INTENT_OPEN_MENU);
-            WaitUtils.ensureThat("Accessibility Menu is visible",
+        if (isShortcutRequired()) {
+            WaitUtils.ensureThat("Accessibility Menu is visible (auto-open)",
                     AccessibilityMenuServiceTest::isMenuVisible);
+        } else {
+            if (!isMenuVisible()) {
+                sInstrumentation.getTargetContext().sendBroadcast(INTENT_OPEN_MENU);
+                WaitUtils.ensureThat("Accessibility Menu is visible",
+                        AccessibilityMenuServiceTest::isMenuVisible);
+            }
         }
     }
 
@@ -479,7 +483,11 @@ public class AccessibilityMenuServiceTest {
     public void testOnScreenLock_cannotOpenMenu() throws Throwable {
         lockScreen();
 
-        sInstrumentation.getContext().sendBroadcast(INTENT_OPEN_MENU);
+        if (isShortcutRequired()) {
+            enableA11yMenuService(sInstrumentation.getTargetContext());
+        } else {
+            sInstrumentation.getContext().sendBroadcast(INTENT_OPEN_MENU);
+        }
         sUiDevice.waitForIdle();
 
         TestUtils.waitUntil("Did not receive signal that menu cannot open",
@@ -490,7 +498,14 @@ public class AccessibilityMenuServiceTest {
     @Test
     public void testRestrictedActions_BrightnessNotAvailable() throws Throwable {
         try {
+            closeMenu();
+            if (isShortcutRequired()) {
+                waitForServiceToBeDisabled();
+            }
             setUserRestriction(UserManager.DISALLOW_CONFIG_BRIGHTNESS, true);
+            if (isShortcutRequired()) {
+                enableA11yMenuService(sInstrumentation.getTargetContext());
+            }
             openMenu();
 
             List<AccessibilityNodeInfo> buttons = getGridButtonList();
@@ -509,7 +524,14 @@ public class AccessibilityMenuServiceTest {
     @Test
     public void testRestrictedActions_VolumeNotAvailable() throws Throwable {
         try {
+            closeMenu();
+            if (isShortcutRequired()) {
+                waitForServiceToBeDisabled();
+            }
             setUserRestriction(UserManager.DISALLOW_ADJUST_VOLUME, true);
+            if (isShortcutRequired()) {
+                enableA11yMenuService(sInstrumentation.getTargetContext());
+            }
             openMenu();
 
             List<AccessibilityNodeInfo> buttons = getGridButtonList();
@@ -549,11 +571,14 @@ public class AccessibilityMenuServiceTest {
         userManager.setUserRestriction(restriction, isRestricted);
     }
 
-    private static void lockScreen() throws Exception {
+    private static void lockScreen() throws Throwable {
         closeScreen();
         wakeUpScreen();
         TestUtils.waitUntil("Keyguard is locked",
                 TIMEOUT_UI_CHANGE_S, () -> sKeyguardManager.isKeyguardLocked());
+        if (isShortcutRequired()) {
+            waitForServiceToBeDisabled();
+        }
     }
 
     private static void unlockSignal() throws IOException {
@@ -577,5 +602,23 @@ public class AccessibilityMenuServiceTest {
         int display = Display.DEFAULT_DISPLAY;
         return !sPowerManager.isInteractive(display)
                 && sDisplayManager.getDisplay(display).getState() == Display.STATE_OFF;
+    }
+
+    private static boolean isShortcutRequired() {
+        return android.view.accessibility.Flags.newShortcutLifecycle()
+                && (sAccessibilityManager.getInstalledAccessibilityServiceList().stream()
+                        .filter(info -> info.getId().contains(SERVICE_NAME))
+                        .findFirst()
+                        .map(info -> (info.flags
+                                & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT) != 0)
+                        .orElse(false));
+    }
+
+    private static void waitForServiceToBeDisabled() throws Throwable {
+        TestUtils.waitUntil("Timed out waiting for service to be disabled",
+                TIMEOUT_SERVICE_STATUS_CHANGE_S,
+                () -> sAccessibilityManager.getEnabledAccessibilityServiceList(
+                        AccessibilityServiceInfo.FEEDBACK_ALL_MASK).stream().filter(
+                                info -> info.getId().contains(SERVICE_NAME)).count() == 0);
     }
 }

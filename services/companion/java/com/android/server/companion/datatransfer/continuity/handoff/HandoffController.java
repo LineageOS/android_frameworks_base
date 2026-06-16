@@ -58,6 +58,7 @@ public class HandoffController extends FeatureController {
 
     private final Context mContext;
     private final LocalTaskStore mLocalTaskStore;
+    private final HandoffActivityStarter mHandoffActivityStarter;
 
     @VisibleForTesting
     final AtomicReference<InboundHandoffRequestHandler> mInboundHandoffRequestHandler;
@@ -71,10 +72,12 @@ public class HandoffController extends FeatureController {
             int userId,
             @NonNull Context context,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            @NonNull LocalTaskStore localTaskStore) {
+            @NonNull LocalTaskStore localTaskStore,
+            @NonNull HandoffActivityStarter handoffActivityStarter) {
         super(userId, Objects.requireNonNull(taskContinuityMessenger));
         mContext = Objects.requireNonNull(context);
         mLocalTaskStore = Objects.requireNonNull(localTaskStore);
+        mHandoffActivityStarter = Objects.requireNonNull(handoffActivityStarter);
         mInboundHandoffRequestHandler = new AtomicReference<>(null);
         mOutboundHandoffRequestHandler = new AtomicReference<>(null);
         mTaskBroadcaster = new AtomicReference<>(null);
@@ -266,7 +269,9 @@ public class HandoffController extends FeatureController {
                 (handler) -> {
                     if (handler == null) {
                         return new OutboundHandoffRequestHandler(
-                                mContext, mTaskContinuityMessenger, mRemoteTaskListenerHolder);
+                                mTaskContinuityMessenger,
+                                mRemoteTaskListenerHolder,
+                                mHandoffActivityStarter);
                     }
                     return handler;
                 });

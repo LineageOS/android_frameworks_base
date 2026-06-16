@@ -109,6 +109,7 @@ java_library_static {
         "frameworks-base-tracing-winscope-javastream-protos",
     ],
     sdk_version: "core_platform",
+    libs: ["framework-annotations-lib"],
     installable: false,
 }
 
@@ -119,6 +120,7 @@ java_library_static {
     ],
     // Uses core_platform because it compiles into the framework jar/boot classpath.
     sdk_version: "core_platform",
+    libs: ["framework-annotations-lib"],
     installable: false,
 }
 

@@ -17,6 +17,7 @@
 package com.android.protolog
 
 import com.android.protolog.DirectProtoLogCallDataExtractor.Companion.isDirectProtoLogCall
+import com.android.protolog.isFirstParamThrowable
 import com.android.tools.lint.detector.api.JavaContext
 import com.intellij.psi.PsiMethod
 import com.intellij.psi.PsiParameter
@@ -38,8 +39,17 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
         if (internalArgs.size < 2) {
             return null
         }
-
-        val internalFormatArg = internalArgs[1]
+        var formatStringArgIndex = 1
+        val internalMethod = internalCall.resolve()
+        if (internalMethod != null) {
+            if (internalMethod.isFirstParamThrowable(context)) {
+                formatStringArgIndex = 2
+            }
+        }
+        if (internalArgs.size <= formatStringArgIndex) {
+            return null
+        }
+        val internalFormatArg = internalArgs[formatStringArgIndex]
         // If the format string is not a parameter of the wrapper method (or depends on it),
         // we don't need to validate the indirect ProtoLog call site.
         if (!checkDependsOnParameter(internalFormatArg, method)) {
@@ -52,7 +62,7 @@ class IndirectProtoLogCallDataExtractor : LogCallDataExtractor {
 
         val effectiveArgs = mutableListOf<UExpression>()
 
-        for (i in 2 until internalArgs.size) {
+        for (i in (formatStringArgIndex + 1) until internalArgs.size) {
             val arg = internalArgs[i]
             val paramIndex = getParameterIndex(arg, method)
             if (paramIndex != null) {

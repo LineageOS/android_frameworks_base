@@ -144,9 +144,9 @@ object Notifications {
          * If you change the contentPicker of this element, consider also changing
          * [HeadsUpPlaceholderContentPicker].
          */
-        val HeadsUpNotificationPlaceholder =
+        val HeadsUpPlaceholder =
             ElementKey(
-                "HeadsUpNotificationPlaceholder",
+                "HeadsUpPlaceholder",
                 contentPicker =
                     HeadsUpContentPicker(
                         sceneWithShadeCollapsed = Scenes.Lockscreen,
@@ -198,7 +198,7 @@ fun ContentScope.ConstrainedNotificationStack(
                         )
                     },
         )
-        HeadsUpNotificationPlaceholder(
+        HeadsUpPlaceholder(
             tag = "Constrained",
             stackScrollView = stackScrollView,
             viewModel = viewModel,

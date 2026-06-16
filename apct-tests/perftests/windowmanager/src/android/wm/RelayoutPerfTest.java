@@ -134,7 +134,7 @@ public class RelayoutPerfTest extends WindowManagerPerfTestBase
         final WindowManager.LayoutParams mParams;
         final int mWidth;
         final int mHeight;
-        final SurfaceControl mOutSurfaceControl;
+        final SurfaceControl mSurfaceControl;
 
         final IntSupplier mViewVisibility;
         int mRelayoutSeq;
@@ -146,7 +146,7 @@ public class RelayoutPerfTest extends WindowManagerPerfTestBase
             mParams = (WindowManager.LayoutParams) mView.getLayoutParams();
             mWidth = mView.getMeasuredWidth();
             mHeight = mView.getMeasuredHeight();
-            mOutSurfaceControl = mView.getViewRootImpl().getSurfaceControl();
+            mSurfaceControl = mView.getViewRootImpl().getSurfaceControl();
             mViewVisibility = visibilitySupplier;
             mOutRelayoutResult = new WindowRelayoutResult(mOutFrames, mOutMergedConfiguration,
                     mOutInsetsState, mOutControls);
@@ -157,8 +157,8 @@ public class RelayoutPerfTest extends WindowManagerPerfTestBase
             while (state.keepRunning()) {
                 mRelayoutSeq++;
                 session.relayout(mWindow, mParams, mWidth, mHeight, mViewVisibility.getAsInt(),
-                        mFlags, mRelayoutSeq, 0 /* lastSyncSeqId */, mOutRelayoutResult,
-                        mOutSurfaceControl);
+                        mFlags, mRelayoutSeq, 0 /* lastSyncSeqId */, mSurfaceControl,
+                        mOutRelayoutResult);
             }
         }
     }

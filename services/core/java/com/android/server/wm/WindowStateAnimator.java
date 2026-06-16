@@ -16,12 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
-import static android.view.SurfaceControl.METADATA_OWNER_PID;
-import static android.view.SurfaceControl.METADATA_OWNER_UID;
-import static android.view.SurfaceControl.METADATA_WINDOW_TYPE;
-import static android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
-import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_STARTING;
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
@@ -37,23 +31,19 @@ import static com.android.internal.tracing.winscope.protos.Windowmanagerservice.
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_ANIM;
 import static com.android.server.policy.WindowManagerPolicy.FINISH_LAYOUT_REDO_WALLPAPER;
 import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_WINDOW_ANIMATION;
-import static com.android.server.wm.WindowManagerDebugConfig.DEBUG;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_LAYOUT_REPEATS;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_STARTING_WINDOW_VERBOSE;
 import static com.android.server.wm.WindowManagerDebugConfig.DEBUG_VISIBILITY;
-import static com.android.server.wm.WindowManagerDebugConfig.SHOW_LIGHT_TRANSACTIONS;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import static com.android.server.wm.WindowManagerService.logWithStack;
 
 import android.content.Context;
-import android.graphics.PixelFormat;
 import android.os.Debug;
 import android.os.Trace;
 import android.util.EventLog;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
-import android.view.Surface.OutOfResourcesException;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.WindowManager;
@@ -160,10 +150,8 @@ class WindowStateAnimator {
         mSession = win.mSession;
         mAttrType = win.mAttrs.type;
         mWallpaperControllerLocked = win.getDisplayContent().mWallpaperController;
-        if (WindowManager.useClientSurface()) {
-            mLastHidden = true;
-            mTitle = win.getName();
-        }
+        mLastHidden = true;
+        mTitle = win.getName();
     }
 
     void onAnimationFinished() {
@@ -206,9 +194,7 @@ class WindowStateAnimator {
         ProtoLog.i(WM_SHOW_TRANSACTIONS, "SURFACE HIDE ( %s ): %s", reason, mTitle);
 
         setShown(false);
-        final SurfaceControl sc =
-                WindowManager.useClientSurface() ? mWin.mSurfaceControl : mSurfaceControl;
-        transaction.hide(sc);
+        transaction.hide(mWin.mSurfaceControl);
         if (mWin.mIsWallpaper) {
             final DisplayContent dc = mWin.getDisplayContent();
             EventLog.writeEvent(EventLogTags.WM_WALLPAPER_SURFACE,
@@ -284,92 +270,6 @@ class WindowStateAnimator {
         mWin.mActivityRecord.clearAllDrawn();
     }
 
-    SurfaceControl createSurfaceLocked() {
-        if (WindowManager.useClientSurface()) {
-            Slog.e(TAG, "No longer create client surfaces on the server side", new Throwable());
-            return null;
-        }
-        final WindowState w = mWin;
-
-        if (mSurfaceControl != null) {
-            return mSurfaceControl;
-        }
-
-        w.setHasSurface(false);
-
-        ProtoLog.i(WM_DEBUG_ANIM, "createSurface %s: mDrawState=DRAW_PENDING", this);
-
-        resetDrawState();
-
-        int flags = SurfaceControl.HIDDEN;
-        final WindowManager.LayoutParams attrs = w.mAttrs;
-
-        if ((mWin.mAttrs.privateFlags & PRIVATE_FLAG_IS_ROUNDED_CORNERS_OVERLAY) != 0) {
-            flags |= SurfaceControl.SKIP_SCREENSHOT;
-        }
-
-        if (DEBUG_VISIBILITY) {
-            Slog.v(TAG, "Creating surface " + this
-                    + " format=" + attrs.format + " flags=" + flags);
-        }
-
-        // Set up surface control with initial size.
-        try {
-
-            // This can be removed once we move all Buffer Layers to use BLAST.
-            final boolean isHwAccelerated = (attrs.flags & FLAG_HARDWARE_ACCELERATED) != 0;
-            final int format = isHwAccelerated ? PixelFormat.TRANSLUCENT : attrs.format;
-
-            mTitle = attrs.getTitle().toString();
-            Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "new SurfaceControl");
-            mSurfaceControl = mWin.makeSurface()
-                    .setParent(mWin.mSurfaceControl)
-                    .setName(mTitle)
-                    .setFormat(format)
-                    .setFlags(flags)
-                    .setMetadata(METADATA_WINDOW_TYPE, attrs.type)
-                    .setMetadata(METADATA_OWNER_UID, mSession.mUid)
-                    .setMetadata(METADATA_OWNER_PID, mSession.mPid)
-                    .setCallsite("WindowSurfaceController")
-                    .setBLASTLayer().build();
-            Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
-
-            w.setHasSurface(true);
-            // The surface instance is changed. Make sure the input info can be applied to the
-            // new surface, e.g. relaunch activity.
-            w.mInputWindowHandle.forceChange();
-
-            ProtoLog.i(WM_SHOW_SURFACE_ALLOC,
-                    "  CREATE SURFACE %s: pid=%d format=%d flags=0x%x / %s",
-                    mSurfaceControl, mSession.mPid, attrs.format, flags, this);
-        } catch (OutOfResourcesException e) {
-            Slog.w(TAG, "OutOfResourcesException creating surface");
-            mService.mRoot.reclaimSomeSurfaceMemory(this, "create", true);
-            mDrawState = NO_SURFACE;
-            return null;
-        } catch (Exception e) {
-            Slog.e(TAG, "Exception creating surface (parent dead?)", e);
-            mDrawState = NO_SURFACE;
-            return null;
-        }
-
-        if (DEBUG) {
-            Slog.v(TAG, "Got surface: " + mSurfaceControl
-                    + ", set left=" + w.getFrame().left + " top=" + w.getFrame().top);
-        }
-
-        if (SHOW_LIGHT_TRANSACTIONS) {
-            Slog.i(TAG, ">>> OPEN TRANSACTION createSurfaceLocked");
-            WindowManagerService.logSurface(w, "CREATE pos=("
-                    + w.getFrame().left + "," + w.getFrame().top + ") HIDE", false);
-        }
-
-        mLastHidden = true;
-
-        if (DEBUG) Slog.v(TAG, "Created surface " + this);
-        return mSurfaceControl;
-    }
-
     boolean hasSurface() {
         return mSurfaceControl != null;
     }
@@ -441,9 +341,7 @@ class WindowStateAnimator {
         ProtoLog.i(WM_SHOW_TRANSACTIONS, "SURFACE SHOW (performLayout): %s", mTitle);
         if (DEBUG_VISIBILITY) Slog.v(TAG, "Showing " + this + " during relayout");
         setShown(true);
-        final SurfaceControl sc =
-                WindowManager.useClientSurface() ? mWin.mSurfaceControl : mSurfaceControl;
-        t.show(sc);
+        t.show(mWin.mSurfaceControl);
         if (mWin.mIsWallpaper) {
             final DisplayContent dc = mWin.mDisplayContent;
             EventLog.writeEvent(EventLogTags.WM_WALLPAPER_SURFACE,
@@ -667,7 +565,7 @@ class WindowStateAnimator {
             Slog.e(TAG, "Unexpected removing wallpaper surface of " + mWin
                     + " by " + Debug.getCallers(8));
         }
-        if (WindowManager.useClientSurface() && mWin.mViewVisibility == View.INVISIBLE) {
+        if (mWin.mViewVisibility == View.INVISIBLE) {
             // Release the buffer explicitly because the client may cache the surface control.
             t.setBuffer(mSurfaceControl, null /* buffer */, null /* fence */);
         }
@@ -676,9 +574,7 @@ class WindowStateAnimator {
         mSurfaceControl = null;
         mWin.setHasSurface(false);
         mDrawState = NO_SURFACE;
-        if (WindowManager.useClientSurface()) {
-            mLastHidden = true;
-            t.hide(mWin.mSurfaceControl);
-        }
+        mLastHidden = true;
+        t.hide(mWin.mSurfaceControl);
     }
 }

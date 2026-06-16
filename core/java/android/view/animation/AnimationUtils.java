@@ -479,6 +479,7 @@ public class AnimationUtils {
         private long mLastFrameIntervalNanos;
         private long mVsyncTimeOfAnimationStart;
         private long mAnimationTime;
+        private long mAnimationId = sAnimationCounter.incrementAndGet();
         private boolean mAnimating;
         private boolean mInCallbacks;
         private JankHistory mJankHistory = new JankHistory();
@@ -497,6 +498,7 @@ public class AnimationUtils {
             mLastFrameIntervalNanos = 0;
             mVsyncTimeOfAnimationStart = 0;
             mAnimationTime = 0;
+            mAnimationId = sAnimationCounter.incrementAndGet();
             mAnimating = false;
             mInCallbacks = false;
             mVsyncScheduled.set(false);
@@ -566,6 +568,8 @@ public class AnimationUtils {
                         (int) (offset / TimeUtils.NANOS_PER_MS));
                 Trace.traceCounter(Trace.TRACE_TAG_VIEW, thread + "#totalJankWindow",
                         (int) (mJankHistory.getTotalJankOverWindow() / TimeUtils.NANOS_PER_MS));
+                Trace.traceCounter(Trace.TRACE_TAG_VIEW, thread + "#animationId",
+                        (int) mAnimationId);
             }
             return resync;
         }
@@ -584,7 +588,7 @@ public class AnimationUtils {
                 mAnimating = !mAnimating;
                 if (!mAnimating) {
                     // Increment counter, since next frame will have a new animation.
-                    sAnimationCounter.incrementAndGet();
+                    mAnimationId = sAnimationCounter.incrementAndGet();
                 }
                 mJankHistory.clear();
 
@@ -592,6 +596,11 @@ public class AnimationUtils {
                     Trace.traceCounter(Trace.TRACE_TAG_VIEW,
                             Thread.currentThread().getName() + "#animating", mAnimating ? 1 : 0);
                 }
+            } else if (!mAnimating) {
+                // Every non-animating frame needs to have its own animation ID, since we don't
+                // know whether a frame is non-animating or the first frame of an animation, when
+                // we first start rendering the frame.
+                mAnimationId = sAnimationCounter.incrementAndGet();
             }
         }
 
@@ -666,10 +675,10 @@ public class AnimationUtils {
         }
 
         /**
-         * Gets the global animation counter.
+         * Gets the current animation ID.
          */
         public long getAnimationCounter() {
-            return sAnimationCounter.get();
+            return mAnimationId;
         }
 
         @Hide

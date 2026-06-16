@@ -19,6 +19,7 @@ package com.android.systemui.clock.ui.viewmodel
 import android.icu.text.DateTimePatternGenerator
 import androidx.compose.runtime.getValue
 import com.android.systemui.clock.domain.interactor.ClockInteractor
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.util.time.DateFormatUtil
 import dagger.assisted.Assisted
@@ -27,9 +28,11 @@ import dagger.assisted.AssistedInject
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 /** AM/PM styling for the clock UI */
 enum class AmPmStyle {
@@ -44,6 +47,7 @@ class ClockViewModel
 constructor(
     clockInteractor: ClockInteractor,
     private val dateFormatUtil: DateFormatUtil,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Assisted private val amPmStyle: AmPmStyle,
 ) : HydratedActivatable() {
     // For content description, we use `DateTimePatternGenerator` to generate the best time format
@@ -58,10 +62,11 @@ constructor(
 
     private val _contentDescriptionText: Flow<String> =
         combine(contentDescriptionFormat, clockInteractor.currentTime) {
-            contentDescriptionFormat,
-            time ->
-            contentDescriptionFormat.format(time)
-        }
+                contentDescriptionFormat,
+                time ->
+                contentDescriptionFormat.format(time)
+            }
+            .flowOn(backgroundDispatcher)
 
     val contentDescriptionText: String by
         _contentDescriptionText.hydratedStateOf(
@@ -75,8 +80,9 @@ constructor(
 
     private val _clockText: Flow<String> =
         combine(clockTextFormat, clockInteractor.currentTime) { clockTextFormat, time ->
-            clockTextFormat.format(time)
-        }
+                clockTextFormat.format(time)
+            }
+            .flowOn(backgroundDispatcher)
 
     val clockText: String by
         _clockText.hydratedStateOf(initialValue = clockInteractor.currentTime.value.toString())

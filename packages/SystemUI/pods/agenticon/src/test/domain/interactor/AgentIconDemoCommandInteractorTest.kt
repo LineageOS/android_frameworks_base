@@ -1,0 +1,132 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.agenticon.domain.interactor
+
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.res.R
+import com.android.systemui.statusbar.commandline.executeShellCommand
+import com.android.systemui.statusbar.commandline.isCommandRegistered
+import com.android.systemui.testKosmosNew
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class AgentIconDemoCommandInteractorTest : SysuiTestCase() {
+
+    private val kosmos = testKosmosNew()
+
+    private val Kosmos.underTest by Kosmos.Fixture { agentIconDemoCommandInteractor }
+
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagDisabled_doesNotRegisterCommand() =
+        kosmos.runTest {
+            underTest.start()
+
+            assertThat(isCommandRegistered(AgentIconCommand.NAME)).isFalse()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagEnabled_registersCommand() =
+        kosmos.runTest {
+            underTest.start()
+
+            assertThat(isCommandRegistered(AgentIconCommand.NAME)).isTrue()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_textParam_setsWhisperState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello"))
+
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_iconCake_setsIconState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "cake"))
+
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_unknownIcon_clearsState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--icon", "unknown"))
+
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_noArgs_clearsState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME))
+
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_clearParam_clearsState() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "-c"))
+
+            assertThat(kosmos.iconSceneRepository.icon).isNull()
+            assertThat(kosmos.whisperSceneRepository.text).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun execute_bothParams_updatesBothStateAndEvent() =
+        kosmos.runTest {
+            underTest.start()
+
+            executeShellCommand(arrayOf(AgentIconCommand.NAME, "--text", "Hello", "--icon", "cake"))
+
+            assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Hello")
+            assertThat(kosmos.iconSceneRepository.icon?.icon?.resId).isEqualTo(R.drawable.ic_cake)
+        }
+}

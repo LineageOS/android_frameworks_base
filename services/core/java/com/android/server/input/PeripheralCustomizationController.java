@@ -309,7 +309,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     public void addPeripheralCustomization(@UserIdInt int userId,
-            AidlPeripheralCustomizationData data, int callingUid) {
+            AidlPeripheralCustomizationData data, int callingUid, int callingPid) {
         enforceApprovedApp(data.vendorId, callingUid);
         Objects.requireNonNull(data, "AidlPeripheralCustomizationData must not be null");
         Objects.requireNonNull(data.trigger, "trigger must not be null");
@@ -342,7 +342,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
                 if (callingPackageName.isEmpty()) {
                     throw new SecurityException("No packages associated with calling UID");
                 }
-                validateAppActionPermissions(userId, aidlAppAction, callingUid);
+                validateAppActionPermissions(userId, aidlAppAction, callingUid, callingPid);
                 aidlAppAction.oemPackageName = callingPackageName;
                 aidlAppAction.oemUid = callingUid;
                 customizationAction = new AppCustomizationAction(aidlAppAction);
@@ -474,7 +474,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
     }
 
     private void validateAppActionPermissions(@UserIdInt int userId,
-            @NonNull AidlAppAction aidlAppAction, int callingUid) {
+            @NonNull AidlAppAction aidlAppAction, int callingUid, int callingPid) {
         Objects.requireNonNull(aidlAppAction.action, "action must not be null");
         if (!android.content.Intent.ACTION_MAIN.equals(aidlAppAction.action)
                 && !android.content.Intent.ACTION_VIEW.equals(aidlAppAction.action)) {
@@ -497,7 +497,7 @@ final class PeripheralCustomizationController implements InputManager.InputDevic
             if (activityInfo.permission != null) {
                 int permission = mContext.checkPermission(
                         activityInfo.permission,
-                        Binder.getCallingPid(),
+                        callingPid,
                         callingUid
                 );
                 if (permission != android.content.pm.PackageManager.PERMISSION_GRANTED) {

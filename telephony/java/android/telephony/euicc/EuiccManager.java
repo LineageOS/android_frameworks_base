@@ -36,7 +36,6 @@ import android.content.IntentSender;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemProperties;
 import android.os.RemoteException;
 import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
@@ -906,12 +905,6 @@ public class EuiccManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
      */
     public boolean isEnabled() {
-        // Force enabled for Pixel emulators
-        if (SystemProperties.getBoolean("ro.telephony.is_pixel_emulator", false)
-                && Build.IS_DEBUGGABLE) {
-            return true;
-        }
-
         // In the future, this may reach out to IEuiccController (if non-null) to check any dynamic
         // restrictions.
         return getIEuiccController() != null && refreshCardIdIfUninitialized();

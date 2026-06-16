@@ -106,7 +106,7 @@ import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
 import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.composable.AnimatedEmptyNotificationShade
-import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
+import com.android.systemui.notifications.ui.composable.HeadsUpPlaceholder
 import com.android.systemui.notifications.ui.composable.NestedScrollingNotificationPanel
 import com.android.systemui.notifications.ui.composable.NotificationRulesEntryPoint
 import com.android.systemui.notifications.ui.composable.Notifications
@@ -599,7 +599,7 @@ private fun ContentScope.SingleShade(
                                 )
                             }
 
-                            HeadsUpNotificationPlaceholder(
+                            HeadsUpPlaceholder(
                                 tag = "$tag.Single",
                                 stackScrollView = notificationStackScrollView,
                                 viewModel = notificationsPlaceholderViewModel,
@@ -906,7 +906,7 @@ private fun ContentScope.SplitShade(
                                 )
                             }
 
-                            HeadsUpNotificationPlaceholder(
+                            HeadsUpPlaceholder(
                                 tag = "$tag.Split",
                                 stackScrollView = notificationStackScrollView,
                                 viewModel = notificationsPlaceholderViewModel,

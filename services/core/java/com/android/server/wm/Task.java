@@ -4664,6 +4664,7 @@ class Task extends TaskFragment {
         if (parentTask != null) parentTask.dispatchTaskInfoChangedIfNeeded(false /* force */);
 
         mAtmService.getTaskChangeNotificationController().notifyTaskFocusChanged(mTaskId, hasFocus);
+        mTaskSupervisor.getBackgroundActivityLaunchController().onTaskFocusChanged(this, hasFocus);
     }
 
     void onPictureInPictureParamsChanged() {

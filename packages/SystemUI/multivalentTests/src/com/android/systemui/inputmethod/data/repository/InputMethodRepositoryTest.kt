@@ -19,6 +19,7 @@ package com.android.systemui.inputmethod.data.repository
 import android.os.UserHandle
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
@@ -26,6 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.coroutines.collectValues
 import com.android.systemui.inputmethod.data.model.InputMethodModel
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -34,6 +36,7 @@ import com.android.systemui.testKosmos
 import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.count
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,10 +56,12 @@ class InputMethodRepositoryTest : SysuiTestCase() {
     private val settings = kosmos.fakeSettings
 
     private val inputMethodManager = mock<InputMethodManager>()
+    private val imeSwitcherMenuRepository = mock<ImeSwitcherMenuRepository>()
     private val underTest =
         InputMethodRepositoryImpl(
             backgroundDispatcher = kosmos.testDispatcher,
             inputMethodManager = inputMethodManager,
+            imeSwitcherMenuRepository = imeSwitcherMenuRepository,
             secureSettings = settings,
         )
 
@@ -256,6 +261,23 @@ class InputMethodRepositoryTest : SysuiTestCase() {
         testScope.runTest {
             underTest.hideInputMethodPicker(DISPLAY_ID)
             verify(inputMethodManager).hideInputMethodPickerFromSystem(eq(DISPLAY_ID))
+        }
+
+    @Test
+    fun statusBarChipInputMethodPickerDisplayId_forwardsResult() =
+        testScope.runTest {
+            assertThat(DISPLAY_ID).isNotEqualTo(Display.INVALID_DISPLAY)
+            imeSwitcherMenuRepository.stub {
+                on { statusBarChipImeSwitcherMenuDisplayId(eq(USER_HANDLE.identifier)) }
+                    .thenReturn(
+                        flowOf(Display.INVALID_DISPLAY, DISPLAY_ID, Display.INVALID_DISPLAY)
+                    )
+            }
+
+            val results by
+                collectValues(underTest.statusBarChipInputMethodPickerDisplayId(USER_HANDLE))
+            assertThat(results)
+                .isEqualTo(listOf(Display.INVALID_DISPLAY, DISPLAY_ID, Display.INVALID_DISPLAY))
         }
 
     @Test

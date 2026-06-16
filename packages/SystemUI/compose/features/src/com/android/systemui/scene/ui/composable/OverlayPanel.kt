@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
+import com.android.compose.modifiers.surfaceShadow
 import com.android.compose.modifiers.thenIf
 import com.android.mechanics.behavior.VerticalExpandContainerSpec
 import com.android.mechanics.behavior.verticalExpandContainerBackground
@@ -68,6 +69,7 @@ import com.android.systemui.scene.ui.composable.OverlayPanel.Dimensions.PanelMar
 import com.android.systemui.scene.ui.composable.OverlayPanel.rememberPanelExpansionMotion
 import com.android.systemui.shade.ui.ShadeColors.shadePanel
 import com.android.systemui.shade.ui.composable.OverlayScrim
+import com.android.systemui.shared.Flags.enableSurfaceShadow
 import kotlin.math.min
 
 /** Renders a lightweight, vertically-expandable UI container, as an overlay. */
@@ -146,7 +148,14 @@ fun ContentScope.VerticalExpandContainer(
             Modifier.overscroll(verticalOverscrollEffect)
                 .element(panelElement)
                 .thenIf(addShadow) {
-                    Modifier.shadow(elevation = 6.dp, shape = RoundedCornerShape(panelSpec.radius))
+                    if (enableSurfaceShadow()) {
+                        Modifier.surfaceShadow(shape = RoundedCornerShape(panelSpec.radius))
+                    } else {
+                        Modifier.shadow(
+                            elevation = 6.dp,
+                            shape = RoundedCornerShape(panelSpec.radius),
+                        )
+                    }
                 }
                 .then(
                     if (TileRevealFlag.isEnabledInDualShade) {

@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.quickactions.ime.domain.interactor
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
+import android.view.Display
 import android.view.inputmethod.InputMethodManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -157,6 +158,31 @@ class ImeIndicatorChipInteractorTest : SysuiTestCase() {
             fakeInputMethodRepository.setSelectedInputMethodSubtypeId(subtype.subtypeId)
 
             assertThat(underTest.chipModel.value.selectedSubtype).isEqualTo(subtype)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
+    fun chip_inputMethodPickerShownHidden_updatesChipModel() =
+        kosmos.runTest {
+            assertThat(DISPLAY_ID).isNotEqualTo(Display.INVALID_DISPLAY)
+
+            backgroundScope.launch { underTest.chipModel.collect {} }
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isFalse()
+            assertThat(underTest.chipModel.value.inputMethodPickerDisplayId)
+                .isEqualTo(Display.INVALID_DISPLAY)
+
+            fakeInputMethodRepository.showInputMethodPicker(
+                showAuxiliarySubtypes = true,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP,
+                DISPLAY_ID,
+            )
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isTrue()
+            assertThat(underTest.chipModel.value.inputMethodPickerDisplayId).isEqualTo(DISPLAY_ID)
+
+            fakeInputMethodRepository.hideInputMethodPicker(DISPLAY_ID)
+            assertThat(underTest.chipModel.value.isInputMethodPickerShown).isFalse()
+            assertThat(underTest.chipModel.value.inputMethodPickerDisplayId)
+                .isEqualTo(Display.INVALID_DISPLAY)
         }
 
     @Test

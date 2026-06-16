@@ -16,15 +16,15 @@
 
 package com.android.server.wm;
 
-import android.app.TaskStackListener;
+import android.annotation.NonNull;
 import android.util.Slog;
 import android.util.SparseLongArray;
 import android.view.Display;
 
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.os.Clock;
 import com.android.server.wm.BackgroundActivityStartController.BalExemptionCheck;
 import com.android.server.wm.BackgroundActivityStartController.BalState;
-import com.android.server.wm.time.DefaultSystemClock;
-import com.android.server.wm.time.SystemClock;
 
 /**
  * Checks for launching on different display restrictions, which requires app to be focused or
@@ -36,36 +36,24 @@ public class DifferentDisplayLaunchCheck {
     private static final int LOST_FOCUS_GRACE_PERIOD_MS = 3_000;
     private final ActivityTaskManagerService mService;
     private final SparseLongArray mUidToFocusLossTime = new SparseLongArray();
-    private final SystemClock mClock;
+    private final Clock mClock;
 
     public DifferentDisplayLaunchCheck(ActivityTaskManagerService service) {
-        this(service, new DefaultSystemClock());
+        this(service, Clock.SYSTEM_CLOCK);
     }
 
-    public DifferentDisplayLaunchCheck(ActivityTaskManagerService service, SystemClock clock) {
+    @VisibleForTesting
+    DifferentDisplayLaunchCheck(ActivityTaskManagerService service, Clock clock) {
         mService = service;
         mClock = clock;
     }
 
-    /**
-     * Should be called when the entire system is initialized and all services can be accessed.
-     */
-    void onSystemReady() {
-        mService.registerTaskStackListener(new TaskStackListener() {
-            @Override
-            public void onTaskFocusChanged(int taskId, boolean focused) {
-                if (!focused) {
-                    synchronized (mService.mGlobalLock) {
-                        Task task = mService.mRootWindowContainer.anyTaskForId(taskId);
-                        if (task != null) {
-                            Slog.i(TAG, "Focus lost for Task " + task);
-                            mUidToFocusLossTime.put(task.effectiveUid, mClock.uptimeMillis());
-                            //TODO: clear focus cache
-                        }
-                    }
-                }
-            }
-        });
+    void onTaskFocusChanged(@NonNull Task task, boolean focused) {
+        if (!focused) {
+            Slog.i(TAG, "Focus lost for Task " + task);
+            mUidToFocusLossTime.put(task.effectiveUid, mClock.uptimeMillis());
+            //TODO: clear focus cache
+        }
     }
 
     boolean shouldBeBlocked(BalState state, int uid, WindowProcessController callerApp,

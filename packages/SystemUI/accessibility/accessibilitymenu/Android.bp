@@ -28,6 +28,7 @@ android_library {
     ],
     resource_dirs: ["res"],
     use_resource_processor: true,
+    flags_packages: ["android.view.accessibility.flags-aconfig"],
 
     kotlincflags: ["-Xjvm-default=all"],
     static_libs: [
@@ -70,6 +71,7 @@ android_library {
     name: "AccessibilityFloatingMenu-res",
     resource_dirs: ["res"],
     use_resource_processor: true,
+    flags_packages: ["android.view.accessibility.flags-aconfig"],
     manifest: "AndroidManifest-floatingmenu.xml",
 }
 

@@ -320,14 +320,19 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
-    public void testOnFocusedTaskChanged_isFocusedOnDisplayTrue_notifiesChange() {
+    public void testOnFocusedTaskChanged_isFocusedOnDisplayTrue_notifiesChange()
+            throws Exception {
         reset(mRecentTasksController);
+        mRecentTasksController.registerRecentTasksListener(mRecentTasksListener);
         RunningTaskInfo taskInfo = makeRunningTaskInfo(1);
 
         mRecentTasksController.onFocusedTaskChanged(taskInfo,
                 /* isFocusedOnDisplay= */ true, /* isFocusedGlobally= */ false);
 
-        verify(mRecentTasksController, times(1)).notifyRecentTasksChanged();
+        verify(mRecentTasksController, times(1)).notifyRecentTasksChanged(
+                IRecentTasksListener.FLAG_FOCUS);
+        verify(mRecentTasksListener, times(1)).onRecentTasksChanged(
+                IRecentTasksListener.FLAG_FOCUS);
     }
 
     @Test
@@ -339,7 +344,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
         mRecentTasksController.onFocusedTaskChanged(taskInfo,
                 /* isFocusedOnDisplay= */ false, /* isFocusedGlobally= */ false);
 
-        verify(mRecentTasksController, never()).notifyRecentTasksChanged();
+        verify(mRecentTasksController, never()).notifyRecentTasksChanged(anyInt());
     }
 
     @Test
@@ -354,7 +359,21 @@ public class RecentTasksControllerTest extends ShellTestCase {
         final OnTaskCornerRadiusChangeListener listener = listenerCaptor.getValue();
         listener.onTaskCornerRadiusChanged(/* taskId= */ 1);
 
-        verify(mockListener, times(1)).onRecentTasksChanged();
+        verify(mockListener, times(1)).onRecentTasksChanged(
+                IRecentTasksListener.FLAG_ROUNDED_CORNERS);
+    }
+
+    @Test
+    public void testNotifyRecentTasksChanged_notifiesTaskOrder() throws Exception {
+        reset(mRecentTasksController);
+        mRecentTasksController.registerRecentTasksListener(mRecentTasksListener);
+
+        mRecentTasksController.notifyRecentTasksChanged();
+
+        verify(mRecentTasksController, times(1)).notifyRecentTasksChanged(
+                IRecentTasksListener.FLAG_TASK_ORDER);
+        verify(mRecentTasksListener, times(1)).onRecentTasksChanged(
+                IRecentTasksListener.FLAG_TASK_ORDER);
     }
 
     @Test
@@ -938,7 +957,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
     public void shellTopTaskTracker_onTaskStackChanged_expectNoRecentsChanged() throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
         mRecentTasksControllerReal.onTaskStackChanged();
-        verify(mRecentTasksListener, never()).onRecentTasksChanged();
+        verify(mRecentTasksListener, never()).onRecentTasksChanged(anyInt());
     }
 
     @Test
@@ -948,7 +967,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
         RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
         mRecentTasksControllerReal.onTaskRemoved(taskInfo);
-        verify(mRecentTasksListener, never()).onRecentTasksChanged();
+        verify(mRecentTasksListener, never()).onRecentTasksChanged(anyInt());
     }
 
     @Test

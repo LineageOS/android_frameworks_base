@@ -1202,7 +1202,8 @@ public class SoundTriggerHelper implements SoundTrigger.StatusListener {
      */
     @GuardedBy("mLock")
     private boolean isRecognitionAllowed(ModelData modelData) {
-        Slog.v(TAG, "isRecognitionAllowed");
+        Slog.i(TAG, "isRecognitionAllowed: mDeviceState=" + mDeviceState
+                + ", mIsAppOpPermitted=" + mIsAppOpPermitted);
 
         if (!mIsAppOpPermitted) {
             return false;

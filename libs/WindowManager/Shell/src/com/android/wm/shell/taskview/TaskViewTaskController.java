@@ -301,6 +301,7 @@ public class TaskViewTaskController implements ShellTaskOrganizer.TaskListener {
 
     @Override
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
+        mTaskInfo = taskInfo;
         mTaskViewBase.onTaskInfoChanged(taskInfo);
         if (BubbleFlagHelper.enableCreateAnyBubble()) {
             if (mListener != null) {

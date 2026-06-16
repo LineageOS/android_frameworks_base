@@ -47,8 +47,8 @@ val Kosmos.agentIconViewModelFactory: AgentIconViewModel.Factory by
             override fun create(): AgentIconViewModel {
                 return AgentIconViewModelImpl(
                     interactor = realAgentIconInteractor,
-                    iconSceneViewModelImpl = iconSceneViewModelImpl,
-                    whisperSceneViewModelImpl = whisperSceneViewModelImpl,
+                    iconSceneViewModel = iconSceneViewModelImpl,
+                    whisperSceneViewModel = whisperSceneViewModelImpl,
                 )
             }
         }

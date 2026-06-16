@@ -2184,11 +2184,11 @@ final class DevicePolicyEngine {
     @NonNull
     <V> Set<EnforcingAdmin> getEnforcingAdminsForResolvedPolicy(
             @NonNull PolicyDefinition<V> definition, int userId) {
-        // If the policy is not set, there's no enforcing admin.
-        if (getResolvedPolicyValue(definition, userId) == null) {
-            return Collections.emptySet();
-        }
         synchronized (mLock) {
+            // If the policy is not set, there's no enforcing admin.
+            if (getResolvedPolicyValue(definition, userId) == null) {
+                return Collections.emptySet();
+            }
             // Since there's a policy value set in the resolved policy, we know it's either set
             // locally or globally. Gather all values admins has set.
             LinkedHashMap<EnforcingAdmin, PolicyValue<V>> policiesSetByAdmins =
@@ -2208,9 +2208,19 @@ final class DevicePolicyEngine {
                 policiesSetByAdmins.putAll(getLocalPolicyStateLocked(definition,
                         userId).getPoliciesSetByAdmins());
             }
-            // We know that resolved policy is not null as we have checked for it before.
-            return Objects.requireNonNull(
-                    definition.resolvePolicy(policiesSetByAdmins)).getContributingAdmins();
+            ResolvedPolicy<V> resolvedPolicyValue = definition.resolvePolicy(policiesSetByAdmins);
+            if (resolvedPolicyValue == null) {
+                // Resolved policy value has been checked in the beginning of this block, and it
+                // shouldn't be null. If it is, it means there's an error. Log the details for
+                // investigation.
+                Slogf.wtf(TAG, "Resolved policy is null for policy %s and user %d. "
+                                + "policiesSetByAdmins size is %d",
+                        definition.getPolicyKey(),
+                        userId,
+                        policiesSetByAdmins.size());
+                return Collections.emptySet();
+            }
+            return resolvedPolicyValue.getContributingAdmins();
         }
     }
 

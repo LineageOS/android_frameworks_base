@@ -68,9 +68,7 @@ fun ContentScope.CalendarPopup(viewModel: CalendarPopupViewModel, modifier: Modi
             panelElement = CalendarPopupPanel,
             panelSpec = panelSpec,
             enableTransparency = false,
-            // Shadow should not be added to the container because it causes the drop shadow to
-            // linger after the window disappears, leaving a weird halo.
-            addShadow = false,
+            addShadow = viewModel.addShadow,
         ) {
             Surface(color = MaterialTheme.colorScheme.surface) {
                 DatePicker(

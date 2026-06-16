@@ -16,19 +16,17 @@
 
 package com.android.systemui.dreams.ui.viewmodel
 
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.util.Log
-import androidx.compose.runtime.getValue
 import com.android.app.tracing.coroutines.coroutineScopeTraced
 import com.android.app.tracing.coroutines.withContextTraced
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dreams.domain.interactor.DreamInteractor
 import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.shared.model.toUiState
 import com.android.systemui.dreams.ui.model.DreamItemUiModel
+import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.plugins.ActivityStartOptions
 import com.android.systemui.plugins.ActivityStarter
@@ -51,12 +49,12 @@ import kotlinx.coroutines.launch
 class DreamSwitcherDialogViewModel
 @AssistedInject
 constructor(
-    @param:Application private val context: Context,
     private val dreamInteractor: DreamInteractor,
     private val userTracker: UserTracker,
     @param:Background private val bgDispatcher: CoroutineDispatcher,
     private val activityStarter: ActivityStarter,
     private val powerInteractor: PowerInteractor,
+    private val imageLoader: ImageLoader,
     @Assisted private val dialogController: DreamDialogController,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
 
@@ -92,9 +90,13 @@ constructor(
     /** The list of dream items to display in the switcher dialog. */
     val dreamItems: List<DreamItemUiModel> by
         dreamInteractor.dreamState
-            .mapLatest {
+            .mapLatest { playlist ->
                 withContextTraced("$TAG#toUiState", bgDispatcher) {
-                    it.toUiState { icon -> icon.loadDrawableAsUser(context, userTracker.userId) }
+                    val userContext = userTracker.userContext
+                    playlist.toUiState { icon ->
+                        imageLoader.loadDrawableSync(icon, userContext)
+                            ?: icon.loadDrawable(userContext)
+                    }
                 }
             }
             .hydratedStateOf(initialValue = emptyList())

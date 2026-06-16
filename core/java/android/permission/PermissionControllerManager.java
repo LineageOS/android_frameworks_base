@@ -417,6 +417,8 @@ public final class PermissionControllerManager {
         // Check required permission to fail immediately instead of inside the oneway binder call
         enforceSomePermissionsGrantedToSelf(Manifest.permission.GET_RUNTIME_PERMISSIONS);
 
+        Log.i(TAG, "Requesting runtime permission backup for user " + user.getIdentifier());
+
         mRemoteService.postAsync(service -> RemoteStream.receiveBytes(remotePipe -> {
             service.getRuntimePermissionBackup(user, remotePipe);
         })).whenCompleteAsync((bytes, err) -> {
@@ -424,6 +426,8 @@ public final class PermissionControllerManager {
                 Log.e(TAG, "Error getting permission backup", err);
                 callback.accept(EmptyArray.BYTE);
             } else {
+                Log.i(TAG, "Successfully retrieved permission backup: "
+                        + (bytes != null ? bytes.length + " bytes" : "null"));
                 callback.accept(bytes);
             }
         }, executor);
@@ -454,12 +458,17 @@ public final class PermissionControllerManager {
         enforceSomePermissionsGrantedToSelf(Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
                 Manifest.permission.RESTORE_RUNTIME_PERMISSIONS);
 
+        Log.i(TAG, "Staging and applying permission backup for user " + user.getIdentifier()
+                + " (size: " + backup.length + " bytes)");
+
         mRemoteService.postAsync(service -> RemoteStream.sendBytes(remotePipe -> {
             service.stageAndApplyRuntimePermissionsBackup(user, remotePipe);
         }, backup))
                 .whenComplete((nullResult, err) -> {
                     if (err != null) {
                         Log.e(TAG, "Error sending permission backup", err);
+                    } else {
+                        Log.i(TAG, "Successfully sent permission backup to service");
                     }
                 });
     }
@@ -493,6 +502,9 @@ public final class PermissionControllerManager {
         enforceSomePermissionsGrantedToSelf(Manifest.permission.GRANT_RUNTIME_PERMISSIONS,
                 Manifest.permission.RESTORE_RUNTIME_PERMISSIONS);
 
+        Log.i(TAG, "Applying staged permission backup for " + packageName
+                + ", user " + user.getIdentifier());
+
         mRemoteService.postAsync(service -> {
             AndroidFuture<Boolean> applyStagedRuntimePermissionBackupResult =
                     new AndroidFuture<>();
@@ -506,8 +518,9 @@ public final class PermissionControllerManager {
                     Log.e(TAG, "Error restoring delayed permissions for " + packageName, err);
                     callback.accept(true);
                 } else {
-                    callback.accept(
-                            Boolean.TRUE.equals(applyStagedRuntimePermissionBackupResult));
+                    Log.i(TAG, "Staged permission restore completed for " + packageName
+                            + ". More pending: " + applyStagedRuntimePermissionBackupResult);
+                    callback.accept(Boolean.TRUE.equals(applyStagedRuntimePermissionBackupResult));
                 }
             } finally {
                 Binder.restoreCallingIdentity(token);

@@ -445,6 +445,51 @@ TEST(LoadedArscTest, LoadArscWithInvalidPackageId) {
       << " packages, first ID " << loaded_arsc->GetPackages().at(0)->GetPackageId();
 }
 
+TEST(LoadedArscTest, LoadArscWithEntryComplexValidationMismatch) {
+  struct {
+    ResTable_header table_header;
+    ResTable_package package_header;
+    ResTable_type type_header;
+    uint32_t offset;
+    ResTable_entry entry;
+  } __attribute__((packed)) data = {};
+
+  data.table_header.header.type = htods(RES_TABLE_TYPE);
+  data.table_header.header.headerSize = htods(sizeof(data.table_header));
+  data.table_header.header.size = htodl(sizeof(data));
+  data.table_header.packageCount = htodl(1);
+
+  data.package_header.header.type = htods(RES_TABLE_PACKAGE_TYPE);
+  data.package_header.header.headerSize = htods(sizeof(data.package_header));
+  data.package_header.header.size = htodl(sizeof(data.package_header) +
+                                          sizeof(data.type_header) +
+                                          sizeof(data.offset) +
+                                          sizeof(data.entry));
+  data.package_header.id = htodl(127);
+  data.package_header.typeStrings = htodl(sizeof(data.package_header));
+  data.package_header.keyStrings = htodl(sizeof(data.package_header));
+
+  data.type_header.header.type = htods(RES_TABLE_TYPE_TYPE);
+  data.type_header.header.headerSize = htods(sizeof(data.type_header));
+  data.type_header.header.size = htodl(sizeof(data.type_header) +
+                                       sizeof(data.offset) +
+                                       sizeof(data.entry));
+  data.type_header.id = 1;
+  data.type_header.entryCount = htodl(1);
+  data.type_header.entriesStart = htodl(sizeof(data.type_header) + sizeof(data.offset));
+
+  data.offset = 0;
+
+  // Configure the entry with size = 16 (sizeof(ResTable_map_entry)), but with FLAG_COMPLEX = 0.
+  // Since is_complex() is false, this is a simple entry and requires a Res_value following it.
+  // The chunk has no room for Res_value, so validation must fail.
+  data.entry.full.size = htods(sizeof(ResTable_map_entry));
+  data.entry.full.flags = 0; // FLAG_COMPLEX is not set
+
+  auto loaded_arsc = LoadedArsc::Load(&data, sizeof(data));
+  ASSERT_THAT(loaded_arsc, IsNull())
+      << "Expected to fail loading due to entry size/complex mismatch";
+}
 INSTANTIATE_TEST_SUITE_P(
         FrameWorkResourcesLoadedArscTests,
         LoadedArscParameterizedTest,

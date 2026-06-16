@@ -27,16 +27,16 @@ import static android.companion.datatransfer.continuity.TaskContinuityManager.HA
 import android.annotation.NonNull;
 import android.companion.datatransfer.continuity.IHandoffRequestCallback;
 import android.companion.datatransfer.continuity.TaskContinuityManager.HandoffRequestResultCode;
-import android.content.Context;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Slog;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
-import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.tasks.RemoteTaskListenerHolder;
 import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 
 import java.util.ArrayList;
@@ -55,22 +55,22 @@ public class OutboundHandoffRequestHandler {
 
     private static final String TAG = OutboundHandoffRequestHandler.class.getSimpleName();
 
-    private final Context mContext;
     private final TaskContinuityMessenger mTaskContinuityMessenger;
     private final RemoteTaskListenerHolder mRemoteTaskListenerHolder;
+    private final HandoffActivityStarter mHandoffActivityStarter;
     private final AtomicReference<RemoteCallbackList<IHandoffRequestCallback>> mCallbacksRef =
             new AtomicReference<>(null);
 
     private record Cookie(int associationId, int taskId) {}
 
     public OutboundHandoffRequestHandler(
-            @NonNull Context context,
             @NonNull TaskContinuityMessenger taskContinuityMessenger,
-            @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder) {
+            @NonNull RemoteTaskListenerHolder remoteTaskListenerHolder,
+            @NonNull HandoffActivityStarter handoffActivityStarter) {
 
-        mContext = Objects.requireNonNull(context);
         mTaskContinuityMessenger = Objects.requireNonNull(taskContinuityMessenger);
         mRemoteTaskListenerHolder = Objects.requireNonNull(remoteTaskListenerHolder);
+        mHandoffActivityStarter = Objects.requireNonNull(handoffActivityStarter);
     }
 
     public void requestHandoff(
@@ -146,10 +146,13 @@ public class OutboundHandoffRequestHandler {
 
         int statusCode = handoffRequestResultMessage.statusCode();
 
-        if (statusCode == HANDOFF_REQUEST_RESULT_SUCCESS
-                && !HandoffActivityStarter.start(
-                        mContext, handoffRequestResultMessage.activities())) {
-            statusCode = HANDOFF_REQUEST_RESULT_FAILURE_OTHER_INTERNAL_ERROR;
+        if (statusCode == HANDOFF_REQUEST_RESULT_SUCCESS) {
+            List<HandoffActivityDataMessage> activities = handoffRequestResultMessage.activities();
+            if (activities.isEmpty()
+                    || activities.get(0) == null
+                    || !mHandoffActivityStarter.start(activities.get(0))) {
+                statusCode = HANDOFF_REQUEST_RESULT_FAILURE_OTHER_INTERNAL_ERROR;
+            }
         }
 
         finishHandoffRequest(Predicate.isEqual(cookie), statusCode);

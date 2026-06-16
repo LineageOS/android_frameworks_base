@@ -21,9 +21,6 @@ import static junit.framework.Assert.assertNull;
 import static junit.framework.Assert.assertSame;
 import static junit.framework.Assert.fail;
 
-import static org.junit.Assert.assertThrows;
-
-import android.Manifest;
 import android.companion.virtual.VirtualDeviceManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -31,26 +28,17 @@ import android.content.Context;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.net.Uri;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
-import android.provider.DeviceConfig;
-import android.provider.Flags;
 import android.provider.Settings;
 import android.util.Log;
 import android.virtualdevice.cts.common.VirtualDeviceRule;
 
-import androidx.test.InstrumentationRegistry;
-
 import org.junit.Rule;
 import org.junit.Test;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -921,113 +909,5 @@ public class SettingsProviderTest extends BaseSettingsProviderTest {
         String getSettings(int type, String name, int userId, int deviceId) throws Exception;
     }
 
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule =
-            DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    private final String mPrivateNamespace = "private_namespace_test_123";
-
-    private String getPublicNamespace() {
-        List<String> publicNamespaces = DeviceConfig.getPublicNamespaces();
-        return (publicNamespaces != null && !publicNamespaces.isEmpty())
-                ? publicNamespaces.get(0) : null;
-    }
-
-    /**
-     * Test enforceReadPermission directly with permission granted.
-     */
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_RESTORE_READ_DEVICE_CONFIG_PERMISSION)
-    public void testEnforceReadPermission_withPermission() {
-        // Grant permission
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                .adoptShellPermissionIdentity(Manifest.permission.READ_DEVICE_CONFIG);
-        try {
-            // Should not throw for private namespace
-            SettingsProvider.enforceReadPermission(getContext(), mPrivateNamespace);
-
-            // Should not throw for public namespace
-            String publicNamespace = getPublicNamespace();
-            if (publicNamespace != null) {
-                SettingsProvider.enforceReadPermission(getContext(), publicNamespace);
-            }
-
-            // Should not throw for null namespace
-            SettingsProvider.enforceReadPermission(getContext(), null);
-        } finally {
-            InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .dropShellPermissionIdentity();
-        }
-    }
-
-    /**
-     * Test enforceReadPermission directly with permission denied.
-     */
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_RESTORE_READ_DEVICE_CONFIG_PERMISSION)
-    public void testEnforceReadPermission_withoutPermission() {
-        // Deny permission by adopting a different harmless permission
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                .adoptShellPermissionIdentity(Manifest.permission.VIBRATE);
-        try {
-            // Should throw SecurityException for private namespace
-            assertThrows(SecurityException.class, () ->
-                    SettingsProvider.enforceReadPermission(getContext(), mPrivateNamespace)
-            );
-
-            // Should NOT throw for public namespace (if available)
-            String publicNamespace = getPublicNamespace();
-            if (publicNamespace != null) {
-                try {
-                    SettingsProvider.enforceReadPermission(getContext(), publicNamespace);
-                } catch (SecurityException e) {
-                    fail("Should NOT have thrown SecurityException for public namespace: " + e);
-                }
-            }
-
-            // Should throw SecurityException for null namespace (representing bulk read)
-            assertThrows(SecurityException.class, () ->
-                    SettingsProvider.enforceReadPermission(getContext(), null)
-            );
-        } finally {
-            InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .dropShellPermissionIdentity();
-        }
-    }
-
-    /**
-     * Test SettingsProvider.call (integration) with permission denied.
-     */
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_RESTORE_READ_DEVICE_CONFIG_PERMISSION)
-    public void testSettingsProviderCall_withoutPermission() {
-        // Deny permission
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                .adoptShellPermissionIdentity(Manifest.permission.VIBRATE);
-        try {
-            // Try to get a setting from private namespace via provider call
-            String compositeName = mPrivateNamespace + "/some_key";
-            assertThrows(SecurityException.class, () ->
-                    getContext().getContentResolver().call(
-                            Settings.Config.CONTENT_URI,
-                            Settings.CALL_METHOD_GET_CONFIG,
-                            compositeName,
-                            null)
-            );
-
-            // Try to get all settings (null prefix) via provider call
-            Bundle args = new Bundle();
-            args.putString(Settings.CALL_METHOD_PREFIX_KEY, null);
-            assertThrows(SecurityException.class, () ->
-                    getContext().getContentResolver().call(
-                            Settings.Config.CONTENT_URI,
-                            Settings.CALL_METHOD_LIST_CONFIG,
-                            null,
-                            args)
-            );
-        } finally {
-            InstrumentationRegistry.getInstrumentation().getUiAutomation()
-                    .dropShellPermissionIdentity();
-        }
-    }
 }

@@ -337,9 +337,9 @@ public class BackgroundActivityStartController {
         mDifferentDisplayLaunchCheck = check;
     }
 
-    void onSystemReady() {
+    void onTaskFocusChanged(@NonNull Task task, boolean focused) {
         if (differentDisplayLaunchFocusRestriction()) {
-            mDifferentDisplayLaunchCheck.onSystemReady();
+            mDifferentDisplayLaunchCheck.onTaskFocusChanged(task, focused);
         }
     }
 

@@ -102,7 +102,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.center
@@ -1936,22 +1935,20 @@ private fun RevealedContent(
     // taking into account the amount of reveal.
     Layout(
         content = {
-            val revealAlpha =
-                revealAmount().let { if (it.isNaN()) 0f else abs(it).fastCoerceIn(0f, 1f) }
             Icon(
                 icon = viewModel.icon,
                 modifier =
-                    Modifier.background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = revealAlpha),
-                            shape = CircleShape,
-                        )
+                    Modifier.graphicsLayer {
+                            val reveal = revealAmount()
+                            val revealAlpha =
+                                if (reveal.isNaN()) 0f else abs(reveal).fastCoerceIn(0f, 1f)
+                            alpha = revealAlpha
+                            rotationZ = reveal * 90
+                        }
+                        .background(color = MaterialTheme.colorScheme.surface, shape = CircleShape)
                         .layoutId(Media.LayoutId.CardRevealedContent)
                         .size(48.dp)
                         .padding(12.dp)
-                        .graphicsLayer {
-                            alpha = revealAlpha
-                            rotationZ = revealAmount() * 90
-                        }
                         .clickable { viewModel.onClick() },
                 tint = MaterialTheme.colorScheme.onSurface,
             )

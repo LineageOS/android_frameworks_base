@@ -127,7 +127,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
@@ -2732,7 +2731,7 @@ public class CachedAppOptimizer {
                 unfrozenDuration = opt.getFreezeUnfreezeTime() - unfreezeTime;
                 frozen = opt.isFrozen();
 
-                if (frozen && android.os.Flags.perfettoSdkTracingV3()) {
+                if (frozen) {
                     PerfettoTrace.instant(FREEZER_CATEGORY, "freeze")
                             .usingProcessNamedTrack(
                                     FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
@@ -2800,19 +2799,17 @@ public class CachedAppOptimizer {
             EventLog.writeEvent(EventLogTags.AM_UNFREEZE, pid, processName, reason);
             app.onProcessUnfrozen();
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                PerfettoTrace.instant(FREEZER_CATEGORY, "unfreeze")
-                        .usingProcessNamedTrack(FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(FREEZER_EVENT)
-                        .addField(UID, app.uid)
-                        .addField(PID, pid)
-                        .addField(FROZEN_DUR_MS, frozenDuration)
-                        .addField(UNFREEZE_REASON, reason)
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            PerfettoTrace.instant(FREEZER_CATEGORY, "unfreeze")
+                    .usingProcessNamedTrack(FREEZER_TRACK_NAME.hashCode(), FREEZER_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(FREEZER_EVENT)
+                    .addField(UID, app.uid)
+                    .addField(PID, pid)
+                    .addField(FROZEN_DUR_MS, frozenDuration)
+                    .addField(UNFREEZE_REASON, reason)
+                    .endNested()
+                    .endProto()
+                    .emit();
 
             // See above for why we're not taking mPhenotypeFlagLock here
             ApplicationInfo appInfo = app.info;

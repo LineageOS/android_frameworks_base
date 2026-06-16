@@ -55,6 +55,7 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
@@ -384,8 +385,14 @@ private class NestedDraggableNode(
                         // everyone else.
                         event = awaitPointerEvent(pass = PointerEventPass.Final)
                     } while (
-                        event.changes.fastAny { it.isConsumed } &&
-                            event.changes.fastAny { it.pressed }
+                        event.changes.fastAny { it.pressed } &&
+                            (event.changes.fastAny { it.isConsumed } ||
+                                // TODO(b/524162966): Remove once b/524163413 is fixed.
+                                // Compose now propagates 0-delta events (e.g. to improve velocity
+                                // tracking). These events must be ignored (staying in the loop) to
+                                // prevent exiting the loop prematurely when no movement occurred.
+                                // See aosp/4050614 (internal: ag/40191407) for details.
+                                event.changes.fastAll { it.positionChange().toFloat() == 0f })
                     )
 
                     // An event was not consumed and there's still a pointer in the screen.

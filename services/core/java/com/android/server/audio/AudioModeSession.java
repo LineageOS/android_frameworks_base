@@ -16,9 +16,9 @@
 
 package com.android.server.audio;
 
+import static android.media.AudioDeviceAttributes.ROLE_OUTPUT;
 import static android.media.AudioModeSession.ROUTING_RESULT_PREEMPTED;
 import static android.media.AudioModeSession.ROUTING_RESULT_SUCCESSFUL;
-import static android.media.AudioDeviceAttributes.ROLE_OUTPUT;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,18 +35,18 @@ import android.media.audio.AudioModeSessionRequest;
 import android.media.audio.DeviceIdentity;
 import android.media.audio.IAudioModeSession;
 import android.media.audio.IAudioModeSessionCallback;
-import android.os.Binder;
-import android.os.Build;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FunctionalUtils;
 
-import java.util.concurrent.Executor;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.Executor;
 
 /**
  * Service-side implementation of the {@link android.media.AudioModeSession} interface. Tracks the
@@ -138,16 +138,23 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
             if (Objects.equals(mAvailableDevices, availableDevices)) {
                 return;
             }
+            Set<AudioDeviceInfo> oldDevices = new HashSet<>(mAvailableDevices);
             mAvailableDevices = availableDevices;
             dispatchRemote(() ->
                         mCallback.onAvailableRoutesChanged(getSessionRoutes(availableDevices)));
             if (mRequestedRoute != null) {
-                for (var route : mAvailableDevices) {
-                    if (Objects.equals(mRequestedRoute, deviceToRoute(route))) {
-                        return;
-                    }
+                AudioDeviceInfo requestedDevice = getDeviceForRoute(mRequestedRoute);
+                @SuppressWarnings("GuardedBy") // lambda is inline invoked
+                boolean shouldPreempt = requestedDevice == null
+                        || availableDevices.stream()
+                                .filter(d -> !oldDevices.contains(d))
+                                .anyMatch(
+                                        d ->
+                                                getDeviceScore(d)
+                                                        <= getDeviceScore(requestedDevice));
+                if (shouldPreempt) {
+                    preemptClientRoute(null);
                 }
-                preemptClientRoute(null);
             } else {
                 IAudioModeSession.Route newRoute = getComputedRoute();
                 if (!Objects.equals(mSelectedRoute, newRoute)) {
@@ -449,12 +456,8 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 mPendingRequestId = 0;
                 mPendingRoute = null;
             }
-
-
-
             mDeviceBroker.setCommunicationDevice(mCallback.asBinder(), mAttributionSource,
                     selectedDevice, true, true, TAG);
-
             mPendingRequestId = requestId;
             mPendingRoute = mSelectedRoute;
         }
@@ -493,10 +496,20 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
         return null;
     }
 
+    @GuardedBy("mLock")
+    private int getDeviceScore(AudioDeviceInfo device) {
+        int score = getDevicePriority(device, mIsDisplayActiveUseCase);
+        AudioDeviceInfo preferred = mDeviceBroker.getPreferredCommunicationDevice();
+        if (score > 40 && device.equals(preferred)) {
+            score = 40;
+        }
+        return score;
+    }
+
+    @GuardedBy("mLock")
     private IAudioModeSession.Route getComputedRoute() {
         AudioDeviceInfo bestDevice = null;
         int bestScore = Integer.MAX_VALUE;
-        AudioDeviceInfo preferred = mDeviceBroker.getPreferredCommunicationDevice();
         String deviceTypes = "";
         for (AudioDeviceInfo device : mAvailableDevices) {
             if (DEBUG) {
@@ -505,12 +518,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 }
                 deviceTypes += AudioSystem.getDeviceName(device.getInternalType());
             }
-            int score = getDevicePriority(device);
-            // Externally preferred devices (via strategy APIs), have their prioritization bumped
-            // upwards to ensure backwards compat.
-            if (score > 40 && device.equals(preferred)) {
-                score = 40;
-            }
+            int score = getDeviceScore(device);
             if (score < bestScore) {
                 bestScore = score;
                 bestDevice = device;
@@ -522,31 +530,6 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                             + "]");
         }
         return deviceToRoute(bestDevice);
-    }
-
-    private int getDevicePriority(AudioDeviceInfo device) {
-        return switch (device.getType()) {
-            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> 10;
-            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 20;
-            case AudioDeviceInfo.TYPE_WIRED_HEADSET,
-                 AudioDeviceInfo.TYPE_USB_HEADSET -> 30;
-            // 40 is external strategy
-            case AudioDeviceInfo.TYPE_BLE_HEARING_AID,
-                 AudioDeviceInfo.TYPE_HEARING_AID -> 50;
-            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-                 AudioDeviceInfo.TYPE_USB_DEVICE,
-                 AudioDeviceInfo.TYPE_LINE_ANALOG -> 60;
-            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> mIsDisplayActiveUseCase ? 80 : 70;
-             // TODO: This is not relevant at the moment since the dock type isn't valid for comm
-            case AudioDeviceInfo.TYPE_DOCK,
-                 AudioDeviceInfo.TYPE_DOCK_ANALOG -> 72;
-            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> 75;
-            // For compat when neither earpiece nor speaker exist
-            case AudioDeviceInfo.TYPE_HDMI,
-                 AudioDeviceInfo.TYPE_AUX_LINE,
-                 AudioDeviceInfo.TYPE_BUS -> 90;
-            default -> Integer.MAX_VALUE;
-        };
     }
 
     private List<IAudioModeSession.Route> getSessionRoutes(List<AudioDeviceInfo> devices) {
@@ -568,5 +551,29 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
         output.address = info.getAddress();
         route.output = output;
         return route;
+    }
+
+    private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {
+        return switch (device.getType()) {
+            case AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> 10;
+            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 20;
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> 30;
+            // 40 is external strategy
+            case AudioDeviceInfo.TYPE_BLE_HEARING_AID, AudioDeviceInfo.TYPE_HEARING_AID -> 50;
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                    AudioDeviceInfo.TYPE_USB_DEVICE,
+                    AudioDeviceInfo.TYPE_LINE_ANALOG ->
+                    60;
+            case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> isDisplayActiveUseCase ? 80 : 70;
+            // TODO: This is not relevant at the moment since the dock type isn't valid for comm
+            case AudioDeviceInfo.TYPE_DOCK, AudioDeviceInfo.TYPE_DOCK_ANALOG -> 72;
+            case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> 75;
+            // For compat when neither earpiece nor speaker exist
+            case AudioDeviceInfo.TYPE_HDMI,
+                    AudioDeviceInfo.TYPE_AUX_LINE,
+                    AudioDeviceInfo.TYPE_BUS ->
+                    90;
+            default -> Integer.MAX_VALUE;
+        };
     }
 }

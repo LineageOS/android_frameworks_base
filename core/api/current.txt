@@ -5579,7 +5579,7 @@ package android.app {
     method @NonNull public String getProcessName();
     method public int getRealUid();
     method public int getReason();
-    method @FlaggedApi("android.app.app_start_info_component") public int getStartComponent();
+    method public int getStartComponent();
     method public int getStartType();
     method public int getStartupState();
     method @NonNull public java.util.Map<Integer, Long> getStartupTimestamps();
@@ -5594,11 +5594,11 @@ package android.app {
     field public static final int STARTUP_STATE_ERROR = 1; // 0x1
     field public static final int STARTUP_STATE_FIRST_FRAME_DRAWN = 2; // 0x2
     field public static final int STARTUP_STATE_STARTED = 0; // 0x0
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_ACTIVITY = 1; // 0x1
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_BROADCAST = 2; // 0x2
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_CONTENT_PROVIDER = 3; // 0x3
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_OTHER = 5; // 0x5
-    field @FlaggedApi("android.app.app_start_info_component") public static final int START_COMPONENT_SERVICE = 4; // 0x4
+    field public static final int START_COMPONENT_ACTIVITY = 1; // 0x1
+    field public static final int START_COMPONENT_BROADCAST = 2; // 0x2
+    field public static final int START_COMPONENT_CONTENT_PROVIDER = 3; // 0x3
+    field public static final int START_COMPONENT_OTHER = 5; // 0x5
+    field public static final int START_COMPONENT_SERVICE = 4; // 0x4
     field public static final int START_REASON_ALARM = 0; // 0x0
     field public static final int START_REASON_BACKUP = 1; // 0x1
     field public static final int START_REASON_BOOT_COMPLETE = 2; // 0x2
@@ -9361,6 +9361,18 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_app_uninstall") public static final int APP_UNINSTALL_DISALLOWED = 2; // 0x2
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public class DataLeakPrevention {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> ASSIST_CONTENT;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_assist_content") public static final int ASSIST_CONTENT_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SCREEN_CAPTURE;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_screen_capture_api") public static final int SCREEN_CAPTURE_DISALLOWED = 1; // 0x1
+    field @FlaggedApi("android.companion.universal_clipboard") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNIVERSAL_CLIPBOARD;
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.companion.universal_clipboard") public static final int UNIVERSAL_CLIPBOARD_DISALLOWED = 1; // 0x1
+  }
+
   @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public class DateTime {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> AUTO_TIME;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_auto_time") public static final int AUTO_TIME_DISABLED = 3; // 0x3
@@ -10348,12 +10360,61 @@ package android.app.permissionui {
 
 package android.app.privatecompute {
 
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryRequest extends android.app.privatecompute.EgressRequest<android.app.privatecompute.AssistantQueryResponse> implements android.os.Parcelable {
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query getQuery();
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Builder {
+    ctor public AssistantQueryRequest.Builder(@NonNull android.app.privatecompute.AssistantQueryRequest.Query);
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest build();
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Query implements android.os.Parcelable {
+    method public int describeContents();
+    method @Nullable public String getQueryId();
+    method @NonNull public String getQueryString();
+    method @NonNull public String getSessionId();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryRequest.Query> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryRequest.Query.Builder {
+    ctor public AssistantQueryRequest.Query.Builder(@NonNull String, @NonNull String);
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query build();
+    method @NonNull public android.app.privatecompute.AssistantQueryRequest.Query.Builder setQueryId(@Nullable String);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class AssistantQueryResponse extends android.app.privatecompute.EgressResponse implements android.os.Parcelable {
+    method @NonNull public String getQueryId();
+    method @Nullable public String getQueryResponse();
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.AssistantQueryResponse> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public static final class AssistantQueryResponse.Builder {
+    ctor public AssistantQueryResponse.Builder(@NonNull String);
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse build();
+    method @NonNull public android.app.privatecompute.AssistantQueryResponse.Builder setQueryResponse(@Nullable String);
+  }
+
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public abstract class DataMigrationToPccService extends android.app.Service {
     ctor public DataMigrationToPccService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onMigrationRequested(@NonNull java.util.function.Consumer<android.app.privatecompute.MigrationRequestResult>);
     field public static final long MIGRATION_TIMEOUT_MS = 60000L; // 0xea60L
     field public static final String SERVICE_INTERFACE = "android.app.privatecompute.DataMigrationToPccService";
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressRequest<R extends android.app.privatecompute.EgressResponse> implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.EgressRequest<?>> CREATOR;
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public abstract class EgressResponse implements android.os.Parcelable {
+    method public int describeContents();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.EgressResponse> CREATOR;
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class MigrationException extends Exception {
@@ -10377,6 +10438,23 @@ package android.app.privatecompute {
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public class PccClient {
     method @NonNull public static android.app.privatecompute.PccClient createInstance(@NonNull android.content.Context, @NonNull android.os.IBinder);
     method public void sendData(@NonNull android.os.Bundle);
+  }
+
+  @FlaggedApi("android.app.privatecompute.flags.enable_pcc_assistant_egress") public final class PccEgressException extends Exception implements android.os.Parcelable {
+    ctor public PccEgressException(int);
+    ctor public PccEgressException(int, @Nullable String);
+    method public int describeContents();
+    method public int getStatusCode();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.app.privatecompute.PccEgressException> CREATOR;
+    field public static final int STATUS_FAILURE_CALLER_NOT_PCC = 2; // 0x2
+    field public static final int STATUS_FAILURE_INDICATOR_UNAVAILABLE = 5; // 0x5
+    field public static final int STATUS_FAILURE_INVALID_REQUEST = 7; // 0x7
+    field public static final int STATUS_FAILURE_MISSING_CONSENT = 1; // 0x1
+    field public static final int STATUS_FAILURE_NO_RESPONSE_FROM_PROXY = 6; // 0x6
+    field public static final int STATUS_FAILURE_REQUEST_TOO_LARGE = 3; // 0x3
+    field public static final int STATUS_FAILURE_UNABLE_TO_DELIVER_REQUEST = 4; // 0x4
+    field public static final int STATUS_FAILURE_UNKNOWN = -1; // 0xffffffff
   }
 
   @FlaggedApi("android.app.privatecompute.flags.enable_pcc_framework_support") public final class PccSandboxManager {
@@ -53313,7 +53391,7 @@ package android.view {
     method @NonNull public android.view.DisplayShape getShape();
     method @Deprecated public void getSize(android.graphics.Point);
     method public int getState();
-    method @FlaggedApi("com.android.server.display.feature.flags.enable_get_suggested_frame_rate") public float getSuggestedFrameRate(int);
+    method public float getSuggestedFrameRate(int);
     method public android.view.Display.Mode[] getSupportedModes();
     method @FlaggedApi("com.android.server.display.feature.flags.enable_get_supported_refresh_rates") @NonNull public float[] getSupportedRefreshRates();
     method @Deprecated public int getWidth();
@@ -53332,8 +53410,8 @@ package android.view {
     field public static final int FLAG_ROUND = 16; // 0x10
     field public static final int FLAG_SECURE = 2; // 0x2
     field public static final int FLAG_SUPPORTS_PROTECTED_BUFFERS = 1; // 0x1
-    field @FlaggedApi("com.android.server.display.feature.flags.enable_get_suggested_frame_rate") public static final int FRAME_RATE_CATEGORY_HIGH = 1; // 0x1
-    field @FlaggedApi("com.android.server.display.feature.flags.enable_get_suggested_frame_rate") public static final int FRAME_RATE_CATEGORY_NORMAL = 0; // 0x0
+    field public static final int FRAME_RATE_CATEGORY_HIGH = 1; // 0x1
+    field public static final int FRAME_RATE_CATEGORY_NORMAL = 0; // 0x0
     field public static final int INVALID_DISPLAY = -1; // 0xffffffff
     field public static final int STATE_DOZE = 3; // 0x3
     field public static final int STATE_DOZE_SUSPEND = 4; // 0x4
@@ -58251,7 +58329,7 @@ package android.view.accessibility {
     method public static android.view.accessibility.AccessibilityWindowInfo obtain();
     method public static android.view.accessibility.AccessibilityWindowInfo obtain(android.view.accessibility.AccessibilityWindowInfo);
     method public void recycle();
-    method @FlaggedApi("android.view.accessibility.enable_refresh_window_info") public boolean refresh();
+    method public boolean refresh();
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.view.accessibility.AccessibilityWindowInfo> CREATOR;
     field public static final int TYPE_ACCESSIBILITY_OVERLAY = 4; // 0x4

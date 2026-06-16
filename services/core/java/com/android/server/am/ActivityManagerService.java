@@ -959,58 +959,50 @@ public class ActivityManagerService extends IActivityManager.Stub
      * Emits a trace event indicating the start of an attempt to acquire the main AMS lock.
      */
     public static void traceBeforeAmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(BIG_LOCKS_CATEGORY,
-                    "ams_lock_acquire").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(BIG_LOCKS_CATEGORY, "ams_lock_acquire")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating that the main AMS lock has been acquired and is now held.
      */
     public static void traceAfterAmsLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(BIG_LOCKS_CATEGORY,
-                    "ams_lock_held").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .begin(BIG_LOCKS_CATEGORY, "ams_lock_held")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating the end of the critical section protected by the AMS lock.
      */
     public static void traceAfterAmsUnlock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
     /**
      * Emits a trace event indicating the start of an attempt to acquire the process lock.
      */
     public static void traceBeforeProcLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.instant(BIG_LOCKS_CATEGORY,
-                    "proc_lock_acquire").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(BIG_LOCKS_CATEGORY, "proc_lock_acquire")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating that the process lock has been acquired and is now held.
      */
     public static void traceAfterProcLock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(BIG_LOCKS_CATEGORY,
-                    "proc_lock_held").emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .begin(BIG_LOCKS_CATEGORY, "proc_lock_held")
+                .emit();
     }
 
     /**
      * Emits a trace event indicating the end of the critical section protected by the process lock.
      */
     public static void traceAfterProcUnlock() {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(BIG_LOCKS_CATEGORY).emit();
     }
 
     static void boostPriorityForProcLockedSection() {
@@ -4259,20 +4251,18 @@ public class ActivityManagerService extends IActivityManager.Stub
     }
 
     private void traceBinderDiedEvent(String processName, int uid, int pid) {
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace
-                    .instant(PROC_LIFECYCLE_CATEGORY, "binder_died")
-                    .usingProcessNamedTrack(
-                            PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(BINDER_DIED_EVENT)
-                    .addField(AndroidBinderDiedEvent.UID, uid)
-                    .addField(AndroidBinderDiedEvent.PID, pid)
-                    .addField(AndroidBinderDiedEvent.PROCESS_NAME, processName)
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(PROC_LIFECYCLE_CATEGORY, "binder_died")
+                .usingProcessNamedTrack(
+                        PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
+                .beginProto()
+                .beginNested(BINDER_DIED_EVENT)
+                .addField(AndroidBinderDiedEvent.UID, uid)
+                .addField(AndroidBinderDiedEvent.PID, pid)
+                .addField(AndroidBinderDiedEvent.PROCESS_NAME, processName)
+                .endNested()
+                .endProto()
+                .emit();
     }
 
     /**
@@ -5579,20 +5569,18 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         EventLogTags.writeAmProcBound(app.userId, pid, app.processName);
-        if (android.os.Flags.perfettoSdkTracingV3()) {
-            com.android.internal.dev.perfetto.sdk.PerfettoTrace
-                    .instant(PROC_LIFECYCLE_CATEGORY, "process_bound")
-                    .usingProcessNamedTrack(
-                            PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
-                    .beginProto()
-                    .beginNested(PROCESS_START_EVENT)
-                    .addField(UID, app.info.uid)
-                    .addField(PID, pid)
-                    .addField(PROCESS_NAME, app.processName)
-                    .endNested()
-                    .endProto()
-                    .emit();
-        }
+        com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                .instant(PROC_LIFECYCLE_CATEGORY, "process_bound")
+                .usingProcessNamedTrack(
+                        PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
+                .beginProto()
+                .beginNested(PROCESS_START_EVENT)
+                .addField(UID, app.info.uid)
+                .addField(PID, pid)
+                .addField(PROCESS_NAME, app.processName)
+                .endNested()
+                .endProto()
+                .emit();
 
         synchronized (mProcLock) {
             mProcessStateController.setAttachingProcessStatesLSP(app);
@@ -5982,27 +5970,24 @@ public class ActivityManagerService extends IActivityManager.Stub
                     - app.getStartUptime();
             final long startDelay = SystemClock.uptimeMillis() - app.getStartUptime();
 
-            if (android.os.Flags.perfettoSdkTracingV3()) {
-                com.android.internal.dev.perfetto.sdk.PerfettoTrace
-                        .instant(PROC_LIFECYCLE_CATEGORY, "process_start")
-                        .usingProcessNamedTrack(
-                                PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
-                        .beginProto()
-                        .beginNested(PROCESS_START_EVENT)
-                        .addField(UID, app.info.uid)
-                        .addField(PID, pid)
-                        .addField(BIND_APPLICATION_DELAY_MS, bindApplicationDelay)
-                        .addField(PROCESS_START_DELAY_MS, startDelay)
-                        .addField(HOSTING_NAME, hostingRecord.getName())
-                        .addField(HOSTING_TYPE,
-                                HostingRecord.getHostingTypeIdStatsd(hostingRecord.getType()))
-                        .addField(TRIGGER_TYPE,
-                                HostingRecord.getTriggerTypeForStatsd(
-                                        hostingRecord.getTriggerType()))
-                        .endNested()
-                        .endProto()
-                        .emit();
-            }
+            com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                    .instant(PROC_LIFECYCLE_CATEGORY, "process_start")
+                    .usingProcessNamedTrack(
+                            PROC_LIFECYCLE_TRACK_NAME.hashCode(), PROC_LIFECYCLE_TRACK_NAME)
+                    .beginProto()
+                    .beginNested(PROCESS_START_EVENT)
+                    .addField(UID, app.info.uid)
+                    .addField(PID, pid)
+                    .addField(BIND_APPLICATION_DELAY_MS, bindApplicationDelay)
+                    .addField(PROCESS_START_DELAY_MS, startDelay)
+                    .addField(HOSTING_NAME, hostingRecord.getName())
+                    .addField(HOSTING_TYPE,
+                            HostingRecord.getHostingTypeIdStatsd(hostingRecord.getType()))
+                    .addField(TRIGGER_TYPE,
+                            HostingRecord.getTriggerTypeForStatsd(hostingRecord.getTriggerType()))
+                    .endNested()
+                    .endProto()
+                    .emit();
 
             final int hostingZygoteVariant = hostingRecord.isNativeService()
                     ? PROCESS_START_TIME__HOSTING_ZYGOTE_VARIANT__HOSTING_ZYGOTE_VARIANT_NATIVE
@@ -18409,9 +18394,7 @@ public class ActivityManagerService extends IActivityManager.Stub
                     // immediately and where we delay the kill, as the user has already requested
                     // the kill and the longer we wait the lower the chance the events of interest
                     // will still be in the buffer.
-                    if (android.os.profiling.Flags.profilingTriggerKillRecents()
-                            && pr.info != null
-                            && pr.info.packageName != null) {
+                    if (pr.info != null && pr.info.packageName != null) {
                         sendProfilingTrigger(
                                 pr.uid,
                                 pr.info.packageName,

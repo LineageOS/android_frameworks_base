@@ -427,12 +427,9 @@ public class SystemAppFunctionAllowlistReader implements AppFunctionAllowlistRea
     private AllowlistRequest buildAllowlistRequest(
             @NonNull ArrayList<SignedPackage> filterAgentPackages) {
         Bundle requestData = new Bundle();
-        // Empty does not mean match all for agent packages.
-        if (!filterAgentPackages.isEmpty()) {
-            requestData.putParcelableArrayList(
-                    AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
-        }
-        // Empty filter targets means match all
+        // Empty filter means match all
+        requestData.putParcelableArrayList(
+                AllowlistManager.REQUEST_KEY_FILTER_PACKAGES, filterAgentPackages);
         requestData.putParcelableArrayList(
                 AllowlistManager.REQUEST_KEY_FILTER_TARGETS, new ArrayList<>());
         requestData.putBoolean(AllowlistManager.REQUEST_KEY_INSTALLED_PACKAGES_ONLY, true);

@@ -62,8 +62,7 @@ public class PerfettoTrigger {
         }
 
         // If we are registering with the SDK, use it directly.
-        if (android.os.Flags.perfettoSdkTracingV3()
-                    && PerfettoTrace.getAttempedSystemRegistration()) {
+        if (PerfettoTrace.getAttempedSystemRegistration()) {
             PerfettoTrace.activateTrigger(triggerName, 0);
             return;
         }
