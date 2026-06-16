@@ -21,8 +21,8 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.media.remedia.domain.model.MediaActionModel
-import com.android.systemui.media.remedia.domain.model.MediaOutputDeviceModel
+import com.android.systemui.media.remedia.shared.model.AppIconType
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -31,16 +31,17 @@ val Kosmos.fakeMediaSessionModel: MediaSessionModel by Fixture {
     FakeMediaSessionModel(InstanceId.fakeInstanceId(123))
 }
 
-fun Kosmos.fakeMediaSessionModel(key: InstanceId = InstanceId.fakeInstanceId(123)): MediaSessionModel =
-    FakeMediaSessionModel(key)
+fun Kosmos.fakeMediaSessionModel(
+    key: InstanceId = InstanceId.fakeInstanceId(123)
+): MediaSessionModel = FakeMediaSessionModel(key)
 
 class FakeMediaSessionModel(
     override val key: InstanceId = InstanceId.fakeInstanceId(123),
     override val uid: Int = 1,
     override val packageName: String = "com.pkg",
     override val appName: String = "App",
-    override val appIcon: Icon = Icon.Resource(123, null),
-    override val shouldTintAppIcon: Boolean = false,
+    override val appIconModel: MediaAppIconModel =
+        MediaAppIconModel(Icon.Resource(123, null), AppIconType.COLORIZED),
     override val background: Icon? = null,
     override val colorScheme: MediaColorScheme? = null,
     override val title: String = "Title",
@@ -55,14 +56,16 @@ class FakeMediaSessionModel(
     override val positionMs: Long = 0L,
     override val durationMs: Long = 100L,
     override val seekbarContentDescription: String = "",
-    override val outputDevice: MediaOutputDeviceModel = MediaOutputDeviceModel(
-        name = "Phone",
-        icon = Icon.Resource(123, null),
-        isInProgress = false,
-        onClick = {},
-    ),
+    override val outputDevice: MediaOutputDeviceModel =
+        MediaOutputDeviceModel(
+            name = "Phone",
+            icon = Icon.Resource(123, null),
+            isInProgress = false,
+            onClick = {},
+        ),
     override val suggestedOutputDevice: MediaOutputDeviceModel? = null,
-    override val actionButtonLayout: MediaCardActionButtonLayout = MediaCardActionButtonLayout.SecondaryActionsOnly(emptyList()),
+    override val actionButtonLayout: MediaCardActionButtonLayout =
+        MediaCardActionButtonLayout.SecondaryActionsOnly(emptyList()),
     override val playPauseAction: MediaActionModel = MediaActionModel.None,
     override val leftAction: MediaActionModel = MediaActionModel.None,
     override val rightAction: MediaActionModel = MediaActionModel.None,

@@ -177,6 +177,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.media.remedia.shared.model.AppIconType
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -1549,13 +1550,15 @@ private fun ContentScope.AppIcon(
 ) {
     Element(key = Media.Elements.AppIcon, modifier = modifier) {
         Icon(
-            icon = viewModel.icon,
-            tint = if (viewModel.shouldTintIcon) tintColor else Color.Unspecified,
+            icon = viewModel.appIconModel.appIcon,
+            tint =
+                if (viewModel.appIconModel.type == AppIconType.COLORIZED) tintColor
+                else Color.Unspecified,
             modifier =
                 Modifier.align(Alignment.TopStart)
                     .padding(top = padding, start = padding)
                     .size(24.dp)
-                    .thenIf(!viewModel.shouldTintIcon) {
+                    .thenIf(viewModel.appIconModel.type == AppIconType.GRAYSCALE) {
                         Modifier.graphicsLayer {
                             this.colorFilter =
                                 ColorMatrixColorFilter(

@@ -57,6 +57,7 @@ import com.android.systemui.media.remedia.domain.model.MediaActionModel
 import com.android.systemui.media.remedia.domain.model.MediaOutputDeviceModel
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -318,11 +319,8 @@ constructor(
             override val appName
                 get() = dataModel.appName
 
-            override val appIcon: Icon
-                get() = dataModel.appIcon
-
-            override val shouldTintAppIcon: Boolean
-                get() = !dataModel.isResume
+            override val appIconModel: MediaAppIconModel
+                get() = dataModel.appIconModel
 
             override val background: Icon?
                 get() = dataModel.background
