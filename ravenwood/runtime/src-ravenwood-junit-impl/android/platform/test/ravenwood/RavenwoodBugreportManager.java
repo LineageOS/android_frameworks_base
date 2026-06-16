@@ -227,6 +227,9 @@ public class RavenwoodBugreportManager {
                 } catch (Throwable swallow) {
                     Log.d(TAG, "Unexpected exception, ignoring:", swallow);
                 }
+                // We have a shutdown hook to flush the log, but let's do it explicitly to
+                // make sure.
+                RavenwoodLogManager.flush();
                 System.exit(13);
             }
         }

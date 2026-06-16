@@ -213,6 +213,7 @@ public final class RavenwoodAwareTestRunner extends RavenwoodAwareTestRunnerBase
                 Log.v(TAG, "onClassSkipped: description=" + description);
             }
             mRealRunner.run(notifier);
+            RavenwoodLogManager.flush();
             return;
         }
 
@@ -240,8 +241,11 @@ public final class RavenwoodAwareTestRunner extends RavenwoodAwareTestRunnerBase
             // Delegate to the inner runner.
             mRealRunner.run(notifier);
         } finally {
+            RavenwoodLogManager.flush();
+
             if (RAVENWOOD_VERBOSE_LOGGING) {
                 Log.v(TAG, "exitTestClass: " + mTestJavaClass.getName());
+                RavenwoodLogManager.flush();
             }
             synchronized (sActiveRunners) {
                 assertEquals(this, sActiveRunners.pollLast());
@@ -251,6 +255,7 @@ public final class RavenwoodAwareTestRunner extends RavenwoodAwareTestRunnerBase
             } catch (Throwable th) {
                 notifier.reportAfterTestFailure(th);
             }
+            RavenwoodLogManager.flush();
         }
     }
 
@@ -425,6 +430,10 @@ public final class RavenwoodAwareTestRunner extends RavenwoodAwareTestRunnerBase
         var handler = sCriticalErrorHandler;
         if (handler == null) {
             Log.e(TAG, "Ravenwood cannot continue. Killing self process.", th);
+
+            // We have a shutdown hook to flush the log, but let's do it explicitly to
+            // make sure.
+            RavenwoodLogManager.flush();
             System.exit(1);
         }
         handler.accept(message, th);
