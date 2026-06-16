@@ -40,6 +40,7 @@ data class TrackedField(
     val transform: TransformType = TransformType.NONE,
     val isProtoInlined: Boolean = false,
     val isPolymorphic: Boolean = false,
+    val isFinal: Boolean = false,
 )
 
 sealed interface TrackedParent {
