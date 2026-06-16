@@ -60,13 +60,6 @@ flag {
 }
 
 flag {
-    name: "notification_chip_from_compact_content"
-    namespace: "notifications"
-    description: "Use resolveCompactContent() as the source of truth for promoted notification chips."
-    bug: "444195986"
-}
-
-flag {
     name: "notification_debug_drawing"
     namespace: "notifications"
     description: "Enable debug drawing for notifications."

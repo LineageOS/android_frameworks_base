@@ -67,8 +67,6 @@ data class PromotedNotificationContentModel(
     val iconLevel: Int,
     val appName: CharSequence?,
     val subText: CharSequence?,
-    // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-    val shortCriticalText: String?,
     // TODO: b/462677827 - Non-nullable when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
     val compactContent: ResolvedCompactContent?,
 
@@ -105,7 +103,6 @@ data class PromotedNotificationContentModel(
         var appName: CharSequence? = null
         var subText: CharSequence? = null
         var time: When? = null
-        var shortCriticalText: String? = null
         var compactContent: ResolvedCompactContent? = null
         var lastAudiblyAlertedMs: Long = 0L
         var profileBadgeBitmap: Bitmap? = null
@@ -137,7 +134,6 @@ data class PromotedNotificationContentModel(
                 iconLevel = iconLevel,
                 appName = appName,
                 subText = subText,
-                shortCriticalText = shortCriticalText,
                 compactContent = compactContent,
                 time = time,
                 lastAudiblyAlertedMs = lastAudiblyAlertedMs,
@@ -204,7 +200,6 @@ data class PromotedNotificationContentModel(
             "skeletonNotifIcon=${skeletonNotifIcon?.toRedactedString()}, " +
             "appName=$appName, " +
             "subText=${subText?.toRedactedString()}, " +
-            "shortCriticalText=$shortCriticalText, " +
             "compactContent=${compactContent?.toRedactedString()}, " +
             "time=$time, " +
             "lastAudiblyAlertedMs=$lastAudiblyAlertedMs, " +

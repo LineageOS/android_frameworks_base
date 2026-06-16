@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.chips.notification.domain.interactor
 
+import android.app.Notification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -328,7 +329,7 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             // WHEN notif1 gets an update
             val notif1NewPromotedContent =
                 PromotedNotificationContentBuilder("notif1").applyToShared {
-                    this.shortCriticalText = "Arrived"
+                    this.compactContent = EXAMPLE_COMPACT_CONTENT
                 }
             setNotifs(
                 listOf(
@@ -576,7 +577,7 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             // WHEN notif2 gets an update
             val notif2NewPromotedContent =
                 PromotedNotificationContentBuilder("notif2").applyToShared {
-                    this.shortCriticalText = "Arrived"
+                    this.compactContent = EXAMPLE_COMPACT_CONTENT
                 }
             setNotifs(
                 listOf(
@@ -706,4 +707,16 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
     }
 
     private data class NotifInfo(val key: String, val icon: StatusBarIconView, val uid: Int)
+
+    companion object {
+        val EXAMPLE_COMPACT_CONTENT =
+            Notification.ResolvedBasicCompactContent(
+                Notification.ResolvedCompactIcon(
+                    Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                    null,
+                ),
+                Notification.Metric.FixedInt(123),
+                Notification.SEMANTIC_STYLE_UNSPECIFIED,
+            )
+    }
 }
