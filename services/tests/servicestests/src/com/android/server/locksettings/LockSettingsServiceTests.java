@@ -1253,23 +1253,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @DisableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_GET_TIMEOUT)
-    public void testGetLockoutEndTime_doesNotAccountForWeaverTimeoutWhenFlagDisabled()
-            throws Exception {
-        final int userId = PRIMARY_USER_ID;
-        final LockscreenCredential credential = newPassword("password");
-        final Duration now = Duration.ZERO;
-        final Duration hwTimeout = Duration.ofMinutes(5);
-
-        mInjector.setTimeSinceBoot(now);
-        mSpManager.enableWeaver();
-        mSpManager.injectWeaverTimeout(hwTimeout);
-        setCredential(userId, credential);
-        assertEquals(Duration.ZERO, mService.getLockoutEndTime(userId).getDuration());
-    }
-
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_GET_TIMEOUT)
     public void testGetLockoutEndTime_accountsForWeaverTimeout() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
