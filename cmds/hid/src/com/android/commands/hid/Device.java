@@ -33,7 +33,6 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.ByteBuffer;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -176,6 +175,7 @@ public class Device {
     private class DeviceHandler extends Handler {
         private long mPtr;
         private int mBarrierToken;
+        private boolean mEventsPaused;
 
         public DeviceHandler(Looper looper) {
             super(looper);
@@ -238,12 +238,18 @@ public class Device {
         }
 
         public void pauseEvents() {
-            mBarrierToken = getLooper().myQueue().postSyncBarrier();
+            if (!mEventsPaused) {
+                mBarrierToken = getLooper().myQueue().postSyncBarrier();
+                mEventsPaused = true;
+            }
         }
 
         public void resumeEvents() {
-            getLooper().myQueue().removeSyncBarrier(mBarrierToken);
-            mBarrierToken = 0;
+            if (mEventsPaused) {
+                getLooper().myQueue().removeSyncBarrier(mBarrierToken);
+                mBarrierToken = 0;
+                mEventsPaused = false;
+            }
         }
     }
 
