@@ -136,6 +136,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
     boolean mIsCoordinatedSetMember = false;
 
+    private boolean mLocalCancelPairing;
+
     private final Collection<Callback> mCallbacks = new CopyOnWriteArrayList<>();
 
     private final Map<Callback, Executor> mCallbackExecutorMap = new ConcurrentHashMap<>();
@@ -1060,6 +1062,10 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
     }
 
+    public void setLocalCancelPairing(boolean localCancel) {
+        mLocalCancelPairing = localCancel;
+    }
+
     private boolean updateProfiles() {
         ParcelUuid[] uuids = mDevice.getUuids();
         if (uuids == null) return false;
@@ -1164,7 +1170,8 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
 
             if (Flags.enableBluetoothDiagnosis()) {
                 if (prevBondState == BluetoothDevice.BOND_BONDING
-                        && pairingContext != BluetoothDevice.PAIRING_CONTEXT_REPAIRING) {
+                        && pairingContext != BluetoothDevice.PAIRING_CONTEXT_REPAIRING
+                        && !mLocalCancelPairing) {
                     mBondFailureTimeMillis = SystemClock.elapsedRealtime();
                     Log.d(
                             TAG,
@@ -1180,6 +1187,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
                                     TimeUnit.MILLISECONDS);
                 }
             }
+            mLocalCancelPairing = false;
         }
 
         if (!Flags.enableBluetoothDiagnosis()) {
@@ -1187,6 +1195,7 @@ public class CachedBluetoothDevice implements Comparable<CachedBluetoothDevice> 
         }
 
         if (bondState == BluetoothDevice.BOND_BONDED) {
+            mLocalCancelPairing = false;
             mBondTimestamp = new Timestamp(System.currentTimeMillis());
 
             if (mDevice.isBondingInitiatedLocally()) {
