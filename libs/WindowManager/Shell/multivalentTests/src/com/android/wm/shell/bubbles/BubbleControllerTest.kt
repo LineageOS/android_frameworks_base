@@ -1418,6 +1418,18 @@ class BubbleControllerTest {
         assertThat(bubbleData.isExpanded).isFalse()
     }
 
+    @Test
+    fun registerBubbleRootTaskProvider_shouldSendRootTaskId() {
+        bubbleHelper.stub { on { getAppBubbleRootTaskId() } doReturn 666 }
+
+        val rootTaskProvider = FakeBubbleRootTaskProvider()
+        getInstrumentation().runOnMainSync {
+            bubbleController.registerBubbleRootTaskProvider(rootTaskProvider)
+        }
+
+        assertThat(rootTaskProvider.taskId).isEqualTo(666)
+    }
+
     private fun expandBubbleAndSendIntent(intent: Intent) {
         val bubble = createBubble("key")
         getInstrumentation().runOnMainSync {
@@ -1582,6 +1594,15 @@ class BubbleControllerTest {
             listener: ShellUnfoldProgressProvider.UnfoldListener,
         ) {
             this.listener = listener
+        }
+    }
+
+    private class FakeBubbleRootTaskProvider : Bubbles.BubbleRootTaskProvider {
+        var taskId = -1
+            private set
+
+        override fun setRootTaskId(taskId: Int) {
+            this.taskId = taskId
         }
     }
 
