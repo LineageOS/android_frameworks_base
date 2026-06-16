@@ -139,7 +139,12 @@ class LetterboxInputControllerTest : ShellTestCase() {
 
     /** Runs a test scenario providing a Robot. */
     fun runTestScenario(consumer: Consumer<InputLetterboxControllerRobotTest>) {
-        consumer.accept(InputLetterboxControllerRobotTest(mContext).apply { initController() })
+        val robot = InputLetterboxControllerRobotTest(mContext).apply { initController() }
+        try {
+            consumer.accept(robot)
+        } finally {
+            robot.releaseController()
+        }
     }
 
     class InputLetterboxControllerRobotTest(private val context: Context) :
@@ -162,17 +167,14 @@ class LetterboxInputControllerTest : ShellTestCase() {
             windowSessionSupplier = mock<WindowSessionSupplier>()
             windowSession = mock<IWindowSession>()
             doReturn(windowSession).`when`(windowSessionSupplier).get()
-            whenever(
-                    windowSession.grantInputChannel(any())
-                )
-                .thenAnswer {
-                    val inputChannels =
-                        InputChannel.openInputChannelPair(
-                            "TestChannel-InputLetterboxControllerRobotTest: $TAG"
-                        )
-                    inputChannels.first().dispose()
-                    inputChannels.last()
-                }
+            whenever(windowSession.grantInputChannel(any())).thenAnswer {
+                val inputChannels =
+                    InputChannel.openInputChannelPair(
+                        "TestChannel-InputLetterboxControllerRobotTest: $TAG"
+                    )
+                inputChannels.first().dispose()
+                inputChannels.last()
+            }
         }
 
         override fun buildController(): LetterboxController =

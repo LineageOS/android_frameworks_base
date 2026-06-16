@@ -19,6 +19,7 @@ package com.android.wm.shell.compatui.letterbox
 import android.graphics.Rect
 import android.view.SurfaceControl
 import android.window.WindowContainerToken
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.wm.shell.compatui.letterbox.LetterboxMatchers.asAnyMode
 import org.mockito.kotlin.any
 import org.mockito.kotlin.clearInvocations
@@ -44,6 +45,8 @@ abstract class LetterboxControllerRobotTest {
     val transaction: SurfaceControl.Transaction
     val parentLeash: SurfaceControl
 
+    private val createdKeys = mutableSetOf<LetterboxKey>()
+
     init {
         transaction = getTransactionMock()
         parentLeash = mock<SurfaceControl>()
@@ -59,19 +62,28 @@ abstract class LetterboxControllerRobotTest {
         displayId: Int = DISPLAY_ID,
         taskId: Int = TASK_ID,
         token: WindowContainerToken? = TOKEN,
-    ) =
+    ) {
+        val key = LetterboxKey(displayId, taskId)
+        createdKeys.add(key)
         letterboxController.createLetterboxSurface(
-            key = LetterboxKey(displayId, taskId),
+            key = key,
             transaction = transaction,
             parentLeash = parentLeash,
             token = token,
         )
+    }
 
-    fun sendDestroySurfaceRequest(displayId: Int = DISPLAY_ID, taskId: Int = TASK_ID) =
-        letterboxController.destroyLetterboxSurface(
-            key = LetterboxKey(displayId, taskId),
-            transaction = transaction,
-        )
+    fun sendDestroySurfaceRequest(displayId: Int = DISPLAY_ID, taskId: Int = TASK_ID) {
+        val key = LetterboxKey(displayId, taskId)
+        createdKeys.remove(key)
+        letterboxController.destroyLetterboxSurface(key = key, transaction = transaction)
+    }
+
+    fun releaseController() {
+        createdKeys.forEach { key -> letterboxController.destroyLetterboxSurface(key, transaction) }
+        createdKeys.clear()
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+    }
 
     fun sendUpdateSurfaceVisibilityRequest(
         displayId: Int = DISPLAY_ID,

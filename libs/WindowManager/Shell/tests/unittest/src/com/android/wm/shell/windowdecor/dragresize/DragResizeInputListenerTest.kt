@@ -82,6 +82,7 @@ class DragResizeInputListenerTest : ShellTestCase() {
     private val decorationSurface = SurfaceControl.Builder().setName("decoration surface").build()
     private val createdSurfaces = ArrayList<SurfaceControl>()
     private val removedSurfaces = ArrayList<SurfaceControl>()
+    private val createdListeners = ArrayList<DragResizeInputListener>()
 
     @Before
     fun setUp() {
@@ -104,6 +105,8 @@ class DragResizeInputListenerTest : ShellTestCase() {
 
     @After
     fun tearDown() {
+        createdListeners.forEach { it.close() }
+        createdListeners.clear()
         createdSurfaces.clear()
         removedSurfaces.clear()
         decorationSurface.release()
@@ -1020,29 +1023,32 @@ class DragResizeInputListenerTest : ShellTestCase() {
         verify(mockWindowSession, never()).grantInputChannel(any())
     }
 
-    private fun create(): DragResizeInputListener =
-        DragResizeInputListener(
-            context,
-            mockWindowSession,
-            testMainExecutor,
-            testBgExecutor,
-            TestHandler(Looper.myLooper()),
-            mock<Choreographer>(),
-            DISPLAY_ID,
-            decorationSurface,
-            mockDragPositioningCallback,
-            {
-                object : SurfaceControl.Builder() {
-                    override fun build(): SurfaceControl {
-                        return super.build().also { createdSurfaces.add(it) }
+    private fun create(): DragResizeInputListener {
+        val listener =
+            DragResizeInputListener(
+                context,
+                mockWindowSession,
+                testMainExecutor,
+                testBgExecutor,
+                TestHandler(Looper.myLooper()),
+                mock<Choreographer>(),
+                DISPLAY_ID,
+                decorationSurface,
+                mockDragPositioningCallback,
+                {
+                    object : SurfaceControl.Builder() {
+                        override fun build(): SurfaceControl {
+                            return super.build().also { createdSurfaces.add(it) }
+                        }
                     }
-                }
-            },
-            mockPreDragEventConduit,
-            mockOnInputEventReceiverDisposed,
-        ) { r ->
-            receiver = r
-        }
+                },
+                mockPreDragEventConduit,
+                mockOnInputEventReceiverDisposed,
+                { r -> receiver = r },
+            )
+        createdListeners.add(listener)
+        return listener
+    }
 
     private class TestInitializationCallback : Runnable {
         var initialized: Boolean = false
