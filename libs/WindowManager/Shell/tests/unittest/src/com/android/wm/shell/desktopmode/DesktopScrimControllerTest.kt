@@ -867,4 +867,50 @@ class DesktopScrimControllerTest : ShellTestCase() {
 
         verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
     }
+
+    @Test
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX,
+    )
+    fun onTransitionFinished_trackedTransitionAborted_flagEnabled_updatesScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val transition = Binder()
+        controller.trackTransitionToUpdateScrim(transition)
+
+        controller.onTransitionFinished(transition, aborted = true)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener).onDesktopScrimEffectChanged(DEFAULT_DISPLAY, true)
+    }
+
+    @Test
+    @DisableFlags(
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX
+    )
+    @EnableFlags(
+        com.android.systemui.Flags.FLAG_OPAQUE_STATUS_BAR,
+        com.android.window.flags.Flags.FLAG_FIX_WALLPAPER_DIM_ISSUES_26Q2,
+        com.android.window.flags.Flags.FLAG_DESKTOP_SCRIM_TRANSITION_OBSERVER_BUGFIX,
+    )
+    fun onTransitionFinished_trackedTransitionAborted_flagDisabled_doesNotUpdateScrim() {
+        controller.onInit()
+        val stableBounds = Rect().also { displayLayout.getStableBounds(it) }
+        setUpFreeformTask(bounds = stableBounds)
+        clearInvocations(desktopScrimListener)
+
+        val transition = Binder()
+        controller.trackTransitionToUpdateScrim(transition)
+
+        controller.onTransitionFinished(transition, aborted = true)
+        shellExecutor.flushAll()
+
+        verify(desktopScrimListener, never()).onDesktopScrimEffectChanged(anyInt(), anyBoolean())
+    }
 }
