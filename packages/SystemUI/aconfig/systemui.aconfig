@@ -1747,6 +1747,16 @@ flag {
 }
 
 flag {
+    name: "shade_header_clock_in_layout"
+    namespace: "systemui"
+    description: "Put Shade Header Clock in Layout instead of Box to directly handle measurement and placing"
+    bug: "466221928"
+    metadata {
+            purpose: PURPOSE_BUGFIX
+        }
+}
+
+flag {
   name: "shade_qsvisible_logic"
   namespace: "systemui"
   description: "Changes the way that QS visibility is calculated"
