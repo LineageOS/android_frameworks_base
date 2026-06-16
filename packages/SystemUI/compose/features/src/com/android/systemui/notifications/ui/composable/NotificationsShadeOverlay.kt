@@ -43,6 +43,7 @@ import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.systemui.Flags
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.animateContentSizeNoClip
@@ -107,6 +108,7 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
+        val contentScope = this
         val notificationStackPadding =
             dimensionResource(id = R.dimen.notification_side_paddings_dual)
 
@@ -248,23 +250,35 @@ constructor(
                         },
                     scrollableContent = {
                         if (viewModel.showMedia) {
-                            Element(
-                                key = Media.Elements.MediaCarousel,
-                                modifier =
-                                    Modifier.padding(bottom = 16.dp)
-                                        .padding(horizontal = notificationStackPadding)
-                                        .doNotClipByShadeIf(
-                                            isLockscreenToNotificationShadeTransition,
-                                            shadeContainerState,
-                                        ),
-                            ) {
-                                Media(
+                            val mediaModifier =
+                                Modifier.padding(bottom = 16.dp)
+                                    .padding(horizontal = notificationStackPadding)
+                                    .doNotClipByShadeIf(
+                                        isLockscreenToNotificationShadeTransition,
+                                        shadeContainerState,
+                                    )
+                            if (Flags.umoHeadsUp()) {
+                                contentScope.Media(
                                     viewModelFactory = viewModel.mediaViewModelFactory,
                                     presentationStyle = MediaPresentationStyle.Default,
                                     behavior = viewModel.mediaUiBehavior,
                                     onDismissed = viewModel::onMediaSwipeToDismiss,
+                                    modifier = mediaModifier,
                                     location = Media.Location.SHADE,
                                 )
+                            } else {
+                                Element(
+                                    key = Media.Elements.MediaCarousel,
+                                    modifier = mediaModifier,
+                                ) {
+                                    contentScope.Media(
+                                        viewModelFactory = viewModel.mediaViewModelFactory,
+                                        presentationStyle = MediaPresentationStyle.Default,
+                                        behavior = viewModel.mediaUiBehavior,
+                                        onDismissed = viewModel::onMediaSwipeToDismiss,
+                                        location = Media.Location.SHADE,
+                                    )
+                                }
                             }
                         }
 

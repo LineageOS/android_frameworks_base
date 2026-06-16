@@ -61,6 +61,7 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.roundToInt
@@ -87,6 +88,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
     modifier: Modifier = Modifier,
     onMediaHunPlaced: ((Float) -> Unit)? = null,
 ) {
+    val contentScope = this
     val umoHunVm = viewModel.umoHunViewModel
     if (Flags.umoHeadsUp()) {
         // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
@@ -109,7 +111,7 @@ fun ContentScope.HeadsUpNotificationPlaceholder(
                     }
         ) {
             if (umoHunVm != null) {
-                Media(
+                contentScope.Media(
                     viewModelFactory = umoHunVm.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Default,
                     behavior =

@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.common.ui.composable.motionDriverOnCoordinates
@@ -70,6 +71,7 @@ fun ContentScope.QuickSettingsContent(
     isTransitioningFromQuickSettingsToShade: () -> Boolean = { false },
     mediaSquishiness: () -> Float = { 1f },
 ) {
+    val contentScope = this
     // Create the QsShadeComponentsViewModel only if layout mode is enabled
     val shadeComponentsViewModel: QsShadeComponentsViewModel? =
         if (QsLayoutMode.isEnabled) {
@@ -146,8 +148,8 @@ fun ContentScope.QuickSettingsContent(
                 if (isAlwaysComposedContentVisible()) {
                     val currentIsTransitioningFromQuickSettingsToShade by
                         rememberUpdatedState(isTransitioningFromQuickSettingsToShade)
-                    Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
-                        Media(
+                    if (Flags.umoHeadsUp()) {
+                        contentScope.Media(
                             viewModelFactory = viewModel.mediaViewModelFactory,
                             presentationStyle = MediaPresentationStyle.Default,
                             behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
@@ -159,7 +161,24 @@ fun ContentScope.QuickSettingsContent(
                                     .isCarouselDismissible &&
                                     !currentIsTransitioningFromQuickSettingsToShade()
                             },
+                            elementKeyPrefix = "media_qs",
                         )
+                    } else { // Flags.umoHeadsUp() is false
+                        Element(key = Media.Elements.MediaCarousel, modifier = Modifier) {
+                            contentScope.Media(
+                                viewModelFactory = viewModel.mediaViewModelFactory,
+                                presentationStyle = MediaPresentationStyle.Default,
+                                behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
+                                onDismissed = viewModel::onMediaSwipeToDismiss,
+                                mediaSquishiness = mediaSquishiness,
+                                location = Media.Location.QS,
+                                canShowMediaSettings = {
+                                    !QuickSettingsContainerViewModel.mediaUiBehavior
+                                        .isCarouselDismissible &&
+                                        !currentIsTransitioningFromQuickSettingsToShade()
+                                },
+                            )
+                        }
                     }
                 } else {
                     // Add an empty box when QS content is not visible to keep the same number of

@@ -302,6 +302,7 @@ private fun ContentScope.SingleShade(
     shadeSession: SaveableSession,
     isEmptySpaceClickable: Boolean,
 ) {
+    val contentScope = this
 
     val cutoutLocation = LocalDisplayCutout.current().location
 
@@ -512,24 +513,22 @@ private fun ContentScope.SingleShade(
                                         0f
                                     }
                                 }
-                                Element(
-                                    key = Media.Elements.MediaCarousel,
-                                    modifier =
-                                        Modifier.thenIf(
-                                            Flags.mediaComposeCompressedDefaultTransition() &&
-                                                mediaInRow
-                                        ) {
-                                            Modifier.height {
-                                                lerp(
-                                                        Media.COMPRESSED_HEIGHT,
-                                                        Media.DEFAULT_HEIGHT,
-                                                        expansion(),
-                                                    )
-                                                    .roundToPx()
-                                            }
-                                        },
-                                ) {
-                                    Media(
+                                val mediaModifier =
+                                    Modifier.thenIf(
+                                        Flags.mediaComposeCompressedDefaultTransition() &&
+                                            mediaInRow
+                                    ) {
+                                        Modifier.height {
+                                            lerp(
+                                                    Media.COMPRESSED_HEIGHT,
+                                                    Media.DEFAULT_HEIGHT,
+                                                    expansion(),
+                                                )
+                                                .roundToPx()
+                                        }
+                                    }
+                                if (Flags.umoHeadsUp()) {
+                                    contentScope.Media(
                                         viewModelFactory = viewModel.mediaViewModelFactory,
                                         presentationStyle =
                                             if (mediaInRow) {
@@ -539,13 +538,34 @@ private fun ContentScope.SingleShade(
                                             },
                                         behavior = ShadeSceneContentViewModel.qqsMediaUiBehavior,
                                         onDismissed = viewModel::onMediaSwipeToDismiss,
+                                        modifier = mediaModifier,
                                         location = Media.Location.SHADE,
                                         expansion = expansion,
                                         canShowMediaSettings = { false },
                                     )
+                                } else { // Flags.umoHeadsUp() is false
+                                    Element(
+                                        key = Media.Elements.MediaCarousel,
+                                        modifier = mediaModifier,
+                                    ) {
+                                        contentScope.Media(
+                                            viewModelFactory = viewModel.mediaViewModelFactory,
+                                            presentationStyle =
+                                                if (mediaInRow) {
+                                                    MediaPresentationStyle.Compressed
+                                                } else {
+                                                    MediaPresentationStyle.Default
+                                                },
+                                            behavior = ShadeSceneContentViewModel.qqsMediaUiBehavior,
+                                            onDismissed = viewModel::onMediaSwipeToDismiss,
+                                            location = Media.Location.SHADE,
+                                            expansion = expansion,
+                                            canShowMediaSettings = { false },
+                                        )
+                                    }
                                 }
                             }
-                        } else {
+                        } else { // isAlwaysComposedContentVisible() is false
                             // Add an empty box when QQS content is not visible to keep the same
                             // number of elements.
                             Box(modifier = Modifier)
