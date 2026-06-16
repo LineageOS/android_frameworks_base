@@ -144,12 +144,12 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
     @Test
     fun filteredSubscriptions_moreThanTwo_doesNotFilter() =
         kosmos.runTest {
-            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_3_OPP, SUB_4_OPP))
+            connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_4_OPP))
             connectionsRepository.setActiveMobileDataSubscriptionId(SUB_4_ID)
 
             val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(SUB_1, SUB_3_OPP, SUB_4_OPP))
+            assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2, SUB_4_OPP))
         }
 
     @Test
@@ -163,6 +163,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
     fun filteredSubscriptions_opportunistic_differentGroups_doesNotFilter() =
         kosmos.runTest {
             connectionsRepository.setSubscriptions(listOf(SUB_3_OPP, SUB_4_OPP))
@@ -174,16 +175,16 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    fun filteredSubscriptions_opportunistic_nonGrouped_doesNotFilter() =
+    fun filteredSubscriptions_opportunistic_standalone_active_retains() =
         kosmos.runTest {
             val (sub1, sub2) =
                 createSubscriptionPair(
                     subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
-                    opportunistic = Pair(true, true),
+                    opportunistic = Pair(false, true),
                     grouped = false,
                 )
             connectionsRepository.setSubscriptions(listOf(sub1, sub2))
-            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_2_ID)
 
             val latest by collectLastValue(underTest.filteredSubscriptions)
 
@@ -378,7 +379,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
             val (sub1, sub3) =
                 createSubscriptionPair(
                     subscriptionIds = Pair(SUB_1_ID, SUB_3_ID),
-                    opportunistic = Pair(true, true),
+                    opportunistic = Pair(false, true),
                     grouped = true,
                 )
             connectionsRepository.setSubscriptions(listOf(sub1, sub3))
@@ -419,6 +420,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
     /** Note: I'm not sure if this will ever be the case, but we can test it at least */
     @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
     fun filteredSubscriptions_filtersOutProvisioningSubsBeforeOpportunistic() =
         kosmos.runTest {
             // This is a contrived test case, where the active subId is the one that would
@@ -1029,6 +1031,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
             assertThat(latest).isTrue()
 
             connectionsRepository.setSubscriptions(listOf(SUB_1, SUB_2, SUB_3_OPP))
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
             assertThat(latest).isFalse()
         }
 
