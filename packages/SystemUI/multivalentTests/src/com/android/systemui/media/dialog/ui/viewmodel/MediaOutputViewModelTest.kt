@@ -16,40 +16,53 @@
 
 package com.android.systemui.media.dialog.ui.viewmodel
 
-import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
-import androidx.test.core.app.ApplicationProvider
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.media.flags.Flags
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaMetadata
+import com.android.systemui.media.dialog.data.model.MediaRouterState
 import com.android.systemui.media.dialog.data.model.MediaSessionState
 import com.android.systemui.media.dialog.data.model.NotificationIcons
 import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
+import com.android.systemui.media.dialog.data.repository.MediaRouterRepository
+import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.ui.model.MediaItem
+import com.android.systemui.res.R
 import com.android.systemui.testKosmos
+import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 
@@ -58,7 +71,6 @@ import org.mockito.kotlin.verify
 @RunWith(AndroidJUnit4::class)
 class MediaOutputViewModelTest : SysuiTestCase() {
 
-    private val context: Context = ApplicationProvider.getApplicationContext()
     private val packageName = "com.test.pkg"
     private val userHandle = UserHandle.of(0)
     private val token = MediaSession.Token(0, mock {})
@@ -72,18 +84,41 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     private val inputDeviceRepository = mock<InputDeviceRepository>()
     private val inputDeviceRepositoryFactory =
         mock<InputDeviceRepository.Factory> {
-            on { create(any(), any(), any(), any()) } doReturn inputDeviceRepository
+            on { create(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()) } doReturn
+                inputDeviceRepository
         }
+    private val mediaRouterRepository = mock<MediaRouterRepository>()
+    private val mediaRouterRepositoryFactory =
+        mock<MediaRouterRepositoryFactory> {
+            on { create(anyOrNull(), anyOrNull(), any(), any()) } doReturn mediaRouterRepository
+        }
+    private val systemClock = kosmos.fakeSystemClock
 
     private val repositoryFlow =
         MutableStateFlow(MediaSessionState(metadata = null, isStopped = false))
     private val iconsFlow = MutableStateFlow(NotificationIcons(null, null))
     private val inputDeviceFlow = MutableStateFlow<List<MediaDeviceModel>>(emptyList())
+    private val testRouterStateFlow =
+        MutableStateFlow(
+            MediaRouterState(
+                deviceList = emptyList(),
+                currentConnectedDevice = null,
+                sessionName = null,
+                sessionVolume = 0,
+                sessionVolumeMax = 100,
+                sessionReleaseType = RoutingSessionInfo.RELEASE_UNSUPPORTED,
+                isVolumeControlEnabled = false,
+                preferRouteListingOrdering = false,
+                linkedItemComponentName = null,
+                missingPermissionsInfo = null,
+            )
+        )
 
     private lateinit var mediaOutputViewModel: MediaOutputViewModel
 
     @Before
     fun setUp() {
+        Dispatchers.setMain(testDispatcher)
         mediaSessionRepository.stub {
             on { getMediaSessionState(packageName, token, userHandle) } doReturn repositoryFlow
         }
@@ -92,15 +127,27 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         }
         inputDeviceRepository.stub { on { inputDeviceFlow } doReturn inputDeviceFlow }
 
+        mediaRouterRepository.stub { on { routerStateFlow } doReturn testRouterStateFlow }
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun createViewModel(requestedMediaSwitchingType: MediaSwitchingType? = null) {
         mediaOutputViewModel =
             MediaOutputViewModel(
                 context = context,
                 packageName = packageName,
                 token = token,
                 userHandle = userHandle,
+                requestedMediaSwitchingType = requestedMediaSwitchingType,
                 mediaSessionRepository = mediaSessionRepository,
                 mediaNotificationRepository = mediaNotificationRepository,
+                mediaRouterRepositoryFactory = mediaRouterRepositoryFactory,
                 inputDeviceRepositoryFactory = inputDeviceRepositoryFactory,
+                clock = systemClock,
                 backgroundDispatcher = testDispatcher,
             )
     }
@@ -108,11 +155,11 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     @Test
     fun uiStateFlow_initialState_isCorrect() =
         testScope.runTest {
+            createViewModel()
             val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
             runCurrent()
 
             assertThat(uiState?.metadata).isNull()
-            assertThat(uiState?.isStopped).isFalse()
             assertThat(uiState?.mediaItemList).isEmpty()
             assertThat(uiState?.quickAccessShelfButtonList).isEmpty()
         }
@@ -120,6 +167,7 @@ class MediaOutputViewModelTest : SysuiTestCase() {
     @Test
     fun uiStateFlow_activeSessionEmitted_mapsMetadataCorrectly() =
         testScope.runTest {
+            createViewModel()
             val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
             runCurrent()
             val metadata =
@@ -130,39 +178,13 @@ class MediaOutputViewModelTest : SysuiTestCase() {
 
             assertThat(uiState?.metadata?.title).isEqualTo("Test Title")
             assertThat(uiState?.metadata?.subtitle).isEqualTo("Test Artist")
-            assertThat(uiState?.isStopped).isFalse()
+            assertThat(uiState?.metadata?.isStopped).isFalse()
         }
 
     @Test
-    fun createUiState_isStoppedTrueEmitted_mapsToIsStoppedTrue() =
+    fun createUiMetadata_notificationIconsEmitted_mapsIconsCorrectly() =
         testScope.runTest {
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            runCurrent()
-            val metadata =
-                MediaMetadata(title = "Test Title", subtitle = "Test Artist", albumArt = null)
-
-            repositoryFlow.tryEmit(MediaSessionState(metadata, isStopped = true))
-            runCurrent()
-
-            assertThat(uiState?.isStopped).isTrue()
-        }
-
-    @Test
-    fun createUiState_sessionDestroyedEmitted_mapsToIsStoppedTrueWithNullMetadata() =
-        testScope.runTest {
-            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
-            runCurrent()
-
-            repositoryFlow.tryEmit(MediaSessionState(metadata = null, isStopped = true))
-            runCurrent()
-
-            assertThat(uiState?.metadata).isNull()
-            assertThat(uiState?.isStopped).isTrue()
-        }
-
-    @Test
-    fun mapToUiMetadata_notificationIconsEmitted_mapsIconsCorrectly() =
-        testScope.runTest {
+            createViewModel()
             val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
             val metadata = MediaMetadata(title = "Title", subtitle = "Artist", albumArt = null)
             val mockSmallIcon = mock<Icon>()
@@ -178,8 +200,13 @@ class MediaOutputViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun mapToMediaItemList_inputDeviceFlowEmitted_mapsCorrectly() =
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
+    fun createMediaItemList_inputDeviceFlowEmitted_mapsCorrectly() =
         testScope.runTest {
+            context
+                .getOrCreateTestableResources()
+                .addOverride(R.bool.config_enableInputRouting, true)
+            createViewModel()
             val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
             runCurrent()
             val mockIcon = mock<Drawable>()
@@ -197,23 +224,278 @@ class MediaOutputViewModelTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(uiState?.mediaItemList).isNotEmpty()
-            val mappedItem = uiState?.mediaItemList?.first() as MediaItem.DeviceMediaItem
-            assertThat(mappedItem.id).isEqualTo("device_1")
-            assertThat(mappedItem.title).isEqualTo("Test Speaker")
-            assertThat(mappedItem.icon).isEqualTo(mockIcon)
-            assertThat(mappedItem.isSelectable).isTrue()
-            assertThat(mappedItem.isSelected).isFalse()
-            assertThat(mappedItem.isConnected).isTrue()
+            val mappedItem =
+                uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()?.firstOrNull {
+                    it.id == "device_1"
+                }
+            assertThat(mappedItem).isNotNull()
+            assertThat(mappedItem?.title).isEqualTo("Test Speaker")
+            assertThat(mappedItem?.icon).isEqualTo(mockIcon)
+            assertThat(mappedItem?.isSelectable).isTrue()
+            assertThat(mappedItem?.isSelected).isFalse()
+            assertThat(mappedItem?.isConnected).isTrue()
         }
 
     @Test
+    fun toggleGroupList_flipsGroupCollapsedState() =
+        testScope.runTest {
+            createViewModel()
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+            val device1 = MediaDeviceModel(id = "1", name = "D1", isSelected = true)
+            val device2 = MediaDeviceModel(id = "2", name = "D2", isSelected = true)
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(
+                    deviceList = listOf(device1, device2),
+                    isVolumeControlEnabled = true,
+                )
+            )
+            runCurrent()
+
+            val initialList = uiState?.mediaItemList
+
+            mediaOutputViewModel.toggleGroupList()
+            runCurrent()
+
+            val toggledList = uiState?.mediaItemList
+            assertThat(toggledList).isNotEqualTo(initialList)
+
+            mediaOutputViewModel.toggleGroupList()
+            runCurrent()
+
+            assertThat(uiState?.mediaItemList).isEqualTo(initialList)
+        }
+
+    @Test
+    fun createMediaItemList_switchingTypeOutput_containsOnlyOutputDevices() =
+        testScope.runTest {
+            createViewModel(requestedMediaSwitchingType = MediaSwitchingType.OUTPUT)
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+            val outputDevice = MediaDeviceModel(id = "out_1", name = "Out", isSelected = false)
+            val inputDevice =
+                MediaDeviceModel(id = "in_1", name = "In", isSelected = false, isInputDevice = true)
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(outputDevice))
+            )
+            inputDeviceFlow.tryEmit(listOf(inputDevice))
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            assertThat(items?.map { it.id }).containsExactly("out_1")
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
+    fun createMediaItemList_switchingTypeInput_containsOnlyInputDevices() =
+        testScope.runTest {
+            createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
+            val uiState by collectLastValue(mediaOutputViewModel.uiStateFlow)
+
+            val outputDevice = MediaDeviceModel(id = "out_1", name = "Out", isSelected = false)
+            val inputDevice =
+                MediaDeviceModel(id = "in_1", name = "In", isSelected = false, isInputDevice = true)
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(outputDevice))
+            )
+            inputDeviceFlow.tryEmit(listOf(inputDevice))
+            runCurrent()
+
+            val items = uiState?.mediaItemList?.filterIsInstance<MediaItem.DeviceMediaItem>()
+            assertThat(items?.map { it.id }).containsExactly("in_1")
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     fun selectDeviceById_callsInputDeviceRepositorySelectDeviceById() =
         testScope.runTest {
+            context
+                .getOrCreateTestableResources()
+                .addOverride(R.bool.config_enableInputRouting, true)
+            createViewModel()
             val testDeviceId = "bt_device_456"
+            val deviceModel =
+                MediaDeviceModel(id = testDeviceId, name = "Test Input Device", isSelected = false)
+            inputDeviceFlow.tryEmit(listOf(deviceModel))
+            runCurrent()
 
             mediaOutputViewModel.selectDeviceById(testDeviceId)
             runCurrent()
 
             verify(inputDeviceRepository).selectDeviceById(eq(testDeviceId))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
+    fun connectDevice_inputDevice_callsInputDeviceRepositorySelectDeviceById() =
+        testScope.runTest {
+            context
+                .getOrCreateTestableResources()
+                .addOverride(R.bool.config_enableInputRouting, true)
+            createViewModel()
+            val testDeviceId = "bt_device_456"
+            val deviceModel =
+                MediaDeviceModel(
+                    id = testDeviceId,
+                    name = "Test Input Device",
+                    isInputDevice = true,
+                    isSelected = false,
+                )
+            inputDeviceFlow.tryEmit(listOf(deviceModel))
+            runCurrent()
+
+            val deviceItem =
+                MediaItem.DeviceMediaItem(
+                    id = deviceModel.id,
+                    title = deviceModel.name,
+                    isInputDevice = true,
+                )
+            mediaOutputViewModel.connectDevice(deviceItem)
+            runCurrent()
+
+            verify(inputDeviceRepository).selectDeviceById(eq(testDeviceId))
+        }
+
+    @Test
+    fun start_callsMediaRouterRepositoryStartScan() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.start()
+            runCurrent()
+            verify(mediaRouterRepository).startScan()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
+    fun start_inputType_doesNotCallMediaRouterRepositoryStartScan() =
+        testScope.runTest {
+            createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
+            mediaOutputViewModel.start()
+            runCurrent()
+            verify(mediaRouterRepository, never()).startScan()
+        }
+
+    @Test
+    fun stop_callsMediaRouterRepositoryStopScan() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.stop()
+            runCurrent()
+            verify(mediaRouterRepository).stopScan()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
+    fun stop_inputType_doesNotCallMediaRouterRepositoryStopScan() =
+        testScope.runTest {
+            createViewModel(requestedMediaSwitchingType = MediaSwitchingType.INPUT)
+            mediaOutputViewModel.stop()
+            runCurrent()
+            verify(mediaRouterRepository, never()).stopScan()
+        }
+
+    @Test
+    fun releaseSession_callsMediaRouterRepositoryReleaseSession() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.releaseSession()
+            runCurrent()
+            verify(mediaRouterRepository).releaseSession()
+        }
+
+    @Test
+    fun connectDevice_mutingExpectedDevice_callsCancelMuteAwaitConnection() =
+        testScope.runTest {
+            createViewModel()
+            val deviceModel =
+                MediaDeviceModel(
+                    id = "muting_expected_id",
+                    name = "Test Output Device",
+                    isMutingExpectedDevice = true,
+                    isSelected = false,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(deviceModel))
+            )
+            runCurrent()
+
+            val deviceItem =
+                MediaItem.DeviceMediaItem(
+                    id = deviceModel.id,
+                    title = deviceModel.name,
+                    isMutingExpectedDevice = true,
+                )
+            mediaOutputViewModel.connectDevice(deviceItem)
+            runCurrent()
+
+            verify(mediaRouterRepository).cancelMuteAwaitConnection()
+        }
+
+    @Test
+    fun connectDevice_outputDevice_callsMediaRouterRepositoryConnectDevice() =
+        testScope.runTest {
+            createViewModel()
+            val deviceModel =
+                MediaDeviceModel(
+                    id = "test_id",
+                    name = "Test Output Device",
+                    isMutingExpectedDevice = false,
+                    isSelected = false,
+                )
+
+            testRouterStateFlow.tryEmit(
+                testRouterStateFlow.value.copy(deviceList = listOf(deviceModel))
+            )
+            runCurrent()
+
+            val deviceItem =
+                MediaItem.DeviceMediaItem(
+                    id = deviceModel.id,
+                    title = deviceModel.name,
+                    isMutingExpectedDevice = false,
+                )
+            mediaOutputViewModel.connectDevice(deviceItem)
+            runCurrent()
+
+            verify(mediaRouterRepository).connectDevice(eq("test_id"))
+        }
+
+    @Test
+    fun adjustDeviceVolume_callsMediaRouterRepositoryAdjustDeviceVolume() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.adjustDeviceVolume("test_id", /* volume= */ 50)
+            runCurrent()
+            verify(mediaRouterRepository).adjustDeviceVolume(eq("test_id"), eq(50))
+        }
+
+    @Test
+    fun adjustSessionVolume_callsMediaRouterRepositoryAdjustSessionVolume() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.adjustSessionVolume(/* volume= */ 30)
+            runCurrent()
+            verify(mediaRouterRepository).adjustSessionVolume(eq(30))
+        }
+
+    @Test
+    fun addDeviceToSession_callsMediaRouterRepositoryAddDeviceToSession() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.addDeviceToSession("test_id")
+            runCurrent()
+            verify(mediaRouterRepository).addDeviceToSession(eq("test_id"))
+        }
+
+    @Test
+    fun removeDeviceFromSession_callsMediaRouterRepositoryRemoveDeviceFromSession() =
+        testScope.runTest {
+            createViewModel()
+            mediaOutputViewModel.removeDeviceFromSession("test_id")
+            runCurrent()
+            verify(mediaRouterRepository).removeDeviceFromSession(eq("test_id"))
         }
 }

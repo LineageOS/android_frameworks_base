@@ -18,82 +18,160 @@ package com.android.systemui.media.dialog.ui.viewmodel
 
 import android.content.Context
 import android.graphics.drawable.Icon
+import android.media.RoutingSessionInfo
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
+import com.android.media.flags.Flags
+import com.android.settingslib.media.LocalMediaManager
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.media.dialog.MediaOutputMetricLogger
+import com.android.systemui.media.dialog.MediaSwitchingType
 import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.media.dialog.data.model.MediaMetadata
+import com.android.systemui.media.dialog.data.model.MediaRouterState
 import com.android.systemui.media.dialog.data.model.NotificationIcons
 import com.android.systemui.media.dialog.data.repository.InputDeviceRepository
 import com.android.systemui.media.dialog.data.repository.MediaNotificationRepository
+import com.android.systemui.media.dialog.data.repository.MediaRouterRepositoryFactory
 import com.android.systemui.media.dialog.data.repository.MediaSessionRepository
 import com.android.systemui.media.dialog.ui.model.DialogColorScheme
 import com.android.systemui.media.dialog.ui.model.MediaItem
 import com.android.systemui.media.dialog.ui.model.MediaOutputUiState
 import com.android.systemui.media.dialog.ui.model.StopActionState
 import com.android.systemui.media.dialog.ui.model.UiMediaMetadata
+import com.android.systemui.res.R
+import com.android.systemui.util.time.SystemClock
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /**
  * ViewModel for the Media Output Switcher.
  *
- * Coordinates data from various media repositories and exposes a unified UI state for Compose. This
- * class is designed to be expanded with additional repositories (Router, Input, Nearby, etc.) in
- * future iterations.
+ * Coordinates data from various media repositories and exposes a unified UI state for Compose.
  */
 class MediaOutputViewModel
 @AssistedInject
 constructor(
-    @Application private val context: Context,
     @Assisted private val packageName: String?,
     @Assisted private val token: MediaSession.Token?,
     @Assisted private val userHandle: UserHandle,
+    @Assisted requestedMediaSwitchingType: MediaSwitchingType? = null,
+    @Application private val context: Context,
+    private val clock: SystemClock,
     mediaSessionRepository: MediaSessionRepository,
     mediaNotificationRepository: MediaNotificationRepository,
+    mediaRouterRepositoryFactory: MediaRouterRepositoryFactory,
     inputDeviceRepositoryFactory: InputDeviceRepository.Factory,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val inputDeviceRepository: InputDeviceRepository =
-        inputDeviceRepositoryFactory.create(viewModelScope, packageName, token, userHandle)
+    private fun enableInputRouting(): Boolean =
+        Flags.enableAudioInputDeviceRoutingAndVolumeControl() &&
+            context.resources.getBoolean(R.bool.config_enableInputRouting)
 
+    private val mediaSwitchingType: MediaSwitchingType =
+        requestedMediaSwitchingType
+            ?: if (enableInputRouting()) {
+                MediaSwitchingType.ALL
+            } else {
+                MediaSwitchingType.OUTPUT
+            }
+
+    private val inputDeviceRepository: InputDeviceRepository? =
+        if (mediaSwitchingType != MediaSwitchingType.OUTPUT) {
+            inputDeviceRepositoryFactory.create(viewModelScope, packageName, token, userHandle)
+        } else {
+            null
+        }
+
+    /** Factory for creating [MediaOutputViewModel] instances. */
     @AssistedFactory
     interface Factory {
+        /**
+         * Creates a new [MediaOutputViewModel].
+         *
+         * @param packageName The package name of the app playing media.
+         * @param token The media session token, or null if no session is active.
+         * @param userHandle The user handle for which the routing session is created. If a media
+         *   session is present, the handle is associated with that session; otherwise, it
+         *   represents the currently logged-in user for a system session.
+         * @param requestedMediaSwitchingType The specific type of media switching requested (e.g.
+         *   OUTPUT, INPUT, ALL), or null to determine automatically.
+         */
         fun create(
             packageName: String?,
             token: MediaSession.Token?,
             userHandle: UserHandle,
+            requestedMediaSwitchingType: MediaSwitchingType? = null,
         ): MediaOutputViewModel
     }
 
-    /**
-     * The unified UI state for the Media Output dialog. Driven reactively by combining the active
-     * MediaSession state (metadata, playback status) and corresponding Notification icon updates.
-     */
-    val uiStateFlow: StateFlow<MediaOutputUiState> =
+    private val mediaRouterRepository =
+        mediaRouterRepositoryFactory.create(packageName, token, userHandle, viewModelScope)
+
+    private val routerStateFlow = mediaRouterRepository.routerStateFlow
+
+    /** Set only during the initial render to lock the UI paradigm (grouped vs. individual). */
+    private var hasInitialGroupSelectedItems: Boolean? = null
+
+    private val isGroupListCollapsed = MutableStateFlow(true)
+
+    private var startTime = 0L
+
+    private val mediaOutputItemListProxy = MediaOutputItemListProxy()
+
+    private val metricLogger = MediaOutputMetricLogger(context, packageName)
+
+    private val cacheLock = Any()
+
+    private val uiMetadataFlow: Flow<UiMediaMetadata?> =
         combine(
-                mediaSessionRepository.getMediaSessionState(packageName, token, userHandle),
-                mediaNotificationRepository.getNotificationIconsFlow(packageName, userHandle),
-                inputDeviceRepository.inputDeviceFlow,
-            ) { sessionState, notificationIcons, inputDevices ->
-                createUiState(
-                    sessionState.metadata,
-                    sessionState.isStopped,
-                    notificationIcons,
-                    inputDevices,
+            mediaSessionRepository.getMediaSessionState(packageName, token, userHandle),
+            mediaNotificationRepository.getNotificationIconsFlow(packageName, userHandle),
+        ) { mediaSessionState, notificationIcons ->
+            createUiMetadata(
+                mediaSessionState.metadata,
+                mediaSessionState.isStopped,
+                notificationIcons,
+            )
+        }
+
+    private val mediaItemListFlow: Flow<List<MediaItem>> =
+        combine(
+            routerStateFlow,
+            inputDeviceRepository?.inputDeviceFlow ?: flowOf(emptyList()),
+            isGroupListCollapsed,
+        ) { routerState, inputDevices, isGroupCollapsed ->
+            createMediaItemList(routerState, inputDevices, isGroupCollapsed)
+        }
+
+    // TODO: b/517695629 - The isStopped business logic will be redesigned and migrated to this
+    // class in a future update.
+    /** The unified UI state for the Media Output dialog. */
+    val uiStateFlow: StateFlow<MediaOutputUiState> =
+        combine(uiMetadataFlow, mediaItemListFlow) { metadata, mediaItemList ->
+                MediaOutputUiState(
+                    metadata = metadata,
+                    colorScheme = createDialogColorScheme(),
+                    mediaItemList = mediaItemList,
+                    quickAccessShelfButtonList = emptyList(),
+                    stopActionState = StopActionState.HiddenStopAction,
                 )
             }
             .flowOn(backgroundDispatcher)
@@ -103,33 +181,20 @@ constructor(
                 initialValue = createInitialState(),
             )
 
-    private fun createUiState(
-        metadata: MediaMetadata?,
-        isStopped: Boolean,
-        notificationIcons: NotificationIcons?,
-        inputDevices: List<MediaDeviceModel>,
-    ): MediaOutputUiState {
-        return MediaOutputUiState(
-            metadata = mapToUiMetadata(metadata, notificationIcons),
-            colorScheme = createDialogColorScheme(),
-            mediaItemList = mapToMediaItemList(inputDevices),
-            quickAccessShelfButtonList = emptyList(),
-            stopActionState = StopActionState.HiddenStopAction,
-            isStopped = isStopped,
-        )
+    /** Starts scanning for media devices. Should be called when the UI becomes visible. */
+    fun start() {
+        startTime = clock.elapsedRealtime()
+        if (mediaSwitchingType != MediaSwitchingType.INPUT) {
+            mediaRouterRepository.startScan()
+        }
     }
 
-    private fun mapToMediaItemList(inputDevices: List<MediaDeviceModel>): List<MediaItem> =
-        inputDevices.map { model ->
-            MediaItem.DeviceMediaItem(
-                id = model.id,
-                title = model.name,
-                icon = model.icon,
-                isSelectable = model.isSelectable,
-                isSelected = model.isSelected,
-                isConnected = model.state == MediaDeviceState.STATE_CONNECTED,
-            )
+    /** Stops scanning for media devices. Should be called when the UI becomes hidden. */
+    fun stop() {
+        if (mediaSwitchingType != MediaSwitchingType.INPUT) {
+            mediaRouterRepository.stopScan()
         }
+    }
 
     private fun createInitialState(): MediaOutputUiState {
         return MediaOutputUiState(
@@ -138,12 +203,242 @@ constructor(
             mediaItemList = emptyList(),
             quickAccessShelfButtonList = emptyList(),
             stopActionState = StopActionState.HiddenStopAction,
-            isStopped = false,
         )
     }
 
-    private fun mapToUiMetadata(
+    private fun createMediaItemList(
+        routerState: MediaRouterState,
+        inputDevices: List<MediaDeviceModel>,
+        isGroupCollapsed: Boolean,
+    ): List<MediaItem> {
+        return when (mediaSwitchingType) {
+            MediaSwitchingType.OUTPUT -> getOutputDeviceList(routerState, isGroupCollapsed)
+            MediaSwitchingType.INPUT -> getInputDeviceList(inputDevices)
+            MediaSwitchingType.ALL ->
+                buildList {
+                    add(
+                        MediaItem.SectionTitleMediaItem(
+                            titleResId = R.string.media_output_group_title
+                        )
+                    )
+                    addAll(getOutputDeviceList(routerState, isGroupCollapsed))
+                    add(
+                        MediaItem.SectionTitleMediaItem(
+                            titleResId = R.string.media_input_group_title
+                        )
+                    )
+                    addAll(getInputDeviceList(inputDevices))
+                }
+        }
+    }
+
+    private fun getInputDeviceList(inputDevices: List<MediaDeviceModel>): List<MediaItem> {
+        return inputDevices.map { createMediaItem(it, isInputDevice = true) }
+    }
+
+    private fun getOutputDeviceList(
+        routerState: MediaRouterState,
+        isGroupCollapsed: Boolean,
+    ): List<MediaItem> {
+        val mediaItems = getOutputMediaItemList(routerState).toMutableList()
+        addSeparatorForTheFirstGroupDivider(mediaItems)
+        coalesceSelectedDevices(mediaItems, routerState, isGroupCollapsed)
+        return mediaItems
+    }
+
+    private fun addSeparatorForTheFirstGroupDivider(mediaItems: MutableList<MediaItem>) {
+        val firstDividerIndex = mediaItems.indexOfFirst { it is MediaItem.SectionTitleMediaItem }
+        if (firstDividerIndex != -1) {
+            val firstDivider = mediaItems[firstDividerIndex] as MediaItem.SectionTitleMediaItem
+            mediaItems[firstDividerIndex] = firstDivider.copy(hasTopSeparator = true)
+        }
+    }
+
+    private fun coalesceSelectedDevices(
+        mediaItems: MutableList<MediaItem>,
+        routerState: MediaRouterState,
+        isGroupCollapsed: Boolean,
+    ) {
+        val selectedItems =
+            mediaItems.filterIsInstance<MediaItem.DeviceMediaItem>().filter { it.isSelected }
+        val hasGroupPlayback = selectedItems.size > 1
+
+        if (hasInitialGroupSelectedItems == null) {
+            hasInitialGroupSelectedItems = hasGroupPlayback && routerState.isVolumeControlEnabled
+        }
+
+        if (hasInitialGroupSelectedItems == true && hasGroupPlayback) {
+            // Remove the individual selected devices
+            mediaItems.removeAll(selectedItems)
+
+            // Insert the coalesced group items at the top
+            if (isGroupCollapsed) {
+                mediaItems.add(
+                    0,
+                    MediaItem.DeviceGroupMediaItem(
+                        title = routerState.sessionName?.toString(),
+                        currentVolume = routerState.sessionVolume,
+                        maxVolume = routerState.sessionVolumeMax,
+                    ),
+                )
+            } else {
+                mediaItems.addAll(0, selectedItems)
+            }
+
+            // Insert the section title at the top
+            mediaItems.add(
+                0,
+                MediaItem.SectionTitleMediaItem(
+                    titleResId = R.string.media_output_group_title_connected_speakers,
+                    hasGroupExpandButton = true,
+                    isGroupCollapsed = isGroupCollapsed,
+                ),
+            )
+        }
+    }
+
+    private fun buildMediaItems(routerState: MediaRouterState) {
+        synchronized(cacheLock) {
+            val mediaDeviceList = routerState.deviceList.toMutableList()
+
+            if (!routerState.preferRouteListingOrdering) {
+                val selected = mediaDeviceList.filter { it.isSelected }
+                mediaDeviceList.removeAll(selected)
+                // TODO: b/522219583 - Create a new comparison function for the new
+                // MediaDeviceModel.
+                // The current approach undermines the unidirectional flow by going back to the
+                // LocalMediaManager implementation. Also, MediaDevice.compareTo can result in
+                // binder calls.
+                mediaDeviceList.addAll(0, selected)
+            }
+
+            val needToHandleMutingExpectedDevice =
+                containsMutingExpectedDevice(mediaDeviceList) &&
+                    !isCurrentConnectedDeviceRemote(routerState)
+
+            val connectedMediaDevice =
+                if (needToHandleMutingExpectedDevice) null else routerState.currentConnectedDevice
+
+            // The Output Switcher establishes device categories and sorting order during its
+            // initial
+            // render. However, because asynchronous MediaRouter callbacks may arrive shortly after
+            // the dialog opens, a 2-second window is provided to allow full list rearrangement.
+            // Once this window expires, the list becomes append-only to prevent jarring UI shifts.
+            val isRearrangementAllowed =
+                clock.elapsedRealtime() - startTime <= LIST_CHANGE_ALLOWED_TIMEOUT_MS
+            if (isRearrangementAllowed) {
+                mediaOutputItemListProxy.clear()
+            }
+
+            mediaOutputItemListProxy.updateMediaDevices(
+                mediaDeviceList,
+                connectedMediaDevice,
+                needToHandleMutingExpectedDevice,
+            )
+        }
+    }
+
+    private fun containsMutingExpectedDevice(devices: List<MediaDeviceModel>): Boolean =
+        devices.any { it.isMutingExpectedDevice }
+
+    private fun isCurrentConnectedDeviceRemote(routerState: MediaRouterState): Boolean =
+        routerState.currentConnectedDevice?.isRemote == true
+
+    private fun getOutputMediaItemList(routerState: MediaRouterState): List<MediaItem> {
+        buildMediaItems(routerState)
+        return mediaOutputItemListProxy.createOutputMediaItemList {
+            createMediaItem(it, isInputDevice = false)
+        }
+    }
+
+    // TODO: b/522243527 - Add a repository and collect isVolumeAdjustmentRestrictedForUser,
+    // then use it to decide isVolumeControlAllowed.
+    private fun createMediaItem(
+        deviceModel: MediaDeviceModel,
+        isInputDevice: Boolean = false,
+    ): MediaItem.DeviceMediaItem {
+        return MediaItem.DeviceMediaItem(
+            id = deviceModel.id,
+            title = deviceModel.name,
+            subtitle = null, // TODO: b/522130568 - Map appropriate subtitle from device state
+            icon = deviceModel.icon,
+            isSelectable = true,
+            isSelected = deviceModel.isSelected,
+            isConnected = deviceModel.state == LocalMediaManager.MediaDeviceState.STATE_CONNECTED,
+            isInputDevice = isInputDevice,
+            isMutingExpectedDevice = deviceModel.isMutingExpectedDevice,
+            currentVolume = deviceModel.currentVolume,
+            maxVolume = deviceModel.maxVolume,
+            isVolumeControlAllowed = true,
+        )
+    }
+
+    /** Initiates a connection to the specified device. */
+    fun connectDevice(deviceItem: MediaItem.DeviceMediaItem) {
+        when {
+            deviceItem.isInputDevice -> {
+                inputDeviceRepository?.selectDeviceById(deviceItem.id)
+            }
+            deviceItem.isMutingExpectedDevice -> {
+                cancelMuteAwaitConnection()
+            }
+            else -> {
+                // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
+                viewModelScope.launch { mediaRouterRepository.connectDevice(deviceItem.id) }
+            }
+        }
+    }
+
+    /** Toggles the expansion state of the connected speakers group. */
+    fun toggleGroupList() {
+        isGroupListCollapsed.value = !isGroupListCollapsed.value
+    }
+
+    /** Adjusts the volume of the active group session. */
+    fun adjustSessionVolume(volume: Int) {
+        viewModelScope.launch { mediaRouterRepository?.adjustSessionVolume(volume) }
+    }
+
+    /**
+     * Cancels a pending switch to a new device and restores audio to the current one. Triggered
+     * explicitly when the user clicks the cancel icon during a "Mute-Await" handshake.
+     */
+    private fun cancelMuteAwaitConnection() {
+        viewModelScope.launch { mediaRouterRepository.cancelMuteAwaitConnection() }
+        mediaOutputItemListProxy.removeMutingExpectedDevices()
+    }
+
+    /** Adjusts the volume of a specific device. */
+    fun adjustDeviceVolume(deviceId: String, volume: Int) {
+        // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
+        viewModelScope.launch { mediaRouterRepository.adjustDeviceVolume(deviceId, volume) }
+    }
+
+    /** Adds a device to the current routing group session. */
+    fun addDeviceToSession(deviceId: String) {
+        // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
+        viewModelScope.launch { mediaRouterRepository.addDeviceToSession(deviceId) }
+    }
+
+    /** Removes a device from the current routing group session. */
+    fun removeDeviceFromSession(deviceId: String) {
+        // TODO: b/522099217 - Integrate updated MediaOutputMetricLogger here.
+        viewModelScope.launch { mediaRouterRepository.removeDeviceFromSession(deviceId) }
+    }
+
+    /** Stops/releases the active media routing session. */
+    fun releaseSession() {
+        if (routerStateFlow.value.sessionReleaseType == RoutingSessionInfo.RELEASE_TYPE_SHARING) {
+            metricLogger.logInteractionStopSharing()
+        } else {
+            metricLogger.logInteractionStopCasting()
+        }
+        viewModelScope.launch { mediaRouterRepository.releaseSession() }
+    }
+
+    private fun createUiMetadata(
         metadata: MediaMetadata?,
+        isStopped: Boolean,
         notificationIcons: NotificationIcons?,
     ): UiMediaMetadata? {
         if (metadata == null) return null
@@ -160,6 +455,7 @@ constructor(
             subtitle = metadata.subtitle,
             albumArt = albumArt,
             appIcon = getAppIcon(notificationIcons),
+            isStopped = isStopped,
         )
     }
 
@@ -206,11 +502,14 @@ constructor(
 
     /** Selects a device for input routing by its unique ID. */
     fun selectDeviceById(deviceId: String) {
-        inputDeviceRepository.selectDeviceById(deviceId)
+        inputDeviceRepository?.selectDeviceById(deviceId)
     }
 
     companion object {
         private const val TAG = "MediaOutputViewModel"
         private val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
+        private const val MAX_SUGGESTED_COUNT = 2
+        /** Grace period (2 seconds) after opening the dialog where list items can be rearranged. */
+        private const val LIST_CHANGE_ALLOWED_TIMEOUT_MS: Long = 2000
     }
 }
