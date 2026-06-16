@@ -2466,9 +2466,13 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
      */
     ActivityRecord updateTopResumedActivityIfNeeded(String reason) {
         final ActivityRecord prevTopActivity = mTopResumedActivity;
-        final Task topRootTask = mRootWindowContainer.getTopDisplayFocusedRootTask();
-        if (topRootTask == null || topRootTask.getTopResumedActivity() == prevTopActivity) {
-            if (topRootTask == null) {
+        final boolean useLeafTask =
+                com.android.window.flags.Flags.resolveResumedActivityFromLeafTask();
+        final Task topTask = useLeafTask
+                ? mRootWindowContainer.getTopDisplayFocusedLeafTask()
+                : mRootWindowContainer.getTopDisplayFocusedRootTask();
+        if (topTask == null || topTask.getTopResumedActivity() == prevTopActivity) {
+            if (topTask == null) {
                 // There's no focused task and there won't have any resumed activity either.
                 scheduleTopResumedStateLossIfNeeded();
                 mTopResumedActivity = null;
@@ -2485,7 +2489,7 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         scheduleTopResumedStateLossIfNeeded();
 
         // Update the current top activity.
-        mTopResumedActivity = topRootTask.getTopResumedActivity();
+        mTopResumedActivity = topTask.getTopResumedActivity();
         // Update process state if there is no activity state change (e.g. focus change between
         // multi-window mode activities) to make sure that the current top has top oom-adj.
         // If the previous top is null, there should be activity state change from it, Then the
