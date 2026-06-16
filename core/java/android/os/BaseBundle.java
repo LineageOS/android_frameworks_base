@@ -559,9 +559,7 @@ public class BaseBundle implements Parcel.ClassLoaderProvider {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmptyParcel() {
         return isEmptyParcel(mParcelledData);
     }

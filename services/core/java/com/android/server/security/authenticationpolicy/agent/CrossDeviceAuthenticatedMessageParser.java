@@ -16,14 +16,15 @@
 
 package com.android.server.security.authenticationpolicy.agent;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
-import android.annotation.UserIdInt;
+import android.app.ActivityManager;
 import android.app.KeyguardManager;
-import android.os.UserHandle;
-import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.os.RemoteException;
+import android.os.UserHandle;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
@@ -38,24 +39,18 @@ import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticated
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import android.app.ActivityManager;
-import android.os.Binder;
-import android.os.RemoteException;
-import java.nio.ByteBuffer;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Stateless payload parser for serializing and deserializing cross-device authentication
  * messages. Acts as an instantiable wrapper to collect full device state.
- *
- * @hide
  */
+@Hide
 public class CrossDeviceAuthenticatedMessageParser {
     private static final String TAG = "CrossDeviceAuthenticatedMessageParser";
 

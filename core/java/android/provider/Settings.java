@@ -11888,8 +11888,8 @@ public final class Settings {
 
         /**
          * Whether or not lskf recovery has been enabled.
-         * @hide
          */
+        @Hide
         public static final String LSKF_RECOVERY_ENABLED = "lskf_recovery_enabled";
 
         /**
