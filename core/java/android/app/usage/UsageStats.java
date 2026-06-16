@@ -392,8 +392,8 @@ public final class UsageStats implements Parcelable {
     /**
      * Tell if any activity is visible.
      * @return {@code true} if there is at least one visible activity, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasVisibleActivity() {
         final int size = mActivities.size();
         for (int i = 0; i < size; i++) {
