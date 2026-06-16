@@ -129,6 +129,7 @@ public final class RavenwoodNativeLoader {
      */
     private static final Class<?>[] sLibhwuiExperimentalClasses = {
             android.graphics.drawable.AnimatedVectorDrawable.class,
+            android.graphics.HardwareRenderer.class,
     };
 
     /**
