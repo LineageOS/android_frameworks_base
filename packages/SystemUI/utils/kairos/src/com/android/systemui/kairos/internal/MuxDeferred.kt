@@ -406,6 +406,29 @@ internal inline fun <A> mergeNodes(
         }
         .cached(nameData + "cached")
 
+internal inline fun <A> mergeNodesLeft(
+    nameData: NameData,
+    crossinline getFirst: EvalScope.() -> EventsImpl<A>,
+    crossinline getSecond: EvalScope.() -> EventsImpl<A>,
+): EventsImpl<A> =
+    switchDeferredImpl(
+            nameData,
+            getStorage = { listOf(getFirst(), getSecond()).asIterableWithIndex() },
+            getPatches = { neverImpl },
+            storeFactory = ArrayMapK.Factory,
+        ) {
+            val results = it.asArrayMapK()
+            val firstNode = results[0]
+            val secondNode = results[1]
+            if (firstNode != null) {
+                firstNode.getPushEvent(logIndent = 0, evalScope = this)
+            } else {
+                checkNotNull(secondNode) { "unexpected missing merge result" }
+                secondNode.getPushEvent(logIndent = 0, evalScope = this)
+            }
+        }
+        .cached(nameData + "cached")
+
 internal fun <T> Iterable<T>.asIterableWithIndex() = FastIterable { yield ->
     forEachIndexed { index, t -> yield(index, t) }
 }

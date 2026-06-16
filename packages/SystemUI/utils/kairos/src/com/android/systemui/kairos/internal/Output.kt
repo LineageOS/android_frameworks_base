@@ -22,6 +22,7 @@ import com.android.systemui.kairos.util.forceInit
 internal class Output<A>(
     val nameData: NameData,
     val onDeath: () -> Unit = {},
+    val onDeactivated: () -> Unit = {},
     val onEmit: EvalScope.(A) -> Unit,
 ) {
 
@@ -45,6 +46,7 @@ internal class Output<A>(
     }
 
     fun kill() {
+        onDeactivated()
         onDeath()
         upstream = null
     }

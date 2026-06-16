@@ -273,13 +273,11 @@ internal fun <A> flattenStateImpl(
     // current value if a new state is *not* being emitted this transaction
     val innerChanges: EventsImpl<EventsImpl<A>> =
         mapImpl({ stateImpl().changes }, nameData + "innerChanges") { newInner, _ ->
-            mergeNodes(
+            mergeNodesLeft(
                 nameData + { "innerChanges[inner=${newInner.nameData}]" },
-                { switchEvents },
                 { newInner.changes },
-            ) { _, new ->
-                new
-            }
+                { switchEvents },
+            )
         }
     val switchedChanges: EventsImpl<A> =
         switchPromptImplSingle(

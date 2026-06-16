@@ -53,7 +53,6 @@ import com.android.systemui.kairos.util.whenPresent
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -147,7 +146,9 @@ internal class BuildScopeImpl(
         val interceptor =
             coroutineContext[ContinuationInterceptor]
                 ?: coroutineScope.coroutineContext[ContinuationInterceptor]
-        return observeInternal(nameData, coroutineContext) { effectScope, output ->
+        return observeInternal(nameData, coroutineScope.childScope(coroutineContext)) {
+            effectScope,
+            output ->
             scheduleDispatchedOutput(interceptor = interceptor) { effectScope.block(output) }
         }
     }
@@ -157,7 +158,7 @@ internal class BuildScopeImpl(
         block: TransactionEffectScope.(A) -> Unit,
     ): DisposableHandle {
         val nameData = name.toNameData("Events.observeSync")
-        return observeInternal(nameData, EmptyCoroutineContext) { effectScope, output ->
+        return observeInternal(nameData, coroutineScope.childScope()) { effectScope, output ->
             val scope =
                 object :
                     TransactionEffectScope,
@@ -174,15 +175,16 @@ internal class BuildScopeImpl(
         val nameData = name.toNameData("Events.mapBuild")
         val childScope = coroutineScope.childScope()
         return EventsInit(
-            constInit(
-                nameData,
-                mapImpl({ init.connect(initScope = this) }, nameData) { spec, _ ->
-                        reenterBuildScope(outerScope = this@BuildScopeImpl, childScope)
-                            .transform(spec)
-                    }
-                    .cached(nameData),
+                constInit(
+                    nameData,
+                    mapImpl({ init.connect(initScope = this) }, nameData) { spec, _ ->
+                            reenterBuildScope(outerScope = this@BuildScopeImpl, childScope)
+                                .transform(spec)
+                        }
+                        .cached(nameData),
+                )
             )
-        )
+            .apply { observeInternal(nameData + "observeNoop", childScope) }
     }
 
     override fun <K, A, B> Events<Map<K, Maybe<BuildSpec<A>>>>.applyLatestSpecForKey(
@@ -227,9 +229,10 @@ internal class BuildScopeImpl(
                 }
             }
         val changes: Events<Map<K, Maybe<A>>> =
-            EventsInit(constInit(nameData, changesImpl.cached(nameData)))
-        // Ensure effects are observed; otherwise init will stay alive longer than expected
-        changes.observeSync(nameData + "observeNoop")
+            EventsInit(constInit(nameData, changesImpl.cached(nameData))).apply {
+                // Ensure effects are observed; otherwise init will stay alive longer than expected
+                observeInternal(nameData + "observeNoop", childCoroutineScope)
+            }
         return changes to DeferredValue(initOut)
     }
 
@@ -237,11 +240,10 @@ internal class BuildScopeImpl(
 
     private fun <A> Events<A>.observeInternal(
         nameData: NameData,
-        context: CoroutineContext,
-        block: EvalScope.(EffectScope, A) -> Unit,
+        childScope: CoroutineScope,
+        block: EvalScope.(EffectScope, A) -> Unit = { _, _ -> },
     ): DisposableHandle {
         val subRef = AtomicReference<Maybe<Output<A>>?>(null)
-        val childScope: CoroutineScope = coroutineScope.childScope(context)
         val handle = DisposableHandle {
             subRef.getAndSet(Maybe.absent)?.let { output ->
                 output.whenPresent {
@@ -255,6 +257,7 @@ internal class BuildScopeImpl(
             Output<A>(
                 nameData,
                 onDeath = { subRef.set(Maybe.absent) },
+                onDeactivated = { (childScope.coroutineContext.job as CompletableJob).complete() },
                 onEmit = onEmit@{ output ->
                         subRef.get()?.whenPresent {
                             // Not cancelled, safe to emit
@@ -357,6 +360,8 @@ internal class BuildScopeImpl(
                                     ) {
                                         builder(emitterAndScope.second)
                                         stopEmitter.emit(Unit)
+                                        (childScope.coroutineContext.job as CompletableJob)
+                                            .complete()
                                     }
                                 }
                                 .await()
