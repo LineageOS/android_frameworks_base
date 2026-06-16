@@ -255,7 +255,7 @@ public class StartingSurfaceController {
     }
 
     final class StartingSurface {
-        private final Task mTask;
+        final Task mTask;
         // The task organizer which hold the client side reference of this surface.
         final ITaskOrganizer mTaskOrganizer;
 
