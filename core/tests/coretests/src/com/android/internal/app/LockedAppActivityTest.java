@@ -222,7 +222,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             verify(mKeyguardManager).requestDismissKeyguard(any(), any());
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -241,7 +241,7 @@ public class LockedAppActivityTest {
             when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
             captor.getValue().onDismissSucceeded();
 
-            verify(mBiometricPrompt).authenticate(any(), any(), any());
+            verify(mBiometricPrompt).authenticateUser(any(), any(), any(), eq(TEST_USER_ID));
         }
     }
 
@@ -261,7 +261,7 @@ public class LockedAppActivityTest {
             scenario.onActivity(activity -> activity.finish());
             captor.getValue().onDismissSucceeded();
 
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -281,7 +281,7 @@ public class LockedAppActivityTest {
             scenario.moveToState(Lifecycle.State.DESTROYED);
             captor.getValue().onDismissSucceeded();
 
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -300,7 +300,7 @@ public class LockedAppActivityTest {
 
             triggerKeyguardDismissFailure(captor.getValue(), failureMode);
 
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isTrue());
         }
     }
@@ -344,7 +344,7 @@ public class LockedAppActivityTest {
 
             triggerKeyguardDismissFailure(captor.getValue(), failureMode);
 
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isFalse());
         }
     }
@@ -526,7 +526,7 @@ public class LockedAppActivityTest {
         when(mAppLockInternal.isPackageLocked(TEST_PACKAGE_NAME, TEST_USER_ID)).thenReturn(false);
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
-            verify(mBiometricPrompt).authenticate(any(), any(), any());
+            verify(mBiometricPrompt).authenticateUser(any(), any(), any(), eq(TEST_USER_ID));
         }
     }
 
@@ -575,7 +575,7 @@ public class LockedAppActivityTest {
             verify(mBiometricPromptBuilder).setLogoBitmap(bitmapCaptor.capture());
             final Bitmap capturedBitmap = bitmapCaptor.getValue();
             assertThat(capturedBitmap.sameAs(expectedBitmap)).isTrue();
-            verify(mBiometricPrompt).authenticate(any(), any(), any());
+            verify(mBiometricPrompt).authenticateUser(any(), any(), any(), eq(TEST_USER_ID));
             assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
         }
     }
@@ -590,7 +590,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             verify(mBiometricPromptBuilder, never()).setLogoBitmap(any());
-            verify(mBiometricPrompt).authenticate(any(), any(), any());
+            verify(mBiometricPrompt).authenticateUser(any(), any(), any(), eq(TEST_USER_ID));
             assertThat(scenario.getState()).isNotEqualTo(Lifecycle.State.DESTROYED);
         }
     }
@@ -726,7 +726,8 @@ public class LockedAppActivityTest {
                     BiometricPrompt.BIOMETRIC_ERROR_CANCELED, "User canceled");
 
             // Verify that authenticate was only called once (during initial launch).
-            verify(mBiometricPrompt, times(1)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(1)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
             verifyPackageNotUnlockedAndDoesNotSendTargetIntent();
             scenario.onActivity(activity -> assertThat(activity.isFinishing()).isFalse());
         }
@@ -816,7 +817,8 @@ public class LockedAppActivityTest {
             onView(withId(android.R.id.content)).perform(click());
 
             // Verify that authenticate was called a second time.
-            verify(mBiometricPrompt, times(2)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(2)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -835,7 +837,8 @@ public class LockedAppActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED);
 
             // Verify that authenticate was called a second time.
-            verify(mBiometricPrompt, times(2)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(2)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -847,7 +850,7 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Initial launch triggers onResume, but focus is false.
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -866,7 +869,7 @@ public class LockedAppActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED);
 
             // Verify that onResume() did NOT call authenticate() again
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -884,7 +887,7 @@ public class LockedAppActivityTest {
             scenario.onActivity(activity -> activity.onWindowFocusChanged(true));
 
             // Verify that maybeShowBiometricPromptForLockedTask() did not call authenticate()
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
         }
     }
 
@@ -896,14 +899,15 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Verify it hasn't shown yet.
-            verify(mBiometricPrompt, never()).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, never()).authenticateUser(any(), any(), any(), anyInt());
 
             // Simulate gaining focus.
             mTestInjector.setHasWindowFocus(true);
             scenario.onActivity(activity -> activity.onWindowFocusChanged(true));
 
             // Now it should show.
-            verify(mBiometricPrompt, times(1)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(1)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -914,7 +918,8 @@ public class LockedAppActivityTest {
 
         try (ActivityScenario<LockedAppActivity> scenario = ActivityScenario.launch(intent)) {
             // Initial show during launch.
-            verify(mBiometricPrompt, times(1)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(1)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
 
             // Clear the first prompt.
             captureAuthenticationCallback().onAuthenticationError(
@@ -928,7 +933,8 @@ public class LockedAppActivityTest {
             });
 
             // Should still only have been called once (the initial one).
-            verify(mBiometricPrompt, times(1)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(1)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -948,7 +954,8 @@ public class LockedAppActivityTest {
             onView(withId(android.R.id.content)).perform(click());
 
             // Verify that authenticate was called a second time.
-            verify(mBiometricPrompt, times(2)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(2)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -1002,7 +1009,8 @@ public class LockedAppActivityTest {
             scenario.onActivity(activity -> activity.onWindowFocusChanged(true));
 
             // Verify that authenticate was still only called once.
-            verify(mBiometricPrompt, times(1)).authenticate(any(), any(), any());
+            verify(mBiometricPrompt, times(1)).authenticateUser(any(), any(), any(),
+                    eq(TEST_USER_ID));
         }
     }
 
@@ -1173,7 +1181,8 @@ public class LockedAppActivityTest {
     private BiometricPrompt.AuthenticationCallback captureAuthenticationCallback() {
         ArgumentCaptor<BiometricPrompt.AuthenticationCallback> callbackCaptor =
                 ArgumentCaptor.forClass(BiometricPrompt.AuthenticationCallback.class);
-        verify(mBiometricPrompt).authenticate(any(), any(), callbackCaptor.capture());
+        verify(mBiometricPrompt).authenticateUser(any(), any(), callbackCaptor.capture(),
+                eq(TEST_USER_ID));
         return callbackCaptor.getValue();
     }
 
@@ -1188,7 +1197,7 @@ public class LockedAppActivityTest {
                 BiometricManager.Authenticators.BIOMETRIC_STRONG
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         verify(mBiometricPromptBuilder).build();
-        verify(mBiometricPrompt).authenticate(any(), any(), any());
+        verify(mBiometricPrompt).authenticateUser(any(), any(), any(), anyInt());
     }
 
     private Intent createBaseTestLockedAppActivityIntent() {
