@@ -18,11 +18,11 @@ package com.android.settingslib.metadata.preferencesapi.preconditions.reusable
 
 import android.content.Context
 import android.os.Build
+import android.os.UserHandle
 import android.os.UserManager
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import com.android.settingslib.metadata.preferencesapi.ApiOperationContext
-import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
 import com.android.settingslib.metadata.preferencesapi.preconditions.ApiPreconditions
 import com.android.settingslib.metadata.preferencesapi.preconditions.EnterpriseRestriction
 import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
@@ -32,36 +32,33 @@ import com.android.settingslib.metadata.preferencesapi.preconditions.Preconditio
  *
  * Supports:
  * - Object-like usage in DSL: `precondition(HasWorkProfile)`
- * - Instantiation with a custom reason resource: `precondition(HasWorkProfile(R.string.custom_reason))`
- * - Instantiation with a custom reason string: `precondition(HasWorkProfile("custom reason"))`
+ * - Instantiation with includeDisabled: `precondition(HasWorkProfile(includeDisabled = true))`
+ * - Instantiation with custom reason resource: `precondition(HasWorkProfile(R.string.custom_reason))`
+ * - Instantiation with custom reason string: `precondition(HasWorkProfile("custom reason"))`
+ * - Instantiation with both: `precondition(HasWorkProfile(includeDisabled = true, reasonRes = R.string.custom_reason))`
+ *
+ * @throws IllegalArgumentException if both [reasonRes] and [reasonString] are provided.
  */
-class HasWorkProfile private constructor(
-    @StringRes private val reasonRes: Int? = null,
-    private val reasonString: String? = null
-) : Precondition {
-
-    constructor() : this(null, null)
-
-    constructor(@StringRes reasonRes: Int) : this(reasonRes, null)
-
-    constructor(reasonString: String) : this(null, reasonString)
+class HasWorkProfile(
+    includeDisabled: Boolean = false,
+    @StringRes reasonRes: Int? = null,
+    reasonString: String? = null
+) : HasProfileOfType(includeDisabled, reasonRes, reasonString) {
 
     override fun getDescription(context: Context) = "The device must have a work profile."
 
     @RequiresApi(Build.VERSION_CODES.N)
-    override suspend fun evaluate(apiContext: ApiOperationContext): ApiPreconditions {
-        val userManager = apiContext.context.getSystemService(UserManager::class.java)
-        val hasWorkProfile = userManager?.userProfiles?.any { userManager.isManagedProfile(it.identifier) } ?: false
-        return if (hasWorkProfile) {
-            Allowed
-        } else {
-            if (reasonRes != null) {
-                EnterpriseRestriction(reasonRes)
-            } else {
-                EnterpriseRestriction(reasonString ?: getDescription(apiContext.context))
-            }
-        }
-    }
+    override suspend fun isProfileOfType(
+        context: Context,
+        parentUserManager: UserManager,
+        userHandle: UserHandle
+    ): Boolean = parentUserManager.isManagedProfile(userHandle.identifier)
+
+    override fun buildDisallowed(context: Context, reason: String): ApiPreconditions =
+        EnterpriseRestriction(reason)
+
+    override fun buildDisallowed(context: Context, @StringRes reasonRes: Int): ApiPreconditions =
+        EnterpriseRestriction(reasonRes)
 
     companion object : Precondition {
         private val defaultInstance = HasWorkProfile()
