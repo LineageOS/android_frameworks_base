@@ -16,6 +16,8 @@
 
 package com.android.internal.util;
 
+import android.annotation.Hide;
+
 /**
  * This class defines Message.what base addresses for various protocols that are recognized
  * to be unique by any {@link com.android.internal.util.Statemachine} implementation. This
@@ -28,9 +30,8 @@ package com.android.internal.util;
  *
  * NOTE: After a value is created and source released a value shouldn't be changed to
  * maintain backwards compatibility.
- *
- * @hide
  */
+@Hide
 public class Protocol {
     public static final int MAX_MESSAGE                                             = 0x0000FFFF;
 
