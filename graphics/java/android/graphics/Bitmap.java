@@ -162,9 +162,7 @@ public final class Bitmap implements Parcelable {
     @Hide
     private static final WeakHashMap<Bitmap, Void> sAllBitmaps = new WeakHashMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getSharedId() {
         return mSourceId != UNDEFINED_SOURCE_ID ? mSourceId : mId;
     }
