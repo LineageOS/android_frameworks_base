@@ -2221,6 +2221,12 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
                         && (!skipAlwaysOnTop || !t.isAlwaysOnTop()),
                         true /*  traverseTopToBottom */);
                 if (task == null) return;
+                if (com.android.window.flags.Flags.fixFocusTopTaskLeak()
+                        && getTransitionController().isCollecting()) {
+                    final Transition transition =
+                            getTransitionController().getCollectingTransition();
+                    transition.collect(task);
+                }
                 setFocusedTask(task.mTaskId, null /* touchedActivity */);
             }
         } finally {

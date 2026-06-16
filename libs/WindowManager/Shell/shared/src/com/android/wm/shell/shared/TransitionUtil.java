@@ -162,8 +162,18 @@ public class TransitionUtil {
      * task's visual representation and don't need an animation, but do not prevent them either.
      */
     public static boolean isStationary(TransitionInfo.Change change) {
+        return isStationaryIgnoringFlags(change)
+                && (change.getFlags() & (FLAG_MOVED_TO_TOP | FLAG_CHANGED_INTERACTIVE)) != 0;
+    }
+
+    /**
+     * Returns `true` if a `change` is stationary, ignoring any Change flags.
+     *
+     * Stationary changes are those that do not change task's visual representation and don't need
+     * an animation, but do not prevent them either.
+     */
+    public static boolean isStationaryIgnoringFlags(TransitionInfo.Change change) {
         return change.getMode() == TRANSIT_CHANGE
-                && (change.getFlags() & (FLAG_MOVED_TO_TOP | FLAG_CHANGED_INTERACTIVE)) != 0
                 && change.getStartAbsBounds().equals(change.getEndAbsBounds())
                 && (change.getLastParent() == null
                 || change.getLastParent().equals(change.getParent()))
@@ -740,5 +750,15 @@ public class TransitionUtil {
             return false;
         }
         return hasDisplayRotation(displayChange);
+    }
+
+    /**
+     * @return true if the transition represents a focus-only adjustment.
+     */
+    public static boolean isFocusOnlyTransition(@NonNull TransitionInfo info) {
+        if (info.getType() != TRANSIT_TO_FRONT || info.getChanges().size() != 1) return false;
+        final LeafTaskFilter leafTaskFilter = new LeafTaskFilter(info);
+        final TransitionInfo.Change change = info.getChanges().getFirst();
+        return leafTaskFilter.test(change) && isStationaryIgnoringFlags(change);
     }
 }

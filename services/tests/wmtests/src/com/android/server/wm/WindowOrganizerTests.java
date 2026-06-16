@@ -104,6 +104,7 @@ import android.view.InsetsBoundingRect;
 import android.view.InsetsSource;
 import android.view.SurfaceControl;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.window.IDisplayAreaOrganizer;
 import android.window.ITaskFragmentOrganizer;
 import android.window.ITaskOrganizer;
@@ -2830,6 +2831,21 @@ public class WindowOrganizerTests extends WindowTestsBase {
 
         verify(activity1, never()).resetCompatConfiguration();
         verify(activity1, never()).restartProcessIfVisible();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_TOP_TASK_LEAK)
+    public void focusTopTask_applyTransaction_collectsTopTask() {
+        registerTestTransitionPlayer();
+        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true).build();
+        final Transition transition = mWm.mAtmService.getTransitionController()
+                .createTransition(WindowManager.TRANSIT_OPEN);
+        final WindowContainerTransaction wct = new WindowContainerTransaction();
+        wct.focusTopTask(mDisplayContent.mDisplayId);
+
+        mWm.mAtmService.mWindowOrganizerController.applyTransaction(wct);
+
+        assertTrue(transition.mParticipants.contains(task));
     }
 
     private TaskFragmentOrganizer createTaskFragmentOrganizer(

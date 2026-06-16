@@ -974,6 +974,24 @@ public final class WindowContainerTransaction implements Parcelable {
         return this;
     }
 
+    /**
+     * Focuses a top-most task on a specific display excluding always-on-top tasks. This is a
+     * transitions' alternative to a
+     * {@link com.android.server.wm.ActivityTaskManagerService#focusTopTask(int)}.
+     *
+     * @param displayId Pass the display ID to focus the topmost focusable task on that display.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction focusTopTask(int displayId) {
+        final HierarchyOp hierarchyOp =
+                new HierarchyOp.Builder(HierarchyOp.HIERARCHY_OP_TYPE_FOCUS_TOP_TASK)
+                        .setDisplayId(displayId)
+                        .build();
+        mHierarchyOps.add(hierarchyOp);
+        return this;
+    }
+
     /*
      * ===========================================================================================
      * Activity launch
@@ -2414,6 +2432,7 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE = 27;
         public static final int HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE = 28;
         public static final int HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH = 29;
+        public static final int HIERARCHY_OP_TYPE_FOCUS_TOP_TASK = 30;
 
         @IntDef(prefix = {"HIERARCHY_OP_TYPE_"}, value = {
                 HIERARCHY_OP_TYPE_REPARENT,
@@ -2446,6 +2465,7 @@ public final class WindowContainerTransaction implements Parcelable {
                 HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE,
                 HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE,
                 HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH,
+                HIERARCHY_OP_TYPE_FOCUS_TOP_TASK,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface HierarchyOpType {
@@ -2541,6 +2561,8 @@ public final class WindowContainerTransaction implements Parcelable {
         private boolean mRemoveFromRecents;
 
         private boolean mKillProcess;
+
+        private int mDisplayId;
 
         /** Creates a hierarchy operation for reparenting a container within the hierarchy. */
         @NonNull
@@ -2745,6 +2767,7 @@ public final class WindowContainerTransaction implements Parcelable {
             mClearWindowingMode = copy.mClearWindowingMode;
             mRemoveFromRecents = copy.mRemoveFromRecents;
             mKillProcess = copy.mKillProcess;
+            mDisplayId = copy.mDisplayId;
         }
 
         private HierarchyOp(@NonNull Parcel in) {
@@ -2778,6 +2801,7 @@ public final class WindowContainerTransaction implements Parcelable {
             mClearWindowingMode = in.readBoolean();
             mRemoveFromRecents = in.readBoolean();
             mKillProcess = in.readBoolean();
+            mDisplayId = in.readInt();
         }
 
         @HierarchyOpType
@@ -2924,6 +2948,10 @@ public final class WindowContainerTransaction implements Parcelable {
             return mKillProcess;
         }
 
+        public int getDisplayId() {
+            return mDisplayId;
+        }
+
         /** Gets a string representation of a hierarchy-op type. */
         public static String hopToString(@HierarchyOpType int type) {
             switch (type) {
@@ -2962,6 +2990,8 @@ public final class WindowContainerTransaction implements Parcelable {
                 case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE: return "setPackageUpdateHandled";
                 case HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH:
                     return "setPreserveLeafTaskIfRelaunch";
+                case HIERARCHY_OP_TYPE_FOCUS_TOP_TASK:
+                    return "focusTopTask";
                 default: return "HOP(" + type + ")";
             }
         }
@@ -3086,6 +3116,9 @@ public final class WindowContainerTransaction implements Parcelable {
                 case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE:
                     sb.append(" packageUpdateHandled=").append(mContainer);
                     break;
+                case HIERARCHY_OP_TYPE_FOCUS_TOP_TASK:
+                    sb.append("displayId=").append(mDisplayId);
+                    break;
                 default:
                     sb.append("container=").append(mContainer)
                             .append(" reparent=").append(mReparent)
@@ -3128,6 +3161,7 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeBoolean(mClearWindowingMode);
             dest.writeBoolean(mRemoveFromRecents);
             dest.writeBoolean(mKillProcess);
+            dest.writeInt(mDisplayId);
         }
 
         @Override
@@ -3223,6 +3257,8 @@ public final class WindowContainerTransaction implements Parcelable {
             private boolean mRemoveFromRecents;
 
             private boolean mKillProcess;
+
+            private int mDisplayId;
 
             Builder(@HierarchyOpType int type) {
                 mType = type;
@@ -3373,6 +3409,11 @@ public final class WindowContainerTransaction implements Parcelable {
                 return this;
             }
 
+            Builder setDisplayId(int displayId) {
+                mDisplayId = displayId;
+                return this;
+            }
+
             @NonNull
             HierarchyOp build() {
                 final HierarchyOp hierarchyOp = new HierarchyOp(mType);
@@ -3409,6 +3450,7 @@ public final class WindowContainerTransaction implements Parcelable {
                 hierarchyOp.mClearWindowingMode = mClearWindowingMode;
                 hierarchyOp.mRemoveFromRecents = mRemoveFromRecents;
                 hierarchyOp.mKillProcess = mKillProcess;
+                hierarchyOp.mDisplayId = mDisplayId;
                 return hierarchyOp;
             }
         }
