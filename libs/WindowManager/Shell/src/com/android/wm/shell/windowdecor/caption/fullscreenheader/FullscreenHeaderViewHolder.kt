@@ -65,6 +65,7 @@ import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.identityHashCode
+import com.android.wm.shell.windowdecor.extension.isRtl
 import com.android.wm.shell.windowdecor.extension.setDimensions
 import com.android.wm.shell.windowdecor.extension.throttleFirstClicks
 
@@ -591,12 +592,27 @@ class FullscreenHeaderViewHolder(
     }
 
     fun getOccludingElements(): List<OccludingElement> {
+        val startWidth =
+            if (context.isRtl) {
+                rootView.width - openMenuButton.left
+            } else {
+                openMenuButton.right
+            }
+
         val rightEdge = rootView.width
         val leftMostRightButton =
             if (minimizeWindowButton.isVisible) minimizeWindowButton else exitFullscreenButtonView
-        val rightWidth = rightEdge - leftMostRightButton.left
+        val endWidth =
+            if (context.isRtl) {
+                leftMostRightButton.right
+            } else {
+                rightEdge - leftMostRightButton.left
+            }
 
-        return listOf(OccludingElement(rightWidth, OccludingElement.Alignment.END))
+        return listOf(
+            OccludingElement(startWidth, OccludingElement.Alignment.START),
+            OccludingElement(endWidth, OccludingElement.Alignment.END),
+        )
     }
 
     override fun setTaskFocusState(taskFocusState: Boolean) {
