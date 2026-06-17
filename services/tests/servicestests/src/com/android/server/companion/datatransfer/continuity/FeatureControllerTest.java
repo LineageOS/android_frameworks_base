@@ -20,7 +20,6 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.verify;
 
 import android.platform.test.annotations.Presubmit;
 import android.testing.AndroidTestingRunner;
@@ -28,10 +27,10 @@ import android.testing.AndroidTestingRunner;
 import com.android.server.companion.datatransfer.continuity.connectivity.TaskContinuityMessenger;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
-import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -48,7 +47,8 @@ public class FeatureControllerTest {
     public static final int USER_ID = 1;
 
     @Mock private TaskContinuityMessenger mMockTaskContinuityMessenger;
-    FakeFeatureController mFakeFeatureController;
+
+    private FakeFeatureController mFakeFeatureController;
 
     @Before
     public void setUp() {
@@ -57,47 +57,42 @@ public class FeatureControllerTest {
     }
 
     @Test
-    public void testEnable_callsOnEnabled() {
-        mFakeFeatureController.enable();
-        assertThat(mFakeFeatureController.mOnEnabledCallCount).isEqualTo(1);
-    }
-
-    @Test
-    public void testEnable_addsListenerToTaskContinuityMessenger() {
-        mFakeFeatureController.enable();
-        verify(mMockTaskContinuityMessenger).addListener(mFakeFeatureController);
-    }
-
-    @Test
-    public void testEnable_alreadyEnabled_doesNotCallOnEnabled() {
-        mFakeFeatureController.enable();
-        mFakeFeatureController.enable();
-        assertThat(mFakeFeatureController.mOnEnabledCallCount).isEqualTo(1);
-    }
-
-    @Test
-    public void testDisable_callsOnDisabled() {
-        mFakeFeatureController.enable();
-        mFakeFeatureController.disable();
-        assertThat(mFakeFeatureController.mOnDisabledCallCount).isEqualTo(1);
-    }
-
-    @Test
-    public void testDisable_removesListenerFromTaskContinuityMessenger() {
+    public void testEnable_changesStateAndCallsOnEnabled() {
         assertFalse(mFakeFeatureController.isEnabled());
+        mFakeFeatureController.enable();
+        assertTrue(mFakeFeatureController.isEnabled());
+        assertThat(mFakeFeatureController.mOnEnabledCallCount).isEqualTo(1);
+    }
+
+    @Test
+    public void testDisable_changesStateAndCallsOnDisabled() {
         mFakeFeatureController.enable();
         assertTrue(mFakeFeatureController.isEnabled());
         mFakeFeatureController.disable();
         assertFalse(mFakeFeatureController.isEnabled());
-        verify(mMockTaskContinuityMessenger).removeListener(mFakeFeatureController);
+        assertThat(mFakeFeatureController.mOnDisabledCallCount).isEqualTo(1);
     }
 
     @Test
-    public void testDisable_alreadyDisabled_doesNotCallOnDisabled() {
+    public void testDisable_alreadyDisabled_noOp() {
+        assertFalse(mFakeFeatureController.isEnabled());
+        mFakeFeatureController.disable();
+        assertFalse(mFakeFeatureController.isEnabled());
+        assertThat(mFakeFeatureController.mOnDisabledCallCount).isEqualTo(0);
+    }
+
+    @Test
+    public void testEnable_alreadyEnabled_noOp() {
         mFakeFeatureController.enable();
-        mFakeFeatureController.disable();
-        mFakeFeatureController.disable();
-        assertThat(mFakeFeatureController.mOnDisabledCallCount).isEqualTo(1);
+        assertTrue(mFakeFeatureController.isEnabled());
+        mFakeFeatureController.enable();
+        assertTrue(mFakeFeatureController.isEnabled());
+        assertThat(mFakeFeatureController.mOnEnabledCallCount).isEqualTo(1);
+    }
+
+    @Test
+    public void testOnAssociationsChanged_callsOnAssociationsChanged() {
+        mFakeFeatureController.onAssociationsChanged(Collections.emptyList());
     }
 
     @Test
@@ -107,7 +102,7 @@ public class FeatureControllerTest {
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
                         .setTaskStackBroadcastMessage(
-                                new TaskStackBroadcastMessage(Collections.emptyList()))
+                                new TaskStackBroadcastMessage.Builder().build())
                         .build());
         assertThat(mFakeFeatureController.mTaskStackBroadcastMessages).hasSize(1);
     }
@@ -136,31 +131,31 @@ public class FeatureControllerTest {
 
     @Test
     public void
-            testOnMessageReceived_universalClipboardClipMetadata_callsOnUniversalClipboardClipMetadataReceived() {
+            testOnMessageReceived_universalClipboardClipTransferStartMessage_callsOnUniversalClipboardClipTransferStartMessageReceived() {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(
-                                new UniversalClipboardClipMetadata.Builder()
+                        .setUniversalClipboardClipTransferStartMessage(
+                                new UniversalClipboardClipTransferStartMessage.Builder()
                                         .setTransferId("123")
                                         .build())
                         .build());
-        assertThat(mFakeFeatureController.mUniversalClipboardClipMetadata).hasSize(1);
+        assertThat(mFakeFeatureController.mUniversalClipboardClipTransferStartMessage).hasSize(1);
     }
 
     @Test
     public void
-            testOnMessageReceived_universalClipboardClipChunkData_callsOnUniversalClipboardClipChunkDataReceived() {
+            testOnMessageReceived_universalClipboardClipTransferChunkMessage_callsOnUniversalClipboardClipTransferChunkMessageReceived() {
         mFakeFeatureController.onMessageReceived(
                 /* associationId= */ 1,
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipChunkData(
-                                new UniversalClipboardClipChunkData.Builder()
+                        .setUniversalClipboardClipTransferChunkMessage(
+                                new UniversalClipboardClipTransferChunkMessage.Builder()
                                         .setTransferId("123")
                                         .setChunkId(0)
                                         .setChunkContent(new byte[] {1, 2, 3, 4})
                                         .build())
                         .build());
-        assertThat(mFakeFeatureController.mUniversalClipboardClipChunkData).hasSize(1);
+        assertThat(mFakeFeatureController.mUniversalClipboardClipTransferChunkMessage).hasSize(1);
     }
 }

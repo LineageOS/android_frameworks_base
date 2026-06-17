@@ -25,36 +25,45 @@ import com.android.server.companion.datatransfer.continuity.messages.Proto;
 import java.io.IOException;
 import java.util.Objects;
 
-public record UniversalClipboardClipMetadata(
+public record UniversalClipboardClipTransferStartMessage(
         @NonNull String transferId,
         @NonNull String deviceId,
         @NonNull String deviceName,
         int expectedChunkCount)
         implements Proto {
 
-    public static class Builder extends Proto.Builder<UniversalClipboardClipMetadata> {
+    public UniversalClipboardClipTransferStartMessage {
+        Objects.requireNonNull(transferId);
+        Objects.requireNonNull(deviceId);
+        Objects.requireNonNull(deviceName);
+    }
+
+    public static class Builder extends Proto.Builder<UniversalClipboardClipTransferStartMessage> {
         private String transferId = "";
         private String deviceId = "";
         private String deviceName = "";
         private int expectedChunkCount = 0;
 
-        public UniversalClipboardClipMetadata.Builder setTransferId(@NonNull String transferId) {
+        public UniversalClipboardClipTransferStartMessage.Builder setTransferId(
+                @NonNull String transferId) {
             this.transferId = Objects.requireNonNull(transferId);
             return this;
         }
 
-        public UniversalClipboardClipMetadata.Builder setDeviceId(@NonNull String deviceId) {
+        public UniversalClipboardClipTransferStartMessage.Builder setDeviceId(
+                @NonNull String deviceId) {
             this.deviceId = Objects.requireNonNull(deviceId);
             return this;
         }
 
-        public UniversalClipboardClipMetadata.Builder setExpectedChunkCount(
+        public UniversalClipboardClipTransferStartMessage.Builder setExpectedChunkCount(
                 int expectedChunkCount) {
             this.expectedChunkCount = expectedChunkCount;
             return this;
         }
 
-        public UniversalClipboardClipMetadata.Builder setDeviceName(@NonNull String deviceName) {
+        public UniversalClipboardClipTransferStartMessage.Builder setDeviceName(
+                @NonNull String deviceName) {
             this.deviceName = Objects.requireNonNull(deviceName);
             return this;
         }
@@ -63,48 +72,62 @@ public record UniversalClipboardClipMetadata(
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
             switch (fieldNumber) {
-                case (int) android.companion.UniversalClipboardClipMetadata.TRANSFER_ID -> {
+                case (int)
+                                android.companion.UniversalClipboardClipTransferStartMessage
+                                        .TRANSFER_ID -> {
                     setTransferId(
                             pis.readString(
-                                    android.companion.UniversalClipboardClipMetadata.TRANSFER_ID));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.DEVICE_ID -> {
-                    setDeviceId(
-                            pis.readString(
-                                    android.companion.UniversalClipboardClipMetadata.DEVICE_ID));
-                }
-                case (int) android.companion.UniversalClipboardClipMetadata.DEVICE_NAME -> {
-                    setDeviceName(
-                            pis.readString(
-                                    android.companion.UniversalClipboardClipMetadata.DEVICE_NAME));
+                                    android.companion.UniversalClipboardClipTransferStartMessage
+                                            .TRANSFER_ID));
                 }
                 case (int)
-                                android.companion.UniversalClipboardClipMetadata
+                                android.companion.UniversalClipboardClipTransferStartMessage
+                                        .DEVICE_ID -> {
+                    setDeviceId(
+                            pis.readString(
+                                    android.companion.UniversalClipboardClipTransferStartMessage
+                                            .DEVICE_ID));
+                }
+                case (int)
+                                android.companion.UniversalClipboardClipTransferStartMessage
+                                        .DEVICE_NAME -> {
+                    setDeviceName(
+                            pis.readString(
+                                    android.companion.UniversalClipboardClipTransferStartMessage
+                                            .DEVICE_NAME));
+                }
+                case (int)
+                                android.companion.UniversalClipboardClipTransferStartMessage
                                         .EXPECTED_CHUNK_COUNT -> {
                     setExpectedChunkCount(
                             pis.readInt(
-                                    android.companion.UniversalClipboardClipMetadata
+                                    android.companion.UniversalClipboardClipTransferStartMessage
                                             .EXPECTED_CHUNK_COUNT));
                 }
             }
         }
 
         @Override
-        public UniversalClipboardClipMetadata build() {
-            return new UniversalClipboardClipMetadata(
+        public UniversalClipboardClipTransferStartMessage build() {
+            return new UniversalClipboardClipTransferStartMessage(
                     transferId, deviceId, deviceName, expectedChunkCount);
         }
     }
 
     @Override
-    public void write(@androidx.annotation.NonNull ProtoOutputStream pos) throws IOException {
+    public void write(@NonNull ProtoOutputStream pos) throws IOException {
         Objects.requireNonNull(pos);
 
-        pos.write(android.companion.UniversalClipboardClipMetadata.TRANSFER_ID, transferId());
-        pos.write(android.companion.UniversalClipboardClipMetadata.DEVICE_ID, deviceId());
-        pos.write(android.companion.UniversalClipboardClipMetadata.DEVICE_NAME, deviceName());
         pos.write(
-                android.companion.UniversalClipboardClipMetadata.EXPECTED_CHUNK_COUNT,
+                android.companion.UniversalClipboardClipTransferStartMessage.TRANSFER_ID,
+                transferId());
+        pos.write(
+                android.companion.UniversalClipboardClipTransferStartMessage.DEVICE_ID, deviceId());
+        pos.write(
+                android.companion.UniversalClipboardClipTransferStartMessage.DEVICE_NAME,
+                deviceName());
+        pos.write(
+                android.companion.UniversalClipboardClipTransferStartMessage.EXPECTED_CHUNK_COUNT,
                 expectedChunkCount());
     }
 }
