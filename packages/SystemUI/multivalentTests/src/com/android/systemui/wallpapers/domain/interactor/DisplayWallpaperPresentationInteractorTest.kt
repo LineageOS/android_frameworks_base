@@ -23,6 +23,7 @@ import android.view.DisplayInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.display.data.repository.fake
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
@@ -42,8 +43,11 @@ import com.android.systemui.wallpapers.domain.interactor.DisplayWallpaperPresent
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 @ExperimentalCoroutinesApi
 @SmallTest
@@ -63,11 +67,15 @@ class DisplayWallpaperPresentationInteractorTest : SysuiTestCase() {
             testDisplayInfo,
             DisplayAdjustments.DEFAULT_DISPLAY_ADJUSTMENTS,
         )
+    private val deviceEntryInteractor = mock<DeviceEntryInteractor>()
+    private val isDeviceEnteredFlow = MutableStateFlow(false)
+
     private val wallpaperPresentationInteractor =
         DisplayWallpaperPresentationInteractorImpl(
             display = testDisplay,
             displayCoroutineScope = kosmos.testScope.backgroundScope,
             keyguardInteractor = { deviceUnlockedInteractor },
+            deviceEntryInteractor = { deviceEntryInteractor },
             deviceProvisioningRepository = { deviceProvisioningRepository },
             keyguardDisplayManager = { keyguardDisplayManager },
             shadeDisplaysInteractor = { kosmos.shadeDisplaysInteractor },
@@ -76,46 +84,44 @@ class DisplayWallpaperPresentationInteractorTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        fakeKeyguardRepository.setKeyguardShowing(isShowing = false)
+        whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(isDeviceEnteredFlow)
+        isDeviceEnteredFlow.value = false
         deviceProvisioningRepository.setDeviceProvisioned(true)
     }
 
     @Test
-    fun presentationFactoryFlow_unlocked_provisioned_none() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = false)
-            deviceProvisioningRepository.setDeviceProvisioned(true)
+    fun presentationFactoryFlow_unlocked_provisioned_none() = kosmos.runTest {
+        isDeviceEnteredFlow.value = true
+        deviceProvisioningRepository.setDeviceProvisioned(true)
 
-            val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
-            assertThat(actual).isEqualTo(NONE)
-        }
-
-    @Test
-    fun presentationFactoryFlow_locked_provisioned_displayCompatible_keyguard() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
-            deviceProvisioningRepository.setDeviceProvisioned(true)
-
-            val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
-            assertThat(actual).isEqualTo(KEYGUARD)
-        }
+        val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
+        assertThat(actual).isEqualTo(NONE)
+    }
 
     @Test
-    fun presentationFactoryFlow_locked_provisioned_displayIncompatible_none() =
-        kosmos.runTest {
-            testDisplayInfo.flags = Display.FLAG_PRIVATE
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
-            deviceProvisioningRepository.setDeviceProvisioned(true)
+    fun presentationFactoryFlow_locked_provisioned_displayCompatible_keyguard() = kosmos.runTest {
+        isDeviceEnteredFlow.value = false
+        deviceProvisioningRepository.setDeviceProvisioned(true)
 
-            val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
-            assertThat(actual).isEqualTo(NONE)
-        }
+        val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
+        assertThat(actual).isEqualTo(KEYGUARD)
+    }
+
+    @Test
+    fun presentationFactoryFlow_locked_provisioned_displayIncompatible_none() = kosmos.runTest {
+        testDisplayInfo.flags = Display.FLAG_PRIVATE
+        isDeviceEnteredFlow.value = false
+        deviceProvisioningRepository.setDeviceProvisioned(true)
+
+        val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
+        assertThat(actual).isEqualTo(NONE)
+    }
 
     @Test
     fun presentationFactoryFlow_provisioning_locked_displayCompatible_provisioning() =
         kosmos.runTest {
             deviceProvisioningRepository.setDeviceProvisioned(false)
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
+            isDeviceEnteredFlow.value = false
 
             val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
             assertThat(actual).isEqualTo(PROVISIONING)
@@ -125,7 +131,7 @@ class DisplayWallpaperPresentationInteractorTest : SysuiTestCase() {
     fun presentationFactoryFlow_provisioning_unlocked_displayCompatible_provisioning() =
         kosmos.runTest {
             deviceProvisioningRepository.setDeviceProvisioned(false)
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = false)
+            isDeviceEnteredFlow.value = true
 
             val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
             assertThat(actual).isEqualTo(PROVISIONING)
@@ -142,10 +148,9 @@ class DisplayWallpaperPresentationInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun presentationFactoryFlow_shadeMovesToCurrentDisplay_none() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
-            deviceProvisioningRepository.setDeviceProvisioned(true)
+    fun presentationFactoryFlow_shadeMovesToCurrentDisplay_none() = kosmos.runTest {
+        isDeviceEnteredFlow.value = false
+        deviceProvisioningRepository.setDeviceProvisioned(true)
 
             val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
             assertThat(actual).isEqualTo(KEYGUARD)
@@ -156,24 +161,22 @@ class DisplayWallpaperPresentationInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun presentationFactoryFlow_dreamingWithOverlay_mirroring_none() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
-            fakeKeyguardRepository.setDreamingWithOverlay(true)
-            fakeDisplayRepository.isMirroringEnabled.value = true
-            deviceProvisioningRepository.setDeviceProvisioned(true)
+    fun presentationFactoryFlow_dreamingWithOverlay_mirroring_none() = kosmos.runTest {
+        isDeviceEnteredFlow.value = false
+        fakeKeyguardRepository.setDreamingWithOverlay(true)
+        fakeDisplayRepository.isMirroringEnabled.value = true
+        deviceProvisioningRepository.setDeviceProvisioned(true)
 
             val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
             assertThat(actual).isEqualTo(NONE)
         }
 
     @Test
-    fun presentationFactoryFlow_dreamingWithOverlay_notMirroring_keyguard() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setKeyguardShowing(isShowing = true)
-            fakeKeyguardRepository.setDreamingWithOverlay(true)
-            fakeDisplayRepository.isMirroringEnabled.value = false
-            deviceProvisioningRepository.setDeviceProvisioned(true)
+    fun presentationFactoryFlow_dreamingWithOverlay_notMirroring_keyguard() = kosmos.runTest {
+        isDeviceEnteredFlow.value = false
+        fakeKeyguardRepository.setDreamingWithOverlay(true)
+        fakeDisplayRepository.isMirroringEnabled.value = false
+        deviceProvisioningRepository.setDeviceProvisioned(true)
 
             val actual by collectLastValue(wallpaperPresentationInteractor.presentationFactoryFlow)
             assertThat(actual).isEqualTo(KEYGUARD)
