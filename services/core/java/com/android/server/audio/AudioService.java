@@ -81,6 +81,7 @@ import static android.provider.Settings.Secure.VOLUME_HUSH_VIBRATE;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 import static com.android.media.audio.Flags.alarmMinVolumeZero;
+import static com.android.media.audio.Flags.ashaRingerVibrateFix;
 import static com.android.media.audio.Flags.audioStreamBtScoCleanup;
 import static com.android.media.audio.Flags.bleHearingAidDeviceImpl;
 import static com.android.media.audio.Flags.cameraShutterSound;
@@ -3008,7 +3009,7 @@ public class AudioService extends IAudioService.Stub
             throw new IllegalArgumentException("STREAM_BLUETOOTH_SCO is deprecated");
         }
         return streamType == AudioSystem.STREAM_VOICE_CALL
-                && mBtCommDeviceActive.get() == BT_COMM_DEVICE_ACTIVE_SCO;
+                && isCommScoDevice(mBtCommDeviceActive.get());
     }
 
     private boolean isStreamBluetoothComm(int streamType) {
@@ -7244,15 +7245,16 @@ public class AudioService extends IAudioService.Stub
         }
 
         final int ringerMode = mRingerMode; // Read ringer mode as reading primitives is atomic
-        final boolean ringerModeMute = ringerMode == AudioManager.RINGER_MODE_VIBRATE
+        final boolean isVibrateMode = ringerMode == AudioManager.RINGER_MODE_VIBRATE;
+        final boolean ringerModeMute = isVibrateMode
                 || ringerMode == AudioManager.RINGER_MODE_SILENT;
-        final boolean shouldRingSco = ringerMode == AudioManager.RINGER_MODE_VIBRATE
-                && mBtCommDeviceActive.get() == BT_COMM_DEVICE_ACTIVE_SCO;
-        final boolean shouldRingBle =  ringerMode == AudioManager.RINGER_MODE_VIBRATE
-                && (mBtCommDeviceActive.get() == BT_COMM_DEVICE_ACTIVE_BLE_HEADSET
-                || mBtCommDeviceActive.get() == BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER
-                || mBtCommDeviceActive.get() == BT_COMM_DEVICE_ACTIVE_BLE_HEARING_AID);
-        // Ask audio policy engine to force use Bluetooth SCO/BLE channel if needed
+        final boolean shouldRingSco = isVibrateMode
+                && isCommScoDevice(mBtCommDeviceActive.get());
+        final boolean shouldRingBle = isVibrateMode
+                && isCommBleDevice(mBtCommDeviceActive.get());
+        final boolean shouldRingAsha = isVibrateMode
+                && (ashaRingerVibrateFix() && isCommAshaDevice(mBtCommDeviceActive.get()));
+        // Ask audio policy engine to force use Bluetooth SCO/BLE/ASHA channel if needed
         final String eventSource =
                 "updateStreamMuteFromRingerMode() from u/pid:" + Binder.getCallingUid()
                         + "/" + Binder.getCallingPid();
@@ -7261,6 +7263,8 @@ public class AudioService extends IAudioService.Stub
             forceUse = AudioSystem.FORCE_BT_SCO;
         } else if (shouldRingBle) {
             forceUse = AudioSystem.FORCE_BT_BLE;
+        } else if (shouldRingAsha) {
+            forceUse = AudioSystem.FORCE_BT_ASHA;
         }
         sendMsg(mAudioHandler, MSG_SET_FORCE_USE, SENDMSG_QUEUE,
                 AudioSystem.FOR_VIBRATE_RINGING,
@@ -7273,7 +7277,7 @@ public class AudioService extends IAudioService.Stub
             }
             final boolean isMuted = isStreamMutedByRingerOrZenMode(streamType);
             final boolean muteAllowedBySco =
-                    !((shouldRingSco || shouldRingBle)
+                    !((shouldRingSco || shouldRingBle || shouldRingAsha)
                             && streamType == AudioSystem.STREAM_RING);
             final boolean shouldZenMute = isStreamAffectedByCurrentZen(streamType);
             final boolean shouldMute = shouldZenMute || (ringerModeMute
@@ -7336,6 +7340,20 @@ public class AudioService extends IAudioService.Stub
 
     private boolean isSystem(int streamType) {
         return streamType == AudioSystem.STREAM_SYSTEM;
+    }
+
+    private boolean isCommScoDevice(int device) {
+        return device == BT_COMM_DEVICE_ACTIVE_SCO;
+    }
+
+    private boolean isCommBleDevice(int device) {
+        return device == BT_COMM_DEVICE_ACTIVE_BLE_HEADSET
+                || device == BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER
+                || device == BT_COMM_DEVICE_ACTIVE_BLE_HEARING_AID;
+    }
+
+    private boolean isCommAshaDevice(int device) {
+        return device == BT_COMM_DEVICE_ACTIVE_HA;
     }
 
     private void setRingerModeInt(int ringerMode, boolean persist) {
@@ -10919,19 +10937,15 @@ public class AudioService extends IAudioService.Stub
                         final int btCommActiveDevice = mBtCommDeviceActive.get();
 
                         // For non SCO devices the stream state does not change the min index
-                        if (btCommActiveDevice == BT_COMM_DEVICE_ACTIVE_SCO) {
+                        if (isCommScoDevice(btCommActiveDevice)) {
                             mIndexMin = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO] * 10;
                             indexMinVolCurve = MIN_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
-                        } else if ((equalScoHaVcIndexRange()
-                                && btCommActiveDevice == BT_COMM_DEVICE_ACTIVE_HA) || (
-                                equalScoLeaVcIndexRange() && (btCommActiveDevice
-                                        == BT_COMM_DEVICE_ACTIVE_BLE_HEADSET
-                                        || btCommActiveDevice
-                                        == BT_COMM_DEVICE_ACTIVE_BLE_SPEAKER
-                                        || btCommActiveDevice
-                                        == BT_COMM_DEVICE_ACTIVE_BLE_HEARING_AID))) {
+                        } else if ((equalScoHaVcIndexRange() && ashaRingerVibrateFix()
+                                && isCommAshaDevice(btCommActiveDevice)) || (
+                                equalScoLeaVcIndexRange()
+                                && isCommBleDevice(btCommActiveDevice))) {
                             mIndexMin = MIN_STREAM_VOLUME[mStreamType] * 10;
                             indexMaxVolCurve = MAX_STREAM_VOLUME[AudioSystem.STREAM_BLUETOOTH_SCO];
                             mIndexStepFactor = 1.f;
