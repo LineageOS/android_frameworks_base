@@ -1619,9 +1619,11 @@ public abstract class WMShellModule {
             Optional<DesktopTasksLimiter> desktopTasksLimiter,
             InteractionJankMonitor interactionJankMonitor,
             LatencyTracker latencyTracker,
-            DesktopModeAnimationConfig animationConfig) {
+            DesktopModeAnimationConfig animationConfig,
+            DesktopConfig desktopConfig) {
         return new EnterDesktopTaskTransitionHandler(
-                transitions, context, interactionJankMonitor, latencyTracker, animationConfig);
+                transitions, context, interactionJankMonitor, latencyTracker, animationConfig,
+                desktopConfig);
     }
 
     @WMSingleton

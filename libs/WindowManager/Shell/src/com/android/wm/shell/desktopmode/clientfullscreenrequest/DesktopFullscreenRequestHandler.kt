@@ -523,13 +523,17 @@ open class DesktopFullscreenRequestHandler(
             return
         }
 
+        val rootLeash = TransitionUtil.getRootFor(changeToAnimate, info).leash
         EnterDesktopTaskAnimator(
+                context,
                 animationConfig,
+                desktopConfig,
                 transactionSupplier,
                 onTaskResizeAnimationListener,
             )
             .animate(
                 change = changeToAnimate,
+                rootLeash = rootLeash,
                 startTransaction = startTransaction,
                 finishTransaction = finishTransaction,
                 finishCallback = finishCallback,
