@@ -374,13 +374,6 @@ class ImeIndicatorChipViewModelTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
-    fun chip_onAssistantChipShown_hidesInputMethodPicker() =
-        kosmos.runTest {
-            // TODO: b/500268788 - Add test coverage.
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_STATUS_BAR_IME_CHIP)
     fun chip_onMediaControlQuickActionPanelShown_hidesInputMethodPicker() =
         kosmos.runTest {
             fakeInputMethodRepository.selectedInputMethodSubtypes = INPUT_METHOD_SUBTYPES
