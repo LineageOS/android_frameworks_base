@@ -42,13 +42,13 @@ constructor(private val squeezeEffectRepository: SqueezeEffectRepository) {
             ) { isEnabled, isPowerButtonPressedAsSingleGesture, isPowerButtonLongPressed ->
                 val useInitialRumble = Flags.enableLppAssistInvocationInitialRumble()
                 when {
+                    !isEnabled && isPowerButtonLongPressed ->
+                        PowerButtonSemantics.PLAY_DEFAULT_ASSISTANT_HAPTICS
                     !isPowerButtonPressedAsSingleGesture -> PowerButtonSemantics.CANCEL_SQUEEZE
                     isEnabled && isPowerButtonPressedAsSingleGesture && useInitialRumble ->
                         PowerButtonSemantics.START_SQUEEZE_WITH_RUMBLE
                     isEnabled && isPowerButtonPressedAsSingleGesture && !useInitialRumble ->
                         PowerButtonSemantics.START_SQUEEZE_WITHOUT_RUMBLE
-                    !isEnabled && isPowerButtonPressedAsSingleGesture && isPowerButtonLongPressed ->
-                        PowerButtonSemantics.PLAY_DEFAULT_ASSISTANT_HAPTICS
                     else -> null
                 }
             }
