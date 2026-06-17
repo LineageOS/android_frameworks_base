@@ -21,12 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.toComposeRect
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.window.core.layout.WindowSizeClass
 import androidx.window.core.layout.addHeightDpBreakpoints
 import androidx.window.core.layout.computeWindowSizeClass
-import androidx.window.layout.WindowMetricsCalculator
 
 object AdditionalHeightBreakpoints {
     const val HEIGHT_DP_LARGE_LOWER_BOUND: Int = WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND
@@ -53,11 +51,9 @@ val LocalWindowSizeClass =
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun calculateWindowSizeClass(): WindowSizeClass {
-    // Observe view configuration changes and recalculate the size class on each change.
-    LocalConfiguration.current
+    val config = LocalConfiguration.current
     val density = LocalDensity.current
-    val context = LocalContext.current
-    val metrics = WindowMetricsCalculator.getOrCreate().computeCurrentWindowMetrics(context)
-    val size = with(density) { metrics.bounds.toComposeRect().size.toDpSize() }
+    val bounds = config.windowConfiguration.bounds
+    val size = with(density) { bounds.toComposeRect().size.toDpSize() }
     return BREAKPOINTS.computeWindowSizeClass(size.width.value, size.height.value)
 }
