@@ -85,7 +85,7 @@ import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTargetResolutionEnabled
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.common.ui.compose.gestures.detectRightClick
+import com.android.systemui.common.ui.compose.gestures.handleMouseClick
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.haptics.msdl.qs.TileHapticsViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -499,24 +499,32 @@ fun Modifier.tileCombinedClickable(
     isDualTarget: Boolean,
     enabled: Boolean = true,
 ): Modifier {
+    val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
     val currentEnabled by rememberUpdatedState(enabled)
     val longPressLabel =
         if (iconOnly && isDualTarget) longPressLabelMoreDetails() else longPressLabelSettings()
-    val rightClickModifier =
-        if (Flags.remapMouseRightClickToLongPress()) {
+    val mouseClickModifier =
+        if (Flags.qsInterceptMouseClicks()) {
             Modifier.pointerInput(Unit) {
-                detectRightClick {
-                    if (currentEnabled && currentOnLongClick != null) {
-                        currentOnLongClick?.invoke()
+                handleMouseClick(
+                    onPrimaryClick = {
+                        if (currentEnabled) {
+                            currentOnClick()
+                        }
+                    },
+                    onSecondaryClick = {
+                        if (currentEnabled) {
+                            currentOnLongClick?.invoke()
+                        }
                     }
-                }
+                )
             }
         } else {
             Modifier
         }
 
-    return this.then(rightClickModifier)
+    return this.then(mouseClickModifier)
         .combinedClickable(
             onClick = onClick,
             onLongClick = onLongClick,
