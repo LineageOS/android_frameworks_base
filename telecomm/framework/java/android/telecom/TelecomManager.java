@@ -21,6 +21,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -48,6 +49,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.TelecomServiceManager;
 import android.os.UserHandle;
+import android.provider.CallLog;
 import android.telephony.Annotation.CallState;
 import android.telephony.Annotation.TtyMode;
 import android.telephony.SubscriptionManager;
@@ -1036,6 +1038,34 @@ public class TelecomManager {
      */
     public static final String EXTRA_NOTIFICATION_PHONE_NUMBER =
             "android.telecom.extra.NOTIFICATION_PHONE_NUMBER";
+
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @LongDef(
+            prefix = {"AUTO_MISSED_", "USER_MISSED_"},
+            value = {
+                CallLog.Calls.AUTO_MISSED_EMERGENCY_CALL,
+                CallLog.Calls.AUTO_MISSED_MAXIMUM_RINGING,
+                CallLog.Calls.AUTO_MISSED_MAXIMUM_DIALING,
+                CallLog.Calls.AUTO_MISSED_UNWANTED,
+                CallLog.Calls.USER_MISSED_NO_ANSWER,
+                CallLog.Calls.USER_MISSED_SHORT_RING,
+                CallLog.Calls.USER_MISSED_DND_MODE,
+                CallLog.Calls.USER_MISSED_LOW_RING_VOLUME,
+                CallLog.Calls.USER_MISSED_NO_VIBRATE,
+                CallLog.Calls.USER_MISSED_CALL_SCREENING_SERVICE_SILENCED,
+                CallLog.Calls.USER_MISSED_CALL_FILTERS_TIMEOUT
+            })
+    public @interface MissedReason {}
+
+    /**
+     * Extra indicating the reason why the call was missed.
+     * Passed as a long extra in {@link #ACTION_SHOW_MISSED_CALLS_NOTIFICATION}.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION)
+    @MissedReason
+    public static final String EXTRA_NOTIFICATION_MISSED_REASON =
+            "android.telecom.extra.NOTIFICATION_MISSED_REASON";
 
     /**
      * Included in the extras of the {@link #ACTION_SHOW_MISSED_CALLS_NOTIFICATION}, provides a

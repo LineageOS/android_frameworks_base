@@ -38844,6 +38844,7 @@ package android.provider {
     field public static final long AUTO_MISSED_EMERGENCY_CALL = 1L; // 0x1L
     field public static final long AUTO_MISSED_MAXIMUM_DIALING = 4L; // 0x4L
     field public static final long AUTO_MISSED_MAXIMUM_RINGING = 2L; // 0x2L
+    field @FlaggedApi("android.telecom.flags.unwanted_call_indication") public static final long AUTO_MISSED_UNWANTED = 8L; // 0x8L
     field public static final int BLOCKED_TYPE = 6; // 0x6
     field public static final String BLOCK_REASON = "block_reason";
     field public static final int BLOCK_REASON_BLOCKED_NUMBER = 3; // 0x3
@@ -47654,6 +47655,7 @@ package android.telephony {
     field public static final int TIMED_OUT = 13; // 0xd
     field public static final int TOO_MANY_ONGOING_CALLS = 75; // 0x4b
     field public static final int UNOBTAINABLE_NUMBER = 25; // 0x19
+    field @FlaggedApi("com.android.internal.telephony.flags.unwanted_call_indication") public static final int UNWANTED = 83; // 0x53
     field public static final int VIDEO_CALL_NOT_ALLOWED_WHILE_TTY_ENABLED = 50; // 0x32
     field public static final int VOICEMAIL_NUMBER_MISSING = 40; // 0x28
     field public static final int WFC_SERVICE_NOT_AVAILABLE_IN_THIS_LOCATION = 79; // 0x4f
