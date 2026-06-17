@@ -2641,7 +2641,6 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      *
      * @return the resource Id of the NSC.
      */
-    @FlaggedApi(android.security.Flags.FLAG_CONSCRYPT_NETWORK_SECURITY_CONFIG)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public @XmlRes int getNetworkSecurityConfigResourceId() {
         return networkSecurityConfigRes;
