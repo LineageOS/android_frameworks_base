@@ -339,7 +339,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
             addOngoingCallState(key = "call")
 
             val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
+                PromotedNotificationContentBuilder("notif").applyToShared {
                     this.compactContent =
                         Notification.ResolvedBasicCompactContent(
                             COMPACT_ICON,
@@ -514,7 +514,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                     activeNotificationModel(
                         key = "notif",
                         packageName = "notif",
-                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
@@ -535,14 +535,12 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                 )
             )
@@ -564,26 +562,22 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("fourthNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
@@ -609,29 +603,25 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                         key = "firstNotif",
                         packageName = "firstNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("fourthNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
@@ -651,29 +641,25 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                         key = "firstNotif",
                         packageName = "firstNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
                         statusBarChipIcon = null,
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("fourthNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
@@ -716,7 +702,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 requestedPromotion = true,
                 promotedContent =
                     OngoingCallTestHelper.PromotedContentInput.OverrideToValue(
-                        newPromotedNotificationContentBuilder(key).build()
+                        PromotedNotificationContentBuilder(key).build()
                     ),
             )
 
@@ -753,20 +739,17 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        promotedContent =
-                            newPromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                 )
             )
@@ -834,7 +817,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 activeNotificationModel(
                     key = "notif",
                     packageName = "notif",
-                    promotedContent = newPromotedNotificationContentBuilder("notif").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif").build(),
                 )
             )
             addOngoingCallState(key = callNotificationKey)
@@ -844,7 +827,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 activeNotificationModel(
                     key = "notif2",
                     packageName = "notif2",
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -868,7 +851,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                     activeNotificationModel(
                         key = "notif1",
                         packageName = "notif1",
-                        promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
+                        promotedContent = PromotedNotificationContentBuilder("notif1").build(),
                     )
                 )
             )
@@ -917,7 +900,7 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 activeNotificationModel(
                     key = "notif2",
                     packageName = "notif2",
-                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -1204,29 +1187,9 @@ class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) 
                 key = key,
                 packageName = "fake.package.$key",
                 statusBarChipIcon = null,
-                promotedContent = newPromotedNotificationContentBuilder(key).build(),
+                promotedContent = PromotedNotificationContentBuilder(key).build(),
             )
         )
-    }
-
-    private fun newPromotedNotificationContentBuilder(
-        key: String
-    ): PromotedNotificationContentBuilder {
-        val builder = PromotedNotificationContentBuilder(key)
-
-        builder.applyToShared {
-            // PromotedNotificationContentModel must have SOME compactContent, otherwise
-            // toPrunedModel() will throw. We provide a default here. Tests that want to check
-            // chip icon/text should set an explicit one.
-            this.compactContent =
-                Notification.ResolvedBasicCompactContent(
-                    COMPACT_ICON,
-                    null,
-                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                )
-        }
-
-        return builder
     }
 
     private fun setNotifs(notifs: List<ActiveNotificationModel>) {

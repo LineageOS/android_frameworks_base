@@ -161,7 +161,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -15335,7 +15334,6 @@ public class Notification implements Parcelable
         private final @SemanticStyle int mSemanticStyle;
 
         @Hide
-        @VisibleForTesting
         public ResolvedBasicCompactContent(@NonNull ResolvedCompactIcon icon,
                 @Nullable Metric.MetricValue text, @SemanticStyle int semanticStyle) {
             mIcon = icon;

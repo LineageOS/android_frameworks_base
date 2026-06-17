@@ -28,6 +28,8 @@ import android.app.Notification.FLAG_PROMOTED_ONGOING
 import android.app.Notification.MessagingStyle
 import android.app.Notification.ProgressStyle
 import android.app.Notification.ProgressStyle.Segment
+import android.app.Notification.ResolvedBasicCompactContent
+import android.app.Notification.ResolvedCompactIcon
 import android.app.PendingIntent
 import android.app.Person
 import android.content.Intent
@@ -155,9 +157,8 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
             }
 
             val content = requireContent(entry).privateVersion
-            assertThat(content.compactContent)
-                .isInstanceOf(Notification.ResolvedBasicCompactContent::class.java)
-            assertThat((content.compactContent as Notification.ResolvedBasicCompactContent).text)
+            assertThat(content.compactContent).isInstanceOf(ResolvedBasicCompactContent::class.java)
+            assertThat((content.compactContent as ResolvedBasicCompactContent).text)
                 .isEqualTo(Notification.Metric.FixedInt(598))
         }
 
@@ -762,6 +763,47 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
         }
 
     @Test
+    fun extractContent_publicVersion_hasCustomPublicCompactContent() =
+        kosmos.runTest {
+            val entry = createEntry {
+                setShortCriticalText("Secret SCT")
+                setPublicVersion(
+                    Notification.Builder(context, "channel_id")
+                        .setSmallIcon(Icon.createWithContentUri("content://public/icon"))
+                        .setShortCriticalText("Public SCT")
+                        .build()
+                )
+            }
+
+            val content = requireContent(entry)
+
+            // First, quick check that the private CompactContent looks as expected
+            val privateCC = content.privateVersion.compactContent as ResolvedBasicCompactContent
+            assertThat(privateCC.text).isEqualTo(Notification.Metric.FixedText("Secret SCT"))
+
+            val publicCC = content.publicVersion.compactContent as ResolvedBasicCompactContent
+            assertThat(publicCC.text).isEqualTo(Notification.Metric.FixedText("Public SCT"))
+            assertThat(publicCC.icon.source).isEqualTo(ResolvedCompactIcon.SOURCE_PACKAGE_APP_ICON)
+            assertThat(publicCC.icon.icon).isNotNull()
+        }
+
+    @Test
+    fun extractContent_noPublicVersion_hasDefaultPublicCompactContent() =
+        kosmos.runTest {
+            val entry = createEntry { setShortCriticalText("Secret SCT") }
+
+            val content = requireContent(entry, redactionType = REDACTION_TYPE_PUBLIC)
+
+            // First, quick check that the private CompactContent looks as expected
+            val privateCC = content.privateVersion.compactContent as ResolvedBasicCompactContent
+            assertThat(privateCC.text).isEqualTo(Notification.Metric.FixedText("Secret SCT"))
+
+            val publicCC = content.publicVersion.compactContent as ResolvedBasicCompactContent
+            assertThat(publicCC.text).isNull()
+            assertThat(publicCC.icon).isEqualTo(privateCC.icon)
+        }
+
+    @Test
     @DisableFlags(FLAG_STATUS_BAR_HEADLINE)
     fun extractContent_statusBarHeadlineDisabled_chipAppIconIsNull() =
         kosmos.runTest {
@@ -875,7 +917,6 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
         private const val TEST_SUB_TEXT = "sub text"
         private const val TEST_CONTENT_TITLE = "content title"
         private const val TEST_CONTENT_TEXT = "content text"
-        private const val TEST_SHORT_CRITICAL_TEXT = "short"
 
         private const val TEST_BIG_CONTENT_TITLE = "big content title"
         private const val TEST_BIG_TEXT = "big text"

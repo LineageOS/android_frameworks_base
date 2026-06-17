@@ -25,6 +25,7 @@ import android.app.Notification.EXTRA_PROGRESS_INDETERMINATE
 import android.app.Notification.EXTRA_PROGRESS_MAX
 import android.app.Notification.MetricStyle
 import android.app.Notification.ProgressStyle
+import android.app.Notification.ResolvedBasicCompactContent
 import android.content.Context
 import android.os.UserHandle
 import android.service.notification.StatusBarNotification
@@ -129,6 +130,7 @@ constructor(
                         publicNotification = publicNotification,
                         imageModelProvider = imageModelProvider,
                         systemUiContext = systemUiContext,
+                        packageContext = packageContext,
                     )
                 }
                     ?: createDefaultPublicVersion(
@@ -169,6 +171,12 @@ constructor(
             .also {
                 it.style =
                     if (privateModel.style == Style.Ineligible) Style.Ineligible else Style.Base
+                it.compactContent =
+                    ResolvedBasicCompactContent(
+                        (privateModel.compactContent as ResolvedBasicCompactContent).icon,
+                        /* text= */ null,
+                        /* semanticStyle= */ Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
                 copyNonSensitiveFields(privateModel, it)
                 inflateNotificationView(it, systemUiContext)
             }
@@ -179,6 +187,7 @@ constructor(
         publicNotification: Notification,
         imageModelProvider: ImageModelProvider,
         systemUiContext: Context,
+        packageContext: Context,
     ): PromotedNotificationContentModel =
         PromotedNotificationContentModel.Builder(key = privateModel.identity.key)
             .also { publicBuilder ->
@@ -191,6 +200,8 @@ constructor(
                     }
                 copyNonSensitiveFields(privateModel = privateModel, publicBuilder = publicBuilder)
                 publicBuilder.subText = publicNotification.subText()
+                publicBuilder.compactContent =
+                    publicNotification.resolveCompactContent(packageContext)
                 // The standard public version is extracted as a collapsed notification,
                 //  so avoid using bigTitle or bigText, and instead get the collapsed versions.
                 publicBuilder.title = publicNotification.title(expanded = false)
