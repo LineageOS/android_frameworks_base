@@ -174,6 +174,14 @@ public class PackageInfoCommonUtils {
                         info.requestedPermissionsFlags[index] |=
                                 PackageInfo.REQUESTED_PERMISSION_ONLY_FOR_LOCATION_BUTTON;
                     }
+                    if (android.app.privatecompute.flags.Flags.pccPermissionChangesV2()) {
+                        if ((usesPermission.getUsesPermissionFlags()
+                                        & ParsedUsesPermission
+                                                .FLAG_PRIVATE_COMPUTE_CORE_ONLY) != 0) {
+                            info.requestedPermissionsFlags[index] |=
+                                    PackageInfo.REQUESTED_PERMISSION_PRIVATE_COMPUTE_CORE_ONLY;
+                        }
+                    }
                     if (pkg.getImplicitPermissions().contains(info.requestedPermissions[index])) {
                         info.requestedPermissionsFlags[index] |=
                                 PackageInfo.REQUESTED_PERMISSION_IMPLICIT;

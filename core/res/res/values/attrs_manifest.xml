@@ -2718,6 +2718,9 @@
                  button to obtain it temporarily.
                  -->
             <flag name="onlyForLocationButton" value="0x00020000" />
+            <!-- App-declared environment restriction that limits the capability
+                 to the Private Compute Core (PCC) environment. -->
+            <flag name="onlyForPrivateComputeCore" value="0x00040000" />
         </attr>
         <!-- Optional: The resource ID for the purpose string. Only required when stated so by the
              {@link #AndroidManifestPermission permission} tag's <code>
