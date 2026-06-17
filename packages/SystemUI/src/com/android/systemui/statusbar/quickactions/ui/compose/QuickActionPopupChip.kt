@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.quickactions.ui.compose
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -104,11 +105,13 @@ fun QuickActionPopupChip(
 
     val resolvedIconSize: Dp
     val textStyle: TextStyle
+    val textIsHovered: Boolean
     val widthModifier: Modifier
 
     if (useUpdatedMediaChip) {
         resolvedIconSize = dimensionResource(id = R.dimen.media_chip_icon_size)
         textStyle = MaterialTheme.typography.titleSmallEmphasized
+        textIsHovered = hoveredState
         widthModifier =
             Modifier.widthIn(
                 min = dimensionResource(id = R.dimen.media_chip_min_width),
@@ -117,6 +120,7 @@ fun QuickActionPopupChip(
     } else {
         resolvedIconSize = dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size_compose)
         textStyle = MaterialTheme.typography.labelLarge
+        textIsHovered = false
         widthModifier = Modifier
     }
     val indication = if (hoveredState) null else LocalIndication.current
@@ -177,6 +181,7 @@ fun QuickActionPopupChip(
                             if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
                             else Modifier,
                         textStyle = textStyle,
+                        isHovered = textIsHovered,
                         useUpdatedMediaChip = useUpdatedMediaChip,
                     )
                 }
@@ -222,11 +227,14 @@ private fun ChipText(
     isSelected: Boolean,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
+    isHovered: Boolean = false,
     useUpdatedMediaChip: Boolean = false,
 ) {
     val textMeasurer = rememberTextMeasurer()
     var textOverflow by remember { mutableStateOf(false) }
     val maxTextWidth = dimensionResource(id = R.dimen.ongoing_activity_chip_max_text_width)
+    val fadeStart = useUpdatedMediaChip && isHovered && textOverflow
+    val fadeType = if (fadeStart) FadeType.StartEnd else FadeType.End
 
     Text(
         text = text,
@@ -254,13 +262,17 @@ private fun ChipText(
                         }
                     }
                 }
-                .overflowFadeOut(
+                .overflowFade(
                     hasOverflow = { textOverflow },
                     fadeLength =
                         dimensionResource(
                             id = R.dimen.ongoing_activity_chip_text_fading_edge_length
                         ),
-                ),
+                    fadeType = fadeType,
+                )
+                .thenIf(useUpdatedMediaChip && isHovered) {
+                    Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 0)
+                },
     )
 }
 
@@ -298,19 +310,45 @@ private fun ChipIcons(
     }
 }
 
-private fun Modifier.overflowFadeOut(hasOverflow: () -> Boolean, fadeLength: Dp): Modifier {
+private enum class FadeType {
+    Start,
+    End,
+    StartEnd,
+}
+
+private fun Modifier.overflowFade(
+    hasOverflow: () -> Boolean,
+    fadeLength: Dp,
+    fadeType: FadeType = FadeType.End,
+): Modifier {
     return drawWithCache {
         val width = size.width
-        val start = (width - fadeLength.toPx()).coerceAtLeast(0f)
-        val gradient =
+        val fadeLengthPx = fadeLength.toPx()
+
+        val endGradient =
             Brush.horizontalGradient(
                 colors = listOf(Color.Black, Color.Transparent),
-                startX = start,
+                startX = (width - fadeLengthPx).coerceAtLeast(0f),
                 endX = width,
             )
+
+        val startGradient =
+            Brush.horizontalGradient(
+                colors = listOf(Color.Transparent, Color.Black),
+                startX = 0f,
+                endX = fadeLengthPx,
+            )
+
         onDrawWithContent {
             drawContent()
-            if (hasOverflow()) drawRect(brush = gradient, blendMode = BlendMode.DstIn)
+            if (hasOverflow()) {
+                if (fadeType == FadeType.Start || fadeType == FadeType.StartEnd) {
+                    drawRect(brush = startGradient, blendMode = BlendMode.DstIn)
+                }
+                if (fadeType == FadeType.End || fadeType == FadeType.StartEnd) {
+                    drawRect(brush = endGradient, blendMode = BlendMode.DstIn)
+                }
+            }
         }
     }
 }
