@@ -1641,8 +1641,11 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     @Override
-    public void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
-            String packageName, int userId) {
+    public void setAgentTask(
+            @NonNull AgentTaskUpdate request,
+            @NonNull IAgentTaskCallback callback,
+            @NonNull String packageName,
+            int userId) {
         synchronized (mLock) {
             final SomeArgs args = SomeArgs.obtain();
             args.arg1 = request;
