@@ -709,7 +709,7 @@ public final class AttributionSource implements Parcelable {
          * which have no intention of interacting with data or services that are
          * protected by the renounced permissions.
          * <p>
-         * Note that only {@link PermissionInfo#PROTECTION_DANGEROUS}
+         * Note that only {@link android.content.pm.PermissionInfo#PROTECTION_DANGEROUS}
          * permissions are supported by this mechanism. Additionally, this
          * mechanism only applies to calls made through services obtained via
          * {@link Context#getSystemService}; it has no effect on static or raw
