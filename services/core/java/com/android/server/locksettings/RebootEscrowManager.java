@@ -645,8 +645,6 @@ class RebootEscrowManager {
 
                     @Override
                     public void onLost(Network lostNetwork) {
-                        // TODO(b/231660348): If network is lost, wait for network to become
-                        // available again.
                         Slog.w(TAG, "Network lost, still attempting to load escrow key.");
                         compareAndSetLoadEscrowDataErrorCode(
                                 ERROR_NONE, ERROR_NO_NETWORK, retryHandler);
