@@ -30,10 +30,27 @@ cc_library {
     defaults: ["libpunch_defaults"],
 }
 
-cc_library {
+cc_library_shared {
     name: "libpunchtest_4kb",
     defaults: ["libpunch_defaults"],
     ldflags: ["-z max-page-size=0x1000"],
+    installable: false,
+}
+
+cc_genrule {
+    name: "libpunchtest_4kb_hacked_bin",
+    tools: ["gen_invalid_elf"],
+    srcs: [":libpunchtest_4kb"],
+    cmd: "$(location gen_invalid_elf) --ref-elf=$(location :libpunchtest_4kb) --output=$(out) --invalid-type=unaligned_relro",
+    out: ["libpunchtest_4kb.so"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libpunchtest_4kb_hacked",
+    stem: "libpunchtest_4kb",
+    srcs: [":libpunchtest_4kb_hacked_bin"],
+    check_elf_files: false,
+    installable: false,
 }
 
 java_defaults {
@@ -83,6 +100,24 @@ android_test_helper_app {
 android_test_helper_app {
     name: "app_with_4kb_elf_no_override_debuggable",
     defaults: ["app_with_4kb_elf_defaults"],
+    manifest: "app_with_4kb_elf/app_with_4kb_no_override_debuggable.xml",
+    use_embedded_native_libs: true,
+}
+
+android_test_helper_app {
+    name: "app_with_double_unaligned_elf_no_override_debuggable",
+    srcs: ["app_with_4kb_elf/src/**/*.java"],
+    resource_dirs: ["app_with_4kb_elf/res"],
+    compile_multilib: "both",
+    jni_libs: [
+        "libpunchtest_4kb_hacked",
+    ],
+    static_libs: [
+        "androidx.test.rules",
+        "androidx.test.uiautomator_uiautomator",
+        "platform-test-annotations",
+        "sysui-helper",
+    ],
     manifest: "app_with_4kb_elf/app_with_4kb_no_override_debuggable.xml",
     use_embedded_native_libs: true,
 }
