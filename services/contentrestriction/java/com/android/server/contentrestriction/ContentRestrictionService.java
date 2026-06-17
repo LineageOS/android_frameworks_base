@@ -595,7 +595,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             mRoleManager.addRoleHolderAsUser(
                     RoleManager.ROLE_CONTENT_SAFETY,
                     packageName,
-                    0,
+                    RoleManager.MANAGE_HOLDERS_FLAG_DONT_KILL_APP,
                     userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
@@ -609,7 +609,7 @@ public class ContentRestrictionService extends IContentRestrictionService.Stub {
             mRoleManager.removeRoleHolderAsUser(
                     RoleManager.ROLE_CONTENT_SAFETY,
                     packageName,
-                    0,
+                    RoleManager.MANAGE_HOLDERS_FLAG_DONT_KILL_APP,
                     userHandle,
                     mContext.getMainExecutor(),
                     successful -> {
