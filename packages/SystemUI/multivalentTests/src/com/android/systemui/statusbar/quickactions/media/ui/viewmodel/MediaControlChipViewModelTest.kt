@@ -187,4 +187,16 @@ class MediaControlChipViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             val popupChip = chip as QuickActionChipModel.PopupChip
             assertThat(popupChip.style).isEqualTo(QuickActionChipStyle.Default)
         }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATED_MEDIA_CHIP)
+    fun chip_activeMedia_hasCorrectIcons() =
+        kosmos.runTest {
+            val userMedia = MediaData(active = true, song = "test_song")
+            updateMedia(userMedia)
+
+            val chip = underTest.chip as QuickActionChipModel.PopupChip
+            assertThat(chip.icons).isNotEmpty()
+            assertThat(chip.hoverIcons).isNotEmpty()
+        }
 }

@@ -82,10 +82,11 @@ constructor(
         return if (useUpdatedMediaChip) {
             QuickActionChipModel.PopupChip(
                 chipId = QuickActionChipId.MediaControl,
-                icons = listOf(model.createIcon()),
+                icons = listOf(model.getDefaultIcon()),
                 chipContent = PopupChipContent.Text(model.songName.toString()),
                 style = QuickActionChipStyle.DynamicHover,
                 popupViewModelFactory = popupViewModelFactory,
+                hoverIcons = listOf(model.createIcon()),
             )
         } else {
             val contentDescription =

@@ -85,6 +85,7 @@ fun QuickActionPopupChip(
     contentDescription: ContentDescription?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    hoverIcons: List<ChipIcon>? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     cornerRadius: Dp = dimensionResource(id = R.dimen.ongoing_activity_chip_corner_radius),
     horizontalPadding: PaddingValues =
@@ -102,13 +103,16 @@ fun QuickActionPopupChip(
 ) {
     val hoveredState by interactionSource.collectIsHoveredAsState()
     val useUpdatedMediaChip = style == QuickActionChipStyle.DynamicHover
+    val displayIcons = if (hoveredState && hoverIcons != null) hoverIcons else icons
 
+    val chipIcons: List<ChipIcon>
     val resolvedIconSize: Dp
     val textStyle: TextStyle
     val textIsHovered: Boolean
     val widthModifier: Modifier
 
     if (useUpdatedMediaChip) {
+        chipIcons = displayIcons
         resolvedIconSize = dimensionResource(id = R.dimen.media_chip_icon_size)
         textStyle = MaterialTheme.typography.titleSmallEmphasized
         textIsHovered = hoveredState
@@ -118,6 +122,7 @@ fun QuickActionPopupChip(
                 max = dimensionResource(id = R.dimen.media_chip_max_width),
             )
     } else {
+        chipIcons = icons
         resolvedIconSize = dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size_compose)
         textStyle = MaterialTheme.typography.labelLarge
         textIsHovered = false
@@ -165,7 +170,7 @@ fun QuickActionPopupChip(
                     .padding(horizontalPadding),
         ) {
             ChipIcons(
-                chipIcons = icons,
+                chipIcons = chipIcons,
                 colors = colors,
                 isSelected = isSelected,
                 iconSize = resolvedIconSize,
