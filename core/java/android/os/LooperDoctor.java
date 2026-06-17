@@ -362,11 +362,11 @@ public final class LooperDoctor {
                     }
                     if (alarmWhen <= now) {
                         if (isMqTracingEnabled()) {
-                            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
-                                    PERFETTO_TRIGGER_WAIT_MS);
                             PerfettoTrace.expensiveDebugCallStack(PerfettoCategories.MQ_CATEGORY,
                                     LOOPER_DOCTOR_EVENT_LATE_HANDLER,
                                     alarm.mLooperThread.getStackTrace()).emit();
+                            PerfettoTrace.activateTrigger(LOOPER_DOCTOR_TRIGGER_LATE_HANDLER,
+                                    PERFETTO_TRIGGER_WAIT_MS);
                         }
                         // cmpxchg in case we race with the looper
                         // If this fails we can expect a new alarm was set.
