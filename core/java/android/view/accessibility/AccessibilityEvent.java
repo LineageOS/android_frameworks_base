@@ -811,7 +811,6 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * @see AccessibilityNodeInfo#getExpandedState()
      * @see AccessibilityNodeInfo#setExpandedState(int)
      */
-    @FlaggedApi(Flags.FLAG_A11Y_EXPANSION_STATE_API)
     public static final int CONTENT_CHANGE_TYPE_EXPANDED = 1 << 14;
 
     /**
@@ -1310,12 +1309,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             case CONTENT_CHANGE_TYPE_ERROR: return "CONTENT_CHANGE_TYPE_ERROR";
             case CONTENT_CHANGE_TYPE_ENABLED: return "CONTENT_CHANGE_TYPE_ENABLED";
             case CONTENT_CHANGE_TYPE_CHECKED: return "CONTENT_CHANGE_TYPE_CHECKED";
+            case CONTENT_CHANGE_TYPE_EXPANDED: return "CONTENT_CHANGE_TYPE_EXPANDED";
             default: {
-                if (Flags.a11yExpansionStateApi()) {
-                    if (type == CONTENT_CHANGE_TYPE_EXPANDED) {
-                        return "CONTENT_CHANGE_TYPE_EXPANDED";
-                    }
-                }
                 if (Flags.supplementalDescription()) {
                     if (type == CONTENT_CHANGE_TYPE_SUPPLEMENTAL_DESCRIPTION) {
                         return "CONTENT_CHANGE_TYPE_SUPPLEMENTAL_DESCRIPTION";
