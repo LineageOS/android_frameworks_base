@@ -5008,22 +5008,6 @@ public final class InputMethodManager {
     }
 
     /**
-     * This is kept due to {@link android.compat.annotation.UnsupportedAppUsage}.
-     *
-     * <p>TODO(Bug 113914148): Check if we can remove this.  We have accidentally exposed
-     * WindowManagerInternal#getInputMethodWindowVisibleHeight to app developers and some of them
-     * started relying on it.</p>
-     *
-     * @return Something that is not well-defined.
-     */
-    @Hide
-    @UnsupportedAppUsage(trackingBug = 204906124, maxTargetSdk = Build.VERSION_CODES.TIRAMISU,
-            publicAlternatives = "Use {@link android.view.WindowInsets} instead")
-    public int getInputMethodWindowVisibleHeight() {
-        return IInputMethodManagerGlobalInvoker.getInputMethodWindowVisibleHeight(mClient);
-    }
-
-    /**
      * Force switch to the last used input method and subtype. If the last input method didn't have
      * any subtypes, the framework will simply switch to the last input method with no subtype
      * specified.

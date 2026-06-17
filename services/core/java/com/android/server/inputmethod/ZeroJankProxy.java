@@ -301,11 +301,6 @@ final class ZeroJankProxy implements IInputMethodManagerImpl.Callback {
     }
 
     @Override
-    public int getInputMethodWindowVisibleHeight(IInputMethodClient client) {
-        return mInner.getInputMethodWindowVisibleHeight(client);
-    }
-
-    @Override
     public void reportPerceptible(@NonNull IBinder windowToken, boolean perceptible) {
         mInner.reportPerceptible(windowToken, perceptible);
     }

@@ -698,11 +698,6 @@ public abstract class WindowManagerInternal {
     public abstract void reportPasswordChanged(int userId);
 
     /**
-     * Retrieves a height of input method window for given display.
-     */
-    public abstract int getInputMethodWindowVisibleHeight(int displayId);
-
-    /**
      * Notifies WindowManagerService that the expected back-button behavior might have changed.
      *
      * <p>Only {@link com.android.server.inputmethod.InputMethodManagerService} is the expected and

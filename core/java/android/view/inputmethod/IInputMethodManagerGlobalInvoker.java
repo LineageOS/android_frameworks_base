@@ -482,19 +482,6 @@ final class IInputMethodManagerGlobalInvoker {
     }
 
     @AnyThread
-    static int getInputMethodWindowVisibleHeight(@NonNull IInputMethodClient client) {
-        final IInputMethodManager service = getService();
-        if (service == null) {
-            return 0;
-        }
-        try {
-            return service.getInputMethodWindowVisibleHeight(client);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    @AnyThread
     static void reportPerceptible(@NonNull IBinder windowToken, boolean perceptible) {
         final IInputMethodManager service = getService();
         if (service == null) {

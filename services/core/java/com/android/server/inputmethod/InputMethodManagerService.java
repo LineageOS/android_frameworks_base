@@ -4616,36 +4616,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
-    /**
-     * This is kept due to {@code @UnsupportedAppUsage} in
-     * {@link InputMethodManager#getInputMethodWindowVisibleHeight()} and a dependency in
-     * {@link InputMethodService#onCreate()}.
-     * @return {@link WindowManagerInternal#getInputMethodWindowVisibleHeight(int)}
-     *
-     * @deprecated TODO(b/113914148): Check if we can remove this
-     */
-    @Override
-    @Deprecated
-    public int getInputMethodWindowVisibleHeight(@NonNull IInputMethodClient client) {
-        final int callingUid = Binder.getCallingUid();
-        final int callingUserId = UserHandle.getCallingUserId();
-        return Binder.withCleanCallingIdentity(() -> {
-            final int curDisplayId;
-            synchronized (ImfLock.class) {
-                final int userId = resolveImeUserIdLocked(callingUserId);
-                if (!canInteractWithImeLocked(callingUid, client,
-                        "getInputMethodWindowVisibleHeight", null /* statsToken */, userId)) {
-                    return 0;
-                }
-                final var bindingController = getInputMethodBindingController(userId);
-                // This should probably use the caller's display id, but because this is unsupported
-                // and maintained only for compatibility, there's no point in fixing it.
-                curDisplayId = bindingController.getCurDisplayId();
-            }
-            return mWindowManagerInternal.getInputMethodWindowVisibleHeight(curDisplayId);
-        });
-    }
-
     @Override
     public void removeImeSurfaceFromWindow(@NonNull IBinder windowToken) {
         // No permission check, because we'll only execute the request if the calling window is
