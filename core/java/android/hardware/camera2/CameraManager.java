@@ -3113,8 +3113,7 @@ public final class CameraManager {
                     Binder.restoreCallingIdentity(ident);
                 }
             }
-            if (Flags.deviceRemovedCallback() && (physicalId == null) &&
-                    (status == STATUS_NOT_PRESENT)) {
+        if ((physicalId == null) && (status == STATUS_NOT_PRESENT)) {
                 final long ident = Binder.clearCallingIdentity();
                 try {
                     executor.execute(
@@ -3251,7 +3250,7 @@ public final class CameraManager {
             //  available -> available         => no new update
             //  not available -> not available => no new update
             boolean minimizeNotPresent = true;
-            if (Flags.deviceRemovedCallback() && (status == STATUS_NOT_PRESENT)) {
+        if (status == STATUS_NOT_PRESENT) {
                 // STATUS_NOT_PRESENT is relatively uncommon compared to STATUS_NOT_AVAILABLE
                 // and we may not want to always group it together with STATUS_NOT_AVAILABLE
                 // when minimizing state transition notifications.
