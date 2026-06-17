@@ -22,8 +22,13 @@ import com.android.systemui.deviceentry.shared.model.DeviceUnlockSource
  *
  * @param source can be null as a starting state or if the unlock isn't coming from a biometric (the
  *   latter should be deprecated in the future, b/338578036)
+ * @param userId associated with the unlock mode
  */
-data class BiometricUnlockModel(val mode: BiometricUnlockMode, val source: BiometricUnlockSource?)
+data class BiometricUnlockModel(
+    val mode: BiometricUnlockMode,
+    val source: BiometricUnlockSource?,
+    val userId: Int,
+)
 
 /**
  * Maps BiometricUnlockModel to an unlockSource.
@@ -31,7 +36,8 @@ data class BiometricUnlockModel(val mode: BiometricUnlockMode, val source: Biome
  * @return the DeviceUnlockSource corresponding with the BiometricUnlockModel. This can return null
  *   if the BiometricUnlockModel does not mean the device was unlocked.
  */
-fun BiometricUnlockModel.toDeviceUnlockSource(): DeviceUnlockSource? {
+fun BiometricUnlockModel.toBiometricDeviceUnlockSource():
+    DeviceUnlockSource.BiometricDeviceUnlockSource? {
     return when (mode) {
         BiometricUnlockMode.NONE,
         BiometricUnlockMode.SHOW_BOUNCER,
@@ -43,8 +49,9 @@ fun BiometricUnlockModel.toDeviceUnlockSource(): DeviceUnlockSource? {
         BiometricUnlockMode.WAKE_AND_DISMISS_FROM_DREAM,
         BiometricUnlockMode.WAKE_AND_DISMISS_PULSING ->
             when (source) {
-                BiometricUnlockSource.FINGERPRINT_SENSOR -> DeviceUnlockSource.Fingerprint
-                BiometricUnlockSource.FACE_SENSOR -> DeviceUnlockSource.FaceWithBypassOrUnlockIntent
+                BiometricUnlockSource.FINGERPRINT_SENSOR -> DeviceUnlockSource.Fingerprint(userId)
+                BiometricUnlockSource.FACE_SENSOR ->
+                    DeviceUnlockSource.FaceWithBypassOrUnlockIntent(userId)
                 null -> null
             }
 
@@ -52,7 +59,7 @@ fun BiometricUnlockModel.toDeviceUnlockSource(): DeviceUnlockSource? {
         BiometricUnlockMode.NONE_UNLOCKED,
         BiometricUnlockMode.ONLY_WAKE_UNLOCKED ->
             when (source) {
-                BiometricUnlockSource.FACE_SENSOR -> DeviceUnlockSource.FaceWithoutBypass
+                BiometricUnlockSource.FACE_SENSOR -> DeviceUnlockSource.FaceWithoutBypass(userId)
                 else -> null
             }
     }

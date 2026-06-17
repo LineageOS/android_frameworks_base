@@ -320,6 +320,7 @@ class ShadeTouchableRegionManagerTest : SysuiTestCase() {
         kosmos.biometricUnlockInteractor.setBiometricUnlockState(
             unlockStateInt = BiometricUnlockController.MODE_DISMISS,
             biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = 0,
         )
         sceneInteractor.changeScene(Scenes.Gone, "unlock")
         sceneContainerRepository.setTransitionState(flowOf(Idle(Scenes.Gone)))

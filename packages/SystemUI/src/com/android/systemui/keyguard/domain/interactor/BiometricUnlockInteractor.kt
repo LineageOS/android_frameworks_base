@@ -29,9 +29,10 @@ constructor(private val keyguardRepository: KeyguardRepository) {
     fun setBiometricUnlockState(
         @WakeAndUnlockMode unlockStateInt: Int,
         biometricUnlockSource: BiometricUnlockSource?,
+        userId: Int,
     ) {
         val state = biometricModeIntToObject(unlockStateInt)
-        keyguardRepository.setBiometricUnlockState(state, biometricUnlockSource)
+        keyguardRepository.setBiometricUnlockState(state, biometricUnlockSource, userId)
     }
 
     private fun biometricModeIntToObject(@WakeAndUnlockMode value: Int): BiometricUnlockMode {

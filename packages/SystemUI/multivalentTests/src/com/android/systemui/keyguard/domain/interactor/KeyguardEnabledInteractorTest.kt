@@ -67,6 +67,7 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             val transitionStateFlow =
@@ -107,6 +108,7 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.start()
@@ -132,6 +134,7 @@ class KeyguardEnabledInteractorTest : SysuiTestCase() {
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             underTest.start()

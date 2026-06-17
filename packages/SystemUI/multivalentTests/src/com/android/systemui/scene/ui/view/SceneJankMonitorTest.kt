@@ -202,6 +202,7 @@ class SceneJankMonitorTest : SysuiTestCase() {
         kosmos.biometricUnlockInteractor.setBiometricUnlockState(
             unlockStateInt = BiometricUnlockController.MODE_DISMISS_BOUNCER,
             biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = 0,
         )
         runCurrent()
         assertThat(deviceUnlockedInteractor.deviceUnlockStatus.value.isUnlocked).isTrue()

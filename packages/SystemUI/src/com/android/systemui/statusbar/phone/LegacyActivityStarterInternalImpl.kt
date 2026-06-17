@@ -599,7 +599,11 @@ constructor(
             // TODO (b/338578036): Factor this transition out of BiometricUnlockController.
             biometricUnlockControllerLazy
                 .get()
-                .startWakeAndUnlock(BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING, null)
+                .startWakeAndUnlock(
+                    BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING,
+                    null,
+                    /* userId */ -1,
+                ) // userId is never used in legacy
         }
         if (keyguardStateController.isShowing) {
             statusBarKeyguardViewManagerLazy

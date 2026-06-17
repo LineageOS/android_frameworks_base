@@ -206,7 +206,9 @@ class BouncerOverlayToGoneSceneTransitionTest : SysuiTestCase() {
                                 )
                                 kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                                     unlockStateInt = BiometricUnlockController.MODE_DISMISS,
-                                    biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                                    biometricUnlockSource =
+                                        BiometricUnlockSource.FINGERPRINT_SENSOR,
+                                    userId = 0,
                                 )
                                 awaitCondition { kosmos.deviceEntryInteractor.isUnlocked.value }
                                 motionTestRule.toolkit.composeContentTestRule.runOnUiThread {

@@ -27,6 +27,7 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.phone.BiometricUnlockController
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
 
@@ -37,6 +38,7 @@ object SceneHelper {
             biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = selectedUserInteractor.getSelectedUserId(),
             )
             runCurrent()
         }

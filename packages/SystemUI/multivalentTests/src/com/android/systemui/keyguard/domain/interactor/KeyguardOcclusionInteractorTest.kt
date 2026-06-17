@@ -301,6 +301,7 @@ class KeyguardOcclusionInteractorTest(flags: FlagsParameterization) : SysuiTestC
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             assertThat(occludingActivityWillDismissKeyguard).isTrue()
 
@@ -342,6 +343,7 @@ class KeyguardOcclusionInteractorTest(flags: FlagsParameterization) : SysuiTestC
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
 
             sceneInteractor.changeScene(Scenes.Gone, "reason")

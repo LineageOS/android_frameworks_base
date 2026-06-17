@@ -172,7 +172,7 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
         when(mUpdateMonitor.isDeviceInteractive()).thenReturn(true);
         when(mKeyguardStateController.isFaceEnrolledAndEnabled()).thenReturn(true);
         when(mKeyguardStateController.isUnlocked()).thenReturn(false);
-        when(mKeyguardBypassController.onBiometricAuthenticated(any(), anyBoolean()))
+        when(mKeyguardBypassController.onBiometricAuthenticated(any(), anyBoolean(), anyInt()))
                 .thenReturn(true);
         when(mAuthController.isUdfpsFingerDown()).thenReturn(false);
         when(mVibratorHelper.hasVibrator()).thenReturn(true);
@@ -404,7 +404,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
         // WHEN we want to unlock collapse
         mBiometricUnlockController.startWakeAndUnlock(
                 BiometricUnlockController.MODE_DISMISS,
-                BiometricUnlockSource.FINGERPRINT_SENSOR
+                BiometricUnlockSource.FINGERPRINT_SENSOR,
+                0
         );
 
         verify(mStatusBarKeyguardViewManager).notifyKeyguardAuthenticated(
@@ -486,7 +487,7 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
         reset(mKeyguardBypassController);
         when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
         when(mKeyguardBypassController.getBypassEnabled()).thenReturn(true);
-        when(mKeyguardBypassController.onBiometricAuthenticated(any(), anyBoolean()))
+        when(mKeyguardBypassController.onBiometricAuthenticated(any(), anyBoolean(), anyInt()))
                 .thenReturn(true);
         setPrimaryBouncerShowing(true);
         // the value of isStrongBiometric doesn't matter here since we only care about the returned
@@ -577,7 +578,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
     @Test
     public void onStartedGoingToSleep_biometricUnlockStateResets() {
         mBiometricUnlockController.mWakefulnessObserver.onStartedGoingToSleep();
-        verify(mBiometricUnlockInteractor).setBiometricUnlockState(eq(MODE_NONE), eq(null));
+        verify(mBiometricUnlockInteractor).setBiometricUnlockState(eq(MODE_NONE), eq(null),
+                anyInt());
     }
 
     @Test
@@ -634,7 +636,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
                         TransitionState.RUNNING
                 )
         );
-        verify(mBiometricUnlockInteractor, never()).setBiometricUnlockState(anyInt(), any());
+        verify(mBiometricUnlockInteractor, never()).setBiometricUnlockState(anyInt(), any(),
+                anyInt());
 
         mBiometricUnlockController.consumeFromGoneTransitions(
                 new TransitionStep(
@@ -644,7 +647,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
                         TransitionState.STARTED
                 )
         );
-        verify(mBiometricUnlockInteractor).setBiometricUnlockState(eq(MODE_NONE), eq(null));
+        verify(mBiometricUnlockInteractor).setBiometricUnlockState(eq(MODE_NONE), eq(null),
+                anyInt());
     }
 
     @Test
@@ -669,6 +673,27 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
                 eq("BiometricUnlockController#MODE_SHOW_BOUNCER"));
     }
 
+
+    @Test
+    public void onUserSwitch_modeReset() { // beverlyt
+        when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
+        // the value of isStrongBiometric doesn't matter here since we only care about the returned
+        // value of isUnlockingWithBiometricAllowed()
+        mBiometricUnlockController.onBiometricAuthenticated(UserHandle.USER_CURRENT,
+                BiometricSourceType.FACE, true /* isStrongBiometric */);
+
+        verify(mStatusBarKeyguardViewManager, never()).notifyKeyguardAuthenticated(anyBoolean());
+        assertThat(mBiometricUnlockController.getMode())
+                .isEqualTo(BiometricUnlockController.MODE_NONE_UNLOCKED);
+
+        // WHEN the user switches
+        mBiometricUnlockController.onUserSwitching(0);
+
+        // THEN unlock mode should be reset
+        assertThat(mBiometricUnlockController.getMode())
+                .isEqualTo(BiometricUnlockController.MODE_NONE);
+    }
+
     private void givenFingerprintModeUnlockCollapsing() {
         when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
         when(mUpdateMonitor.isDeviceInteractive()).thenReturn(true);
@@ -687,7 +712,7 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
                 .thenReturn(PowerManager.WAKE_REASON_POWER_BUTTON);
         givenDreamingLocked();
         when(mPowerManager.isInteractive()).thenReturn(true);
-        mBiometricUnlockController.startWakeAndUnlock(BiometricSourceType.FINGERPRINT, true);
+        mBiometricUnlockController.startWakeAndUnlock(BiometricSourceType.FINGERPRINT, true, 0);
         verify(mKeyguardViewMediator).onWakeAndUnlocking(true);
         // Ensure that the power hasn't been told to wake up yet.
         verify(mPowerManager, never()).wakeUp(anyLong(), anyInt(), anyString());

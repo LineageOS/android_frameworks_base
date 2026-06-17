@@ -366,7 +366,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
     @VisibleForTesting
     protected void consumeFromGoneTransitions(TransitionStep transitionStep) {
         if (transitionStep.getTransitionState() == TransitionState.STARTED) {
-            mBiometricUnlockInteractor.setBiometricUnlockState(MODE_NONE, null);
+            mBiometricUnlockInteractor.setBiometricUnlockState(MODE_NONE, null,
+                    mSelectedUserInteractor.get().getSelectedUserId());
         }
     }
 
@@ -401,6 +402,11 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             mWakeLock = null;
             Trace.endSection();
         }
+    }
+
+    @Override
+    public void onUserSwitching(int userId) {
+        resetMode();
     }
 
     @Override
@@ -442,7 +448,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
         if (!mUpdateMonitor.isGoingToSleep()) {
             startWakeAndUnlock(
                     MODE_SHOW_BOUNCER,
-                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType)
+                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                    userId
             );
         }
         Trace.endSection();
@@ -471,7 +478,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             boolean unlockWithBypassAllowed =
                     mKeyguardStateController.isOccluded()
                             || mKeyguardBypassController.onBiometricAuthenticated(
-                            biometricSourceType, isStrongBiometric);
+                            biometricSourceType, isStrongBiometric, userId);
 
             if (secureLockDevice() && mSecureLockDeviceInteractor.get().isSecureLockDeviceEnabled()
                     .getValue() && biometricSourceType == BiometricSourceType.FACE
@@ -481,7 +488,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                 return;
             } else if (unlockWithBypassAllowed) {
                 mKeyguardViewMediator.userActivity();
-                startWakeAndUnlock(biometricSourceType, isStrongBiometric);
+                startWakeAndUnlock(biometricSourceType, isStrongBiometric, userId);
             } else {
                 if (SceneContainerFlag.isEnabled()) {
                     // Always unlock with scene container enabled. device unlock state should always
@@ -489,7 +496,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                     // not is determined later by DeviceEntryInteractor.
                     startWakeAndUnlock(MODE_NONE_UNLOCKED,
                             BiometricUnlockSource.Companion.fromBiometricSourceType(
-                                    biometricSourceType));
+                                    biometricSourceType),
+                            userId);
                 }
                 mLogger.d("onBiometricUnlocked aborted by bypass controller");
             }
@@ -504,7 +512,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
      * @param isStrongBiometric
      */
     public void startWakeAndUnlock(BiometricSourceType biometricSourceType,
-                                   boolean isStrongBiometric) {
+                                   boolean isStrongBiometric,
+                                   int userId) {
         int mode = calculateMode(biometricSourceType, isStrongBiometric);
         if (mode == MODE_WAKE_AND_DISMISS
                 || mode == MODE_WAKE_AND_DISMISS_PULSING || mode == MODE_DISMISS
@@ -513,7 +522,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
         }
         startWakeAndUnlock(
                 mode,
-                BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType)
+                BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                userId
         );
     }
 
@@ -522,7 +532,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
      */
     public void startWakeAndUnlock(
             @WakeAndUnlockMode int mode,
-            BiometricUnlockSource biometricUnlockSource
+            BiometricUnlockSource biometricUnlockSource,
+            int userId
     ) {
         Trace.beginSection("BiometricUnlockController#startWakeAndUnlock");
         mLogger.logStartWakeAndUnlock(mode);
@@ -586,7 +597,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                 mNotificationShadeWindowController.setNotificationShadeFocusable(false);
                 // Notify the interactor first, to prevent race conditions with the screen waking up
                 // that would show a flicker of the lockscreen on DOZING->GONE
-                mBiometricUnlockInteractor.setBiometricUnlockState(mode, biometricUnlockSource);
+                mBiometricUnlockInteractor.setBiometricUnlockState(mode, biometricUnlockSource,
+                        userId);
                 mKeyguardViewMediator.onWakeAndUnlocking(wakeInKeyguard);
                 Trace.endSection();
                 break;
@@ -596,7 +608,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             case MODE_NONE_UNLOCKED:
                 break;
         }
-        onModeChanged(mMode, biometricUnlockSource);
+        onModeChanged(mMode, biometricUnlockSource, userId);
         // wake up after biometric unlock mode is sent to listeners
         if ((mMode != MODE_NONE && mMode != MODE_NONE_UNLOCKED) && !wakeInKeyguard) {
             wakeUp.run();
@@ -607,12 +619,13 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
 
     private void onModeChanged(
             @WakeAndUnlockMode int mode,
-            BiometricUnlockSource biometricUnlockSource
+            BiometricUnlockSource biometricUnlockSource,
+            int userId
     ) {
         for (BiometricUnlockEventsListener listener : mBiometricUnlockEventsListeners) {
             listener.onModeChanged(mode);
         }
-        mBiometricUnlockInteractor.setBiometricUnlockState(mode, biometricUnlockSource);
+        mBiometricUnlockInteractor.setBiometricUnlockState(mode, biometricUnlockSource, userId);
     }
 
     private void onBiometricUnlockedWithKeyguardDismissal(BiometricSourceType biometricSourceType) {
@@ -818,7 +831,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             mLogger.d("wakeup device on authentication failure (device doesn't have a vibrator)");
             startWakeAndUnlock(
                     MODE_ONLY_WAKE,
-                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType)
+                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                    mSelectedUserInteractor.get().getSelectedUserId()
             );
         } else if (biometricSourceType == BiometricSourceType.FINGERPRINT
                 && mUpdateMonitor.isOpticalUdfpsSupported()) {
@@ -834,7 +848,9 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
                 mLogger.logUdfpsAttemptThresholdMet(mNumConsecutiveFpFailures);
                 startWakeAndUnlock(
                         MODE_SHOW_BOUNCER,
-                        BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType)
+                        BiometricUnlockSource.Companion
+                                .fromBiometricSourceType(biometricSourceType),
+                        mSelectedUserInteractor.get().getSelectedUserId()
                 );
                 UI_EVENT_LOGGER.log(BiometricUiEvent.BIOMETRIC_BOUNCER_SHOWN, getSessionId());
                 mNumConsecutiveFpFailures = 0;
@@ -860,7 +876,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
             mLogger.d("fingerprint locked out");
             startWakeAndUnlock(
                     MODE_SHOW_BOUNCER,
-                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType)
+                    BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                    mSelectedUserInteractor.get().getSelectedUserId()
             );
             UI_EVENT_LOGGER.log(BiometricUiEvent.BIOMETRIC_BOUNCER_SHOWN, getSessionId());
         }
@@ -891,7 +908,8 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
     }
 
     private void resetMode() {
-        mBiometricUnlockInteractor.setBiometricUnlockState(MODE_NONE, null);
+        mBiometricUnlockInteractor.setBiometricUnlockState(MODE_NONE, null,
+                mSelectedUserInteractor.get().getSelectedUserId());
         mMode = MODE_NONE;
         mBiometricType = null;
         mNotificationShadeWindowController.setForceDozeBrightness(false);
@@ -1005,7 +1023,7 @@ public class BiometricUnlockController extends KeyguardUpdateMonitorCallback imp
         /** Called when {@code mMode} is reset to {@link #MODE_NONE}. */
         default void onResetMode() {}
         /** Called when {@code mMode} has changed in
-         *      {@link #startWakeAndUnlock(int, BiometricUnlockSource)}. */
+         *      {@link #startWakeAndUnlock(int, BiometricUnlockSource, int)}. */
         default void onModeChanged(@WakeAndUnlockMode int mode) {}
 
         /**

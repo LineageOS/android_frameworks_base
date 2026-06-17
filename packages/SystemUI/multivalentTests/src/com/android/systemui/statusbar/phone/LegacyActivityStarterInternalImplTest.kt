@@ -989,7 +989,7 @@ class LegacyActivityStarterInternalImplTest : SysuiTestCase() {
         underTest.dismissKeyguardThenExecute({ true }, {}, false)
 
         verify(biometricUnlockController)
-            .startWakeAndUnlock(BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING, null)
+            .startWakeAndUnlock(BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING, null, -1)
     }
 
     @Test

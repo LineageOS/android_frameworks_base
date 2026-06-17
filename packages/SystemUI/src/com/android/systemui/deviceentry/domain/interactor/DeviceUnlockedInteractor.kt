@@ -39,7 +39,7 @@ import com.android.systemui.keyguard.domain.interactor.LockAfterDelayInteractor.
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
 import com.android.systemui.keyguard.shared.model.AuthenticationFlags
 import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
-import com.android.systemui.keyguard.shared.model.toDeviceUnlockSource
+import com.android.systemui.keyguard.shared.model.toBiometricDeviceUnlockSource
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
@@ -215,9 +215,13 @@ constructor(
                 merge(
                     biometricUnlockInteractor.unlockState
                         .map { biometricUnlockModel ->
-                            return@map biometricUnlockModel.toDeviceUnlockSource()
+                            return@map biometricUnlockModel.toBiometricDeviceUnlockSource()
                         }
-                        .filterNotNull(),
+                        .filterNotNull()
+                        .filter {
+                            // check the biometric unlock came from the current selected user
+                            selectedUserInteractor.getSelectedUserId() == it.userId
+                        },
                     trustInteractor.isTrusted.filter { it }.map { DeviceUnlockSource.TrustAgent },
                     onUnlockFromBouncer.map { DeviceUnlockSource.BouncerInput },
                     unlockForPowerButtonGestureRequests.receiveAsFlow().map {

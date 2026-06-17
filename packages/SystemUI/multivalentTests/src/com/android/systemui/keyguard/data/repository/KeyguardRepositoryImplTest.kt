@@ -443,7 +443,10 @@ class KeyguardRepositoryImplTest : SysuiTestCase() {
                 .onEach { biometricSourceType ->
                     underTest.setBiometricUnlockState(
                         BiometricUnlockMode.NONE,
-                        BiometricUnlockSource.Companion.fromBiometricSourceType(biometricSourceType),
+                        BiometricUnlockSource.Companion.fromBiometricSourceType(
+                            biometricSourceType
+                        ),
+                        0,
                     )
                 }
 
