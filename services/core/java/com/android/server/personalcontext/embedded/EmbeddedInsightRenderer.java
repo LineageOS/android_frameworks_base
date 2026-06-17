@@ -24,6 +24,7 @@ import android.os.RemoteException;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.embedded.InsightSurfaceClientInfo;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 import android.util.Slog;
 
@@ -224,6 +225,34 @@ public class EmbeddedInsightRenderer implements Renderer {
 
             logDebug("creating visualization for client");
             mVisualizerRegistry.createVisualizationForClient(insight, client,
+                    renderToken);
+        });
+    }
+
+    @Override
+    public void render(
+            @NonNull PublishedContextInsight insight,
+            @NonNull RenderToken renderToken) {
+        mExecutor.execute(() -> {
+            if (mClientRegistry.isEmpty()) {
+                logDebug("NO embedded surface clients!");
+                return;
+            }
+
+            if (renderToken == null) {
+                logDebug("renderToken is null");
+                return;
+            }
+
+            final InsightSurfaceClientInfo client = clientFromRenderToken(renderToken);
+            if (client == null) {
+                logDebug("no client found for insight ["
+                        + insight.getInsight() + "]");
+                return;
+            }
+
+            logDebug("creating visualization for client");
+            mVisualizerRegistry.createVisualizationForClient(insight.getInsight(), client,
                     renderToken);
         });
     }

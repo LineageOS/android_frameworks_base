@@ -60,6 +60,7 @@ import android.service.personalcontext.hint.PublishedContextHintWrapper;
 import android.service.personalcontext.hint.TextClassificationHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.insight.interaction.AttributionDetails;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.text.TextUtils;
@@ -77,6 +78,7 @@ import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
 import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.personalcontext.component.Refiner;
 import com.android.server.personalcontext.component.Renderer;
 import com.android.server.personalcontext.component.Understander;
 import com.android.server.personalcontext.component.builtin.CatchAllRenderer;
@@ -491,7 +493,9 @@ public class PersonalContextManagerService extends SystemService {
 
         // Always register critical components.
         componentManager.register(userState.hintInvalidationUnderstander());
-        componentManager.register(userState.catchAllRenderer());
+        if (Flags.surfaceBasedWorkflows()) {
+            componentManager.register(userState.catchAllRenderer());
+        }
 
         if (areOperatingModePropertyFlagsPresentForUser(userId,
                 OperatingModeProvider.OPERATING_PROPERTY_FLAG_BUILT_IN_COMPONENTS)) {
@@ -704,12 +708,84 @@ public class PersonalContextManagerService extends SystemService {
             return;
         }
 
-        final Set<ContextInsight> publishedInsights = new HashSet<>();
-        for (ContextInsight insight : insights) {
-            publishedInsights.add(insight.attachPublisherInfo(componentId));
+        if (Flags.surfaceBasedWorkflows()) {
+            final Set<ContextInsight> publishedInsights = new HashSet<>();
+            for (ContextInsight insight : insights) {
+                publishedInsights.add(insight.attachPublisherInfo(componentId));
+            }
+            RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
+        } else {
+            final HashSet<PublishedContextInsight> publishedInsights = new HashSet<>();
+            for (ContextInsight insight : insights) {
+                publishedInsights.add(new PublishedContextInsight(insight, componentId));
+            }
+            LegacyRendererWorkflow.start(
+                    componentManager, publishedInsights, HINT_SIGNING_KEY, mLogger, mExecutor);
+        }
+    }
+
+    @VisibleForTesting
+    void startLegacyRefinerWorkflow(
+            @UserIdInt int userId,
+            int callingUid,
+            String originatingPackageName,
+            Set<ContextHint> hints,
+            Set<RenderToken> renderTokens,
+            Set<ContextHint> attributionHints) {
+        if (!isEnabledForUser(userId)) {
+            Slog.w(TAG, "Can't start refiner workflow because personal context is not enabled.");
+            return;
         }
 
-        RendererWorkflow.start(componentManager, publishedInsights, mLogger, mExecutor);
+        if (!isPersonalContextModeEnabled(originatingPackageName, callingUid, userId)) {
+            Slog.w(TAG, "Personal Context is disabled for publishing package "
+                    + originatingPackageName);
+            return;
+        }
+
+        validateHints(userId, callingUid, hints);
+        validateHints(userId, callingUid, attributionHints);
+
+        final UserState userState = getUserStateSynchronized(userId);
+        if (userState == null) {
+            Slog.w(TAG, "Cannot start refiner workflow, no component manager for user " + userId);
+            return;
+        }
+
+        checkPackageAccess(
+                userState,
+                userId,
+                originatingPackageName,
+                AccessController.ACCESS_PUBLISH_HINTS_ALLOWLIST
+                        | AccessController.ACCESS_PUBLISH_HINTS_PERMISSION);
+
+        try {
+            final Set<PublishedContextHint> signedAttributionHints = new HashSet<>();
+            if (attributionHints != null) {
+                for (ContextHint hint : attributionHints) {
+                    signedAttributionHints.add(signHint(
+                            hint, originatingPackageName, emptySet(), emptySet()));
+                }
+            }
+
+            final Set<PublishedContextHint> signedHints = new HashSet<>();
+            for (ContextHint hint : hints) {
+                signedHints.add(signHint(
+                        hint, originatingPackageName, renderTokens, signedAttributionHints));
+            }
+
+            LegacyRefinerWorkflow.start(
+                    userState.componentManager(),
+                    signedHints,
+                    renderTokens,
+                    HINT_SIGNING_KEY,
+                    mLogger,
+                    mExecutor,
+                    (componentId, insights)
+                            -> startPublishedInsightWorkflow(userId, componentId, insights));
+        } catch (GeneralSecurityException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /** Returns the component manager for the given user, for testing purposes. */
@@ -792,14 +868,24 @@ public class PersonalContextManagerService extends SystemService {
         // TODO(b/517960687): Handle the catch-all renderer case.
 
         // Permissions/allowlists to publish hints are checked when starting the workflow.
-        startHintProcessingWorkflow(
-                userId,
-                callingUid,
-                originatingPackageName,
-                hints,
-                Set.of(renderToken),
-                emptySet(),
-                emptySet());
+        if (Flags.surfaceBasedWorkflows()) {
+            startHintProcessingWorkflow(
+                    userId,
+                    callingUid,
+                    originatingPackageName,
+                    hints,
+                    Set.of(renderToken),
+                    emptySet(),
+                    emptySet());
+        } else {
+            startLegacyRefinerWorkflow(
+                    userId,
+                    callingUid,
+                    originatingPackageName,
+                    hints,
+                    Set.of(renderToken),
+                    emptySet());
+        }
     }
 
     private boolean isPersonalContextModeEnabled(
@@ -940,16 +1026,29 @@ public class PersonalContextManagerService extends SystemService {
 
         final UUID componentId = event.getInsight().getPublisherComponentId();
 
-        final Understander understander =
-                userState.componentManager.getUnderstanderById(componentId);
-        if (understander == null) {
-            Slog.e(
-                    TAG,
-                    "No component found with ID " + componentId + " when reporting insight event");
-            return;
+        if (Flags.surfaceBasedWorkflows()) {
+            final Understander understander =
+                    userState.componentManager.getUnderstanderById(componentId);
+            if (understander == null) {
+                Slog.e(
+                        TAG,
+                        "No component found with ID " + componentId
+                                + " when reporting insight event");
+                return;
+            }
+            understander.handleEvent(originatingPackageName, event);
+        } else {
+            final Refiner refiner =
+                    userState.componentManager.getRefinerById(componentId);
+            if (refiner == null) {
+                Slog.e(
+                        TAG,
+                        "No component found with ID " + componentId
+                                + " when reporting insight event");
+                return;
+            }
+            refiner.handleEvent(originatingPackageName, event);
         }
-
-        understander.handleEvent(originatingPackageName, event);
     }
 
     private void updateEmbeddedClientInfo(
@@ -1322,16 +1421,30 @@ public class PersonalContextManagerService extends SystemService {
                         metadata,
                         /* permissionCheck= */ null,
                         AccessController.ACCESS_PUBLISH_HINTS_PERMISSION,
-                        (callingUid, service) -> service.startHintProcessingWorkflow(
-                                metadata.getUserId(),
-                                callingUid,
-                                metadata.getPackageName(),
-                                ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                new HashSet<>(
-                                        renderTokens == null ? List.of() : renderTokens),
-                                Collections.emptySet(),
-                                ContextHintWrapper.unwrapInto(attributionHints,
-                                        new HashSet<>())));
+                        (callingUid, service) -> {
+                            if (Flags.surfaceBasedWorkflows()) {
+                                service.startHintProcessingWorkflow(
+                                        metadata.getUserId(),
+                                        callingUid,
+                                        metadata.getPackageName(),
+                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        new HashSet<>(
+                                                renderTokens == null ? List.of() : renderTokens),
+                                        Collections.emptySet(),
+                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                                new HashSet<>()));
+                            } else {
+                                service.startLegacyRefinerWorkflow(
+                                        metadata.getUserId(),
+                                        callingUid,
+                                        metadata.getPackageName(),
+                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        new HashSet<>(
+                                                renderTokens == null ? List.of() : renderTokens),
+                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                                new HashSet<>()));
+                            }
+                        });
             } else {
                 getService().enforceAccess(
                         getCallingPid(),
@@ -1344,16 +1457,30 @@ public class PersonalContextManagerService extends SystemService {
 
                 final int callingUid = Binder.getCallingUid();
                 Binder.withCleanCallingIdentity(
-                        () -> getService().startHintProcessingWorkflow(
-                                metadata.getUserId(),
-                                callingUid,
-                                metadata.getPackageName(),
-                                ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
-                                new HashSet<>(
-                                        renderTokens == null ? List.of() : renderTokens),
-                                Collections.emptySet(),
-                                ContextHintWrapper.unwrapInto(attributionHints,
-                                        new HashSet<>())));
+                        () -> {
+                            if (Flags.surfaceBasedWorkflows()) {
+                                getService().startHintProcessingWorkflow(
+                                        metadata.getUserId(),
+                                        callingUid,
+                                        metadata.getPackageName(),
+                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        new HashSet<>(
+                                                renderTokens == null ? List.of() : renderTokens),
+                                        Collections.emptySet(),
+                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                                new HashSet<>()));
+                            } else {
+                                getService().startLegacyRefinerWorkflow(
+                                        metadata.getUserId(),
+                                        callingUid,
+                                        metadata.getPackageName(),
+                                        ContextHintWrapper.unwrapInto(hints, new HashSet<>()),
+                                        new HashSet<>(
+                                                renderTokens == null ? List.of() : renderTokens),
+                                        ContextHintWrapper.unwrapInto(attributionHints,
+                                                new HashSet<>()));
+                            }
+                        });
             }
         }
 
@@ -1760,14 +1887,24 @@ public class PersonalContextManagerService extends SystemService {
                 }
             }
 
-            startHintProcessingWorkflow(
-                    user.getIdentifier(),
-                    Process.myUid(),
-                    SYSTEM_PACKAGE,
-                    Set.of(new NotificationHint.Builder(event).build()),
-                    rendererTokens,
-                    surfaces,
-                    Collections.emptySet());
+            if (Flags.surfaceBasedWorkflows()) {
+                startHintProcessingWorkflow(
+                        user.getIdentifier(),
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        Set.of(new NotificationHint.Builder(event).build()),
+                        rendererTokens,
+                        surfaces,
+                        Collections.emptySet());
+            } else {
+                startLegacyRefinerWorkflow(
+                        user.getIdentifier(),
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        Set.of(new NotificationHint.Builder(event).build()),
+                        rendererTokens,
+                        Collections.emptySet());
+            }
         }
 
         @Override
@@ -1789,27 +1926,47 @@ public class PersonalContextManagerService extends SystemService {
                 return;
             }
 
-            startHintProcessingWorkflow(
-                    userId,
-                    Process.myUid(),
-                    SYSTEM_PACKAGE,
-                    Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
-                    Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
-                    Collections.emptySet(),
-                    Collections.emptySet());
+            if (Flags.surfaceBasedWorkflows()) {
+                startHintProcessingWorkflow(
+                        userId,
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
+                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
+                        Collections.emptySet(),
+                        Collections.emptySet());
+            } else {
+                startLegacyRefinerWorkflow(
+                        userId,
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        Set.of(new TextClassificationHint.Builder(request, sessionId).build()),
+                        Set.of(userState.textClassificationActionRenderer().mintRenderToken()),
+                        Collections.emptySet());
+            }
         }
 
         @Override
         public void publishTriggeringHint(@NonNull Set<ContextHint> hints,
                 @Nullable Set<RenderToken> renderTokens, int userId) {
-            startHintProcessingWorkflow(
-                    userId,
-                    Process.myUid(),
-                    SYSTEM_PACKAGE,
-                    hints,
-                    renderTokens,
-                    Collections.emptySet(),
-                    Collections.emptySet());
+            if (Flags.surfaceBasedWorkflows()) {
+                startHintProcessingWorkflow(
+                        userId,
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        hints,
+                        renderTokens,
+                        Collections.emptySet(),
+                        Collections.emptySet());
+            } else {
+                startLegacyRefinerWorkflow(
+                        userId,
+                        Process.myUid(),
+                        SYSTEM_PACKAGE,
+                        hints,
+                        renderTokens,
+                        Collections.emptySet());
+            }
         }
     }
 }

@@ -30,6 +30,7 @@ import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.ContextInsightWrapper;
 import android.service.personalcontext.insight.InsightFilter;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.service.personalcontext.renderer.IGetFilterCallback;
 import android.service.personalcontext.renderer.IInsightRenderer;
 import android.util.Slog;
@@ -153,6 +154,30 @@ public class ServiceClientRenderer
                         opCallback);
             } catch (RemoteException e) {
                 Slog.e(TAG, "Failed to render insight", e);
+            }
+        });
+    }
+
+    @Override
+    public void render(
+            @NonNull PublishedContextInsight insight,
+            @NonNull RenderToken renderToken) {
+        if (!isAllowed(
+                AccessController.ACCESS_PCC_OR_AUTO_COMPANION_ROLE
+                | AccessController.ACCESS_RECEIVE_INSIGHTS_PERMISSION
+                | AccessController.ACCESS_RECEIVE_INSIGHTS_ALLOWLIST)) {
+            Slog.w(TAG, getComponentName() + " is not allowed to receive insights.");
+            return;
+        }
+
+        runWithScopedBinder((binder, opCallback) -> {
+            try {
+                binder.render(getParcelComponentId(),
+                        new ContextInsightWrapper(insight.getInsight()),
+                        renderToken,
+                        opCallback);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to render legacy insight", e);
             }
         });
     }

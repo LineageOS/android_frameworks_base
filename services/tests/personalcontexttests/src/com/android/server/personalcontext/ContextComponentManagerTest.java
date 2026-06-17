@@ -65,6 +65,7 @@ import java.util.UUID;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
+@EnableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS)
 public class ContextComponentManagerTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
