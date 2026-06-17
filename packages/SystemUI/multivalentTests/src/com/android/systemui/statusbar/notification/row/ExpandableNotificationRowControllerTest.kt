@@ -32,6 +32,7 @@ import com.android.internal.statusbar.IStatusBarService
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.FeatureFlagsClassic
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.PluginManager
@@ -53,6 +54,7 @@ import com.android.systemui.statusbar.notification.people.PeopleNotificationIden
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRowController.BUBBLES_SETTING_URI
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainerLogger
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer
+import com.android.systemui.statusbar.notification.stack.notificationStackScrollLayoutController
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationRowStatsLogger
 import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.SmartReplyConstants
@@ -121,6 +123,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
     private val bundleInteractionLogger: BundleInteractionLogger = mock()
     private lateinit var controller: ExpandableNotificationRowController
     private val notificationActivityStarter: NotificationActivityStarter = mock()
+    private val notificationListContainer: NotificationListContainer = mock()
 
     @Before
     fun setUp() {
@@ -128,6 +131,9 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
 
         entry = kosmos.buildNotificationEntry()
         view = spy(kosmos.createRowWithEntry(entry))
+
+        whenever(kosmos.notificationStackScrollLayoutController.notificationListContainer)
+            .thenReturn(notificationListContainer)
 
         controller = initController(view)
     }
@@ -177,6 +183,7 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
             notificationActivityStarter,
             kosmos.animatedNotificationBackgroundProvider,
             kosmos.animationStatusRepository,
+            kosmos.notificationStackScrollLayoutController,
         )
     }
 
@@ -420,5 +427,29 @@ class ExpandableNotificationRowControllerTest : SysuiTestCase() {
         controller.init(entryLegacy)
 
         verify(row, never()).setOnContextClickListener(any())
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun registersTransitionSource() {
+        controller.onViewAdded()
+
+        assertThat(view.viewState.expandable?.transitionSources).hasSize(1)
+        val sharedTransitionController =
+            view.viewState.expandable!!.transitionSources.first().containerTransitionController()
+        assertThat(sharedTransitionController).isNotNull()
+        assertThat(sharedTransitionController!!.createTransitionController()).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun unregistersTransitionSource() {
+        controller.onViewAdded()
+
+        assertThat(view.viewState.expandable?.transitionSources).hasSize(1)
+
+        controller.onViewRemoved()
+
+        assertThat(view.viewState.expandable?.transitionSources).isEmpty()
     }
 }

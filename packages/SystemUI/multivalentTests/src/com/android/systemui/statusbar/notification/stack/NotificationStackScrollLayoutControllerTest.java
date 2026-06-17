@@ -53,11 +53,13 @@ import com.android.internal.logging.nano.MetricsProto;
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.animation.Expandable;
 import com.android.systemui.classifier.FalsingCollectorFake;
 import com.android.systemui.classifier.FalsingManagerFake;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.flags.DisableSceneContainer;
 import com.android.systemui.flags.EnableSceneContainer;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
@@ -84,6 +86,7 @@ import com.android.systemui.statusbar.notification.collection.provider.Notificat
 import com.android.systemui.statusbar.notification.collection.provider.VisibilityLocationProviderDelegator;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpTouchHelper;
 import com.android.systemui.statusbar.notification.init.NotificationsController;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -107,7 +110,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Captor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
+
+import java.util.Map;
 
 import javax.inject.Provider;
 
@@ -166,12 +172,16 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     @Mock private ExpandHelper mExpandHelper;
     @Mock private MagneticNotificationRowManager mMagneticNotificationRowManager;
     @Mock private NotificationSectionsManager mSectionsManager;
+    @Mock private HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
 
     @Captor
     private ArgumentCaptor<Runnable> mSensitiveStateListenerArgumentCaptor;
 
     @Captor
     private ArgumentCaptor<StatusBarStateController.StateListener> mStateListenerArgumentCaptor;
+
+    @Captor
+    private ArgumentCaptor<Map<String, Expandable>> mHunExpandablesCaptor;
 
     private NotificationStackScrollLayoutController mController;
 
@@ -868,6 +878,76 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         verify(mNotificationStackScrollLayout).onInterceptTouchEventScroll(event);
     }
 
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void updatingActiveHuns_updatesTheNotificationStackInteractor() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: a new active HUN is added.
+        String key1 = "key1";
+        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        when(row1.getKey()).thenReturn(key1);
+        when(row1.getViewState()).thenReturn(new ExpandableViewState());
+        mController.addActiveHun(row1);
+
+        // THEN: the notification stack interactor is updated correctly.
+        verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
+        Map<String, Expandable> expandables = mHunExpandablesCaptor.getValue();
+        assertThat(expandables).hasSize(1);
+        assertThat(expandables.get(key1)).isEqualTo(row1.getViewState().getExpandable());
+
+        Mockito.reset(mHeadsUpNotificationInteractor);
+
+        // WHEN: another active HUN is added.
+        String key2 = "key2";
+        ExpandableNotificationRow row2 = mock(ExpandableNotificationRow.class);
+        when(row2.getKey()).thenReturn(key2);
+        when(row2.getViewState()).thenReturn(new ExpandableViewState());
+        mController.addActiveHun(row2);
+
+        // THEN: the notification stack interactor is updated correctly.
+        verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
+        expandables = mHunExpandablesCaptor.getValue();
+        assertThat(expandables).hasSize(2);
+        assertThat(expandables.get(key1)).isEqualTo(row1.getViewState().getExpandable());
+        assertThat(expandables.get(key2)).isEqualTo(row2.getViewState().getExpandable());
+
+        Mockito.reset(mHeadsUpNotificationInteractor);
+
+        // WHEN: an existing HUN is removed.
+        mController.removeActiveHun(row1);
+
+        // THEN: the notification stack interactor is updated correctly.
+        verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
+        expandables = mHunExpandablesCaptor.getValue();
+        assertThat(expandables).hasSize(1);
+        assertThat(expandables.containsKey(key1)).isFalse();
+        assertThat(expandables.get(key2)).isEqualTo(row2.getViewState().getExpandable());
+
+        Mockito.reset(mHeadsUpNotificationInteractor);
+
+        // WHEN: a non-existing HUN is removed.
+        mController.removeActiveHun(row1);
+
+        // THEN: the notification stack interactor is updated correctly.
+        verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
+        expandables = mHunExpandablesCaptor.getValue();
+        assertThat(expandables).hasSize(1);
+        assertThat(expandables.containsKey(key1)).isFalse();
+        assertThat(expandables.get(key2)).isEqualTo(row2.getViewState().getExpandable());
+
+        Mockito.reset(mHeadsUpNotificationInteractor);
+
+        // WHEN: the last HUN is removed.
+        mController.removeActiveHun(row2);
+
+        // THEN: the notification stack interactor is updated correctly.
+        verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
+        expandables = mHunExpandablesCaptor.getValue();
+        assertThat(expandables).isEmpty();
+    }
+
     private LogMaker logMatcher(int category, int type) {
         return argThat(new LogMatcher(category, type));
     }
@@ -925,7 +1005,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
                 new ResourcesSplitShadeStateController(),
                 mSensitiveNotificationProtectionController,
                 mMagneticNotificationRowManager,
-                mSectionsManager);
+                mSectionsManager,
+                mHeadsUpNotificationInteractor);
     }
 
 

@@ -16,6 +16,9 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
+import static android.view.View.INVISIBLE;
+import static android.view.View.VISIBLE;
+
 import static com.android.systemui.statusbar.notification.row.ExpandableView.HEIGHT_PROPERTY;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.TAG_ANIMATOR_HEIGHT;
 
@@ -25,8 +28,12 @@ import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.view.View;
 
+import androidx.annotation.Nullable;
+
 import com.android.app.animation.Interpolators;
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
+import com.android.systemui.animation.Expandable;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
@@ -91,6 +98,10 @@ public class ExpandableViewState extends ViewState {
     public static final int VISIBLE_LOCATIONS = ExpandableViewState.LOCATION_FIRST_HUN
             | ExpandableViewState.LOCATION_MAIN_AREA;
 
+    @Nullable
+    private final Expandable mExpandable =
+            HeadlineHunAnimation.isEnabled() ? Expandable.empty() : null;
+
     public int height;
     public boolean hideSensitive;
     public boolean belowSpeedBump;
@@ -146,6 +157,7 @@ public class ExpandableViewState extends ViewState {
     @Override
     public void applyToView(View view) {
         super.applyToView(view);
+        makeInvisibleForAnimation(view);
         if (view instanceof ExpandableView) {
             ExpandableView expandableView = (ExpandableView) view;
 
@@ -180,6 +192,11 @@ public class ExpandableViewState extends ViewState {
         }
     }
 
+    @Nullable
+    public Expandable getExpandable() {
+        return mExpandable;
+    }
+
     private float calculateMaxOvershoot(ExpandableView expandableView) {
         float maxOvershoot = Float.POSITIVE_INFINITY;
         float targetHeight = this.height;
@@ -194,6 +211,8 @@ public class ExpandableViewState extends ViewState {
     public void animateTo(View child, AnimationProperties properties) {
         super.animateTo(child, properties);
         if (!(child instanceof ExpandableView)) {
+            return;
+        } else if (makeInvisibleForAnimation(child)) {
             return;
         }
         ExpandableView expandableView = (ExpandableView) child;
@@ -263,6 +282,25 @@ public class ExpandableViewState extends ViewState {
         if (headsUpIsVisible) {
             expandableView.markHeadsUpSeen();
         }
+    }
+
+    /**
+     * Makes the view invisible if the {@link Expandable} determines that it should not be visible.
+     *
+     * @return true if the view was made invisible, and false otherwise.
+     */
+    private boolean makeInvisibleForAnimation(View view) {
+        if (!HeadlineHunAnimation.isEnabled()) {
+            return false;
+        }
+
+        if (getExpandable() != null
+                && !getExpandable().shouldBeVisible(view.getVisibility() == VISIBLE)) {
+            view.setVisibility(INVISIBLE);
+            return true;
+        }
+
+        return false;
     }
 
     private void startHeightAnimationInterpolator(final ExpandableView child,

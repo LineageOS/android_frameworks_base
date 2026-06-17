@@ -57,6 +57,13 @@ interface Expandable {
     fun shouldBeVisible(default: Boolean): Boolean
 
     /**
+     * Marks this expandable as the target of a requested animation. In effect, this updates its
+     * state so that observers are notified that the source should be made invisible. Once the
+     * animation starts, the state is automatically reset.
+     */
+    fun markWaitingToAnimateIn()
+
+    /**
      * Registers a [TransitionSource] with this coordinator. This should be called when the source
      * UI component becomes active (e.g., attached to window, composed, placed).
      *
@@ -172,6 +179,10 @@ private class ExpandableImpl(
         } else {
             default
         }
+    }
+
+    override fun markWaitingToAnimateIn() {
+        shouldBeInvisibleForAnimation = true
     }
 
     override fun addSource(source: TransitionSource) {

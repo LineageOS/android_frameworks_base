@@ -97,6 +97,7 @@ import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.dump.util.DumpUtilsKt;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.res.R;
@@ -3630,12 +3631,27 @@ public class NotificationStackScrollLayout
         if (!mAnimationEvents.isEmpty() || isCurrentlyAnimating()) {
             setAnimationRunning(true);
             mStateAnimator.startAnimationForEvents(mAnimationEvents, mGoToFullShadeDelay);
+            processHunApparitionEvents();
             mAnimationEvents.clear();
             updateViewShadows();
         } else {
             applyCurrentState();
         }
         mGoToFullShadeDelay = 0;
+    }
+
+    private void processHunApparitionEvents() {
+        if (!HeadlineHunAnimation.isEnabled()) {
+            return;
+        }
+
+        for (AnimationEvent event : mAnimationEvents) {
+            if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
+                mController.addActiveHun((ExpandableNotificationRow) event.mChangingView);
+            } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR) {
+                mController.removeActiveHun((ExpandableNotificationRow) event.mChangingView);
+            }
+        }
     }
 
     private void generateAllAnimationEvents() {
@@ -3660,6 +3676,10 @@ public class NotificationStackScrollLayout
                 // For cases where we have a heads up showing and appearing again we shouldn't
                 // do the animations at all.
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
+                // Remove the HUN from the active list now since no event will be created.
+                if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+                    mController.removeActiveHun(row);
+                }
                 continue;
             }
             int type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_OTHER;
@@ -3681,6 +3701,10 @@ public class NotificationStackScrollLayout
                     // We can otherwise get stuck in there if it was just isolated
                     row.setHeadsUpAnimatingAway(false);
                     logHunAnimationSkipped(row, "row is child in group");
+                    // Remove the HUN from the active list now since no event will be created.
+                    if (HeadlineHunAnimation.isEnabled()) {
+                        mController.removeActiveHun(row);
+                    }
                     continue;
                 }
             } else {
@@ -3696,7 +3720,9 @@ public class NotificationStackScrollLayout
                 boolean hasAnimatedBackground =
                         row instanceof ExpandableNotificationRow enr
                                 && enr.usingAnimatedBackground();
-                if (isHeadsUp && (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed)) {
+                if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
+                    type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR;
+                } else if (isHeadsUp && (mAddedHeadsUpChildren.contains(row) || pinnedAndClosed)) {
                     if (pinnedAndClosed || shouldHunAppearFromTheBottom || hasAnimatedBackground) {
                         // Our custom add animation
                         type = AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR;
@@ -5780,6 +5806,9 @@ public class NotificationStackScrollLayout
             }
             row.setHasStatusBarChipDuringHeadsUpAnimation(hasStatusBarChip);
             requestChildrenUpdate();
+        } else if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
+            // Remove the HUN from the active list now since no event will be created.
+            mController.removeActiveHun(row);
         }
     }
 
@@ -7370,6 +7399,10 @@ public class NotificationStackScrollLayout
                         .animateY()
                         .animateZ()
                         .hasDelays(),
+
+                // ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR
+                new AnimationFilter(),
+
         };
 
         static int[] LENGTHS = new int[]{
@@ -7427,6 +7460,9 @@ public class NotificationStackScrollLayout
 
                 // ANIMATION_TYPE_HEADS_UP_CYCLING_IN
                 StackStateAnimator.ANIMATION_DURATION_HEADS_UP_CYCLING,
+
+                // ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR
+                StackStateAnimator.ANIMATION_DURATION_HEADS_UP_ORIGIN,
         };
 
         static final int ANIMATION_TYPE_ADD = 0;
@@ -7447,6 +7483,7 @@ public class NotificationStackScrollLayout
         static final int ANIMATION_TYPE_EVERYTHING = 15;
         static final int ANIMATION_TYPE_HEADS_UP_CYCLING_OUT = 16;
         static final int ANIMATION_TYPE_HEADS_UP_CYCLING_IN = 17;
+        static final int ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR = 18;
 
         final long eventStartTime;
         final ExpandableView mChangingView;

@@ -34,6 +34,7 @@ import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.EventLogTags;
+import com.android.systemui.animation.Expandable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel;
@@ -69,8 +70,10 @@ import kotlinx.coroutines.flow.StateFlowKt;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
@@ -134,6 +137,8 @@ public class HeadsUpManagerImpl
             StateFlowKt.MutableStateFlow(false);
     private final MutableStateFlow<Boolean> mTrackingHeadsUp =
             StateFlowKt.MutableStateFlow(false);
+    private final MutableStateFlow<Map<String, Expandable>> mHunExpandables =
+            StateFlowKt.MutableStateFlow(new HashMap<>());
     private boolean mWasTrackingHeadsUp = false;
     private final HashSet<String> mSwipedOutKeys = new HashSet<>();
     @VisibleForTesting
@@ -1093,6 +1098,12 @@ public class HeadsUpManagerImpl
     @Override
     public StateFlow<Boolean> isTrackingHeadsUp() {
         return mTrackingHeadsUp;
+    }
+
+    @NonNull
+    @Override
+    public MutableStateFlow<Map<String, Expandable>> getHunExpandables() {
+        return mHunExpandables;
     }
 
     /**
