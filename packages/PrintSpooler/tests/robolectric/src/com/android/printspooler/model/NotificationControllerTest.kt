@@ -454,10 +454,7 @@ class NotificationControllerTest {
             notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
         ).isEqualTo("fake-printer-name")
         assertThat(notification.flags and Notification.FLAG_ONGOING_EVENT).isEqualTo(0)
-        val expectedColor = spiedContext.getColor(
-            R.color.print_status_completed
-        )
-        assertThat(notification.color).isEqualTo(expectedColor)
+        assertThat(notification.color).isEqualTo(Notification.COLOR_DEFAULT)
     }
 
     @Test

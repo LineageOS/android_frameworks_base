@@ -128,8 +128,6 @@ final class NotificationController {
      * @param printJob The completed print job info.
      */
     public void onPrintJobCompleted(PrintJobInfo printJob) {
-        final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
-
         Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
                 .setContentIntent(createContentIntent(printJob.getId()))
                 .setSmallIcon(com.android.internal.R.drawable.ic_print)
@@ -140,8 +138,7 @@ final class NotificationController {
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
                 .setAutoCancel(true)
-                .setOngoing(false)
-                .setColor(accentColor);
+                .setOngoing(false);
 
         // Remove the print job ID from mNotifications to prevent updateNotifications()
         // from cancelling the success notification.
@@ -163,8 +160,6 @@ final class NotificationController {
      * @param printJob The canceled print job info.
      */
     public void onPrintJobCanceled(PrintJobInfo printJob) {
-        final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
-
         Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
                 .setContentIntent(createContentIntent(printJob.getId()))
                 .setSmallIcon(com.android.internal.R.drawable.ic_print)
@@ -175,8 +170,7 @@ final class NotificationController {
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
                 .setAutoCancel(true)
-                .setOngoing(false)
-                .setColor(accentColor);
+                .setOngoing(false);
 
         // Remove the print job ID from mNotifications to prevent updateNotifications()
         // from cancelling the notification.
@@ -294,7 +288,6 @@ final class NotificationController {
             @Nullable Action firstAction,
             @Nullable Action secondAction,
             boolean isPromoted) {
-        final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
         final boolean isFailure = printJob.getState() == PrintJobInfo.STATE_FAILED;
         Notification.Builder builder = new Notification.Builder(mContext, computeChannel(printJob))
                 .setContentIntent(createContentIntent(printJob.getId()))
@@ -303,7 +296,6 @@ final class NotificationController {
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true)
                 .setOnlyAlertOnce(!(Flags.enableLiveUpdateNotifications() && isFailure))
-                .setColor(accentColor)
                 .setRequestPromotedOngoing(isPromoted);
         if (!Flags.raiseNotificationImportance() || !isFailure) {
             builder.setOngoing(true);
