@@ -154,11 +154,12 @@ constructor(
             .map { it.canOpenAudioSwitcher }
             .stateIn(coroutineScope, SharingStarted.Eagerly, true)
 
-    fun onBarClick(expandable: Expandable?) {
+    fun onBarClick(context: Context?, expandable: Expandable? = null) {
         uiEventLogger.log(VolumePanelUiEvent.VOLUME_PANEL_MEDIA_OUTPUT_CLICKED)
         val result: Result<MediaOutputComponentModel> =
             mediaOutputComponentInteractor.mediaOutputModel.value
         actionsInteractor.onBarClick(
+            context,
             (result as? Result.Data<MediaOutputComponentModel>)?.data,
             expandable,
             if (expandedAudioTileDetailsFeatureInteractor.isEnabled()) {

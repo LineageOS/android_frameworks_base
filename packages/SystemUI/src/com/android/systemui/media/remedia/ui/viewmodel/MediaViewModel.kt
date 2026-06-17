@@ -304,7 +304,7 @@ constructor(
                                                         session.packageName,
                                                         session.key,
                                                     )
-                                                    it.onClick(expandable)
+                                                     it.onClick(context, expandable)
                                                 }
                                             }
                                         } else {
@@ -335,7 +335,7 @@ constructor(
                                                     session.packageName,
                                                     session.key,
                                                 )
-                                                session.outputDevice.onClick!!(expandable)
+                                                 session.outputDevice.onClick!!(context, expandable)
                                             }
                                         }
                                     } else {
@@ -356,7 +356,7 @@ constructor(
                                             falsingSystem.runIfNotFalseTap(
                                                 FalsingManager.MODERATE_PENALTY
                                             ) {
-                                                session.outputDevice.onClick!!(null)
+                                                 session.outputDevice.onClick!!(context, null)
                                             }
                                         }
                                     } else {

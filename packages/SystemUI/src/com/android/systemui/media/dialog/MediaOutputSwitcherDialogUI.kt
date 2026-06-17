@@ -50,7 +50,7 @@ constructor(
                 packageName,
                 aboveStatusBar = false,
                 view = null,
-                sessionToken,
+                token = sessionToken,
             )
         } else {
             Log.e(TAG, "Unable to launch media output dialog. Package name is empty.")

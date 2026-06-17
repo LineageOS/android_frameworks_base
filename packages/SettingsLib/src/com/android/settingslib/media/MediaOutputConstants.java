@@ -47,6 +47,11 @@ public class MediaOutputConstants {
     public static final String EXTRA_USER_HANDLE = "user_handle";
 
     /**
+     * An integer extra specifying the display ID the dialog should be launched on.
+     */
+    public static final String EXTRA_LAUNCH_DISPLAY_ID = "extra_launch_display_id";
+
+    /**
      * An intent action to launch media output dialog.
      */
     public static final String ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG =

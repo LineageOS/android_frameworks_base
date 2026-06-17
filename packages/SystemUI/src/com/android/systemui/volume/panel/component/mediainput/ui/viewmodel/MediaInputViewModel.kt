@@ -16,6 +16,7 @@
 
 package com.android.systemui.volume.panel.component.mediainput.ui.viewmodel
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.animation.Expandable
@@ -55,9 +56,14 @@ constructor(
             }
             .hydratedStateOf(initialValue = Icon.Resource(R.drawable.ic_media_home_devices, null))
 
-    fun onBarClick(expandable: Expandable?) {
+    fun onBarClick(context: Context?, expandable: Expandable?=null) {
         uiEventLogger.log(VolumePanelUiEvent.VOLUME_PANEL_MEDIA_INPUT_CLICKED)
-        actionsInteractor.onBarClick(/* model= */ null, expandable, MediaSwitchingType.INPUT)
+        actionsInteractor.onBarClick(
+            context,
+            /* model= */ null,
+            expandable,
+            MediaSwitchingType.INPUT,
+        )
     }
 
     @AssistedFactory

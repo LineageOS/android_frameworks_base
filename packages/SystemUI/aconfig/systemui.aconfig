@@ -1170,6 +1170,16 @@ flag {
 }
 
 flag {
+    name: "media_output_dialog_use_display_context"
+    namespace: "systemui"
+    description: "Use display context for media output dialog to support secondary screens."
+    bug: "506252880"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "media_projection_dialog_behind_lockscreen"
    namespace: "systemui"
    description: "Ensure MediaProjection Dialog appears behind the lockscreen"

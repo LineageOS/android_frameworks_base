@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.Expandable
+import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.lifecycle.rememberViewModel
@@ -67,6 +69,7 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
 
     @Composable
     override fun VolumePanelComposeScope.Content(modifier: Modifier) {
+        val context = LocalContext.current
         val viewModel =
             rememberViewModel("MediaInputComponent-viewModel") { viewModelFactory.create() }
         val clickLabel = stringResource(R.string.volume_panel_enter_media_output_settings)
@@ -97,7 +100,11 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
                             role = Role.Button
                             liveRegion = LiveRegionMode.Polite
                             this.onClick(label = clickLabel) {
-                                viewModel.onBarClick(null)
+                                if (Flags.mediaOutputDialogUseDisplayContext()) {
+                                    viewModel.onBarClick(context = context)
+                                } else {
+                                    viewModel.onBarClick(context = null)
+                                }
                                 true
                             }
                         },
@@ -105,7 +112,13 @@ constructor(private val viewModelFactory: MediaInputViewModel.Factory) :
                 shape = shape,
                 useModifierBasedImplementation = true,
                 interactionSource = interactionSource,
-                onClick = { viewModel.onBarClick(it) },
+                onClick = {
+                    if (Flags.mediaOutputDialogUseDisplayContext()) {
+                        viewModel.onBarClick(context = context, expandable = it)
+                    } else {
+                        viewModel.onBarClick(context = null, expandable = it)
+                    }
+                },
             ) { _ ->
                 Row(
                     modifier = Modifier.wrapContentHeight(),

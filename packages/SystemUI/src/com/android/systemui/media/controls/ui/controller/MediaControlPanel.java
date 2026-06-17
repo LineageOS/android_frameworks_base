@@ -782,10 +782,13 @@ public class MediaControlPanel {
                             Log.w(TAG, "Device pending intent is not an activity.");
                         }
                     } else {
+                        Context context =
+                                Flags.mediaOutputDialogUseDisplayContext() ? mContext : null;
                         mMediaOutputDialogManager.createAndShow(
                                 UserHandle.getUserHandleForUid(mUid),
                                 mPackageName,
                                 /* aboveStatusBar= */ true,
+                                context,
                                 mMediaViewHolder.getSeamlessButton(),
                                 mToken,
                                 /* useSystemColors= */ false);
