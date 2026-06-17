@@ -18,6 +18,7 @@ package com.android.server.display.brightness.clamper;
 
 import static android.service.notification.Flags.applyBrightnessClampingForModes;
 import static android.view.Display.STATE_ON;
+import static com.android.server.display.feature.flags.Flags.minBrightnessOverrideEnabled;
 
 import android.annotation.FloatRange;
 import android.annotation.NonNull;
@@ -78,6 +79,7 @@ public class BrightnessClamperController {
 
     private ModifiersAggregatedState mModifiersAggregatedState = new ModifiersAggregatedState();
     @Nullable private ExternalBrightnessModifier mExternalBrightnessModifier;
+    @Nullable private BrightnessRangeOverrideModifier mBrightnessRangeOverrideModifier;
 
     private final DeviceConfig.OnPropertiesChangedListener mOnPropertiesChangedListener;
 
@@ -143,6 +145,14 @@ public class BrightnessClamperController {
                                     "Cannot have more than one external brightness cap modifier");
                         }
                         mExternalBrightnessModifier = l;
+                    }
+                    if (minBrightnessOverrideEnabled()
+                            && m instanceof BrightnessRangeOverrideModifier l) {
+                        if (mBrightnessRangeOverrideModifier != null) {
+                            throw new IllegalStateException(
+                                    "Cannot have more than one brightness range override modifier");
+                        }
+                        mBrightnessRangeOverrideModifier = l;
                     }
                 });
         mOnPropertiesChangedListener = properties -> {
@@ -250,10 +260,12 @@ public class BrightnessClamperController {
                 || state1.mSdrHdrRatioSpline != state2.mSdrHdrRatioSpline
                 || state1.mHdrRatioScaleFactor != state2.mHdrRatioScaleFactor
                 || state1.mMaxBrightnessReason != state2.mMaxBrightnessReason
-                || !BrightnessSynchronizer.floatEquals(state1.mMaxBrightness,
-                state2.mMaxBrightness)
-                || !BrightnessSynchronizer.floatEquals(state1.mMinBrightness,
-                state2.mMinBrightness);
+                || !BrightnessSynchronizer.floatEquals(state1.mMaxBrightness, state2.mMaxBrightness)
+                || !BrightnessSynchronizer.floatEquals(state1.mMinBrightness, state2.mMinBrightness)
+                || !BrightnessSynchronizer.floatEquals(state1.mMaxOverrideBrightness,
+                state2.mMaxOverrideBrightness)
+                || !BrightnessSynchronizer.floatEquals(state1.mMinOverrideBrightness,
+                state2.mMinOverrideBrightness);
     }
 
     private void start() {
@@ -286,6 +298,22 @@ public class BrightnessClamperController {
             mExternalBrightnessModifier.setBrightnessCap(cap, reason);
         } else {
             Log.e(TAG, "Unable to set brightness cap");
+        }
+    }
+
+    /** Replaces the brightness range override for the provided reason */
+    public void setBrightnessRangeOverride(
+            @FloatRange(from = 0f, to = 1f) float min,
+            @FloatRange(from = 0f, to = 1f) float max,
+            int reason) {
+        if (!minBrightnessOverrideEnabled()) {
+            return;
+        }
+
+        if (mBrightnessRangeOverrideModifier != null) {
+            mBrightnessRangeOverrideModifier.setBrightnessRange(min, max, reason);
+        } else {
+            Log.e(TAG, "Unable to set brightness range");
         }
     }
 
@@ -337,6 +365,9 @@ public class BrightnessClamperController {
                 PluginManager pluginManager, Handler handler, ClamperChangeListener listener,
                 DisplayDeviceData data, float currentBrightness) {
             List<BrightnessStateModifier> modifiers = new ArrayList<>();
+            if (minBrightnessOverrideEnabled()) {
+                modifiers.add(new BrightnessRangeOverrideModifier(handler, listener));
+            }
             modifiers.add(new BrightnessThermalModifier(handler, listener, data));
             if (applyBrightnessClampingForModes()) {
                 modifiers.add(new ExternalBrightnessModifier(handler, listener));
@@ -525,5 +556,7 @@ public class BrightnessClamperController {
         int mMaxBrightnessReason = BrightnessInfo.BRIGHTNESS_MAX_REASON_NONE;
         float mMaxBrightness = PowerManager.BRIGHTNESS_MAX;
         float mMinBrightness = PowerManager.BRIGHTNESS_MIN;
+        float mMaxOverrideBrightness = PowerManager.BRIGHTNESS_MAX;
+        float mMinOverrideBrightness = PowerManager.BRIGHTNESS_MIN;
     }
 }

@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -35,6 +36,8 @@ import android.content.Context;
 import android.hardware.SensorManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.Handler;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.testing.TestableContext;
 
@@ -47,6 +50,7 @@ import com.android.server.display.brightness.clamper.BrightnessClamperController
 import com.android.server.display.config.SensorData;
 import com.android.server.display.feature.DeviceConfigParameterProvider;
 import com.android.server.display.feature.DisplayManagerFlags;
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.plugin.PluginManager;
 import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
@@ -68,6 +72,8 @@ public class BrightnessClamperControllerTest {
     private final OffsettableClock mClock = new OffsettableClock();
     private final TestHandler mTestHandler = new TestHandler(null, mClock);
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule
     public final TestableContext mMockContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
@@ -310,6 +316,18 @@ public class BrightnessClamperControllerTest {
         mClamperController = createBrightnessClamperController();
 
         assertThat(mTestHandler.getPendingMessages()).isEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MIN_BRIGHTNESS_OVERRIDE_ENABLED)
+    public void setBrightnessRangeOverride_updatesBrightnessRangeOverrideModifier() {
+        int reason = 1;
+        BrightnessRangeOverrideModifier modifier = mock(BrightnessRangeOverrideModifier.class);
+        mTestInjector = new TestInjector(List.of(modifier));
+        mClamperController = createBrightnessClamperController();
+
+        mClamperController.setBrightnessRangeOverride(0.1f, 0.8f, reason);
+        verify(modifier).setBrightnessRange(eq(0.1f), eq(0.8f), eq(reason));
     }
 
     private BrightnessClamperController createBrightnessClamperController() {
