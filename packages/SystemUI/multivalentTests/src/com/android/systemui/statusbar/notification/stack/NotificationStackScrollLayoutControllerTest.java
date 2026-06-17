@@ -965,18 +965,23 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         // WHEN: an origin disappear animation is triggered and the Expandables are available.
         String key1 = "key1";
         ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        ExpandableViewState viewState = new ExpandableViewState();
         when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(new ExpandableViewState());
+        when(row1.getViewState()).thenReturn(viewState);
         Map<String, Expandable> chipExpandables = new HashMap<>();
-        chipExpandables.put("key1", Expandable.empty());
+        Expandable chipExpandable = mock(Expandable.class);
+        chipExpandables.put("key1", chipExpandable);
         mController.setChipExpandables(chipExpandables);
         Runnable then = () -> {};
         mController.performOriginDisappearAnimation(row1, then);
 
-        // THEN: the row state is updated, the animation is created, and the coroutine is started.
+        // THEN: the chip and row states are updated, the animation is created, and the coroutine is
+        // started.
         verify(row1).setSharedContainerAnimationRunning(true);
+        verify(chipExpandable).markWaitingToAnimateIn();
+        verify(mHeadsUpNotificationInteractor).removeVisibleHun("key1");
         verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
-                eq(row1.getViewState().getExpandable()),
+                eq(viewState.getExpandable()),
                 notNull(),
                 notNull(),
                 eq(then));

@@ -1083,6 +1083,7 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     public void removeActiveHun(ExpandableNotificationRow row) {
         HeadlineHunAnimation.expectInNewMode();
         mHunExpandables.remove(row.getKey());
+        mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
         mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
     }
 
@@ -1118,6 +1119,11 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             return;
         }
 
+        // Make sure that the chip expandable is present and marked to be invisible for the
+        // animation start.
+        chipExpandable.markWaitingToAnimateIn();
+        mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
+
         // TODO(b/515411162): add better error handling for timeouts / exceptions.
         mJavaAdapter.runSuspend(
                 mSharedContainerTransitionAnimator.createRunAnimationTask(
@@ -1126,8 +1132,14 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         () -> {},
                         then),
                 unused -> Unit.INSTANCE,
-                exception -> Unit.INSTANCE,
-                throwable -> Unit.INSTANCE);
+                exception -> {
+                    then.run();
+                    return Unit.INSTANCE;
+                },
+                throwable -> {
+                    then.run();
+                    return Unit.INSTANCE;
+                });
     }
 
     public void setApplyHunTranslation(boolean apply) {

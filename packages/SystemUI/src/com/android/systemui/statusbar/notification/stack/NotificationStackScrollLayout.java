@@ -3706,7 +3706,7 @@ public class NotificationStackScrollLayout
                         logHunAnimationEventAdded(row, originDisappearType);
                         startAnimationToState();
                     });
-                    return;
+                    continue;
                 }
                 type = row.wasJustClicked()
                         ? AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK

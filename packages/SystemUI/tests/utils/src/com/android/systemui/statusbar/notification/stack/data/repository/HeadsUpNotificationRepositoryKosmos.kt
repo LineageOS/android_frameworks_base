@@ -42,6 +42,8 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     override val hunExpandables: MutableStateFlow<Map<String, Expandable>> =
         MutableStateFlow(mapOf())
 
+    override val visibleHuns: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
     override fun isHeadsUpEntry(key: String): Boolean =
         orderedHeadsUpRows.value.any { it.key == key }
 

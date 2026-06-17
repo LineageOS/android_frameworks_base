@@ -228,7 +228,9 @@ private class ExpandableImpl(
         if (isTarget) shouldBeInvisibleForAnimation = true
         shouldBePresentForAnimation = true
 
-        val source = snapshotFlow { transitionSources }.first { it.isNotEmpty() }.first()
+        val source =
+            snapshotFlow { transitionSources.maxByOrNull { it.priority.weight } }
+                .first { it != null }!!
         return source.containerTransitionController()?.let { containerController ->
             object : SharedContainerTransitionAnimator.Controller by containerController {
                 override fun createTransitionController(): TransitionAnimator.Controller {
@@ -255,7 +257,7 @@ private class ExpandableImpl(
     }
 
     private fun requiredTransitionSource(): TransitionSource? {
-        val source = transitionSources.firstOrNull()
+        val source = transitionSources.maxByOrNull { it.priority.weight }
 
         // Assuming one 'transitionSource' is always available when dynamic resolution is off
         if (!TransitionAnimator.dynamicTargetResolutionEnabled() && source == null) {

@@ -139,6 +139,8 @@ public class HeadsUpManagerImpl
             StateFlowKt.MutableStateFlow(false);
     private final MutableStateFlow<Map<String, Expandable>> mHunExpandables =
             StateFlowKt.MutableStateFlow(new HashMap<>());
+    private final MutableStateFlow<Set<String>> mVisibleHuns =
+            StateFlowKt.MutableStateFlow(new HashSet<>());
     private boolean mWasTrackingHeadsUp = false;
     private final HashSet<String> mSwipedOutKeys = new HashSet<>();
     @VisibleForTesting
@@ -1104,6 +1106,12 @@ public class HeadsUpManagerImpl
     @Override
     public MutableStateFlow<Map<String, Expandable>> getHunExpandables() {
         return mHunExpandables;
+    }
+
+    @NonNull
+    @Override
+    public MutableStateFlow<Set<String>> getVisibleHuns() {
+        return mVisibleHuns;
     }
 
     /**
