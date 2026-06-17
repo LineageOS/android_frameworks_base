@@ -76,9 +76,11 @@ public class TrustPairingInitiatorProcessor {
         boolean mLocalConsented;
         boolean mRemoteAckReceived;
         ITrustPairingCallback mCallback;
+        int[] mTrustTypes;
 
-        PairingState(ITrustPairingCallback callback) {
+        PairingState(ITrustPairingCallback callback, int[] trustTypes) {
             mCallback = callback;
+            mTrustTypes = trustTypes;
         }
     }
 
@@ -143,6 +145,12 @@ public class TrustPairingInitiatorProcessor {
     private void onTrustPairingCancelMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingCancelMsgReceived id=[" + associationId + "] on initiator");
 
+        PairingState state;
+        synchronized (mLock) {
+            state = mPairingStates.get(associationId);
+            mPairingStates.remove(associationId);
+        }
+
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         if (association != null) {
             int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
@@ -165,20 +173,12 @@ public class TrustPairingInitiatorProcessor {
                             UserHandle.CURRENT)
             );
 
-            synchronized (mLock) {
-                PairingState state = mPairingStates.get(associationId);
-                if (state != null && state.mCallback != null) {
-                    try {
-                        state.mCallback.onTrustPairingCanceledFromRemote(association,
-                                pendingCancelIntent.getIntentSender());
-                    } catch (RemoteException ignored) {
-                    }
+            if (state != null && state.mCallback != null) {
+                try {
+                    state.mCallback.onTrustPairingCanceledFromRemote(association,
+                            pendingCancelIntent.getIntentSender());
+                } catch (RemoteException ignored) {
                 }
-                mPairingStates.remove(associationId);
-            }
-        } else {
-            synchronized (mLock) {
-                mPairingStates.remove(associationId);
             }
         }
     }
@@ -190,7 +190,8 @@ public class TrustPairingInitiatorProcessor {
             Slog.i(TAG, "Both local consent and remote ACK received on initiator. "
                     + "Updating association id=[" + associationId + "] to trusted.");
             mAssociationStore.updateAssociation(associationId,
-                    a -> new AssociationInfo.Builder(a).setTrusted(true).build());
+                    a -> new AssociationInfo.Builder(a).setTrusted(true)
+                            .setTrustTypes(state.mTrustTypes).build());
             AssociationInfo updatedAssociation = mAssociationStore
                     .getAssociationById(associationId);
             if (state.mCallback != null) {
@@ -224,7 +225,7 @@ public class TrustPairingInitiatorProcessor {
         }
 
         synchronized (mLock) {
-            mPairingStates.put(associationId, new PairingState(callback));
+            mPairingStates.put(associationId, new PairingState(callback, trustTypes));
         }
 
         Transport transport = mTransportManager.getTransport(associationId);

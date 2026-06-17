@@ -71,6 +71,11 @@ public class TrustPairingResponderProcessor {
     private static final class PairingState {
         boolean mLocalConsented;
         boolean mRemoteAckReceived;
+        int[] mTrustTypes;
+
+        PairingState(int[] trustTypes) {
+            mTrustTypes = trustTypes;
+        }
     }
 
     @GuardedBy("mLock")
@@ -133,6 +138,10 @@ public class TrustPairingResponderProcessor {
     private void onTrustPairingCancelMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingCancelMsgReceived id=[" + associationId + "] on responder");
 
+        synchronized (mLock) {
+            mPairingStates.remove(associationId);
+        }
+
         AssociationInfo association = mAssociationStore.getAssociationById(associationId);
         if (association != null) {
             int packageUid = mPackageManagerInternal.getPackageUid(association.getPackageName(),
@@ -165,14 +174,6 @@ public class TrustPairingResponderProcessor {
                 Slog.e(TAG, "Could not get primary service connector to post "
                         + "onTrustPairingCanceledFromRemote");
             }
-
-            synchronized (mLock) {
-                mPairingStates.remove(associationId);
-            }
-        } else {
-            synchronized (mLock) {
-                mPairingStates.remove(associationId);
-            }
         }
     }
 
@@ -183,7 +184,8 @@ public class TrustPairingResponderProcessor {
             Slog.i(TAG, "Both local consent and remote ACK received on responder. "
                     + "Updating association id=[" + associationId + "] to trusted.");
             mAssociationStore.updateAssociation(associationId,
-                    a -> new AssociationInfo.Builder(a).setTrusted(true).build());
+                    a -> new AssociationInfo.Builder(a).setTrusted(true)
+                            .setTrustTypes(state.mTrustTypes).build());
             AssociationInfo updatedAssociation = mAssociationStore
                     .getAssociationById(associationId);
             if (updatedAssociation != null) {
@@ -207,17 +209,10 @@ public class TrustPairingResponderProcessor {
     private void onTrustPairingInitMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingInitMsgReceived id=[" + associationId + "]");
 
-        synchronized (mLock) {
-            mPairingStates.put(associationId, new PairingState());
-        }
-
         try {
             AssociationInfo association = mAssociationStore.getAssociationById(associationId);
             if (association == null) {
                 Slog.w(TAG, "Association id=[" + associationId + "] does not exist.");
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
                 return;
             }
 
@@ -226,9 +221,6 @@ public class TrustPairingResponderProcessor {
                 Slog.w(TAG, "Transport is null for association id=[" + associationId + "]");
                 postOnTrustPairingFailure(association,
                         CompanionDeviceManager.TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
                 return;
             }
 
@@ -238,9 +230,6 @@ public class TrustPairingResponderProcessor {
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
                         CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
                 return;
             }
 
@@ -249,9 +238,6 @@ public class TrustPairingResponderProcessor {
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
                         CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
                 return;
             }
             java.nio.ByteBuffer buffer = java.nio.ByteBuffer.wrap(data);
@@ -264,9 +250,6 @@ public class TrustPairingResponderProcessor {
                         + associationId + "]");
                 postOnTrustPairingFailure(association,
                         CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
                 return;
             }
             int[] trustTypes = new int[numTrustTypes];
@@ -312,14 +295,14 @@ public class TrustPairingResponderProcessor {
                             association.getPackageName());
 
             if (connector != null) {
+                synchronized (mLock) {
+                    mPairingStates.put(associationId, new PairingState(trustTypes));
+                }
                 connector.postOnTrustPairingResponsePending(association,
                         pendingIntent.getIntentSender());
             } else {
                 Slog.e(TAG, "Could not get primary service connector to post "
                         + "onTrustPairingResponsePending");
-                synchronized (mLock) {
-                    mPairingStates.remove(associationId);
-                }
             }
         } catch (Exception e) {
             Slog.e(TAG, "Failed to process onTrustPairingInitMsgReceived for association id=["
@@ -329,9 +312,6 @@ public class TrustPairingResponderProcessor {
                 postOnTrustPairingFailure(association,
                         CompanionDeviceManager.TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
             } catch (Exception ignored) {
-            }
-            synchronized (mLock) {
-                mPairingStates.remove(associationId);
             }
         }
     }
