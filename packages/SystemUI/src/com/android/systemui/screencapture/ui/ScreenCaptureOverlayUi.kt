@@ -106,7 +106,8 @@ constructor(
                 theme = R.style.Theme_SystemUI_Dialog_ScreenCapture,
                 dialogDelegate =
                     EdgeToEdgeDialogDelegate(
-                        touchEvent = { _, event -> dialogViewModel.onTouchEvent(event) }
+                        shouldDismissOnShadeCollapse = false,
+                        touchEvent = { _, event -> dialogViewModel.onTouchEvent(event) },
                     ),
                 dismissOnDeviceLock = false,
                 isTransient = true,
