@@ -49,7 +49,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -86,7 +85,6 @@ import android.os.PowerExemptionManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Pair;
@@ -286,7 +284,6 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
         mConstants.TIMEOUT = 200;
         mConstants.ALLOW_BG_ACTIVITY_START_TIMEOUT = 0;
         mConstants.PENDING_COLD_START_CHECK_INTERVAL_MILLIS = 500;
-        mConstants.MAX_FROZEN_OUTGOING_BROADCASTS = 10;
         mConstants.PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS = 2000;
         mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_PROCESS = 100;
     }
@@ -2882,66 +2879,6 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
                 receiverRedApp, timeTick);
     }
 
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_DEFER_OUTGOING_BROADCASTS)
-    public void testDeferOutgoingBroadcasts() throws Exception {
-        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_RED).build();
-        setProcessFreezable(callerApp, true /* pendingFreeze */, false /* frozen */);
-        mQueue.onProcessFreezableChangedLocked(callerApp);
-        waitForIdle();
-
-        final ProcessRecord receiverGreenApp = new ActiveProcBuilder(PACKAGE_GREEN).build();
-        final ProcessRecord receiverBlueApp = new ActiveProcBuilder(PACKAGE_BLUE).build();
-        final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        enqueueBroadcast(makeBroadcastRecord(timeTick, callerApp, List.of(
-                makeRegisteredReceiver(receiverGreenApp),
-                makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE),
-                makeManifestReceiver(PACKAGE_YELLOW, CLASS_YELLOW))));
-        // Verify that we invoke the call to freeze the caller app.
-        verify(mAms.getCachedAppOptimizer()).freezeAppAsyncImmediateLSP(callerApp);
-
-        waitForIdle();
-        verifyScheduleRegisteredReceiver(never(), receiverGreenApp, timeTick);
-        verifyScheduleReceiver(never(), receiverBlueApp, timeTick);
-        assertNull(mAms.getProcessRecordLocked(PACKAGE_YELLOW, getUidForPackage(PACKAGE_GREEN)));
-
-        setProcessFreezable(callerApp, false /* pendingFreeze */, false /* frozen */);
-        mQueue.onProcessFreezableChangedLocked(callerApp);
-        waitForIdle();
-
-        verifyScheduleRegisteredReceiver(times(1), receiverGreenApp, timeTick);
-        verifyScheduleReceiver(times(1), receiverBlueApp, timeTick);
-        final ProcessRecord receiverYellowApp = mAms.getProcessRecordLocked(PACKAGE_YELLOW,
-                getUidForPackage(PACKAGE_YELLOW));
-        verifyScheduleReceiver(times(1), receiverYellowApp, timeTick);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_DEFER_OUTGOING_BROADCASTS)
-    public void testKillProcess_excessiveOutgoingBroadcastsWhileCached() throws Exception {
-        final ProcessRecord callerApp = new ActiveProcBuilder(PACKAGE_RED).build();
-        setProcessFreezable(callerApp, true /* pendingFreeze */, false /* frozen */);
-        waitForIdle();
-
-        final int count = mConstants.MAX_FROZEN_OUTGOING_BROADCASTS + 1;
-        for (int i = 0; i < count; ++i) {
-            final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK + "_" + i);
-            enqueueBroadcast(makeBroadcastRecord(timeTick, callerApp, List.of(
-                    makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE))));
-        }
-        // Verify that we invoke the call to freeze the caller app.
-        verify(mAms.getCachedAppOptimizer(), atLeastOnce()).freezeAppAsyncImmediateLSP(callerApp);
-
-        // Verify that the caller process is killed
-        assertTrue(callerApp.isKilled());
-        verify(mProcessList).noteAppKill(same(callerApp),
-                eq(ApplicationExitInfo.REASON_OTHER),
-                eq(ApplicationExitInfo.SUBREASON_EXCESSIVE_OUTGOING_BROADCASTS_WHILE_CACHED),
-                any(String.class));
-
-        waitForIdle();
-        assertNull(mAms.getProcessRecordLocked(PACKAGE_BLUE, getUidForPackage(PACKAGE_BLUE)));
-    }
 
     @Test
     public void testBroadcastAppStartInfoReported() throws Exception {

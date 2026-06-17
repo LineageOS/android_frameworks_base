@@ -298,14 +298,6 @@ public class BroadcastConstants {
             "pending_cold_start_check_interval_millis";
     private static final long DEFAULT_PENDING_COLD_START_CHECK_INTERVAL_MILLIS = 30_000;
 
-    /**
-     * For {@link BroadcastQueueImpl}: Maximum number of outgoing broadcasts from a
-     * freezable process that will be allowed before killing the process.
-     */
-    public int MAX_FROZEN_OUTGOING_BROADCASTS = DEFAULT_MAX_FROZEN_OUTGOING_BROADCASTS;
-    private static final String KEY_MAX_FROZEN_OUTGOING_BROADCASTS =
-            "max_frozen_outgoing_broadcasts";
-    private static final int DEFAULT_MAX_FROZEN_OUTGOING_BROADCASTS = 32;
 
     /**
      * For {@link BroadcastQueueImpl}: Indicates how long after a process start was initiated,
@@ -486,9 +478,6 @@ public class BroadcastConstants {
             PENDING_COLD_START_CHECK_INTERVAL_MILLIS = getDeviceConfigLong(properties,
                     KEY_PENDING_COLD_START_CHECK_INTERVAL_MILLIS,
                     DEFAULT_PENDING_COLD_START_CHECK_INTERVAL_MILLIS);
-            MAX_FROZEN_OUTGOING_BROADCASTS = getDeviceConfigInt(properties,
-                    KEY_MAX_FROZEN_OUTGOING_BROADCASTS,
-                    DEFAULT_MAX_FROZEN_OUTGOING_BROADCASTS);
             PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS = getDeviceConfigLong(properties,
                     KEY_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS,
                     DEFAULT_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS)
@@ -530,7 +519,6 @@ public class BroadcastConstants {
             case KEY_CORE_DEFER_UNTIL_ACTIVE -> CORE_DEFER_UNTIL_ACTIVE;
             case KEY_PENDING_COLD_START_CHECK_INTERVAL_MILLIS ->
                     PENDING_COLD_START_CHECK_INTERVAL_MILLIS;
-            case KEY_MAX_FROZEN_OUTGOING_BROADCASTS -> MAX_FROZEN_OUTGOING_BROADCASTS;
             case KEY_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS ->
                     PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS;
             case KEY_EXCESSIVE_PENDING_BROADCASTS -> EXCESSIVE_PENDING_BROADCASTS;
@@ -589,8 +577,6 @@ public class BroadcastConstants {
                     CORE_DEFER_UNTIL_ACTIVE).println();
             pw.print(KEY_PENDING_COLD_START_CHECK_INTERVAL_MILLIS,
                     PENDING_COLD_START_CHECK_INTERVAL_MILLIS).println();
-            pw.print(KEY_MAX_FROZEN_OUTGOING_BROADCASTS,
-                    MAX_FROZEN_OUTGOING_BROADCASTS).println();
             pw.print(KEY_PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS,
                     PENDING_COLD_START_ABANDON_TIMEOUT_MILLIS).println();
             pw.print(KEY_EXCESSIVE_PENDING_BROADCASTS, EXCESSIVE_PENDING_BROADCASTS).println();
