@@ -1113,7 +1113,7 @@ public final class NotificationAttentionHelper {
             return;
         }
         // Stop light if user is present, or in call.
-        if (mPriorityNotificationLightKey == null || mUserPresent || isInCall()) {
+        if (mPriorityNotificationLightKey == null || isInCall()) {
             mPriorityNotificationLightKey = null;
             stopPriorityNotificationLight();
         }
@@ -1214,10 +1214,6 @@ public final class NotificationAttentionHelper {
     boolean canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
         if (!mSystemReady) {
-            return false;
-        }
-
-        if (mUserPresent) {
             return false;
         }
 

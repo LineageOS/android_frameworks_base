@@ -3521,7 +3521,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
 
-        verify(mPriorityNotificationLight, never())
+        verify(mPriorityNotificationLight)
                 .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
@@ -3538,7 +3538,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                         eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
 
         // Stop light
-        mAttentionHelper.setUserPresent(true);
+        mAttentionHelper.setInCallStateOffHook(true);
         mAttentionHelper.updateLightsLocked();
 
         verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
