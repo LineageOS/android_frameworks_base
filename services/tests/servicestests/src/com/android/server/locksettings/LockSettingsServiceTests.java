@@ -854,7 +854,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             assertFalse(response.isMatched());
             assertTrue(response.isCredCertainlyIncorrect());
             assertEquals(i != 0, response.isCredAlreadyTried());
-            assertTrue(response.getTimeoutAsDuration().isZero());
+            assertTrue(response.getTimeout().isZero());
         }
         // The software and hardware counters should now be 1, for 1 unique guess.
         assertEquals(1, mSpManager.readFailureCounter(lskfId));
@@ -889,11 +889,11 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(response.isCredCertainlyIncorrect());
         assertFalse(response.isCredAlreadyTried());
         assertFalse(response.hasTimeout());
-        assertEquals(Duration.ZERO, response.getTimeoutAsDuration());
+        assertEquals(Duration.ZERO, response.getTimeout());
 
         response = mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
         assertTrue(response.isCredAlreadyTried());
-        assertEquals(Duration.ZERO, response.getTimeoutAsDuration());
+        assertEquals(Duration.ZERO, response.getTimeout());
     }
 
     @Test
@@ -928,12 +928,12 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(response.isCredCertainlyIncorrect());
         assertFalse(response.isCredAlreadyTried());
         assertTrue(response.hasTimeout());
-        assertEquals(timeout, response.getTimeoutAsDuration());
+        assertEquals(timeout, response.getTimeout());
         mInjector.setTimeSinceBoot(start.plus(timeout).plusSeconds(1));
 
         response = mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
         assertTrue(response.isCredAlreadyTried());
-        assertEquals(Duration.ZERO, response.getTimeoutAsDuration());
+        assertEquals(Duration.ZERO, response.getTimeout());
     }
 
     // Both software and hardware timeouts should preempt duplicate detection.
@@ -957,13 +957,13 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(response.isCredCertainlyIncorrect());
         assertFalse(response.isCredAlreadyTried());
         assertTrue(response.hasTimeout());
-        assertEquals(timeout, response.getTimeoutAsDuration());
+        assertEquals(timeout, response.getTimeout());
         mInjector.setTimeSinceBoot(start.plus(timeout).minus(timeoutRemaining));
 
         response = mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
         assertFalse(response.isCredCertainlyIncorrect());
         assertTrue(response.hasTimeout());
-        assertEquals(timeoutRemaining, response.getTimeoutAsDuration());
+        assertEquals(timeoutRemaining, response.getTimeout());
     }
 
     // Tests that if verifyCredential is passed a correct guess but it fails due to Weaver reporting
@@ -985,7 +985,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         VerifyCredentialResponse response =
                 mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertTrue(response.hasTimeout());
-        assertEquals(timeout, response.getTimeoutAsDuration());
+        assertEquals(timeout, response.getTimeout());
 
         mInjector.setTimeSinceBoot(start.plus(timeout));
         response = mService.verifyCredential(credential, userId, /* flags= */ 0);
@@ -1008,7 +1008,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         VerifyCredentialResponse response =
                 mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertTrue(response.isOtherError());
-        assertEquals(Duration.ZERO, response.getTimeoutAsDuration());
+        assertEquals(Duration.ZERO, response.getTimeout());
 
         response = mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertTrue(response.isMatched());

@@ -2706,7 +2706,7 @@ public class LockSettingsService extends ILockSettings.Stub {
                                     .build();
                 }
                 sendCredentialsOnUnlockIfRequired(credential, userId);
-            } else if (response.hasTimeout() && response.getTimeoutAsDuration().isPositive()) {
+            } else if (response.hasTimeout() && response.getTimeout().isPositive()) {
                 requireStrongAuth(STRONG_AUTH_REQUIRED_AFTER_LOCKOUT, userId);
             }
             notifyLockSettingsStateListeners(response.isMatched(), userId);
@@ -2731,7 +2731,7 @@ public class LockSettingsService extends ILockSettings.Stub {
             mSoftwareRateLimiter.reportSuccess(lskfId);
         } else {
             boolean isCertainlyWrongGuess = response.isCredCertainlyIncorrect();
-            Duration hwTimeout = response.getTimeoutAsDuration();
+            Duration hwTimeout = response.getTimeout();
 
             // The software rate-limiter may use longer delays than the hardware one. While the
             // long-term solution is to update the hardware rate-limiter to match, for now this case
