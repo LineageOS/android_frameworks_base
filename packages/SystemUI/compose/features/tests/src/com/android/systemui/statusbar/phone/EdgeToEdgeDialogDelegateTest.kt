@@ -38,4 +38,16 @@ class EdgeToEdgeDialogDelegateTest : SysuiTestCase() {
         val delegate = EdgeToEdgeDialogDelegate(shouldDismissOnShadeCollapse = false)
         assertThat(delegate.shouldDismissOnShadeCollapse(mock())).isFalse()
     }
+
+    @Test
+    fun shouldDismissOnAcsd_defaultIsTrue() {
+        val delegate = EdgeToEdgeDialogDelegate()
+        assertThat(delegate.shouldDismissOnAcsd(mock())).isTrue()
+    }
+
+    @Test
+    fun shouldDismissOnAcsd_setToFalse() {
+        val delegate = EdgeToEdgeDialogDelegate(shouldDismissOnAcsd = false)
+        assertThat(delegate.shouldDismissOnAcsd(mock())).isFalse()
+    }
 }

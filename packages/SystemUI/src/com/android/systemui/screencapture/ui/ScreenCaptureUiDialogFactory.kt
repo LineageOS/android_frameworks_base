@@ -87,6 +87,7 @@ constructor(
                     EdgeToEdgeDialogDelegate(
                         shouldStashTaskbar = false,
                         shouldDismissOnShadeCollapse = false,
+                        shouldDismissOnAcsd = !dialogViewModel.isLargeScreen,
                         touchEvent = dialogViewModel::onTouchEvent,
                     ),
                 dismissOnDeviceLock = true,

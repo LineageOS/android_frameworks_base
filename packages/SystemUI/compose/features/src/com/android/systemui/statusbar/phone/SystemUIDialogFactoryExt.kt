@@ -108,6 +108,8 @@ import kotlin.math.roundToInt
  *   Views may need a manual update.
  * @param dialogGravity is one of the [android.view.Gravity] and determines dialog position on the
  *   screen.
+ * @param isTransient transient dialogs pass through touches and should take care of dismissing
+ *   themselves.
  */
 fun SystemUIDialogFactory.create(
     context: Context = this.applicationContext,
