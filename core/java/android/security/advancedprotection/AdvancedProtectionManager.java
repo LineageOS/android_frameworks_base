@@ -188,17 +188,11 @@ public final class AdvancedProtectionManager {
         map.put(FEATURE_ID_DISALLOW_USB, "DISALLOW_USB");
         map.put(FEATURE_ID_DISALLOW_WEP, "DISALLOW_WEP");
         map.put(FEATURE_ID_ENABLE_MTE, "ENABLE_MTE");
-        if (Flags.aapmFeatureDisableInsecureWifiAutojoin()) {
-            map.put(FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN, "DISALLOW_INSECURE_WIFI_AUTOJOIN");
-        }
-        if (Flags.extendAapmToA11yServices()) {
-            map.put(
-                    FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES,
-                    "DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES");
-        }
-        if (Flags.aapmFeatureDisableDebuggingFeatures()) {
-            map.put(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, "DISALLOW_DEBUGGING_FEATURES");
-        }
+        map.put(FEATURE_ID_DISALLOW_INSECURE_WIFI_AUTOJOIN, "DISALLOW_INSECURE_WIFI_AUTOJOIN");
+        map.put(
+                FEATURE_ID_RESTRICT_NON_TOOL_A11Y_SERVICES,
+                "DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICES");
+        map.put(FEATURE_ID_DISALLOW_DEBUGGING_FEATURES, "DISALLOW_DEBUGGING_FEATURES");
         map.put(FEATURE_ID_DISALLOW_STATE_CHANGE_VIA_ADB, "DISALLOW_STATE_CHANGE_VIA_ADB");
         return map;
     }
