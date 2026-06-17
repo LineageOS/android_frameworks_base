@@ -192,6 +192,8 @@ message PowerManagerServiceDumpProto {
     optional LowPowerStandbyControllerDumpProto low_power_standby_controller = 56;
     // The battery level drained by the dream.
     optional int32 battery_level_drained_while_dreaming = 57;
+    // The current dream policy provided by DreamManagerService.
+    optional DreamPolicyProto dream_policy = 58;
 }
 
 // A com.android.server.power.PowerManagerService.SuspendBlockerImpl object.
@@ -494,6 +496,24 @@ message LowPowerStandbyPolicyProto {
 
     // Features that this policy allows to be used
     repeated string allowed_features = 4;
+
+    // Next tag: 5
+}
+
+message DreamPolicyProto {
+    option (.android.msg_privacy).dest = DEST_AUTOMATIC;
+
+    // True if power manager should request dream when screen times out
+    optional bool should_request_on_screen_timeout = 1;
+
+    // True if device should keep dreaming when it's unplugged
+    optional bool should_keep_dreaming_when_unplugged = 2;
+
+    // True if dreams are enabled based on the device's current state
+    optional bool is_dream_enabled = 3;
+
+    // Restrictions that should be met for the device to start dreaming, if dreams are enabled
+    repeated string dream_restrictions = 4;
 
     // Next tag: 5
 }

@@ -5415,11 +5415,13 @@ public final class PowerManagerService extends SystemService
             proto.write(PowerManagerServiceDumpProto.IS_POWERED, mIsPowered);
             proto.write(PowerManagerServiceDumpProto.PLUG_TYPE, mPlugType);
             proto.write(PowerManagerServiceDumpProto.BATTERY_LEVEL, mBatteryLevel);
-            proto.write(
-                    PowerManagerServiceDumpProto.BATTERY_LEVEL_DRAINED_WHILE_DREAMING,
-                    mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked());
-            proto.write(PowerManagerServiceDumpProto.DOCK_STATE,
-                    mLegacyDreamPolicy.getDockStateLocked());
+            if (!dreamPolicyEnabled()) {
+                proto.write(
+                        PowerManagerServiceDumpProto.BATTERY_LEVEL_DRAINED_WHILE_DREAMING,
+                        mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked());
+                proto.write(PowerManagerServiceDumpProto.DOCK_STATE,
+                        mLegacyDreamPolicy.getDockStateLocked());
+            }
             proto.write(PowerManagerServiceDumpProto.IS_STAY_ON, mStayOn);
             proto.write(PowerManagerServiceDumpProto.IS_PROXIMITY_POSITIVE, mProximityPositive);
             proto.write(PowerManagerServiceDumpProto.IS_BOOT_COMPLETED, mBootCompleted);
@@ -5536,7 +5538,9 @@ public final class PowerManagerService extends SystemService
 
             final long settingsAndConfigurationToken =
                     proto.start(PowerManagerServiceDumpProto.SETTINGS_AND_CONFIGURATION);
-            mLegacyDreamPolicy.dumpSettingsAndConfigurationProto(proto);
+            if (!dreamPolicyEnabled()) {
+                mLegacyDreamPolicy.dumpSettingsAndConfigurationProto(proto);
+            }
             proto.write(
                     PowerServiceSettingsAndConfigurationDumpProto
                             .IS_DECOUPLE_HAL_AUTO_SUSPEND_MODE_FROM_DISPLAY_CONFIG,
@@ -5708,6 +5712,22 @@ public final class PowerManagerService extends SystemService
 
             for (SuspendBlocker sb : mSuspendBlockers) {
                 sb.dumpDebug(proto, PowerManagerServiceDumpProto.SUSPEND_BLOCKERS);
+            }
+
+            if (dreamPolicyEnabled()) {
+                long dreamPolicyToken = proto.start(PowerManagerServiceDumpProto.DREAM_POLICY);
+                proto.write(DreamPolicyProto.SHOULD_REQUEST_ON_SCREEN_TIMEOUT,
+                        mDreamPolicy.shouldRequestOnScreenTimeout());
+                proto.write(DreamPolicyProto.SHOULD_KEEP_DREAMING_WHEN_UNPLUGGED,
+                        mDreamPolicy.shouldKeepDreamingWhenUnplugged());
+                proto.write(DreamPolicyProto.IS_DREAM_ENABLED,
+                        mDreamPolicy.isDreamEnabled());
+                String[] dreamRestrictions =
+                        DreamPolicy.restrictionToStringArray(mDreamPolicy.dreamRestrictions());
+                for (String restriction : dreamRestrictions) {
+                    proto.write(DreamPolicyProto.DREAM_RESTRICTIONS, restriction);
+                }
+                proto.end(dreamPolicyToken);
             }
 
             wcd = mWirelessChargerDetector;
