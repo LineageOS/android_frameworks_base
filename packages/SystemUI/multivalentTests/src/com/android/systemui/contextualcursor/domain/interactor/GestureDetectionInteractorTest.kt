@@ -520,6 +520,29 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
                 .isEqualTo(repository.parameters.v2.level2)
         }
 
+    @Test
+    fun deviceConfig_mouseParameters_updatesRepository() =
+        kosmos.runTest {
+            underTest.addShakeGestureListener(mockListener)
+
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_WINDOW_SIZE_MS,
+                "500",
+                /* makeDefault= */ false,
+            )
+            deviceConfigProxy.setProperty(
+                DeviceConfig.NAMESPACE_SYSTEMUI,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MOUSE_MIN_PATH_LENGTH_DIP,
+                "90",
+                /* makeDefault= */ false,
+            )
+            fakeExecutor.runAllReady()
+
+            assertThat(repository.parameters.v2.level2_mouse.windowSizeMs).isEqualTo(500)
+            assertThat(repository.parameters.v2.level2_mouse.minPathLengthDip).isEqualTo(90)
+        }
+
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =
         DisplayWindowProperties(
             displayId,

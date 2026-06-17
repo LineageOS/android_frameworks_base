@@ -43,6 +43,7 @@ data class GestureDetectionParameters(
 ) {
     /** Default sensitivity level parameters for the V2 detection algorithm. */
     data class V2Parameters(
+        // Parameters for the touchpad.
         // By default, level 0 requires a large gesture with many very sharp turns (>140 degrees).
         val level0: V2LevelParameters =
             V2LevelParameters(
@@ -82,6 +83,47 @@ data class GestureDetectionParameters(
                 minPathLengthDip = 20,
                 minPeakSpeedDipms = 0.2f,
                 minTurnSpeedDipms = 0.01f,
+            ),
+        // Parameters for the mouse.
+        // Mouse-specific parameters for level 0.
+        val level0_mouse: V2LevelParameters =
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.75f,
+                minTurnCount = 4,
+                minPathLengthDip = 160,
+                minPeakSpeedDipms = 0.4f,
+                minTurnSpeedDipms = 0.5f,
+            ),
+        // Mouse-specific parameters for level 1.
+        val level1_mouse: V2LevelParameters =
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.1f,
+                minTurnCount = 4,
+                minPathLengthDip = 120,
+                minPeakSpeedDipms = 0.3f,
+                minTurnSpeedDipms = 0.4f,
+            ),
+        // Mouse-specific parameters for level 2.
+        val level2_mouse: V2LevelParameters =
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.5f,
+                minTurnCount = 3,
+                minPathLengthDip = 80,
+                minPeakSpeedDipms = 0.2f,
+                minTurnSpeedDipms = 0.3f,
+            ),
+        // Mouse-specific parameters for level 3.
+        val level3_mouse: V2LevelParameters =
+            V2LevelParameters(
+                windowSizeMs = 600,
+                maxTurnCosine = -0.5f,
+                minTurnCount = 2,
+                minPathLengthDip = 40,
+                minPeakSpeedDipms = 0.2f,
+                minTurnSpeedDipms = 0.2f,
             ),
     )
 
