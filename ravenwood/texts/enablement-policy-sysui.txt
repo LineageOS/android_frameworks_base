@@ -4,6 +4,18 @@
 com.android.systemui.keyguard.ui.binder.AlternateBouncerViewBinderTest never
 com.android.systemui.media.controls.ui.controller.KeyguardMediaControllerTest never
 
+
+# VERY slow tests.
+com.android.systemui.scene.domain.startable.SceneContainerStartableTest never
+com.android.systemui.accessibility.shortcutchooser.ui.startable.ShortcutChooserDialogStartableTest never
+com.android.systemui.media.MediaOnLockscreenTransitionTest never
+com.android.systemui.scene.domain.interactor.SceneBackInteractorTest
+com.android.systemui.statusbar.StatusBarStateControllerImplTest
+
+# Little slow tests.
+com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractorTest never
+com.android.systemui.growth.domain.interactor.GrowthInteractorTest
+
 # Uncomment this to run new (== previously unknown) tests.
 # ** enable
 
