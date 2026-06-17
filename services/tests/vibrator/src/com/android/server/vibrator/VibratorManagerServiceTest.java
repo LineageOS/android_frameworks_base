@@ -4853,20 +4853,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
-    public void vibrateFromLocalService_flagDisabled_localServiceIsNotPublished() {
-        VibratorManagerService service = createSystemReadyService();
-        assertThat(service).isNotNull();
-
-        // Make sure the local service was not published since the flag is disabled.
-        VibratorManagerInternal localService =
-                LocalServices.getService(VibratorManagerInternal.class);
-        assertNull("Local service should not be published when flag is disabled", localService);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
-    public void localService_flagEnabled_vibrateWithoutPermissionCheck_Succeeds() throws Exception {
+    public void localService_vibrateWithoutPermissionCheck_Succeeds() throws Exception {
         // Configure the fake HAL *before* the service is created.
         mHalHelper.setVibratorIds(new int[] {1});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
@@ -4912,7 +4899,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
     public void localService_cancelVibrateWithoutPermissionCheck_bypassesPermissionCheck()
             throws Exception {
         // Configure the fake HAL *before* the service is created.

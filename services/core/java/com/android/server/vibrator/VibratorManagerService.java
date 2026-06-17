@@ -390,9 +390,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     /** Publishes the local service. Separated for testability. */
     @VisibleForTesting
     void publishLocalServices() {
-        if (Flags.enableTrustedCallers()) {
-            LocalServices.addService(VibratorManagerInternal.class, mInternalService);
-        }
+        LocalServices.addService(VibratorManagerInternal.class, mInternalService);
     }
 
     /** Finish initialization at boot phase {@link SystemService#PHASE_SYSTEM_SERVICES_READY}. */

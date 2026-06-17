@@ -53,7 +53,7 @@ public final class MultisensoryPlayerDefault {
             @MultisensoryManager.Token int tokenConstant,
             @NonNull VibrationEffect effect,
             @NonNull VibrationAttributes attributes) {
-        if (android.os.vibrator.Flags.enableTrustedCallers() && mLocalService != null) {
+        if (mLocalService != null) {
             final long identity = Binder.clearCallingIdentity();
             try {
                 String reason = "haptic effect for multisensory token " + tokenConstant;
@@ -73,7 +73,7 @@ public final class MultisensoryPlayerDefault {
      */
     public void cancel() {
         int usageFilter = getMultisensoryVibrationUsageFilter();
-        if (android.os.vibrator.Flags.enableTrustedCallers() && mLocalService != null) {
+        if (mLocalService != null) {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mLocalService.cancelVibrateWithoutPermissionCheck(usageFilter, mBinderToken);
