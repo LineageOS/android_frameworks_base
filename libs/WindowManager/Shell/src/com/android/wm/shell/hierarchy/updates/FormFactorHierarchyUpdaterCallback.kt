@@ -78,18 +78,18 @@ class FormFactorHierarchyUpdaterCallback(
 
     override fun onPostHierarchyUpdate(
         hierarchy: ContainerHierarchy,
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         snapshot: HierarchySnapshot,
         animationPlan: AnimationPlan?,
     ) {
         if (!Flags.enableShellModes()) {
-            ProtoLog.v(WM_SHELL_MODES, "Skipping notifying modes: %s", updateContext.reason)
+            ProtoLog.v(WM_SHELL_MODES, "Skipping notifying modes: %s", updateModeParams.reason)
             return
         }
-        ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: %s", updateContext.reason)
+        ProtoLog.v(WM_SHELL_MODES, "Hierarchy updated requested: %s", updateModeParams.reason)
 
-        if (updateContext.preTransitionTx == NULL_SURFACE_TRANSACTION) {
-            updateContext.preTransitionTx = SurfaceControl.Transaction()
+        if (updateModeParams.preTransitionTx == NULL_SURFACE_TRANSACTION) {
+            updateModeParams.preTransitionTx = SurfaceControl.Transaction()
         }
 
         // Detach affected containers from their rest states for the current transition
@@ -160,7 +160,7 @@ class FormFactorHierarchyUpdaterCallback(
             if (removed.isNotEmpty()) {
                 ProtoLog.v(WM_SHELL_MODES, "\tRemoving: %s from %s", removed, oldMode.getId())
             }
-            oldMode.containersRemoved(updateContext, leaving, removed, snapshot)
+            oldMode.containersRemoved(updateModeParams, leaving, removed, snapshot)
         }
 
         // After pre-existing containers' modes have been notified, notify the modes globally for
@@ -178,7 +178,7 @@ class FormFactorHierarchyUpdaterCallback(
             val displayId = display.displayProps().displayId
             for (mode in formFactorCapabilities.getAvailableModesForDisplay(displayId)) {
                 mode.getDefaultState().onDisplayRemoved(display)
-                mode.onDisplayRemoved(updateContext, display)
+                mode.onDisplayRemoved(updateModeParams, display)
             }
             for (state in formFactorCapabilities.getAvailableStatesForDisplay(displayId)) {
                 state.onDisplayRemoved(display)
@@ -191,7 +191,7 @@ class FormFactorHierarchyUpdaterCallback(
         for (display in addedDisplays) {
             val displayId = display.displayProps().displayId
             for (mode in formFactorCapabilities.getAvailableModesForDisplay(displayId)) {
-                mode.onDisplayAdded(updateContext, display)
+                mode.onDisplayAdded(updateModeParams, display)
                 mode.getDefaultState().onDisplayAdded(display)
             }
             for (state in formFactorCapabilities.getAvailableStatesForDisplay(displayId)) {
@@ -231,7 +231,7 @@ class FormFactorHierarchyUpdaterCallback(
                     ProtoLog.v(WM_SHELL_MODES, "\tChanged: %s in %s", changed, mode.getId())
                 }
                 mode.containersChanged(
-                    updateContext,
+                    updateModeParams,
                     entering,
                     changed,
                     globalStateChanged,

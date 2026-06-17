@@ -35,8 +35,8 @@ import com.android.wm.shell.hierarchy.utils.HierarchyUtils
 import com.android.wm.shell.sysui.ShellInit
 
 /**
- * Wrapper class to populate the initial state of the hierarchy.
- * NOTE: This entire class can be removed once b/463244413 is fixed
+ * Wrapper class to populate the initial state of the hierarchy. NOTE: This entire class can be
+ * removed once b/463244413 is fixed
  */
 class InitialHierarchyPopulator(
     private val shellTaskOrganizer: ShellTaskOrganizer,
@@ -59,7 +59,7 @@ class InitialHierarchyPopulator(
         addInitialTaskDisplayAreas(taskDisplayAreaOrganizer.getInitialTaskDisplayAreas())
         addInitialTasks(shellTaskOrganizer.getInitialTasks())
 
-        updater.notifyModes(Mode.UpdateContext(reason = "Initial population"))
+        updater.notifyModes(Mode.UpdateModeParams(reason = "Initial population"))
     }
 
     @VisibleForTesting
@@ -68,10 +68,7 @@ class InitialHierarchyPopulator(
             val daInfo = da.first
             val properties = DisplayContainerProperties(daInfo.displayId)
             properties.config = daInfo.configuration
-            val container = Container(
-                token = daInfo.token,
-                props = properties,
-            )
+            val container = Container(token = daInfo.token, props = properties)
             container.leash = da.second
             container.parent = hierarchy.root
         }
@@ -83,10 +80,7 @@ class InitialHierarchyPopulator(
             val daInfo = da.first
             val properties = DisplayAreaContainerProperties(daInfo.featureId)
             properties.config = daInfo.configuration
-            val container = Container(
-                token = daInfo.token,
-                props = properties,
-            )
+            val container = Container(token = daInfo.token, props = properties)
             container.leash = da.second
             container.parent = hierarchy.getDisplay(daInfo.displayId)
             container.parent?.reorderChild(container, true)
@@ -101,10 +95,7 @@ class InitialHierarchyPopulator(
             val taskInfo = task.first
             val properties = TaskContainerProperties(taskInfo)
             properties.config = taskInfo.configuration
-            val container = Container(
-                token = taskInfo.token,
-                props = properties,
-            )
+            val container = Container(token = taskInfo.token, props = properties)
             container.leash = task.second
             tasks.add(container)
         }

@@ -31,31 +31,31 @@ open class StubMode(private val name: String = "") : Mode {
     val displaysAdded = mutableListOf<Container>()
     val displaysRemoved = mutableListOf<Container>()
     val defaultPresentationState = StubPresentationState(name)
-    var lastUpdateContext: Mode.UpdateContext? = null
+    var lastUpdateModeParams: Mode.UpdateModeParams? = null
     var lastGlobalStateChanged: Boolean = false
 
     override fun getId(): String {
         return "TestMode_$name"
     }
 
-    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
-        lastUpdateContext = updateContext
+    override fun onDisplayAdded(updateModeParams: Mode.UpdateModeParams, display: Container) {
+        lastUpdateModeParams = updateModeParams
         displaysAdded.add(display)
     }
 
-    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
-        lastUpdateContext = updateContext
+    override fun onDisplayRemoved(updateModeParams: Mode.UpdateModeParams, display: Container) {
+        lastUpdateModeParams = updateModeParams
         displaysRemoved.add(display)
     }
 
     override fun containersChanged(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         enteringContainers: List<Container>,
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
         snapshot: HierarchySnapshot,
     ) {
-        lastUpdateContext = updateContext
+        lastUpdateModeParams = updateModeParams
         lastGlobalStateChanged = globalStateChanged
         this.enteringContainers.addAll(enteringContainers)
         this.changedContainers.addAll(changedContainers)
@@ -65,12 +65,12 @@ open class StubMode(private val name: String = "") : Mode {
     }
 
     override fun containersRemoved(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
     ) {
-        lastUpdateContext = updateContext
+        lastUpdateModeParams = updateModeParams
         this.leavingContainers.addAll(leavingContainers)
         this.removedContainers.addAll(removedContainers)
     }
@@ -98,7 +98,7 @@ open class StubMode(private val name: String = "") : Mode {
         displaysAdded.clear()
         displaysRemoved.clear()
         defaultPresentationState.clear()
-        lastUpdateContext = null
+        lastUpdateModeParams = null
         lastGlobalStateChanged = false
     }
 }

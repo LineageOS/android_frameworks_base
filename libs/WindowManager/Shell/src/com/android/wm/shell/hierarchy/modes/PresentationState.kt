@@ -15,6 +15,7 @@
  */
 package com.android.wm.shell.hierarchy.modes
 
+import android.window.TransitionInfo
 import android.window.WindowAnimationState
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.transition.AnimationPlan
@@ -60,10 +61,9 @@ interface PresentationState {
      * reference internal state from the mode.
      *
      * @param enteringContainers The set of containers that are newly added to this state. These
-     *                           containers may belong to disjoint parts of the hierarchy.
+     *   containers may belong to disjoint parts of the hierarchy.
      * @param changedContainers The set of containers that were pre-existing in this state that have
-     *                          changes. These containers may belong to disjoint parts of the
-     *                          hierarchy.
+     *   changes. These containers may belong to disjoint parts of the hierarchy.
      */
     fun onContainersChanged(
         enteringContainers: List<Container>,
@@ -78,11 +78,11 @@ interface PresentationState {
      * This is always called BEFORE `Mode.containersRemoved()` to ensure that default states can
      * still reference internal state from the mode.
      *
-     * @param leavingContainers The set of containers that are leaving this state (either to move
-     *                          to a different state, or removed from the hierarchy entirely. These
-     *                          containers may belong to disjoint parts of the hierarchy.
+     * @param leavingContainers The set of containers that are leaving this state (either to move to
+     *   a different state, or removed from the hierarchy entirely. These containers may belong to
+     *   disjoint parts of the hierarchy.
      * @param removedContainers The subset of `leavingContainers` containers that were removed from
-     *                          the hierarchy entirely.
+     *   the hierarchy entirely.
      */
     fun onContainersRemoved(
         leavingContainers: List<Container>,
@@ -111,14 +111,14 @@ interface PresentationState {
      * in the plan, it will fall through to the default animations provided by subsequent transition
      * planners.
      *
-     * Leaving containers are currently not notified as their animations should either be played
-     * by the target state they are entering, or by the default transition system.  States can
-     * override the latter behavior by registering their own transition planners.
+     * Leaving containers are currently not notified as their animations should either be played by
+     * the target state they are entering, or by the default transition system. States can override
+     * the latter behavior by registering their own transition planners.
      */
     fun planTransition(
         enteringContainers: List<Container>,
         changedContainers: List<Container>,
-        animationPlan: AnimationPlan
+        animationPlan: AnimationPlan,
     ) {}
 
     //
@@ -132,4 +132,30 @@ interface PresentationState {
     fun getId(): String {
         return this::class.simpleName!!
     }
+
+    //
+    // Contexts
+    //
+
+    /**
+     * Additional data which is necessary when resolving how to move another task to be associated
+     * with a state. This can be extended by having per-state types with additional info, but the
+     * state must validate the request type before using it.
+     */
+    class EnterStateParams(
+        // The display this request is associated with
+        val displayId: Int,
+        // The tasks this request is associated with
+        val tasks: List<Container>,
+        // The transition info this request is associated with
+        val info: TransitionInfo? = null,
+    )
+
+    /** Additional data which is necessary when resolving how to exit this transient state. */
+    class ExitStateParams(
+        // The display this request is associated with
+        val displayId: Int,
+        // The transition info this request is associated with
+        val info: TransitionInfo? = null,
+    )
 }

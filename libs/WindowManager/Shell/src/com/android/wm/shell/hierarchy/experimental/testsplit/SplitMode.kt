@@ -94,7 +94,7 @@ class SplitMode(
     private var activeContainerCount = 0
 
     /** @see Mode.onDisplayAdded */
-    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayAdded(updateModeParams: Mode.UpdateModeParams, display: Container) {
         Log.d(TAG, "onDisplayAdded: $display")
         val windowContext = display.displayProps().createWindowContext(appContext)
         val displayId = display.props<DisplayContainerProperties>().displayId
@@ -184,7 +184,7 @@ class SplitMode(
         wct.setLaunchAdjacentFlagRoot(nodeRoots[1].token)
         hierarchyUpdateRequester.wm("add child container", TRANSIT_CHANGE, wct)
 
-        setupOverlay(updateContext, displayId, windowContext)
+        setupOverlay(updateModeParams, displayId, windowContext)
     }
 
     private fun updateLeftRightSplit(display: DisplayContainerProperties) {
@@ -197,7 +197,7 @@ class SplitMode(
     }
 
     private fun setupOverlay(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         displayId: Int,
         windowContext: Context,
     ) {
@@ -215,7 +215,7 @@ class SplitMode(
         val newBounds = RectF(overlay.props.bounds)
         newBounds.offset(100f, 100f)
 
-        val tx = updateContext.preTransitionTx
+        val tx = updateModeParams.preTransitionTx
         overlay.surface.setBounds(tx, newBounds).setLayer(tx, Integer.MAX_VALUE).show(tx)
         overlays[splitRoot.token] = overlay
 
@@ -488,7 +488,7 @@ class SplitMode(
     }
 
     override fun containersChanged(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         enteringContainers: List<Container>,
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
@@ -597,7 +597,7 @@ class SplitMode(
     }
 
     override fun containersRemoved(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
@@ -614,14 +614,14 @@ class SplitMode(
     }
 
     /** @see Mode.onDisplayRemoved */
-    override fun onDisplayRemoved(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayRemoved(updateModeParams: Mode.UpdateModeParams, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         val root = rootsPerDisplay.remove(displayId)
         hierarchyUpdateRequester.removeTask(root!!)
 
         val overlay = overlays.remove(root.token)
         if (overlay != null) {
-            val tx = updateContext.preTransitionTx
+            val tx = updateModeParams.preTransitionTx
             overlay.release(tx)
             overlay.parent = null
         }
@@ -661,7 +661,7 @@ class SplitMode(
 
     /** @see Mode.createEnterModeTransaction */
     override fun createEnterModeTransaction(
-        request: Mode.EnterRequestContext
+        request: Mode.EnterModeParams
     ): WindowContainerTransaction {
         val task = request.tasks.first()
         Log.d(TAG, "requestEnter: $task")
@@ -728,8 +728,7 @@ class SplitMode(
                     return
                 }
 
-                val wct =
-                    createEnterModeTransaction(Mode.EnterRequestContext(displayId, listOf(task)))
+                val wct = createEnterModeTransaction(Mode.EnterModeParams(displayId, listOf(task)))
                 hierarchyUpdateRequester.wm(
                     "Moving focused task $taskId into ${getId()}",
                     TRANSIT_CHANGE,
