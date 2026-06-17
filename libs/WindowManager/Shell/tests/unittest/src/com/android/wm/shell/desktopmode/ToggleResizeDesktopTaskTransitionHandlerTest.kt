@@ -38,6 +38,7 @@ import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE
 import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener
 import com.android.wm.shell.windowdecor.SurfaceControlPropertyValuesHolder
@@ -55,6 +56,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -74,6 +76,7 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
     private val onTaskResizeAnimationListener = mock<OnTaskResizeAnimationListener>()
     private val mockDisplayController = mock<DisplayController>()
     private val animationConfig = mock<DesktopModeAnimationConfig>()
+    private val desktopConfig = mock<DesktopConfig>()
 
     private lateinit var transitionHandler: ToggleResizeDesktopTaskTransitionHandler
 
@@ -84,11 +87,13 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
         transitionHandler =
             ToggleResizeDesktopTaskTransitionHandler(
+                mContext,
                 animationConfig,
                 transitions,
                 transactionSupplier,
                 interactionJankMonitor,
                 Optional.of(desktopTasksTransitionObserver),
+                desktopConfig,
             )
 
         onTaskResizeAnimationListener.stub {
@@ -410,7 +415,10 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         verify(onTaskResizeAnimationListener).onTransitionConsumed(taskId)
     }
 
-    private fun startAnimation(info: TransitionInfo): Boolean {
+    private fun startAnimation(
+        info: TransitionInfo,
+        startTx: SurfaceControl.Transaction = transaction
+    ): Boolean {
         val transition = mock<IBinder>()
         info.changes
             .firstOrNull { it.taskInfo != null }
@@ -420,7 +428,7 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
         return transitionHandler.startAnimation(
             transition,
             info,
-            transaction,
+            startTx,
             transaction,
             mock<Transitions.TransitionFinishCallback>(),
         )
@@ -433,6 +441,53 @@ class ToggleResizeDesktopTaskTransitionHandlerTest : ShellTestCase() {
             startBounds?.let { setStartAbsBounds(it) }
             endBounds?.let { setEndAbsBounds(it) }
         }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun startAnimation_veilLessEnabled_appliesTransaction() {
+        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
+        onTaskResizeAnimationListener.stub {
+            on { onAnimationStart(any(), any(), any()) } doReturn false
+            on { onBoundsChange(any(), any(), any()) } doReturn false
+        }
+
+        val startBounds = Rect(0, 0, 100, 100)
+        val endBounds = Rect(0, 0, 200, 200)
+        val taskChange = createTaskChange(startBounds, endBounds).apply {
+            setSnapshot(mock<SurfaceControl>(), 0f)
+        }
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+
+        val spyTransaction = spy(transaction)
+
+        startAnimation(info, spyTransaction)
+
+        // Verify that startTransaction.apply() was called because onAnimationStart returned false
+        verify(spyTransaction).apply()
+    }
+
+    @Test
+    fun startAnimation_veilLessDisabled_doesNotApplyTransaction() {
+        // Veil-less is disabled by default (flag is off, or config returns true)
+        whenever(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+        onTaskResizeAnimationListener.stub {
+            on { onAnimationStart(any(), any(), any()) } doReturn true
+        }
+
+        val startBounds = Rect(0, 0, 100, 100)
+        val endBounds = Rect(0, 0, 200, 200)
+        val taskChange = createTaskChange(startBounds, endBounds)
+        val info =
+            TransitionInfoBuilder(TRANSIT_DESKTOP_MODE_TOGGLE_RESIZE).addChange(taskChange).build()
+
+        val spyTransaction = spy(transaction)
+        startAnimation(info, spyTransaction)
+
+        // Verify that startTransaction.apply() was NOT called because onAnimationStart returned
+        // true
+        verify(spyTransaction, never()).apply()
+    }
 
     companion object {
         @JvmStatic private val DESKTOP_MODE_TOGGLE_RESIZE_DURATION_MS = 300
