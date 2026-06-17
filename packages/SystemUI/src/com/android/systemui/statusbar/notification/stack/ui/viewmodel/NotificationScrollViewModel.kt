@@ -48,6 +48,7 @@ import com.android.systemui.scene.shared.model.TransitionKeys.ToAlwaysOnDisplay
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.domain.interactor.RemoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
@@ -95,7 +96,7 @@ constructor(
     private val remoteInputInteractor: RemoteInputInteractor,
     headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     sceneInteractor: LegacySceneInteractor,
-    private val sceneBackInteractor: SceneBackInteractor,
+    sceneBackInteractor: SceneBackInteractor,
     // TODO(b/336364825) Remove Lazy when SceneContainerFlag is released. While the flag is off,
     //  creating this object too early results in a crash.
     keyguardInteractor: Lazy<KeyguardInteractor>,
@@ -173,27 +174,8 @@ constructor(
                 transitionState ->
                 when (transitionState) {
                     is Idle -> 0f
-                    is ChangeScene ->
-                        if (
-                            transitionState.isTransitioning(
-                                from = Scenes.Lockscreen,
-                                to = Scenes.Shade,
-                            )
-                        ) {
-                            shadeExp
-                        } else {
-                            0f
-                        }
-
-                    is Transition.OverlayTransition ->
-                        if (
-                            transitionState.currentScene == Scenes.Lockscreen &&
-                                transitionState.isTransitioning(to = Overlays.NotificationsShade)
-                        ) {
-                            shadeExp
-                        } else {
-                            0f
-                        }
+                    is Transition ->
+                        if (transitionState.isLockscreenToShadeTransition()) shadeExp else 0f
                 }
             }
             .distinctUntilChanged()
@@ -246,23 +228,29 @@ constructor(
             .map { state: ObservableTransitionState ->
                 when (state) {
                     is Idle -> {
-                        if (state.currentScene == Scenes.QuickSettings) {
+                        if (
+                            state.currentScene == Scenes.QuickSettings ||
+                                Overlays.QuickSettingsShade in state.currentOverlays
+                        ) {
                             HeightSuppressionState.EndHeightOnly
                         } else HeightSuppressionState.None
                     }
                     is Transition -> {
-                        if (
+                        when {
                             state.fromContent == Scenes.Lockscreen &&
                                 (state.toContent == Overlays.Bouncer ||
-                                    state.toContent == Scenes.Gone)
-                        ) {
-                            HeightSuppressionState.All
-                        } else if (
+                                    state.toContent == Scenes.Gone) -> HeightSuppressionState.All
+
                             state.isTransitioningFromOrTo(Scenes.QuickSettings) &&
-                                !state.isTransitioning(to = Scenes.Shade)
-                        ) {
-                            HeightSuppressionState.EndHeightOnly
-                        } else HeightSuppressionState.None
+                                !state.isTransitioning(to = Scenes.Shade) ->
+                                HeightSuppressionState.EndHeightOnly
+
+                            state.isTransitioningFromOrTo(Overlays.QuickSettingsShade) &&
+                                !state.isTransitioning(to = Overlays.NotificationsShade) ->
+                                HeightSuppressionState.EndHeightOnly
+
+                            else -> HeightSuppressionState.None
+                        }
                     }
                 }
             }
@@ -362,7 +350,7 @@ constructor(
      * render effect with the max blur radius)
      */
     private val blurFraction: Flow<Float> =
-        if (SceneContainerFlag.isEnabled) {
+        if (SceneContainerFlag.isEnabled && DualShadeFlag.isEnabled) {
             shadeModeInteractor.shadeModeFlow
                 .flatMapLatest { shadeMode ->
                     when (shadeMode) {
@@ -402,7 +390,7 @@ constructor(
                 brightnessMirrorShowing,
                 headsUpNotificationInteractor.hasPinnedRows,
                 sceneInteractor.currentOverlays
-                    .map { overlays -> overlays.lastOrNull() == Overlays.Bouncer }
+                    .map { Overlays.Bouncer in it }
                     .distinctUntilChanged(),
             ) { blurIsPartial, brightnessMirrorShowing, hasPinnedHun, isBouncerShowing ->
                 (blurIsPartial || hasPinnedHun) && !brightnessMirrorShowing && !isBouncerShowing
@@ -434,8 +422,12 @@ constructor(
     val isShowingStackOnLockscreen: Flow<Boolean> =
         sceneInteractor.transitionStateFlow
             .mapNotNull { state ->
-                state.isIdle(Scenes.Lockscreen) ||
-                    state.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Shade)
+                if (state is Idle) {
+                    state.currentScene == Scenes.Lockscreen &&
+                        Overlays.NotificationsShade !in state.currentOverlays
+                } else {
+                    state.isLockscreenToShadeTransition()
+                }
             }
             .distinctUntilChanged()
 
@@ -567,8 +559,7 @@ constructor(
         combine(sceneInteractor.currentScene, sceneInteractor.currentOverlays) {
                 currentScene,
                 currentOverlays ->
-                currentScene.showsScrollableStack() ||
-                    currentOverlays.any { it.showsScrollableStack() }
+                currentScene == Scenes.Shade || Overlays.NotificationsShade in currentOverlays
             }
             .dumpWhileCollecting("isScrollable")
 
@@ -598,13 +589,19 @@ constructor(
         }
     }
 
-    private fun ContentKey.showsScrollableStack(): Boolean {
+    private fun ContentKey.isNotificationsShade(): Boolean {
         return when (this) {
             Overlays.NotificationsShade,
             Scenes.Shade -> true
 
             else -> false
         }
+    }
+
+    private fun ObservableTransitionState.isLockscreenToShadeTransition(): Boolean {
+        return this is Transition &&
+            fromContent == Scenes.Lockscreen &&
+            toContent.isNotificationsShade()
     }
 
     private fun SceneKey.showsNotifications(): Boolean {
