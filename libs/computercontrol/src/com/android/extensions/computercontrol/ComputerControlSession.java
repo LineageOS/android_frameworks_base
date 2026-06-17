@@ -304,6 +304,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see Params#getTargetPackageNames()
      * @deprecated Use {@link #startActivity(Intent, Bundle)} instead.
      */
+    @Hide
     @Deprecated
     public void launchApplication(@NonNull String packageName) {
         mSession.launchApplication(packageName);
@@ -316,6 +317,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @see Params#getTargetPackageNames()
      * @deprecated Use {@link #startActivity(Intent, Bundle)} instead.
      */
+    @Hide
     @Deprecated
     public void launchApplication(@NonNull ComponentName component) {
         mSession.launchApplication(component);
@@ -365,6 +367,8 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Use {@link #requestScreenshot(Executor, OutcomeReceiver, CancellationSignal)}
      *   instead.
      */
+    @Hide
+    @Deprecated
     @Nullable
     public Image getScreenshot() {
         return mSession.getScreenshot();
@@ -587,6 +591,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Instead, use
      * {@link #tap(int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Hide
     @Deprecated
     public void tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
         mSession.tap(x, y, null, null, null);
@@ -619,6 +624,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Instead, use
      * {@link #swipe(int, int, int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Hide
     @Deprecated
     public void swipe(
             @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
@@ -659,6 +665,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Instead, use
      * {@link #longPress(int, int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Hide
     @Deprecated
     public void longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y) {
         mSession.longPress(x, y, null, null, null);
@@ -698,6 +705,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Instead, use
      * {@link #insertText(String, boolean, boolean, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Hide
     @Deprecated
     public void insertText(@NonNull String text, boolean replaceExisting, boolean commit) {
         mSession.insertText(text, replaceExisting, commit, null, null, null);
@@ -735,6 +743,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Instead, use
      * {@link #performAction(int, CancellationSignal, Executor, OutcomeReceiver)}
      */
+    @Hide
     @Deprecated
     public void performAction(@Action int actionCode) {
         mSession.performAction(actionCode, null, null, null);
@@ -764,6 +773,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * @deprecated Use {@link #requestUiSnapshot(Executor, OutcomeReceiver, CancellationSignal)}
      *             instead.
      */
+    @Hide
     @NonNull
     @Deprecated
     public List<AccessibilityWindowInfo> getAccessibilityWindows() {
@@ -909,6 +919,7 @@ public final class ComputerControlSession implements AutoCloseable {
      * {@link ComputerControlSession.Params.Builder#setNotificationParams(NotificationParams)}
      * instead.
      */
+    @Hide
     @Deprecated
     public void attachNotificationInfo(int notificationId, @Nullable String notificationTag) {
         mSession.attachNotificationInfo(notificationId, notificationTag);

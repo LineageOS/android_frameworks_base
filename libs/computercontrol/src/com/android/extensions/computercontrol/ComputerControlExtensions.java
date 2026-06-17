@@ -138,9 +138,9 @@ public class ComputerControlExtensions {
      * unavailable.
      *
      * @deprecated with ComputerControl v5. Use {@link #getInstance(Context, int)} instead.
-     *
      */
     // TODO(b/489808412) force this method to getVersion() when finalizing v5
+    @Hide
     @Deprecated
     @Nullable
     public static ComputerControlExtensions getInstance(@NonNull Context context) {
