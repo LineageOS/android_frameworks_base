@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.phone;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 
+import static com.android.systemui.Flags.FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE;
 import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_NONE;
 import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_DISMISS;
 
@@ -43,6 +44,7 @@ import android.hardware.fingerprint.FingerprintManager;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper.RunWithLooper;
 import android.testing.TestableResources;
@@ -57,6 +59,7 @@ import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.logging.BiometricUnlockLogger;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.biometrics.AuthController;
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.keyguard.KeyguardViewMediator;
 import com.android.systemui.keyguard.WakefulnessLifecycle;
@@ -154,6 +157,8 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
     @Mock
     private SceneInteractor mSceneInteractor;
     private final KosmosJavaAdapter mKosmos = new KosmosJavaAdapter(this);
+    private final AlternateBouncerInteractor mAlternateBouncerInteractor =
+            mKosmos.getAlternateBouncerInteractor();
     private final SecureLockDeviceInteractor mSecureLockDeviceInteractor =
             mKosmos.getSecureLockDeviceInteractor();
     private final FakeSecureLockDeviceRepository mFakeSecureLockDeviceRepository =
@@ -185,23 +190,36 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
     BiometricUnlockController createController(boolean orderUnlockAndWake) {
         TestableResources res = getContext().getOrCreateTestableResources();
         res.addOverride(com.android.internal.R.bool.config_orderUnlockAndWake, orderUnlockAndWake);
-        BiometricUnlockController biometricUnlockController = new BiometricUnlockController(
-                mDozeScrimController,
-                mKeyguardViewMediator,
-                mNotificationShadeWindowController, mKeyguardStateController, mHandler,
-                mUpdateMonitor, res.getResources(), mKeyguardBypassController,
-                mMetricsLogger, mDumpManager, mPowerManager, mLogger,
-                mNotificationMediaManager, mWakefulnessLifecycle,
-                mAuthController, mStatusBarStateController,
-                mSessionTracker, mLatencyTracker, mScreenOffAnimationController, mVibratorHelper,
-                mSystemClock,
-                () -> mSelectedUserInteractor,
-                mBiometricUnlockInteractor,
-                mock(JavaAdapter.class),
-                mKeyguardTransitionInteractor,
-                () -> mSecureLockDeviceInteractor,
-                () -> mSceneInteractor
-        );
+        BiometricUnlockController biometricUnlockController =
+                new BiometricUnlockController(
+                        mDozeScrimController,
+                        mKeyguardViewMediator,
+                        mNotificationShadeWindowController,
+                        mKeyguardStateController,
+                        mHandler,
+                        mUpdateMonitor,
+                        res.getResources(),
+                        mKeyguardBypassController,
+                        mMetricsLogger,
+                        mDumpManager,
+                        mPowerManager,
+                        mLogger,
+                        mNotificationMediaManager,
+                        mWakefulnessLifecycle,
+                        mAuthController,
+                        mStatusBarStateController,
+                        mSessionTracker,
+                        mLatencyTracker,
+                        mScreenOffAnimationController,
+                        mVibratorHelper,
+                        mSystemClock,
+                        () -> mSelectedUserInteractor,
+                        mBiometricUnlockInteractor,
+                        mock(JavaAdapter.class),
+                        mKeyguardTransitionInteractor,
+                        () -> mSecureLockDeviceInteractor,
+                        () -> mSceneInteractor,
+                        () -> mAlternateBouncerInteractor);
         biometricUnlockController.setKeyguardViewController(mStatusBarKeyguardViewManager);
         biometricUnlockController.addListener(mBiometricUnlockEventsListener);
 
@@ -464,6 +482,24 @@ public class BiometricsUnlockControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE)
+    public void onBiometricAuthenticated_whenFaceOnAlternateBouncer_flagEnabled_dismissBouncer() {
+        when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
+        setPrimaryBouncerShowing(false);
+        mKosmos.getKeyguardBouncerRepository().setAlternateVisible(true);
+
+        mBiometricUnlockController.onBiometricAuthenticated(
+                UserHandle.USER_CURRENT, BiometricSourceType.FACE, true /* isStrongBiometric */);
+
+        verify(mStatusBarKeyguardViewManager).notifyKeyguardAuthenticated(eq(false));
+        assertThat(mBiometricUnlockController.getMode())
+                .isEqualTo(BiometricUnlockController.MODE_DISMISS_BOUNCER);
+        assertThat(mBiometricUnlockController.getBiometricType())
+                .isEqualTo(BiometricSourceType.FACE);
+    }
+
+    @Test
+    @DisableFlags(FLAG_DEPRECATE_ALTERNATE_BOUNCER_KEYGUARD_STATE)
     public void onBiometricAuthenticated_whenFaceOnTransitionToAlternateBouncer_dismissBouncer() {
         when(mUpdateMonitor.isUnlockingWithBiometricAllowed(anyBoolean())).thenReturn(true);
         setPrimaryBouncerShowing(false);
