@@ -507,6 +507,9 @@ private fun Modifier.pinPadButtonInput(
     indication: Indication?,
     additionalSemantics: SemanticsPropertyReceiver.() -> Unit = {},
 ): Modifier {
+    // clearAndSetSemantics is used to ensure that only one node is created for this element in the
+    // semantics tree. `semantics(mergeDescendants = true)` did not have the desired effect (see
+    // b/522795336 for details).
     return this.clearAndSetSemantics {
             role = Role.Button
             if (isEnabled) {
@@ -530,9 +533,6 @@ private fun Modifier.pinPadButtonInput(
             additionalSemantics()
         }
         .thenIf(isEnabled) {
-            // clearAndSetSemantics is used to ensure that only one node is created for this element
-            // in the semantics tree. `semantics(mergeDescendants = true)` did not have the desired
-            // effect.
             Modifier.indication(interactionSource, indication).pointerInput(
                 onPointerDown,
                 onClicked,
