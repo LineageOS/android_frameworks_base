@@ -49,6 +49,7 @@ import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionR
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureRecentTaskRepository
+import com.android.systemui.screencapture.common.data.repository.screenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import com.android.systemui.screencapture.common.repository.FakeAppContentProjectionCallback
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
@@ -91,6 +92,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 R.bool.config_largeScreenPrivacyIndicator,
                 true,
             )
+            screenCaptureAppContentRepository = fakeScreenCaptureAppContentRepository
         }
 
     private val Kosmos.fakeRecentTask by
@@ -203,6 +205,69 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             assertThat(viewModel.isAppContentSharingEnabled).isFalse()
             assertThat(viewModel.isAppSharingEnabled).isFalse()
             assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+        }
+
+    @Test
+    fun initialState_appContentSharingEnabledInConfigButServiceMissing_hidesAppContentSharing() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            setupViewModel(config = createConfig(appContentEnabled = true))
+
+            // Result: Disabled because service is missing
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            // Should fallback to RecentTasks instead of AppContents
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+        }
+
+    @Test
+    fun initialState_appContentServiceMissingAndAppSharingDisabled_showsDisplaySharing() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            setupViewModel(config = createConfig(appEnabled = false))
+
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            assertThat(viewModel.isAppSharingEnabled).isFalse()
+            // Both AppContent (no service) and App (config disabled) are out, so show Display
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+        }
+
+    @Test
+    fun initialState_appContentServiceMissing_startsInRecentTasks() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            // Setup the interactor.
+            kosmos.shareScreenUiInteractor.initialize(
+                projection = null,
+                reviewGrantedConsentRequired = true,
+                hostUserHandle = UserHandle.CURRENT,
+                uid = 100,
+                packageName = context.packageName,
+                hostTaskId = 123,
+                initialDisplayId = 0,
+                config = createConfig(initialSource = PROJECTION_SOURCE_APP_CONTENT),
+            )
+
+            // Result: Should already be RecentTasksViewModel upon construction.
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
         }
 
     @Test

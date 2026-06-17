@@ -34,6 +34,7 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureAppContentInteractor
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
 import com.android.systemui.screencapture.common.ui.viewmodel.AppContentsViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.AudioSwitchViewModel
@@ -54,6 +55,7 @@ constructor(
     private val packageManager: PackageManager,
     private val drawableLoaderViewModel: DrawableLoaderViewModel,
     private val shareScreenUiInteractor: ShareScreenUiInteractor,
+    private val appContentInteractor: ScreenCaptureAppContentInteractor,
     private val mediaProjectionMetricsLogger: MediaProjectionMetricsLogger,
     @Assisted("thumbnailWidthPx") private val thumbnailWidthPx: Int,
     @Assisted("thumbnailHeightPx") private val thumbnailHeightPx: Int,
@@ -76,9 +78,13 @@ constructor(
             iconSizePx,
         )
 
+    private val isAppContentServicePresent =
+        appContentInteractor.isServicePresent(shareScreenUiInteractor.packageName)
+
     val isAppContentSharingEnabled: Boolean
         get() =
-            shareScreenUiInteractor.config?.isSourceEnabled(PROJECTION_SOURCE_APP_CONTENT) ?: true
+            (shareScreenUiInteractor.config?.isSourceEnabled(PROJECTION_SOURCE_APP_CONTENT)
+                ?: true) && isAppContentServicePresent
 
     val isAppSharingEnabled: Boolean
         get() = shareScreenUiInteractor.config?.isSourceEnabled(PROJECTION_SOURCE_APP) ?: true
