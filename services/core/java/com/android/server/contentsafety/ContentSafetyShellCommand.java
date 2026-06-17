@@ -47,6 +47,7 @@ final class ContentSafetyShellCommand extends ShellCommand {
             case "clear-feature-bundle-map" -> cleanupFeatureBundleMap();
             case "set-service-enabled" -> setServiceEnabled();
             case "clear-feature-enabled-map" -> clearFeatureEnabledMap();
+            case "get-feature-enabled-cached" -> getFeatureEnabledCached();
             default-> handleDefaultCommands(cmd);
         };
     }
@@ -70,6 +71,9 @@ final class ContentSafetyShellCommand extends ShellCommand {
         pw.println("  set-service-enabled Sets the enabled state of the service..");
 
         pw.println("  clear-feature-enabled-map clears the cached featureEnabled map.");
+
+        pw.println("  get-feature-enabled-cached gets the cached value of the settings value of "
+                        + "featureEnabled map.");
     }
 
     private int setServiceEnabled() {
@@ -97,6 +101,15 @@ final class ContentSafetyShellCommand extends ShellCommand {
         mService.clearFeatureEnabledMap();
         out.println("clearFeatureEnabledMap is cleared.");
 
+        return 0;
+    }
+
+    private int getFeatureEnabledCached() {
+        final PrintWriter out = getOutPrintWriter();
+        final int featureId = Integer.parseInt(getNextArg());
+
+        boolean isEnabled = mService.getFeatureEnabledCached(featureId);
+        out.println(isEnabled);
         return 0;
     }
 
