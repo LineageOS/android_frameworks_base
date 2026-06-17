@@ -112,6 +112,11 @@ public final class PrintManagerService extends SystemService {
         mPrintManagerImpl.handleUserStopped(user.getUserIdentifier());
     }
 
+    @Override
+    public boolean isUserSupported(@NonNull TargetUser user) {
+        return user.isFull() || user.isProfile();
+    }
+
     class PrintManagerImpl extends IPrintManager.Stub {
         private static final int BACKGROUND_USER_ID = -10;
 
