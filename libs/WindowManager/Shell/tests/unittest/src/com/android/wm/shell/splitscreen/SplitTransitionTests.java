@@ -187,6 +187,7 @@ public class SplitTransitionTests extends ShellTestCase {
         MockitoAnnotations.initMocks(this);
         mDesktopState = new FakeDesktopState();
         doReturn(mMainExecutor).when(mTransitions).getMainExecutor();
+        doReturn(mContext).when(mTransitions).getContext();
         doReturn(mock(SurfaceControl.Transaction.class)).when(mTransactionPool).acquire();
         doReturn(mock(WindowContainerToken.class))
                 .when(mRootDisplayAreaOrganizer).getDisplayTokenForDisplay(anyInt());
