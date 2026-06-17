@@ -40,6 +40,13 @@ public final class CatchAllDestinationSpec extends DestinationSpec {
 
     public static final CatchAllDestinationSpec INSTANCE = new CatchAllDestinationSpec();
 
+    private static final InsightRule VALIDATION_RULE = isAnyOf(
+            isClass(DisplayInsight.class),
+            isClass(ActionableInsight.class),
+            isListOfAnyOf(
+                    isClass(DisplayInsight.class),
+                    isClass(ActionableInsight.class)));
+
     private CatchAllDestinationSpec() {
         super(DESTINATION_SPEC_TYPE_CATCH_ALL);
     }
@@ -50,21 +57,6 @@ public final class CatchAllDestinationSpec extends DestinationSpec {
      */
     @Override
     public boolean validate(@NonNull ContextInsight insight) {
-        if (insight instanceof DisplayInsight) return true;
-        if (insight instanceof ActionableInsight) return true;
-        if (insight instanceof ListInsight listInsight) {
-            for (ContextInsight child : listInsight.getInsights()) {
-                // Make sure each child is a DisplayInsight or ActionableInsight
-                if (child instanceof DisplayInsight) continue;
-                if (child instanceof ActionableInsight) continue;
-                return false;
-            }
-
-            // All children are valid.
-            return true;
-        }
-
-        // Some check failed.
-        return false;
+        return VALIDATION_RULE.validate(insight);
     }
 }
