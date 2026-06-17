@@ -23,6 +23,7 @@ import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.app.KeyguardManager;
+import android.companion.DeviceId;
 import android.content.pm.Signature;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -38,6 +39,8 @@ import java.util.Objects;
 @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
 public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
+    private final DeviceId mDeviceId;
+
     private final boolean mIsDeviceSecure;
     private final boolean mIsDeviceLocked;
     private final Instant mTimestamp;
@@ -45,9 +48,10 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     private final boolean mCallingPackageWasInForeground;
 
     /** See {@link CrossDeviceAuthenticatedMessage.Builder}. */
-    private CrossDeviceAuthenticatedMessage(boolean isDeviceSecure,
-            boolean isDeviceLocked, @NonNull Instant timestamp,
+    private CrossDeviceAuthenticatedMessage(@NonNull DeviceId deviceId,
+            boolean isDeviceSecure, boolean isDeviceLocked, @NonNull Instant timestamp,
             @NonNull CallingPackage callingPackage, boolean callingPackageWasInForeground) {
+        mDeviceId = Objects.requireNonNull(deviceId);
         mIsDeviceSecure = isDeviceSecure;
         mIsDeviceLocked = isDeviceLocked;
         mTimestamp = Objects.requireNonNull(timestamp);
@@ -56,6 +60,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     }
 
     private CrossDeviceAuthenticatedMessage(@NonNull Parcel in) {
+        mDeviceId = in.readTypedObject(DeviceId.CREATOR);
         mIsDeviceSecure = in.readBoolean();
         mIsDeviceLocked = in.readBoolean();
         mTimestamp = Instant.ofEpochMilli(in.readLong());
@@ -64,7 +69,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
     }
 
     /**
-     * Returns if the source device has a secure lockscreen as defined by
+     * Returns if the source device has a secure lock screen as defined by
      * {@link KeyguardManager#isDeviceSecure()} for the user associated with this request.
      */
     public boolean isDeviceSecure() {
@@ -105,6 +110,14 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
         return mCallingPackageWasInForeground;
     }
 
+    /**
+     * Returns the {@link DeviceId} of the device where the request will be processed.
+     */
+    @NonNull
+    public DeviceId getDeviceId() {
+        return mDeviceId;
+    }
+
 
     @Override
     public int describeContents() {
@@ -113,6 +126,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeTypedObject(mDeviceId, flags);
         dest.writeBoolean(mIsDeviceSecure);
         dest.writeBoolean(mIsDeviceLocked);
         dest.writeLong(mTimestamp.toEpochMilli());
@@ -139,13 +153,15 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
      */
     @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
     public static final class Builder {
+        private final DeviceId mDeviceId;
         private boolean mIsDeviceSecure;
         private boolean mIsDeviceLocked;
         private Instant mTimestamp = Instant.now();
         private CallingPackage mCallingPackage;
         private boolean mCallingPackageWasInForeground;
 
-        public Builder() {
+        public Builder(@NonNull DeviceId deviceId) {
+            mDeviceId = Objects.requireNonNull(deviceId);
         }
 
 
@@ -200,7 +216,7 @@ public final class CrossDeviceAuthenticatedMessage implements Parcelable {
          */
         @NonNull
         public CrossDeviceAuthenticatedMessage build() {
-            return new CrossDeviceAuthenticatedMessage(mIsDeviceSecure, mIsDeviceLocked,
+            return new CrossDeviceAuthenticatedMessage(mDeviceId, mIsDeviceSecure, mIsDeviceLocked,
                     mTimestamp, mCallingPackage, mCallingPackageWasInForeground);
         }
     }

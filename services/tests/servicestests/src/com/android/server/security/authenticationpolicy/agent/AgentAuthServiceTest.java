@@ -88,6 +88,8 @@ public class AgentAuthServiceTest {
     private static final int USER_ID = 10;
     private static final Signature TEST_SIGNATURE = new Signature(new byte[]{1, 2, 3});
     private static final long AUTH_INTERVAL = TimeUnit.SECONDS.toMillis(10);
+    private static final DeviceId TEST_DEVICE_ID =
+            new DeviceId.Builder().setCustomId("123").build();
 
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();
 
@@ -152,6 +154,7 @@ public class AgentAuthServiceTest {
                 new AssociationInfo.Builder(123, USER_ID, TEST_PACKAGE)
                     .setDisplayName("test-device")
                     .setRemoteAiAgentSupported(true)
+                    .setDeviceId(TEST_DEVICE_ID)
                     .build();
         when(mMockCDMService.getAllAssociationsForUser(USER_ID))
                 .thenReturn(List.of(associationInfo));
@@ -347,14 +350,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(deviceId)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(info.getTimestamp())
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         mService.parseCrossDeviceAuthenticationRequest(result, TEST_PACKAGE, parseCallback);
         mTestableLooper.processAllMessages();
@@ -553,14 +556,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
@@ -627,14 +630,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
@@ -704,14 +707,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
@@ -752,14 +755,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         TEST_PACKAGE, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(false)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();
@@ -949,14 +952,14 @@ public class AgentAuthServiceTest {
                 new CrossDeviceAuthenticatedMessage.CallingPackage(
                         renamedPackage, List.of(TEST_SIGNATURE));
         final CrossDeviceAuthenticatedMessage expectedMsg =
-                new CrossDeviceAuthenticatedMessage.Builder()
+                new CrossDeviceAuthenticatedMessage.Builder(TEST_DEVICE_ID)
                     .setCallingPackage(callingPackage)
                     .setWasCallingPackageInForeground(true)
                     .setTimestamp(Instant.now(mClock))
                     .setDeviceSecure(true)
                     .setDeviceLocked(false)
                     .build();
-        when(mParser.toMessage(any())).thenReturn(expectedMsg);
+        when(mParser.toMessage(any(), any())).thenReturn(expectedMsg);
 
         final TestParseCrossDeviceAuthenticationCallback callback =
                 new TestParseCrossDeviceAuthenticationCallback();

@@ -23,6 +23,7 @@ import android.os.UserHandle;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.companion.DeviceId;
 import android.content.pm.Signature;
 import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
 import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
@@ -328,8 +329,9 @@ public class CrossDeviceAuthenticatedMessageParser {
 
     /** Maps the internal message type into the public CrossDeviceAuthenticatedMessage. */
     public CrossDeviceAuthenticatedMessage toMessage(
-            @NonNull CrossDeviceAuthenticationSourceDeviceInfo internalPayload) {
-        return new CrossDeviceAuthenticatedMessage.Builder()
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo internalPayload,
+            @NonNull DeviceId deviceId) {
+        return new CrossDeviceAuthenticatedMessage.Builder(deviceId)
                 .setDeviceSecure(internalPayload.isDeviceSecure())
                 .setDeviceLocked(internalPayload.isDeviceLocked())
                 .setTimestamp(internalPayload.getTimestamp())

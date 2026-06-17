@@ -470,11 +470,25 @@ public class AgentAuthService implements AgentAuthServiceInternal {
         // device specific checks
         verifyDeviceStateOrThrow(request);
 
+        // resolve DeviceId for the association
+        final Key key = request.getKey();
+        if (!key.isRemote()) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                    "Unsupported session source type");
+        }
+        final DeviceId deviceId = mAgentMonitor.getDeviceIdForAssociation(key.getId());
+        if (deviceId == null) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_UNAUTHORIZED,
+                    "Failed to resolve device ID for association " + key.getId());
+        }
+
         // remove request if no errors where thrown
         mAgentSessionList.removeRequest(request);
 
         // return public facing message on success
-        return mPayloadHelper.toMessage(payload);
+        return mPayloadHelper.toMessage(payload, deviceId);
     }
 
     private void verifyPackageAndSignaturesOrThrow(
