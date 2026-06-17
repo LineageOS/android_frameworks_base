@@ -2203,6 +2203,7 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         mSuspendPackageHelper = new SuspendPackageHelper(this, mInjector, mBroadcastHelper,
                 mProtectedPackages);
         mAppLockPackageHelper = new AppLockPackageHelper(mContext, this, mBroadcastHelper);
+        AppLockPackageHelper.initializeAppLockSupportedState(mContext, this);
         mDistractingPackageHelper = new DistractingPackageHelper(this, mBroadcastHelper,
                 mSuspendPackageHelper);
         mStorageEventHelper = new StorageEventHelper(this, mDeletePackageHelper,

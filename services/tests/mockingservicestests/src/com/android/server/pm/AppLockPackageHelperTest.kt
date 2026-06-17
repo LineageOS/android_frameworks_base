@@ -21,6 +21,7 @@ import android.app.supervision.SupervisionManagerInternal
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Resources
 import android.content.pm.FeatureInfo
 import android.content.pm.PackageManager
 import android.content.pm.Signature
@@ -87,11 +88,12 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     private val mockPackageUserStateInternal2: PackageUserStateInternal = mock()
     private val mockAndroidPackage: AndroidPackageInternal = mock()
     private val mockAndroidPackage2: AndroidPackageInternal = mock()
-    private var availableFeatures = ArrayMap<String, FeatureInfo>(1)
 
     val userInfo: UserInfo = mock()
     val smInternal: SupervisionManagerInternal = mock()
     val dpmInternal: DevicePolicyManagerInternal = mock()
+    val mockContext: Context = mock()
+    val mockResources: Resources = mock()
 
     @Before
     @Throws(Exception::class)
@@ -104,6 +106,11 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
         appLockPackageHelper =
             AppLockPackageHelper(instrumentation.context, pms, broadcastHelper, testInjector)
+        whenever(mockContext.resources).thenReturn(mockResources)
+        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
+            .thenReturn(true)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
+
         whenever(mockSnapshot.getPackageStateInternal(eq(EXEMPT_PACKAGE_NAME)))
             .thenReturn(mockPackageStateInternal1)
         whenever(mockSnapshot.getPackageStateInternal(eq(TEST_PACKAGE_NAME)))
@@ -123,7 +130,6 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         whenever(mockAndroidPackage.activities).thenReturn(activities)
         whenever(rule.mocks().systemConfig.appLockExemptPackages).thenReturn(
             ArraySet<String>().apply { add(EXEMPT_PACKAGE_NAME) })
-        whenever(rule.mocks().systemConfig.availableFeatures).thenReturn(availableFeatures)
         whenever(userInfo.isFull).thenReturn(true)
         whenever(smInternal.isSupervisionEnabledForUser(anyInt())).thenReturn(false)
         whenever(rule.mocks().userManagerInternal.getUserInfo(TEST_USER_ID_1))
@@ -138,10 +144,6 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
             .thenReturn(dpmInternal)
     }
 
-    @After
-    fun tearDown() {
-        availableFeatures.clear()
-    }
 
     @Test
     fun getAppLockEnabledPackages_returnsAppLockEnabledPackages() {
@@ -617,8 +619,46 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
     }
 
     @Test
+    fun initializeAppLockSupportedState_configDisabled_setsFalse() {
+        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
+            .thenReturn(false)
+        whenever(pms.hasSystemFeature(any(), anyInt())).thenReturn(false)
+
+        appLockPackageHelper =
+            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
+
+        assertThat(
+            AppLockPackageHelper.isAppLockSupported(
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
+            )
+        ).isFalse()
+    }
+
+    @Test
+    fun initializeAppLockSupportedState_resourceNotFound_defaultsToFalse() {
+        whenever(mockResources.getBoolean(com.android.internal.R.bool.config_enableAppLock))
+            .thenThrow(Resources.NotFoundException())
+        whenever(pms.hasSystemFeature(any(), anyInt())).thenReturn(false)
+
+        appLockPackageHelper =
+            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
+
+        assertThat(
+            AppLockPackageHelper.isAppLockSupported(
+                TEST_PACKAGE_NAME, TEST_USER_ID_1, activities
+            )
+        ).isFalse()
+    }
+
+    @Test
     fun isAppLockSupported_onWatch_false() {
-        addSystemConfigFeature(PackageManager.FEATURE_WATCH)
+        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_WATCH), anyInt())).thenReturn(true)
+
+        appLockPackageHelper =
+            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
@@ -629,7 +669,12 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     fun isAppLockSupported_onAutomotive_false() {
-        addSystemConfigFeature(PackageManager.FEATURE_AUTOMOTIVE)
+        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_AUTOMOTIVE), anyInt()))
+            .thenReturn(true)
+
+        appLockPackageHelper =
+            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
@@ -640,7 +685,12 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
 
     @Test
     fun isAppLockSupported_onTV_false() {
-        addSystemConfigFeature(PackageManager.FEATURE_LEANBACK)
+        whenever(pms.hasSystemFeature(eq(PackageManager.FEATURE_LEANBACK), anyInt()))
+            .thenReturn(true)
+
+        appLockPackageHelper =
+            AppLockPackageHelper(mockContext, pms, broadcastHelper, testInjector)
+        AppLockPackageHelper.initializeAppLockSupportedState(mockContext, pms)
 
         assertThat(
             AppLockPackageHelper.isAppLockSupported(
@@ -997,10 +1047,6 @@ class AppLockPackageHelperTest : PackageHelperTestBase() {
         assertThat(cachedPackages).isNull()
     }
 
-
-    private fun addSystemConfigFeature(feature: String) {
-        availableFeatures.put(feature, FeatureInfo())
-    }
 
     private fun setupTestForSetPackageAppLockEnabled(
         deviceSecure: Boolean,

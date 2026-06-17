@@ -1611,6 +1611,13 @@
     <!-- The help URL about the App Lock feature. -->
     <string name="config_appLockHelpLink" translatable="false"></string>
 
+    <!-- Whether the App Lock feature should be enabled.
+         When true, allows users to enable App Lock on individual apps, requiring authentication
+         using device credentials (e.g. PIN, pattern, or password) or Class 3 biometrics to access
+         them. App Lock provides an extra layer of security for sensitive apps.
+     -->
+    <bool name="config_enableAppLock">true</bool>
+
     <!-- Control the behavior when the user long presses the home button.
             0 - Nothing
             1 - Launch all apps intent
