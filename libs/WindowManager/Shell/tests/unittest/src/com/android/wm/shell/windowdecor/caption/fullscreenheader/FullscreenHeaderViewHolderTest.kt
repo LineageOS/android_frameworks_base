@@ -34,9 +34,11 @@ import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.windowdecor.WindowDecorLinearLayout
 import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.caption.OccludingElement
 import com.android.wm.shell.windowdecor.caption.util.HeaderDimensions
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.DrawableInsets
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -202,6 +204,90 @@ class FullscreenHeaderViewHolderTest : ShellTestCase() {
 
         // Verify onMinimize IS called
         verify(mockWindowDecorationActions).onMinimize(mockTaskInfo)
+    }
+
+    @Test
+    fun getOccludingElements_ltr_returnsStartAndEndOccludingElements() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val openMenuButton = viewHolder.rootView.requireViewById<View>(R.id.open_menu_button)
+        val exitFullscreenButtonView =
+            viewHolder.rootView.requireViewById<View>(R.id.exit_fullscreen_button_view)
+
+        // Set LTR layout direction
+        setIsRtl(false)
+
+        // Mock layout dimensions: width = 1000
+        viewHolder.rootView.left = 0
+        viewHolder.rootView.right = 1000
+        openMenuButton.left = 10
+        openMenuButton.right = 150
+        exitFullscreenButtonView.left = 850
+        exitFullscreenButtonView.right = 900
+
+        val elements = viewHolder.getOccludingElements()
+
+        assertEquals(2, elements.size)
+        assertEquals(OccludingElement(150, OccludingElement.Alignment.START), elements[0])
+        assertEquals(OccludingElement(150, OccludingElement.Alignment.END), elements[1])
+    }
+
+    @Test
+    fun getOccludingElements_rtl_returnsStartAndEndOccludingElements() {
+        val viewHolder = createViewHolder()
+        viewHolder.bindData(
+            FullscreenHeaderViewHolder.HeaderData(
+                taskInfo = mockTaskInfo,
+                hasGlobalFocus = true,
+                enableMaximizeLongClick = true,
+                isCaptionVisible = true,
+            )
+        )
+
+        val openMenuButton = viewHolder.rootView.requireViewById<View>(R.id.open_menu_button)
+        val exitFullscreenButtonView =
+            viewHolder.rootView.requireViewById<View>(R.id.exit_fullscreen_button_view)
+
+        // Set RTL layout direction
+        setIsRtl(true)
+
+        // Mock layout dimensions in RTL: width = 1000
+        viewHolder.rootView.left = 0
+        viewHolder.rootView.right = 1000
+        openMenuButton.left = 850
+        openMenuButton.right = 990
+        exitFullscreenButtonView.left = 10
+        exitFullscreenButtonView.right = 150
+
+        val elements = viewHolder.getOccludingElements()
+
+        assertEquals(2, elements.size)
+        // start element width (RTL right side): 1000 - 850 = 150
+        assertEquals(OccludingElement(150, OccludingElement.Alignment.START), elements[0])
+        // end element width (RTL left side): leftMostRightButton.right = 150
+        assertEquals(OccludingElement(150, OccludingElement.Alignment.END), elements[1])
+    }
+
+    private fun setIsRtl(isRtl: Boolean) {
+        mContext.orCreateTestableResources.overrideConfiguration(
+            mContext.resources.configuration.apply {
+                setLayoutDirection(
+                    if (isRtl) {
+                        Locale("ar", "EG")
+                    } else {
+                        Locale.US
+                    }
+                )
+            }
+        )
     }
 
     private fun createViewHolder() =
