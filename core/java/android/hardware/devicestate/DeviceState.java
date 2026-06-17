@@ -30,6 +30,7 @@ import android.hardware.devicestate.feature.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.ArraySet;
+import android.view.Display;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -174,7 +175,7 @@ public final class DeviceState {
     /**
      * Property that indicates that a laptop device is currently in a fully closed configuration.
      *
-     * This property, {@link #PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_OPEN} and
+     * This property, {@link #PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN} and
      * {@link #PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE} are mutually exclusive.
      */
     @FlaggedApi(Flags.FLAG_DESKTOP_DEVICE_STATE_PROPERTY_API)
