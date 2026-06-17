@@ -74,7 +74,6 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransition
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.DismissAction;
 import com.android.systemui.keyguard.shared.model.KeyguardDone;
-import com.android.systemui.keyguard.shared.model.TransitionStep;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.navigationbar.TaskbarDelegate;
 import com.android.systemui.navigationbar.views.NavigationBarView;
@@ -106,8 +105,6 @@ import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.kotlin.JavaAdapter;
 
 import dagger.Lazy;
-
-import kotlin.Unit;
 
 import kotlinx.coroutines.CoroutineDispatcher;
 import kotlinx.coroutines.Job;
@@ -171,8 +168,6 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     private final DismissCallbackRegistry mDismissCallbackRegistry;
     private final CommunalSceneInteractor mCommunalSceneInteractor;
 
-    private Job mListenForAlternateBouncerTransitionSteps = null;
-    private Job mListenForKeyguardAuthenticatedBiometricsHandled = null;
     private Job mListenForCanShowAlternateBouncer = null;
 
     // Local cache of expansion events, to avoid duplicates
@@ -501,14 +496,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
             mDockManager.addListener(mDockEventListener);
             mIsDocked = mDockManager.isDocked();
         }
-        if (mListenForAlternateBouncerTransitionSteps != null) {
-            mListenForAlternateBouncerTransitionSteps.cancel(null);
-        }
-        mListenForAlternateBouncerTransitionSteps = null;
-        if (mListenForKeyguardAuthenticatedBiometricsHandled != null) {
-            mListenForKeyguardAuthenticatedBiometricsHandled.cancel(null);
-        }
-        mListenForKeyguardAuthenticatedBiometricsHandled = null;
+
         if (mListenForCanShowAlternateBouncer != null) {
             mListenForCanShowAlternateBouncer.cancel(null);
         }
@@ -579,24 +567,6 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
             mPrimaryBouncerInteractor.notifyKeyguardAuthenticatedBiometrics(true);
             mKeyguardDismissTransitionInteractor.startDismissKeyguardTransition(
                     "SBKVM#onSecureLockDeviceBiometricAuthComplete");
-        }
-    }
-
-    @VisibleForTesting
-    void consumeFromAlternateBouncerTransitionSteps(TransitionStep step) {
-        SceneContainerFlag.assertInLegacyMode();
-        hideAlternateBouncer(/* updateScrim */ false, /* clearDismissAction */ false);
-    }
-
-    /**
-     * Required without fix for b/328643370: missing AlternateBouncer (when occluded) => Gone
-     * transition.
-     */
-    @VisibleForTesting
-    void consumeKeyguardAuthenticatedBiometricsHandled(Unit handled) {
-        SceneContainerFlag.assertInLegacyMode();
-        if (mAlternateBouncerInteractor.isVisibleState()) {
-            hideAlternateBouncer(/* updateScrim */ false, /* clearDismissAction */ false);
         }
     }
 
