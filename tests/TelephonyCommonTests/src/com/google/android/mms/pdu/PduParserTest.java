@@ -53,6 +53,79 @@ public class PduParserTest {
     }
 
     @Test
+    @SmallTest
+    public void testParse_invalidContentTypeIndex_doesNotThrowAIOOBE() {
+        byte[] pduData = new byte[] {
+            // Headers (Send-Req)
+            (byte) 0x8C, (byte) 0x80, // Message-Type: Send-Req
+            (byte) 0x98, (byte) '1', (byte) '2', (byte) '3', (byte) 0x00, // Transaction-ID: "123"
+            (byte) 0x8D, (byte) 0x90, // MMS-Version: 1.0
+            (byte) 0x89, (byte) 0x01, (byte) 0x81, // From: insert-address-token
+            (byte) 0x84, (byte) 0xD3, // Content-Type: index 83 (invalid, max is 82)
+        };
+
+        PduParser parser = new PduParser(pduData, false);
+        try {
+            parser.parse();
+        } catch (ArrayIndexOutOfBoundsException e) {
+            org.junit.Assert.fail("Should not throw ArrayIndexOutOfBoundsException");
+        }
+    }
+
+    @Test
+    @SmallTest
+    public void testParse_elementDescriptorWithParams_doesNotThrowNPE() {
+        byte[] pduData = new byte[] {
+            // Headers (Send-Req)
+            (byte) 0x8C, (byte) 0x80, // Message-Type: Send-Req
+            (byte) 0x98, (byte) '1', (byte) '2', (byte) '3', (byte) 0x00, // Transaction-ID: "123"
+            (byte) 0x8D, (byte) 0x90, // MMS-Version: 1.0
+            (byte) 0x89, (byte) 0x01, (byte) 0x81, // From: insert-address-token
+            (byte) 0x84, (byte) 0xA3, // Content-Type: multipart/mixed
+
+            // ELEMENT_DESCRIPTOR (which passes null map)
+            (byte) 0xB2,
+            (byte) 0x03, // Value-length
+            (byte) 0xA3, // Media-type: multipart/mixed
+            (byte) 0x83, // Parameter: P_TYPE
+            (byte) 0x80, // Parameter value: index 0
+        };
+
+        PduParser parser = new PduParser(pduData, false);
+        try {
+            parser.parse();
+        } catch (NullPointerException e) {
+            org.junit.Assert.fail("Should not throw NullPointerException");
+        }
+    }
+
+    @Test
+    @SmallTest
+    public void testParse_emptyCharset_doesNotThrowNPE() {
+        byte[] pduData = new byte[] {
+            // Headers (Send-Req)
+            (byte) 0x8C, (byte) 0x80, // Message-Type: Send-Req
+            (byte) 0x98, (byte) '1', (byte) '2', (byte) '3', (byte) 0x00, // Transaction-ID: "123"
+            (byte) 0x8D, (byte) 0x90, // MMS-Version: 1.0
+            (byte) 0x89, (byte) 0x01, (byte) 0x81, // From: insert-address-token
+            (byte) 0x84, // Content-Type
+            // Value for Content-Type (with parameters)
+            (byte) 0x03, // Value-length
+            (byte) 0xA3, // Media-type: multipart/mixed
+            (byte) 0x81, // Parameter: P_CHARSET
+            (byte) 0x00, // Parameter value: empty string
+        };
+
+        PduParser parser = new PduParser(pduData, false);
+        try {
+            parser.parse();
+        } catch (NullPointerException e) {
+            org.junit.Assert.fail("Should not throw NullPointerException");
+        }
+    }
+
+    @Test
+    @SmallTest
     public void testPduParserUnderflowOOM() {
         // CONTENT_TYPE (0x84), LENGTH_QUOTE (0x1F), uintvar for Integer.MIN_VALUE, well-known type (0x83)
         byte[] pdu = new byte[] {
