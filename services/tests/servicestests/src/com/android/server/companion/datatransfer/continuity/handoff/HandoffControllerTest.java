@@ -26,6 +26,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.companion.AssociationInfo;
+import android.companion.CompanionDeviceManager;
 import android.companion.datatransfer.continuity.TaskContinuityManager;
 import android.platform.test.annotations.Presubmit;
 
@@ -276,6 +277,35 @@ public class HandoffControllerTest extends TaskContinuityTest {
                                 USER_ID,
                                 associationInfo.getId(),
                                 associationInfo.getDisplayName().toString(),
+                                remoteTaskInfo)));
+    }
+
+    @Test
+    public void onTaskStackBroadcastMessageReceived_nullDisplayName_doesNotCrash() {
+        FakeRemoteTaskListener fakeRemoteTaskListener = new FakeRemoteTaskListener();
+        mHandoffController.registerTaskListener(fakeRemoteTaskListener);
+        String packageName = "package_name";
+        // Create association with null display name, but with a MAC address to satisfy builder validation
+        AssociationInfo associationInfo = new AssociationInfo.Builder(1, USER_ID, COMPANION_APP_PACKAGE_NAME)
+                .setDisplayName(null)
+                .setDeviceMacAddress(android.net.MacAddress.fromString("00:01:02:03:04:05"))
+                .setSystemDataSyncFlags(CompanionDeviceManager.FLAG_TASK_CONTINUITY)
+                .build();
+        when(mMockTaskContinuityMessenger.getAssociationInfo(associationInfo.getId()))
+                .thenReturn(associationInfo);
+        setApplicationInfo(packageName, "label");
+        RemoteTaskInfo remoteTaskInfo =
+                new RemoteTaskInfo(1, packageName, true, 100, new HandoffOptions(true, false));
+        mHandoffController.onTaskStackBroadcastMessageReceived(
+                associationInfo.getId(), new TaskStackBroadcastMessage(List.of(remoteTaskInfo)));
+        fakeRemoteTaskListener.verifyListenerEvents(
+                List.of(),
+                List.of(
+                        RemoteTaskFactory.create(
+                                mMockPackageManager,
+                                USER_ID,
+                                associationInfo.getId(),
+                                "",
                                 remoteTaskInfo)));
     }
 

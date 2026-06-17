@@ -208,12 +208,13 @@ public class HandoffController extends FeatureController {
             List<RemoteTask> remoteTasks = new ArrayList<>();
             for (RemoteTaskInfo taskInfo :
                     Objects.requireNonNull(taskStackBroadcastMessage).remoteTasks()) {
+                CharSequence displayName = associationInfo.getDisplayName();
                 RemoteTask remoteTask =
                         RemoteTaskFactory.create(
                                 mContext.getPackageManager(),
                                 mUserId,
                                 associationInfo.getId(),
-                                associationInfo.getDisplayName().toString(),
+                                displayName != null ? displayName.toString() : "",
                                 taskInfo);
                 if (remoteTask != null) {
                     remoteTasks.add(remoteTask);
