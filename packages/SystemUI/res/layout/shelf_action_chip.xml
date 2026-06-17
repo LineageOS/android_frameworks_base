@@ -16,13 +16,13 @@
   -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:theme="@android:style/Theme.DeviceDefault.DayNight"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:paddingVertical="@dimen/overlay_action_chip_padding_vertical"
     android:gravity="center"
+    android:animateLayoutChanges="true"
     android:background="@drawable/shelf_action_chip_background"
     android:focusable="true"
     >

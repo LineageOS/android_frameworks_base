@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenshot.ui.binder
 
+import android.animation.LayoutTransition
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Matrix
@@ -72,9 +73,13 @@ constructor(private val buttonViewBinder: ActionButtonViewBinder) {
         previewView.clipToOutline = true
         previewViewBlur.clipToOutline = true
         val actionsContainer: LinearLayout = view.requireViewById(R.id.screenshot_actions)
+        val actionsContainerBackground: FrameLayout =
+            view.requireViewById(R.id.actions_container_background)
         val scrollingScrim: ImageView = view.requireViewById(R.id.screenshot_scrolling_scrim)
         val scrollablePreview: ImageView = view.requireViewById(R.id.screenshot_scrollable_preview)
         val badgeView = view.requireViewById<ImageView>(R.id.screenshot_badge)
+
+        actionsContainerBackground.layoutTransition.enableTransitionType(LayoutTransition.CHANGING)
 
         // use immediate dispatcher to ensure screenshot bitmap is set before animation
         view.repeatWhenAttached(Dispatchers.Main.immediate) {
@@ -202,6 +207,9 @@ constructor(private val buttonViewBinder: ActionButtonViewBinder) {
                 // mean that the new action must be inserted here.
                 val actionButton =
                     layoutInflater.inflate(R.layout.shelf_action_chip, actionsContainer, false)
+                (actionButton as ViewGroup)
+                    .layoutTransition
+                    .enableTransitionType(LayoutTransition.CHANGING)
                 actionsContainer.addView(actionButton, index)
                 buttonViewBinder.bind(actionButton, action)
             }
