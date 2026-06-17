@@ -2,6 +2,12 @@
   "imports": [
     {
       "path": "frameworks/base/services/tests/InputMethodSystemServerTests"
+    },
+    {
+      "path": "frameworks/base/core/tests/InputMethodCoreTests"
+    },
+    {
+      "path": "frameworks/base/tests/InputMethodIntegrationTests"
     }
   ],
   "presubmit": [
