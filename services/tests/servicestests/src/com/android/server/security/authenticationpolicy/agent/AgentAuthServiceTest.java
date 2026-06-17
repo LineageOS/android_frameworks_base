@@ -309,7 +309,7 @@ public class AgentAuthServiceTest {
     }
 
     @Test
-    public void testCreateTestRequest_success() throws Exception {
+    public void testCreateTestRequest_local_success() throws Exception {
         final CrossDeviceAuthenticationSourceDeviceInfo info =
                 createDeviceBuilder()
                     .setPackageName(TEST_PACKAGE)
@@ -330,8 +330,11 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
+
+        // Verify that the message was NOT sent to the remote device
+        verify(mMockCDMService, never()).sendMessage(anyInt(), any(), any());
 
         final byte[] result = callback.awaitOutcome();
         assertThat(result).isEqualTo(info.getUuidBytes());
@@ -361,6 +364,43 @@ public class AgentAuthServiceTest {
     }
 
     @Test
+    public void testCreateTestRequest_remote_success() throws Exception {
+        final CrossDeviceAuthenticationSourceDeviceInfo info =
+                createDeviceBuilder()
+                    .setPackageName(TEST_PACKAGE)
+                    .setWasCallingPackageInForeground(true)
+                    .setTimestamp(Instant.now(mClock))
+                    .build();
+        final byte[] expectedPayload = new byte[]{1, 2, 3};
+        when(mParser.serializeSimulatedDeviceState(eq(info))).thenReturn(expectedPayload);
+
+        final DeviceId deviceId = new DeviceId.Builder().setCustomId("123").build();
+        final TestCreateCrossDeviceAuthenticationCallback callback =
+                new TestCreateCrossDeviceAuthenticationCallback();
+
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, true, callback);
+        mTestableLooper.processAllMessages();
+
+        // Verify that the message was sent to the remote device via CDMAgentMonitor
+        verify(mMockCDMService).sendMessage(
+                eq(CompanionDeviceManager.MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION),
+                eq(expectedPayload),
+                eq(new int[]{ 123 })
+        );
+
+        final byte[] result = callback.awaitOutcome();
+        assertThat(result).isEqualTo(info.getUuidBytes());
+
+        // Verify that the session was NOT cached locally
+        final TestParseCrossDeviceAuthenticationCallback parseCallback =
+                new TestParseCrossDeviceAuthenticationCallback();
+        mService.parseCrossDeviceAuthenticationRequest(result, TEST_PACKAGE, parseCallback);
+        mTestableLooper.processAllMessages();
+
+        assertThrows(CrossDeviceAuthenticationException.class, () -> parseCallback.awaitOutcome());
+    }
+
+    @Test
     public void testCreateTestRequest_withoutPermission_throwsSecurityException() throws Exception {
         org.mockito.Mockito.doThrow(new SecurityException("TEST_BIOMETRIC permission required"))
                 .when(mMockContext).enforceCallingOrSelfPermission(
@@ -371,7 +411,7 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(
@@ -391,7 +431,7 @@ public class AgentAuthServiceTest {
         final TestCreateCrossDeviceAuthenticationCallback callback =
                 new TestCreateCrossDeviceAuthenticationCallback();
 
-        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, callback);
+        mService.createTestCrossDeviceAuthenticationRequest(info, deviceId, false, callback);
         mTestableLooper.processAllMessages();
 
         final CrossDeviceAuthenticationException exception = assertThrows(

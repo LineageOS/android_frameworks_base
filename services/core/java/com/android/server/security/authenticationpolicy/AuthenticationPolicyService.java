@@ -788,12 +788,13 @@ public class AuthenticationPolicyService extends SystemService {
         public void createTestCrossDeviceAuthenticationRequest(
                 CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
                 DeviceId deviceId,
+                boolean shouldSendToRemote,
                 ICreateCrossDeviceAuthenticationCallback callback) {
             createTestCrossDeviceAuthenticationRequest_enforcePermission();
 
             if (mAgentAuthService != null) {
                 mAgentAuthService.createTestCrossDeviceAuthenticationRequest(
-                        deviceProps, deviceId, callback);
+                        deviceProps, deviceId, shouldSendToRemote, callback);
             } else {
                 try {
                     callback.onError(CrossDeviceAuthenticationException.ERROR_UNKNOWN,

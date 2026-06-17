@@ -171,8 +171,35 @@ public class CDMAgentMonitor {
                     "No companion association found for remote device: " + deviceId);
         }
 
+        sendPayloadOrQueueTransport(association.getId(), payload);
+    }
+
+    /**
+     * Sends a cross-device payload to the remote device associated with the given associationId,
+     * queuing if transport is detached.
+     */
+    public void sendInitiateAuthMessage(int associationId, @NonNull byte[] payload)
+            throws CrossDeviceAuthenticationException {
+        Slog.v(TAG, "sendInitiateAuthMessage: assocId=" + associationId);
+
+        AssociationInfo association = null;
+        for (AssociationInfo ai : mDeviceManager.getAllAssociations(mUserId)) {
+             if (ai.getId() == associationId) {
+                 association = ai;
+                 break;
+             }
+        }
+        if (association == null) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "No companion association found for ID: " + associationId);
+        }
+
+        sendPayloadOrQueueTransport(associationId, payload);
+    }
+
+    private void sendPayloadOrQueueTransport(int associationId, @NonNull byte[] payload) {
         postIfNeeded(() -> {
-            final int associationId = association.getId();
             final boolean transportReady = mAttachedTransports.contains(associationId)
                     || mDeviceManager.isSystemDataTransportAttached(associationId);
 
