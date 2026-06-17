@@ -1082,17 +1082,16 @@ public final class TvInteractiveAppManager {
                 }
             }
 
-                    @Override
-                    public void onOperatorAppPackageStatus(String iAppServiceId,
-                            OperatorAppServiceInfo opAppInfo, int status, Bundle extra) {
-                        synchronized (mLock) {
-                            for (TvInteractiveAppCallbackRecord record : mCallbackRecords) {
-                                record.postOperatorAppPackageStatus(iAppServiceId, opAppInfo,
-                                        status, extra);
-                            }
-                        }
+            @Override
+            public void onOperatorAppPackageStatus(String iAppServiceId,
+                    OperatorAppServiceInfo opAppInfo, int status, Bundle extra) {
+                synchronized (mLock) {
+                    for (TvInteractiveAppCallbackRecord record : mCallbackRecords) {
+                        record.postOperatorAppPackageStatus(iAppServiceId, opAppInfo,
+                                status, extra);
                     }
-
+                }
+            }
         };
         try {
             if (mService != null) {

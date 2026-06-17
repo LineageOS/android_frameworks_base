@@ -105,6 +105,19 @@ public class TvInteractiveAppManagerService extends SystemService {
             "android.media.tv.interactive.AppLinkInfo.ClassName";
     private static final String METADATA_URI =
             "android.media.tv.interactive.AppLinkInfo.Uri";
+    private static final String ACTION_SEARCH_OPERATOR_APP = "searchOperatorApp";
+    private static final String ACTION_CANCEL_ONGOING_OPERATOR_APP_PACKAGE_OPERATION =
+            "cancelOngoingOperatorAppPackageOperation";
+    private static final String ACTION_UPDATE_OPERATOR_APP = "updateOperatorApp";
+    private static final String ACTION_INSTALL_OPERATOR_APP = "installOperatorApp";
+    private static final String ACTION_UNINSTALL_OPERATOR_APP = "uninstallOperatorApp";
+    private static final String ACTION_REQUEST_OPERATOR_APP_PACKAGE_STATUS =
+            "requestOperatorAppPackageStatus";
+    private static final String KEY_ACTION = "action";
+    private static final String KEY_OPAPPINFO = "opAppInfo";
+    private static final String KEY_METHOD = "method";
+    private static final String KEY_EXTRA = "extra";
+    private static final String KEY_LAUNCH_LOCATION = "launchLocation";
     // A global lock.
     private final Object mLock = new Object();
     private final Context mContext;
@@ -3308,6 +3321,19 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in searchOperatorApp", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_SEARCH_OPERATOR_APP);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        request.putInt(KEY_METHOD, method);
+                        request.putBundle(KEY_EXTRA, extra);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -3339,6 +3365,18 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in cancelOngoingOperatorAppPackageOperation", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION,
+                                ACTION_CANCEL_ONGOING_OPERATOR_APP_PACKAGE_OPERATION);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -3433,6 +3471,19 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in updateOperatorApp", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_UPDATE_OPERATOR_APP);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        request.putInt(KEY_METHOD, method);
+                        request.putBundle(KEY_EXTRA, extra);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -3463,6 +3514,17 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in installOperatorApp", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_INSTALL_OPERATOR_APP);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -3494,6 +3556,19 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in uninstallOperatorApp", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_UNINSTALL_OPERATOR_APP);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        request.putInt(KEY_METHOD, method);
+                        request.putString(KEY_LAUNCH_LOCATION, launchLocation);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -3524,6 +3599,17 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slog.e(TAG, "error in requestOperatorAppPackageStatus", e);
                         }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_REQUEST_OPERATOR_APP_PACKAGE_STATUS);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
                     }
                 }
             } finally {
@@ -4043,6 +4129,7 @@ public class TvInteractiveAppManagerService extends SystemService {
         private final String mIAppServiceId;
         private final List<Pair<AppLinkInfo, Boolean>> mPendingAppLinkInfo = new ArrayList<>();
         private final List<Bundle> mPendingAppLinkCommand = new ArrayList<>();
+        private final List<Bundle> mPendingOperatorAppRequests = new ArrayList<>();
 
         private ITvInteractiveAppService mService;
         private ServiceCallback mCallback;
@@ -4061,6 +4148,10 @@ public class TvInteractiveAppManagerService extends SystemService {
 
         private void addPendingAppLinkCommand(Bundle command) {
             mPendingAppLinkCommand.add(command);
+        }
+
+        private void addPendingOperatorAppRequest(Bundle request) {
+            mPendingOperatorAppRequests.add(request);
         }
     }
 
@@ -4154,6 +4245,48 @@ public class TvInteractiveAppManagerService extends SystemService {
                         } catch (RemoteException e) {
                             Slogf.e(TAG, "error in sendAppLinkCommand(" + command
                                     + ") when onServiceConnected", e);
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                    }
+                }
+
+                if (!serviceState.mPendingOperatorAppRequests.isEmpty()) {
+                    for (Iterator<Bundle> it =
+                            serviceState.mPendingOperatorAppRequests.iterator();
+                            it.hasNext(); ) {
+                        Bundle request = it.next();
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            String action = request.getString(KEY_ACTION);
+                            OperatorAppServiceInfo opAppInfo = request.getParcelable(
+                                    KEY_OPAPPINFO, OperatorAppServiceInfo.class);
+                            switch (action) {
+                                case ACTION_SEARCH_OPERATOR_APP ->
+                                    serviceState.mService.searchOperatorApp(
+                                            opAppInfo, request.getInt(KEY_METHOD),
+                                            request.getBundle(KEY_EXTRA));
+                                case ACTION_CANCEL_ONGOING_OPERATOR_APP_PACKAGE_OPERATION ->
+                                    serviceState.mService.cancelOngoingOperatorAppPackageOperation(
+                                            opAppInfo);
+                                case ACTION_UPDATE_OPERATOR_APP ->
+                                    serviceState.mService.updateOperatorApp(
+                                            opAppInfo, request.getInt(KEY_METHOD),
+                                            request.getBundle(KEY_EXTRA));
+                                case ACTION_INSTALL_OPERATOR_APP ->
+                                    serviceState.mService.installOperatorApp(opAppInfo);
+                                case ACTION_UNINSTALL_OPERATOR_APP ->
+                                    serviceState.mService.uninstallOperatorApp(
+                                            opAppInfo, request.getInt(KEY_METHOD),
+                                            request.getString(KEY_LAUNCH_LOCATION));
+                                case ACTION_REQUEST_OPERATOR_APP_PACKAGE_STATUS ->
+                                    serviceState.mService.requestOperatorAppPackageStatus(
+                                            opAppInfo);
+                            }
+                            it.remove();
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "error in pending operator app request when "
+                                    + "onServiceConnected", e);
                         } finally {
                             Binder.restoreCallingIdentity(identity);
                         }
