@@ -6450,16 +6450,11 @@
     <!-- Must be required by {@link android.security.trusttoken.TrustTokenService}
          to ensure that only the system can bind to it.
          <p>Protection level: signature
-         @FlaggedApi(android.security.Flags.FLAG_TALISMAN_SERVICE_API)
          @SystemApi
          @hide -->
-    <permission
-        android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
-        android:protectionLevel="signature"
-        android:featureFlag="android.security.talisman_service_api" />
-    <uses-permission
-        android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
-        android:featureFlag="android.security.talisman_service_api" />
+    <permission android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
+                android:protectionLevel="signature" />
+    <uses-permission android:name="android.permission.BIND_TRUST_TOKEN_SERVICE" />
 
     <!-- @SystemApi Must be required by the RuntimePermissionPresenterService to ensure
          that only the system can bind to it.

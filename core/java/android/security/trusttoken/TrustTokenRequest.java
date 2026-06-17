@@ -16,13 +16,11 @@
 
 package android.security.trusttoken;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.security.Flags;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -48,7 +46,6 @@ import java.util.Objects;
  *
  * <p>Instances of this class are constructed using the {@link Builder}.
  */
-@FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi
 public final class TrustTokenRequest implements Parcelable {
     private final List<byte[]> mAttestation;
@@ -224,7 +221,6 @@ public final class TrustTokenRequest implements Parcelable {
          *
          * @param batchHash the hash of the public keys.
          */
-        @FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
         @NonNull
         public Builder setBatchHash(@NonNull byte[] batchHash) {
             mBatchHash = batchHash;
