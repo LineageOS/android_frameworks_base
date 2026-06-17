@@ -85,6 +85,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -2446,8 +2447,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Window type: keyguard window.
          * In multiuser systems shows on all users' windows.
-         * @removed
          */
+        @RemovedFromApi
         public static final int TYPE_KEYGUARD           = FIRST_SYSTEM_WINDOW+4;
 
         /**
@@ -2524,9 +2525,8 @@ public interface WindowManager extends ViewManager {
         /**
          * Window type: panel that slides out from over the status bar
          * In multiuser systems shows on all users' windows.
-         *
-         * @removed
          */
+        @RemovedFromApi
         public static final int TYPE_STATUS_BAR_PANEL   = FIRST_SYSTEM_WINDOW+14;
 
         /**
@@ -3676,8 +3676,9 @@ public interface WindowManager extends ViewManager {
         /**
          * An internal annotation for flags that can be specified to {@link #softInputMode}.
          *
-         * @removed mistakenly exposed as system-api previously
+         * Removed as was mistakenly exposed as system-api previously.
          */
+        @RemovedFromApi
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = { "SYSTEM_FLAG_" }, value = {
                 SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS,

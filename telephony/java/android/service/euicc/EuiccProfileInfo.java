@@ -19,6 +19,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -45,8 +46,9 @@ public final class EuiccProfileInfo implements Parcelable {
     /**
      * Profile policy rules (bit mask)
      *
-     * @removed mistakenly exposed previously
+     * Removed as was mistakenly exposed previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "POLICY_RULE_" }, value = {
             POLICY_RULE_DO_NOT_DISABLE,
@@ -64,8 +66,9 @@ public final class EuiccProfileInfo implements Parcelable {
     /**
      * Class of the profile
      *
-     * @removed mistakenly exposed previously
+     * Removed as was mistakenly exposed previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PROFILE_CLASS_" }, value = {
             PROFILE_CLASS_TESTING,
@@ -90,8 +93,9 @@ public final class EuiccProfileInfo implements Parcelable {
     /**
      * State of the profile
      *
-     * @removed mistakenly exposed previously
+     * Removed as was mistakenly exposed previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PROFILE_STATE_" }, value = {
             PROFILE_STATE_DISABLED,

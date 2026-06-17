@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.RestrictedForEnvironment;
 import android.annotation.SuppressLint;
@@ -65,8 +66,9 @@ public class PersistentDataBlockManager {
     public static final int FLASH_LOCK_LOCKED = 1;
 
     /**
-     * @removed mistakenly exposed previously
+     * mistakenly exposed previously
      */
+    @RemovedFromApi
     @SystemApi
     @IntDef(prefix = { "FLASH_LOCK_" }, value = {
             FLASH_LOCK_UNKNOWN,

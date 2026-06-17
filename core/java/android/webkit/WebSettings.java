@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -1169,14 +1170,11 @@ public abstract class WebSettings {
      * {@link #setAppCachePath}.
      *
      * @param flag {@code true} if the WebView should enable Application Caches
-     * @deprecated The Application Cache API is deprecated and this method will
-     *             become a no-op on all Android versions once support is
-     *             removed in Chromium. Consider using Service Workers instead.
-     *             See https://web.dev/appcache-removal/ for more information.
-     * @removed The Application Cache API is no longer supported and this method
-     *          is a no-op on WebView 95 and later. Consider using Service Workers
-     *          instead. See https://web.dev/appcache-removal/ for more information.
+     * @deprecated The Application Cache API is deprecated and this method
+     *             is a no-op on WebView 95 and later. Consider using Service Workers
+     *             instead. See https://web.dev/appcache-removal/ for more information.
      */
+    @RemovedFromApi
     @Deprecated
     public void setAppCacheEnabled(boolean flag) {}
 
@@ -1189,14 +1187,11 @@ public abstract class WebSettings {
      * @param appCachePath a String path to the directory containing
      *                     Application Caches files.
      * @see #setAppCacheEnabled
-     * @deprecated The Application Cache API is deprecated and this method will
-     *             become a no-op on all Android versions once support is
-     *             removed in Chromium. Consider using Service Workers instead.
-     *             See https://web.dev/appcache-removal/ for more information.
-     * @removed The Application Cache API is no longer supported and this method
-     *          is a no-op on WebView 95 and later. Consider using Service Workers
-     *          instead. See https://web.dev/appcache-removal/ for more information.
+     * @deprecated The Application Cache API is deprecated and this method
+     *             is a no-op on WebView 95 and later. Consider using Service Workers
+     *             instead. See https://web.dev/appcache-removal/ for more information.
      */
+    @RemovedFromApi
     @Deprecated
     public void setAppCachePath(String appCachePath) {}
 
@@ -1210,8 +1205,8 @@ public abstract class WebSettings {
      *
      * @param appCacheMaxSize the maximum size in bytes
      * @deprecated Quota is managed automatically; this method is a no-op.
-     * @removed Quota is managed automatically; this method is a no-op.
      */
+    @RemovedFromApi
     @Deprecated
     public void setAppCacheMaxSize(long appCacheMaxSize) {}
 

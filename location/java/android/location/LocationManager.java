@@ -32,6 +32,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -580,10 +581,9 @@ public class LocationManager {
 
     /**
      * Set the extra location controller package for location services on the device.
-     *
-     * @removed
      * @deprecated Use {@link #setExtraLocationControllerPackage} instead.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -597,10 +597,9 @@ public class LocationManager {
 
     /**
      * Set whether the extra location controller package is currently enabled on the device.
-     *
-     * @removed
      * @deprecated Use {@link #setExtraLocationControllerPackageEnabled} instead.
      */
+    @RemovedFromApi
     @SystemApi
     @Deprecated
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -1931,8 +1930,8 @@ public class LocationManager {
      * @return true if the given arguments correspond to a provider
      *
      * @deprecated Use {@link #isProviderPackage(String, String, String)} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
@@ -2579,8 +2578,8 @@ public class LocationManager {
     /**
      * No-op method to keep backward-compatibility.
      * @deprecated Use {@link #registerGnssMeasurementsCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public boolean addGpsMeasurementListener(GpsMeasurementsEvent.Listener listener) {
@@ -2590,8 +2589,8 @@ public class LocationManager {
     /**
      * No-op method to keep backward-compatibility.
      * @deprecated Use {@link #unregisterGnssMeasurementsCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public void removeGpsMeasurementListener(GpsMeasurementsEvent.Listener listener) {}
@@ -2786,8 +2785,8 @@ public class LocationManager {
     /**
      * No-op method to keep backward-compatibility.
      * @deprecated Use {@link #registerGnssNavigationMessageCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public boolean addGpsNavigationMessageListener(GpsNavigationMessageEvent.Listener listener) {
@@ -2797,8 +2796,8 @@ public class LocationManager {
     /**
      * No-op method to keep backward-compatibility.
      * @deprecated Use {@link #unregisterGnssNavigationMessageCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public void removeGpsNavigationMessageListener(GpsNavigationMessageEvent.Listener listener) {}

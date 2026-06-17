@@ -18,6 +18,7 @@ package android.view.translation;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.icu.util.ULocale;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -48,8 +49,9 @@ public final class TranslationSpec implements Parcelable {
     public @interface DataFormat {}
 
     /**
-     * @removed use {@code mLocale} instead.
+     * @deprecated use {@code mLocale} instead.
      */
+    @RemovedFromApi
     @Deprecated
     private final @NonNull String mLanguage;
 
@@ -69,8 +71,9 @@ public final class TranslationSpec implements Parcelable {
     }
 
     /**
-     * @removed use {@link #TranslationSpec(ULocale, int)} instead.
+     * @deprecated use {@link #TranslationSpec(ULocale, int)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     public TranslationSpec(@NonNull String language, @DataFormat int dataFormat) {
         mLanguage = language;
@@ -107,8 +110,9 @@ public final class TranslationSpec implements Parcelable {
 
 
     /**
-     * @removed use {@code mLocale} instead.
+     * @deprecated use {@code mLocale} instead.
      */
+    @RemovedFromApi
     @DataClass.Generated.Member
     public @Deprecated @NonNull String getLanguage() {
         return mLanguage;

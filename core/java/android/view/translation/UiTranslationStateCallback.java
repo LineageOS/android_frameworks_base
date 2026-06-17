@@ -17,6 +17,7 @@
 package android.view.translation;
 
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.icu.util.ULocale;
 
 import java.util.concurrent.Executor;
@@ -51,9 +52,10 @@ import java.util.concurrent.Executor;
 public interface UiTranslationStateCallback {
 
     /**
-     * @removed use {@link #onStarted(ULocale, ULocale)} or {@link #onStarted(ULocale, ULocale,
+     * @deprecated use {@link #onStarted(ULocale, ULocale)} or {@link #onStarted(ULocale, ULocale,
      * String)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     default void onStarted(@NonNull String sourceLocale, @NonNull String targetLocale) {
         // no-op

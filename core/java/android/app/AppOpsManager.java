@@ -36,6 +36,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
@@ -9044,8 +9045,8 @@ public class AppOpsManager {
      * @deprecated The int op codes are not stable and you should use the string based op
      * names which are stable and namespaced. Use
      * {@link #getOpsForPackage(int, String, String...)})}.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(android.Manifest.permission.GET_APP_OPS_STATS)
@@ -11670,9 +11671,8 @@ public class AppOpsManager {
 
     /**
      * Will be removed before R ships, leave it just to not break apps immediately.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     @Deprecated
     public void setNotedAppOpsCollector(@Nullable AppOpsCollector collector) {
@@ -11820,9 +11820,8 @@ public class AppOpsManager {
 
     /**
      * Will be removed before R ships, leave it just to not break apps immediately.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     @Deprecated
     public abstract static class AppOpsCollector extends OnOpNotedCallback {

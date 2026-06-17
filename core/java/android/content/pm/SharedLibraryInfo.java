@@ -22,6 +22,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -388,23 +389,17 @@ public final class SharedLibraryInfo implements Parcelable {
         return mVersion;
     }
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     public boolean isBuiltin() {
         return mType == TYPE_BUILTIN;
     }
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     public boolean isDynamic() {
         return mType == TYPE_DYNAMIC;
     }
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     public boolean isStatic() {
         return mType == TYPE_STATIC;
     }

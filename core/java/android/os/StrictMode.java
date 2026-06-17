@@ -27,6 +27,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.ActivityManager;
@@ -799,7 +800,7 @@ public final class StrictMode {
                 return this;
             }
 
-            /** @removed */
+            @RemovedFromApi
             public @NonNull Builder penaltyListener(
                     @NonNull OnThreadViolationListener listener, @NonNull Executor executor) {
                 return penaltyListener(executor, listener);
@@ -1380,7 +1381,7 @@ public final class StrictMode {
                 return this;
             }
 
-            /** @removed */
+            @RemovedFromApi
             public @NonNull Builder penaltyListener(
                     @NonNull OnVmViolationListener listener, @NonNull Executor executor) {
                 return penaltyListener(executor, listener);

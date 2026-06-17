@@ -19,6 +19,7 @@ package android.view.translation;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.SparseArray;
@@ -78,8 +79,9 @@ public final class TranslationResponse implements Parcelable {
     abstract static class BaseBuilder {
 
         /**
-         * @removed Use {@link Builder#Builder(int)}.
+         * @deprecated Use {@link Builder#Builder(int)}.
          */
+        @RemovedFromApi
         @Hide
         @Deprecated
         public abstract Builder setTranslationStatus(@TranslationStatus int value);
@@ -369,8 +371,8 @@ public final class TranslationResponse implements Parcelable {
 
         /**
          * The translation result status code.
-         * @removed
          */
+        @RemovedFromApi
         @DataClass.Generated.Member
         @Override
         @Deprecated

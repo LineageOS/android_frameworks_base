@@ -35,6 +35,7 @@ import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -2633,10 +2634,10 @@ public class TelephonyManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_RADIO_ACCESS}.
-     * @removed
      * @deprecated Use {@link #getAllCellInfo} which returns a superset of the information
      *             from NeighboringCellInfo, including LTE cell information.
      */
+    @RemovedFromApi
     @Deprecated
     @RequiresPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_RADIO_ACCESS)
@@ -9573,8 +9574,8 @@ public class TelephonyManager {
      * @deprecated
      * Use {@link
      * #requestNetworkScan(NetworkScanRequest, Executor, TelephonyScanManager.NetworkScanCallback)}
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @RequiresPermission(allOf = {
             android.Manifest.permission.MODIFY_PHONE_STATE,
@@ -10691,9 +10692,9 @@ public class TelephonyManager {
     }
 
     /**
-     * @removed Use {@link android.telecom.TelecomManager#endCall()} instead.
-     * @removed
+     * @deprecated Use {@link android.telecom.TelecomManager#endCall()} instead.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CALL_PHONE)
@@ -10702,9 +10703,9 @@ public class TelephonyManager {
     }
 
     /**
-     * @removed Use {@link android.telecom.TelecomManager#acceptRingingCall} instead
-     * @removed
+     * @deprecated Use {@link android.telecom.TelecomManager#acceptRingingCall} instead
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -10713,8 +10714,9 @@ public class TelephonyManager {
     }
 
     /**
-     * @removed Use {@link android.telecom.TelecomManager#silenceRinger} instead
+     * @deprecated Use {@link android.telecom.TelecomManager#silenceRinger} instead
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @SuppressLint("RequiresPermission")

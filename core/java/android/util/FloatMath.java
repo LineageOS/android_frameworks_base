@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.RemovedFromApi;
+
 /**
  * Math routines similar to those found in {@link java.lang.Math}.
  *
@@ -42,8 +44,8 @@ public class FloatMath {
      *
      * @param value to be converted
      * @return the floor of value
-     * @removed
      */
+    @RemovedFromApi
     public static float floor(float value) {
         return (float) Math.floor(value);
     }
@@ -54,8 +56,8 @@ public class FloatMath {
      *
      * @param value to be converted
      * @return the ceiling of value
-     * @removed
      */
+    @RemovedFromApi
     public static float ceil(float value) {
         return (float) Math.ceil(value);
     }
@@ -65,8 +67,8 @@ public class FloatMath {
      *
      * @param angle to compute the cosine of, in radians
      * @return the sine of angle
-     * @removed
      */
+    @RemovedFromApi
     public static float sin(float angle) {
         return (float) Math.sin(angle);
     }
@@ -76,8 +78,8 @@ public class FloatMath {
      *
      * @param angle to compute the cosine of, in radians
      * @return the cosine of angle
-     * @removed
      */
+    @RemovedFromApi
     public static float cos(float angle) {
         return (float) Math.cos(angle);
     }
@@ -88,8 +90,8 @@ public class FloatMath {
      *
      * @param value to compute sqrt of
      * @return the square root of value
-     * @removed
      */
+    @RemovedFromApi
     public static float sqrt(float value) {
         return (float) Math.sqrt(value);
     }
@@ -100,8 +102,8 @@ public class FloatMath {
      *
      * @param value to compute the exponential of
      * @return the exponential of value
-     * @removed
      */
+    @RemovedFromApi
     public static float exp(float value) {
         return (float) Math.exp(value);
     }
@@ -113,8 +115,8 @@ public class FloatMath {
      * @param x the base of the operation.
      * @param y the exponent of the operation.
      * @return {@code x} to the power of {@code y}.
-     * @removed
      */
+    @RemovedFromApi
     public static float pow(float x, float y) {
         return (float) Math.pow(x, y);
     }
@@ -126,8 +128,8 @@ public class FloatMath {
      * @param x a float number
      * @param y a float number
      * @return the hypotenuse
-     * @removed
      */
+    @RemovedFromApi
     public static float hypot(float x, float y) {
         return (float) Math.hypot(x, y);
     }

@@ -23,6 +23,7 @@ import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -2069,9 +2070,8 @@ public final class ContactsContract {
          *
          * @deprecated - Do not use. This will not be supported in the future. In the future,
          * cursors returned from related queries will be empty.
-         *
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         public static final class StreamItems implements StreamItemsColumns {
             /**
@@ -3704,9 +3704,8 @@ public final class ContactsContract {
          *
          * @deprecated - Do not use. This will not be supported in the future. In the future,
          * cursors returned from related queries will be empty.
-         *
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         public static final class StreamItems implements BaseColumns, StreamItemsColumns {
             /**
@@ -4142,9 +4141,8 @@ public final class ContactsContract {
      *
      * @deprecated - Do not use. This will not be supported in the future. In the future,
      * cursors returned from related queries will be empty.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public static final class StreamItems implements BaseColumns, StreamItemsColumns {
         /**
@@ -4242,9 +4240,8 @@ public final class ContactsContract {
          *
          * @deprecated - Do not use. This will not be supported in the future. In the future,
          * cursors returned from related queries will be empty.
-         *
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         public static final class StreamItemPhotos
                 implements BaseColumns, StreamItemPhotosColumns {
@@ -4294,9 +4291,8 @@ public final class ContactsContract {
      * @see ContactsContract.StreamItems
      * @deprecated - Do not use. This will not be supported in the future. In the future,
      * cursors returned from related queries will be empty.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     protected interface StreamItemsColumns {
         /**
@@ -4686,9 +4682,8 @@ public final class ContactsContract {
      *
      * @deprecated - Do not use. This will not be supported in the future. In the future,
      * cursors returned from related queries will be empty.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public static final class StreamItemPhotos implements BaseColumns, StreamItemPhotosColumns {
         /**
@@ -4726,9 +4721,8 @@ public final class ContactsContract {
      * @see ContactsContract.StreamItemPhotos
      * @deprecated - Do not use. This will not be supported in the future. In the future,
      * cursors returned from related queries will be empty.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     protected interface StreamItemPhotosColumns {
         /**

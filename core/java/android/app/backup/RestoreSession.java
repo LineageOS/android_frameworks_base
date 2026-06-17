@@ -18,6 +18,7 @@ package android.app.backup;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.content.Context;
 import android.os.Handler;
@@ -212,8 +213,8 @@ public class RestoreSession {
      *
      * @deprecated use {@link RestoreSession#restorePackages(long, RestoreObserver,
      *   BackupManagerMonitor, Set)} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public int restoreSome(long token, RestoreObserver observer, BackupManagerMonitor monitor,
             String[] packages) {
@@ -239,8 +240,8 @@ public class RestoreSession {
      *
      * @deprecated use {@link RestoreSession#restorePackages(long, RestoreObserver, Set)}
      *   instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public int restoreSome(long token, RestoreObserver observer, String[] packages) {
         return restoreSome(token, observer, null, packages);

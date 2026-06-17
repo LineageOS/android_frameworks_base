@@ -17,6 +17,7 @@ package android.hardware;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.RemovedFromApi;
 import android.os.MemoryFile;
 
 import dalvik.system.CloseGuard;
@@ -118,7 +119,7 @@ public final class SensorDirectChannel implements Channel {
         return !mClosed.get();
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public boolean isValid() {
         return isOpen();

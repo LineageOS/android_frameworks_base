@@ -19,6 +19,7 @@ package android.os;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.app.IAlarmManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -217,9 +218,8 @@ public final class SystemClock {
     /**
      * Return {@link Clock} that starts at system boot, not counting time spent
      * in deep sleep.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public static @NonNull Clock uptimeClock() {
         return new SimpleClock(ZoneOffset.UTC) {
             @Override
@@ -246,9 +246,8 @@ public final class SystemClock {
     /**
      * Return {@link Clock} that starts at system boot, including time spent in
      * sleep.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public static @NonNull Clock elapsedRealtimeClock() {
         return new SimpleClock(ZoneOffset.UTC) {
             @Override

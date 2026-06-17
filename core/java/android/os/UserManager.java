@@ -30,6 +30,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.SpecialUsers.CanBeNULL;
@@ -298,7 +299,10 @@ public class UserManager {
     @SystemApi
     public static final int RESTRICTION_SOURCE_PROFILE_OWNER = 0x4;
 
-    /** @removed mistakenly exposed as system-api previously */
+    /**
+     * mistakenly exposed as system-api previously
+     */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RESTRICTION_" }, value = {
             RESTRICTION_NOT_SET,
@@ -2918,9 +2922,8 @@ public class UserManager {
 
     /**
      * @deprecated use {@link #getUserSwitchability()} instead.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Hide
     @Deprecated
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -6153,8 +6156,8 @@ public class UserManager {
      * @param user The target user.
      * @return A drawable that combines the original icon and a badge as
      *         determined by the system.
-     * @removed
      */
+    @RemovedFromApi
     public Drawable getBadgedIconForUser(Drawable icon, UserHandle user) {
         return mContext.getPackageManager().getUserBadgedIcon(icon, user);
     }
@@ -6182,8 +6185,8 @@ public class UserManager {
      *         the density of the display is used.
      * @return A drawable that combines the original drawable and a badge as
      *         determined by the system.
-     * @removed
      */
+    @RemovedFromApi
     public Drawable getBadgedDrawableForUser(Drawable badgedDrawable, UserHandle user,
             Rect badgeLocation, int badgeDensity) {
         return mContext.getPackageManager().getUserBadgedDrawableForDensity(badgedDrawable, user,
@@ -6235,8 +6238,8 @@ public class UserManager {
      * @param user The target user.
      * @return A label that combines the original label and a badge as
      *         determined by the system.
-     * @removed
      */
+    @RemovedFromApi
     public CharSequence getBadgedLabelForUser(CharSequence label, UserHandle user) {
         final int userId = user.getIdentifier();
         if (!hasBadge(userId)) {

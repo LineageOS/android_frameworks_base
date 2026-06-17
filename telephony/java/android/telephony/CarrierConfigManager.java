@@ -26,6 +26,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressAutoDoc;
@@ -11299,10 +11300,11 @@ public class CarrierConfigManager {
      * Used to trade privacy/security against potentially reduced carrier coverage for some
      * carriers.
      *
-     * @removed This config option is no longer supported as it was hiding a security feature
+     * @deprecated This config option is no longer supported as it was hiding a security feature
      * from users. Setting this option will not change the behavior of the Settings menu starting
      * in Android V.
      */
+    @RemovedFromApi
     @Deprecated
     public static final String KEY_HIDE_ENABLE_2G = "hide_enable_2g_bool";
 

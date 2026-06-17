@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.content.res.Resources;
 import android.content.res.Resources.Theme;
 import android.graphics.drawable.Drawable;
@@ -31,10 +32,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Utility methods for working with network badging.
- *
- * @removed
- *
  */
+@RemovedFromApi
 @Deprecated
 public class NetworkBadging {
 
@@ -75,7 +74,6 @@ public class NetworkBadging {
      *                    for a network. Must be between 0 and {@link WifiManager#RSSI_LEVELS}-1.
      * @return the @DrawableRes for the icon
      * @throws IllegalArgumentException for an invalid signal level
-     * @hide
      */
     @DrawableRes private static int getWifiSignalResource(int signalLevel) {
         switch (signalLevel) {

@@ -18,6 +18,7 @@ package android.view.translation;
 
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -105,15 +106,17 @@ public final class TranslationRequest implements Parcelable {
 
     abstract static class BaseBuilder {
         /**
-         * @removed use {@link Builder#setTranslationRequestValues(List)}.
+         * @deprecated use {@link Builder#setTranslationRequestValues(List)}.
          */
+        @RemovedFromApi
         @Deprecated
         public abstract Builder addTranslationRequestValue(
                 @NonNull TranslationRequestValue value);
 
         /**
-         * @removed use {@link Builder#setViewTranslationRequests(List)}.
+         * @deprecated use {@link Builder#setViewTranslationRequests(List)}.
          */
+        @RemovedFromApi
         @Deprecated
         public abstract Builder addViewTranslationRequest(
                 @NonNull ViewTranslationRequest value);
@@ -334,8 +337,8 @@ public final class TranslationRequest implements Parcelable {
 
         /**
          * @see #setTranslationRequestValues
-         * @removed
          */
+        @RemovedFromApi
         @DataClass.Generated.Member
         @Override
         @Deprecated
@@ -360,8 +363,8 @@ public final class TranslationRequest implements Parcelable {
 
         /**
          * @see #setViewTranslationRequests
-         * @removed
          */
+        @RemovedFromApi
         @DataClass.Generated.Member
         @Override
         @Deprecated

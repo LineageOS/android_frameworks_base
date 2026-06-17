@@ -18,6 +18,7 @@ package android.telephony.ims;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.telephony.ims.stub.SipDelegate;
@@ -78,9 +79,10 @@ public interface DelegateStateCallback {
      * messages routing should be delayed until the {@link SipDelegate} sends the IMS configuration
      * change event to reduce conditions where the remote application is using a stale IMS
      * configuration.
-     * @removed This is being removed from API surface, Use
+     * @deprecated This is being removed from API surface, Use
      * {@link #onConfigurationChanged(SipDelegateConfiguration)} instead.
      */
+    @RemovedFromApi
     @Deprecated
     void onImsConfigurationChanged(@NonNull SipDelegateImsConfiguration config);
 

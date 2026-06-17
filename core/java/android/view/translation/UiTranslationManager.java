@@ -20,6 +20,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.app.assist.ActivityId;
@@ -162,9 +163,10 @@ public final class UiTranslationManager {
     }
 
     /**
-     * @removed Use {@link #startTranslation(TranslationSpec, TranslationSpec, List, ActivityId,
+     * @deprecated Use {@link #startTranslation(TranslationSpec, TranslationSpec, List, ActivityId,
      * UiTranslationSpec)} instead.
      */
+    @RemovedFromApi
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @Deprecated
     @SystemApi

@@ -26,6 +26,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -1641,7 +1642,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @removed */
+    @RemovedFromApi
     public AudioFormat()
     {
         throw new UnsupportedOperationException("There is no valid usage of this constructor");

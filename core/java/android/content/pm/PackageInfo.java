@@ -21,6 +21,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.app.Activity;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -283,8 +284,9 @@ public class PackageInfo implements Parcelable {
      * is required for the application to run; the user can not optionally
      * disable it.  Currently all permissions are required.
      *
-     * @removed We do not support required permissions.
+     * Removed as we do not support required permissions.
      */
+    @RemovedFromApi
     public static final int REQUESTED_PERMISSION_REQUIRED = 0x00000001;
 
     /**

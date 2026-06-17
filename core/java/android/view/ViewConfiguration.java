@@ -20,6 +20,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
 import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.TestApi;
 import android.annotation.UiContext;
 import android.app.Activity;
@@ -1193,9 +1194,8 @@ public class ViewConfiguration {
     /**
      * @return Amount to scroll in response to a {@link MotionEvent#ACTION_SCROLL} event. Multiply
      * this by the event's axis value to obtain the number of pixels to be scrolled.
-     *
-     * @removed
      */
+    @RemovedFromApi
     public int getScaledScrollFactor() {
         return (int) mVerticalScrollFactor;
     }

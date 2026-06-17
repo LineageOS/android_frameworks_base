@@ -16,12 +16,13 @@
 
 package android.graphics;
 
+import android.annotation.RemovedFromApi;
+
 /**
  * AvoidXfermode xfermode will draw the src everywhere except on top of the
  * opColor or, depending on the Mode, draw only on top of the opColor.
- *
- * @removed
  */
+@RemovedFromApi
 @Deprecated
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AvoidXfermode extends Xfermode {

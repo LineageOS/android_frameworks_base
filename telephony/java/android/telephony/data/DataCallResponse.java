@@ -23,6 +23,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.net.LinkAddress;
 import android.os.Parcel;
@@ -151,6 +152,8 @@ public final class DataCallResponse implements Parcelable {
     private final int mPhysicalNetworkSlotIndex;
 
     /**
+     * Removed, use the {@link Builder()} instead.
+     *
      * @param cause Data call fail cause. {@link DataFailCause#NONE} indicates no error.
      * @param suggestedRetryTime The suggested data retry time in milliseconds.
      * @param id The unique id of the data connection.
@@ -170,9 +173,8 @@ public final class DataCallResponse implements Parcelable {
      * Configuration Option) for IMS client.
      * @param mtu MTU (maximum transmission unit) in bytes received from network.
      * Zero or negative values means network has either not sent a value or sent an invalid value.
-     *
-     * @removed Use the {@link Builder()} instead.
      */
+    @RemovedFromApi
     public DataCallResponse(@DataFailureCause int cause, int suggestedRetryTime, int id,
                             @LinkStatus int linkStatus,
                             @ProtocolType int protocolType, @Nullable String interfaceName,
