@@ -399,7 +399,8 @@ class DesktopHomeScreenPeekController(
         transition: IBinder,
         isPeek: Boolean,
         displayIds: Set<Int> = setOf(DEFAULT_DISPLAY),
-    ) = peekTransitionHandler.markTransition(transition, isPeek, displayIds)
+        deskId: Int? = null,
+    ) = peekTransitionHandler.markTransition(transition, isPeek, displayIds, deskId)
 
     /**
      * Calculates the destination peek bounds for a task.
