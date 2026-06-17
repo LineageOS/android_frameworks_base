@@ -277,7 +277,9 @@ public abstract class BroadcastReceiver {
                 DebugStore.recordFinish(System.identityHashCode(this));
             }
 
-            mFinishController.finishReceiver(this);
+            if (mFinishController != null) {
+                mFinishController.finishReceiver(this);
+            }
         }
 
         @Hide
