@@ -22,7 +22,10 @@ java_library {
     defaults: ["sysui_api"],
     libs: [
         // go/keep-sorted start
+        "PlatformAnimationLib",
         "androidx.annotation_annotation",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui-graphics",
         "com.android.systemui.common.shared.model_api",
         "com.android.systemui.media.controls_api",
