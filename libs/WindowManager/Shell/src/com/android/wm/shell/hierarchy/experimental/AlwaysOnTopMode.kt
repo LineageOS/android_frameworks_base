@@ -30,7 +30,6 @@ import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
@@ -46,7 +45,6 @@ class AlwaysOnTopMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
     private val hierarchyUpdateRequester: HierarchyUpdateRequester,
-    private val modeRequester: HandheldModeRequester,
 ) : Mode {
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
     private val overlays = mutableMapOf<WindowContainerToken, ViewOverlayContainer>()
