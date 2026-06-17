@@ -183,7 +183,7 @@ public abstract class ImsVideoCallProvider {
         return mBinder;
     }
 
-    /** @see Connection.VideoProvider#onSetCamera */
+    /** @see android.telecom.Connection.VideoProvider#onSetCamera */
     public abstract void onSetCamera(String cameraId);
 
     /**
@@ -193,40 +193,40 @@ public abstract class ImsVideoCallProvider {
      *
      * @param cameraId The id of the camera to be opened.
      * @param uid The uid of the caller, used when opening the camera for permission verification.
-     * @see Connection.VideoProvider#onSetCamera
+     * @see android.telecom.Connection.VideoProvider#onSetCamera
      */
     public void onSetCamera(String cameraId, int uid) {
     }
 
-    /** @see Connection.VideoProvider#onSetPreviewSurface */
+    /** @see android.telecom.Connection.VideoProvider#onSetPreviewSurface */
     public abstract void onSetPreviewSurface(Surface surface);
 
-    /** @see Connection.VideoProvider#onSetDisplaySurface */
+    /** @see android.telecom.Connection.VideoProvider#onSetDisplaySurface */
     public abstract void onSetDisplaySurface(Surface surface);
 
-    /** @see Connection.VideoProvider#onSetDeviceOrientation */
+    /** @see android.telecom.Connection.VideoProvider#onSetDeviceOrientation */
     public abstract void onSetDeviceOrientation(int rotation);
 
-    /** @see Connection.VideoProvider#onSetZoom */
+    /** @see android.telecom.Connection.VideoProvider#onSetZoom */
     public abstract void onSetZoom(float value);
 
-    /** @see Connection.VideoProvider#onSendSessionModifyRequest */
+    /** @see android.telecom.Connection.VideoProvider#onSendSessionModifyRequest */
     public abstract void onSendSessionModifyRequest(VideoProfile fromProfile,
             VideoProfile toProfile);
 
-    /** @see Connection.VideoProvider#onSendSessionModifyResponse */
+    /** @see android.telecom.Connection.VideoProvider#onSendSessionModifyResponse */
     public abstract void onSendSessionModifyResponse(VideoProfile responseProfile);
 
-    /** @see Connection.VideoProvider#onRequestCameraCapabilities */
+    /** @see android.telecom.Connection.VideoProvider#onRequestCameraCapabilities */
     public abstract void onRequestCameraCapabilities();
 
-    /** @see Connection.VideoProvider#onRequestCallDataUsage */
+    /** @see android.telecom.Connection.VideoProvider#onRequestCallDataUsage */
     public abstract void onRequestCallDataUsage();
 
-    /** @see Connection.VideoProvider#onSetPauseImage */
+    /** @see android.telecom.Connection.VideoProvider#onSetPauseImage */
     public abstract void onSetPauseImage(Uri uri);
 
-    /** @see Connection.VideoProvider#receiveSessionModifyRequest */
+    /** @see android.telecom.Connection.VideoProvider#receiveSessionModifyRequest */
     public void receiveSessionModifyRequest(VideoProfile VideoProfile) {
         if (mCallback != null) {
             try {
@@ -236,7 +236,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#receiveSessionModifyResponse */
+    /** @see android.telecom.Connection.VideoProvider#receiveSessionModifyResponse */
     public void receiveSessionModifyResponse(
             int status, VideoProfile requestedProfile, VideoProfile responseProfile) {
         if (mCallback != null) {
@@ -247,7 +247,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#handleCallSessionEvent */
+    /** @see android.telecom.Connection.VideoProvider#handleCallSessionEvent */
     public void handleCallSessionEvent(int event) {
         if (mCallback != null) {
             try {
@@ -257,7 +257,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#changePeerDimensions */
+    /** @see android.telecom.Connection.VideoProvider#changePeerDimensions */
     public void changePeerDimensions(int width, int height) {
         if (mCallback != null) {
             try {
@@ -267,7 +267,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#changeCallDataUsage */
+    /** @see android.telecom.Connection.VideoProvider#changeCallDataUsage */
     public void changeCallDataUsage(long dataUsage) {
         if (mCallback != null) {
             try {
@@ -277,7 +277,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#changeCameraCapabilities */
+    /** @see android.telecom.Connection.VideoProvider#changeCameraCapabilities */
     public void changeCameraCapabilities(CameraCapabilities CameraCapabilities) {
         if (mCallback != null) {
             try {
@@ -287,7 +287,7 @@ public abstract class ImsVideoCallProvider {
         }
     }
 
-    /** @see Connection.VideoProvider#changeVideoQuality */
+    /** @see android.telecom.Connection.VideoProvider#changeVideoQuality */
     public void changeVideoQuality(int videoQuality) {
         if (mCallback != null) {
             try {
