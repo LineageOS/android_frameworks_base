@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.processor.immutability.Immutable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.R;
 
@@ -34,6 +35,7 @@ import java.util.List;
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable
+@RavenwoodKeepWholeClass
 public interface AndroidPackageSplit {
 
     /**

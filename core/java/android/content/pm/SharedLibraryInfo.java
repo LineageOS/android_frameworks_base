@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Pair;
 
 import java.lang.annotation.Retention;
@@ -42,6 +43,7 @@ import java.util.Objects;
  * static - non backwards-compatible emulating static linking;
  * SDK - updatable backwards-incompatible dynamically loaded.
  */
+@RavenwoodKeepWholeClass
 public final class SharedLibraryInfo implements Parcelable {
 
     @Hide

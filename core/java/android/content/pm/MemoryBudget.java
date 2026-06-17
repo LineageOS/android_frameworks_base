@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.WindowMetrics;
 
 import java.lang.annotation.Retention;
@@ -32,6 +33,7 @@ import java.util.Objects;
  * Memory budget information for an application.
  */
 @Hide
+@RavenwoodKeepWholeClass
 public final class MemoryBudget implements Parcelable {
     public static final int STATE_FOREGROUND = 1;
     public static final int STATE_PERCEPTIBLE = 2;

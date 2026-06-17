@@ -18,12 +18,14 @@ package android.content.pm;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * Information you can retrieve about hardware configuration preferences
  * declared by an application. This corresponds to information collected from the
  * AndroidManifest.xml's &lt;uses-configuration&gt; and &lt;uses-feature&gt; tags.
  */
+@RavenwoodKeepWholeClass
 public class ConfigurationInfo implements Parcelable {
     /**
      * The kind of touch screen attached to the device.

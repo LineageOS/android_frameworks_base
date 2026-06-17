@@ -20,6 +20,7 @@ import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -28,6 +29,7 @@ import java.util.UUID;
 
 @SystemApi
 @DataClass(genParcelable = true, genEqualsHashCode = true, genAidl = true, genToString = true)
+@RavenwoodKeepWholeClass
 public final class DomainOwner implements Parcelable {
 
     /**

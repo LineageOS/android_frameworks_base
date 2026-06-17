@@ -19,6 +19,7 @@ package com.android.internal.pm.pkg;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.server.pm.pkg.AndroidPackageSplit;
 
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** @hide */
+@RavenwoodKeepWholeClass
 public class AndroidPackageSplitImpl implements AndroidPackageSplit {
 
     @Nullable

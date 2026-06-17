@@ -19,11 +19,13 @@ package com.android.internal.pm.pkg.component;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ActivityInfo;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Set;
 
 /** @hide **/
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedActivity extends ParsedMainComponent {
 
     int getColorMode();

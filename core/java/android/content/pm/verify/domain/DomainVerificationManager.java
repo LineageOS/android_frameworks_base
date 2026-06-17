@@ -38,6 +38,7 @@ import android.os.Bundle;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.os.UserHandle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.ArrayMap;
 
 import com.android.internal.util.CollectionUtils;
@@ -67,6 +68,9 @@ import java.util.UUID;
 @RestrictedForEnvironment(
         environments = ENVIRONMENT_SDK_RUNTIME, from = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @SystemService(Context.DOMAIN_VERIFICATION_SERVICE)
+@RavenwoodKeepWholeClass(conditional = true, comment =
+        "Functionality is dependent on the IDomainVerificationManager provided in constructor"
+)
 public final class DomainVerificationManager {
 
     /**

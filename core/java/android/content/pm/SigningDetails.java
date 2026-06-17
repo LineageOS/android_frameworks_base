@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.PackageUtils;
@@ -49,6 +50,7 @@ import java.util.Set;
  */
 @Hide
 @DataClass(genConstructor = false, genConstDefs = false, genParcelable = true, genAidl = false)
+@RavenwoodKeepWholeClass
 public final class SigningDetails implements Parcelable {
 
     private static final String TAG = "SigningDetails";

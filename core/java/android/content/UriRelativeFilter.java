@@ -25,6 +25,7 @@ import android.content.pm.Flags;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.PatternMatcher;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.proto.ProtoOutputStream;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -41,6 +42,7 @@ import java.lang.annotation.RetentionPolicy;
  * matched against either a URI path, query or fragment
  */
 @FlaggedApi(Flags.FLAG_RELATIVE_REFERENCE_INTENT_FILTERS)
+@RavenwoodKeepWholeClass
 public final class UriRelativeFilter {
     private static final String FILTER_STR = "filter";
     private static final String PART_STR = "part";

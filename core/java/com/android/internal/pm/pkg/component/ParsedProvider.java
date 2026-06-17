@@ -21,11 +21,13 @@ import android.annotation.Nullable;
 import android.content.pm.PathPermission;
 import android.os.PatternMatcher;
 import android.processor.immutability.Immutable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 
 /** @hide **/
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedProvider extends ParsedMainComponent {
 
     @Nullable

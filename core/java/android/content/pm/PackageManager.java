@@ -405,6 +405,7 @@ public abstract class PackageManager {
      * In android version {@link Build.VERSION_CODES#VANILLA_ICE_CREAM} and earlier,
      * the {@code equals} and {@code hashCode} methods for this class may not function as expected.
      */
+    @RavenwoodKeepWholeClass
     public static final class Property implements Parcelable {
         private static final int TYPE_BOOLEAN = 1;
         private static final int TYPE_FLOAT = 2;
@@ -10812,6 +10813,7 @@ public abstract class PackageManager {
      * initiators.
      */
     @SystemApi
+    @RavenwoodKeepWholeClass
     public static final class UninstallCompleteCallback implements Parcelable {
         private IPackageDeleteObserver2 mBinder;
 

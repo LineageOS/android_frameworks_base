@@ -26,6 +26,7 @@ import android.content.pm.PathPermission;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PatternMatcher;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -41,6 +42,7 @@ import java.util.List;
 @DataClass(genSetters = true, genGetters = true, genParcelable = false, genBuilder = false)
 @DataClass.Suppress({"setUriPermissionPatterns", "setPathPermissions"})
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+@RavenwoodKeepWholeClass
 public class ParsedProviderImpl extends ParsedMainComponentImpl implements ParsedProvider,
         Parcelable {
 

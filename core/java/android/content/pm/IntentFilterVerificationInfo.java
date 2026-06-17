@@ -26,6 +26,7 @@ import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
@@ -46,6 +47,7 @@ import java.util.Set;
  * {@link IntentFilterVerificationInfo}s for each domain / package name.
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class IntentFilterVerificationInfo implements Parcelable {
     private static final String TAG = IntentFilterVerificationInfo.class.getName();
 

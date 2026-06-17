@@ -54,3 +54,10 @@ test_module_config {
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.pm.test.verify.domain"],
 }
+
+android_ravenwood_test {
+    name: "PackageManagerServiceUnitTestsRavenwood",
+    import: {
+        name: "PackageManagerServiceUnitTests",
+    },
+}

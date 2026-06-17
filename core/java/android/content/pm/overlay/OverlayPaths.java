@@ -19,6 +19,7 @@ package android.content.pm.overlay;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -29,6 +30,7 @@ import java.util.Objects;
 @Hide
 @DataClass(genConstructor = false, genBuilder = false, genHiddenBuilder = false,
         genEqualsHashCode = true, genToString = true)
+@RavenwoodKeepWholeClass
 public class OverlayPaths {
     /**
      * Represents {@link android.content.pm.ApplicationInfo#resourceDirs}.

@@ -25,6 +25,7 @@ import android.os.Build.Partition;
 import android.os.Environment;
 import android.os.FileUtils;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -42,6 +43,7 @@ import java.util.function.Function;
  * (greatest priority).
  */
 @Hide
+@RavenwoodKeepWholeClass
 public class PackagePartitions {
     public static final int PARTITION_SYSTEM = 0;
     public static final int PARTITION_VENDOR = 1;

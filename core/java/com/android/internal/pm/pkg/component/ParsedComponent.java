@@ -21,12 +21,14 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.pm.PackageManager.Property;
 import android.os.Bundle;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.List;
 import java.util.Map;
 
 /** @hide */
 //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
+@RavenwoodKeepWholeClass
 public interface ParsedComponent {
 
     int getBanner();

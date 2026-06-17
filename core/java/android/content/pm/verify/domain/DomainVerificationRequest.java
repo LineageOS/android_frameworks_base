@@ -22,6 +22,7 @@ import android.annotation.SystemApi;
 import android.content.Intent;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 import com.android.internal.util.Parcelling;
@@ -39,6 +40,7 @@ import java.util.Set;
 @SuppressWarnings("DefaultAnnotationParam")
 @DataClass(genHiddenConstructor = true, genAidl = false, genEqualsHashCode = true)
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class DomainVerificationRequest implements Parcelable {
 
     /**

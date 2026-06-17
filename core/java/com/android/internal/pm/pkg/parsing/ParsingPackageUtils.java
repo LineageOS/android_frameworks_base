@@ -79,6 +79,8 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.ext.SdkExtensions;
 import android.permission.PermissionManager;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -162,8 +164,7 @@ import java.util.function.Supplier;
  *
  * @hide
  */
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
-@android.ravenwood.annotation.RavenwoodKeepStaticInitializer
+@RavenwoodKeepPartialClass(comment = "Only expose methods used in PackageManagerServiceUnitTests")
 public class ParsingPackageUtils {
 
     private static final String TAG = ParsingUtils.TAG;
@@ -3804,6 +3805,7 @@ public class ParsingPackageUtils {
     /**
      * Writes the keyset mapping to the provided package. {@code null} mappings are permitted.
      */
+    @RavenwoodKeep
     public static void writeKeySetMapping(@NonNull Parcel dest,
             @NonNull Map<String, ArraySet<PublicKey>> keySetMapping) {
         if (keySetMapping == null) {
@@ -3835,6 +3837,7 @@ public class ParsingPackageUtils {
      * {@code null} if the serialized mapping was {@code null}.
      */
     @NonNull
+    @RavenwoodKeep
     public static ArrayMap<String, ArraySet<PublicKey>> readKeySetMapping(@NonNull Parcel in) {
         final int N = in.readInt();
         if (N == -1) {

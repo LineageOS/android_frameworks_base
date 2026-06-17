@@ -198,6 +198,10 @@
       "host": true
     },
     {
+      "name": "PackageManagerServiceUnitTestsRavenwood",
+      "host": true
+    },
+    {
       "name": "PerfettoTraceTestRavenwood",
       "host": true
     },
