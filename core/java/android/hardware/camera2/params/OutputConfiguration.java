@@ -1845,7 +1845,6 @@ public final class OutputConfiguration implements Parcelable {
      * @return The usage flag associated with this {@link OutputConfiguration}, as defined in
      *         {@link HardwareBuffer}.
      */
-    @FlaggedApi(Flags.FLAG_OUTPUT_CONFIGURATION_GET_USAGE)
     public @Usage long getUsage() {
         return mUsage;
     }
