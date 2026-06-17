@@ -860,8 +860,14 @@ public interface AndroidPackage {
     String getManageSpaceActivityName();
 
     /**
-     * The package name as declared in the manifest, since the package can be renamed. For example,
-     * static shared libs use synthetic package names.
+     * Returns the package name as declared literally in the manifest (e.g., the {@code package}
+     * attribute in the {@code <manifest>} tag).
+     * <p>
+     * This may differ from the effective package name returned by {@link #getPackageName()} if the
+     * package is renamed, such as for static shared libraries (which use synthetic package names)
+     * or renamed packages (which adopt the name of an older package they replace).
+     *
+     * @see #getPackageName()
      */
     @Hide
     @NonNull
@@ -994,7 +1000,19 @@ public interface AndroidPackage {
     Map<String, String> getOverlayables();
 
     /**
+     * Returns the unique name of this package.
+     * <p>
+     * Note that this may differ from the package name declared in the manifest
+     * (returned by {@link #getManifestPackageName()}) in cases such as:
+     * <ul>
+     * <li>The package is a static shared library, in which case a synthetic package name is
+     * generated to allow multiple versions of the library to coexist on the device.</li>
+     * <li>The package was renamed to match a previously installed package name (e.g., via
+     * {@code <original-package>} in the manifest).</li>
+     * </ul>
+     *
      * @see PackageInfo#packageName
+     * @see #getManifestPackageName()
      */
     @Hide
     String getPackageName();
