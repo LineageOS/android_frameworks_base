@@ -208,6 +208,8 @@ class TransitionDelegate(
                     "onExitAnimationCancelled: overlayView=${mutableTransitionState.overlayView}, isAttached=${mutableTransitionState.overlayView?.isAttachedToWindow}",
                 )
                 mutableTransitionState.isDialogShowing = false
+                mutableTransitionState.animatorState = null
+                stopDrawingInOverlay()
             }
 
             override fun jankConfigurationBuilder(): InteractionJankMonitor.Configuration.Builder? {
