@@ -39,8 +39,7 @@ import java.lang.ref.WeakReference;
  * A special activity for testing purpose.
  *
  * <p>This is used when the instruments package is SimpleTestIme, as the Intent needs to be started
- * in the instruments package. More details see {@link
- * Instrumentation#startActivitySync(Intent)}.</>
+ * in the instruments package. More details see {@link Instrumentation#startActivitySync(Intent)}.
  */
 public final class TestActivity extends Activity {
 

@@ -33,9 +33,9 @@
     </application>
 
     <!-- The "targetPackage" reference the instruments APK package, which is the SimpleTestIme.apk,
-    while the test package is "com.android.inputmethodservice" (FrameworksImeTests.apk).-->
+    while the test package is "com.android.inputmethodservice" (InputMethodIntegrationTests.apk).-->
     <instrumentation
         android:name="androidx.test.runner.AndroidJUnitRunner"
         android:targetPackage="com.android.apps.inputmethod.simpleime"
-        android:label="Frameworks IME Tests" />
+        android:label="Frameworks IME Integration Tests" />
 </manifest>
