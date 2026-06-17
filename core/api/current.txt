@@ -38840,7 +38840,7 @@ package android.provider {
     field public static final String CONTENT_TYPE = "vnd.android.cursor.dir/calls";
     field public static final android.net.Uri CONTENT_URI;
     field public static final android.net.Uri CONTENT_URI_WITH_VOICEMAIL;
-    field @FlaggedApi("com.android.server.telecom.flags.filter_voip_call_logs") @NonNull public static final android.net.Uri CONTENT_URI_WITH_VOIP_CALLS;
+    field @NonNull public static final android.net.Uri CONTENT_URI_WITH_VOIP_CALLS;
     field @FlaggedApi("com.android.server.telecom.flags.integrated_call_logs") @NonNull public static final android.net.Uri CONTENT_VOIP_URI;
     field public static final String COUNTRY_ISO = "countryiso";
     field public static final String DATA_USAGE = "data_usage";
@@ -38860,7 +38860,7 @@ package android.provider {
     field @FlaggedApi("com.android.server.telecom.flags.hd_plus_call") public static final int FEATURES_VONR = 256; // 0x100
     field public static final int FEATURES_WIFI = 8; // 0x8
     field public static final String GEOCODED_LOCATION = "geocoded_location";
-    field @FlaggedApi("com.android.server.telecom.flags.filter_voip_call_logs") @NonNull public static final String INCLUDE_VOIP_CALLS_PARAM_KEY = "include_voip_calls";
+    field @NonNull public static final String INCLUDE_VOIP_CALLS_PARAM_KEY = "include_voip_calls";
     field public static final int INCOMING_TYPE = 1; // 0x1
     field @FlaggedApi("com.android.server.telecom.flags.business_call_composer") public static final String IS_BUSINESS_CALL = "is_business_call";
     field public static final String IS_READ = "is_read";
