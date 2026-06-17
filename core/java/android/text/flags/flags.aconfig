@@ -186,14 +186,6 @@ flag {
 }
 
 flag {
-  name: "fix_dynamic_layout_builder_recycle"
-  namespace: "text"
-  description: "Fixing DynamicLayout.Builder forget to clean mMinimumFontMetrics during recycle."
-  bug: "434885800"
-
-}
-
-flag {
     name: "insert_font_family"
     namespace: "text"
     description: "Feature flag for inserting new font family in front of an existing font family"
