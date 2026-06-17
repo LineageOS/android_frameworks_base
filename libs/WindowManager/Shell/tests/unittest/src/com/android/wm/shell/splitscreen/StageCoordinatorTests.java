@@ -1654,7 +1654,7 @@ public class StageCoordinatorTests extends ShellTestCase {
 
     @Test
     @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_FIX_ENTER_SPLIT_WITH_ROTATION)
-    public void testPlayAnimation_enterSplitWithRotation_FlagEnabled() {
+    public void testPlayAnimation_enterSplitWithRotation_FlagEnabled() throws RemoteException {
         IRemoteTransition remoteRunner = setupEnterTransitionWithRotation(mBinder,
                 mRemoteTransition);
         SurfaceControl displayLeash = mock(SurfaceControl.class);
@@ -1678,11 +1678,7 @@ public class StageCoordinatorTests extends ShellTestCase {
         verify(mSplitScreenTransitions).playInternalAnimation(eq(mBinder), eq(info), eq(startT),
                 any(WindowContainerToken.class), any(WindowContainerToken.class),
                 any(WindowContainerToken.class));
-        try {
-            verify(remoteRunner, never()).startAnimation(any(), any(), any(), any());
-        } catch (RemoteException e) {
-            // ignore
-        }
+        verify(remoteRunner, never()).startAnimation(any(), any(), any(), any());
         verify(startT).show(eq(splitRootLeash));
         verify(startT).setAlpha(eq(splitRootLeash), eq(1.f));
         verify(startT).setPosition(eq(mainLeash), eq(0.f), eq(0.f));
@@ -1697,22 +1693,12 @@ public class StageCoordinatorTests extends ShellTestCase {
         verify(startT).setAlpha(eq(sideChildLeash), eq(1.f));
         verify(startT).setPosition(eq(sideChildLeash), eq(0.f), eq(0.f));
         verify(startT).setWindowCrop(eq(sideChildLeash), eq(1250), eq(1080));
-        try {
-            verify(remoteRunner, never()).onTransitionConsumed(any(), anyBoolean());
-        } catch (RemoteException e) {
-            // ignore
-        }
-        mMainExecutor.flushAll();
-        try {
-            verify(remoteRunner, times(1)).onTransitionConsumed(eq(mBinder), eq(false));
-        } catch (RemoteException e) {
-            // ignore
-        }
+        verify(remoteRunner, times(1)).onTransitionConsumed(eq(mBinder), eq(false));
     }
 
     @Test
     @RequiresFlagsDisabled(com.android.window.flags.Flags.FLAG_FIX_ENTER_SPLIT_WITH_ROTATION)
-    public void testPlayAnimation_enterSplitWithRotation_FlagDisabled() {
+    public void testPlayAnimation_enterSplitWithRotation_FlagDisabled() throws RemoteException {
         IRemoteTransition remoteRunner = setupEnterTransitionWithRotation(mBinder,
                 mRemoteTransition);
         SurfaceControl displayLeash = mock(SurfaceControl.class);
@@ -1733,11 +1719,7 @@ public class StageCoordinatorTests extends ShellTestCase {
                 mock(Transitions.TransitionFinishCallback.class);
         mSplitScreenTransitions.playAnimation(mBinder, info, startT, finishT, finishCallback,
                 mainToken, sideToken, topToken);
-        try {
-            verify(remoteRunner, times(1)).startAnimation(eq(mBinder), eq(info), eq(startT), any());
-        } catch (RemoteException e) {
-            // ignore
-        }
+        verify(remoteRunner, times(1)).startAnimation(eq(mBinder), eq(info), eq(startT), any());
         verify(mSplitScreenTransitions, never()).playInternalAnimation(any(IBinder.class),
                 any(TransitionInfo.class), any(SurfaceControl.Transaction.class),
                 any(WindowContainerToken.class), any(WindowContainerToken.class),
@@ -1749,10 +1731,6 @@ public class StageCoordinatorTests extends ShellTestCase {
         verify(startT, never()).show(eq(sideChildLeash));
         verify(startT, never()).setAlpha(eq(sideChildLeash), anyFloat());
         mMainExecutor.flushAll();
-        try {
-            verify(remoteRunner, never()).onTransitionConsumed(any(), anyBoolean());
-        } catch (RemoteException e) {
-            // ignore
-        }
+        verify(remoteRunner, never()).onTransitionConsumed(any(), anyBoolean());
     }
 }
