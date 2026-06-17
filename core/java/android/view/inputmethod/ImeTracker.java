@@ -795,23 +795,12 @@ public interface ImeTracker {
         Context getAppContext();
     }
 
-    @SuppressWarnings("ProtoLogNonConstantFormat")
-    private static void log(@NonNull String messageString, @NonNull Object... args) {
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.i(IME_TRACKER, messageString, args);
-        } else {
-            // Log only to logcat
-            final var message = TextUtils.formatSimple(messageString, args);
-            Log.i(TAG, message);
-        }
-    }
-
     /**
      * A tracker instance which is in charge of logging show/hide request updates and propagating
      * them to {@link com.android.server.inputmethod.ImeTrackerService}. This class disallows
      * instantiating from outside, use {@link #forLogging()} to get the singleton.
      */
-    final class ImeShowTracker implements ImeTracker {
+    final class ImeShowTracker implements ImeTracker, AutoCloseable {
         /** Use {@link #getService} to read this value. */
         @Nullable private ImeTrackerServiceWrapper mService;
 
@@ -830,13 +819,23 @@ public interface ImeTracker {
          */
         @NonNull private AtomicBoolean mLogStackTrace = new AtomicBoolean();
 
-        private ImeShowTracker() {
+        /** A {@link Runnable} which is registered as a callback for system property changes. */
+        @NonNull
+        private final Runnable mUpdateSystemPropertiesRunnable = this::updateSystemProperties;
+
+        @VisibleForTesting
+        public ImeShowTracker() {
             // Update system properties when they change.
-            SystemProperties.addChangeCallback(this::updateSystemProperties);
+            SystemProperties.addChangeCallback(mUpdateSystemPropertiesRunnable);
 
             if (android.tracing.Flags.imetrackerProtolog()) {
                 ProtoLog.registerLogGroupInProcess(IME_TRACKER);
             }
+        }
+
+        @Override
+        public void close() {
+            SystemProperties.removeChangeCallback(mUpdateSystemPropertiesRunnable);
         }
 
         @NonNull
@@ -851,6 +850,20 @@ public interface ImeTracker {
                 @UserIdInt int userId,
                 int displayId) {
             final var token = Token.createToken(component);
+            onStart(token, uid, type, origin, reason, fromUser, userId, displayId);
+            return token;
+        }
+
+        @VisibleForTesting
+        public void onStart(
+                @NonNull Token token,
+                int uid,
+                @Type int type,
+                @Origin int origin,
+                @SoftInputShowHideReason int reason,
+                boolean fromUser,
+                @UserIdInt int userId,
+                int displayId) {
             final long startWallTimeMs = System.currentTimeMillis();
             final long startTimestampMs = SystemClock.elapsedRealtime();
 
@@ -881,7 +894,6 @@ public interface ImeTracker {
                     shouldLogStackTrace()
                             ? " Stack trace=" + Log.getStackTraceString(new Throwable())
                             : "");
-            return token;
         }
 
         @Override
@@ -966,14 +978,27 @@ public interface ImeTracker {
             log("%s: onUserFinished %s", token.mTag, shown ? "shown" : "hidden");
         }
 
+        @VisibleForTesting
         @Nullable
-        private ImeTrackerServiceWrapper getService() {
+        public ImeTrackerServiceWrapper getService() {
             if (mService == null) {
                 // Note that this is not guaranteed to return a non-null value.
                 mService = IInputMethodManagerGlobalInvoker.getImeTrackerService();
             }
 
             return mService;
+        }
+
+        @SuppressWarnings("ProtoLogNonConstantFormat")
+        @VisibleForTesting
+        public void log(@NonNull String messageString, @NonNull Object... args) {
+            if (android.tracing.Flags.imetrackerProtolog()) {
+                ProtoLog.i(IME_TRACKER, messageString, args);
+            } else {
+                // Log only to logcat
+                final var message = TextUtils.formatSimple(messageString, args);
+                Log.i(TAG, message);
+            }
         }
 
         /**
@@ -1014,7 +1039,8 @@ public interface ImeTracker {
         }
 
         /** Reloads the system properties related to this class. */
-        private void updateSystemProperties() {
+        @VisibleForTesting
+        public void updateSystemProperties() {
             mLogProgress.set(SystemProperties.getBoolean("persist.debug.imetracker", false));
             mLogStackTrace.set(
                     SystemProperties.getBoolean("persist.debug.imerequest.logstacktrace", false));
