@@ -176,6 +176,7 @@ data class TestFixtures(val filenameToContent: Map<String, String> = UNIT_FIXTUR
                             long[] entryPointProto() default {};
                             long[] parentProto() default {};
                             boolean isParentProtoInlined() default false;
+                            boolean isPolymorphic() default false;
                         }
                         """
                             .trimIndent(),

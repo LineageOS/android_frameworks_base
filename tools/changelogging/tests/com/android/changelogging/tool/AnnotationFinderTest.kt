@@ -58,8 +58,9 @@ class AnnotationFinderTest : TestBase() {
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_FIELD_1"),
                 ),
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -89,8 +90,9 @@ class AnnotationFinderTest : TestBase() {
                     nullable = true,
                 )
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -134,8 +136,9 @@ class AnnotationFinderTest : TestBase() {
                     nullable = false,
                 ),
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -167,8 +170,9 @@ class AnnotationFinderTest : TestBase() {
                     nullable = true,
                 )
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -254,7 +258,9 @@ class AnnotationFinderTest : TestBase() {
                 ),
             )
 
-        check(code, expectedFields, emptyList())
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
+
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -287,7 +293,9 @@ class AnnotationFinderTest : TestBase() {
                 )
             )
 
-        check(code, expectedFields, emptyList())
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowContainer"))
+
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -319,7 +327,9 @@ class AnnotationFinderTest : TestBase() {
                 )
             )
 
-        check(code, expectedFields, emptyList())
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
+
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -366,7 +376,9 @@ class AnnotationFinderTest : TestBase() {
                 ),
             )
 
-        check(code, expectedFields, emptyList())
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
+
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -427,41 +439,36 @@ class AnnotationFinderTest : TestBase() {
 
             @TrackedType
             interface MyInterface {}
+
+            @TrackedType(isPolymorphic = true)
+            class ExplicitPolymorphic {}
             """
                 .trimIndent()
 
         val expectedTypes =
             listOf(
-                TrackedType(
-                    "com.android.server.wm.ClassWithoutParent",
-                    null,
-                    0,
-                    emptyList(),
-                    emptyList(),
-                ),
+                TrackedType("com.android.server.wm.ClassWithoutParent"),
                 TrackedType(
                     "com.android.server.wm.DerivedClass",
                     "com.android.server.wm.WindowContainer",
-                    0,
-                    emptyList(),
-                    listOf("android.protos.WindowStateProto.WINDOW_CONTAINER"),
+                    trackedParent =
+                        TrackedParent.Proto(
+                            0,
+                            listOf("android.protos.WindowStateProto.WINDOW_CONTAINER"),
+                        ),
                 ),
                 TrackedType(
                     "com.android.server.wm.DerivedClassWithInlinedParentProto",
                     "com.android.server.wm.WindowContainer",
-                    0,
-                    emptyList(),
-                    emptyList(),
-                    true,
+                    trackedParent = TrackedParent.Inlined(0),
                 ),
                 TrackedType(
                     "com.android.server.wm.ClassWithEntryPointProto",
-                    null,
-                    0,
-                    listOf("android.protos.ENTRY_POINT"),
-                    emptyList(),
+                    entryPointProto = listOf("android.protos.ENTRY_POINT"),
+                    isPolymorphic = true,
                 ),
-                TrackedType("com.android.server.wm.MyInterface", null, 0, emptyList(), listOf()),
+                TrackedType("com.android.server.wm.MyInterface"),
+                TrackedType("com.android.server.wm.ExplicitPolymorphic", isPolymorphic = true),
             )
 
         check(code, emptyList(), expectedTypes)
@@ -525,6 +532,25 @@ class AnnotationFinderTest : TestBase() {
     }
 
     @Test
+    fun trackedTypeWithEntryPointProtoAndPolymorphicFalseThrows() {
+        val code =
+            """
+            package com.android.server.wm;
+
+            import android.annotation.TrackedType;
+
+            @TrackedType(entryPointProto = android.protos.ENTRY_POINT, isPolymorphic = false)
+            class InvalidPolymorphism {}
+            """
+                .trimIndent()
+
+        checkThrows(
+            code,
+            "Unexpected \"isPolymorphic = false\". Specifying entryPointProto implies \"isPolymorphic = true\"",
+        )
+    }
+
+    @Test
     fun staticallyImportedProtoFieldId() {
         val code =
             """
@@ -551,8 +577,9 @@ class AnnotationFinderTest : TestBase() {
                     proto = listOf("android.protos.WindowStateProto.SIMPLE_PROTO_FIELD_0"),
                 )
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -583,8 +610,9 @@ class AnnotationFinderTest : TestBase() {
                     nullable = true,
                 )
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -666,15 +694,20 @@ class AnnotationFinderTest : TestBase() {
                 TrackedType(
                     "com.android.server.wm.WindowState",
                     "com.android.server.wm.WindowContainer",
-                    0,
-                    listOf(
-                        "android.protos.WindowStateProto.ENTRY_WRAP",
-                        "android.protos.WindowStateProto.ANOTHER_WRAP",
-                    ),
-                    listOf(
-                        "android.protos.WindowStateProto.PARENT_WRAP",
-                        "android.protos.WindowStateProto.PARENT_FIELD",
-                    ),
+                    entryPointProto =
+                        listOf(
+                            "android.protos.WindowStateProto.ENTRY_WRAP",
+                            "android.protos.WindowStateProto.ANOTHER_WRAP",
+                        ),
+                    isPolymorphic = true,
+                    trackedParent =
+                        TrackedParent.Proto(
+                            0,
+                            listOf(
+                                "android.protos.WindowStateProto.PARENT_WRAP",
+                                "android.protos.WindowStateProto.PARENT_FIELD",
+                            ),
+                        ),
                 )
             )
 
@@ -709,8 +742,9 @@ class AnnotationFinderTest : TestBase() {
                     transform = TransformType.IDENTITY_HASH_CODE,
                 )
             )
+        val expectedTypes = listOf(TrackedType(classFqn = "com.android.server.wm.WindowState"))
 
-        check(code, expectedFields, emptyList())
+        check(code, expectedFields, expectedTypes)
     }
 
     @Test
@@ -741,8 +775,8 @@ class AnnotationFinderTest : TestBase() {
 
         val expectedTypes =
             listOf(
-                TrackedType("com.example.OuterClass", null, 0),
-                TrackedType("com.example.OuterClass.InnerClass", null, 0),
+                TrackedType(classFqn = "com.example.OuterClass"),
+                TrackedType(classFqn = "com.example.OuterClass.InnerClass"),
             )
 
         val expectedFields =
@@ -750,21 +784,21 @@ class AnnotationFinderTest : TestBase() {
                 TrackedField(
                     "com.example.OuterClass",
                     "mOuterField",
-                    1,
+                    0,
                     "int",
                     proto = listOf("android.protos.OuterClassProto.FIELD"),
                 ),
                 TrackedField(
                     "com.example.OuterClass.InnerClass",
                     "mInnerField1",
-                    1,
+                    0,
                     "int",
                     proto = listOf("android.protos.InnerClassProto.FIELD1"),
                 ),
                 TrackedField(
                     "com.example.OuterClass.InnerClass",
                     "mInnerField2",
-                    2,
+                    1,
                     "int",
                     proto = listOf("android.protos.InnerClassProto.FIELD2"),
                 ),

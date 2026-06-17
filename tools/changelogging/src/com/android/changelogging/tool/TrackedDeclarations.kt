@@ -42,14 +42,31 @@ data class TrackedField(
     val isPolymorphic: Boolean = false,
 )
 
+sealed interface TrackedParent {
+    object None : TrackedParent
+
+    data class Inlined(val id: Int) : TrackedParent
+
+    data class Proto(val id: Int, val protoPath: List<String>) : TrackedParent
+}
+
 data class TrackedType(
     val classFqn: String,
     val parentClassFqn: String? = null,
-    val id: Int = 0,
     val entryPointProto: List<String> = emptyList(),
-    val parentProto: List<String> = emptyList(),
-    val isParentProtoInlined: Boolean = false,
+    val isPolymorphic: Boolean = false,
+    val trackedParent: TrackedParent = TrackedParent.None,
 )
+
+val TrackedParent.id: Int
+    get() =
+        when (this) {
+            is TrackedParent.Inlined -> id
+            is TrackedParent.Proto -> id
+            TrackedParent.None -> error("None has no ID")
+        }
+
+fun TrackedType.hasTrackedParent(): Boolean = this.trackedParent !is TrackedParent.None
 
 fun CollectionType.getLoopBound(fieldName: String): String =
     when (this) {
@@ -68,6 +85,3 @@ fun CollectionType.getElementAccess(fieldName: String, indexVar: String): String
         CollectionType.NONE ->
             throw IllegalArgumentException("Collection type cannot be NONE in loop generation")
     }
-
-fun TrackedType.hasTrackedParent(): Boolean =
-    this.isParentProtoInlined || this.parentProto.isNotEmpty()

@@ -39,17 +39,29 @@ class AnnotationFinder {
         val trackedFields = mutableListOf<TrackedField>()
 
         SyntaxTraverser.psiTraverser(psiFile).filter(PsiClass::class.java).forEach { clazz ->
-            var nextId = 0
+            val fields =
+                SyntaxTraverser.psiTraverser(clazz)
+                    .expand { it == clazz || it !is PsiClass }
+                    .filter(PsiField::class.java)
+                    .filter { it.hasTrackedFieldAnnotation() }
+                    .toList()
 
-            if (clazz.hasTrackedTypeAnnotation()) {
-                trackedTypes.add(parseTrackedType(clazz, nextId++))
+            if (!clazz.hasTrackedTypeAnnotation() && fields.isEmpty()) {
+                return@forEach
             }
 
-            SyntaxTraverser.psiTraverser(clazz)
-                .expand { it == clazz || it !is PsiClass }
-                .filter(PsiField::class.java)
-                .filter { it.hasTrackedFieldAnnotation() }
-                .forEach { field -> trackedFields.add(parseTrackedField(field, nextId++)) }
+            var nextId = 0
+            val idGenerator = { nextId++ }
+
+            val trackedType =
+                if (clazz.hasTrackedTypeAnnotation()) {
+                    parseTrackedType(clazz, idGenerator)
+                } else {
+                    createDefaultTrackedType(clazz)
+                }
+            trackedTypes.add(trackedType)
+
+            fields.forEach { field -> trackedFields.add(parseTrackedField(field, idGenerator())) }
         }
 
         return Pair(trackedFields, trackedTypes)
@@ -98,7 +110,7 @@ class AnnotationFinder {
         return trackedField
     }
 
-    private fun parseTrackedType(clazz: PsiClass, id: Int): TrackedType {
+    private fun parseTrackedType(clazz: PsiClass, idGenerator: () -> Int): TrackedType {
         val annotation =
             clazz.annotations.first { it.qualifiedName.equals("android.annotation.TrackedType") }
 
@@ -106,17 +118,19 @@ class AnnotationFinder {
             annotation.findAttributeValue("isParentProtoInlined")?.text?.toBooleanStrict() ?: false
         val parsedParentProto = parseProtoPath(annotation.findAttributeValue("parentProto"))
 
-        val entryPointStringProtos =
-            parseProtoPath(annotation.findAttributeValue("entryPointProto"))
+        var isPolymorphic =
+            annotation.findDeclaredAttributeValue("isPolymorphic")?.text?.toBooleanStrict()
+        val entryPointProto = parseProtoPath(annotation.findAttributeValue("entryPointProto"))
+
+        if (isPolymorphic == false && entryPointProto.isNotEmpty()) {
+            throw IllegalArgumentException(
+                "Unexpected \"isPolymorphic = false\". Specifying entryPointProto implies \"isPolymorphic = true\""
+            )
+        }
+        isPolymorphic = isPolymorphic == true || entryPointProto.isNotEmpty()
 
         val classFqn = requireNotNull(clazz.qualifiedName)
-        val parentClassFqn =
-            clazz
-                .takeIf { !it.isInterface }
-                ?.extendsList
-                ?.referencedTypes
-                ?.firstOrNull()
-                ?.let { parentType -> requireNotNull(parentType.resolve()).qualifiedName }
+        val parentClassFqn = clazz.getParentClass()?.qualifiedName
 
         if (isParentProtoInlined) {
             require(!parsedParentProto.isNotEmpty()) {
@@ -130,14 +144,42 @@ class AnnotationFinder {
             }
         }
 
+        val trackedParent =
+            if (isParentProtoInlined) {
+                TrackedParent.Inlined(idGenerator())
+            } else if (parsedParentProto.isNotEmpty()) {
+                TrackedParent.Proto(idGenerator(), parsedParentProto)
+            } else {
+                TrackedParent.None
+            }
+
         return TrackedType(
             classFqn = classFqn,
             parentClassFqn = parentClassFqn,
-            id = id,
-            entryPointProto = entryPointStringProtos,
-            parentProto = parsedParentProto,
-            isParentProtoInlined = isParentProtoInlined,
+            entryPointProto = entryPointProto,
+            isPolymorphic = isPolymorphic,
+            trackedParent = trackedParent,
         )
+    }
+
+    private fun createDefaultTrackedType(clazz: PsiClass): TrackedType {
+        val classFqn = requireNotNull(clazz.qualifiedName)
+        val parentClassFqn = clazz.getParentClass()?.qualifiedName
+        return TrackedType(
+            classFqn = classFqn,
+            parentClassFqn = parentClassFqn,
+            entryPointProto = emptyList(),
+            isPolymorphic = false,
+            trackedParent = TrackedParent.None,
+        )
+    }
+
+    private fun PsiClass.getParentClass(): PsiClass? {
+        return this.takeIf { !it.isInterface }
+            ?.extendsList
+            ?.referencedTypes
+            ?.firstOrNull()
+            ?.let { parentType -> requireNotNull(parentType.resolve()) }
     }
 
     private fun parseProtoPath(protoAttribute: PsiElement?): List<String> {
