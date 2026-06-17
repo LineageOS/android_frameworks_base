@@ -29,6 +29,7 @@ object R {
         const val printing_notification_title_template = 8
         const val completed_notification_title_template = 9
         const val print_completed = 10
+        const val print_canceled = 11
     }
     object color {
         const val print_status_queued = 101

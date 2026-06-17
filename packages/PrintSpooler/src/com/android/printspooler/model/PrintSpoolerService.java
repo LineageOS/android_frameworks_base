@@ -611,11 +611,14 @@ public final class PrintSpoolerService extends Service {
                 MetricsLogger.histogram(this, PRINT_JOB_STATE_HISTO, state);
                 switch (state) {
                     case PrintJobInfo.STATE_COMPLETED:
-                        if (Flags.enableLiveUpdateNotifications()) {
-                            mNotificationController.onPrintJobCompleted(printJob);
-                        }
-                        // $fall-through$
                     case PrintJobInfo.STATE_CANCELED:
+                        if (Flags.enableLiveUpdateNotifications()) {
+                            if (state == PrintJobInfo.STATE_COMPLETED) {
+                                mNotificationController.onPrintJobCompleted(printJob);
+                            } else {
+                                mNotificationController.onPrintJobCanceled(printJob);
+                            }
+                        }
                         mPrintJobs.remove(printJob);
                         removePrintJobFileLocked(printJob.getId());
                         // $fall-through$

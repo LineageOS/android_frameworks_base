@@ -55,6 +55,7 @@ class NotificationControllerTest {
     private lateinit var mockPackageManager: PackageManager
     private lateinit var spiedContext: Context
     private lateinit var controller: NotificationController
+    private lateinit var mockCustomIconCache: CustomPrinterIconCache
 
     @Before
     fun setup() {
@@ -107,8 +108,11 @@ class NotificationControllerTest {
         doReturn(
             "Print job completed"
         ).whenever(spiedContext).getString(eq(R.string.print_completed))
+        doReturn(
+            "Print canceled"
+        ).whenever(spiedContext).getString(eq(R.string.print_canceled))
 
-        val mockCustomIconCache = mock<CustomPrinterIconCache>()
+        mockCustomIconCache = mock<CustomPrinterIconCache>()
         controller = NotificationController(spiedContext, mockCustomIconCache)
     }
 
@@ -477,5 +481,37 @@ class NotificationControllerTest {
 
         // 4. Verify the notification manager was never requested to cancel this job notification
         verify(mockNotificationManager, times(0)).cancel(eq("job1"), eq(0))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_LIVE_UPDATE_NOTIFICATIONS)
+    fun liveUpdateNotificationsEnabledPrintJobCanceledNotificationPostedTest() {
+        val job = mockPrintJob(
+            id = "job1",
+            state = PrintJobInfo.STATE_CANCELED,
+            printerName = "fake-printer-name",
+            label = "MyPhotos.pdf"
+        )
+
+        controller.onPrintJobCanceled(job)
+
+        val captor = ArgumentCaptor.forClass(Notification::class.java)
+        verify(mockNotificationManager).notify(eq("job1"), eq(0), captor.capture())
+
+        val notification = captor.value
+        val expectedTitle = spiedContext.getString(
+            R.string.printing_notification_title_template,
+            "MyPhotos.pdf"
+        )
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString()
+        ).isEqualTo(expectedTitle)
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        ).isEqualTo("Print canceled")
+        assertThat(
+            notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
+        ).isEqualTo("fake-printer-name")
+        assertThat(notification.flags and Notification.FLAG_ONGOING_EVENT).isEqualTo(0)
     }
 }

@@ -157,6 +157,41 @@ final class NotificationController {
         mNotificationManager.notify(printJob.getId().flattenToString(), 0, builder.build());
     }
 
+    /**
+     * Posts a dismissible canceled notification when a print job is canceled.
+     *
+     * @param printJob The canceled print job info.
+     */
+    public void onPrintJobCanceled(PrintJobInfo printJob) {
+        final int accentColor = mContext.getColor(getNotificationColor(printJob.getState()));
+
+        Notification.Builder builder = new Notification.Builder(mContext, getProgressChannel())
+                .setContentIntent(createContentIntent(printJob.getId()))
+                .setSmallIcon(com.android.internal.R.drawable.ic_print)
+                .setContentTitle(mContext.getString(
+                        R.string.printing_notification_title_template, printJob.getLabel()))
+                .setContentText(mContext.getString(R.string.print_canceled))
+                .setSubText(printJob.getPrinterName())
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(true)
+                .setAutoCancel(true)
+                .setOngoing(false)
+                .setColor(accentColor);
+
+        // Remove the print job ID from mNotifications to prevent updateNotifications()
+        // from cancelling the notification.
+        mNotifications.remove(printJob.getId());
+
+        if (printJob.getPrinterId() != null) {
+            Icon customIcon = mCustomIconCache.getIcon(printJob.getPrinterId());
+            if (customIcon != null) {
+                builder.setLargeIcon(customIcon);
+            }
+        }
+
+        mNotificationManager.notify(printJob.getId().flattenToString(), 0, builder.build());
+    }
+
     public void onUpdateNotifications(List<PrintJobInfo> printJobs) {
         List<PrintJobInfo> notifyPrintJobs = new ArrayList<>();
 
