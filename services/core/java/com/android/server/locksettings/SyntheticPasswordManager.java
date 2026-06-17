@@ -54,6 +54,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -491,8 +492,7 @@ class SyntheticPasswordManager {
         return null;
     }
 
-    // Uncomment this when android.security.Flags.enableWeaverGetTimeout() is made unconditional.
-    // @GuardedBy("mGetWeaverServiceLock")
+    @GuardedBy("mGetWeaverServiceLock")
     private @Nullable IWeaver getWeaverServiceLocked() {
         IWeaver weaver = mWeaver;
         if (weaver != null) {
@@ -529,14 +529,8 @@ class SyntheticPasswordManager {
      * devices support Weaver.
      */
     private @Nullable IWeaver getWeaverService() {
-        if (android.security.Flags.enableWeaverGetTimeout()) {
-            synchronized (mGetWeaverServiceLock) {
-                return getWeaverServiceLocked();
-            }
-        } else {
-            synchronized (this) {
-                return getWeaverServiceLocked();
-            }
+        synchronized (mGetWeaverServiceLock) {
+            return getWeaverServiceLocked();
         }
     }
 
@@ -2176,9 +2170,6 @@ class SyntheticPasswordManager {
      * under the {@link SoftwareRateLimiter} lock which is the inner lock.
      */
     public Duration getHardwareRateLimiterTimeout(LskfIdentifier id) {
-        if (!android.security.Flags.enableWeaverGetTimeout()) {
-            return Duration.ZERO;
-        }
         int slot;
         if (id.isSpecialCredential()) {
             if (!android.security.Flags.enableGetLockoutEndTimeForSpecialUserIds()
