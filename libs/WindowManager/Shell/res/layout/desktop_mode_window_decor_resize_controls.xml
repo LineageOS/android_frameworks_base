@@ -33,6 +33,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:stateListAnimator="@null"
             android:importantForAccessibility="yes"
+            android:focusable="true"
             android:contentDescription="@string/desktop_mode_layout_menu_immersive_button_text"
             android:layout_marginBottom="4dp"
             android:alpha="0"/>
@@ -68,6 +69,7 @@
             style="?android:attr/buttonBarButtonStyle"
             android:stateListAnimator="@null"
             android:importantForAccessibility="yes"
+            android:focusable="true"
             android:contentDescription="@string/desktop_mode_layout_menu_maximize_button_text"
             android:layout_marginBottom="4dp"
             android:alpha="0"/>
@@ -113,6 +115,7 @@
                 android:layout_marginEnd="4dp"
                 android:background="@drawable/desktop_mode_layout_menu_button_background"
                 android:importantForAccessibility="yes"
+                android:focusable="true"
                 android:contentDescription="@string/desktop_mode_layout_menu_snap_left_button_text"
                 android:stateListAnimator="@null"/>
 
@@ -123,6 +126,7 @@
                 android:layout_height="@dimen/desktop_mode_layout_menu_button_height"
                 android:background="@drawable/desktop_mode_layout_menu_button_background"
                 android:importantForAccessibility="yes"
+                android:focusable="true"
                 android:contentDescription="@string/desktop_mode_layout_menu_snap_right_button_text"
                 android:stateListAnimator="@null"/>
         </LinearLayout>
