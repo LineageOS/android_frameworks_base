@@ -38,9 +38,8 @@ data class UntrustedIconModel(
     suspend fun loadDrawable(context: Context, coroutineContext: CoroutineContext): Drawable? {
         return withContext(coroutineContext) {
             try {
-                // TODO(b/514311839): Remove no package load for security reasons
                 if (appPackageName.isEmpty()) {
-                    icon.loadDrawable(context)
+                    null
                 } else {
                     icon.loadDrawable(context.createPackageContext(appPackageName, /* flags= */ 0))
                 }

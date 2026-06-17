@@ -19,9 +19,14 @@ package com.android.systemui.agenticon.domain.interactor
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.log.logcatLogBuffer
+
+val Kosmos.agentIconLogger by Kosmos.Fixture { logcatLogBuffer("AgentIcon") }
 
 val Kosmos.agentIconRepository by Kosmos.Fixture { AgentIconRepository() }
 val Kosmos.iconSceneRepository by Kosmos.Fixture { IconSceneRepository() }
@@ -32,6 +37,16 @@ val Kosmos.iconSceneInteractor by
 
 val Kosmos.whisperSceneInteractor by
     Kosmos.Fixture { WhisperSceneInteractorImpl(repository = whisperSceneRepository) }
+
+val Kosmos.agentIconApiInteractor by
+    Kosmos.Fixture {
+        AgentIconApiInteractor(
+            agentIconInteractor = realAgentIconInteractor,
+            commandQueue = fakeCommandQueuePodInterface,
+            logBuffer = agentIconLogger,
+            backgroundScope = testScope.backgroundScope,
+        )
+    }
 
 val Kosmos.realAgentIconInteractor by
     Kosmos.Fixture {

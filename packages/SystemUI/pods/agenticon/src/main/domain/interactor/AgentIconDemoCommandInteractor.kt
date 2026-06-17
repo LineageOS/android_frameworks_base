@@ -16,9 +16,6 @@
 
 package com.android.systemui.agenticon.domain.interactor
 
-import android.agenticon.AgentTaskEvent
-import android.agenticon.AgentTaskState
-import android.agenticon.AgentTaskUpdate
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -27,6 +24,10 @@ import android.provider.AlarmClock
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
+import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
@@ -55,14 +56,6 @@ constructor(
     private val interactor: AgentIconInteractor,
 ) : CoreStartable {
 
-    private val fakeClickAction =
-        PendingIntent.getActivity(
-            applicationContext,
-            /* requestCode= */ 0,
-            Intent(AlarmClock.ACTION_SHOW_ALARMS),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-
     override fun start() {
         if (!StatusBarAgentIcon.isEnabled) {
             return
@@ -80,16 +73,13 @@ constructor(
                 if (cmd.clear || (state == null && event == null)) {
                     interactor.clearAgentTask()
                 } else {
-                    val update =
-                        AgentTaskUpdate.Builder()
-                            .setAgentTaskState(state)
-                            .setAgentTaskEvent(event)
-                            .build()
+                    val update = AgentTaskUpdateModel(state = state, event = event)
+                    // TODO: b/514310130 - Only set this if demo mode is enabled.
                     interactor.setAgentTask(update)
                 }
             }
 
-            private fun AgentIconCommand.toAgentTaskEvent(): AgentTaskEvent? {
+            private fun AgentIconCommand.toAgentTaskEvent(): AgentTaskEventModel? {
                 val text = this.whisperText ?: return null
                 val backgroundIcon =
                     if (this.addWhisperCustomBackground == true) {
@@ -100,12 +90,22 @@ constructor(
                     } else {
                         null
                     }
-                return AgentTaskEvent.Builder(text, fakeClickAction)
-                    .setTextBackground(backgroundIcon)
-                    .build()
+                val background =
+                    backgroundIcon?.let {
+                        UntrustedIconModel(
+                            icon = it,
+                            contentDescription = null,
+                            appPackageName = PACKAGE_NAME,
+                        )
+                    }
+                return AgentTaskEventModel(
+                    text = text,
+                    background = background,
+                    clickAction = createFakeClickAction(),
+                )
             }
 
-            private fun String.toAgentTaskState(): AgentTaskState? {
+            private fun String.toAgentTaskState(): AgentTaskStateModel? {
                 val iconRes =
                     when (this) {
                         "cake" -> R.drawable.ic_cake
@@ -121,9 +121,34 @@ constructor(
                         "airplane" -> "Booking flight"
                         else -> ""
                     }
-                return AgentTaskState.Builder(icon, description, fakeClickAction).build()
+                return AgentTaskStateModel(
+                    icon =
+                        UntrustedIconModel(
+                            icon = icon,
+                            contentDescription = description,
+                            appPackageName = PACKAGE_NAME,
+                        ),
+                    clickAction = createFakeClickAction(),
+                )
             }
         }
+
+    /**
+     * Creates a fake click action for the demo agent icon/whisper.
+     *
+     * The PendingIntent is created on-demand so it isn't persistently stored in SysUI memory.
+     */
+    private fun createFakeClickAction(): PendingIntent =
+        PendingIntent.getActivity(
+            applicationContext,
+            /* requestCode= */ 0,
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    companion object {
+        private const val PACKAGE_NAME = "com.android.systemui"
+    }
 }
 
 @VisibleForTesting

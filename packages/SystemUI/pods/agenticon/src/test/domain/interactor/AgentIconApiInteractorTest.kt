@@ -1,0 +1,215 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.systemui.agenticon.domain.interactor
+
+import android.agenticon.AgentTaskOutcome
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.internal.statusbar.IAgentTaskCallback
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.agenticon.data.repository.createAgentTaskEvent
+import com.android.systemui.agenticon.data.repository.createAgentTaskState
+import com.android.systemui.agenticon.data.repository.createAgentTaskUpdate
+import com.android.systemui.agenticon.data.repository.createIcon
+import com.android.systemui.agenticon.data.repository.createPendingIntent
+import com.android.systemui.agenticon.shared.StatusBarAgentIcon
+import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.testKosmosNew
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class AgentIconApiInteractorTest : SysuiTestCase() {
+    private val kosmos = testKosmosNew()
+
+    private val Kosmos.underTest by Kosmos.Fixture { agentIconApiInteractor }
+
+    private val fakeAgentTaskCallback =
+        object : IAgentTaskCallback.Stub() {
+            override fun onResult(outcome: AgentTaskOutcome?) {}
+
+            override fun onError(message: String?) {}
+        }
+
+    @Test
+    @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagDisabled_doesNotRegisterCallback() =
+        kosmos.runTest {
+            underTest.start()
+
+            assertThat(fakeCommandQueuePodInterface.callbacks).isEmpty()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun start_flagEnabled_registersCallback() =
+        kosmos.runTest {
+            underTest.start()
+
+            assertThat(fakeCommandQueuePodInterface.callbacks).hasSize(1)
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_nullStateAndEvent_iconAndWhisperAreNull() =
+        kosmos.runTest {
+            underTest.start()
+
+            val update = createAgentTaskUpdate(state = null, event = null)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isNull()
+            assertThat(whisperSceneRepository.text).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateOnly_onlyIconRepoUpdated() =
+        kosmos.runTest {
+            underTest.start()
+
+            val icon = createIcon(context)
+            val pendingIntent = createPendingIntent(context)
+            val state =
+                createAgentTaskState(
+                    context,
+                    icon = icon,
+                    contentDescription = "desc",
+                    clickAction = pendingIntent,
+                )
+            val update = createAgentTaskUpdate(state = state, event = null)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isNotNull()
+            val receivedIcon = iconSceneRepository.icon!!
+            assertThat(receivedIcon.icon).isEqualTo(icon)
+            assertThat(receivedIcon.appPackageName).isEqualTo("pkg")
+            assertThat(receivedIcon.contentDescription).isEqualTo("desc")
+            assertThat(iconSceneRepository.clickIntent).isEqualTo(pendingIntent)
+
+            assertThat(whisperSceneRepository.text).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_nullBackground() =
+        kosmos.runTest {
+            underTest.start()
+
+            val pendingIntent = createPendingIntent(context)
+            val event =
+                createAgentTaskEvent(
+                    context,
+                    text = "text",
+                    textBackground = null,
+                    clickAction = pendingIntent,
+                )
+            val update = createAgentTaskUpdate(event = event, state = null)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.text).isEqualTo("text")
+            assertThat(whisperSceneRepository.clickIntent).isEqualTo(pendingIntent)
+            assertThat(whisperSceneRepository.background).isNull()
+
+            assertThat(iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withEventOnly_onlyWhisperRepoUpdated_withBackground() =
+        kosmos.runTest {
+            underTest.start()
+
+            val background = createIcon(context)
+            val event = createAgentTaskEvent(context, textBackground = background)
+            val update = createAgentTaskUpdate(event = event)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.background).isNotNull()
+            val receivedBackground = whisperSceneRepository.background!!
+            assertThat(receivedBackground.icon).isEqualTo(background)
+            assertThat(receivedBackground.appPackageName).isEqualTo("pkg")
+            assertThat(receivedBackground.contentDescription).isNull()
+
+            assertThat(iconSceneRepository.icon).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_withStateAndEvent_bothReposUpdated() =
+        kosmos.runTest {
+            underTest.start()
+            val state = createAgentTaskState(context)
+            val event = createAgentTaskEvent(context)
+            val update = createAgentTaskUpdate(state = state, event = event)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = "pkg",
+                userId = 0,
+            )
+
+            assertThat(iconSceneRepository.icon).isNotNull()
+            assertThat(whisperSceneRepository.text).isNotNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
+    fun setAgentTask_nullPackageName_reposNotUpdated() =
+        kosmos.runTest {
+            underTest.start()
+            val state = createAgentTaskState(context)
+            val event = createAgentTaskEvent(context)
+            val update = createAgentTaskUpdate(state = state, event = event)
+            fakeCommandQueuePodInterface.setAgentTask(
+                request = update,
+                callback = fakeAgentTaskCallback,
+                packageName = null,
+                userId = 0,
+            )
+
+            assertThat(whisperSceneRepository.text).isNull()
+            assertThat(iconSceneRepository.icon).isNull()
+        }
+}

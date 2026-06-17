@@ -21,3 +21,8 @@ java_library {
     name: "com.android.systemui.commandqueue_api",
     defaults: ["sysui_api"],
 }
+
+filegroup {
+    name: "com.android.systemui.commandqueue_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}

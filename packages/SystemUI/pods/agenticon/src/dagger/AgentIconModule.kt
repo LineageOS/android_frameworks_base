@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon
 
 import com.android.systemui.CoreStartable
+import com.android.systemui.agenticon.domain.interactor.AgentIconApiInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconDemoCommandInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractor
 import com.android.systemui.agenticon.domain.interactor.AgentIconInteractorImpl
@@ -24,13 +25,23 @@ import com.android.systemui.agenticon.domain.interactor.IconSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.IconSceneInteractorImpl
 import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractor
 import com.android.systemui.agenticon.domain.interactor.WhisperSceneInteractorImpl
+import com.android.systemui.agenticon.shared.AgentIconLog
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.LogBufferFactory
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
 
 @Module
 interface AgentIconModule {
+    @Binds
+    @IntoMap
+    @ClassKey(AgentIconApiInteractor::class)
+    fun bindApiInteractorAsCoreStartable(impl: AgentIconApiInteractor): CoreStartable
+
     @Binds fun bindInteractor(impl: AgentIconInteractorImpl): AgentIconInteractor
 
     @Binds fun bindIconSceneInteractor(impl: IconSceneInteractorImpl): IconSceneInteractor
@@ -41,4 +52,13 @@ interface AgentIconModule {
     @IntoMap
     @ClassKey(AgentIconDemoCommandInteractor::class)
     fun bindDemoCommandAsCoreStartable(impl: AgentIconDemoCommandInteractor): CoreStartable
+
+    companion object {
+        @Provides
+        @SysUISingleton
+        @AgentIconLog
+        fun providesLogBuffer(factory: LogBufferFactory): LogBuffer {
+            return factory.create("AgentIcon", 100)
+        }
+    }
 }
