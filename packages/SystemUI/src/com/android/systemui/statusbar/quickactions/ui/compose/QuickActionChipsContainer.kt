@@ -118,6 +118,7 @@ private fun Popup(chip: QuickActionChipModel.PopupChip, modifier: Modifier = Mod
             colors = chip.colors,
             contentDescription = chip.contentDescription,
             onClick = { chip.togglePopup(RectF(boundsCache)) },
+            style = chip.style,
         )
     }
 }

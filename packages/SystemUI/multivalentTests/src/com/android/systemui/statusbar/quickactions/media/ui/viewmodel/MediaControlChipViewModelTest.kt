@@ -16,9 +16,12 @@
 
 package com.android.systemui.statusbar.quickactions.media.ui.viewmodel
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.compose.runtime.snapshotFlow
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.parameterizeSceneContainerFlag
 import com.android.systemui.kosmos.Kosmos
@@ -32,9 +35,10 @@ import com.android.systemui.media.controls.shared.model.MediaAction
 import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.remedia.data.repository.mediaRepository
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
-import com.android.systemui.res.R
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipStyle
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
@@ -157,4 +161,30 @@ class MediaControlChipViewModelTest(flags: FlagsParameterization) : SysuiTestCas
             mediaControlChipInteractor.updateMediaControlChipModelLegacy(mediaData)
         }
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_UPDATED_MEDIA_CHIP)
+    fun chip_activeMedia_hasCorrectStyle_flagEnabled() =
+        kosmos.runTest {
+            val userMedia = MediaData(active = true, song = "test_song")
+            updateMedia(userMedia)
+
+            val chip = underTest.chip
+            assertThat(chip).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
+            val popupChip = chip as QuickActionChipModel.PopupChip
+            assertThat(popupChip.style).isEqualTo(QuickActionChipStyle.DynamicHover)
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_UPDATED_MEDIA_CHIP)
+    fun chip_activeMedia_hasCorrectStyle_flagDisabled() =
+        kosmos.runTest {
+            val userMedia = MediaData(active = true, song = "test_song")
+            updateMedia(userMedia)
+
+            val chip = underTest.chip
+            assertThat(chip).isInstanceOf(QuickActionChipModel.PopupChip::class.java)
+            val popupChip = chip as QuickActionChipModel.PopupChip
+            assertThat(popupChip.style).isEqualTo(QuickActionChipStyle.Default)
+        }
 }

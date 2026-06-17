@@ -105,7 +105,13 @@ sealed class QuickActionChipModel {
         val togglePopup: (RectF) -> Unit = { _ -> },
         val contentDescription: ContentDescription? = null,
         val popupViewModelFactory: StatusBarPopupViewModel.Factory? = null,
+        val style: QuickActionChipStyle = QuickActionChipStyle.Default,
     ) : QuickActionChipModel() {
         override val logName = "Shown(id=$chipId, toggled=$isPopupShown)"
     }
+}
+
+enum class QuickActionChipStyle {
+    Default,
+    DynamicHover,
 }

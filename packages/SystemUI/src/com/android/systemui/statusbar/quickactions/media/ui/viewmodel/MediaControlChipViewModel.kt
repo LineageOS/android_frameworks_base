@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.quickactions.media.ui.viewmodel
 
 import android.content.Context
+import com.android.systemui.Flags
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.qualifiers.Application
@@ -29,6 +30,7 @@ import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipId
 import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipModel
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipStyle
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -75,20 +77,31 @@ constructor(
             return QuickActionChipModel.Hidden(QuickActionChipId.MediaControl)
         }
 
-        val contentDescription = model.appName?.let { ContentDescription.Loaded(description = it) }
+        val useUpdatedMediaChip = Flags.updatedMediaChip()
 
-        val waveformIcon =
-            Icon.Resource(
-                resId = R.drawable.ic_music_visualizer,
-                contentDescription = contentDescription,
+        return if (useUpdatedMediaChip) {
+            QuickActionChipModel.PopupChip(
+                chipId = QuickActionChipId.MediaControl,
+                icons = listOf(model.createIcon()),
+                chipContent = PopupChipContent.Text(model.songName.toString()),
+                style = QuickActionChipStyle.DynamicHover,
+                popupViewModelFactory = popupViewModelFactory,
             )
-
-        return QuickActionChipModel.PopupChip(
-            chipId = QuickActionChipId.MediaControl,
-            icons = listOf(model.createIcon()),
-            chipContent = PopupChipContent.IconOnly(waveformIcon),
-            popupViewModelFactory = popupViewModelFactory,
-        )
+        } else {
+            val contentDescription =
+                model.appName?.let { ContentDescription.Loaded(description = it) }
+            val waveformIcon =
+                Icon.Resource(
+                    resId = R.drawable.ic_music_visualizer,
+                    contentDescription = contentDescription,
+                )
+            QuickActionChipModel.PopupChip(
+                chipId = QuickActionChipId.MediaControl,
+                icons = listOf(model.createIcon()),
+                chipContent = PopupChipContent.IconOnly(waveformIcon),
+                popupViewModelFactory = popupViewModelFactory,
+            )
+        }
     }
 
     private fun MediaControlChipModel.createIcon(): ChipIcon {

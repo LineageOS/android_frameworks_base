@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.modifiers.thenIf
@@ -67,6 +68,7 @@ import com.android.systemui.res.R
 import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
 import com.android.systemui.statusbar.quickactions.shared.model.ChipIcon
 import com.android.systemui.statusbar.quickactions.shared.model.PopupChipContent
+import com.android.systemui.statusbar.quickactions.shared.model.QuickActionChipStyle
 
 /**
  * A clickable chip that can show an anchored popup containing relevant system controls. The chip
@@ -95,8 +97,28 @@ fun QuickActionPopupChip(
                     8.dp
                 else 4.dp,
         ),
+    style: QuickActionChipStyle = QuickActionChipStyle.Default,
 ) {
     val hoveredState by interactionSource.collectIsHoveredAsState()
+    val useUpdatedMediaChip = style == QuickActionChipStyle.DynamicHover
+
+    val resolvedIconSize: Dp
+    val textStyle: TextStyle
+    val widthModifier: Modifier
+
+    if (useUpdatedMediaChip) {
+        resolvedIconSize = dimensionResource(id = R.dimen.media_chip_icon_size)
+        textStyle = MaterialTheme.typography.titleSmallEmphasized
+        widthModifier =
+            Modifier.widthIn(
+                min = dimensionResource(id = R.dimen.media_chip_min_width),
+                max = dimensionResource(id = R.dimen.media_chip_max_width),
+            )
+    } else {
+        resolvedIconSize = dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size_compose)
+        textStyle = MaterialTheme.typography.labelLarge
+        widthModifier = Modifier
+    }
     val indication = if (hoveredState) null else LocalIndication.current
     val chipShape = RoundedCornerShape(cornerRadius)
     val chipBackgroundColor =
@@ -123,6 +145,7 @@ fun QuickActionPopupChip(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier.height(dimensionResource(R.dimen.ongoing_appops_chip_height))
+                    .then(widthModifier)
                     .clip(chipShape)
                     .background(chipBackgroundColor)
                     .border(
@@ -137,11 +160,25 @@ fun QuickActionPopupChip(
                     .indication(interactionSource, indication)
                     .padding(horizontalPadding),
         ) {
-            ChipIcons(chipIcons = icons, colors = colors, isSelected = isSelected)
+            ChipIcons(
+                chipIcons = icons,
+                colors = colors,
+                isSelected = isSelected,
+                iconSize = resolvedIconSize,
+            )
 
             when (chipContent) {
                 is PopupChipContent.Text -> {
-                    ChipText(text = chipContent.text, colors = colors, isSelected = isSelected)
+                    ChipText(
+                        text = chipContent.text,
+                        colors = colors,
+                        isSelected = isSelected,
+                        modifier =
+                            if (useUpdatedMediaChip) Modifier.weight(1f, fill = false)
+                            else Modifier,
+                        textStyle = textStyle,
+                        useUpdatedMediaChip = useUpdatedMediaChip,
+                    )
                 }
                 is PopupChipContent.Timer -> {
                     val timerState =
@@ -185,19 +222,22 @@ private fun ChipText(
     isSelected: Boolean,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.labelLarge,
+    useUpdatedMediaChip: Boolean = false,
 ) {
     val textMeasurer = rememberTextMeasurer()
     var textOverflow by remember { mutableStateOf(false) }
+    val maxTextWidth = dimensionResource(id = R.dimen.ongoing_activity_chip_max_text_width)
 
     Text(
         text = text,
         style = textStyle,
         softWrap = false,
+        textAlign = if (useUpdatedMediaChip) TextAlign.Center else null,
         color =
             colors.chipContent(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme),
         modifier =
             modifier
-                .widthIn(max = dimensionResource(id = R.dimen.ongoing_activity_chip_max_text_width))
+                .thenIf(!useUpdatedMediaChip) { Modifier.widthIn(max = maxTextWidth) }
                 .layout { measurables, constraints ->
                     val placeable = measurables.measure(constraints)
                     val intrinsicWidth =
@@ -225,7 +265,12 @@ private fun ChipText(
 }
 
 @Composable
-private fun ChipIcons(chipIcons: List<ChipIcon>, colors: ChipColors, isSelected: Boolean) {
+private fun ChipIcons(
+    chipIcons: List<ChipIcon>,
+    colors: ChipColors,
+    isSelected: Boolean,
+    iconSize: Dp = dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size_compose),
+) {
     val iconBackgroundColor =
         colors.iconBackground(isSelected = isSelected, colorScheme = MaterialTheme.colorScheme)
 
@@ -234,7 +279,7 @@ private fun ChipIcons(chipIcons: List<ChipIcon>, colors: ChipColors, isSelected:
         Icon(
             icon = chipIcon.icon,
             modifier =
-                Modifier.size(20.dp)
+                Modifier.size(iconSize)
                     .thenIf(chipIcon.onClick != null) {
                         Modifier.clip(CircleShape)
                             .clickable(role = Role.Button, onClick = chipIcon.onClick!!)
