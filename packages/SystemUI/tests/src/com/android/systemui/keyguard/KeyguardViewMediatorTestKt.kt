@@ -54,6 +54,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.RemoteTransitionHelper
 import com.android.systemui.animation.activityTransitionAnimator
+import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
 import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.classifier.falsingCollector
 import com.android.systemui.communal.domain.interactor.setCommunalV2Enabled
@@ -202,6 +203,7 @@ class KeyguardViewMediatorTestKt : SysuiTestCase() {
                 mock<WindowManagerOcclusionManager>(),
                 Optional.of(mock<UiLatencyStatsManager>()),
                 { kosmos.sceneInteractor },
+                { kosmos.alternateBouncerInteractor },
             )
         }
 
