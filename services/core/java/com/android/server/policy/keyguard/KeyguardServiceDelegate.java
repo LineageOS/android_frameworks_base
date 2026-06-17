@@ -20,6 +20,7 @@ import android.annotation.UptimeMillisLong;
 import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityTaskManager;
+import android.app.DreamManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -135,7 +136,7 @@ public class KeyguardServiceDelegate {
                 }
 
                 @Override
-                public void onDreamingStopped(@DreamManagerInternal.DreamStopReason int reason) {
+                public void onDreamingStopped(@DreamManager.DreamStopReason int reason) {
                     KeyguardServiceDelegate.this.onDreamingStopped();
                 }
             };

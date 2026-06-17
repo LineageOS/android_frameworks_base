@@ -127,6 +127,7 @@ import android.app.ActivityTaskManager;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.AppOpsManager;
 import android.app.BroadcastOptions;
+import android.app.DreamManager;
 import android.app.IActivityManager;
 import android.app.IUiModeManager;
 import android.app.NotificationManager;
@@ -1292,7 +1293,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (!dreamManagerInternal.canStartDreaming(isScreenOn)) {
             if (awakeWhenDream && dreamManagerInternal.isDreaming()) {
                 dreamManagerInternal.stopDream(false /*immediate*/,
-                        DreamManagerInternal.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS);
+                        DreamManager.DREAM_STOP_REASON_POWER_BUTTON_SHORT_PRESS);
                 return;
             }
             if (DEBUG_DREAMS) {
@@ -1867,7 +1868,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                 && dreamManagerInternal.isDreaming()
                 && !skipDreamWakeForInteractiveDoze()) {
             dreamManagerInternal.stopDream(false /*immediate*/,
-                    DreamManagerInternal.DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS);
+                    DreamManager.DREAM_STOP_REASON_HOME_BUTTON_SHORT_PRESS);
 
             final boolean launchHomeAfterDreamStopForWear =
                     mHasFeatureWatch && com.android.server.policy.Flags.wearKeyGestureHandling();

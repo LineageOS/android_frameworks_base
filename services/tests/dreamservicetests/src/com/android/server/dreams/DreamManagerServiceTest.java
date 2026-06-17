@@ -22,10 +22,10 @@ import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WITH_CHARGE_LIMIT;
 import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_SWITCHER;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
-import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
-import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
-import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
+import static android.app.DreamManager.DREAM_START_REASON_TEST_REQUESTED;
+import static android.app.DreamManager.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.app.DreamManager.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.app.DreamManager.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -38,7 +38,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -50,7 +49,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
-import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
 import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
@@ -104,7 +102,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
 import java.util.Arrays;
