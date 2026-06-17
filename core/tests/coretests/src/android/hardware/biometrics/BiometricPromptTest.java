@@ -59,7 +59,6 @@ import org.mockito.junit.MockitoRule;
 import java.util.Random;
 import java.util.concurrent.Executor;
 
-
 @Presubmit
 @RunWith(MockitoJUnitRunner.class)
 public class BiometricPromptTest {
@@ -257,20 +256,22 @@ public class BiometricPromptTest {
         Drawable mockDrawable = mock(Drawable.class);
         when(mContext.getDrawable(123)).thenReturn(mockDrawable);
 
-        EmbeddedBiometricPrompt prompt = new EmbeddedBiometricPrompt.Builder(mContext)
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setConfirmationRequired(true)
-                .setEmbeddedContentFactory(factory)
-                .setExistingAuthSessionId(42L)
-                .setAuthenticationCallback(mExecutor, callback)
-                .setNegativeButton("Cancel", mExecutor, negativeButtonListener)
-                .setLogoRes(123)
-                .setLogoDescription("Logo description")
-                .setTitle("Title")
-                .setSubtitle("Subtitle")
-                .setDescription("Description")
-                .setService(mService)
-                .build();
+        EmbeddedBiometricPrompt prompt =
+                new EmbeddedBiometricPrompt.Builder(mContext)
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setConfirmationRequired(true)
+                        .setEmbeddedContentFactory(factory)
+                        .setExistingAuthSessionId(42L)
+                        .setAuthenticationPurpose(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+                        .setAuthenticationCallback(mExecutor, callback)
+                        .setNegativeButton("Cancel", mExecutor, negativeButtonListener)
+                        .setLogoRes(123)
+                        .setLogoDescription("Logo description")
+                        .setTitle("Title")
+                        .setSubtitle("Subtitle")
+                        .setDescription("Description")
+                        .setService(mService)
+                        .build();
 
         assertThat(prompt.getExistingAuthSessionId()).isEqualTo(42L);
         assertThat(prompt.getEmbeddedContentFactory()).isEqualTo(factory);
@@ -286,6 +287,42 @@ public class BiometricPromptTest {
         assertThat(prompt.getTitle().toString()).isEqualTo("Title");
         assertThat(prompt.getSubtitle().toString()).isEqualTo("Subtitle");
         assertThat(prompt.getDescription().toString()).isEqualTo("Description");
+        assertThat(prompt.getAuthenticationPurpose())
+                .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT);
+    }
+
+    @Test
+    public void testAuthenticationPurpose_default() {
+        BiometricPrompt prompt =
+                new BiometricPrompt.Builder(mContext)
+                        .setUseDefaultSubtitle()
+                        .setUseDefaultTitle()
+                        .setService(mService)
+                        .build();
+        assertThat(prompt.getAuthenticationPurpose())
+                .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_UNKNOWN);
+    }
+
+    @Test
+    public void testAuthenticationPurpose_custom() {
+        BiometricPrompt prompt =
+                new BiometricPrompt.Builder(mContext)
+                        .setUseDefaultSubtitle()
+                        .setUseDefaultTitle()
+                        .setAuthenticationPurpose(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT)
+                        .setService(mService)
+                        .build();
+        assertThat(prompt.getAuthenticationPurpose())
+                .isEqualTo(BiometricManager.AUTHENTICATION_PURPOSE_PAYMENT);
+    }
+
+    @Test
+    public void testAuthenticationPurpose_invalid() {
+        IllegalArgumentException e =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> new BiometricPrompt.Builder(mContext).setAuthenticationPurpose(-1));
+        assertThat(e).hasMessageThat().isEqualTo("Invalid authentication purpose");
     }
 
     @EnableFlags(FLAG_EMBEDDED_BP_API)
