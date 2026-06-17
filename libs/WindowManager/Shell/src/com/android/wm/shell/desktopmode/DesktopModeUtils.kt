@@ -24,6 +24,11 @@ import android.app.TaskInfo
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.content.ComponentName
 import android.content.Context
+import android.app.compat.CompatChanges
+import android.content.pm.ActivityInfo.ENABLE_FLUID_RESIZING
+import android.os.UserHandle
+import com.android.wm.shell.common.ComponentUtils
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.pm.ActivityInfo.LAUNCH_MULTIPLE
@@ -684,3 +689,29 @@ private fun TaskInfo.hasFullscreenOverride(): Boolean =
 val TaskInfo.componentNameForRememberedBounds: ComponentName?
     // Prioritize realActivity to properly handle TWA apps.
     get() = realActivity ?: baseActivity
+
+/**
+ * Returns whether veil-less resize animation is enabled for the given task.
+ * It requires the veil-less animation flag to be enabled and the app to support fluid resizing.
+ */
+fun isVeilLessResizeAnimationEnabled(
+    context: Context,
+    taskInfo: TaskInfo,
+    desktopConfig: DesktopConfig
+): Boolean {
+    if (!Flags.enableVeilLessWindowMaximizationForListedApps()) {
+        return false
+    }
+    if (!desktopConfig.isVeiledResizeEnabled) {
+        return true
+    }
+    if (!Flags.enableFluidResizingForListedApps()) {
+        return false
+    }
+    val packageName = ComponentUtils.getPackageName(taskInfo) ?: return false
+    return CompatChanges.isChangeEnabled(
+        ENABLE_FLUID_RESIZING,
+        packageName,
+        UserHandle.of(taskInfo.userId)
+    )
+}

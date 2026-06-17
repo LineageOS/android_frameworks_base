@@ -17,24 +17,42 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.compat.CompatChanges
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
 import android.graphics.Rect
+import android.os.UserHandle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
+import com.android.dx.mockito.inline.extended.ExtendedMockito
+import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyLong
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
 class DesktopModeUtilsTest : ShellTestCase() {
+
+    @JvmField
+    @Rule
+    val extendedMockitoRule =
+        ExtendedMockitoRule.Builder(this)
+            .mockStatic(CompatChanges::class.java)
+            .build()!!
 
     @Test
     fun isTaskBoundsEqual_stableBoundsAreEqual_returnTrue() {
@@ -158,5 +176,81 @@ class DesktopModeUtilsTest : ShellTestCase() {
         val task3Bounds = Rect(0, 1, 0, 1)
         val task4Bounds = Rect(1, 2, 2, 1)
         val stableBounds = Rect(1, 1, 1, 1)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun isVeilLessResizeAnimationEnabled_flagDisabled_returnsFalse() {
+        val context = mock(Context::class.java)
+        val taskInfo = RunningTaskInfo()
+        val desktopConfig = mock(DesktopConfig::class.java)
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    fun isVeilLessResizeAnimationEnabled_flagEnabled_veiledResizeDisabled_returnsTrue() {
+        val context = mock(Context::class.java)
+        val taskInfo = RunningTaskInfo()
+        val desktopConfig = mock(DesktopConfig::class.java)
+        `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(false)
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS)
+    @DisableFlags(Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS)
+    fun isVeilLessResizeAnimationEnabled_veiledResizeEnabled_fluidResizingFlagDisabled_returnsFalse() {
+        val context = mock(Context::class.java)
+        val taskInfo = RunningTaskInfo()
+        val desktopConfig = mock(DesktopConfig::class.java)
+        `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS,
+        Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
+    )
+    fun isVeilLessResizeAnimationEnabled_fluidResizingFlagEnabled_compatChangeDisabled_returnsFalse() {
+        val context = mock(Context::class.java)
+        val taskInfo =
+            RunningTaskInfo().apply {
+                realActivity = ComponentName("pkg", "act")
+                baseIntent = Intent().apply { component = ComponentName("pkg", "act") }
+                userId = 10
+            }
+        val desktopConfig = mock(DesktopConfig::class.java)
+        `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+
+        ExtendedMockito.doReturn(false).`when` {
+            CompatChanges.isChangeEnabled(anyLong(), anyString(), any(UserHandle::class.java))
+        }
+
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_VEIL_LESS_WINDOW_MAXIMIZATION_FOR_LISTED_APPS,
+        Flags.FLAG_ENABLE_FLUID_RESIZING_FOR_LISTED_APPS,
+    )
+    fun isVeilLessResizeAnimationEnabled_compatChangeEnabled_returnsTrue() {
+        val context = mock(Context::class.java)
+        val taskInfo =
+            RunningTaskInfo().apply {
+                realActivity = ComponentName("pkg", "act")
+                baseIntent = Intent().apply { component = ComponentName("pkg", "act") }
+                userId = 10
+            }
+        val desktopConfig = mock(DesktopConfig::class.java)
+        `when`(desktopConfig.isVeiledResizeEnabled).thenReturn(true)
+
+        ExtendedMockito.doReturn(true).`when` {
+            CompatChanges.isChangeEnabled(anyLong(), anyString(), any(UserHandle::class.java))
+        }
+
+        assertThat(isVeilLessResizeAnimationEnabled(context, taskInfo, desktopConfig)).isTrue()
     }
 }
