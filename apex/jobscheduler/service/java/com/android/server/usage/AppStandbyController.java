@@ -67,6 +67,7 @@ import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.app.usage.AppStandbyInfo;
+import android.app.usage.Flags;
 import android.app.usage.UsageEvents;
 import android.app.usage.UsageStatsManager.ForcedReasons;
 import android.app.usage.UsageStatsManager.StandbyBuckets;
@@ -1874,8 +1875,12 @@ public class AppStandbyController
                         Slog.i(TAG, packageName + " restricted by user");
                     }
                 } else {
+                    final long elapsedTime = Flags.fixRestrictedDelayElapsedTime()
+                            ? mAppIdleHistory.getElapsedTime(elapsedRealtime)
+                            : elapsedRealtime;
                     final long timeUntilRestrictPossibleMs = app.lastUsedByUserElapsedTime
-                            + mInjector.getAutoRestrictedBucketDelayMs() - elapsedRealtime;
+                            + mInjector.getAutoRestrictedBucketDelayMs()
+                            - elapsedTime;
                     if (timeUntilRestrictPossibleMs > 0) {
                         Slog.w(TAG, "Tried to restrict recently used app: " + packageName
                                 + " due to " + reason);

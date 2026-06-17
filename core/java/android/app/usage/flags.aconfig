@@ -60,3 +60,13 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "fix_restricted_delay_elapsed_time"
+    namespace: "backstage_power"
+    description: "Feature flag to fix the elapsed time calculation for app restriction delay"
+    bug: "523022430"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
