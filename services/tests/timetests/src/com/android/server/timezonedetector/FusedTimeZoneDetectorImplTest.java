@@ -50,7 +50,6 @@ import android.app.timezonedetector.TelephonyTimeZoneSuggestion;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.os.HandlerThread;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.timezone.TimeZoneProviderStatus;
 import android.util.IndentingPrintWriter;
@@ -78,7 +77,6 @@ import java.util.Set;
 import java.util.TimeZone;
 
 @RunWith(MockitoJUnitRunner.class)
-@EnableFlags(android.timezone.flags.Flags.FLAG_ENABLE_PERMANENT_TIME_ZONE_CORRECTNESS_TELEMETRY_LOGGING)
 public class FusedTimeZoneDetectorImplTest {
     @ClassRule public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule();
     @Rule public final SetFlagsRule mSetFlagsRule = mClassRule.createSetFlagsRule();
