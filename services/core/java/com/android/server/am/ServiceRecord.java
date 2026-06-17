@@ -1283,7 +1283,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
                 getHostProcess().removeBackgroundStartPrivileges(this);
             }
             getHostProcess().mServices.updateBoundClientUids();
-            getHostProcess().mServices.updateHostingComonentTypeForBindingsLocked();
+            getHostProcess().mServices.updateHostingComponentTypeForBindingsLocked();
         }
         ams.mProcessStateController.setHostProcess(this, proc);
         updateProcessStateOnRequest();
@@ -1308,7 +1308,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
         }
         if (proc != null) {
             proc.mServices.updateBoundClientUids();
-            proc.mServices.updateHostingComonentTypeForBindingsLocked();
+            proc.mServices.updateHostingComponentTypeForBindingsLocked();
         }
     }
 
@@ -1354,7 +1354,7 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
         // if we have a process attached, tell it to update the state of bound clients
         if (getHostProcess() != null) {
             getHostProcess().mServices.updateBoundClientUids();
-            getHostProcess().mServices.updateHostingComonentTypeForBindingsLocked();
+            getHostProcess().mServices.updateHostingComponentTypeForBindingsLocked();
         }
     }
 

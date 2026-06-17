@@ -112,7 +112,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         boolean added = mService.mProcessStateController.addRunningService(this, record);
         if (added && record.serviceInfo != null) {
             mApp.getWindowProcessController().onServiceStarted(record.serviceInfo);
-            updateHostingComonentTypeForBindingsLocked();
+            updateHostingComponentTypeForBindingsLocked();
         }
         if (record.getLastTopAlmostPerceptibleBindRequestUptimeMs() > 0) {
             mService.mProcessStateController.setLastTopStartedAlmostPerceptibleBindRequestUptimeMs(
@@ -138,7 +138,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
             mService.mProcessStateController.updateHasTopStartedAlmostPerceptibleServices(this);
         }
         if (removed) {
-            updateHostingComonentTypeForBindingsLocked();
+            updateHostingComponentTypeForBindingsLocked();
         }
         return removed;
     }
@@ -213,7 +213,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
     }
 
     @GuardedBy("mService")
-    void updateHostingComonentTypeForBindingsLocked() {
+    void updateHostingComponentTypeForBindingsLocked() {
         boolean hasBoundClient = false;
         for (int i = numberOfRunningServices() - 1; i >= 0; i--) {
             final ServiceRecord sr = getRunningServiceAt(i);
