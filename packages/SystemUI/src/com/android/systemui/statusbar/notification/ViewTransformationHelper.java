@@ -117,9 +117,7 @@ public class ViewTransformationHelper implements TransformableView,
 
     @Override
     public void transformTo(final TransformableView notification, final Runnable endRunnable) {
-        if (mViewTransformationAnimation != null) {
-            mViewTransformationAnimation.cancel();
-        }
+        cancelTransition();
         mViewTransformationAnimation = ValueAnimator.ofFloat(0.0f, 1.0f);
         mViewTransformationAnimation.addUpdateListener(
                 animation -> transformTo(notification, animation.getAnimatedFraction()));
@@ -174,9 +172,7 @@ public class ViewTransformationHelper implements TransformableView,
 
     @Override
     public void transformFrom(final TransformableView notification) {
-        if (mViewTransformationAnimation != null) {
-            mViewTransformationAnimation.cancel();
-        }
+        cancelTransition();
         mViewTransformationAnimation = ValueAnimator.ofFloat(0.0f, 1.0f);
         mViewTransformationAnimation.addUpdateListener(
                 animation -> transformFrom(notification, animation.getAnimatedFraction()));
@@ -225,11 +221,18 @@ public class ViewTransformationHelper implements TransformableView,
         }
     }
 
-    @Override
-    public void setVisible(boolean visible) {
+    /**
+     * Cancels any active transition animation immediately.
+     */
+    public void cancelTransition() {
         if (mViewTransformationAnimation != null) {
             mViewTransformationAnimation.cancel();
         }
+    }
+
+    @Override
+    public void setVisible(boolean visible) {
+        cancelTransition();
         for (Integer viewType : mTransformedViews.keySet()) {
             TransformState ownState = getCurrentState(viewType);
             if (ownState != null) {
