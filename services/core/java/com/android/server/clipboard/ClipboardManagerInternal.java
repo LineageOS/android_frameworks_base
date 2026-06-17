@@ -16,8 +16,10 @@
 
 package com.android.server.clipboard;
 
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.ClipData;
+import android.content.ClipDescription;
 
 /**
  * Internal interface for the clipboard manager.
@@ -58,4 +60,11 @@ public interface ClipboardManagerInternal {
      */
     void setPrimaryClipFromRemoteClipboard(
             ClipData clip, String sourcePackage, @UserIdInt int userId, int deviceId);
+
+    /**
+     * Gets the primary clip description directly from a system service without any permission
+     * checks.
+     */
+    @Nullable
+    ClipDescription getPrimaryClipDescription(@UserIdInt int userId, int deviceId);
 }

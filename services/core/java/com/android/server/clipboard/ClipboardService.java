@@ -1145,6 +1145,15 @@ public class ClipboardService extends SystemService {
                                             sourcePackage);
             }
         }
+
+        @Override
+        public ClipDescription getPrimaryClipDescription(@UserIdInt int userId, int deviceId) {
+            synchronized (mLock) {
+                Clipboard clipboard = getClipboardLocked(userId, deviceId);
+                return (clipboard != null && clipboard.primaryClip != null)
+                        ? clipboard.primaryClip.getDescription() : null;
+            }
+        }
     }
 
     void notifyUserAuthorizedClipAccessInternal(int uid) {
