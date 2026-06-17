@@ -17,6 +17,7 @@
 package com.android.internal.policy;
 
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.isHeadlessSystemUserMode;
@@ -135,8 +136,10 @@ public class DesktopModeCompatPolicy {
         if (info.isTopActivityNoDisplay()) {
             return false;
         }
-        // Dream activities should be fullscreen and thus should be forced out of desktop.
-        if (info.getTopActivityType() == ACTIVITY_TYPE_DREAM) {
+        // Dream and assistant activities should be fullscreen and thus should be forced out of
+        // desktop.
+        if (info.getTopActivityType() == ACTIVITY_TYPE_DREAM
+                || info.getTopActivityType() == ACTIVITY_TYPE_ASSISTANT) {
             return true;
         }
         // If activity belongs to package exempt via device config, force out of desktop.
