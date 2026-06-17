@@ -283,6 +283,16 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
         return null;
     }
 
+    private boolean hasUnclaimed(TaskViewTaskController taskView) {
+        for (int i = 0; i < mPending.size(); ++i) {
+            final PendingTransition pending = mPending.get(i);
+            if (pending.mTaskView == taskView && pending.mClaimed == null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     PendingTransition findPending(TaskViewTaskController taskView, int type) {
         return findPending(taskView, type, false /* includeExternal */);
     }
@@ -638,12 +648,35 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
                     + "Skipping, not visible");
             return;
         }
-        if (hasPending()) {
-            // There is already a transition in-flight, the window bounds will be set in
-            // prepareOpenAnimation.
-            ProtoLog.d(WM_SHELL_BUBBLES, "Transitions.setTaskBoundsInTransition(): "
-                    + "Skipping, pending transition");
-            return;
+        if (Flags.fixTaskViewRotationBounds()) {
+            PendingTransition pendingChange = findPending(taskView, TRANSIT_CHANGE);
+            if (pendingChange != null
+                    && pendingChange.mClaimed == null
+                    && taskView.getTaskInfo() != null) {
+                BubbleLog.d(
+                        "TaskViewTransitions.setTaskBoundsInTransition() Updating pending unclaimed"
+                                + " transition bounds to %s",
+                        boundsOnScreen);
+                updateTaskViewTaskBounds(
+                        pendingChange.mWct, taskView.getTaskInfo(), boundsOnScreen);
+                return;
+            }
+            if (hasUnclaimed(taskView)) {
+                BubbleLog.d(
+                        "TaskViewTransitions.setTaskBoundsInTransition() Skipping bounds update,"
+                                + " has unclaimed pending transition");
+                return;
+            }
+        } else {
+            if (hasPending()) {
+                // There is already a transition in-flight, the window bounds will be set in
+                // prepareOpenAnimation.
+                ProtoLog.d(
+                        WM_SHELL_BUBBLES,
+                        "Transitions.setTaskBoundsInTransition(): "
+                                + "Skipping, pending transition");
+                return;
+            }
         }
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.setTaskBoundsInTransition(): taskView=%d "
                         + "bounds=%s", taskView.hashCode(), boundsOnScreen);
@@ -689,13 +722,19 @@ public class TaskViewTransitions implements Transitions.TransitionHandler, TaskV
 
     @Override
     public void onTransitionConsumed(@NonNull IBinder transition, boolean aborted,
-            @NonNull SurfaceControl.Transaction finishTransaction) {
+            @Nullable SurfaceControl.Transaction finishTransaction) {
         final PendingTransition pending = findPending(transition);
-        if (pending == null) return;
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "Transitions.onTransitionConsumed(): taskView=%d "
-                + "consumed type=%s transition=%s aborted=%b", pending.mTaskView.hashCode(),
-                transitTypeToString(pending.mType), transition, aborted);
-        removePendingTransition(pending);
+        if (!Flags.fixTaskViewRotationBounds() && pending == null) return;
+        if (pending != null) {
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
+                    "TaskViewTransitions.onTransitionConsumed() taskView=%d "
+                            + "consumed type=%s transition=%s aborted=%b",
+                    pending.mTaskView.hashCode(),
+                    transitTypeToString(pending.mType),
+                    transition,
+                    aborted);
+            removePendingTransition(pending);
+        }
         startNextTransition();
     }
 
