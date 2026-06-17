@@ -73,8 +73,8 @@ constructor(
 
     private val sensitivity =
         secureSettingsRepository
-            .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 2)
+            .intSetting(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 1)
+            .stateIn(scope = backgroundScope, started = SharingStarted.Eagerly, initialValue = 1)
 
     fun addShakeGestureListener(listener: OnShakeGestureListener) {
         val wasEmpty = listeners.isEmpty()
@@ -510,7 +510,7 @@ constructor(
             1 -> repository.parameters.v2.level1
             2 -> repository.parameters.v2.level2
             3 -> repository.parameters.v2.level3
-            else -> repository.parameters.v2.level2
+            else -> repository.parameters.v2.level1
         }
 
     fun getLoggingForFeedbackParameter(): Boolean = repository.parameters.loggingForFeedback
