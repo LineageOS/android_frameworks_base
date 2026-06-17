@@ -81,7 +81,6 @@ import static com.android.server.stats.Flags.addKeystorePerUidPuller;
 import static com.android.server.stats.Flags.addMobileBytesTransferByProcStatePuller;
 import static com.android.server.stats.Flags.addWebviewPinQuotaPuller;
 import static com.android.server.stats.pull.netstats.NetworkStatsUtils.fromPublicNetworkStats;
-import static com.android.server.stats.pull.netstats.NetworkStatsUtils.isTransportTypeSupported;
 
 import static libcore.io.IoUtils.closeQuietly;
 
@@ -1163,12 +1162,10 @@ public class StatsPullAtomService extends SystemService {
                 mNetworkStatsBaselines.addAll(collectNetworkStatsSnapshotForAtomLocked(
                         FrameworkStatsLog.PROXY_BYTES_TRANSFER_BY_FG_BG));
             }
-            if (isTransportTypeSupported()) {
-                mNetworkStatsBaselines.addAll(
-                        collectNetworkStatsSnapshotForAtomLocked(ETHERNET_BYTES_TRANSFER));
-                mNetworkStatsBaselines.addAll(
-                        collectNetworkStatsSnapshotForAtomLocked(SATELLITE_BYTES_TRANSFER));
-            }
+            mNetworkStatsBaselines.addAll(
+                    collectNetworkStatsSnapshotForAtomLocked(ETHERNET_BYTES_TRANSFER));
+            mNetworkStatsBaselines.addAll(
+                    collectNetworkStatsSnapshotForAtomLocked(SATELLITE_BYTES_TRANSFER));
         }
 
         // Listen to subscription changes to record historical subscriptions that activated before
@@ -1190,10 +1187,8 @@ public class StatsPullAtomService extends SystemService {
         if (canQueryTypeProxy) {
             registerProxyBytesTransferBackground();
         }
-        if (isTransportTypeSupported()) {
-            registerEthernetBytesTransfer();
-            registerSatelliteBytesTransfer();
-        }
+        registerEthernetBytesTransfer();
+        registerSatelliteBytesTransfer();
     }
 
     private void registerMobileBytesTransferByProcState() {
@@ -1456,10 +1451,6 @@ public class StatsPullAtomService extends SystemService {
             }
             case ETHERNET_BYTES_TRANSFER:
             case SATELLITE_BYTES_TRANSFER: {
-                if (!isTransportTypeSupported()) {
-                    Log.wtf(TAG, "Ethernet/Satellite case reached without flag enabled!");
-                    break;
-                }
                 final int transportType = (atomTag == SATELLITE_BYTES_TRANSFER)
                         ? TRANSPORT_SATELLITE : TRANSPORT_ETHERNET;
                 final NetworkStats stats = getUidNetworkStatsSnapshotForTransportLocked(
@@ -1573,11 +1564,6 @@ public class StatsPullAtomService extends SystemService {
                             subInfoisOpportunistic(statsExt.subInfo), isNR));
                 }
                 case ETHERNET_BYTES_TRANSFER -> {
-                    if (!isTransportTypeSupported()) {
-                        Log.wtf(TAG,
-                                "addNetworkStats for Ethernet without flag enabled!");
-                        return;
-                    }
                     if (UserHandle.isIsolated(entry.getUid())) {
                         // Skip individual isolated uids because they are recycled and quickly
                         // removed from the underlying data source.
@@ -1589,11 +1575,6 @@ public class StatsPullAtomService extends SystemService {
                             entry.getRxPackets(), entry.getTxBytes(), entry.getTxPackets()));
                 }
                 case SATELLITE_BYTES_TRANSFER -> {
-                    if (!isTransportTypeSupported()) {
-                        Log.wtf(TAG,
-                                "addNetworkStats for Satellite without flag enabled!");
-                        return;
-                    }
                     if (UserHandle.isIsolated(entry.getUid())) {
                         // Skip individual isolated uids because they are recycled and quickly
                         // removed from the underlying data source.
@@ -1680,10 +1661,6 @@ public class StatsPullAtomService extends SystemService {
                 break;
             case TRANSPORT_ETHERNET:
             case TRANSPORT_SATELLITE:
-                if (!isTransportTypeSupported()) {
-                    Log.wtf(TAG, "Attempted to call setTransportType without flag enabled!");
-                    break;
-                }
                 template =  new NetworkTemplate.Builder().setTransportType(transport).build();
                 break;
             default:
