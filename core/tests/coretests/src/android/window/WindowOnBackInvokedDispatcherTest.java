@@ -22,7 +22,6 @@ import static android.window.OnBackInvokedDispatcher.PRIORITY_SYSTEM_NAVIGATION_
 
 import static com.android.window.flags.Flags.FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
-import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_TIMESTAMP_API;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -575,57 +574,6 @@ public class WindowOnBackInvokedDispatcherTest {
     public void registerImeCallbacks_onBackInvokedCallbackDisabled() throws RemoteException {
         doReturn(false).when(mApplicationInfo).isOnBackInvokedCallbackEnabled();
         verifyImeCallackRegistrations();
-    }
-
-    @Test
-    @RequiresFlagsDisabled(FLAG_PREDICTIVE_BACK_TIMESTAMP_API)
-    public void onBackInvoked_notCalledAfterCallbackUnregistration()
-            throws RemoteException, InterruptedException {
-        // Setup a callback that unregisters itself after the gesture is finished but before the
-        // fling animation has ended
-        final AtomicBoolean unregisterOnProgressUpdate = new AtomicBoolean(false);
-        final AtomicInteger onBackInvokedCalled = new AtomicInteger(0);
-        final CountDownLatch onBackCancelledCalled = new CountDownLatch(1);
-        OnBackAnimationCallback onBackAnimationCallback = new OnBackAnimationCallback() {
-            @Override
-            public void onBackProgressed(@NonNull BackEvent backEvent) {
-                if (unregisterOnProgressUpdate.get()) {
-                    mDispatcher.unregisterOnBackInvokedCallback(this);
-                }
-            }
-
-            @Override
-            public void onBackInvoked() {
-                onBackInvokedCalled.getAndIncrement();
-            }
-
-            @Override
-            public void onBackCancelled() {
-                onBackCancelledCalled.countDown();
-            }
-        };
-        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, onBackAnimationCallback);
-        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
-
-        callbackInfo.getCallback().onBackStarted(mBackEvent,
-                false /* appGenerateProgressAllowed */);
-        waitForIdle();
-        assertTrue(mDispatcher.mProgressAnimator.isBackAnimationInProgress());
-
-        // simulate back gesture finished and onBackInvoked() called, which starts the fling slow
-        // down animation. By setting unregisterOnProgressUpdate to true, the callback will
-        // unregister itself as soon as it receives the first progress event (coming from the
-        // generated fling slow down events)
-        unregisterOnProgressUpdate.set(true);
-        callbackInfo.getCallback().onBackInvoked();
-        waitForIdle();
-        onBackCancelledCalled.await(1000, TimeUnit.MILLISECONDS);
-
-        // verify that onBackCancelled is called in this case instead of onBackInvoked
-        assertEquals(0, onBackCancelledCalled.getCount());
-        assertEquals(0, onBackInvokedCalled.get());
-        verify(mWindowSession).setOnBackInvokedCallbackInfo(Mockito.eq(mWindow), isNull());
-        assertFalse(mDispatcher.mProgressAnimator.isBackAnimationInProgress());
     }
 
     @Test
