@@ -30,7 +30,9 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.biometrics.Utils.getInsetsOf
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
+import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardState
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
@@ -179,6 +181,7 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val sceneInteractor: LegacySceneInteractor,
     bouncerInteractor: BouncerInteractor,
+    alternateBouncerInteractor: Lazy<AlternateBouncerInteractor>,
     shadeModeInteractor: ShadeModeInteractor,
     notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
     private val alternateBouncerToGoneTransitionViewModel:
@@ -358,9 +361,16 @@ constructor(
             .distinctUntilChanged()
             .dumpWhileCollecting("configurationBasedDimensions")
 
+    private val alternateBouncerVisible: Flow<Boolean> =
+        if (DeprecateAlternateBouncerKeyguardState.isEnabled) {
+            alternateBouncerInteractor.get().isVisible
+        } else {
+            keyguardTransitionInteractor.transitionValue(ALTERNATE_BOUNCER).map { it > 0f }
+        }
+
     private val isOnAnyBouncer: Flow<Boolean> =
         anyOf(
-            keyguardTransitionInteractor.transitionValue(ALTERNATE_BOUNCER).map { it > 0f },
+            alternateBouncerVisible,
             keyguardTransitionInteractor
                 .transitionValue(
                     content = Overlays.Bouncer,
