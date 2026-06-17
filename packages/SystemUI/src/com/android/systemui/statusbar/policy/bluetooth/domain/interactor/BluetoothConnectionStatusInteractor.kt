@@ -50,6 +50,12 @@ constructor(
             .map { it == BluetoothProfile.STATE_CONNECTED }
             .stateIn(bgScope, SharingStarted.WhileSubscribed(), false)
 
+    val isBluetoothEnabled = repository.isBluetoothEnabled
+
+    val isBluetoothAudioActive = repository.isBluetoothAudioActive
+
+    val isBluetoothAudioProfileOnly = repository.isBluetoothAudioProfileOnly
+
     /**
      * [maxConnectionState] calls into the bluetooth service, so we make sure to dispatch it on the
      * background dispatcher

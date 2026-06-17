@@ -41,8 +41,29 @@ class FakeBluetoothRepository(localBluetoothManager: LocalBluetoothManager) : Bl
     private val _connectedDevices = MutableStateFlow(emptyList<CachedBluetoothDevice>())
     override val connectedDevices = _connectedDevices.asStateFlow()
 
+    private val _isBluetoothEnabled = MutableStateFlow(true)
+    override val isBluetoothEnabled = _isBluetoothEnabled.asStateFlow()
+
+    private val _isBluetoothAudioActive = MutableStateFlow(false)
+    override val isBluetoothAudioActive = _isBluetoothAudioActive.asStateFlow()
+
+    private val _isBluetoothAudioProfileOnly = MutableStateFlow(false)
+    override val isBluetoothAudioProfileOnly = _isBluetoothAudioProfileOnly.asStateFlow()
+
     fun setConnectedDevices(devices: List<CachedBluetoothDevice>) {
         _connectedDevices.value = devices
+    }
+
+    fun setIsBluetoothEnabled(enabled: Boolean) {
+        _isBluetoothEnabled.value = enabled
+    }
+
+    fun setIsBluetoothAudioActive(active: Boolean) {
+        _isBluetoothAudioActive.value = active
+    }
+
+    fun setIsBluetoothAudioProfileOnly(audioProfileOnly: Boolean) {
+        _isBluetoothAudioProfileOnly.value = audioProfileOnly
     }
 
     override fun fetchConnectionStatusInBackground(
