@@ -36,6 +36,10 @@ public class ByteTransferPipe extends TransferPipe {
         super(bufferPrefix, "ByteTransferPipe");
     }
 
+    public ByteTransferPipe(String bufferPrefix, int bufferSize, long timeout) throws IOException {
+        super(bufferPrefix, "ByteTransferPipe", bufferSize, timeout);
+    }
+
     @Override
     protected OutputStream getNewOutputStream() {
         mOutputStream = new ByteArrayOutputStream();

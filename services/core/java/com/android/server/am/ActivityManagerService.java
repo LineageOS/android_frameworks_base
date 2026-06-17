@@ -17379,7 +17379,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                         proto.end(token);
                         continue;
                     }
-                    ByteTransferPipe tp = new ByteTransferPipe();
+                    // 64KB buffer size matches the default Linux pipe capacity.
+                    final int bufferSize = 64 * 1024;
+                    // 30 seconds provides a generous safety margin for heavy diagnostic bitmap
+                    // dumps (which, according to real data can take ~20s during stress tests)
+                    // while preventing permanent binder threads hang.
+                    final int timeoutMillis = 30_000;
+                    ByteTransferPipe tp = new ByteTransferPipe(null, bufferSize, timeoutMillis);
                     try {
                         thread.dumpBitmapsProto(tp.getWriteFd(), dumpFormat);
                         proto.write(BitmapDumpProto.APP_BITMAPS, tp.get());
