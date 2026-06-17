@@ -136,6 +136,13 @@ public final class PackageUsagePolicy extends Policy {
         return mTimeLimit;
     }
 
+    @Hide
+    @NonNull
+    @Override
+    public Builder toBuilder() {
+        return new Builder(this);
+    }
+
     @Override
     public void writeToParcel(@NonNull Parcel parcel, @WriteFlags int flags) {
         super.writeToParcel(parcel, flags);
