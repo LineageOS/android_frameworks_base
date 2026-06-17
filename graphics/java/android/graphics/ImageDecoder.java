@@ -20,6 +20,7 @@ import static android.system.OsConstants.SEEK_CUR;
 import static android.system.OsConstants.SEEK_SET;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
+import static java.lang.ref.Reference.reachabilityFence;
 
 import android.annotation.AnyThread;
 import android.annotation.FlaggedApi;
@@ -71,7 +72,6 @@ import java.nio.ByteBuffer;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.Callable;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -558,6 +558,7 @@ public final class ImageDecoder implements AutoCloseable {
                 decoder.mInputStream = ais;
                 decoder.mOwnsInputStream = true;
             }
+            reachabilityFence(ais);
         }
         return decoder;
     }
@@ -1182,7 +1183,11 @@ public final class ImageDecoder implements AutoCloseable {
             throw new IllegalStateException("ImageDecoder is closed!");
         }
 
-        return nGetSampledSize(mNativePtr, sampleSize);
+        try {
+            return nGetSampledSize(mNativePtr, sampleSize);
+        } finally {
+            reachabilityFence(mInputStream);
+        }
     }
 
     // Modifiers
@@ -1660,7 +1665,11 @@ public final class ImageDecoder implements AutoCloseable {
         if (!mClosed.compareAndSet(false, true)) {
             return;
         }
-        nClose(mNativePtr);
+        try {
+            nClose(mNativePtr);
+        } finally {
+            reachabilityFence(mInputStream);
+        }
         mNativePtr = 0;
 
         if (mOwnsInputStream) {
@@ -1758,8 +1767,12 @@ public final class ImageDecoder implements AutoCloseable {
         if (mUnpremultipliedRequired) {
             flags |= DecodeOptions.UNPREMULTIPLIED_REQUIRED;
         }
-        return nDecodeBitmap(mNativePtr, this, mDesiredWidth, mDesiredHeight, mCropRect, mAllocator,
-                flags, getColorSpacePtr(), mAllocationLimit);
+        try {
+            return nDecodeBitmap(mNativePtr, this, mDesiredWidth, mDesiredHeight,
+                    mCropRect, mAllocator, flags, getColorSpacePtr(), mAllocationLimit);
+        } finally {
+            reachabilityFence(mInputStream);
+        }
     }
 
     private static OnHeaderDecodedListener sDefaultProcessListener = null;

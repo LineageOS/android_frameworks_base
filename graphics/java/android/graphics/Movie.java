@@ -16,6 +16,8 @@
 
 package android.graphics;
 
+import static java.lang.ref.Reference.reachabilityFence;
+
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.AssetManager;
 import android.os.Build;
@@ -64,7 +66,11 @@ public class Movie {
         }
         if (is instanceof AssetManager.AssetInputStream) {
             final long asset = ((AssetManager.AssetInputStream) is).getNativeAsset();
-            return nativeDecodeAsset(asset);
+            try {
+                return nativeDecodeAsset(asset);
+            } finally {
+                reachabilityFence(is);
+            }
         }
 
         return nativeDecodeStream(is);
