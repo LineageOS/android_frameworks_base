@@ -4769,12 +4769,6 @@ public final class SurfaceControl implements Parcelable {
                         "setBorderSettings", this, sc, "settings=" + settings);
             }
 
-            if (!Flags.enableBorderSettings()) {
-                Log.w(TAG, "setBorderSettings was called but"
-                            + "enable_border_settings flag is disabled");
-                return this;
-            }
-
             Parcel settingsParcel = Parcel.obtain();
             settings.writeToParcel(settingsParcel, 0);
             settingsParcel.setDataPosition(0);
