@@ -19,8 +19,6 @@ package com.android.server.accessibility;
 import static android.accessibilityservice.AccessibilityService.SoftKeyboardController.ENABLE_IME_FAIL_BY_ADMIN;
 import static android.accessibilityservice.AccessibilityService.SoftKeyboardController.ENABLE_IME_SUCCESS;
 
-import static com.android.server.accessibility.Flags.typeSpeechStateChangeAllowed;
-
 import android.Manifest;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
@@ -198,13 +196,9 @@ public class AccessibilitySecurityPolicy {
                 // Also always dispatch the event that assist is reading context.
             case AccessibilityEvent.TYPE_ASSIST_READING_CONTEXT:
                 // Also windows changing should always be dispatched.
-            case AccessibilityEvent.TYPE_WINDOWS_CHANGED: {
-                return true;
-            }
+            case AccessibilityEvent.TYPE_WINDOWS_CHANGED:
             case AccessibilityEvent.TYPE_SPEECH_STATE_CHANGE: {
-                if (typeSpeechStateChangeAllowed()) {
-                    return true;
-                }
+                return true;
             }
             // All events for changes in window content should be
             // dispatched *only* if this window is one of the windows
