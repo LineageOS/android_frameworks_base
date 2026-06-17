@@ -22,6 +22,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters
+import com.android.systemui.screencapture.record.control.shared.model.BooleanSetting
+import com.android.systemui.screencapture.record.control.shared.model.RecordingTarget
+import com.android.systemui.screencapture.record.control.shared.model.RecordingUiParameters
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
 import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType
 import com.google.common.truth.Truth.assertThat
@@ -61,6 +64,24 @@ class ScreenCaptureUiParametersTest : SysuiTestCase() {
     @Test
     fun parcelAndUnparcel_shareScreen_isEqual() {
         val original = ScreenCaptureUiParameters.ShareScreen(UserHandle.of(1))
+        val parceled = writeAndReadParcel(original)
+        assertThat(parceled).isEqualTo(original)
+    }
+
+    @Test
+    fun parcelAndUnparcel_record_withRecordingUiParameters_isEqual() {
+        val recordingUiParameters =
+            RecordingUiParameters(
+                selfie = BooleanSetting(isAllowed = false, isEnabled = true),
+                isScreenshotAllowed = false,
+                recordingTargets = listOf(RecordingTarget.ENTIRE_SCREEN),
+                defaultRecordingTarget = RecordingTarget.ENTIRE_SCREEN,
+            )
+        val original =
+            ScreenCaptureUiParameters.Record(
+                largeScreenParameters = null,
+                recordingUiParameters = recordingUiParameters,
+            )
         val parceled = writeAndReadParcel(original)
         assertThat(parceled).isEqualTo(original)
     }
