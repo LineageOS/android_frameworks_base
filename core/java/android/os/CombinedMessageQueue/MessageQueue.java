@@ -224,9 +224,7 @@ public final class MessageQueue {
      * that there are already pending messages.
      */
     static void setSkipEpollWaitForZeroTimeout(long ptr) {
-        if (Flags.nativeLooperSkipEpollWaitForZeroTimeout()) {
-            nativeSetSkipEpollWaitForZeroTimeout(ptr);
-        }
+        nativeSetSkipEpollWaitForZeroTimeout(ptr);
     }
 
     @Override
