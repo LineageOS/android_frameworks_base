@@ -48,7 +48,7 @@ public class PolicySizeVerifier {
      */
     public static void enforceMaxStringLength(String str, String argName) {
         try {
-            long len = ModifiedUtf8.countBytes(str, /* throw error if too long */ true);
+            ModifiedUtf8.countBytes(str, /* throw error if too long */ true);
         } catch (UTFDataFormatException e) {
             throw new IllegalArgumentException(argName + " too long");
         }
