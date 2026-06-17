@@ -6186,6 +6186,9 @@
     <!-- Default refresh rate while the device has high brightness mode enabled for HDR. -->
     <integer name="config_defaultRefreshRateInHbmHdr">0</integer>
 
+    <!-- Whether the camera can change refresh rate or not. -->
+    <bool name="config_cameraRefreshRateRangeEnabled">true</bool>
+
     <!-- The type of the light sensor to be used by the display framework for things like
          auto-brightness. If unset, then it just gets the default sensor of type TYPE_LIGHT. -->
     <string name="config_displayLightSensorType" translatable="false" />

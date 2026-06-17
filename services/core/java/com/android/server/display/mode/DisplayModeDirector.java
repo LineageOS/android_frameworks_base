@@ -1356,6 +1356,7 @@ public class DisplayModeDirector {
      */
     public final class AppRequestObserver {
         private final boolean mEnableSizeVote;
+        private final boolean mEnableExternalDisplayBaseModeRefreshRateVote;
         private boolean mEnabledForTesting = false;
 
 
@@ -1364,6 +1365,9 @@ public class DisplayModeDirector {
             // but not disabled by the config.
             mEnableSizeVote = !Flags.configureAppResolutionChange() || !mContext.getResources()
                     .getBoolean(com.android.internal.R.bool.config_appResolutionSwitchVoteDisabled);
+            mEnableExternalDisplayBaseModeRefreshRateVote =
+                    mContext.getResources().getBoolean(com.android.internal.R.bool
+                                    .config_appExternalDisplayBaseModeRefreshRateVoteEnabled);
         }
 
         /**
@@ -1380,18 +1384,25 @@ public class DisplayModeDirector {
                 enabledForTesting = mEnabledForTesting;
             }
 
-            Vote frameRateVote = getFrameRateVote(
-                    requestedMinRefreshRateRange, requestedMaxRefreshRateRange);
-            Vote baseModeRefreshRateVote = getBaseModeVote(requestedMode, requestedRefreshRate);
-
+            Vote frameRateVote =
+                    getFrameRateVote(requestedMinRefreshRateRange, requestedMaxRefreshRateRange);
             mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_RENDER_FRAME_RATE_RANGE,
                     frameRateVote);
-            mVotesStorage.updateVote(displayId, Vote.PRIORITY_APP_REQUEST_BASE_MODE_REFRESH_RATE,
-                    baseModeRefreshRateVote);
+
+            if (!isExternalDisplay || mEnableExternalDisplayBaseModeRefreshRateVote
+                    || enabledForTesting) {
+                Vote baseModeRefreshRateVote = getBaseModeVote(requestedMode, requestedRefreshRate);
+                mVotesStorage.updateVote(displayId,
+                        Vote.PRIORITY_APP_REQUEST_BASE_MODE_REFRESH_RATE, baseModeRefreshRateVote);
+            }
+
             if (mLoggingEnabled) {
-                Slog.d(TAG, "setAppRequest - values: isExternalDisplay=" + isExternalDisplay
-                        + ", mEnableSizeVote=" + mEnableSizeVote
-                        + ", enabledForTesting=" + enabledForTesting);
+                Slog.d(TAG,
+                        "setAppRequest - values: isExternalDisplay=" + isExternalDisplay
+                                + ", mEnableSizeVote=" + mEnableSizeVote
+                                + ", mEnableExternalDisplayBaseModeRefreshRateVote="
+                                + mEnableExternalDisplayBaseModeRefreshRateVote
+                                + ", enabledForTesting=" + enabledForTesting);
             }
             if ((!isExternalDisplay && mEnableSizeVote) || enabledForTesting) {
                 Vote sizeVote = getSizeVote(requestedMode);

@@ -252,6 +252,8 @@ public class CameraServiceProxy extends SystemService
     private ScheduledThreadPoolExecutor mLogWriterService = new ScheduledThreadPoolExecutor(
             /*corePoolSize*/ 1);
 
+    private final boolean mEnableCameraRefreshRateRange;
+
     /**
      * Interface to track camera analytics
      */
@@ -1125,6 +1127,9 @@ public class CameraServiceProxy extends SystemService
                 clearDeviceStateFlags(ICameraService.DEVICE_STATE_FOLDED);
             }
         });
+
+        mEnableCameraRefreshRateRange = context.getResources().getBoolean(
+                com.android.internal.R.bool.config_cameraRefreshRateRangeEnabled);
     }
 
     /**
@@ -1648,7 +1653,7 @@ public class CameraServiceProxy extends SystemService
                     }
                     // If not already active, notify window manager about this new package using a
                     // camera
-                    if (!alreadyActivePackage) {
+                    if (!alreadyActivePackage && mEnableCameraRefreshRateRange) {
                         WindowManagerInternal wmi =
                                 LocalServices.getService(WindowManagerInternal.class);
                         float minFps = getMinFps(cameraState);
