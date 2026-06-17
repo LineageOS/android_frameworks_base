@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.view.Display
 import com.android.server.display.DisplayDeviceConfig
 import com.android.server.display.brightness.clamper.BrightnessClamperController.DisplayDeviceData
+import com.android.server.display.brightness.clamper.BrightnessClamperController.ClamperChangeListener
 
 @JvmOverloads
 fun createDisplayDeviceData(
@@ -42,4 +43,13 @@ fun createDisplayDeviceData(
         displayToken,
         displayId
     )
+}
+
+class TestClamperChangeListener : ClamperChangeListener {
+    var changeCount: Int = 0
+        private set
+
+    override fun onChanged() {
+        changeCount++
+    }
 }
