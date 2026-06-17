@@ -307,3 +307,13 @@ flag {
     description: "Enable READ_SERVICEABILITY_DEVICE_IDENTIFIERS permission"
     bug: "520409202"
 }
+
+flag {
+    name: "clamp_lockout_end_time"
+    namespace: "security"
+    description: "Clamps lockout end time for safe consumption as a long of millis"
+    bug: "525144841"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
