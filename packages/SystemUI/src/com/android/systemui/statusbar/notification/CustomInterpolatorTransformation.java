@@ -20,7 +20,6 @@ import android.view.View;
 
 import com.android.systemui.statusbar.CrossFadeHelper;
 import com.android.systemui.statusbar.TransformableView;
-import com.android.systemui.statusbar.ViewTransformationHelper;
 
 /**
  * A custom transformation that modifies the interpolator

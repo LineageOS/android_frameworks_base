@@ -16,8 +16,8 @@
 
 package com.android.systemui.statusbar.notification;
 
-import android.util.Pools;
 import android.util.Log;
+import android.util.Pools;
 import android.view.View;
 import android.view.animation.Interpolator;
 import android.widget.ImageView;
@@ -31,7 +31,6 @@ import com.android.internal.widget.ViewClippingUtil;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.CrossFadeHelper;
 import com.android.systemui.statusbar.TransformableView;
-import com.android.systemui.statusbar.ViewTransformationHelper;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 
 /**
