@@ -19,10 +19,9 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -43,9 +42,6 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class MessagesHint extends ContextHint {
-    private static final String KEY_PACKAGE_NAME = "key_package_name";
-    private static final String KEY_CHAT_MESSAGES = "key_chat_messages";
-
     private final String mPackageName;
     private final List<ChatMessageData> mChatMessages;
 
@@ -59,16 +55,18 @@ public final class MessagesHint extends ContextHint {
         mChatMessages = List.copyOf(chatMessages);
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    @Hide
-    MessagesHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        super(baseParams);
-        mPackageName = bundle.getString(KEY_PACKAGE_NAME);
-        requireNonNull(mPackageName, "Bundle must contain package name");
-        mChatMessages = bundle.getParcelableArrayList(KEY_CHAT_MESSAGES, ChatMessageData.class);
-        requireNonNull(mChatMessages, "Bundle must contain chat messages list");
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    MessagesHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readString8()),
+                List.of(requireNonNull(src.readParcelableArray(null, ChatMessageData.class))));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString8(mPackageName);
+        dest.writeParcelableArray(mChatMessages.toArray(new ChatMessageData[0]), flags);
     }
 
     @Override
@@ -92,15 +90,6 @@ public final class MessagesHint extends ContextHint {
     @NonNull
     public List<ChatMessageData> getChatMessages() {
         return mChatMessages;
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        final Bundle bundle = new Bundle();
-        bundle.putString(KEY_PACKAGE_NAME, mPackageName);
-        bundle.putParcelableArrayList(KEY_CHAT_MESSAGES, new ArrayList<>(mChatMessages));
-        return bundle;
     }
 
     @Override
@@ -132,7 +121,7 @@ public final class MessagesHint extends ContextHint {
     @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
     public static final class Builder {
         private final ConstructorParams.Builder mBaseBuilder = new ConstructorParams.Builder();
-        private String mPackageName;
+        private final String mPackageName;
         private List<ChatMessageData> mChatMessages = new ArrayList<>();
 
         /**

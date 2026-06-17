@@ -37,33 +37,30 @@ import android.service.personalcontext.Token;
  */
 @FlaggedApi(Flags.FLAG_PUBLIC_APIS)
 public final class BundleHint extends ContextHint {
-    private static final String KEY_DATA = "data";
-    private static final String KEY_TYPE = "type";
-
-    /**
-     * {@link Bundle} of arbitrary data provided to the personal context engine.
-     */
-    private final Bundle mDataBundle;
-
     private final String mHintTypeName;
-
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    BundleHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        this(
-                baseParams,
-                requireNonNull(bundle.getBundle(KEY_DATA)),
-                requireNonNull(bundle.getString(KEY_TYPE)));
-    }
+    private final Bundle mDataBundle;
 
     private BundleHint(
             @NonNull ConstructorParams baseParams,
-            @NonNull Bundle data,
-            @NonNull String typeName) {
+            @NonNull String typeName,
+            @NonNull Bundle data) {
         super(baseParams);
-        mDataBundle = data;
         mHintTypeName = typeName;
+        mDataBundle = data;
+    }
+
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    BundleHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readString()),
+                requireNonNull(src.readParcelable(null, Bundle.class)));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeString(mHintTypeName);
+        dest.writeParcelable(mDataBundle, flags);
     }
 
     @Override
@@ -85,15 +82,6 @@ public final class BundleHint extends ContextHint {
     @NonNull
     public Bundle getDataBundle() {
         return mDataBundle;
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        Bundle result = new Bundle();
-        result.putString(KEY_TYPE, getHintTypeName());
-        result.putBundle(KEY_DATA, mDataBundle);
-        return result;
     }
 
     @Override
@@ -166,7 +154,7 @@ public final class BundleHint extends ContextHint {
          */
         @NonNull
         public BundleHint build() {
-            return new BundleHint(mBaseBuilder.build(), mBundle, mHintTypeName);
+            return new BundleHint(mBaseBuilder.build(), mHintTypeName, mBundle);
         }
     }
 }

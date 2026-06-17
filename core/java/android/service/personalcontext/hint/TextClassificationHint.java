@@ -18,9 +18,8 @@ package android.service.personalcontext.hint;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.FlaggedApi;
-import android.annotation.Hide;
 import android.annotation.SystemApi;
-import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 import android.text.TextUtils;
@@ -39,13 +38,9 @@ public class TextClassificationHint extends ContextHint {
     @NonNull private final TextClassification.Request mTextClassificationRequest;
     @NonNull private final String mTextClassificationSessionId;
 
-    static final String KEY_TEXT_CLASSIFICATION_REQUEST = "key_text_classification_request";
-    static final String KEY_TEXT_CLASSIFICATION_SESSION_ID = "key_text_classification_session_id";
-
     /**
      * Creates a new {@link TextClassificationHint}
      */
-    @Hide
     TextClassificationHint(
             @NonNull ConstructorParams baseParams,
             @NonNull TextClassification.Request textClassificationRequest,
@@ -55,36 +50,24 @@ public class TextClassificationHint extends ContextHint {
         mTextClassificationSessionId = textClassificationSessionId;
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    @Hide
-    TextClassificationHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        super(baseParams);
-        mTextClassificationSessionId =
-                requireNonNull(
-                        bundle.getString(KEY_TEXT_CLASSIFICATION_SESSION_ID),
-                        "Bundle must contain classification session id");
-        mTextClassificationRequest =
-                requireNonNull(
-                        bundle.getParcelable(
-                                KEY_TEXT_CLASSIFICATION_REQUEST, TextClassification.Request.class),
-                        "Bundle must contain classification request");
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    TextClassificationHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                requireNonNull(src.readParcelable(null, TextClassification.Request.class)),
+                requireNonNull(src.readString8()));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeParcelable(mTextClassificationRequest, flags);
+        dest.writeString8(mTextClassificationSessionId);
     }
 
     @Override
     @HintType
     int getHintType() {
         return HINT_TYPE_TEXT_CLASSIFICATION;
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        Bundle bundle = new Bundle();
-        bundle.putParcelable(KEY_TEXT_CLASSIFICATION_REQUEST, mTextClassificationRequest);
-        bundle.putString(KEY_TEXT_CLASSIFICATION_SESSION_ID, mTextClassificationSessionId);
-        return bundle;
     }
 
     @Override
