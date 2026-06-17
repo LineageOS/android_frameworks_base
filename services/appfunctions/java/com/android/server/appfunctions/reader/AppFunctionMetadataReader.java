@@ -29,7 +29,6 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.annotation.PermissionManuallyEnforced;
 import android.annotation.WorkerThread;
 import android.app.appfunctions.AppFunctionActivityId;
 import android.app.appfunctions.AppFunctionActivityState;
@@ -37,12 +36,9 @@ import android.app.appfunctions.AppFunctionManagerHelper;
 import android.app.appfunctions.AppFunctionMetadata;
 import android.app.appfunctions.AppFunctionMetadata.AppFunctionType;
 import android.app.appfunctions.AppFunctionName;
-import android.app.appfunctions.AppFunctionPackageMetadata;
 import android.app.appfunctions.AppFunctionRuntimeMetadata;
-import android.app.appfunctions.AppFunctionSearchSpec;
 import android.app.appfunctions.AppFunctionState;
 import android.app.appfunctions.AppFunctionStaticMetadataHelper;
-import android.app.appfunctions.flags.Flags;
 import android.app.appsearch.GenericDocument;
 import android.app.appsearch.GetByDocumentIdRequest;
 import android.app.appsearch.JoinSpec;
@@ -50,17 +46,11 @@ import android.app.appsearch.PropertyPath;
 import android.app.appsearch.SearchResult;
 import android.app.appsearch.SearchSpec;
 import android.app.appsearch.observer.DocumentChangeInfo;
-import android.os.Binder;
-import android.os.ParcelableException;
-import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.TextUtils;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
 
-import com.android.internal.annotations.GuardedBy;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
 import com.android.server.appfunctions.FutureAppSearchSession;
 import com.android.server.appfunctions.FutureGlobalSearchSession;
@@ -69,15 +59,10 @@ import com.android.server.appfunctions.ServiceConfig;
 import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegistry;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executor;
 
 /** Manages app functions search requests. */
 public final class AppFunctionMetadataReader {
@@ -156,9 +141,6 @@ public final class AppFunctionMetadataReader {
      */
     public boolean isDynamicFunction(String packageName, String functionIdentifier, UserHandle user)
             throws IllegalArgumentException {
-        if (!Flags.enableDynamicAppFunctions()) {
-            return false;
-        }
         return mCache.isDynamicFunction(packageName, functionIdentifier, user);
     }
 
@@ -180,9 +162,6 @@ public final class AppFunctionMetadataReader {
         Objects.requireNonNull(packageName);
         Objects.requireNonNull(functionIdentifier);
         Objects.requireNonNull(user);
-        if (!Flags.enableDynamicAppFunctions()) {
-            return APP_FUNCTION_TYPE_STATIC;
-        }
         if (mCache.isActivityScopedDynamicFunction(packageName, functionIdentifier, user)) {
             return APP_FUNCTION_TYPE_DYNAMIC_ACTIVITY;
         }

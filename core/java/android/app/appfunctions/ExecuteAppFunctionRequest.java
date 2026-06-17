@@ -56,10 +56,8 @@ public final class ExecuteAppFunctionRequest implements Parcelable {
                     if (Flags.enableAppInteractionApi()) {
                         attribution = parcel.readTypedObject(AppInteractionAttribution.CREATOR);
                     }
-                    AppFunctionActivityId activityId = null;
-                    if (Flags.enableDynamicAppFunctions()) {
-                        activityId = parcel.readTypedObject(AppFunctionActivityId.CREATOR);
-                    }
+                    AppFunctionActivityId activityId =
+                            parcel.readTypedObject(AppFunctionActivityId.CREATOR);
                     return new ExecuteAppFunctionRequest(
                             targetPackageName,
                             functionIdentifier,
@@ -217,9 +215,7 @@ public final class ExecuteAppFunctionRequest implements Parcelable {
         if (Flags.enableAppInteractionApi()) {
             dest.writeTypedObject(mAttribution, flags);
         }
-        if (Flags.enableDynamicAppFunctions()) {
-            dest.writeTypedObject(mActivityId, flags);
-        }
+        dest.writeTypedObject(mActivityId, flags);
     }
 
     @Override

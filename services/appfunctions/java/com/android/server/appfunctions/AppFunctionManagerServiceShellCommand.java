@@ -43,7 +43,6 @@ import android.app.appfunctions.AppFunctionStateList;
 import android.app.appfunctions.AppFunctionState;
 import android.app.appfunctions.AppFunctionActivityId;
 import android.app.appfunctions.AppFunctionName;
-import android.app.appfunctions.AppFunctionStaticMetadataHelper;
 import android.app.appfunctions.IIsAppFunctionEnabledCallback;
 import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appsearch.GenericDocument;
@@ -51,7 +50,6 @@ import android.app.appsearch.SearchResult;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.SignedPackage;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.os.Binder;
@@ -249,9 +247,6 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                 case "list-app-functions":
                     return runListAppFunctions();
                 case "get-app-function-states":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return runGetAppFunctionStates();
                 case "execute-app-function":
                     return runExecuteAppFunction();
@@ -290,14 +285,8 @@ public class AppFunctionManagerServiceShellCommand extends ShellCommand {
                     }
                     return clearAdditionalAgents();
                 case "set-test-page-size":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return setTestPageSize();
                 case "reset-test-page-size":
-                    if (!android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        return -1;
-                    }
                     return resetTestPageSize();
                 case "read-app-description":
                     // Not added to help, because it is not a platform feature yet.

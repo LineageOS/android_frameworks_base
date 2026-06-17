@@ -27,13 +27,10 @@ import android.os.Binder
 import android.os.IBinder
 import android.os.UserHandle
 import android.platform.test.annotations.RequiresFlagsEnabled
-import android.app.appsearch.GenericDocument
-import android.app.appsearch.SearchResult
 import com.android.internal.infra.AndroidFuture
 import com.android.server.appfunctions.CallerIdentity
 import com.android.server.appfunctions.FakeScheduledExecutorService
 import com.android.server.appfunctions.FutureGlobalSearchSession
-import com.android.server.appfunctions.FutureSearchResults
 import com.android.server.appfunctions.ServiceConfig
 import com.android.server.appfunctions.VisibilityHelper
 import com.google.common.truth.Truth.assertThat
@@ -50,7 +47,6 @@ import org.mockito.kotlin.whenever
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 @RunWith(JUnit4::class)
 class InternalObserverCallbackRouterTest {
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
