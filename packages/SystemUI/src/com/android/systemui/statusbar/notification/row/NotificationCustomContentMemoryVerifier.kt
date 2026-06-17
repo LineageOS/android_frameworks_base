@@ -39,10 +39,6 @@ object NotificationCustomContentMemoryVerifier {
     /** Notifications with custom views need to conform to maximum memory consumption. */
     @JvmStatic
     fun requiresImageViewMemorySizeCheck(entry: NotificationEntry): Boolean {
-        if (!com.android.server.notification.Flags.notificationCustomViewUriRestriction()) {
-            return false
-        }
-
         return entry.containsCustomViews()
     }
 
