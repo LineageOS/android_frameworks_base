@@ -83,11 +83,7 @@ public class UniversalClipboardController extends FeatureController {
             return;
         }
 
-        int[] connectedAssociationsWithUniversalClipboardEnabled =
-                mTaskContinuityMessenger.getConnectedAssociations().stream()
-                        .mapToInt(AssociationInfo::getId)
-                        .toArray();
-        if (connectedAssociationsWithUniversalClipboardEnabled.length == 0) {
+        if (mTaskContinuityMessenger.getConnectedAssociations().isEmpty()) {
             Slog.i(getTag(), "No enabled associations available");
             return;
         }
@@ -125,8 +121,7 @@ public class UniversalClipboardController extends FeatureController {
                         .setUniversalClipboardClipMetadata(metadata)
                         .build();
         TaskContinuityMessenger.SendMessageResult sendMessageResult =
-                mTaskContinuityMessenger.sendMessage(
-                        connectedAssociationsWithUniversalClipboardEnabled, metadataMessage);
+                mTaskContinuityMessenger.sendMessage(metadataMessage);
         if (sendMessageResult != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
             Slog.e(getTag(), "Failed to send clip metadata due to "
                     + (sendMessageResult != null ? sendMessageResult.name() : "null result"));
@@ -147,8 +142,7 @@ public class UniversalClipboardController extends FeatureController {
                             .build();
 
             TaskContinuityMessenger.SendMessageResult result =
-                    mTaskContinuityMessenger.sendMessage(
-                            connectedAssociationsWithUniversalClipboardEnabled, chunkMessage);
+                    mTaskContinuityMessenger.sendMessage(chunkMessage);
 
             if (result != TaskContinuityMessenger.SendMessageResult.SUCCESS) {
                 Slog.e(
