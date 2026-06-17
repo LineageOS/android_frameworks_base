@@ -22,8 +22,6 @@ import static android.hardware.flags.Flags.FLAG_DISPLAY_HDR_26Q2;
 import static android.hardware.flags.Flags.FLAG_OVERLAYPROPERTIES_CLASS_API;
 import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
-
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
@@ -1728,7 +1726,6 @@ public final class Display {
      * @return The highest possible HDR/SDR ratio. If {@link #isHdrSdrRatioAvailable()} returns
      * false, this method returns 1.
      */
-    @FlaggedApi(FLAG_HIGHEST_HDR_SDR_RATIO_API)
     public float getHighestHdrSdrRatio() {
         return mGlobal.getHighestHdrSdrRatio(mDisplayId);
     }
