@@ -1396,7 +1396,10 @@ class DesktopTasksController(
                 }
             }
         }
-        transitions.startTransition(TRANSIT_CHANGE, wct, null)
+        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, null)
+        if (Flags.desktopScrimDisplayLayoutChangeTransitionBugfix()) {
+            desktopScrimController.trackTransitionToUpdateScrim(transition)
+        }
     }
 
     private fun handleProjectedModeDisconnect(

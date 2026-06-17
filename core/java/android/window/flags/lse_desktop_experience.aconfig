@@ -139,6 +139,16 @@ flag {
 }
 
 flag {
+    name: "desktop_scrim_display_layout_change_transition_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Register transition finish listener for display layout change to update desktop scrim."
+    bug: "523056100"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "desktop_scrim_non_resizable_maximize_bugfix"
     namespace: "lse_desktop_experience"
     description: "Updates desktop scrim calculation to check actual task bounds when maximized."
