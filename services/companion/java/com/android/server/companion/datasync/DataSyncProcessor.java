@@ -20,6 +20,7 @@ import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_METADATA_
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
 import android.annotation.UserIdInt;
 import android.companion.AssociationInfo;
 import android.companion.IOnMessageReceivedListener;
@@ -79,6 +80,7 @@ public class DataSyncProcessor {
         mTransportManager.addListener(
                 new IOnTransportsChangedListener.Stub() {
                     @Override
+                    @RequiresNoPermission
                     public void onTransportsChanged(List<AssociationInfo> associations) {
                         Binder.withCleanCallingIdentity(() -> broadcastMetadata(associations));
                     }

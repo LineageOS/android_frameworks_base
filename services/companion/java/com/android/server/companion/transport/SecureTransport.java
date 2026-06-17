@@ -30,10 +30,10 @@ import com.android.server.companion.securechannel.SecureChannel;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-class SecureTransport extends Transport implements SecureChannel.Callback {
+public class SecureTransport extends Transport implements SecureChannel.Callback {
     private final SecureChannel mSecureChannel;
 
-    private volatile boolean mShouldProcessRequests = false;
+    private volatile boolean mIsSecureChannelEstablished = false;
 
     SecureTransport(int associationId, ParcelFileDescriptor fd, Context context, int flags) {
         super(associationId, fd, context);
@@ -61,13 +61,13 @@ class SecureTransport extends Transport implements SecureChannel.Callback {
     @Override
     void stop() {
         mSecureChannel.stop();
-        mShouldProcessRequests = false;
+        mIsSecureChannelEstablished = false;
     }
 
     @Override
     void close() {
         mSecureChannel.close();
-        mShouldProcessRequests = false;
+        mIsSecureChannelEstablished = false;
 
         super.close();
     }
@@ -92,19 +92,26 @@ class SecureTransport extends Transport implements SecureChannel.Callback {
         super.enqueueMessage(message, sequence, data);
 
         // Check if channel is secured; otherwise start securing
-        if (!mShouldProcessRequests) {
+        if (!mIsSecureChannelEstablished) {
             establishSecureConnection();
         }
     }
 
-    private void establishSecureConnection() {
-        Slog.d(TAG, "Establishing secure connection.");
-        try {
-            mSecureChannel.establishSecureConnection();
-        } catch (Exception e) {
-            Slog.e(TAG, "Failed to initiate secure channel handshake.", e);
-            eventCallback(translateError(e));
-            close();
+    @Override
+    public boolean isSecure() {
+        return mIsSecureChannelEstablished;
+    }
+
+    public void establishSecureConnection() {
+        if (!mIsSecureChannelEstablished) {
+            Slog.d(TAG, "Establishing secure connection.");
+            try {
+                mSecureChannel.establishSecureConnection();
+            } catch (Exception e) {
+                Slog.e(TAG, "Failed to initiate secure channel handshake.", e);
+                eventCallback(translateError(e));
+                close();
+            }
         }
     }
 
@@ -120,11 +127,11 @@ class SecureTransport extends Transport implements SecureChannel.Callback {
 
     @Override
     public void onSecureConnection() {
-        mShouldProcessRequests = true;
+        mIsSecureChannelEstablished = true;
         Slog.d(TAG, "Secure connection established.");
 
         new Thread(() -> {
-            while (mShouldProcessRequests) {
+            while (mIsSecureChannelEstablished) {
                 try {
                     byte[] request = mMessageQueue.take();
                     mSecureChannel.sendSecureMessage(request);

@@ -18,6 +18,7 @@ package android.companion;
 
 import android.app.PendingIntent;
 import android.companion.IAssociationRequestCallback;
+import android.companion.ITrustPairingCallback;
 import android.companion.IOnAssociationsChangedListener;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
@@ -36,6 +37,7 @@ import android.content.ComponentName;
 import android.os.ParcelUuid;
 import android.os.PersistableBundle;
 import android.companion.DeviceId;
+import android.companion.OutOfBandPairingRequest;
 
 
 import android.os.Bundle;
@@ -135,7 +137,8 @@ interface ICompanionDeviceManager {
         in ISystemDataTransferCallback callback);
 
     @EnforcePermission("DELIVER_COMPANION_MESSAGES")
-    void attachSystemDataTransport(String packageName, int userId, int associationId, in ParcelFileDescriptor fd);
+    void attachSystemDataTransport(String packageName, int userId, int associationId,
+        in ParcelFileDescriptor fd);
 
     @EnforcePermission("DELIVER_COMPANION_MESSAGES")
     void detachSystemDataTransport(String packageName, int userId, int associationId);
@@ -188,13 +191,14 @@ interface ICompanionDeviceManager {
     void notifyDevicePresence(in int associationId, in DevicePresenceEvent event);
 
     @EnforcePermission(anyOf = { "USE_COMPANION_TRANSPORTS", "ACCESS_COMPANION_MESSAGE_PCC" })
-    void requestAction(in ActionRequest request, in String serviceName, in String packageName, in int[] associationIds);
+    void requestAction(in ActionRequest request, in String serviceName, in String packageName,
+        in int[] associationIds);
 
     void notifyActionResult(in int associationId, in ActionResult result);
 
     @EnforcePermission(anyOf = { "USE_COMPANION_TRANSPORTS", "ACCESS_COMPANION_MESSAGE_PCC" })
-    void setOnActionResultListener(in int[] associationIds, in String serviceName, in String callingPackageName,
-            in IOnActionResultListener listener);
+    void setOnActionResultListener(in int[] associationIds, in String serviceName,
+        in String callingPackageName, in IOnActionResultListener listener);
 
     @EnforcePermission(anyOf = { "USE_COMPANION_TRANSPORTS", "ACCESS_COMPANION_MESSAGE_PCC" })
     void clearOnActionResultListener(in String serviceName, in String callingPackageName);
@@ -211,4 +215,8 @@ interface ICompanionDeviceManager {
     byte[] encryptPayload(in byte[] payload, in DeviceId device);
 
     Bundle decryptPayload(in byte[] payload);
+
+    void requestDeviceTrustPairing(int associationId,
+        in OutOfBandPairingRequest requestOobPairing, in int[] trustTypes,
+        in ITrustPairingCallback callback);
 }

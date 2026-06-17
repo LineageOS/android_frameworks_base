@@ -302,4 +302,22 @@
     <!-- The type of the device for other device [CHAR LIMIT=30] -->
     <string name="device_type" product="device">device</string>
 
+    <!-- Title of the trust pairing confirmation dialog. -->
+    <string name="trust_pairing_title">Pair with &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%1$s</xliff:g>&lt;/strong&gt;?</string>
+
+    <!-- Summary of the trust pairing confirmation dialog. -->
+    <string name="trust_pairing_summary">Confirm that the PIN code below matches the PIN shown on &lt;strong&gt;<xliff:g id="device_name" example="ASUS ZenWatch 2">%1$s</xliff:g>&lt;/strong&gt;.</string>
+
+    <!-- Title for screen automation trust feature [CHAR LIMIT=30] -->
+    <string name="trust_type_screen_automation_title">Screen automation</string>
+
+    <!-- Summary for screen automation trust feature [CHAR LIMIT=NONE] -->
+    <string name="trust_type_screen_automation_summary">Allow this device to run screen automation based on your activity</string>
+
+    <!-- Title for proactive assistance trust feature [CHAR LIMIT=30] -->
+    <string name="trust_type_proactive_assistance_title">Proactive assistance</string>
+
+    <!-- Summary for proactive assistance trust feature [CHAR LIMIT=NONE] -->
+    <string name="trust_type_proactive_assistance_summary">Allow this device to provide proactive assistance</string>
+
 </resources>
