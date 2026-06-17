@@ -53270,7 +53270,7 @@ package android.view {
     method public void onBufferTransformHintChanged(int);
   }
 
-  @FlaggedApi("android.view.flags.surface_view_set_blur_regions") public abstract class BlurRegion {
+  public abstract class BlurRegion {
     method @NonNull public abstract android.view.BlurRegion copy();
     method public float getAlpha();
     method public float getBlurRadius();
@@ -54827,7 +54827,7 @@ package android.view {
     field public static final int POSITION_TOP_RIGHT = 1; // 0x1
   }
 
-  @FlaggedApi("android.view.flags.surface_view_set_blur_regions") public final class RoundedRectBlurRegion extends android.view.BlurRegion {
+  public final class RoundedRectBlurRegion extends android.view.BlurRegion {
     ctor public RoundedRectBlurRegion();
     ctor public RoundedRectBlurRegion(@NonNull android.graphics.RectF, @NonNull float[], @FloatRange(from=0.0, to=1.0) float, float);
     method @NonNull public android.view.RoundedRectBlurRegion copy();
@@ -55172,13 +55172,13 @@ package android.view {
     ctor public SurfaceView(android.content.Context, android.util.AttributeSet, int, int);
     method public void applyTransactionToFrame(@NonNull android.view.SurfaceControl.Transaction);
     method @FlaggedApi("android.view.flags.surface_view_get_surface_package") public void clearChildSurfacePackage();
-    method @FlaggedApi("android.view.flags.surface_view_set_blur_regions") @NonNull public java.util.List<android.view.BlurRegion> getBlurRegions();
+    method @NonNull public java.util.List<android.view.BlurRegion> getBlurRegions();
     method @FlaggedApi("android.view.flags.surface_view_get_surface_package") @Nullable public android.view.SurfaceControlViewHost.SurfacePackage getChildSurfacePackage();
     method @FlaggedApi("android.view.flags.surface_view_set_composition_order") public int getCompositionOrder();
     method public android.view.SurfaceHolder getHolder();
     method @Deprecated @Nullable public android.os.IBinder getHostToken();
     method public android.view.SurfaceControl getSurfaceControl();
-    method @FlaggedApi("android.view.flags.surface_view_set_blur_regions") public void setBlurRegions(@Nullable java.util.Collection<android.view.BlurRegion>);
+    method public void setBlurRegions(@Nullable java.util.Collection<android.view.BlurRegion>);
     method public void setChildSurfacePackage(@NonNull android.view.SurfaceControlViewHost.SurfacePackage);
     method @FlaggedApi("android.view.flags.surface_view_set_composition_order") public void setCompositionOrder(int);
     method public void setDesiredHdrHeadroom(@FloatRange(from=0.0f, to=10000.0) float);
