@@ -60,9 +60,6 @@ class JavaCompiledProtoLogCallBuilder : CompiledProtoLogCallBuilder {
                 "new Object[] { ${newArgsList.joinToString(", ")} }"
             }
         sb.append("${call.implClass}.$methodName(")
-        if (call.throwableExpression != null) {
-            sb.append("${call.throwableExpression}, ")
-        }
         sb.append("${call.groupExpression}, ${call.messageHash}L, ")
         sb.append("${call.paramMask}L, $argsArrayString); }")
         return sb.toString()

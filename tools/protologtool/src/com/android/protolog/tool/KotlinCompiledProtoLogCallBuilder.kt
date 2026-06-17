@@ -54,9 +54,6 @@ class KotlinCompiledProtoLogCallBuilder(private val typeCheckerPrefix: String) :
         sb.append("com.android.internal.protolog.common.LogLevel.${call.level.name}.ordinal]) { ")
         sb.append(assignments)
         sb.append("${call.implClass}.$methodName(")
-        if (call.throwableExpression != null) {
-            sb.append("${call.throwableExpression}, ")
-        }
         sb.append("${call.groupExpression}, ${call.messageHash}L, ${call.paramMask}L")
         if (newArgsList.isNotEmpty()) {
             sb.append(", ${newArgsList.joinToString(", ")}")

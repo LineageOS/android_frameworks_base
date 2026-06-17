@@ -86,30 +86,7 @@ class KotlinStaticStringResolver : StaticStringResolver {
                 resolveValue(left, context) + resolveValue(right, context)
             }
             is KtConstantExpression -> {
-                val text = expr.text
-                if (text == "null") {
-                    "null"
-                } else if (text.startsWith("'") && text.endsWith("'") && text.length >= 2) {
-                    val unescaped = text.substring(1, text.length - 1)
-                    when (unescaped) {
-                        "\\n" -> "\n"
-                        "\\t" -> "\t"
-                        "\\r" -> "\r"
-                        "\\b" -> "\b"
-                        "\\\\" -> "\\"
-                        "\\'" -> "'"
-                        "\\\"" -> "\""
-                        else -> unescaped
-                    }
-                } else if (expr.parent is KtBinaryExpression) {
-                    text
-                } else {
-                    throw InvalidProtoLogCallException(
-                        "ProtoLog message must be a constant string literal. " +
-                            "Failed to resolve value for literal: ${expr.text}",
-                        context,
-                    )
-                }
+                expr.text.removeSurrounding("'")
             }
             else -> {
                 throw InvalidProtoLogCallException(

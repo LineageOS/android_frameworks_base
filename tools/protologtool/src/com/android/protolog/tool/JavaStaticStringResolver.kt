@@ -25,24 +25,12 @@ class JavaStaticStringResolver : StaticStringResolver {
     override fun resolveValue(expr: PsiElement, context: ParsingContext): String {
         return when (expr) {
             is PsiLiteralExpression -> {
-                val value = expr.value
-                if (value is String) {
-                    value
-                } else if (value != null) {
-                    if (value is Char) {
-                        value.toString()
-                    } else if (expr.parent is PsiPolyadicExpression) {
-                        value.toString()
-                    } else {
-                        throw InvalidProtoLogCallException(
-                            "ProtoLog message must be a constant string literal. " +
-                                "Failed to resolve value for literal: ${expr.text}",
-                            context,
-                        )
-                    }
-                } else {
-                    "null"
-                }
+                expr.value?.toString()
+                    ?: throw InvalidProtoLogCallException(
+                        "ProtoLog message must be a constant string literal. " +
+                            "Failed to resolve value for literal: ${expr.text}",
+                        context,
+                    )
             }
             is PsiPolyadicExpression -> {
                 if (expr.operationTokenType != JavaTokenType.PLUS) {
