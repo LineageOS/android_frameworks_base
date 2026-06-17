@@ -712,7 +712,6 @@ public class CallLog {
          * be extended to account for other use cases as well.
          * <P>Type: TEXT</P>
          */
-        @FlaggedApi(Flags.FLAG_SUPPORT_DISPLAY_NAME_CALL_LOG)
         public static final String PREFERRED_DISPLAY_NAME = "preferred_display_name";
         /**
          * The cached number type (Home, Work, etc) associated with the phone number, if it exists.

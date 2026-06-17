@@ -38673,7 +38673,7 @@ package android.provider {
     field public static final String PHONE_ACCOUNT_COMPONENT_NAME = "subscription_component_name";
     field public static final String PHONE_ACCOUNT_ID = "subscription_id";
     field public static final String POST_DIAL_DIGITS = "post_dial_digits";
-    field @FlaggedApi("com.android.server.telecom.flags.support_display_name_call_log") public static final String PREFERRED_DISPLAY_NAME = "preferred_display_name";
+    field public static final String PREFERRED_DISPLAY_NAME = "preferred_display_name";
     field public static final int PRESENTATION_ALLOWED = 1; // 0x1
     field public static final int PRESENTATION_PAYPHONE = 4; // 0x4
     field public static final int PRESENTATION_RESTRICTED = 2; // 0x2
