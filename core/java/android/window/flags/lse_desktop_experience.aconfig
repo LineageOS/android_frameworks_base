@@ -300,13 +300,6 @@ flag {
 }
 
 flag {
-    name: "enable_auto_recovery_from_self_kill"
-    namespace: "lse_desktop_experience"
-    description: "Automatically recovers apps from killing themselves on display moves"
-    bug: "446998828"
-}
-
-flag {
     name: "enable_auto_rotate_on_slate_state"
     namespace: "lse_desktop_experience"
     description: "Enables Auto Rotate when a device is in SLATE state"
