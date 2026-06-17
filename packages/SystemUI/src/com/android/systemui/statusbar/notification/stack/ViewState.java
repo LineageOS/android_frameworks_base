@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack;
 
+import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.statusbar.notification.PhysicsPropertyAnimator.TAG_ANIMATOR_TRANSLATION_Y;
 import static com.android.systemui.statusbar.notification.PhysicsPropertyAnimator.Y_TRANSLATION;
 
@@ -58,7 +59,7 @@ import java.lang.reflect.Modifier;
 public class ViewState implements Dumpable {
 
     public ViewState() {
-        this(/* usePhysicsForMovement */true);
+        this(physicalNotificationMovement());
     }
 
     public ViewState(boolean usePhysicsForMovement) {
