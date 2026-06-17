@@ -54,15 +54,7 @@ public abstract class Policy implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PolicyIdentifier {}
 
-    private long mVersion;
-
-    /**
-     * Increments the version of this policy.
-     */
-    @Hide
-    public final void incrementVersion() {
-        mVersion++;
-    }
+    private final long mVersion;
 
     /**
      * Returns the version of the policy.
@@ -95,6 +87,13 @@ public abstract class Policy implements Parcelable {
     Policy(@NonNull Parcel in) {
         mVersion = in.readLong();
     }
+
+    /**
+     * Returns a builder initialized with the values of this policy.
+     */
+    @Hide
+    @NonNull
+    public abstract Builder<? extends Policy, ?> toBuilder();
 
     /**
      * Returns the identifier of the policy to be used to identify the policy type.
