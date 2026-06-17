@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import android.agenticon.AgentTaskEvent
+import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
+import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
@@ -76,13 +78,20 @@ constructor(
         packageName: String?,
         userId: Int,
     ) {
+        StatusBarAgentIcon.expectInNewMode()
+
         backgroundScope.launch {
             // TODO: b/514310130 - Implement better logging.
             logger.d({ "Received agent task from package=$str1" }) { str1 = packageName }
-            request.toInternalModel(packageName)?.let { agentTaskUpdate ->
-                // TODO: b/514310130 - Only set this if demo mode is disabled.
-                agentIconInteractor.setAgentTask(agentTaskUpdate)
-            }
+            val agentTaskUpdate = request.toInternalModel(packageName)
+            val outcome =
+                if (agentTaskUpdate != null) {
+                    // TODO: b/514310130 - Only set this if demo mode is disabled.
+                    agentIconInteractor.setAgentTask(agentTaskUpdate)
+                } else {
+                    AgentTaskOutcomeModel(wasStateChanged = false, wasEventShown = false)
+                }
+            callback.onResult(outcome.toExternalModel())
         }
     }
 
@@ -127,5 +136,12 @@ constructor(
                 },
             clickAction = clickAction,
         )
+    }
+
+    private fun AgentTaskOutcomeModel.toExternalModel(): AgentTaskOutcome {
+        return AgentTaskOutcome.Builder()
+            .setStateChanged(wasStateChanged)
+            .setEventShown(wasEventShown)
+            .build()
     }
 }

@@ -45,12 +45,18 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     private val Kosmos.underTest by Kosmos.Fixture { agentIconApiInteractor }
 
-    private val fakeAgentTaskCallback =
-        object : IAgentTaskCallback.Stub() {
-            override fun onResult(outcome: AgentTaskOutcome?) {}
+    private class FakeAgentTaskCallback : IAgentTaskCallback.Stub() {
+        var outcome: AgentTaskOutcome? = null
+        var error: String? = null
 
-            override fun onError(message: String?) {}
+        override fun onResult(outcome: AgentTaskOutcome?) {
+            this.outcome = outcome
         }
+
+        override fun onError(message: String?) {
+            this.error = message
+        }
+    }
 
     @Test
     @DisableFlags(StatusBarAgentIcon.FLAG_NAME)
@@ -77,15 +83,20 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             underTest.start()
 
             val update = createAgentTaskUpdate(state = null, event = null)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = "pkg",
                 userId = 0,
             )
 
             assertThat(iconSceneRepository.icon).isNull()
             assertThat(whisperSceneRepository.text).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isFalse()
+            assertThat(callback.outcome!!.isEventShown).isFalse()
         }
 
     @Test
@@ -104,9 +115,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                     clickAction = pendingIntent,
                 )
             val update = createAgentTaskUpdate(state = state, event = null)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = "pkg",
                 userId = 0,
             )
@@ -119,6 +131,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.clickIntent).isEqualTo(pendingIntent)
 
             assertThat(whisperSceneRepository.text).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isTrue()
+            assertThat(callback.outcome!!.isEventShown).isFalse()
         }
 
     @Test
@@ -136,9 +152,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
                     clickAction = pendingIntent,
                 )
             val update = createAgentTaskUpdate(event = event, state = null)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = "pkg",
                 userId = 0,
             )
@@ -148,6 +165,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(whisperSceneRepository.background).isNull()
 
             assertThat(iconSceneRepository.icon).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isFalse()
+            assertThat(callback.outcome!!.isEventShown).isTrue()
         }
 
     @Test
@@ -159,9 +180,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             val background = createIcon(context)
             val event = createAgentTaskEvent(context, textBackground = background)
             val update = createAgentTaskUpdate(event = event)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = "pkg",
                 userId = 0,
             )
@@ -173,6 +195,10 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(receivedBackground.contentDescription).isNull()
 
             assertThat(iconSceneRepository.icon).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isFalse()
+            assertThat(callback.outcome!!.isEventShown).isTrue()
         }
 
     @Test
@@ -183,15 +209,20 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             val state = createAgentTaskState(context)
             val event = createAgentTaskEvent(context)
             val update = createAgentTaskUpdate(state = state, event = event)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = "pkg",
                 userId = 0,
             )
 
             assertThat(iconSceneRepository.icon).isNotNull()
             assertThat(whisperSceneRepository.text).isNotNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isTrue()
+            assertThat(callback.outcome!!.isEventShown).isTrue()
         }
 
     @Test
@@ -202,14 +233,19 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             val state = createAgentTaskState(context)
             val event = createAgentTaskEvent(context)
             val update = createAgentTaskUpdate(state = state, event = event)
+            val callback = FakeAgentTaskCallback()
             fakeCommandQueuePodInterface.setAgentTask(
                 request = update,
-                callback = fakeAgentTaskCallback,
+                callback = callback,
                 packageName = null,
                 userId = 0,
             )
 
             assertThat(whisperSceneRepository.text).isNull()
             assertThat(iconSceneRepository.icon).isNull()
+
+            assertThat(callback.outcome).isNotNull()
+            assertThat(callback.outcome!!.isStateChanged).isFalse()
+            assertThat(callback.outcome!!.isEventShown).isFalse()
         }
 }

@@ -34,9 +34,11 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.log.assertLogsWtf
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -60,11 +62,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
             val update = AgentTaskUpdateModel(state = state, event = null)
 
-            underTest.setAgentTask(update)
-
-            assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Gone)
-            assertThat(iconSceneRepository.icon).isNull()
-            assertThat(whisperSceneRepository.text).isNull()
+            assertLogsWtf { runBlocking { underTest.setAgentTask(update) } }
         }
 
     @Test
@@ -76,11 +74,14 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
             val update = AgentTaskUpdateModel(state = state, event = null)
 
-            underTest.setAgentTask(update)
+            val outcome = underTest.setAgentTask(update)
 
             assertThat(kosmos.iconSceneRepository.icon?.contentDescription).isEqualTo("Add Icon")
             assertThat(kosmos.iconSceneRepository.clickIntent).isEqualTo(fakeClickAction)
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Icon)
+
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isFalse()
         }
 
     @Test
@@ -90,12 +91,15 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
             val update = AgentTaskUpdateModel(state = null, event = event)
 
-            underTest.setAgentTask(update)
+            val outcome = underTest.setAgentTask(update)
 
             assertThat(kosmos.whisperSceneRepository.text).isEqualTo("Event Text")
             assertThat(kosmos.whisperSceneRepository.background).isNull()
             assertThat(kosmos.whisperSceneRepository.clickIntent).isEqualTo(fakeClickAction)
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
         }
 
     @Test
@@ -112,9 +116,12 @@ class AgentIconInteractorTest : SysuiTestCase() {
                 )
             val update = AgentTaskUpdateModel(state = null, event = event)
 
-            underTest.setAgentTask(update)
+            val outcome = underTest.setAgentTask(update)
 
             assertThat(kosmos.whisperSceneRepository.background?.icon).isEqualTo(bgIcon)
+
+            assertThat(outcome.wasStateChanged).isFalse()
+            assertThat(outcome.wasEventShown).isTrue()
         }
 
     @Test
@@ -132,10 +139,13 @@ class AgentIconInteractorTest : SysuiTestCase() {
             val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
             val update = AgentTaskUpdateModel(state = state, event = event)
 
-            underTest.setAgentTask(update)
+            val outcome = underTest.setAgentTask(update)
             runCurrent()
 
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
+
+            assertThat(outcome.wasStateChanged).isTrue()
+            assertThat(outcome.wasEventShown).isTrue()
         }
 
     @Test
@@ -178,6 +188,7 @@ class AgentIconInteractorTest : SysuiTestCase() {
 
             underTest.setAgentTask(update)
             runCurrent()
+
             assertThat(underTest.stlState.currentScene).isEqualTo(AgentIconStl.Scenes.Whisper)
 
             advanceTimeBy(4.seconds)
