@@ -16,32 +16,47 @@
 
 package com.android.systemui.common.ui.compose.gestures
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 
 /**
- * Detects mouse right-clicks and invokes [onRightClick].
- * The event is consumed to prevent downstream components from handling it.
+ * Intercepts all mouse clicks. Primary clicks will trigger [onPrimaryClick]. Secondary clicks will
+ * trigger [onSecondaryClick] (if provided). The events are consumed in the Initial pass to prevent
+ * downstream components from handling them.
  */
-suspend fun PointerInputScope.detectRightClick(
-    onRightClick: () -> Unit,
+suspend fun PointerInputScope.handleMouseClick(
+    onPrimaryClick: () -> Unit,
+    onSecondaryClick: (() -> Unit)? = null,
 ) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (
-                event.changes.any { it.type == PointerType.Mouse } &&
-                    event.type == PointerEventType.Press &&
-                    event.buttons.isSecondaryPressed
-            ) {
-                onRightClick()
-                event.changes.forEach { it.consume() }
+    awaitEachGesture {
+        val down = awaitFirstDown(pass = PointerEventPass.Initial)
+        if (down.type == PointerType.Mouse) {
+            val event = currentEvent
+
+            if (event.buttons.isSecondaryPressed) {
+                down.consume()
+                onSecondaryClick?.invoke()
+                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                up?.consume()
+            } else if (event.buttons.isPrimaryPressed) {
+                down.consume()
+                val up = waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                if (up != null) {
+                    up.consume()
+                    val isWithinBounds =
+                        up.position.x in 0f..size.width.toFloat() &&
+                            up.position.y in 0f..size.height.toFloat()
+                    if (isWithinBounds) {
+                        onPrimaryClick()
+                    }
+                }
             }
         }
     }
 }
-
-

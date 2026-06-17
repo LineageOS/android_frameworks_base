@@ -1490,6 +1490,16 @@ flag {
 }
 
 flag {
+    name: "qs_intercept_mouse_clicks"
+    namespace: "systemui"
+    description: "Intercepts all mouse clicks (left and right) on Quick Settings tiles to apply custom behavior"
+    bug: "501386417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_layout_mode"
     namespace: "systemui"
     description: "Adds a layout page to QS Edit mode to reorder QS Components"
@@ -1581,16 +1591,6 @@ flag {
     namespace: "systemui"
     description: "Enables the multi-user WiFi configuration UI in Interent detailed tiles. This flag depends on qs_tile_detailed_view flag"
     bug: "402214828"
-}
-
-flag {
-    name: "remap_mouse_right_click_to_long_press"
-    namespace: "systemui"
-    description: "Remaps mouse right-clicks (secondary clicks) on Quick Settings tiles to long-press actions."
-    bug: "501386417"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
