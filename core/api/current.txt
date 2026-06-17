@@ -21501,21 +21501,21 @@ package android.hardware.camera2 {
     method public void close();
     method protected void finalize();
     method public void flush();
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") @Nullable public android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener getOnActiveOutputSurfacesListener();
+    method @Nullable public android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener getOnActiveOutputSurfacesListener();
     method @NonNull public android.hardware.camera2.params.MultiResolutionStreamInfo getStreamInfoForImageReader(@NonNull android.media.ImageReader);
     method @NonNull public android.view.Surface getSurface();
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public void setOnActiveOutputSurfacesListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener);
+    method public void setOnActiveOutputSurfacesListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener);
     method public void setOnImageAvailableListener(@Nullable android.media.ImageReader.OnImageAvailableListener, @Nullable java.util.concurrent.Executor);
   }
 
-  @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public static final class MultiResolutionImageReader.Builder {
+  public static final class MultiResolutionImageReader.Builder {
     ctor public MultiResolutionImageReader.Builder(@NonNull java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo>, int, @IntRange(from=1) int);
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader build();
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader.Builder setConcurrentOutputsEnabled(boolean);
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader.Builder setUsage(long);
   }
 
-  @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public static interface MultiResolutionImageReader.OnActiveOutputSurfacesListener {
+  public static interface MultiResolutionImageReader.OnActiveOutputSurfacesListener {
     method public void onActiveOutputSurfaces(@NonNull java.util.List<android.view.Surface>, long, long);
   }
 
@@ -21708,7 +21708,7 @@ package android.hardware.camera2.params {
     method @NonNull public java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo> getInputInfo(int);
     method @NonNull public int[] getOutputFormats();
     method @NonNull public java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo> getOutputInfo(int);
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public boolean isConcurrentReadersSupported(int);
+    method public boolean isConcurrentReadersSupported(int);
   }
 
   public class MultiResolutionStreamInfo {

@@ -15,11 +15,11 @@
  */
 package android.hardware.camera2.params;
 
-import android.annotation.FlaggedApi;
+import static com.android.internal.util.Preconditions.*;
+
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-
 import android.graphics.ImageFormat;
 import android.graphics.ImageFormat.Format;
 import android.graphics.PixelFormat;
@@ -33,14 +33,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-
-import com.android.internal.camera.flags.Flags;
-
-import static com.android.internal.util.Preconditions.*;
+import java.util.Map;
 
 /**
  * Immutable class to store the information of the multi-resolution streams supported by
@@ -234,7 +228,6 @@ public final class MultiResolutionStreamConfigurationMap {
      *
      * @return whether concurrent readers are supported.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_RESOLUTION_CONCURRENT_READERS)
     public boolean isConcurrentReadersSupported(@Format int format) {
         if (Arrays.stream(mConcurrentReaderFormats).anyMatch(x -> x == format)) {
             return true;
