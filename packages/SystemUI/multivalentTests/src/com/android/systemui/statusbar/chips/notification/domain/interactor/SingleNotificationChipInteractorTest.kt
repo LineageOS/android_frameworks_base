@@ -81,7 +81,6 @@ class SingleNotificationChipInteractorTest : SysuiTestCase() {
             assertThat(latest!!.key).isEqualTo("notif1")
             assertThat(latest!!.appName).isEqualTo("Fake Name")
             assertThat(latest!!.componentName).isEqualTo(COMPONENT)
-            assertThat(latest!!.statusBarChipIconView).isEqualTo(icon)
             assertThat(latest!!.promotedContent).isEqualTo(PROMOTED_CONTENT)
             assertThat(latest!!.instanceId).isEqualTo(instanceId)
         }
@@ -121,7 +120,6 @@ class SingleNotificationChipInteractorTest : SysuiTestCase() {
             assertThat(latest!!.key).isEqualTo("notif1")
             assertThat(latest!!.appName).isEqualTo("New Name")
             assertThat(latest!!.componentName).isEqualTo(COMPONENT)
-            assertThat(latest!!.statusBarChipIconView).isEqualTo(newIconView)
             assertThat(latest!!.instanceId).isEqualTo(newInstanceId)
         }
 
@@ -151,7 +149,6 @@ class SingleNotificationChipInteractorTest : SysuiTestCase() {
             )
 
             assertThat(latest!!.key).isEqualTo("notif1")
-            assertThat(latest!!.statusBarChipIconView).isEqualTo(originalIconView)
         }
 
     @Test
@@ -179,7 +176,7 @@ class SingleNotificationChipInteractorTest : SysuiTestCase() {
                 )
             )
 
-            assertThat(latest!!.statusBarChipIconView).isEqualTo(originalIconView)
+            assertThat(latest?.promotedContent).isEqualTo(PROMOTED_CONTENT)
         }
 
     @Test

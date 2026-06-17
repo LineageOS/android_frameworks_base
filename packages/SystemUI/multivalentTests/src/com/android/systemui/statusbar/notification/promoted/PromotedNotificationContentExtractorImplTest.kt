@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.notification.promoted
 import android.app.Flags.FLAG_API_METRIC_STYLE
 import android.app.Flags.FLAG_API_NOTIFICATION_SEMANTIC_STYLE
 import android.app.Flags.FLAG_METRIC_VALUE_ALTERNATIVE_STRINGS
+import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
 import android.app.Notification
 import android.app.Notification.BigTextStyle
 import android.app.Notification.CallStyle
@@ -35,6 +36,7 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags.FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
+import com.android.systemui.Flags.FLAG_PREFER_APP_ICON_IN_HEADLINE_BY_DEFAULT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -778,6 +780,73 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
             val metric4 = privateVersion.metrics?.get(3) as Metric.Text
             assertThat(metric4.label).isEqualTo("Label4")
             assertThat(metric4.textVariants).containsExactly("Value4")
+        }
+
+    @Test
+    @DisableFlags(FLAG_STATUS_BAR_HEADLINE)
+    fun extractContent_statusBarHeadlineDisabled_chipAppIconIsNull() =
+        kosmos.runTest {
+            val entry = createEntry {
+                extras.putBoolean(Notification.EXTRA_PREFER_SMALL_ICON, false)
+            }
+
+            val content = requireContent(entry)
+
+            assertThat(content.privateVersion.chipAppIcon).isNull()
+            assertThat(content.publicVersion.chipAppIcon).isNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_HEADLINE)
+    fun extractContent_statusBarHeadlineEnabled_preferSmallIconTrue_chipAppIconIsNull() =
+        kosmos.runTest {
+            val entry = createEntry {
+                extras.putBoolean(Notification.EXTRA_PREFER_SMALL_ICON, true)
+            }
+
+            val content = requireContent(entry)
+
+            assertThat(content.privateVersion.chipAppIcon).isNull()
+            assertThat(content.publicVersion.chipAppIcon).isNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_HEADLINE)
+    fun extractContent_statusBarHeadlineEnabled_preferSmallIconFalse_chipAppIconIsNotNull() =
+        kosmos.runTest {
+            val entry = createEntry {
+                extras.putBoolean(Notification.EXTRA_PREFER_SMALL_ICON, false)
+            }
+
+            val content = requireContent(entry)
+
+            assertThat(content.privateVersion.chipAppIcon).isNotNull()
+            assertThat(content.publicVersion.chipAppIcon).isNotNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_HEADLINE, FLAG_PREFER_APP_ICON_IN_HEADLINE_BY_DEFAULT)
+    fun extractContent_statusBarHeadlineEnabled_preferSmallIconUnset_preferAppIconDefaultTrue_chipAppIconIsNotNull() =
+        kosmos.runTest {
+            val entry = createEntry { extras.remove(Notification.EXTRA_PREFER_SMALL_ICON) }
+
+            val content = requireContent(entry)
+
+            assertThat(content.privateVersion.chipAppIcon).isNotNull()
+            assertThat(content.publicVersion.chipAppIcon).isNotNull()
+        }
+
+    @Test
+    @EnableFlags(FLAG_STATUS_BAR_HEADLINE)
+    @DisableFlags(FLAG_PREFER_APP_ICON_IN_HEADLINE_BY_DEFAULT)
+    fun extractContent_statusBarHeadlineEnabled_preferSmallIconUnset_preferAppIconDefaultFalse_chipAppIconIsNull() =
+        kosmos.runTest {
+            val entry = createEntry { extras.remove(Notification.EXTRA_PREFER_SMALL_ICON) }
+
+            val content = requireContent(entry)
+
+            assertThat(content.privateVersion.chipAppIcon).isNull()
+            assertThat(content.publicVersion.chipAppIcon).isNull()
         }
 
     private fun Kosmos.requireContent(

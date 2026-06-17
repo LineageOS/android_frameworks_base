@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.chips.ui.model
 
 import android.annotation.CurrentTimeMillisLong
 import android.annotation.StringRes
+import android.graphics.drawable.Drawable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import com.android.internal.logging.InstanceId
@@ -222,6 +223,10 @@ sealed class OngoingActivityChipModel {
          * UI created internally.
          */
         data class SingleColorIcon(val impl: Icon) : ChipIcon(hasEmbeddedPadding = false)
+
+        /** The icon is the launcher icon of the app which posted the notification. */
+        data class AppIcon(val drawable: Drawable, val contentDescription: ContentDescription) :
+            ChipIcon(hasEmbeddedPadding = false)
     }
 
     /** Defines the behavior of the chip when it is clicked. */

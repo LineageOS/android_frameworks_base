@@ -96,7 +96,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
 
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(icon)
         }
 
     @Test
@@ -128,9 +127,7 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
 
             assertThat(latest).hasSize(2)
             assertThat(latest!![0].key).isEqualTo("notif1")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(firstIcon)
             assertThat(latest!![1].key).isEqualTo("notif2")
-            assertThat(latest!![1].statusBarChipIconView).isEqualTo(secondIcon)
         }
 
     @Test
@@ -217,7 +214,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             )
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(firstIcon)
 
             setNotifs(
                 listOf(
@@ -230,7 +226,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             )
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(secondIcon)
 
             setNotifs(
                 listOf(
@@ -243,7 +238,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             )
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(thirdIcon)
         }
 
     @Test
@@ -658,7 +652,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             )
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif|uid1")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(firstIcon)
 
             // WHEN a notification changes UID, which is a key change
             setNotifs(
@@ -674,7 +667,6 @@ class StatusBarNotificationChipsInteractorTest : SysuiTestCase() {
             // THEN we correctly update
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key).isEqualTo("notif|uid2")
-            assertThat(latest!![0].statusBarChipIconView).isEqualTo(secondIcon)
         }
 
     @Test

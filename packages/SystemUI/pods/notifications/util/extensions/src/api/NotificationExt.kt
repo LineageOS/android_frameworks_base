@@ -88,6 +88,13 @@ fun Notification.chronometerCountDown(): Boolean =
 
 fun Notification.preferSmallIcon(): Boolean = extras?.getBoolean(EXTRA_PREFER_SMALL_ICON) ?: false
 
+fun Notification.preferSmallIconOptional(): Boolean? =
+    when {
+        extras == null -> null
+        !extras.containsKey(EXTRA_PREFER_SMALL_ICON) -> null
+        else -> extras.getBoolean(EXTRA_PREFER_SMALL_ICON)
+    }
+
 fun Notification.messages(): List<MessagingStyle.Message>? =
     getParcelableArrayExtra<Parcelable>(EXTRA_MESSAGES)
         ?.takeIf { isStyle<MessagingStyle>() }

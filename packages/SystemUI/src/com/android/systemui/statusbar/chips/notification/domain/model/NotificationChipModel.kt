@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.chips.notification.domain.model
 import android.content.ComponentName
 import com.android.internal.logging.InstanceId
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.StatusBarIconView
 
 /** Modeling all the data needed to render a status bar notification chip. */
 data class NotificationChipModel(
@@ -30,7 +29,6 @@ data class NotificationChipModel(
     val packageName: String,
     /** The component name associated with the chip's notification's intent. */
     val componentName: ComponentName?,
-    val statusBarChipIconView: StatusBarIconView?,
     val promotedContent: PromotedNotificationContentModels,
     /** The time when the notification first appeared as promoted. */
     val creationTime: Long,

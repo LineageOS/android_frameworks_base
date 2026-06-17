@@ -31,7 +31,9 @@ import android.service.notification.StatusBarNotification
 import android.view.LayoutInflater
 import androidx.compose.ui.util.trace
 import com.android.internal.R
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.notifications.content.icon.AppIconProvider
 import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
@@ -47,6 +49,7 @@ import com.android.systemui.notifications.shared.ImageModelProvider.ImageSizeCla
 import com.android.systemui.notifications.shared.extractMetrics
 import com.android.systemui.notifications.util.extensions.chronometerCountDown
 import com.android.systemui.notifications.util.extensions.preferSmallIcon
+import com.android.systemui.notifications.util.extensions.preferSmallIconOptional
 import com.android.systemui.notifications.util.extensions.subText
 import com.android.systemui.notifications.util.extensions.text
 import com.android.systemui.notifications.util.extensions.title
@@ -149,6 +152,7 @@ constructor(
         publicBuilder: PromotedNotificationContentModel.Builder,
     ) {
         publicBuilder.preferSmallIcon = privateModel.preferSmallIcon
+        publicBuilder.chipAppIcon = privateModel.chipAppIcon
         publicBuilder.skeletonNotifIcon = privateModel.skeletonNotifIcon
         publicBuilder.iconLevel = privateModel.iconLevel
         publicBuilder.appName = privateModel.appName
@@ -217,6 +221,21 @@ constructor(
         // TODO: Pitch a fit if style is unsupported or mandatory fields are missing once
         // FLAG_PROMOTED_ONGOING is set reliably and we're not testing status bar chips.
         contentBuilder.preferSmallIcon = notification.preferSmallIcon()
+
+        val preferSmallIconOpt = notification.preferSmallIconOptional()
+        val preferSmallIconForChip = preferSmallIconOpt ?: !Flags.preferAppIconInHeadlineByDefault()
+
+        contentBuilder.chipAppIcon =
+            if (!StatusBarHeadline.isEnabled || preferSmallIconForChip) {
+                null
+            } else {
+                appIconProvider.getOrFetchAppIcon(
+                    sbn.packageName,
+                    UserHandle.of(sbn.normalizedUserId),
+                    instanceKey = "chip",
+                )
+            }
+
         contentBuilder.skeletonNotifIcon =
             sbn.skeletonAppIcon(packageContext)
                 ?: notification.skeletonSmallIcon(imageModelProvider)

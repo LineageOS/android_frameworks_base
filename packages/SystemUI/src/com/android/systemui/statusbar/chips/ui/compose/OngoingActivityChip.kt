@@ -54,6 +54,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.Expandable
 import com.android.compose.modifiers.thenIf
 import com.android.systemui.animation.Expandable
+import com.android.systemui.common.shared.model.Icon.Loaded as LoadedIcon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
@@ -74,6 +75,7 @@ fun OngoingActivityChip(
         when (val icon = model.icon) {
             is OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon ->
                 icon.contentDescription.load()
+            is OngoingActivityChipModel.ChipIcon.AppIcon -> icon.contentDescription.load()
             is OngoingActivityChipModel.ChipIcon.SingleColorIcon,
             null -> null
         }
@@ -257,6 +259,13 @@ private fun ChipIcon(
                     modifier.size(dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size)),
             )
         }
+
+        is OngoingActivityChipModel.ChipIcon.AppIcon ->
+            Icon(
+                icon = LoadedIcon(viewModel.drawable, viewModel.contentDescription),
+                modifier =
+                    modifier.size(dimensionResource(id = R.dimen.ongoing_activity_chip_icon_size)),
+            )
     }
 }
 

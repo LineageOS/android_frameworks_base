@@ -63,6 +63,7 @@ data class PromotedNotificationContentModel(
     // for all styles:
     val preferSmallIcon: Boolean,
     val skeletonNotifIcon: NotifIcon?,
+    val chipAppIcon: Drawable?,
     val iconLevel: Int,
     val appName: CharSequence?,
     val subText: CharSequence?,
@@ -98,6 +99,7 @@ data class PromotedNotificationContentModel(
 ) {
     class Builder(val key: String) {
         var preferSmallIcon: Boolean = false
+        var chipAppIcon: Drawable? = null
         var skeletonNotifIcon: NotifIcon? = null
         var iconLevel: Int = 0
         var appName: CharSequence? = null
@@ -130,6 +132,7 @@ data class PromotedNotificationContentModel(
             PromotedNotificationContentModel(
                 identity = Identity(key, style),
                 preferSmallIcon = preferSmallIcon,
+                chipAppIcon = chipAppIcon,
                 skeletonNotifIcon = skeletonNotifIcon,
                 iconLevel = iconLevel,
                 appName = appName,

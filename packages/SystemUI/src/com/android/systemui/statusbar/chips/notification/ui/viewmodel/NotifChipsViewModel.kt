@@ -20,6 +20,7 @@ import android.app.Notification
 import android.app.Notification.ResolvedBasicCompactContent
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.drawable.Drawable
 import androidx.annotation.ColorRes
 import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
@@ -31,13 +32,13 @@ import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
 import com.android.systemui.statusbar.chips.StatusBarChipsLog
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
@@ -231,7 +232,7 @@ constructor(
             appName = appName,
             componentName = componentName,
             expandable = expandable,
-            statusBarChipIconView = statusBarChipIconView,
+            chipAppIcon = content.chipAppIcon,
             textVariants = chipTextVariants,
             time = chipTime,
             chronometer = chipChronometer,
@@ -385,13 +386,7 @@ constructor(
         isHidden: Boolean? = null,
     ): OngoingActivityChipModel.Active {
         val contentDescription = getContentDescription(this.appName)
-        // Note: ResolvedBasicCompactContent has an option for SOURCE_APP_ICON, but it's not used by
-        // AOSP and not choosable by apps. So for now we only behave as if it's SOURCE_SMALL_ICON.
-        val icon =
-            OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon(
-                this.key,
-                contentDescription,
-            )
+        val icon: OngoingActivityChipModel.ChipIcon = getIcon(contentDescription)
 
         val colors =
             if (NotificationChipFromCompactContent.isEnabled && this.semanticStyle != null) {
@@ -400,9 +395,9 @@ constructor(
                 ColorsModel.SystemThemed
             }
 
-        // If the app that posted this notification is visible, we want to hide the chip
-        // because information between the status bar chip and the app itself could be
-        // out-of-sync (like a timer that's slightly off)
+        // If the app that posted this notification is visible, we want to hide the chip because
+        // information between the status bar chip and the app itself could be out-of-sync (like a
+        // timer that's slightly off)
         val isHidden = isHidden ?: this.isAppVisible
 
         val isShowingHeadsUpFromChipTap = headsUpState.isShowingHeadsUpFromChipTap(this.key)
@@ -500,6 +495,23 @@ constructor(
         )
     }
 
+    private fun PrunedNotificationChipModel.getIcon(
+        contentDescription: ContentDescription
+    ): OngoingActivityChipModel.ChipIcon =
+        if (StatusBarHeadline.isEnabled && chipAppIcon != null) {
+            // If the app icon is provided, prefer that.
+            OngoingActivityChipModel.ChipIcon.AppIcon(chipAppIcon, contentDescription)
+        } else {
+            // Otherwise, fall back to the small icon.
+            // Note: ResolvedBasicCompactContent has an option for SOURCE_APP_ICON, but it's not
+            // used by AOSP and not choosable by apps. So for now we only behave as if it's
+            // SOURCE_SMALL_ICON.
+            OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon(
+                this.key,
+                contentDescription,
+            )
+        }
+
     @ColorRes
     private fun @receiver:Notification.SemanticStyle Int.toColorResource(): Int? =
         Notification.semanticStyleToColorRes(this)
@@ -530,7 +542,7 @@ constructor(
         val appName: String,
         val componentName: ComponentName?,
         val expandable: Expandable?,
-        val statusBarChipIconView: StatusBarIconView?,
+        val chipAppIcon: Drawable?,
         /**
          * Options for the text to show in the chip, or null if text shouldn't be shown. Text takes
          * precedence over [time]/[chronometer].

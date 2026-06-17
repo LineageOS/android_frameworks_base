@@ -132,6 +132,13 @@ flag {
 }
 
 flag {
+    name: "prefer_app_icon_in_headline_by_default"
+    namespace: "notifications"
+    description: "[TESTING ONLY] If the app has not specified a preference, use the app's icon in headline instead of the small icon."
+    bug: "519579144"
+}
+
+flag {
     name: "prevent_clipping_smart_action_buttons"
     namespace: "notifications"
     description: "Avoid clipping GI effects in smart action button by setting clipChildren and clipToPadding to false on their parent/container views."
