@@ -17,9 +17,10 @@
 package android.app.admin.policy;
 
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK;
+import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_DATA_SIGNALLING;
 import static android.Manifest.permission.MANAGE_DEVICE_POLICY_USB_FILE_TRANSFER;
-import static android.Manifest.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_DEVICE;
 import static android.app.admin.DevicePolicyManager.POLICY_SCOPE_USER;
 import static android.app.admin.DevicePolicyManager.RESOURCE_DEVICE_WIDE;
@@ -35,6 +36,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.admin.PolicyIdentifier;
+import android.app.admin.flags.Flags;
 import android.processor.devicepolicy.AllowedDpcTypes;
 import android.processor.devicepolicy.AllowedRoles;
 import android.processor.devicepolicy.EnumPolicyDefinition;
@@ -44,7 +46,10 @@ import android.processor.devicepolicy.PolicyDefinition;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/** Policies related to device connectivity management. */
+/**
+ * Covers controls for device connectivity such as Wi-Fi, USB data access, keyboard/mouse
+ * connections, and more.
+ */
 @FlaggedApi(FLAG_PHYSICAL_SIM_POLICY)
 public class DeviceConnectivityManagement {
 
@@ -108,9 +113,7 @@ public class DeviceConnectivityManagement {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)
     public static final int USB_FILE_TRANSFER_DISALLOWED = 2;
 
-    /**
-     * Possible values of {@link USB_FILE_TRANSFER}
-     */
+    /** Possible values of {@link USB_FILE_TRANSFER} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -127,9 +130,9 @@ public class DeviceConnectivityManagement {
      * <p>When disallowed ({@link #USB_FILE_TRANSFER_DISALLOWED}), file transfer over USB is
      * blocked.
      *
-     * <p>Note: This restriction shares internal state with the policy
-     * {@link android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously
-     * will cause undefined behavior.
+     * <p>Note: This restriction shares internal state with the policy {@link
+     * android.os.UserManager#DISALLOW_USB_FILE_TRANSFER}. Using both simultaneously will cause
+     * undefined behavior.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING_DISALLOW_USB_FILE_TRANSFER)
     @NonNull
@@ -167,9 +170,7 @@ public class DeviceConnectivityManagement {
     @FlaggedApi(FLAG_POLICY_STREAMLINING_USB_DATA_SIGNALING)
     public static final int USB_DATA_SIGNALING_DISALLOWED = 2;
 
-    /**
-     * Possible values of {@link USB_DATA_SIGNALING}
-     */
+    /** Possible values of {@link USB_DATA_SIGNALING} */
     @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
@@ -216,4 +217,58 @@ public class DeviceConnectivityManagement {
                             }))
     public static final PolicyIdentifier<Integer> USB_DATA_SIGNALING =
             new PolicyIdentifier<>("USB_DATA_SIGNALING");
+
+    /** Network reset is allowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_RESET)
+    public static final int NETWORK_RESET_ALLOWED = 1;
+
+    /** Network reset is disallowed. */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_RESET)
+    public static final int NETWORK_RESET_DISALLOWED = 2;
+
+    /** Possible values {@link NETWORK_RESET} */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            prefix = {"NETWORK_RESET_"},
+            value = {
+                NETWORK_RESET_ALLOWED,
+                NETWORK_RESET_DISALLOWED,
+            })
+    public @interface NetworkResetValue {}
+
+    /**
+     * Policy that controls whether the user is permitted to reset network settings from Settings.
+     *
+     * <p>Note: This policy shares internal state with {@link
+     * android.os.UserManager#DISALLOW_NETWORK_RESET}. Using both simultaneously will cause
+     * undefined behavior.
+     */
+    @FlaggedApi(Flags.FLAG_POLICY_STREAMLINING_NETWORK_RESET)
+    @NonNull
+    @EnumPolicyDefinition(
+            base =
+                    @PolicyDefinition(
+                            allowedScopes = {POLICY_SCOPE_DEVICE},
+                            affectedResource = RESOURCE_DEVICE_WIDE,
+                            requiredPermission = MANAGE_DEVICE_POLICY_MOBILE_NETWORK,
+                            requiredCrossUserPermission = MANAGE_DEVICE_POLICY_ACROSS_USERS,
+                            allowedDpcTypes =
+                                    @AllowedDpcTypes(
+                                            deviceOwner = ALLOWED,
+                                            managedProfileOwnerOfOrganizationOwnedDevice = ALLOWED,
+                                            profileOwnerOnUser0 = ALLOWED,
+                                            managedProfileOwnerOfPersonalOwnedDevice = DISALLOWED,
+                                            fullUserProfileOwner = DISALLOWED),
+                            allowedRoles = @AllowedRoles(deviceController = ALLOWED)),
+            intDef = NetworkResetValue.class,
+            defaultValue = NETWORK_RESET_ALLOWED,
+            resolutionMechanism =
+                    @EnumResolutionMechanism(
+                            mostRestrictive = {
+                                NETWORK_RESET_DISALLOWED,
+                                NETWORK_RESET_ALLOWED,
+                            }))
+    public static final PolicyIdentifier<Integer> NETWORK_RESET =
+            new PolicyIdentifier<>("NETWORK_RESET");
 }

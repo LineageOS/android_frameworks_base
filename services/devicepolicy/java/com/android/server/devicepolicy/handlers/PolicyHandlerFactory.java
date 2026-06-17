@@ -83,6 +83,13 @@ public class PolicyHandlerFactory {
                         /* falseValue= */ DataLeakPrevention.SCREEN_CAPTURE_ALLOWED));
         handlers.add(
                 new EnumStoredAsBooleanPolicyHandler(
+                        DeviceConnectivityManagement.NETWORK_RESET,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_NETWORK_RESET),
+                        /* trueValue= */ DeviceConnectivityManagement.NETWORK_RESET_DISALLOWED,
+                        /* falseValue= */ DeviceConnectivityManagement.NETWORK_RESET_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
                         DeviceConnectivityManagement.USB_DATA_SIGNALING,
                         PolicyDefinition.USB_DATA_SIGNALING,
                         /* trueValue= */ DeviceConnectivityManagement.USB_DATA_SIGNALING_ALLOWED,

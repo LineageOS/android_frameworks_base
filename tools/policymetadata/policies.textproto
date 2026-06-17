@@ -1203,6 +1203,57 @@ policy_groups {
   }
   documentation: "Policies related to device connectivity management."
 }
+policy_metadata {
+  identifier {
+    field_name: "NETWORK_RESET"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is permitted to perform a network reset."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.NetworkResetValue"
+      documentation: "Possible values {@link NETWORK_RESET}\n\n@hide"
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Network reset is allowed."
+      }
+      values {
+        field_name {
+          field_name: "NETWORK_RESET_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Network reset is disallowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MOBILE_NETWORK"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  feature_flag: "android.app.admin.flags.policy_streamlining_network_reset"
+}
 policy_groups {
   class_name {
     class_name: "Reporting"
