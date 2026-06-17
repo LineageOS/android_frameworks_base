@@ -62,7 +62,6 @@ import static android.media.audio.Flags.concurrentAudioRecordBypassPermission;
 import static android.media.audio.Flags.deviceVolumeApis;
 import static android.media.audio.Flags.featureSpatialAudioHeadtrackingLowLatency;
 import static android.media.audio.Flags.focusFreezeTestApi;
-import static android.media.audio.Flags.registerVolumeCallbackApiHardening;
 import static android.media.audio.Flags.roForegroundAudioControl;
 import static android.media.audio.Flags.scoManagedByAudio;
 import static android.media.audio.Flags.unifyAbsoluteVolumeManagement;
@@ -5882,8 +5881,6 @@ public class AudioService extends IAudioService.Stub
                 + optimizeBtDeviceSwitch());
         pw.println("\tandroid.media.audio.unifyAbsoluteVolumeManagement:"
                 + unifyAbsoluteVolumeManagement());
-        pw.println("\tandroid.media.audio.Flags.registerVolumeCallbackApiHardening:"
-                + registerVolumeCallbackApiHardening());
         pw.println("\tandroid.media.audiopolicy.Flags.multi_zone_audio:"
                 + multiZoneAudio());
         pw.println("\tandroid.media.audio.Flags.bleHearingAidDevice:"
@@ -9101,9 +9098,6 @@ public class AudioService extends IAudioService.Stub
     }
 
     private void checkCallingAudioSettingsPrivilegedPermission() {
-        if (!registerVolumeCallbackApiHardening()) {
-            return;
-        }
         if (mContext.checkCallingPermission(MODIFY_AUDIO_SETTINGS_PRIVILEGED)
                 == PackageManager.PERMISSION_GRANTED) {
             return;
