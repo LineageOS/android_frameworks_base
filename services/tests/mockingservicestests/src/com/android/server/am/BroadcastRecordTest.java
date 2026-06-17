@@ -53,6 +53,7 @@ import static org.mockito.Mockito.verify;
 import android.app.AppProtoEnums;
 import android.app.BackgroundStartPrivileges;
 import android.app.BroadcastOptions;
+import android.content.ComponentName;
 import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -66,6 +67,7 @@ import android.os.UserHandle;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.SubscriptionManager;
 import android.util.DebugUtils;
+import android.util.SparseArray;
 
 import androidx.test.filters.SmallTest;
 
@@ -1105,5 +1107,145 @@ public class BroadcastRecordTest {
 
     private ArgumentMatcher<ApplicationInfo> appInfoEquals(int uid) {
         return test -> (test.uid == uid);
+    }
+
+    private BroadcastRecord createBroadcastRecordForSelfBroadcastTest(
+            int callingUid, int realCallingUid, String callerPackage,
+            ProcessRecord callerApp, ComponentName targetComp, List<Object> receivers) {
+        Intent intent = new Intent();
+        if (targetComp != null) {
+            intent.setComponent(targetComp);
+        }
+        return new BroadcastRecord(
+                mQueue,
+                intent,
+                callerApp,
+                callerPackage,
+                null, // callerFeatureId
+                0, // callingPid
+                callingUid,
+                false, // callerInstantApp
+                null, // resolvedType
+                null, // requiredPermissions
+                null, // excludedPermissions
+                null, // excludedPackages
+                0, // appOp
+                null, // options
+                receivers,
+                null, // resultToApp
+                null, // resultTo
+                0, // resultCode
+                null, // resultData
+                null, // resultExtras
+                false, // serialized
+                false, // sticky
+                false, // initialSticky
+                USER0,
+                callingUid,
+                realCallingUid,
+                BackgroundStartPrivileges.NONE,
+                false, // timeoutExempt
+                null, // filterExtrasForReceiver
+                PROCESS_STATE_UNKNOWN,
+                mPlatformCompat);
+    }
+
+    @Test
+    public void testIsSelfBroadcast_samePackage() {
+        final List<Object> receivers = List.of(
+                createResolveInfo(PACKAGE1, getAppId(1)),
+                createResolveInfo(PACKAGE1, getAppId(1))
+        );
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
+        assertThat(r.isSelfBroadcast(null)).isTrue();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_callingUidMismatch() {
+        final List<Object> receivers = List.of(createResolveInfo(PACKAGE1, getAppId(1)));
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID + 1, PACKAGE1, callerApp, null, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_callerPackageNull() {
+        final List<Object> receivers = List.of(createResolveInfo(PACKAGE1, getAppId(1)));
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, null /* callerPackage */, callerApp, null, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_callerAppNull() {
+        final List<Object> receivers = List.of(createResolveInfo(PACKAGE1, getAppId(1)));
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, null /* callerApp */, null, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_receiversEmpty() {
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null, List.of());
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_explicit_samePackage() {
+        final ComponentName targetComp = new ComponentName(PACKAGE1, RECEIVER);
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, targetComp,
+                List.of(createResolveInfo(PACKAGE1, getAppId(1))));
+        assertThat(r.isSelfBroadcast(null)).isTrue();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_explicit_differentPackage() {
+        final ComponentName targetComp = new ComponentName(PACKAGE2, RECEIVER);
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, targetComp,
+                List.of(createResolveInfo(PACKAGE1, getAppId(1))));
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_implicit_oneDifferentPackage() {
+        final List<Object> receivers = List.of(
+                createResolveInfo(PACKAGE1, getAppId(1)),
+                createResolveInfo(PACKAGE2, getAppId(2))
+        );
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null, receivers);
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+    }
+
+    @Test
+    public void testIsSelfBroadcast_withSkippedReceiversSparseArray() {
+        final List<Object> receivers = List.of(
+                createResolveInfo(PACKAGE1, getAppId(1)),
+                createResolveInfo(PACKAGE2, getAppId(2)) // Different package
+        );
+        final ProcessRecord callerApp = Mockito.mock(ProcessRecord.class);
+        final BroadcastRecord r = createBroadcastRecordForSelfBroadcastTest(
+                APP_UID, APP_UID, PACKAGE1, callerApp, null /* targetComp */, receivers);
+
+        // Initially it should be false because PACKAGE2 is different.
+        assertThat(r.isSelfBroadcast(null)).isFalse();
+
+        // Pass skipped SparseArray marking the second receiver (index 1) as skipped.
+        final SparseArray<String> skipped = new SparseArray<>();
+        skipped.put(1, "skipped");
+
+        // Now it should be true because PACKAGE2 is ignored via the SparseArray.
+        assertThat(r.isSelfBroadcast(skipped)).isTrue();
     }
 }
