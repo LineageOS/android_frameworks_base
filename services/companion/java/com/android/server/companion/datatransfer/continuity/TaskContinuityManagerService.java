@@ -33,6 +33,7 @@ import com.android.server.companion.datatransfer.continuity.internal.TaskContinu
 import com.android.server.companion.datatransfer.continuity.internal.TaskContinuityManagerServiceInternalImpl;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardController;
 import com.android.server.companion.datatransfer.continuity.universalclipboard.UniversalClipboardControllerCache;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.settings.UniversalClipboardSettingsManager;
 
 /** Service to handle task continuity features */
 @Hide
@@ -43,6 +44,7 @@ public final class TaskContinuityManagerService extends SystemService {
     private final HandoffControllerCache mHandoffControllerCache;
     private final MultiUserResourceCache<UniversalClipboardController>
             mUniversalClipboardControllerCache;
+    private UniversalClipboardSettingsManager mUniversalClipboardSettingsManager;
     private HandoffPreferenceStore mHandoffPreferenceStore;
     private HandoffSettingsManager mHandoffSettingsManager;
     private TaskContinuityManagerServiceImpl mTaskContinuityManagerServiceImpl;
@@ -76,6 +78,7 @@ public final class TaskContinuityManagerService extends SystemService {
         mHandoffSettingsManager = new HandoffSettingsManager(mHandoffPreferenceStore);
         mHandoffControllerCache = new HandoffControllerCache(context);
         mUniversalClipboardControllerCache = new UniversalClipboardControllerCache(context);
+        mUniversalClipboardSettingsManager = new UniversalClipboardSettingsManager(context);
     }
 
     @Override
@@ -98,9 +101,12 @@ public final class TaskContinuityManagerService extends SystemService {
                     user.getUserIdentifier());
         }
         if (Flags.universalClipboard()) {
-            mUniversalClipboardControllerCache
-                    .getOrCreateResource(user.getUserIdentifier())
-                    .enable();
+            int userId = user.getUserIdentifier();
+            if (mUniversalClipboardSettingsManager.isUniversalClipboardAllowed(userId)) {
+                mUniversalClipboardControllerCache.getOrCreateResource(userId).enable();
+            } else {
+                mUniversalClipboardControllerCache.getOrCreateResource(userId).disable();
+            }
         }
     }
 
