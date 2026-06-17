@@ -129,7 +129,7 @@ flag {
     namespace: "personal_context"
     name: "per_app_setting_resource_default"
     description: "Use resource config for default per-app personal context mode"
-    bug: "520152008"
+    bug: "517542127"
 }
 
 flag {
