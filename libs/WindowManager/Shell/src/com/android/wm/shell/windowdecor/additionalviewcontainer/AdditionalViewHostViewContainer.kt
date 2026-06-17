@@ -53,6 +53,26 @@ class AdditionalViewHostViewContainer(
         t.setPosition(windowSurface, surfaceX, surfaceY)
     }
 
+    override fun setPositionAndSize(
+        t: SurfaceControl.Transaction,
+        x: Float,
+        y: Float,
+        width: Int,
+        height: Int,
+    ) {
+        val lp = view?.layoutParams as? WindowManager.LayoutParams ?: return
+        val surfaceInsets = lp.surfaceInsets
+        val surfaceX = x - (surfaceInsets?.left ?: 0)
+        val surfaceY = y - (surfaceInsets?.top ?: 0)
+        lp.width = width
+        lp.height = height
+        windowViewHost.relayout(lp)
+        val surfaceWidth = width + lp.surfaceInsets.left + lp.surfaceInsets.right
+        val surfaceHeight = height + lp.surfaceInsets.top + lp.surfaceInsets.bottom
+        t.setWindowCrop(windowSurface, surfaceWidth, surfaceHeight)
+        t.setPosition(windowSurface, surfaceX, surfaceY)
+    }
+
     companion object {
         /**
          * Creates a new [AdditionalViewHostViewContainer] using surface insets to draw shadows with
