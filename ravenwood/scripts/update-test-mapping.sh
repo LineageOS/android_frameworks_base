@@ -22,10 +22,19 @@ set -e
 
 # Tests that shouldn't be in presubmit:
 # - See b/440069724 for CarSystemUIRavenTests and CarLibHostUnitTest
-# - RavenwoodUiTest_exp uses experimental APIs, so it shouldn't be executed.
+# - RavenwoodUiTest_exp and CtsViewTestCasesRavenwood_exp uses experimental APIs,
+#   so it shouldn't be executed.
 # - AdServicesSharedLibrariesUnitTestsRavenwood is for b/458068031
 #   (not actively maintained anyway)
-EXEMPT='^(SystemUiRavenTests|CtsViewTestCasesRavenwood|CarSystemUIRavenTests|CarLibHostUnitTest|RavenwoodUiTest_exp|AdServicesSharedLibrariesUnitTestsRavenwood)$'
+EXEMPT="^(\
+SystemUiRavenTests|\
+CtsViewTestCasesRavenwood|\
+CarSystemUIRavenTests|\
+CarLibHostUnitTest|\
+RavenwoodUiTest_exp|\
+CtsViewTestCasesRavenwood_exp|\
+AdServicesSharedLibrariesUnitTestsRavenwood|\
+)\$"
 
 is_car() {
     local module="$1"
