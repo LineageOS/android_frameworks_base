@@ -369,8 +369,16 @@ public class DreamOverlayContainerViewController extends
         final int halfBurnInOffset = burnInOffset / 2;
         final int burnInOffsetX = getBurnInOffset(burnInOffset, true) - halfBurnInOffset;
         final int burnInOffsetY = getBurnInOffset(burnInOffset, false) - halfBurnInOffset;
-        mView.setTranslationX(burnInOffsetX);
-        mView.setTranslationY(burnInOffsetY);
+
+        // Do not offset the Dream Overlay view
+        // instead offset each containing view
+        mDreamOverlayContentView.setTranslationX(burnInOffsetX);
+        mDreamOverlayContentView.setTranslationY(burnInOffsetY);
+        View statusBarView = mView.findViewById(R.id.dream_overlay_status_bar);
+        if (statusBarView != null) {
+            statusBarView.setTranslationX(burnInOffsetX);
+            statusBarView.setTranslationY(burnInOffsetY);
+        }
 
         mHandler.postDelayed(this::updateBurnInOffsets, mBurnInProtectionUpdateInterval);
     }
