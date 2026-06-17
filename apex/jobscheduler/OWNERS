@@ -25,6 +25,10 @@ per-file framework/java/com/android/server/deviceidle/** = file:/apex/jobschedul
 # For Desktop Job Scheduler changes, DESKTOP_IDLE_OWNERS
 per-file DESKTOP_IDLE_OWNERS = file:/apex/jobscheduler/DESKTOP_IDLE_OWNERS
 
+# For Car Idle changes, CAR_IDLE_OWNERS
+per-file service/java/com/android/server/job/controllers/idle/*CarIdlenessTracker* = file:/apex/jobscheduler/CAR_IDLE_OWNERS
+per-file CAR_IDLE_OWNERS = file:/apex/jobscheduler/CAR_IDLE_OWNERS
+
 suprabh@google.com #{LAST_RESORT_SUGGESTION}
 rajekumar@google.com #{LAST_RESORT_SUGGESTION}
 
