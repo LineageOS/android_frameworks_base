@@ -16,10 +16,56 @@
 
 package com.android.server.dreams;
 
+import android.app.KeyguardManager;
+import android.content.Context;
 import android.service.dreams.DreamService;
 
 /**
  * Dream service implementation for unit testing.
  */
 public class TestDreamService extends DreamService {
+    private KeyguardManager mKeyguardManager;
+    private boolean mWakeUpCalled = false;
+
+    public TestDreamService() {
+        super();
+    }
+
+    public TestDreamService(DreamService.Injector injector) {
+        super(injector);
+    }
+
+    public void setKeyguardManager(KeyguardManager keyguardManager) {
+        mKeyguardManager = keyguardManager;
+    }
+
+    @Override
+    public Object getSystemService(String name) {
+        if (Context.KEYGUARD_SERVICE.equals(name)) {
+            return mKeyguardManager;
+        }
+        return super.getSystemService(name);
+    }
+
+    @Override
+    public String getSystemServiceName(Class<?> serviceClass) {
+        if (KeyguardManager.class.equals(serviceClass)) {
+            return Context.KEYGUARD_SERVICE;
+        }
+        return super.getSystemServiceName(serviceClass);
+    }
+
+    @Override
+    public void onWakeUp() {
+        super.onWakeUp();
+        mWakeUpCalled = true;
+    }
+
+    public boolean wakeUpCalled() {
+        return mWakeUpCalled;
+    }
+
+    public void resetWakeUpCalled() {
+        mWakeUpCalled = false;
+    }
 }
