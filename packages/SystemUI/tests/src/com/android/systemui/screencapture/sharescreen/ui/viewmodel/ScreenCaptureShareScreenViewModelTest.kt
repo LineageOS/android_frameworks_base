@@ -35,6 +35,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
@@ -245,7 +246,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify UI is hidden
             assertThat(viewModel.isUiVisible).isFalse()
             // Verify chip is shown
-            assertThat(isChipVisible).isTrue()
+            assertThat(isChipVisible).isEqualTo(!Flags.shareScreenPrivacyIndicator())
             // Verify the sharing state is updated to [Approved].
             assertThat(sharingState)
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
@@ -794,7 +795,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // Assert
             assertThat(viewModel.isUiVisible).isFalse()
-            assertThat(isChipVisible).isTrue()
+            assertThat(isChipVisible).isEqualTo(!Flags.shareScreenPrivacyIndicator())
             assertThat(sharingState)
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
 
