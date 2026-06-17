@@ -15,6 +15,8 @@
  */
 package com.android.systemui.statusbar.phone;
 
+import static com.android.systemui.Flags.physicalNotificationMovement;
+
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -493,17 +495,21 @@ public class NotificationIconContainer extends ViewGroup {
                 iconState.setXTranslation(translationX);
                 boolean isLastChild = i == childCount - 1;
                 if (!mIsShowingOverflowDot) {
-                    if (iconState.iconAppearAmount < 0.8f && isLastChild) {
+                    if (iconState.iconAppearAmount < 0.8f && (isLastChild
+                            || !physicalNotificationMovement())) {
                         iconState.visibleState = StatusBarIconView.STATE_ICON;
                     } else {
-                        iconState.visibleState = isLastChild ?
+                        iconState.visibleState = isLastChild || !physicalNotificationMovement() ?
                                 StatusBarIconView.STATE_DOT :
                                 StatusBarIconView.STATE_HIDDEN;
                         mIsShowingOverflowDot = true;
                     }
+                    if (!physicalNotificationMovement()) {
+                        translationX += dotWidth * iconState.iconAppearAmount;
+                    }
                     mLastVisibleIconState = iconState;
                 } else {
-                    iconState.visibleState = isLastChild ?
+                    iconState.visibleState = isLastChild && physicalNotificationMovement() ?
                             StatusBarIconView.STATE_DOT :
                             StatusBarIconView.STATE_HIDDEN;
                 }
