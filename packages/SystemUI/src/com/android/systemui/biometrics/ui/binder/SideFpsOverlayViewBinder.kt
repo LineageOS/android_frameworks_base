@@ -23,6 +23,7 @@ import android.graphics.PorterDuffColorFilter
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewPropertyAnimator
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.view.AccessibilityDelegateCompat
@@ -53,6 +54,7 @@ import com.android.systemui.res.R
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -127,6 +129,9 @@ constructor(
             }
         }
 
+    private var overlayView: View? = null
+    private var disposableHandle: DisposableHandle? = null
+
     override fun start() {
         applicationScope.launch {
             sfpsSensorInteractor.get().isAvailable.collectLatest { isSfpsAvailable ->
@@ -170,8 +175,6 @@ constructor(
         }
     }
 
-    private var overlayView: View? = null
-
     /** Show the side fingerprint sensor indicator */
     private fun show() {
         overlayView = layoutInflater.get().inflate(R.layout.sidefps_view, null, false)
@@ -183,7 +186,7 @@ constructor(
                 displayStateInteractor.get(),
                 sfpsSensorInteractor.get(),
             )
-        bind(overlayView!!, overlayViewModel, windowManager.get())
+        disposableHandle = bind(overlayView!!, overlayViewModel, windowManager.get())
         overlayView!!.visibility = View.INVISIBLE
         overlayView!!.setOnClickListener { v ->
             v.requireViewById<LottieAnimationView>(R.id.sidefps_animation).toggleAnimation()
@@ -199,9 +202,10 @@ constructor(
     private fun hide() {
         val view = overlayView ?: return
         overlayView = null
-        val lottie = view.requireViewById<LottieAnimationView>(R.id.sidefps_animation)
-        lottie.removeAllLottieOnCompositionLoadedListener()
-        lottie.cancelAnimation()
+
+        disposableHandle?.dispose()
+        disposableHandle = null
+
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "hide(): removing overlayView $view, setting to null")
         }
@@ -216,44 +220,50 @@ constructor(
             overlayView: View,
             viewModel: SideFpsOverlayViewModel,
             windowManager: WindowManager,
-        ) {
-            overlayView.repeatWhenAttached {
+        ): DisposableHandle {
+            return overlayView.repeatWhenAttached {
                 val lottie = it.requireViewById<LottieAnimationView>(R.id.sidefps_animation)
-                lottie.addLottieOnCompositionLoadedListener { composition: LottieComposition ->
-                    if (overlayView.visibility != View.VISIBLE) {
-                        viewModel.setLottieBounds(composition.bounds)
-                    }
-                }
-                it.alpha = 0f
-                val overlayShowAnimator =
-                    it.animate()
-                        .alpha(1f)
-                        .setDuration(KeyguardPINView.ANIMATION_DURATION)
-                        .setInterpolator(Interpolators.ALPHA_IN)
-
-                overlayShowAnimator.start()
-
-                repeatOnLifecycle(Lifecycle.State.CREATED) {
-                    launch {
-                        viewModel.lottieCallbacks.collect { callbacks ->
-                            lottie.addOverlayDynamicColor(callbacks)
+                var overlayShowAnimator: ViewPropertyAnimator? = null
+                try {
+                    lottie.addLottieOnCompositionLoadedListener { composition: LottieComposition ->
+                        if (overlayView.visibility != View.VISIBLE) {
+                            viewModel.setLottieBounds(composition.bounds)
                         }
                     }
+                    it.alpha = 0f
+                    overlayShowAnimator =
+                        it.animate()
+                            .alpha(1f)
+                            .setDuration(KeyguardPINView.ANIMATION_DURATION)
+                            .setInterpolator(Interpolators.ALPHA_IN)
+                            .apply { start() }
 
-                    launch {
-                        viewModel.overlayViewParams.collect { params ->
-                            windowManager.updateViewLayout(it, params)
-                            lottie.resumeAnimation()
-                            overlayView.visibility = View.VISIBLE
+                    repeatOnLifecycle(Lifecycle.State.CREATED) {
+                        launch {
+                            viewModel.lottieCallbacks.collect { callbacks ->
+                                lottie.addOverlayDynamicColor(callbacks)
+                            }
+                        }
+
+                        launch {
+                            viewModel.overlayViewParams.collect { params ->
+                                windowManager.updateViewLayout(it, params)
+                                lottie.resumeAnimation()
+                                overlayView.visibility = View.VISIBLE
+                            }
+                        }
+
+                        launch {
+                            viewModel.overlayViewProperties.collect { properties ->
+                                it.rotation = properties.overlayViewRotation
+                                lottie.setAnimation(properties.indicatorAsset)
+                            }
                         }
                     }
-
-                    launch {
-                        viewModel.overlayViewProperties.collect { properties ->
-                            it.rotation = properties.overlayViewRotation
-                            lottie.setAnimation(properties.indicatorAsset)
-                        }
-                    }
+                } finally {
+                    overlayShowAnimator?.cancel()
+                    lottie.removeAllLottieOnCompositionLoadedListener()
+                    lottie.cancelAnimation()
                 }
             }
         }
