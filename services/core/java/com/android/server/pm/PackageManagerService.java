@@ -4521,6 +4521,21 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 .getUriFor(Secure.INSTANT_APPS_ENABLED), false, co, USER_ALL);
         co.onChange(true);
 
+        if (android.openxr.flags.Flags.openxrLoaderFlag()) {
+            ContentObserver openxrObserver = new ContentObserver(mHandler) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    final String openXrPackageName = Global.getString(
+                            resolver, Global.OPENXR_RUNTIME_PACKAGE);
+                    mAppsFilter.addDynamicForceQueryablePackage(snapshotComputer(),
+                        openXrPackageName);
+                }
+            };
+            mContext.getContentResolver().registerContentObserver(android.provider.Settings.Global
+                    .getUriFor(Global.OPENXR_RUNTIME_PACKAGE), false, openxrObserver, USER_ALL);
+            openxrObserver.onChange(true);
+        }
+
         mAppsFilter.onSystemReady(LocalServices.getService(PackageManagerInternal.class));
 
         // Disable any carrier apps. We do this very early in boot to prevent the apps from being

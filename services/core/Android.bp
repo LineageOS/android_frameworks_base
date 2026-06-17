@@ -327,6 +327,7 @@ java_library_static {
         "statslog-contexthub",
         "statslog-mediarouter",
         "crashrecovery-statslog",
+        "android.openxr.flags-aconfig-java",
     ],
     javac_shard_size: 50,
     javacflags: [
