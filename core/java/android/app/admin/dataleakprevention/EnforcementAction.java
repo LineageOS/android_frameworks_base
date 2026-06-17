@@ -52,6 +52,12 @@ public final class EnforcementAction implements Parcelable {
     public static final int REPORTING_DISABLED = 1;
     public static final int REPORTING_ENABLED = 2;
 
+    /**
+     * The default enforcement action. Permits the data leak event and does not report it.
+     */
+    public static final EnforcementAction DEFAULT_ALLOW =
+            new EnforcementAction(ACCESS_CONTROL_ALLOWED, REPORTING_DISABLED);
+
     private final @AccessControl int mAccessControl;
     private final @Reporting int mReporting;
 

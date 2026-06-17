@@ -1,0 +1,282 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.dataleakprevention;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import android.app.admin.dataleakprevention.AppMatcher;
+import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.TransferAction;
+import android.app.admin.dataleakprevention.TransferActionMatcher;
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.Arrays;
+import java.util.Collections;
+
+/** Tests for {@link DataLeakPreventionService}. */
+@RunWith(AndroidJUnit4.class)
+public class DataLeakPreventionServiceTest {
+
+    private static final int USER_ID_1 = 10;
+    private static final int USER_ID_UNTRUSTED = 11;
+
+    private DataLeakPreventionService mService;
+    private DataLeakPreventionManagerInternal mInternalService;
+    private Context mContext;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mService = new DataLeakPreventionService(mContext);
+        mInternalService = mService.mLocalService;
+    }
+
+    @Test
+    public void testEvaluate_noPolicy_returnsNull() {
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNull();
+    }
+
+    @Test
+    public void testEvaluate_unmatchedUser_returnsNull() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_ENABLED));
+
+        // Set policy for user 10
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Evaluate for user 11 (should not match user 10's policy)
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_UNTRUSTED,
+                        "pkg.source",
+                        USER_ID_UNTRUSTED,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNull();
+    }
+
+    @Test
+    public void testEvaluate_ruleMatchesExactSource_returnsRuleEnforcement() {
+        EnforcementAction blockAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source", "pkg.other"),
+                        null, // Wildcard dest
+                        null, // Wildcard action
+                        blockAction);
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_UNTRUSTED,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNotNull();
+        assertThat(match.getRuleId()).isEqualTo("rule1");
+        assertThat(match.getEnforcementAction()).isEqualTo(blockAction);
+    }
+
+    @Test
+    public void testEvaluate_ruleMismatchesSource_returnsNull() {
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        createSourceMatcher("pkg.source"),
+                        null,
+                        null,
+                        new EnforcementAction(
+                                EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                                EnforcementAction.REPORTING_ENABLED));
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.different_source", // Mismatch
+                        USER_ID_1,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNull();
+    }
+
+    @Test
+    public void testEvaluate_matchesDestTrustedLevel_self() {
+        EnforcementAction blockAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        null,
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                "pkg.dest"),
+                        null,
+                        blockAction);
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Action crossing inside same user (SELF profile check)
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_1, // Same user means SELF level
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        assertThat(match).isNotNull();
+        assertThat(match.getRuleId()).isEqualTo("rule1");
+        assertThat(match.getEnforcementAction()).isEqualTo(blockAction);
+    }
+
+    @Test
+    public void testEvaluate_mismatchesDestTrustedLevel_untrusted() {
+        EnforcementAction blockAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        DataLeakPrevention policy =
+                createPolicyWithOneRule(
+                        "rule1",
+                        null,
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF},
+                                "pkg.dest"),
+                        null,
+                        blockAction);
+
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        // Action crossing into different user (UNTRUSTED level)
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_UNTRUSTED, // Different user means UNTRUSTED level
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // Because rule requires SELF, this should fall through to allow
+        assertThat(match).isNull();
+    }
+
+    @Test
+    public void testEvaluate_firstMatchWinsPriority() {
+        EnforcementAction redactAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_REDACTED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        EnforcementAction blockAction =
+                new EnforcementAction(
+                        EnforcementAction.ACCESS_CONTROL_BLOCKED,
+                        EnforcementAction.REPORTING_ENABLED);
+
+        // Rule 1: Wildcard source, exact dest "pkg.dest" -> REDACT
+        DataLeakPreventionRule rule1 =
+                new DataLeakPreventionRule(
+                        "rule1",
+                        null,
+                        createDestinationMatcher(
+                                new int[] {DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED},
+                                "pkg.dest"),
+                        null,
+                        redactAction);
+
+        // Rule 2: Exact source "pkg.source", wildcard dest -> BLOCK
+        DataLeakPreventionRule rule2 =
+                new DataLeakPreventionRule(
+                        "rule2", createSourceMatcher("pkg.source"), null, null, blockAction);
+
+        DataLeakPrevention policy = new DataLeakPrevention(Arrays.asList(rule1, rule2));
+        mInternalService.onDataLeakPreventionPolicyChanged(USER_ID_1, policy);
+
+        DataLeakPreventionRule match =
+                mService.evaluateDataLeakPrevention(
+                        USER_ID_1,
+                        "pkg.source",
+                        USER_ID_UNTRUSTED,
+                        "pkg.dest",
+                        TransferAction.ACTION_TYPE_DATA_TRANSFER);
+
+        // Both rules technically match the event (pkg.source -> pkg.dest on UNTRUSTED).
+        // Since rule1 is listed first, First-Match-Wins should return redactAction.
+        assertThat(match).isNotNull();
+        assertThat(match.getRuleId()).isEqualTo("rule1");
+        assertThat(match.getEnforcementAction()).isEqualTo(redactAction);
+    }
+
+    private DataLeakPrevention createPolicyWithOneRule(
+            String id,
+            SourceMatcher sm,
+            DestinationMatcher dm,
+            TransferActionMatcher tam,
+            EnforcementAction ea) {
+        return new DataLeakPrevention(
+                Collections.singletonList(new DataLeakPreventionRule(id, sm, dm, tam, ea)));
+    }
+
+    private SourceMatcher createSourceMatcher(String... pkgs) {
+        return new SourceMatcher(new AppMatcher(Arrays.asList(pkgs)));
+    }
+
+    private DestinationMatcher createDestinationMatcher(int[] trustedLevels, String... pkgs) {
+        return new DestinationMatcher(trustedLevels, new AppMatcher(Arrays.asList(pkgs)));
+    }
+}

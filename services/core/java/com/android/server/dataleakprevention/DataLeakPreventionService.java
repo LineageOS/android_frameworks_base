@@ -18,21 +18,44 @@ package com.android.server.dataleakprevention;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.admin.dataleakprevention.AppMatcher;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
+import android.app.admin.dataleakprevention.DataLeakPreventionRule;
+import android.app.admin.dataleakprevention.DestinationMatcher;
+import android.app.admin.dataleakprevention.EnforcementAction;
+import android.app.admin.dataleakprevention.SourceMatcher;
+import android.app.admin.dataleakprevention.TransferAction;
+import android.app.admin.dataleakprevention.TransferActionMatcher;
 import android.content.ClipData;
 import android.content.Context;
+import android.util.ArraySet;
+
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.SystemService;
+import com.android.server.dataleakprevention.policymatcher.FastRule;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * Central service for handling policy changes, evaluation, reporting for Data Leak
- * Prevention (DLP).
- *
+ * Central service for handling policy changes, evaluation, reporting for Data Leak Prevention
+ * (DLP).
  */
 public final class DataLeakPreventionService {
     @SuppressWarnings("UnusedVariable")
     private final Context mContext;
 
-    private final DataLeakPreventionManagerInternal mLocalService =
+    // TODO(b/500924356): Replace with LockGuard according to the design.
+    private final Object mLock = new Object();
+
+    private int mCurrentUserId = -1;
+
+    private List<FastRule> mCachedPolicy = Collections.emptyList();
+
+    @VisibleForTesting
+    final DataLeakPreventionManagerInternal mLocalService =
             new DataLeakPreventionManagerInternalImpl();
 
     public DataLeakPreventionService(@NonNull Context context) {
@@ -44,7 +67,17 @@ public final class DataLeakPreventionService {
         @Override
         public void onDataLeakPreventionPolicyChanged(
                 int userId, @NonNull DataLeakPrevention policy) {
-            // TODO: Implement policy change handling.
+            List<DataLeakPreventionRule> originalRules = policy.getRules();
+            List<FastRule> newRules = new ArrayList<>(originalRules.size());
+
+            for (DataLeakPreventionRule r : originalRules) {
+                newRules.add(new FastRule(r));
+            }
+
+            synchronized (getLockObject()) {
+                mCurrentUserId = userId;
+                mCachedPolicy = Collections.unmodifiableList(newRules);
+            }
         }
 
         @Override
@@ -56,8 +89,54 @@ public final class DataLeakPreventionService {
     }
 
     /**
-     * Lifecycle class for the {@link DataLeakPreventionService}.
+     * Evaluates the given event against the cached policy.
+     *
+     * <p>First match wins. The caller should implement their own fallback logic if no rule is
+     * matched.
+     *
+     * @param userId the ID of the user requesting the evaluation
+     * @param sourcePkg the I package name, or null
+     * @param destUserId the destination user ID
+     * @param destPkg the destination package name, or null
+     * @param actionType the transfer action type
+     * @return the matching rule, or null if no match found
      */
+    @VisibleForTesting
+    @Nullable
+    DataLeakPreventionRule evaluateDataLeakPrevention(
+            int userId,
+            @NonNull String sourcePkg,
+            int destUserId,
+            @NonNull String destPkg,
+            @TransferAction.ActionType int actionType) {
+        List<FastRule> activeRules;
+        synchronized (getLockObject()) {
+            if (userId != mCurrentUserId) {
+                return null;
+            }
+            activeRules = mCachedPolicy;
+        }
+
+        int destTrustedLevel =
+                (userId == destUserId)
+                        ? DestinationMatcher.TRUSTED_MANAGED_LEVEL_SELF
+                        : DestinationMatcher.TRUSTED_MANAGED_LEVEL_UNTRUSTED;
+
+        if (activeRules == null) {
+            return null;
+        }
+        for (int i = 0; i < activeRules.size(); i++) {
+            FastRule rule = activeRules.get(i);
+
+            if (rule.matches(sourcePkg, destPkg, destTrustedLevel, actionType)) {
+                return rule.getOriginalRule();
+            }
+        }
+        // No matching rules found
+        return null;
+    }
+
+    /** Lifecycle class for the {@link DataLeakPreventionService}. */
     public static class Lifecycle extends SystemService {
         private final DataLeakPreventionService mService;
 
@@ -68,8 +147,11 @@ public final class DataLeakPreventionService {
 
         @Override
         public void onStart() {
-            publishLocalService(
-                    DataLeakPreventionManagerInternal.class, mService.mLocalService);
+            publishLocalService(DataLeakPreventionManagerInternal.class, mService.mLocalService);
         }
+    }
+
+    private Object getLockObject() {
+        return mLock;
     }
 }
