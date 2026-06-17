@@ -1923,12 +1923,6 @@ public class NotificationStackScrollLayout
         }
     }
 
-    @Override
-    public void setLStoShadeProgress(float shadeProgress) {
-        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
-        mAmbientState.setLStoShadeProgress(shadeProgress);
-    }
-
     @VisibleForTesting
     void updateExpandedHeight(float expandFraction) {
         if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
@@ -7138,6 +7132,13 @@ public class NotificationStackScrollLayout
      */
     protected void setStackStateLogger(StackStateLogger logger) {
         mStateAnimator.setLogger(logger);
+    }
+
+    @Override
+    public void setShelfWidthFraction(float shelfWidthFraction) {
+        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) return;
+        mAmbientState.setShelfWidthFraction(shelfWidthFraction);
+        requestChildrenUpdate();
     }
 
     /**

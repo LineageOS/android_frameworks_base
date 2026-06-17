@@ -103,7 +103,6 @@ public class AmbientState implements Dumpable {
     private boolean mApplyHunTranslation;
     private float mPlaceholderAlpha = 1.0f;
     private boolean mCurrentSceneLockscreen;
-    private float mLStoShadeProgress = 0f;
 
     /**
      * Sets whether HUN translation should be applied to viewState.yTranslation
@@ -301,24 +300,9 @@ public class AmbientState implements Dumpable {
         return mQsExpansionFraction;
     }
 
-
-    /**
-     * @param shadeProgress Fraction of shade expansion when expanding shade from Lockscreen.
-     */
-    public void setLStoShadeProgress(float shadeProgress) {
-        mLStoShadeProgress = shadeProgress;
-    }
-
-    /**
-     * @return Fraction of shade expansion when expanding shade from Lockscreen.
-     */
-    public float getLStoShadeProgress() {
-        return mLStoShadeProgress;
-    }
-
     /**
      * @return Height of the notification content returned by {@link #getStackEndHeight()}, but
-     * interpolated by the shade expansion fraction.
+     *     interpolated by the shade expansion fraction.
      */
     public float getInterpolatedStackHeight() {
         return mStackHeight;
@@ -329,6 +313,27 @@ public class AmbientState implements Dumpable {
      */
     public void setInterpolatedStackHeight(float stackHeight) {
         mStackHeight = stackHeight;
+    }
+
+    /**
+     * @see #setShelfWidthFraction(float)
+     */
+    private float mShelfWidthFraction;
+
+    /**
+     * @param shelfWidthFraction Width fraction to apply to the Notifications shelf, in the range
+     *     [0..1]. 0 indicates the shelf width should be minimal (fitting up to 4 icons), 1
+     *     indicates the shelf should be as wide as the notification rows.
+     */
+    public void setShelfWidthFraction(float shelfWidthFraction) {
+        mShelfWidthFraction = shelfWidthFraction;
+    }
+
+    /**
+     * @see #setShelfWidthFraction(float)
+     */
+    public float getShelfWidthFraction() {
+        return mShelfWidthFraction;
     }
 
     @Inject
@@ -959,7 +964,7 @@ public class AmbientState implements Dumpable {
             pw.println("mStackBounds=" + mStackBounds);
             pw.println("mHeadsUpTop=" + mHeadsUpTop);
             pw.println("mPlaceholderAlpha=" + mPlaceholderAlpha);
-            pw.println("mLStoShadeProgress=" + mLStoShadeProgress);
+            pw.println("mShelfWidthFraction=" + mShelfWidthFraction);
         } else {
             // fields which will be removed with SceneContainer
             pw.println("mTopPadding=" + mTopPadding);

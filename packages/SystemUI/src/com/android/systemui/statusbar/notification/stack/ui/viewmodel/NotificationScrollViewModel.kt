@@ -168,19 +168,6 @@ constructor(
             }
         }
 
-    val lockScreenToShadeTransitionProgress: Flow<Float> =
-        combine(shadeInteractor.shadeExpansionFlow, sceneInteractor.transitionStateFlow) {
-                shadeExp,
-                transitionState ->
-                when (transitionState) {
-                    is Idle -> 0f
-                    is Transition ->
-                        if (transitionState.isLockscreenToShadeTransition()) shadeExp else 0f
-                }
-            }
-            .distinctUntilChanged()
-            .dumpWhileCollecting("lockScreenToShadeTransitionProgress")
-
     private fun expandFractionDuringOverlayTransition(
         transitionState: Transition,
         currentScene: SceneKey,
@@ -293,6 +280,40 @@ constructor(
             }
             .distinctUntilChanged()
             .dumpWhileCollecting("expandFraction")
+
+    /**
+     * The width fraction to apply to the shelf, in the range [0..1]. 0 indicates the shelf width
+     * should be minimal (fitting up to 4 icons), 1 indicates the shelf should be as wide as the
+     * notification rows.
+     */
+    val shelfWidthFraction: Flow<Float> =
+        sceneInteractor.transitionStateFlow
+            .flatMapLatest { transitionState ->
+                with(transitionState) {
+                    when (this) {
+                        is Transition ->
+                            when {
+                                isLockscreenToShadeTransition() -> progress
+                                isTransitioningFromOrTo(Scenes.Shade) ||
+                                    isTransitioningFromOrTo(Overlays.NotificationsShade) ->
+                                    flowOf(1f)
+
+                                else -> flowOf(0f)
+                            }
+
+                        is Idle ->
+                            flowOf(
+                                if (isScrollableStackActive(currentScene, currentOverlays)) {
+                                    1f
+                                } else {
+                                    0f
+                                }
+                            )
+                    }
+                }
+            }
+            .distinctUntilChanged()
+            .dumpWhileCollecting("shelfWidthFraction")
 
     val animationsEnabled
         get() = shadeInteractor.isShadeTouchable.dumpWhileCollecting("animationsEnabled")
@@ -556,11 +577,11 @@ constructor(
 
     /** Whether the notification stack is scrollable or not. */
     val isScrollable: Flow<Boolean> =
-        combine(sceneInteractor.currentScene, sceneInteractor.currentOverlays) {
-                currentScene,
-                currentOverlays ->
-                currentScene == Scenes.Shade || Overlays.NotificationsShade in currentOverlays
-            }
+        combine(
+                sceneInteractor.currentScene,
+                sceneInteractor.currentOverlays,
+                ::isScrollableStackActive,
+            )
             .dumpWhileCollecting("isScrollable")
 
     /** Whether the notification stack is displayed in doze mode. */
@@ -587,6 +608,13 @@ constructor(
         } else {
             keyguardInteractor.get().isAodAvailable
         }
+    }
+
+    private fun isScrollableStackActive(
+        currentScene: SceneKey,
+        currentOverlays: Set<OverlayKey>,
+    ): Boolean {
+        return currentScene == Scenes.Shade || Overlays.NotificationsShade in currentOverlays
     }
 
     private fun ContentKey.isNotificationsShade(): Boolean {
