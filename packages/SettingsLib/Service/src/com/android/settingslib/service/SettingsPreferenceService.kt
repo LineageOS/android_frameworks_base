@@ -37,6 +37,7 @@ import com.android.settingslib.graph.PreferenceSetterApiHandler
 import com.android.settingslib.ipc.ApiPermissionChecker
 import com.android.settingslib.ipc.AppOpApiPermissionChecker
 import com.android.settingslib.metadata.PreferenceRemoteOpMetricsLogger
+import com.android.settingslib.metadata.PreferenceScreenRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,12 +99,27 @@ constructor(
         val callingPid = Binder.getCallingPid()
         val callingUid = Binder.getCallingUid()
         launchSafe("GetPreferenceValue", callingPid, callingUid, callback::onError) {
-            val apiRequest = transformFrameworkGetValueRequest(request)
+            val rawPrefKey = request.preferenceKey
+            val hasSlash = rawPrefKey.contains("/")
+            val screenKey = when {
+                hasSlash -> rawPrefKey.substringBefore("/")
+                PreferenceScreenRegistry.apiPreferenceScreenFactories[request.screenKey] != null -> request.screenKey
+                else -> PreferenceScreenRegistry.getScreenKeyForPreference(this@SettingsPreferenceService, rawPrefKey)
+            }
+            val preferenceKey = if (hasSlash) rawPrefKey.substringAfter("/") else rawPrefKey
+
+            if (screenKey == null) {
+                callback.onResult(GetValueResult.Builder(GetValueResult.RESULT_UNSUPPORTED).build())
+                return@launchSafe
+            }
+
+            val resolvedRequest = GetValueRequest.Builder(screenKey, preferenceKey).build()
+            val apiRequest = transformFrameworkGetValueRequest(resolvedRequest)
             val response = getApiHandler.invoke(application, callingPid, callingUid, apiRequest)
             val result =
                 transformCatalystGetValueResponse(
                     this@SettingsPreferenceService,
-                    request,
+                    resolvedRequest,
                     response,
                 )
             if (result == null) {
@@ -122,7 +138,24 @@ constructor(
         val callingPid = Binder.getCallingPid()
         val callingUid = Binder.getCallingUid()
         launchSafe("SetPreferenceValue", callingPid, callingUid, callback::onError) {
-            val apiRequest = transformFrameworkSetValueRequest(request)
+            val rawPrefKey = request.preferenceKey
+            val hasSlash = rawPrefKey.contains("/")
+            val screenKey = when {
+                hasSlash -> rawPrefKey.substringBefore("/")
+                PreferenceScreenRegistry.apiPreferenceScreenFactories[request.screenKey] != null -> request.screenKey
+                else -> PreferenceScreenRegistry.getScreenKeyForPreference(this@SettingsPreferenceService, rawPrefKey)
+            }
+            val preferenceKey = if (hasSlash) rawPrefKey.substringAfter("/") else rawPrefKey
+
+            if (screenKey == null) {
+                callback.onResult(
+                    SetValueResult.Builder(SetValueResult.RESULT_UNSUPPORTED).build()
+                )
+                return@launchSafe
+            }
+
+            val resolvedRequest = SetValueRequest.Builder(screenKey, preferenceKey, request.preferenceValue).build()
+            val apiRequest = transformFrameworkSetValueRequest(resolvedRequest)
             if (apiRequest == null) {
                 callback.onResult(
                     SetValueResult.Builder(SetValueResult.RESULT_INVALID_REQUEST).build()

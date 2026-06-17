@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Generator of [ApiContext] */
 typealias ApiContextGenerator = (Context) -> ApiContext
@@ -95,12 +97,12 @@ object PreferenceScreenRegistry {
         return (apiPreferenceScreenFactories[screenKey] as? PreferenceScreenMetadataParameterizedFactory)?.parameters(context) ?: emptyFlow()
     }
 
-     fun getKeyParameters(
+    fun getKeyParameters(
          context: Context,
          apiContext: ApiContext,
          screenKey: String
-     ): Flow<ValidatedKeyParameters> = when(val factory = apiPreferenceScreenFactories[screenKey]) {
-         is PreferenceScreenMetadataParameterizedFactory  -> factory.keyParameters(context, apiContext)
+    ): Flow<ValidatedKeyParameters> = when (val factory = apiPreferenceScreenFactories[screenKey]) {
+         is PreferenceScreenMetadataParameterizedFactory -> factory.keyParameters(context, apiContext)
          else -> emptyFlow()
     }
 
@@ -194,9 +196,9 @@ object PreferenceScreenRegistry {
      */
     fun createScreenInstanceForMetadata(
         context: Context,
-        screenKey:String?,
+        screenKey: String?,
         apiContext: ApiContext
-    ) : PreferenceScreenMetadata? =
+    ): PreferenceScreenMetadata? =
         screenKey
             ?.let {apiPreferenceScreenFactories[it]}
             ?.let {
@@ -215,7 +217,7 @@ object PreferenceScreenRegistry {
         when (factory) {
             !is PreferenceScreenMetadataParameterizedFactory -> factory.create(context)
             else -> {
-                if(CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
                     runBlocking {
                         factory.keyParameters(context, apiContext).firstOrNull()?.let {
                             factory.createWithKeyParameters(context, it)
@@ -230,6 +232,49 @@ object PreferenceScreenRegistry {
                 }
             }
         }
+
+    private val preferenceToScreenMap = ConcurrentHashMap<String, String>()
+    private val isEagerInitDone = AtomicBoolean(false)
+
+    /** Registers a mapping between preference key and screen key. */
+    @JvmStatic
+    fun registerPreferenceToScreenMapping(preferenceKey: String, screenKey: String) {
+        preferenceToScreenMap[preferenceKey] = screenKey
+    }
+
+    /**
+     * Returns the screen key for the given preference key.
+     * If the mapping is not found, it triggers eager initialization of all screens.
+     */
+    @JvmStatic
+    fun getScreenKeyForPreference(context: Context, preferenceKey: String): String? {
+        preferenceToScreenMap[preferenceKey]?.let { return it }
+
+        // Synchronize the eager initialization process to prevent race conditions.
+        synchronized(this) {
+            // TODO(b/529685026) Consider if Mutex is a more idiomatic Kotlin approach here.
+            // Check again inside the synchronized block in case another thread
+            // completed the initialization while this thread was waiting for the lock.
+            preferenceToScreenMap[preferenceKey]?.let { return it }
+            if (!isEagerInitDone.getAndSet(true)) {
+                eagerInitialize(context)
+            }
+            // After eager initialization is complete, try reading from the map again.
+            return preferenceToScreenMap[preferenceKey]
+        }
+    }
+
+    private fun eagerInitialize(context: Context) {
+        val apiContext = apiContextGenerator(context)
+        apiPreferenceScreenFactories.forEach { screenKey, factory ->
+            try {
+                // Trigger screen creation to run its DSL and register preferences
+                createScreenInstanceForMetadata(context, factory, apiContext)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to eagerly create screen $screenKey for mapping", e)
+            }
+        }
+    }
 }
 
 /** Provider of [KeyValueStore]. */

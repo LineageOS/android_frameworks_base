@@ -69,9 +69,10 @@ class PreferenceScreenRegistryTest {
     }
 
     private fun setMetadataFactory(screenKey: String, factory: PreferenceScreenMetadataFactory) {
-        val testFactories = FixedArrayMap<String, PreferenceScreenMetadataFactory>(1, Consumer { initializer ->
-            initializer.put(screenKey, factory)
-        })
+        val testFactories =
+            FixedArrayMap<String, PreferenceScreenMetadataFactory>(1, Consumer { initializer ->
+                initializer.put(screenKey, factory)
+            })
         PreferenceScreenRegistry.apiPreferenceScreenFactories = testFactories
         PreferenceScreenRegistry.uiPreferenceScreenFactories = testFactories
     }
@@ -335,6 +336,22 @@ class PreferenceScreenRegistryTest {
         val result = PreferenceScreenRegistry.createScreenInstanceForMetadata(context, factory, mMockApiContext)
 
         assertThat(result).isNull()
+    }
+
+    @Test
+    fun getScreenKeyForPreference_resolvesMappingAfterEagerInit() {
+        val targetPrefKey = "target_pref_key"
+        val targetScreenKey = "target_screen_key"
+        val factory = PreferenceScreenMetadataFactory {
+            PreferenceScreenRegistry.registerPreferenceToScreenMapping(targetPrefKey, targetScreenKey)
+            mockScreen
+        }
+        setMetadataFactory(targetScreenKey, factory)
+        PreferenceScreenRegistry.apiContextGenerator = { mMockApiContext }
+
+        val resolvedScreenKey = PreferenceScreenRegistry.getScreenKeyForPreference(context, targetPrefKey)
+
+        assertThat(resolvedScreenKey).isEqualTo(targetScreenKey)
     }
 
     interface TestParameterizedFactory : PreferenceScreenMetadataParameterizedFactory {

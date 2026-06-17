@@ -498,11 +498,13 @@ private constructor(
             )
         try {
             builder.lambda()
-            preferences.add(builder.build())
+            val preferenceInstance = builder.build()
+            preferences.add(preferenceInstance)
+            PreferenceScreenRegistry.registerPreferenceToScreenMapping(preferenceInstance.key, this.key)
         } catch (e: ApiDslValidationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to build preference: $key for screen: $key", e)
+            Log.e(TAG, "Failed to build preference: $key for screen: ${this.key}", e)
         }
     }
 
