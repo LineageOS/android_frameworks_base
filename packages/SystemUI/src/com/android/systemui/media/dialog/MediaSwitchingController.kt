@@ -48,6 +48,7 @@ import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.IconCompat
+import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.RestrictedLockUtilsInternal
 import com.android.settingslib.Utils
@@ -102,6 +103,7 @@ constructor(
     @Assisted private val mPackageName: String?,
     @Assisted private val mToken: MediaSession.Token?,
     @Assisted mediaSwitchingType: MediaSwitchingType?,
+    @Assisted private val analyticsInstanceId: InstanceId,
     private val mMediaSessionManager: MediaSessionManager,
     private val mLocalBluetoothManager: LocalBluetoothManager?,
     private val mActivityStarter: ActivityStarter,
@@ -155,7 +157,8 @@ constructor(
 
     @JvmField
     @VisibleForTesting
-    var mMetricLogger: MediaOutputMetricLogger = MediaOutputMetricLogger(mContext, mPackageName)
+    var mMetricLogger: MediaOutputMetricLogger =
+        MediaOutputMetricLogger(mContext, mPackageName, analyticsInstanceId.id)
     private var mCurrentState = 0
     private var mMediaOutputColorScheme: MediaOutputColorScheme = fromSystemColors(mContext)
 
@@ -200,6 +203,7 @@ constructor(
             packageName: String?,
             token: MediaSession.Token?,
             mediaSwitchingType: MediaSwitchingType?,
+            analyticsInstanceId: InstanceId,
         ): MediaSwitchingController
     }
 

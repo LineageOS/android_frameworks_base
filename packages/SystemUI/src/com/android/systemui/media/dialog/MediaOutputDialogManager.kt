@@ -21,6 +21,7 @@ import android.media.session.MediaSession
 import android.os.UserHandle
 import android.view.View
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.logging.InstanceIdSequence
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import javax.inject.Inject
@@ -36,6 +37,7 @@ constructor(
 ) {
     companion object {
         const val INTERACTION_JANK_TAG = "media_output"
+        private const val INSTANCE_ID_MAX = 1 shl 20
     }
 
     var mediaOutputDialogDelegate: MediaOutputDialogDelegate? = null
@@ -150,6 +152,7 @@ constructor(
         // Dismiss the previous dialog, if any.
         mediaOutputDialogDelegate?.dismiss()
         val targetContext = dialogContext ?: applicationContext
+        val analyticsInstanceId = InstanceIdSequence(INSTANCE_ID_MAX).newInstanceId()
         val controller =
             mediaSwitchingControllerFactory.create(
                 targetContext,
@@ -157,6 +160,7 @@ constructor(
                 packageName,
                 token,
                 mediaSwitchingType,
+                analyticsInstanceId,
             )
 
         val delegate =
@@ -167,6 +171,7 @@ constructor(
                 includePlaybackAndAppMetadata,
                 onDialogEventListener,
                 useSystemColors,
+                analyticsInstanceId,
             )
         mediaOutputDialogDelegate = delegate
         val dialog = delegate.createDialog()
