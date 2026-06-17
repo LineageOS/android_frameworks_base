@@ -90,6 +90,9 @@ public final class PolicyDefinition<V> {
     // re-applied when the package is installed.
     private static final int POLICY_FLAG_PACKAGE_POLICY = 1 << 6;
 
+    // Use this flag if the policy value should be redacted in dumps.
+    static final int POLICY_FLAG_REDACT_VALUE = 1 << 7;
+
     public static final MostRestrictive<Boolean> FALSE_MORE_RESTRICTIVE =
             new MostRestrictive<>(
                     List.of(new BooleanPolicyValue(false), new BooleanPolicyValue(true)));
@@ -218,7 +221,8 @@ public final class PolicyDefinition<V> {
                     POLICY_FLAG_LOCAL_ONLY_POLICY
                             | POLICY_FLAG_INHERITABLE
                             | POLICY_FLAG_NON_COEXISTABLE_POLICY
-                            | POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED,
+                            | POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED
+                            | POLICY_FLAG_REDACT_VALUE,
                     PolicyEnforcerCallbacks::setApplicationRestrictions,
                     new BundlePolicySerializer(),
                     Flags::applicationRestrictionsInEngineV2);
@@ -508,6 +512,10 @@ public final class PolicyDefinition<V> {
 
     boolean shouldReapplyOnPackageInstall() {
         return (mPolicyFlags & POLICY_FLAG_PACKAGE_POLICY) != 0;
+    }
+
+    boolean shouldRedactValue() {
+        return (mPolicyFlags & POLICY_FLAG_REDACT_VALUE) != 0;
     }
 
     @Nullable
