@@ -18,7 +18,7 @@
 
 package com.android.server.permission.access.appinteraction
 
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_PREGRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
 import android.os.Build
 import android.os.Environment
 import android.util.AtomicFile

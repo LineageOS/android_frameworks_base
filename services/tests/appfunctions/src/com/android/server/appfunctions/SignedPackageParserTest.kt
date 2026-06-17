@@ -17,7 +17,7 @@
 package com.android.server.appfunctions
 
 import android.content.pm.Signature
-import android.permission.flags.Flags
+import android.app.appfunctions.flags.Flags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
 @RunWith(JUnit4::class)
-@RequiresFlagsEnabled(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER)
 class SignedPackageParserTest {
 
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()

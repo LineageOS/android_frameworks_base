@@ -10266,15 +10266,15 @@
         android:featureFlag="android.permission.flags.supervision_role_enabled" />
 
     <!-- @SystemApi
-        @FlaggedApi(android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
+        @FlaggedApi(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
         This permission is required to set the access state flags on an agent, to access
-        AppFunctions of other apps.
+        app interactions of other apps.
         <p> Protection level: signature|installer
         @hide
     -->
-    <permission android:name="android.permission.MANAGE_APP_FUNCTION_ACCESS"
+    <permission android:name="android.permission.MANAGE_APP_INTERACTION_ACCESS"
         android:protectionLevel="signature|installer"
-        android:featureFlag="android.permission.flags.app_function_access_api_enabled"/>
+        android:featureFlag="android.permission.flags.app_interaction_access_control_enabled"/>
 
     <!-- @SystemApi
         @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_INTERACTION_API)

@@ -236,8 +236,8 @@ package android {
     field public static final String MANAGE_ACTIVITY_TASKS = "android.permission.MANAGE_ACTIVITY_TASKS";
     field public static final String MANAGE_ADVANCED_PROTECTION_MODE = "android.permission.MANAGE_ADVANCED_PROTECTION_MODE";
     field @FlaggedApi("android.aiseal.aiseal_host_apis") public static final String MANAGE_AISEAL_VIRTUAL_MACHINE = "android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE";
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final String MANAGE_APP_FUNCTION_ACCESS = "android.permission.MANAGE_APP_FUNCTION_ACCESS";
     field public static final String MANAGE_APP_HIBERNATION = "android.permission.MANAGE_APP_HIBERNATION";
+    field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String MANAGE_APP_INTERACTION_ACCESS = "android.permission.MANAGE_APP_INTERACTION_ACCESS";
     field public static final String MANAGE_APP_OPS_RESTRICTIONS = "android.permission.MANAGE_APP_OPS_RESTRICTIONS";
     field public static final String MANAGE_APP_PREDICTIONS = "android.permission.MANAGE_APP_PREDICTIONS";
     field public static final String MANAGE_APP_TOKENS = "android.permission.MANAGE_APP_TOKENS";
@@ -762,7 +762,22 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
+    method @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
+    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getValidAgents();
+    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getValidTargets();
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
+    field public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
+    field public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
+    field public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
+    field public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionManager.OnAppInteractionAccessChangedListener {
+    method public void onAppInteractionAccessChanged(int);
   }
 
   public class AppOpsManager {
@@ -2000,31 +2015,6 @@ package android.app.ambientcontext {
     field public static final int STATUS_SERVICE_UNAVAILABLE = 3; // 0x3
     field public static final int STATUS_SUCCESS = 1; // 0x1
     field public static final int STATUS_UNKNOWN = 0; // 0x0
-  }
-
-}
-
-package android.app.appfunctions {
-
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionManager.OnAppFunctionAccessChangedListener);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<String> getValidAgents();
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<String> getValidTargets();
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.appfunctions.AppFunctionManager.OnAppFunctionAccessChangedListener);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
-    field @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") public static final String ACTION_REQUEST_APP_FUNCTION_ACCESS = "android.app.appfunctions.action.REQUEST_APP_FUNCTION_ACCESS";
-  }
-
-  @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static interface AppFunctionManager.OnAppFunctionAccessChangedListener {
-    method public void onAppFunctionAccessChanged(int);
   }
 
 }

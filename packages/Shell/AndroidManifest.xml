@@ -1105,8 +1105,8 @@
     <!-- Permission required to test mouse movement on display -->
     <uses-permission android:name="android.permission.SET_POINTER_SPEED" />
 
-    <!-- Permission required for CTS test - CtsAppFunctionTestCases -->
-    <uses-permission android:name="android.permission.MANAGE_APP_FUNCTION_ACCESS" />
+    <!-- Permission required for CTS test - CtsAppInteractionTestCases -->
+    <uses-permission android:name="android.permission.MANAGE_APP_INTERACTION_ACCESS" />
 
     <!-- Permission required for CTS test - CtsAppFunctionTestCases -->
     <uses-permission android:name="android.permission.READ_APP_INTERACTION" />

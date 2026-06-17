@@ -16,7 +16,6 @@
 package com.android.server.appfunctions
 
 import android.app.AppInteractionAttribution
-import android.app.AppInteractionAccessServiceInterface
 import android.app.IUriGrantsManager
 import android.app.appfunctions.AppFunctionException
 import android.app.appfunctions.AppFunctionMetadata
@@ -31,8 +30,7 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManagerInternal
 import android.os.IBinder
 import android.os.UserHandle
-import android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED
-import android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED
+import android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_INTERACTION_API
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
@@ -88,7 +86,6 @@ class AppFunctionsLoggingTest {
         AppFunctionManagerServiceImpl(
             mContext,
             mock<PackageManagerInternal>(),
-            mock<AppInteractionAccessServiceInterface>(),
             mock<IUriGrantsManager>(),
             mock<UriGrantsManagerInternal>().apply {
                 whenever(this.newUriPermissionOwner(any())).thenReturn(mock<IBinder>())
@@ -107,10 +104,7 @@ class AppFunctionsLoggingTest {
             .thenReturn(TEST_TARGET_UID)
     }
 
-    @RequiresFlagsDisabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
+    @RequiresFlagsDisabled(FLAG_ENABLE_APP_INTERACTION_API)
     @Test
     fun testOnSuccess_logsSuccessResponse_withoutAttribution() {
         val aidlRequest =
@@ -156,10 +150,7 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsDisabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
+    @RequiresFlagsDisabled(FLAG_ENABLE_APP_INTERACTION_API)
     @Test
     fun testOnError_logsFailureResponse_withoutAttribution() {
         val aidlRequest =
@@ -199,10 +190,7 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
+    @RequiresFlagsEnabled(FLAG_ENABLE_APP_INTERACTION_API)
     @Test
     fun testOnSuccess_logsSuccessResponse_withUsrQueryAttribution() {
         val aidlRequest =
@@ -255,10 +243,7 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
+    @RequiresFlagsEnabled(FLAG_ENABLE_APP_INTERACTION_API)
     @Test
     fun testOnSuccess_logsSuccessResponse_withUserScheduledAttribution() {
         val aidlRequest =
@@ -311,10 +296,7 @@ class AppFunctionsLoggingTest {
         }
     }
 
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
+    @RequiresFlagsEnabled(FLAG_ENABLE_APP_INTERACTION_API)
     @Test
     fun testOnSuccess_logsSuccessResponse_withCustomAttribution() {
         val aidlRequest =

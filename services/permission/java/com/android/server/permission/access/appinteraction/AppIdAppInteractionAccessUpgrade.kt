@@ -16,11 +16,10 @@
 
 package com.android.server.permission.access.appinteraction
 
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_UPGRADE_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_UPGRADE_GRANTED
 import android.permission.flags.Flags
 import com.android.server.permission.access.MutateStateScope
 import com.android.server.pm.pkg.PackageState
-import java.lang.IllegalStateException
 
 class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAccessPolicy) {
     fun MutateStateScope.upgradePackageState(
@@ -28,22 +27,15 @@ class AppIdAppInteractionAccessUpgrade(private val policy: AppIdAppInteractionAc
         userId: Int,
         version: Int,
     ) {
-        if (Flags.appFunctionAccessServiceEnabled()) {
-            throw IllegalStateException(
-                "The appFunctionAccessServiceEnabled flag is enabled, but the upgrade " +
-                    "version check is outdated. Please allocate a new version and remove this " +
-                    "check before enabling."
-            )
-        }
-        // Version 18 is the first package version with app functions enabled. When updating to it,
+        // Version 21 is the first package version with app functions enabled. When updating to it,
         // pregrant all existing agents and targets
-        if (Flags.appFunctionAccessServiceEnabled() && version < 18) {
+        if (Flags.appInteractionAccessControlEnabled() && version < 21) {
             with(policy) {
                 if (!isValidAgent(packageState, userId)) {
                     return
                 }
                 if (!packageState.isPrivileged) {
-                    // If this package wasn't privileged before version 18, it didn't actually have
+                    // If this package wasn't privileged before version 21, it didn't actually have
                     // AppFunction access
                     return
                 }

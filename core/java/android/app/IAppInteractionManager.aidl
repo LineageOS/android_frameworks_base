@@ -16,7 +16,10 @@
 
 package android.app;
 
+import android.app.IOnAppInteractionAccessChangeListener;
 import android.content.Intent;
+
+import java.util.List;
 
 /**
  * Defines the interface for apps to interact with the app interaction access service
@@ -26,4 +29,37 @@ import android.content.Intent;
 interface IAppInteractionManager {
     @RequiresNoPermission
     Intent createRequestAccessIntent(in String targetPackageName);
+
+    int getAccessRequestState(
+        in String agentPackageName,
+        int agentUserId,
+        in String targetPackageName,
+        int targetUserId
+    );
+
+    int getAccessFlags(
+        in String agentPackageName,
+        int agentUserId,
+        in String targetPackageName,
+        int targetUserId
+    );
+
+    boolean updateAccessFlags(
+        in String agentPackageName,
+        int agentUserId,
+        in String targetPackageName,
+        int targetUserId,
+        int flagMask,
+        int flags
+    );
+
+    void revokeSelfAccess(in String targetPackageName);
+
+    List<String> getValidAgents(int userId);
+
+    List<String> getValidTargets(int targetUserId);
+
+    void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
+
+    void removeOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 }

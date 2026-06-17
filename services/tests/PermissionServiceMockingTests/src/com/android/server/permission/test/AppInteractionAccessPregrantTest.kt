@@ -16,7 +16,7 @@
 
 package com.android.server.permission.test
 
-import android.app.appfunctions.AppFunctionManager
+import android.app.AppInteractionManager
 import android.os.Build
 import android.os.Environment
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
@@ -162,7 +162,7 @@ class AppInteractionAccessPregrantTest {
                 }
             }
 
-            val flag = AppFunctionManager.ACCESS_FLAG_PREGRANTED
+            val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
             verify(service, times(1)).updateAccessFlags(
                 AGENT_PACKAGE_NAME_1,
                 userId,
@@ -212,7 +212,7 @@ class AppInteractionAccessPregrantTest {
             }
         }
 
-        val flag = AppFunctionManager.ACCESS_FLAG_PREGRANTED
+        val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
         verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_1, userId, flag, flag)
         verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_2, userId, flag, flag)
         verify(service, times(1)).updateAccessFlags(AGENT_PACKAGE_NAME_1, userId, TARGET_PACKAGE_NAME_3, userId, flag, flag)
@@ -298,7 +298,7 @@ class AppInteractionAccessPregrantTest {
             }
         }
 
-        val flag = AppFunctionManager.ACCESS_FLAG_PREGRANTED
+        val flag = AppInteractionManager.ACCESS_FLAG_PREGRANTED
         verify(service, never()).updateAccessFlags(SYSTEM_AGENT, userId, NON_SYSTEM_TARGET, userId, flag, flag)
         verify(service, never()).updateAccessFlags(SYSTEM_AGENT, userId, NON_EXISTENT_TARGET, userId, flag, flag)
         verify(service, never()).updateAccessFlags(NON_SYSTEM_AGENT, userId, SYSTEM_TARGET, userId, flag, flag)

@@ -1161,7 +1161,7 @@ public final class SystemServiceRegistry {
                                     Context.APP_INTERACTION_SERVICE);
                             IAppInteractionManager service =
                                     IAppInteractionManager.Stub.asInterface(b);
-                            return new AppInteractionManager(service);
+                            return new AppInteractionManager(service, ctx.getOuterContext());
                         }
                     });
         }

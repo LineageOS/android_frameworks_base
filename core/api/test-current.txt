@@ -217,6 +217,15 @@ package android.app {
     ctor public AppDetailsActivity();
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
+    method public void revokeSelfAccess(@NonNull String);
+    field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
+    field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
+    field public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
+    field public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
+    field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
+  }
+
   public class AppOpsManager {
     method @RequiresPermission("android.permission.MANAGE_APPOPS") public void addHistoricalOps(@NonNull android.app.AppOpsManager.HistoricalOps);
     method @RequiresPermission("android.permission.MANAGE_APPOPS") public void clearHistory();
@@ -756,17 +765,6 @@ package android.app.admin {
 
   public final class UserRestrictionPolicyKey extends android.app.admin.PolicyKey {
     ctor public UserRestrictionPolicyKey(@NonNull String, @NonNull String);
-  }
-
-}
-
-package android.app.appfunctions {
-
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<android.content.pm.SignedPackage> getAgentAllowlist();
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
   }
 
 }
