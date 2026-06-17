@@ -40,6 +40,7 @@ import com.android.systemui.recordissue.TraceurConnection
 import com.android.systemui.res.R
 import com.android.systemui.screenrecord.ScreenRecordUxController
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.util.settings.FakeSettings
 import com.android.systemui.statusbar.phone.KeyguardDismissUtil
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -47,10 +48,15 @@ import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.Executors
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.Rule
+import org.junit.rules.TestWatcher
 import org.junit.runner.RunWith
+import org.junit.runner.Description
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.isA
 import org.mockito.Mock
@@ -61,6 +67,7 @@ import org.mockito.MockitoAnnotations
  * This class tests the functionality of the RecordIssueTile. The initial state of the tile is
  * always be inactive at the start of these tests.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
@@ -87,6 +94,7 @@ class RecordIssueTileTest : SysuiTestCase() {
     private lateinit var tile: RecordIssueTile
     private lateinit var irsConnProvider: IssueRecordingServiceConnection.Provider
     private lateinit var traceurConnProvider: TraceurConnection.Provider
+    private val fakeSettings = FakeSettings(UnconfinedTestDispatcher())
 
     @Before
     fun setUp() {
@@ -97,7 +105,8 @@ class RecordIssueTileTest : SysuiTestCase() {
 
         irsConnProvider = IssueRecordingServiceConnection.Provider(userContextProvider)
         traceurConnProvider =
-            TraceurConnection.Provider(userContextProvider, Looper.getMainLooper())
+            TraceurConnection.Provider(userContextProvider, fakeSettings,
+            Looper.getMainLooper())
 
         testableLooper = TestableLooper.get(this)
         tile =
