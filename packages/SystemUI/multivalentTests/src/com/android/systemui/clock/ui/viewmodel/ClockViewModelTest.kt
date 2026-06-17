@@ -77,8 +77,8 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
         }
 
     @Test
@@ -88,8 +88,8 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
         }
 
     @Test
@@ -99,8 +99,8 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
 
             fakeSystemClock.advanceTime(2.minutes.inWholeMilliseconds)
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(
@@ -108,8 +108,8 @@ class ClockViewModelTest : SysuiTestCase() {
                 Intent(Intent.ACTION_TIME_TICK),
             )
 
-            assertThat(underTest.clockText).isEqualTo("23:14")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:14")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:14")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:14")
         }
 
     @Test
@@ -119,8 +119,8 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
 
             fakeSystemClock.advanceTime(2.minutes.inWholeMilliseconds)
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(
@@ -128,8 +128,8 @@ class ClockViewModelTest : SysuiTestCase() {
                 Intent(Intent.ACTION_TIME_CHANGED),
             )
 
-            assertThat(underTest.clockText).isEqualTo("23:14")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:14")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:14")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:14")
         }
 
     @Test
@@ -139,8 +139,8 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
 
             TimeZone.setDefault(TimeZone.getTimeZone(ZoneId.of("Asia/Tokyo")))
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(
@@ -148,8 +148,8 @@ class ClockViewModelTest : SysuiTestCase() {
                 Intent(Intent.ACTION_TIMEZONE_CHANGED),
             )
 
-            assertThat(underTest.clockText).isEqualTo("8:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("08:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("8:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("08:12")
         }
 
     @Test
@@ -158,14 +158,14 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
 
             Locale.setDefault(Locale.TRADITIONAL_CHINESE)
             kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202F下午")
-            assertThat(underTest.contentDescriptionText).isEqualTo("下午11:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202F下午")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("下午11:12")
         }
 
     @Test
@@ -174,14 +174,14 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
 
             Locale.setDefault(Locale.Builder().setLanguage("my").build())
             kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
-            assertThat(underTest.clockText).isEqualTo("၁၁:၁၂\u202Fညနေ")
-            assertThat(underTest.contentDescriptionText).isEqualTo("ညနေ ၁၁:၁၂")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("၁၁:၁၂\u202Fညနေ")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("ညနေ ၁၁:၁၂")
         }
 
     @Test
@@ -192,14 +192,13 @@ class ClockViewModelTest : SysuiTestCase() {
             val viewModel =
                 ClockViewModel(
                     clockInteractor = clockInteractor,
-                    dateFormatUtil = dateFormatUtil,
                     backgroundDispatcher = kosmos.testDispatcher,
                     amPmStyle = AmPmStyle.Gone,
                 )
             viewModel.activateIn(testScope)
 
-            assertThat(viewModel.clockText).isEqualTo("11:12")
-            assertThat(viewModel.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(viewModel.clockTexts.clockText).isEqualTo("11:12")
+            assertThat(viewModel.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
         }
 
     @Test
@@ -210,14 +209,13 @@ class ClockViewModelTest : SysuiTestCase() {
             val viewModel =
                 ClockViewModel(
                     clockInteractor = clockInteractor,
-                    dateFormatUtil = dateFormatUtil,
                     backgroundDispatcher = kosmos.testDispatcher,
                     amPmStyle = AmPmStyle.Shown,
                 )
             viewModel.activateIn(testScope)
 
-            assertThat(viewModel.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(viewModel.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(viewModel.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(viewModel.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
         }
 
     @Test
@@ -227,12 +225,12 @@ class ClockViewModelTest : SysuiTestCase() {
             whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
 
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             kosmos.fakeConfigurationRepository.onAnyConfigurationChange()
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
         }
 
     @Test
@@ -243,18 +241,18 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
             underTest.activateIn(testScope)
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
 
             secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            assertThat(underTest.clockText).isEqualTo("23:12:19")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12:19")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12:19")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12:19")
 
             secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 
-            assertThat(underTest.clockText).isEqualTo("23:12")
-            assertThat(underTest.contentDescriptionText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("23:12")
         }
 
     @Test
@@ -265,18 +263,18 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             whenever(dateFormatUtil.is24HourFormat).thenReturn(false)
             underTest.activateIn(testScope)
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
 
             secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 1)
 
-            assertThat(underTest.clockText).isEqualTo("11:12:19\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12:19\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12:19\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12:19\u202FPM")
 
             secureSettings.setInt(ClockRepositoryImpl.CLOCK_SECONDS_TUNER_KEY, 0)
 
-            assertThat(underTest.clockText).isEqualTo("11:12\u202FPM")
-            assertThat(underTest.contentDescriptionText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.clockText).isEqualTo("11:12\u202FPM")
+            assertThat(underTest.clockTexts.contentDescriptionText).isEqualTo("11:12\u202FPM")
         }
 
     @Test
@@ -285,7 +283,7 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.shorterDateText).isEqualTo("May 8")
+            assertThat(underTest.dateTexts.shorterDateText).isEqualTo("May 8")
 
             fakeSystemClock.advanceTime(2.days.inWholeMilliseconds)
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(
@@ -293,7 +291,7 @@ class ClockViewModelTest : SysuiTestCase() {
                 Intent(Intent.ACTION_TIME_TICK),
             )
 
-            assertThat(underTest.shorterDateText).isEqualTo("May 10")
+            assertThat(underTest.dateTexts.shorterDateText).isEqualTo("May 10")
         }
 
     @Test
@@ -302,7 +300,7 @@ class ClockViewModelTest : SysuiTestCase() {
             fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
             underTest.activateIn(testScope)
 
-            assertThat(underTest.longerDateText).isEqualTo("Wed, May 8")
+            assertThat(underTest.dateTexts.longerDateText).isEqualTo("Wed, May 8")
 
             fakeSystemClock.advanceTime(2.days.inWholeMilliseconds)
             broadcastDispatcher.sendIntentToMatchingReceiversOnly(
@@ -310,7 +308,20 @@ class ClockViewModelTest : SysuiTestCase() {
                 Intent(Intent.ACTION_TIME_TICK),
             )
 
-            assertThat(underTest.longerDateText).isEqualTo("Fri, May 10")
+            assertThat(underTest.dateTexts.longerDateText).isEqualTo("Fri, May 10")
+        }
+
+    @Test
+    fun initialValues_areFormattedOnStartup() =
+        kosmos.runTest {
+            fakeSystemClock.setCurrentTimeMillis(CURRENT_TIME_MILLIS)
+            whenever(dateFormatUtil.is24HourFormat).thenReturn(true)
+
+            // Don't call underTest.activateIn to check initial values of the StateFlows.
+
+            assertThat(underTest.clockTexts.clockText).isEqualTo("23:12")
+            assertThat(underTest.dateTexts.longerDateText).isEqualTo("Wed, May 8")
+            assertThat(underTest.dateTexts.shorterDateText).isEqualTo("May 8")
         }
 
     companion object {

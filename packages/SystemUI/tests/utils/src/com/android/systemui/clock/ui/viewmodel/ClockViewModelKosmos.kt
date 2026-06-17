@@ -19,13 +19,11 @@ package com.android.systemui.clock.ui.viewmodel
 import com.android.systemui.clock.domain.interactor.clockInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
-import com.android.systemui.util.time.dateFormatUtil
 
 val Kosmos.clockViewModel: ClockViewModel by
     Kosmos.Fixture {
         ClockViewModel(
             clockInteractor = clockInteractor,
-            dateFormatUtil = dateFormatUtil,
             backgroundDispatcher = testDispatcher,
             amPmStyle = AmPmStyle.Shown,
         )
@@ -37,7 +35,6 @@ var Kosmos.clockViewModelFactory: ClockViewModel.Factory by
             override fun create(amPmStyle: AmPmStyle): ClockViewModel {
                 return ClockViewModel(
                     clockInteractor = clockInteractor,
-                    dateFormatUtil = dateFormatUtil,
                     backgroundDispatcher = testDispatcher,
                     amPmStyle = amPmStyle,
                 )
