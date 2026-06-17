@@ -156,6 +156,7 @@ public class Notifier {
     @Nullable private final StatusBarManagerInternal mStatusBarManagerInternal;
     private final TrustManager mTrustManager;
     private final Vibrator mVibrator;
+    @NonNull private final WakefulnessLog mGlobalWakefulnessLog;
     @NonNull private final WakeLockLog mPartialWakeLockLog;
     @NonNull private final WakeLockLog mFullWakeLockLog;
     @Nullable private final WakelockTracer mWakelockTracer;
@@ -374,6 +375,7 @@ public class Notifier {
                         && context.getResources().getBoolean(
                                 R.bool.config_enableInteractiveDoze));
 
+        mGlobalWakefulnessLog = mInjector.getWakefulnessLog();
         mFullWakeLockLog = mInjector.getWakeLockLog(context);
         mPartialWakeLockLog = mInjector.getWakeLockLog(context);
         mWakelockTracer = mInjector.getWakelockTracer(looper);
@@ -664,6 +666,9 @@ public class Notifier {
     @SuppressWarnings("AndroidFrameworkSystemServerLock")
     public void onGlobalWakefulnessChangeStarted(final int wakefulness, int reason,
             long eventTime) {
+        if (android.service.dreams.Flags.dreamPolicyEnabled()) {
+            mGlobalWakefulnessLog.recordChange(wakefulness, eventTime, reason);
+        }
         final boolean interactive = PowerManagerInternal.isInteractive(wakefulness);
         if (DEBUG) {
             Slog.d(TAG, "onWakefulnessChangeStarted: wakefulness=" + wakefulness
@@ -1082,6 +1087,14 @@ public class Notifier {
         pw.println("Notifier:");
 
         IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+        if (android.service.dreams.Flags.dreamPolicyEnabled()) {
+            ipw.println("Global Wakefulness Log:");
+            ipw.increaseIndent();
+            mGlobalWakefulnessLog.dump(ipw);
+            ipw.decreaseIndent();
+        }
+
+        ipw.println("");
         ipw.println("Full Wakelock Log:");
         mFullWakeLockLog.dump(ipw);
 
@@ -1672,6 +1685,11 @@ public class Notifier {
         long currentTimeMillis();
 
         /**
+         * Gets the WakefulnessLog object
+         */
+        @NonNull WakefulnessLog getWakefulnessLog();
+
+        /**
          * Gets the WakeLockLog object
          */
         @NonNull WakeLockLog getWakeLockLog(Context context);
@@ -1700,6 +1718,11 @@ public class Notifier {
         @Override
         public long currentTimeMillis() {
             return System.currentTimeMillis();
+        }
+
+        @Override
+        public @NonNull WakefulnessLog getWakefulnessLog() {
+            return new WakefulnessLog();
         }
 
         @Override
