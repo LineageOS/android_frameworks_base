@@ -2037,6 +2037,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun launchIntent_nullPendingIntent_noTransitionStarted() {
+        setUpLandscapeDisplay()
+
+        controller.startLaunchIntentTransition(
+            pendingIntent = null,
+            options = Bundle.EMPTY,
+            displayId = DEFAULT_DISPLAY,
+        )
+
+        verifyStartLaunchTransition(never())
+        verify(transitions, never()).startTransition(anyInt(), any(), anyOrNull())
+    }
+
+    @Test
     fun launchIntent_taskInDesktopMode_onSecondaryDisplayNotInDesktopMode_transitionStarted() {
         setUpLandscapeDisplay()
         taskRepository.addDesk(SECOND_DISPLAY, deskId = 2) // Inactive desk.
