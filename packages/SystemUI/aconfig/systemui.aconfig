@@ -1065,6 +1065,13 @@ flag {
 }
 
 flag {
+    name: "lazy_load_pin_shape_animations"
+    namespace: "systemui"
+    description: "Lazy load PIN bouncer shape animations"
+    bug: "519052043"
+}
+
+flag {
     name: "lockscreen_blur_for_notifications"
     namespace: "systemui"
     description: "Enable lockscreen blur for notifications"
