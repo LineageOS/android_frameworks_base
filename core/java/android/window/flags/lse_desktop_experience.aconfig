@@ -1415,6 +1415,16 @@ flag {
 }
 
 flag {
+    name: "fix_focused_app_desync"
+    namespace: "lse_desktop_experience"
+    description: "Synchronize updating the focused app in transitions."
+    bug: "518726461"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fix_split_veil_glitch"
     namespace: "lse_desktop_experience"
     description: "Fixes visual glitch during split screen dismiss animation"

@@ -881,4 +881,33 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         assertFalse(task.isRemovalRequested());
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUSED_APP_DESYNC)
+    public void testStartSpecificActivity_coldStart_setsFocusedApp() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        spyOn(activity);
+        doReturn(true).when(activity).isTopRunningActivity();
+        doReturn(null).when(mAtm).getProcessController(anyString(), anyInt());
+
+        mSupervisor.startSpecificActivity(activity, true /* andResume */, true /* checkConfig */);
+
+        assertThat(activity.mDisplayContent.mFocusedApp).isEqualTo(activity);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUSED_APP_DESYNC)
+    public void testStartSpecificActivity_coldStart_transientCollect_noFocusedApp() {
+        final TransitionController transitionController = new TestTransitionController(mAtm);
+        spyOn(transitionController);
+        doReturn(true).when(transitionController).isTransientCollect(any());
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        spyOn(activity);
+        doReturn(true).when(activity).isTopRunningActivity();
+        doReturn(null).when(mAtm).getProcessController(anyString(), anyInt());
+
+        mSupervisor.startSpecificActivity(activity, true /* andResume */, true /* checkConfig */);
+
+        assertThat(activity.mDisplayContent.mFocusedApp).isNull();
+    }
 }
