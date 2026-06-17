@@ -84,6 +84,32 @@ public class VibrationEffectXmlSerializationTest {
     }
 
     @Test
+    public void testParseVibrationEffect_fromPullParser_succeeds() throws Exception {
+        VibrationEffect effect = VibrationEffect.startComposition()
+                .addPrimitive(PRIMITIVE_CLICK)
+                .addPrimitive(PRIMITIVE_TICK, 0.2497f)
+                .compose();
+        String xml = """
+                <vibration-effect>
+                    <primitive-effect name="click"/>
+                    <primitive-effect name="tick" scale="0.2497"/>
+                </vibration-effect>
+                """.trim();
+
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThat(VibrationXmlParser.parseVibrationEffect(parser)).isEqualTo(effect);
+        assertEndOfDocument(parser);
+    }
+
+    @Test
+    public void testParseVibrationEffect_fromPullParser_invalidXml_fails() throws Exception {
+        String xml = "<vibration-select/>";
+        TypedXmlPullParser parser = createXmlPullParserAtStartDocument(xml);
+        assertThrows(VibrationXmlParser.ParseFailedException.class,
+                () -> VibrationXmlParser.parseVibrationEffect(parser));
+    }
+
+    @Test
     public void testParseElement_fromVibrationTag_succeedAndParserPointsToEndVibrationTag()
             throws Exception {
         VibrationEffect effect = VibrationEffect.startComposition()
@@ -1738,6 +1764,13 @@ public class VibrationEffectXmlSerializationTest {
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
         parser.setInput(new StringReader(xml));
         parser.next(); // read START_DOCUMENT
+        return parser;
+    }
+
+    private TypedXmlPullParser createXmlPullParserAtStartDocument(String xml) throws Exception {
+        TypedXmlPullParser parser = Xml.newFastPullParser();
+        parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+        parser.setInput(new StringReader(xml));
         return parser;
     }
 

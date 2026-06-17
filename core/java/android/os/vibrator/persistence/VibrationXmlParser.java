@@ -236,6 +236,24 @@ public final class VibrationXmlParser {
     }
 
     /**
+     * Parses XML content from a given open {@link TypedXmlPullParser} pointing to the start of a
+     * document into a single {@link VibrationEffect}.
+     */
+    @Hide
+    @NonNull
+    public static VibrationEffect parseVibrationEffect(@NonNull TypedXmlPullParser parser)
+            throws IOException {
+        try {
+            XmlReader.readDocumentStart(parser);
+            VibrationEffect effect = parseVibrationEffectInternal(parser, /* flags= */ 0);
+            XmlReader.readDocumentEndTag(parser);
+            return effect;
+        } catch (XmlParserException e) {
+            throw new ParseFailedException("Error parsing vibration XML from pull parser", e);
+        }
+    }
+
+    /**
      * Parses XML content from given {@link Reader} into a {@link ParsedVibration}.
      *
      * <p>Same as {@link #parse(InputStream)}, but with a {@link Reader}.
@@ -322,6 +340,13 @@ public final class VibrationXmlParser {
     private static VibrationEffect parseVibrationEffectInternal(
             @NonNull TypedXmlPullParser parser, @Flags int flags)
                     throws IOException, XmlParserException {
+        String tagName = parser.getName();
+        if (android.os.vibrator.Flags.vibrationXmlApisV2()
+                && com.android.internal.vibrator.persistencev2.XmlConstants
+                .TAG_HAPTIC_PATTERN.equals(tagName)) {
+            return com.android.internal.vibrator.persistencev2.VibrationEffectXmlParser
+                    .parseTag(parser);
+        }
         int parserFlags = 0;
         if ((flags & VibrationXmlParser.FLAG_ALLOW_HIDDEN_APIS) != 0) {
             parserFlags |= XmlConstants.FLAG_ALLOW_HIDDEN_APIS;

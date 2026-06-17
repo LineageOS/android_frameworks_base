@@ -845,6 +845,9 @@ com.android.internal.vibrator.persistence.XmlReader
 com.android.internal.vibrator.persistence.XmlSerializedVibration
 com.android.internal.vibrator.persistence.XmlSerializerException
 com.android.internal.vibrator.persistence.XmlValidator
+com.android.internal.vibrator.persistencev2.VibrationEffectSerializer
+com.android.internal.vibrator.persistencev2.VibrationEffectXmlParser
+com.android.internal.vibrator.persistencev2.XmlConstants
 com.android.modules.utils.ravenwood.RavenwoodHelper
 com.android.server.FgThread
 com.android.server.LocalServices

@@ -36,6 +36,7 @@ import android.content.ContentInterface;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
+import android.content.res.XmlResourceParser;
 import android.hardware.vibrator.IVibrator;
 import android.net.Uri;
 import android.os.PersistableBundle;
@@ -60,6 +61,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
 
+import java.io.ByteArrayInputStream;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -2288,6 +2292,30 @@ public class VibrationEffectTest {
         assertTrue(anchored.isTimelineAnchored());
         assertEquals(250, getEstimatedDuration(anchored));
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIBRATION_XML_APIS_V2)
+    public void testParseFromXml() throws Exception {
+        String xml = "<hapticPattern version=\"2.0\">"
+                + "<hapticEffect>"
+                + "<event startTimeMillis=\"0\">"
+                + "<preset presetEnum=\"click\" scale=\"0.8\" />"
+                + "</event>"
+                + "</hapticEffect>"
+                + "</hapticPattern>";
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(
+                xml.getBytes(StandardCharsets.UTF_8));
+
+        VibrationEffect effect = VibrationEffect.parseFromXml(inputStream);
+
+        VibrationEffect expectedEffect = new VibrationEffect.Builder()
+                .addPreset(0, VibrationEffect.Preset.create(
+                        VibrationEffect.Preset.PRESET_CLICK, 0.8f))
+                .build();
+
+        assertThat(effect).isEqualTo(expectedEffect);
+    }
+
 
     private void assertArrayEq(long[] expected, long[] actual) {
         assertTrue(

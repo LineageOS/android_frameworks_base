@@ -24,7 +24,7 @@ package com.android.internal.vibrator.persistence;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class XmlSerializerException extends Exception {
 
-    XmlSerializerException(String message) {
+    public XmlSerializerException(String message) {
         super(message);
     }
 }
