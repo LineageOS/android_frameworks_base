@@ -1300,23 +1300,6 @@ public final class Display {
     }
 
     /**
-     * Returns whether the given refresh rate is allowed by the current display policy.
-     */
-    @TestApi
-    @SuppressLint({"UnflaggedApi"}) // Usage in the CTS to test backward compatibility.
-    public boolean isRefreshRateAllowedByPolicy(float refreshRate) {
-        synchronized (mLock) {
-            updateDisplayInfoLocked();
-            if (mDisplayInfo.appRequestRenderRefreshRateRange == null) {
-                return true;
-            }
-            float epsilon = 0.001f;
-            return refreshRate >= mDisplayInfo.appRequestRenderRefreshRateRange.min - epsilon
-                    && refreshRate <= mDisplayInfo.appRequestRenderRefreshRateRange.max + epsilon;
-        }
-    }
-
-    /**
      * Returns the active mode of the display.
      */
     public Mode getMode() {
