@@ -411,6 +411,14 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_subscriptions"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enable the policy streamlining subscriptions APIs."
+  bug: "434919316"
+}
+
+flag {
   name: "remove_hack_in_policy_engine"
   namespace: "enterprise"
   description: "[Coexistence] Remove hack for handling user control disabled policy result code in the policy engine."

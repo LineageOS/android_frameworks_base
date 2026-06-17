@@ -8525,6 +8525,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public boolean addCrossProfileWidgetProvider(@Nullable android.content.ComponentName, String);
     method public int addOverrideApn(@NonNull android.content.ComponentName, @NonNull android.telephony.data.ApnSetting);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public void addPersistentPreferredActivity(@Nullable android.content.ComponentName, android.content.IntentFilter, @NonNull android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void addResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull java.util.concurrent.Executor, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
     method public void addUserRestriction(@Nullable android.content.ComponentName, String);
     method public void addUserRestrictionGlobally(@NonNull String);
     method public boolean bindDeviceAdminServiceAsUser(@NonNull android.content.ComponentName, @NonNull android.content.Intent, @NonNull android.content.ServiceConnection, @NonNull android.content.Context.BindServiceFlags, @NonNull android.os.UserHandle);
@@ -8701,6 +8702,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@Nullable android.content.ComponentName, @NonNull String);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@NonNull String, int);
     method public boolean removeOverrideApn(@NonNull android.content.ComponentName, int);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void removeResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
     method public boolean removeUser(@NonNull android.content.ComponentName, @NonNull android.os.UserHandle);
     method public boolean requestBugreport(@NonNull android.content.ComponentName);
     method @Deprecated public boolean resetPassword(String, int);
@@ -9210,6 +9212,10 @@ package android.app.admin {
     method @NonNull public android.app.admin.PreferentialNetworkServiceConfig.Builder setIncludedUids(@NonNull int[]);
     method @NonNull public android.app.admin.PreferentialNetworkServiceConfig.Builder setNetworkId(int);
     method @NonNull public android.app.admin.PreferentialNetworkServiceConfig.Builder setShouldBlockNonMatchingNetworks(boolean);
+  }
+
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public interface ResolvedDeviceWidePolicyCallback<T> {
+    method public void onValueChanged(@NonNull android.app.admin.PolicyIdentifier<T>, @Nullable T, @Nullable T);
   }
 
   public class SecurityLog {
