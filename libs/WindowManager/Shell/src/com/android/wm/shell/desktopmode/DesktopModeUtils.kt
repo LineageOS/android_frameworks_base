@@ -37,6 +37,7 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Rect
 import android.util.Size
+import android.view.Display
 import android.view.DragEvent
 import android.window.DesktopExperienceFlags
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
@@ -178,7 +179,11 @@ fun calculateInitialBounds(
  */
 fun calculateMaximizeBounds(displayLayout: DisplayLayout, taskInfo: RunningTaskInfo): Rect {
     val stableBounds = Rect()
-    displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    if (taskInfo.displayId == Display.DEFAULT_DISPLAY) {
+        displayLayout.getStableBounds(stableBounds)
+    } else {
+        displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    }
     if (taskInfo.isResizeable) {
         // if resizable then expand to entire stable bounds (full display minus insets)
         return Rect(stableBounds)
@@ -289,7 +294,11 @@ fun calculateAspectRatio(taskInfo: TaskInfo): Float {
 /** Returns whether the task is maximized. */
 fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Boolean {
     val stableBounds = Rect()
-    displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    if (taskInfo.displayId == Display.DEFAULT_DISPLAY) {
+        displayLayout.getStableBounds(stableBounds)
+    } else {
+        displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    }
     return if (taskInfo.isResizeable) {
         isTaskBoundsEqual(taskInfo.configuration.windowConfiguration.bounds, stableBounds)
     } else {
@@ -301,12 +310,20 @@ fun isTaskMaximized(taskInfo: RunningTaskInfo, displayLayout: DisplayLayout): Bo
  * Returns whether the task bounds are stable bounds. It is different from [isTaskMaximized] that
  * maximized non-resizeable tasks don't necessarily take the vast majority of display space.
  */
-fun areTaskBoundsStableBounds(taskBounds: Rect, displayLayout: DisplayLayout?): Boolean {
+fun areTaskBoundsStableBounds(
+    displayId: Int,
+    taskBounds: Rect,
+    displayLayout: DisplayLayout?,
+): Boolean {
     if (displayLayout == null) {
         return false
     }
     val stableBounds = Rect()
-    displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    if (displayId == Display.DEFAULT_DISPLAY) {
+        displayLayout.getStableBounds(stableBounds)
+    } else {
+        displayLayout.getStableBoundsForDesktopMode(stableBounds)
+    }
     return isTaskBoundsEqual(taskBounds, stableBounds)
 }
 

@@ -79,6 +79,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
 
         val taskInfo =
             RunningTaskInfo().apply {
+                displayId = extendDisplayId
                 isResizeable = false
                 configuration.windowConfiguration.bounds.set(400, 400, 600, 500)
                 appCompatTaskInfo.topNonResizableActivityAspectRatio = 2.0f
@@ -106,6 +107,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
 
         val taskInfo =
             RunningTaskInfo().apply {
+                displayId = extendDisplayId
                 isResizeable = false
                 // size: (200, 100)
                 configuration.windowConfiguration.bounds.set(400, 400, 600, 500)
@@ -134,6 +136,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
         }
         val taskInfo =
             RunningTaskInfo().apply {
+                displayId = extendDisplayId
                 isResizeable = true
                 configuration.windowConfiguration.bounds.set(stableBounds)
             }
@@ -149,7 +152,38 @@ class DesktopModeUtilsTest : ShellTestCase() {
             rect.set(stableBounds)
             null
         }
-        assertThat(areTaskBoundsStableBounds(stableBounds, displayLayout)).isTrue()
+        assertThat(areTaskBoundsStableBounds(extendDisplayId, stableBounds, displayLayout)).isTrue()
+    }
+
+    @Test
+    fun isTaskMaximized_resizable_boundsEqualStableBounds_returnsTrue() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+        val taskInfo =
+            RunningTaskInfo().apply {
+                displayId = defaultDisplayId
+                isResizeable = true
+                configuration.windowConfiguration.bounds.set(stableBounds)
+            }
+        assertThat(isTaskMaximized(taskInfo, displayLayout)).isTrue()
+    }
+
+    @Test
+    fun areTaskBoundsStableBounds_boundsEqualStableBounds_returnsTrue() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+        assertThat(areTaskBoundsStableBounds(defaultDisplayId, stableBounds, displayLayout))
+            .isTrue()
     }
 
     private companion object {
@@ -158,5 +192,7 @@ class DesktopModeUtilsTest : ShellTestCase() {
         val task3Bounds = Rect(0, 1, 0, 1)
         val task4Bounds = Rect(1, 2, 2, 1)
         val stableBounds = Rect(1, 1, 1, 1)
+        val defaultDisplayId = 0
+        val extendDisplayId = 1
     }
 }
