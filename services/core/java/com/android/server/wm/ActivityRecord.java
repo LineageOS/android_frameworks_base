@@ -9663,19 +9663,17 @@ final class ActivityRecord extends WindowToken {
             pictureInPictureArgs.getSourceRectHint().offset(windowBounds.left, windowBounds.top);
         }
 
-        if (android.app.Flags.enableTvImplicitEnterPipRestriction()) {
-            PackageManager pm = mAtmService.mContext.getPackageManager();
-            if (pictureInPictureArgs.isAutoEnterEnabled()
-                    && pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                    && pm.checkPermission(Manifest.permission.TV_IMPLICIT_ENTER_PIP, packageName)
-                    == PackageManager.PERMISSION_DENIED) {
-                Log.i(TAG,
-                        "Auto-enter PiP only allowed on TV if android.permission"
-                                + ".TV_IMPLICIT_ENTER_PIP permission is held by the app.");
-                PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder();
-                builder.setAutoEnterEnabled(false);
-                pictureInPictureArgs.copyOnlySet(builder.build());
-            }
+        PackageManager pm = mAtmService.mContext.getPackageManager();
+        if (pictureInPictureArgs.isAutoEnterEnabled()
+                && pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                && pm.checkPermission(Manifest.permission.TV_IMPLICIT_ENTER_PIP, packageName)
+                == PackageManager.PERMISSION_DENIED) {
+            Log.i(TAG,
+                    "Auto-enter PiP only allowed on TV if android.permission"
+                            + ".TV_IMPLICIT_ENTER_PIP permission is held by the app.");
+            PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder();
+            builder.setAutoEnterEnabled(false);
+            pictureInPictureArgs.copyOnlySet(builder.build());
         }
     }
 
