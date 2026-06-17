@@ -18,7 +18,6 @@
 
 #include "com_android_commands_uinput_Device.h"
 
-#include <android-base/stringprintf.h>
 #include <android/looper.h>
 #include <android_os_Parcel.h>
 #include <fcntl.h>

@@ -506,9 +506,8 @@ status_t NativeInputEventReceiver::processOutboundEvents() {
               statusToString(status).c_str(), status);
         if (status != DEAD_OBJECT) {
             JNIEnv* env = AndroidRuntime::getJNIEnv();
-            std::string message =
-                    android::base::StringPrintf("Failed to send outbound event.  status=%s(%d)",
-                                                statusToString(status).c_str(), status);
+            std::string message = StringPrintf("Failed to send outbound event.  status=%s(%d)",
+                                               statusToString(status).c_str(), status);
             jniThrowRuntimeException(env, message.c_str());
             mMessageQueue->raiseAndClearException(env, "finishInputEvent");
         }
@@ -755,22 +754,20 @@ std::string NativeInputEventReceiver::dump(const char* prefix) const {
     std::string consumerDump =
             addPrefix(mInputConsumer != nullptr ? mInputConsumer->dump() : "<null>", "  ");
 
-    out += android::base::StringPrintf("mBatchedInputEventPending: %s\n",
-                                       toString(mBatchedInputEventPending));
+    out += "mBatchedInputEventPending: " + constToString(mBatchedInputEventPending) + "\n";
     out = out + "mOutboundQueue:\n";
     out += mOutboundQueue.dump([](const OutboundEvent& outbound) {
         if (std::holds_alternative<Finish>(outbound)) {
             const Finish& finish = std::get<Finish>(outbound);
-            return android::base::StringPrintf("  Finish: seq=%" PRIu32 " handled=%s\n", finish.seq,
-                                               toString(finish.handled));
+            return StringPrintf("  Finish: seq=%" PRIu32 " handled=%s\n", finish.seq,
+                                toString(finish.handled));
         } else if (std::holds_alternative<Timeline>(outbound)) {
             const Timeline& timeline = std::get<Timeline>(outbound);
-            return android::base::
-                    StringPrintf("  Timeline: inputEventId=%" PRId32 " gpuCompletedTime=%" PRId64
-                                 ", presentTime=%" PRId64 "\n",
-                                 timeline.inputEventId,
-                                 timeline.timeline[GraphicsTimeline::GPU_COMPLETED_TIME],
-                                 timeline.timeline[GraphicsTimeline::PRESENT_TIME]);
+            return StringPrintf("  Timeline: inputEventId=%" PRId32 " gpuCompletedTime=%" PRId64
+                                ", presentTime=%" PRId64 "\n",
+                                timeline.inputEventId,
+                                timeline.timeline[GraphicsTimeline::GPU_COMPLETED_TIME],
+                                timeline.timeline[GraphicsTimeline::PRESENT_TIME]);
         }
         return std::string("Invalid type found in OutboundEvent");
     });

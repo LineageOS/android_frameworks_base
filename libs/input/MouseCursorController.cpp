@@ -22,8 +22,10 @@
 
 #include "MouseCursorController.h"
 
+#include <android-base/stringprintf.h>
 #include <com_android_server_display_feature_flags.h>
 #include <input/Input.h>
+#include <input/PrintTools.h>
 #include <log/log.h>
 
 #define INDENT "  "
@@ -472,20 +474,17 @@ bool MouseCursorController::resourcesLoaded() {
 }
 
 std::string MouseCursorController::dump() const {
-    std::string dump = INDENT "MouseCursorController:\n";
+    std::string dump = "MouseCursorController:\n";
     std::scoped_lock lock(mLock);
-    dump += StringPrintf(INDENT2 "viewport: %s\n", mLocked.viewport.toString().c_str());
-    dump += StringPrintf(INDENT2 "stylusHoverMode: %s\n",
-                         mLocked.stylusHoverMode ? "true" : "false");
-    dump += StringPrintf(INDENT2 "pointerFadeDirection: %d\n", mLocked.pointerFadeDirection);
-    dump += StringPrintf(INDENT2 "updatePointerIcon: %s\n",
-                         mLocked.updatePointerIcon ? "true" : "false");
-    dump += StringPrintf(INDENT2 "resourcesLoaded: %s\n",
-                         mLocked.resourcesLoaded ? "true" : "false");
-    dump += StringPrintf(INDENT2 "requestedPointerType: %d\n", mLocked.requestedPointerType);
-    dump += StringPrintf(INDENT2 "resolvedPointerType: %d\n", mLocked.resolvedPointerType);
-    dump += StringPrintf(INDENT2 "skipScreenshot: %s\n", mLocked.skipScreenshot ? "true" : "false");
-    dump += StringPrintf(INDENT2 "animating: %s\n", mLocked.animating ? "true" : "false");
+    dump += INDENT "viewport: " + mLocked.viewport.toString() + "\n";
+    dump += INDENT "stylusHoverMode: " + constToString(mLocked.stylusHoverMode) + "\n";
+    dump += StringPrintf(INDENT "pointerFadeDirection: %d\n", mLocked.pointerFadeDirection);
+    dump += INDENT "updatePointerIcon: " + constToString(mLocked.updatePointerIcon) + "\n";
+    dump += INDENT "resourcesLoaded: " + constToString(mLocked.resourcesLoaded) + "\n";
+    dump += StringPrintf(INDENT "requestedPointerType: %d\n", mLocked.requestedPointerType);
+    dump += StringPrintf(INDENT "resolvedPointerType: %d\n", mLocked.resolvedPointerType);
+    dump += INDENT "skipScreenshot: " + constToString(mLocked.skipScreenshot) + "\n";
+    dump += INDENT "animating: " + constToString(mLocked.animating) + "\n";
     return dump;
 }
 
