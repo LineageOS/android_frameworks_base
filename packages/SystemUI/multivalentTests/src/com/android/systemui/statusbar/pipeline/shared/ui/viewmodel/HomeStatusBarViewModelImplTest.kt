@@ -1938,6 +1938,78 @@ class HomeStatusBarViewModelImplTest(flags: FlagsParameterization) : SysuiTestCa
                 .onStatusBarHoverChanged(eq(DEFAULT_DISPLAY), eq(true), eq(x), eq(y))
         }
 
+    @Test
+    fun shadeExpansion_statusBarViewsHideWithoutAnimation_evenIfDisableFlagsAnimateIsTrue() =
+        kosmos.runTest {
+            val clockVisible by collectLastValue(underTest.isClockVisible)
+            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+            if (SceneContainerFlag.isEnabled) {
+                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+            } else {
+                transitionKeyguardToGone()
+                kosmos.shadeTestUtil.setShadeExpansion(0f)
+            }
+            fakeDisableFlagsRepository.disableFlags.value =
+                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE, animate = true)
+            runCurrent()
+
+            assertThat(clockVisible!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.VISIBLE)
+            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.VISIBLE)
+
+            if (SceneContainerFlag.isEnabled) {
+                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Shade)
+            } else {
+                kosmos.shadeTestUtil.setShadeExpansion(0.5f)
+            }
+            runCurrent()
+
+            // THEN shouldAnimateChange must be forced to false
+            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+            assertThat(clockVisible!!.shouldAnimateChange).isFalse()
+            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+            assertThat(notifIconsVisible!!.shouldAnimateChange).isFalse()
+            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+            assertThat(systemInfoVisible!!.baseVisibility.shouldAnimateChange).isFalse()
+        }
+
+    @Test
+    fun disableFlagsChange_statusBarViewsHideWithAnimation_ifDisableFlagsAnimateIsTrue() =
+        kosmos.runTest {
+            val clockVisible by collectLastValue(underTest.isClockVisible)
+            val notifIconsVisible by collectLastValue(underTest.isNotificationIconContainerVisible)
+            val systemInfoVisible by collectLastValue(underTest.systemInfoCombinedVis)
+
+            if (SceneContainerFlag.isEnabled) {
+                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+            } else {
+                transitionKeyguardToGone()
+                kosmos.shadeTestUtil.setShadeExpansion(0f)
+            }
+            fakeDisableFlagsRepository.disableFlags.value =
+                DisableFlagsModel(DISABLE_NONE, DISABLE2_NONE, animate = true)
+            runCurrent()
+
+            // WHEN app disables components with animate = true (no policy change)
+            fakeDisableFlagsRepository.disableFlags.value =
+                DisableFlagsModel(
+                    DISABLE_CLOCK or DISABLE_NOTIFICATION_ICONS or DISABLE_SYSTEM_INFO,
+                    DISABLE2_NONE,
+                    animate = true,
+                )
+            runCurrent()
+
+            // THEN shouldAnimateChange must remain true
+            assertThat(clockVisible!!.visibility).isEqualTo(View.INVISIBLE)
+            assertThat(clockVisible!!.shouldAnimateChange).isTrue()
+            assertThat(notifIconsVisible!!.visibility).isEqualTo(View.GONE)
+            assertThat(notifIconsVisible!!.shouldAnimateChange).isTrue()
+            assertThat(systemInfoVisible!!.baseVisibility.visibility).isEqualTo(View.GONE)
+            assertThat(systemInfoVisible!!.baseVisibility.shouldAnimateChange).isTrue()
+        }
+
     private fun activeNotificationsStore(notifications: List<ActiveNotificationModel>) =
         ActiveNotificationsStoreImpl.Builder()
             .apply { notifications.forEach(::addIndividualNotif) }
