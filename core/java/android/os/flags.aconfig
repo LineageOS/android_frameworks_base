@@ -1,3 +1,4 @@
+# Project link: https://gantry.corp.google.com/projects/system_performance/changes
 package: "android.os"
 container: "system"
 
@@ -195,6 +196,13 @@ flag {
     description: "Guards the new count instances of classes api"
     bug: "337354084"
     is_exported: true
+}
+
+flag {
+    name: "cpu_stats_client_migration_enabled"
+    namespace: "system_performance"
+    description: "Migrates Java CPU stats clients to the userspace cpustats daemon."
+    bug: "515821158"
 }
 
 flag {
