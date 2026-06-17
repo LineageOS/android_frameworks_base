@@ -16,6 +16,8 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.tools.device.apphelpers.ClockAppHelper
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.KeyEvent
@@ -44,7 +46,11 @@ abstract class ToggleFullscreenViaFullscreenKey : TestScenarioBase() {
 
     @Before
     fun setup() {
-        immersiveApp.enterDesktopMode(wmHelper, device, isImmersiveApp = true)
+        immersiveApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply { launchWindowingMode = WINDOWING_MODE_FREEFORM },
+        )
         clockApp.enterDesktopMode(wmHelper, device)
 
         tapl.launcherProcessInfo.showTaskbarIfHidden()
