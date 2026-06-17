@@ -4808,6 +4808,15 @@ public class Intent implements Parcelable, Cloneable {
     public static final String ACTION_PROCESS_TEXT = "android.intent.action.PROCESS_TEXT";
 
     /**
+     * Activity Action: Launch an activity to look up the user's selected text.
+     * <p>Input: {@link #EXTRA_TEXT} contains the selected text to look up.</p>
+     * <p>Output: Nothing.</p>
+     */
+    @FlaggedApi(android.widget.flags.Flags.FLAG_ENABLE_CONTEXT_MENU_LOOK_UP)
+    @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
+    public static final String ACTION_LOOK_UP_TEXT = "android.intent.action.LOOK_UP_TEXT";
+
+    /**
      * Broadcast Action: The sim card state has changed.
      * For more details see TelephonyIntents.ACTION_SIM_STATE_CHANGED. This is here
      * because TelephonyIntents is an internal class.

@@ -128,6 +128,23 @@ class AdditionalSystemViewContainer(
         windowManagerWrapper.updateViewLayout(view, lp)
     }
 
+    override fun setPositionAndSize(
+        t: SurfaceControl.Transaction,
+        x: Float,
+        y: Float,
+        width: Int,
+        height: Int,
+    ) {
+        val lp =
+            (view.layoutParams as WindowManager.LayoutParams).apply {
+                this.x = x.toInt()
+                this.y = y.toInt()
+                this.width = width
+                this.height = height
+            }
+        windowManagerWrapper.updateViewLayout(view, lp)
+    }
+
     class Factory {
         fun create(
             windowManagerWrapper: WindowManagerWrapper,

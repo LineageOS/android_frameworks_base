@@ -30,7 +30,9 @@ import android.os.Build;
 import com.android.internal.annotations.GuardedBy;
 import com.android.ravenwood.RavenwoodVmState;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+import com.android.ravenwood.common.RavenwoodInternalUtils.BoolCache;
 import com.android.ravenwood.common.RavenwoodInternalUtils.IntCache;
+
 
 import java.io.File;
 import java.io.IOException;
@@ -495,5 +497,35 @@ public final class RavenwoodEnvironment {
      */
     public String perTestSyspropFile() {
         return System.getProperty("android.ravenwood.per_test_prop_file", PER_TEST_SYSPROP);
+    }
+
+    private final BoolCache mInAgent = BoolCache.with(() ->
+            System.getenv("GEMINI_CLI") != null
+            || System.getenv("ANTIGRAVITY_AGENT") != null
+            || System.getenv("AI_AGENT") != null
+    );
+
+    /**
+     * @return whether the test is running inside an AI agent environment.
+     * Detected by checking if any of $GEMINI_CLI, $ANTIGRAVITY_AGENT, or $AI_AGENT is set.
+     */
+    public boolean isInAgent() {
+        return mInAgent.get();
+    }
+
+    private final IntCache mLogFlushMode = IntCache.with(
+            () -> getIntEnvVar("RAVENWOOD_LOG_FLUSH_MODE", 1));
+
+    /**
+     * Returns the log flush mode.
+     * <ul>
+     *   <li>0: no flushing</li>
+     *   <li>1: auto (suppress flushing if output is not a TTY or if running in an agent)</li>
+     *   <li>2: always flush</li>
+     * </ul>
+     * Read from $RAVENWOOD_LOG_FLUSH_MODE (default to 1).
+     */
+    public int getLogFlushMode() {
+        return mLogFlushMode.get();
     }
 }

@@ -650,6 +650,7 @@ message SecureSettingsProto {
         option (android.msg_privacy).dest = DEST_EXPLICIT;
 
         optional SettingProto agent_icon_enabled = 1 [ (android.privacy).dest = DEST_AUTOMATIC ];
+        optional SettingProto show_mute_icon = 2 [ (android.privacy).dest = DEST_AUTOMATIC ];
     }
     optional StatusBar status_bar = 107;
 
@@ -755,6 +756,8 @@ message SecureSettingsProto {
     optional Zen zen = 71;
 
     optional SettingProto charge_optimization_mode = 101 [ (android.privacy).dest = DEST_AUTOMATIC ];
+
+
 
     // Please insert fields in alphabetical order and group them into messages
     // if possible (to avoid reaching the method limit).

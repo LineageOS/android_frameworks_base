@@ -43,7 +43,6 @@ import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 import static com.android.window.flags.Flags.unifyShellBinders;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TRANSITIONS;
 import static com.android.wm.shell.shared.TransitionUtil.FLAG_IS_DESKTOP_WALLPAPER_ACTIVITY;
-import static com.android.wm.shell.shared.TransitionUtil.isClosingType;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningMode;
 import static com.android.wm.shell.shared.TransitionUtil.isOpeningType;
 import static com.android.wm.shell.shared.TransitionUtil.setUpSurface;
@@ -66,10 +65,8 @@ import android.provider.Settings;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Pair;
-import android.util.SparseBooleanArray;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
-import android.view.WindowManager.TransitionType;
 import android.window.ITransitionPlayer;
 import android.window.IWindowingLayerChangeCallback;
 import android.window.RemoteTransition;
@@ -691,13 +688,10 @@ public class Transitions implements RemoteCallable<Transitions>,
     @VisibleForTesting
     static void setupStartState(@NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction t, @NonNull SurfaceControl.Transaction finishT) {
-        final SparseBooleanArray isRevealingOnDisplay = new SparseBooleanArray();
         for (int i = 0; i < info.getChanges().size(); ++i) {
             final TransitionInfo.Change change = info.getChanges().get(i);
             final int mode = change.getMode();
-            final boolean animateOpening = shouldAnimateOpening(change, info.getType(),
-                    isRevealingOnDisplay);
-
+            final boolean animateOpening = shouldAnimateOpening(change, info);
             if (change.hasFlags(FLAGS_IS_NON_APP_WINDOW & ~FLAG_IS_WALLPAPER)) {
                 // Currently system windows are controlled by WindowState, so don't change their
                 // surfaces. Otherwise their surfaces could be hidden or cropped unexpectedly.
@@ -795,20 +789,19 @@ public class Transitions implements RemoteCallable<Transitions>,
      * initialized to 0f at the start of the transition.
      *
      * @param change the change info of the window
-     * @param infoType the global transition type
-     * @param isRevealingOnDisplay true if the display is revealing content behind a closing window
+     * @param info the transition info details
      */
     private static boolean shouldAnimateOpening(TransitionInfo.Change change,
-            @TransitionType int infoType, SparseBooleanArray isRevealingOnDisplay) {
+            TransitionInfo info) {
         final int mode = change.getMode();
+        final boolean isOpeningType = isOpeningType(info.getType());
         if (!com.android.window.flags.Flags.crossDisplayTransitionV2()) {
-            return isOpeningType(infoType);
+            return isOpeningType;
         }
-        if ((isClosingType(mode) || change.isCrossDisplay())
-                && !change.hasAnyFlag(FLAG_TRANSLUCENT)) {
-            isRevealingOnDisplay.put(change.getStartDisplayId(), true);
+        if (!isOpeningType && !com.android.window.flags.Flags.removeOpeningInfoTypeAlphaCase()) {
+            return false;
         }
-        if (isRevealingOnDisplay.get(change.getEndDisplayId())) {
+        if (isCoveredByOpaque(change, info)) {
             return false;
         }
         // TODO(b/486224132): make predictive-back transitions consistent
@@ -816,6 +809,44 @@ public class Transitions implements RemoteCallable<Transitions>,
         // of a back navigation gesture. This prevents windows already being animated
         // by a back navigation gesture to be hidden.
         return isOpeningMode(mode) && !change.hasAnyFlag(FLAG_BACK_GESTURE_ANIMATED);
+    }
+
+    /**
+     * Returns {@code true} if the given change is fully covered by another opaque task change that
+     * sits above it in the Z-order within the same transition.
+     *
+     * @param change the change which is being checked.
+     * @param info the transition info containing all changes in the transition.
+     */
+    private static boolean isCoveredByOpaque(TransitionInfo.Change change,
+            TransitionInfo info) {
+        Rect targetBounds = change.getEndAbsBounds();
+        if (targetBounds.isEmpty()) {
+            targetBounds = change.getStartAbsBounds();
+        }
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change coveringChange = info.getChanges().get(i);
+            if (coveringChange == change) {
+                break;
+            }
+            if (coveringChange.getTaskInfo() == null) {
+                continue;
+            }
+            if (isOpeningMode(coveringChange.getMode())) {
+                continue;
+            }
+            if (coveringChange.isCrossDisplay()) {
+                continue;
+            }
+            if (coveringChange.hasAnyFlag(FLAG_TRANSLUCENT)) {
+                continue;
+            }
+            final Rect coveringStartBounds = coveringChange.getStartAbsBounds();
+            if (coveringStartBounds.contains(targetBounds)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Track getOrCreateTrack(int trackId) {

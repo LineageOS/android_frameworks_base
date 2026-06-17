@@ -481,6 +481,45 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
+    @UseTestDisplay(addWindows = W_INPUT_METHOD)
+    public void testUpdateImeControlTargetPropagatesToFallbackDisplay() {
+        final var displayWindowInsetsController = spy(createDisplayWindowInsetsController());
+        mDisplayContent.setRemoteInsetsController(displayWindowInsetsController);
+
+        // Create secondary display with fallback policy
+        final DisplayContent secondaryDisplay = createNewDisplay();
+        final var appWin = newWindowBuilder("appWin", TYPE_APPLICATION)
+                .setDisplay(secondaryDisplay).build();
+        spyOn(mWm.mDisplayWindowSettings);
+        doReturn(DISPLAY_IME_POLICY_FALLBACK_DISPLAY).when(mWm.mDisplayWindowSettings)
+                .getImePolicyLocked(secondaryDisplay);
+        final int userId = mWm.mUmInternal.getUserAssignedToDisplay(mDisplayContent.mDisplayId);
+        doReturn(userId).when(mWm.mUmInternal).getUserAssignedToDisplay(
+                secondaryDisplay.mDisplayId);
+        doReturn(mDisplayContent).when(mWm).getUserMainDisplayContentLocked(userId);
+
+        // Initially, display 0 (mDisplayContent) has no target, but since secondary has no target
+        // either, display 0's control target should be null.
+        mDisplayContent.updateImeInputAndControlTarget(null);
+        assertNull(mDisplayContent.getImeControlTarget());
+
+        spyOn(mWm.mRoot);
+        doReturn(secondaryDisplay).when(mWm.mRoot).getTopFocusedDisplayContent();
+
+        // Now update target on secondary display.
+        // This should propagate to display 0 and set its control target to RICT.
+        secondaryDisplay.updateImeInputAndControlTarget(appWin);
+
+        assertEquals(mDisplayContent.mRemoteInsetsControlTarget,
+                mDisplayContent.getImeControlTarget());
+
+        // Now set secondary display target to null.
+        // This should propagate to display 0 and set its control target back to null.
+        secondaryDisplay.updateImeInputAndControlTarget(null);
+        assertNull(mDisplayContent.getImeControlTarget());
+    }
+
+    @Test
     public void testUpdateImeParent_skipForOrganizedImeContainer() {
         final ImeContainer imeContainer = mDisplayContent.getImeContainer();
         final ActivityRecord activity = createActivityRecord(mDisplayContent);

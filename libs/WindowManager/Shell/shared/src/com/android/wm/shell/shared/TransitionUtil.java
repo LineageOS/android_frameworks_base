@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
 import static android.view.RemoteAnimationTarget.MODE_CHANGING;
 import static android.view.RemoteAnimationTarget.MODE_CLOSING;
 import static android.view.RemoteAnimationTarget.MODE_OPENING;
@@ -666,5 +667,78 @@ public class TransitionUtil {
     public static TransitionInfo.Root getRootFor(@NonNull TransitionInfo.Change change,
             @NonNull TransitionInfo info) {
         return info.getRoot(rootIndexFor(change, info));
+    }
+
+    /**
+     * Finds the first display change in the transition info.
+     */
+    @Nullable
+    public static TransitionInfo.Change getFirstDisplayChange(@NonNull TransitionInfo info) {
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (change.hasFlags(FLAG_IS_DISPLAY)) {
+                return change;
+            }
+        }
+        return null;
+    }
+
+    /** Returns {@code true} if the change is a display rotation. */
+    public static boolean hasDisplayRotation(@NonNull TransitionInfo.Change change) {
+        return change.hasFlags(FLAG_IS_DISPLAY)
+                && change.getStartRotation() != ROTATION_UNDEFINED
+                && change.getEndRotation() != ROTATION_UNDEFINED
+                && change.getStartRotation() != change.getEndRotation();
+    }
+
+    /**
+     * Checks if there is a density change in any of the active tasks in the transition.
+     */
+    public static boolean hasDensityChange(@NonNull TransitionInfo info, int startDensity) {
+        for (int i = 0; i < info.getChanges().size(); ++i) {
+            final TransitionInfo.Change change = info.getChanges().get(i);
+            if (change.getTaskInfo() != null && !isClosingMode(change.getMode())) {
+                if (change.getTaskInfo().configuration.densityDpi != startDensity) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Checks if the physical size of the display changed (ignoring rotation). */
+    public static boolean isDisplayResized(@NonNull TransitionInfo.Change displayChange) {
+        final Rect start = displayChange.getStartAbsBounds();
+        final Rect end = displayChange.getEndAbsBounds();
+        return Math.min(start.width(), start.height()) != Math.min(end.width(), end.height())
+                || Math.max(start.width(), start.height()) != Math.max(end.width(), end.height());
+    }
+
+    /** Checks if there are any display property changes (rotation, resize, or density). */
+    public static boolean hasDisplayPropertyChange(@NonNull TransitionInfo info, int startDensity) {
+        final TransitionInfo.Change displayChange = getFirstDisplayChange(info);
+        if (displayChange == null || displayChange.getMode() != TRANSIT_CHANGE) {
+            return false;
+        }
+        return hasDisplayRotation(displayChange) || isDisplayResized(displayChange)
+                || hasDensityChange(info, startDensity) || displayChange.isCrossDisplay();
+    }
+
+    /**
+     * Checks if the transition is a "pure" display rotation on a specific display. This means:
+     * 1. It has a display rotation on the display.
+     * 2. It has NO display resize.
+     * 3. It has NO density change in active tasks.
+     */
+    public static boolean hasPureDisplayRotation(@NonNull TransitionInfo info, int startDensity) {
+        final TransitionInfo.Change displayChange = getFirstDisplayChange(info);
+        if (displayChange == null || displayChange.getMode() != TRANSIT_CHANGE
+                || displayChange.isCrossDisplay()) {
+            return false;
+        }
+        if (isDisplayResized(displayChange) || hasDensityChange(info, startDensity)) {
+            return false;
+        }
+        return hasDisplayRotation(displayChange);
     }
 }

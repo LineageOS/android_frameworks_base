@@ -32,6 +32,7 @@ import com.android.wm.shell.compatui.api.CompatUIInfo
 import com.android.wm.shell.compatui.api.CompatUISharedState
 import com.android.wm.shell.compatui.api.CompatUISharedStateRepository
 import kotlin.test.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -85,6 +86,11 @@ class CompatUIComponentTest : ShellTestCase() {
             )
         componentState = object : CompatUIComponentState {}
         componentUIComponentRepository.registerUIComponent("compId", component, componentState)
+    }
+
+    @After
+    fun tearDown() {
+        compatUIHandlerRule.postBlocking { component.release() }
     }
 
     @Test

@@ -24,12 +24,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.VersionedPackage;
-import android.content.pm.dex.DexMetadataHelper;
-import android.content.pm.parsing.result.ParseResult;
-import android.content.pm.parsing.result.ParseTypeImpl;
 
 import com.android.internal.content.NativeLibraryHelper;
-import com.android.internal.pm.parsing.PackageParserException;
 import com.android.internal.pm.parsing.pkg.AndroidPackageHidden;
 import com.android.internal.pm.parsing.pkg.PackageImpl;
 import com.android.internal.pm.pkg.component.ParsedActivity;
@@ -45,10 +41,8 @@ import com.android.server.pm.pkg.PackageStateInternal;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 @Hide
@@ -119,38 +113,6 @@ public class AndroidPackageUtils {
                 SharedLibraryInfo.TYPE_DYNAMIC, new VersionedPackage(pkg.getPackageName(),
                 pkg.getLongVersionCode()),
                 null, null, false /* isNative */);
-    }
-
-    /**
-     * Return the dex metadata files for the given package as a map
-     * [code path -> dex metadata path].
-     *
-     * NOTE: involves I/O checks.
-     */
-    public static Map<String, String> getPackageDexMetadata(AndroidPackage pkg) {
-        return DexMetadataHelper.buildPackageApkToDexMetadataMap
-                (AndroidPackageUtils.getAllCodePaths(pkg));
-    }
-
-    /**
-     * Validate the dex metadata files installed for the given package.
-     *
-     * @throws PackageParserException in case of errors.
-     */
-    public static void validatePackageDexMetadata(AndroidPackage pkg)
-            throws PackageParserException {
-        Collection<String> apkToDexMetadataList = getPackageDexMetadata(pkg).values();
-        String packageName = pkg.getPackageName();
-        long versionCode = pkg.getLongVersionCode();
-        final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
-        for (String dexMetadata : apkToDexMetadataList) {
-            final ParseResult result = DexMetadataHelper.validateDexMetadataFile(
-                    input.reset(), dexMetadata, packageName, versionCode);
-            if (result.isError()) {
-                throw new PackageParserException(
-                        result.getErrorCode(), result.getErrorMessage(), result.getException());
-            }
-        }
     }
 
     public static NativeLibraryHelper.Handle createNativeLibraryHandle(AndroidPackage pkg)

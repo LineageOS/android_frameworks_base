@@ -6343,6 +6343,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
      */
     @Override
     public KeymasterCertificateChain generateKeyPairWithScope(
+            ComponentName who,
             String callerPackage,
             String algorithm,
             ParcelableKeyGenParameterSpec parcelableKeySpec,
@@ -6355,7 +6356,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
         KeyGenParameterSpec keySpec = parcelableKeySpec.getSpec();
         validateKeySpecInputs(keySpec, idAttestationFlags);
 
-        final CallerIdentity caller = getCallerIdentity(callerPackage);
+        final CallerIdentity caller = getCallerIdentity(who, callerPackage);
         final boolean isCredentialManagementApp = isCredentialManagementApp(caller);
         if (scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
             if (isCredentialManagementApp) {
@@ -6444,7 +6445,7 @@ public class DevicePolicyManagerService extends IDevicePolicyManager.Stub
             Preconditions.checkCallAuthorization(
                     hasBaseCertificateManipulationPermission(
                             caller, isCallerDelegate, isCredentialManagementApp),
-                    "Caller not authorized to generate key pair");
+                    "Calling identity is not authorized");
             if (isCredentialManagementApp) {
                 Preconditions.checkCallAuthorization(
                         isAliasInCredentialManagementAppPolicy(caller, alias),

@@ -171,16 +171,14 @@ public class HdmiCecLocalDevicePlayback extends HdmiCecLocalDeviceSource {
                                             HdmiCecLocalDevicePlayback.this));
                         }
 
-                        if (mService.isHdmiControlEnhancedBehaviorFlagEnabled()) {
-                            if (mService.getHdmiCecConfig().getStringValue(
-                                    HdmiControlManager.CEC_SETTING_NAME_POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST)
-                                    .equals(HdmiControlManager
-                                            .POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_STANDBY_NOW)
-                                    && !hasAction(PowerStatusMonitorActionFromPlayback.class)) {
-                                addAndStartAction(
-                                        new PowerStatusMonitorActionFromPlayback(
-                                                HdmiCecLocalDevicePlayback.this));
-                            }
+                        if (mService.getHdmiCecConfig().getStringValue(
+                                HdmiControlManager.CEC_SETTING_NAME_POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST)
+                                .equals(HdmiControlManager
+                                        .POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_STANDBY_NOW)
+                                && !hasAction(PowerStatusMonitorActionFromPlayback.class)) {
+                            addAndStartAction(
+                                    new PowerStatusMonitorActionFromPlayback(
+                                            HdmiCecLocalDevicePlayback.this));
                         }
                     }
                 });

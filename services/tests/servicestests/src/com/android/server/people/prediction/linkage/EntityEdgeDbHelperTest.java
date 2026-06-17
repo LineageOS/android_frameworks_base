@@ -46,6 +46,7 @@ import com.android.server.people.prediction.linkage.EntityEdgeContract.ShortcutE
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -587,6 +588,133 @@ public final class EntityEdgeDbHelperTest {
                                 /* fieldType= */ null,
                                 PHONE2,
                                 SHORTCUT_ID4,
+                                APP_PKG_NAME2));
+    }
+
+    @Test
+    public void testWritableTransaction() {
+        EntityEdgeDbHelper helper = new EntityEdgeDbHelper(mSystemContext, /* dbPath= */ null);
+
+        // Insert 2 contacts and then delete 1
+        Set<CoupledEdge> result =
+                helper.writableTransaction(
+                        db -> {
+                            helper.onCreate(db);
+
+                            // Pre-insert contacts
+                            LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                            contacts.put(
+                                    CONTACT_ID1,
+                                    Set.of(
+                                            new EntityField(EntityId.TYPE_NAME, NAME1),
+                                            new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL1),
+                                            new EntityField(EntityId.TYPE_PHONE_NUMBER, PHONE1)));
+                            contacts.put(
+                                    CONTACT_ID2,
+                                    Set.of(
+                                            new EntityField(EntityId.TYPE_NAME, NAME2),
+                                            new EntityField(EntityId.TYPE_EMAIL_ADDRESS, EMAIL2)));
+                            EntityEdgeDbHelper.insertContacts(db, contacts);
+
+                            // Delete contact 1
+                            EntityEdgeDbHelper.deleteByContactIds(db, Set.of(CONTACT_ID1));
+
+                            return EntityEdgeDbHelper.getContactCentricEdges(
+                                    db, /* contactIds= */ Set.of(), /* fieldIds= */ Set.of());
+                        });
+
+        // Verify that only contact 2 remains
+        assertThat(result)
+                .containsExactly(
+                        contactEdge(CONTACT_ID2, EntityId.TYPE_NAME, NAME2),
+                        contactEdge(CONTACT_ID2, EntityId.TYPE_EMAIL_ADDRESS, EMAIL2));
+    }
+
+    @Test
+    public void testWritableTransaction_rollbackOnException() {
+        EntityEdgeDbHelper helper = new EntityEdgeDbHelper(mSystemContext, /* dbPath= */ null);
+
+        helper.writableTransaction(
+                db -> {
+                    helper.onCreate(db);
+
+                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                    contacts.put(CONTACT_ID1, Set.of(new EntityField(EntityId.TYPE_NAME, NAME1)));
+                    EntityEdgeDbHelper.insertContacts(db, contacts);
+
+                    throw new RuntimeException("Test Exception");
+                });
+
+        // Verify that the contact was not inserted
+        Set<CoupledEdge> result =
+                EntityEdgeDbHelper.getContactCentricEdges(
+                        helper.getReadableDatabase(),
+                        /* contactIds= */ Set.of(),
+                        /* fieldIds= */ Set.of());
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    public void testReadOnlyTransaction() {
+        EntityEdgeDbHelper helper = new EntityEdgeDbHelper(mSystemContext, /* dbPath= */ null);
+
+        helper.writableTransaction(
+                db -> {
+                    helper.onCreate(db);
+
+                    LongSparseArray<Set<EntityField>> contacts = new LongSparseArray<>();
+                    contacts.put(CONTACT_ID1, Set.of(new EntityField(EntityId.TYPE_NAME, NAME1)));
+                    contacts.put(CONTACT_ID2, Set.of(new EntityField(EntityId.TYPE_NAME, NAME2)));
+                    EntityEdgeDbHelper.insertContacts(db, contacts);
+
+                    Map<String, Map<String, Set<String>>> shortcuts =
+                            Map.of(
+                                    APP_PKG_NAME1,
+                                    Map.of(SHORTCUT_ID1, Set.of(NAME1)),
+                                    APP_PKG_NAME2,
+                                    Map.of(SHORTCUT_ID2, Set.of(PHONE1)));
+                    EntityEdgeDbHelper.insertShortcuts(db, shortcuts);
+
+                    Void res = null;
+                    return res;
+                });
+
+        Set<CoupledEdge> result =
+                helper.readOnlyTransaction(
+                        db -> {
+                            Set<CoupledEdge> edges = new HashSet<>();
+                            edges.addAll(
+                                    EntityEdgeDbHelper.getContactCentricEdges(
+                                            db,
+                                            /* contactIds= */ Set.of(),
+                                            /* fieldIds= */ Set.of()));
+                            edges.addAll(
+                                    EntityEdgeDbHelper.getShortcutCentricEdges(
+                                            db,
+                                            /* shortcutIds= */ Map.of(),
+                                            /* fieldIds= */ Set.of()));
+                            return edges;
+                        });
+
+        assertThat(result)
+                .containsExactly(
+                        new CoupledEdge(
+                                CONTACT_ID1,
+                                EntityId.TYPE_NAME,
+                                NAME1,
+                                SHORTCUT_ID1,
+                                APP_PKG_NAME1),
+                        new CoupledEdge(
+                                CONTACT_ID2,
+                                EntityId.TYPE_NAME,
+                                NAME2,
+                                /* shortcutId= */ null,
+                                /* appPackageName= */ null),
+                        new CoupledEdge(
+                                /* contactId= */ null,
+                                /* fieldType= */ null,
+                                PHONE1,
+                                SHORTCUT_ID2,
                                 APP_PKG_NAME2));
     }
 }

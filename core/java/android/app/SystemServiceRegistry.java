@@ -271,6 +271,8 @@ import android.safetycenter.SafetyCenterFrameworkInitializer;
 import android.scheduling.SchedulingFrameworkInitializer;
 import android.security.FileIntegrityManager;
 import android.security.IFileIntegrityService;
+import android.security.IKeyChainManager;
+import android.security.KeyChainManager;
 import android.security.advancedprotection.AdvancedProtectionManager;
 import android.security.advancedprotection.IAdvancedProtectionService;
 import android.security.attestationverification.AttestationVerificationManager;
@@ -1816,6 +1818,19 @@ public final class SystemServiceRegistry {
                         return new FileIntegrityManager(ctx.getOuterContext(),
                                 IFileIntegrityService.Stub.asInterface(b));
                     }});
+
+        registerService(
+                Context.KEYCHAIN_SERVICE,
+                KeyChainManager.class,
+                new CachedServiceFetcher<KeyChainManager>() {
+                    @Override
+                    public KeyChainManager createService(ContextImpl ctx)
+                            throws ServiceNotFoundException {
+                        IBinder b =
+                                ServiceManager.getServiceOrThrow(Context.KEYCHAIN_SERVICE);
+                        return new KeyChainManager(IKeyChainManager.Stub.asInterface(b));
+                    }
+                });
 
         registerService(Context.ATTESTATION_VERIFICATION_SERVICE,
                 AttestationVerificationManager.class,

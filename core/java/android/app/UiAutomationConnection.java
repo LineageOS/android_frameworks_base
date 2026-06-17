@@ -409,7 +409,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
     }
 
     @Override
-    public void adoptShellPermissionIdentity(int uid, @Nullable String[] permissions)
+    public void adoptShellPermissionIdentity(@Nullable String[] permissions)
             throws RemoteException {
         synchronized (mLock) {
             throwIfCalledByNotTrustedUidLocked();
@@ -418,7 +418,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            mActivityManager.startDelegateShellPermissionIdentity(uid, permissions);
+            mActivityManager.startDelegateShellPermissionIdentity(mOwningUid, permissions);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
@@ -433,7 +433,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            mActivityManager.stopDelegateShellPermissionIdentity();
+            mActivityManager.stopDelegateShellPermissionIdentity(mOwningUid);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
@@ -449,7 +449,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         }
         final long identity = Binder.clearCallingIdentity();
         try {
-            return mActivityManager.getDelegatedShellPermissions();
+            return mActivityManager.getDelegatedShellPermissions(mOwningUid);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
@@ -711,7 +711,7 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
         unregisterUiTestAutomationServiceLocked();
         restoreRotationStateLocked();
         try {
-            mActivityManager.stopDelegateShellPermissionIdentity();
+            mActivityManager.stopDelegateShellPermissionIdentity(savedOwningUid);
             // Only root can add override permission states. We can only clear them
             // if the current process (the am process) is also root. In binderDied(),
             // attempting to clear overrides when running as shell would throw a

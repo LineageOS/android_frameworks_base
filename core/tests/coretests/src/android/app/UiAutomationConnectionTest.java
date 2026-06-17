@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -104,7 +105,7 @@ public final class UiAutomationConnectionTest {
         deathRecipient.binderDied();
 
         // Verify cleanup
-        verify(mMockActivityManager).stopDelegateShellPermissionIdentity();
+        verify(mMockActivityManager).stopDelegateShellPermissionIdentity(anyInt());
         // Note: clearAllOverridePermissionStates is not verified here because it depends on the
         // calling UID being ROOT, which is hard to mock in a unit test without PowerMock.
         verify(mMockAccessibilityManager).unregisterUiTestAutomationService(mMockClient);

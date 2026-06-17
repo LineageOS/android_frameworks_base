@@ -31,4 +31,6 @@ data class UiMediaMetadata(
     val albumArt: Icon?,
     /** Small icon of the source app in which the media is playing from. */
     val appIcon: Icon?,
+    /** True if the media session is stopped or terminated. */
+    val isStopped: Boolean = false,
 )

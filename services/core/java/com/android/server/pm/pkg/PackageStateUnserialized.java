@@ -21,7 +21,6 @@ import static java.util.Collections.emptyList;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.pm.PackageManager;
 import android.content.pm.SharedLibraryInfo;
 import android.text.TextUtils;
 
@@ -43,7 +42,7 @@ import java.util.List;
  */
 @Hide
 @DataClass(genSetters = true, genConstructor = false, genBuilder = false)
-@DataClass.Suppress({"setLastPackageUsageTimeInMills", "setPackageSetting", "setUsesLibraryInfos"})
+@DataClass.Suppress({"setPackageSetting", "setUsesLibraryInfos"})
 public class PackageStateUnserialized {
 
     private boolean hiddenUntilInstalled;
@@ -56,9 +55,6 @@ public class PackageStateUnserialized {
 
     private boolean updatedSystemApp;
     private boolean apkInUpdatedApex;
-
-    @NonNull
-    private volatile long[] lastPackageUsageTimeInMills;
 
     @Nullable
     private String overrideSeInfo;
@@ -89,33 +85,6 @@ public class PackageStateUnserialized {
         return this;
     }
 
-    private long[] lazyInitLastPackageUsageTimeInMills() {
-        return new long[PackageManager.NOTIFY_PACKAGE_USE_REASONS_COUNT];
-    }
-
-    public PackageStateUnserialized setLastPackageUsageTimeInMills(int reason, long time) {
-        if (reason < 0) {
-            return this;
-        }
-        if (reason >= PackageManager.NOTIFY_PACKAGE_USE_REASONS_COUNT) {
-            return this;
-        }
-        getLastPackageUsageTimeInMills()[reason] = time;
-        // TODO(b/236180425): This method does not notify snapshot changes because it's called too
-        //  frequently, causing too many re-takes. This should be moved to a separate data structure
-        //  or merged with the general UsageStats to avoid tracking heavily mutated data in the
-        //  package data snapshot.
-        return this;
-    }
-
-    public long getLatestPackageUseTimeInMills() {
-        long latestUse = 0L;
-        for (long use : getLastPackageUsageTimeInMills()) {
-            latestUse = Math.max(latestUse, use);
-        }
-        return latestUse;
-    }
-
     public void updateFrom(PackageStateUnserialized other) {
         this.hiddenUntilInstalled = other.hiddenUntilInstalled;
 
@@ -129,7 +98,6 @@ public class PackageStateUnserialized {
 
         this.updatedSystemApp = other.updatedSystemApp;
         this.apkInUpdatedApex = other.apkInUpdatedApex;
-        this.lastPackageUsageTimeInMills = other.lastPackageUsageTimeInMills;
         this.overrideSeInfo = other.overrideSeInfo;
         this.seInfo = other.seInfo;
         this.mApexModuleName = other.mApexModuleName;
@@ -166,12 +134,6 @@ public class PackageStateUnserialized {
 
     public PackageStateUnserialized setApkInUpdatedApex(boolean value) {
         apkInUpdatedApex = value;
-        mPackageSetting.onChanged();
-        return this;
-    }
-
-    public PackageStateUnserialized setLastPackageUsageTimeInMills(@NonNull long... value) {
-        lastPackageUsageTimeInMills = value;
         mPackageSetting.onChanged();
         return this;
     }
@@ -237,20 +199,6 @@ public class PackageStateUnserialized {
     }
 
     @DataClass.Generated.Member
-    public @NonNull long[] getLastPackageUsageTimeInMills() {
-        long[] _lastPackageUsageTimeInMills = lastPackageUsageTimeInMills;
-        if (_lastPackageUsageTimeInMills == null) {
-            synchronized(this) {
-                _lastPackageUsageTimeInMills = lastPackageUsageTimeInMills;
-                if (_lastPackageUsageTimeInMills == null) {
-                    _lastPackageUsageTimeInMills = lastPackageUsageTimeInMills = lazyInitLastPackageUsageTimeInMills();
-                }
-            }
-        }
-        return _lastPackageUsageTimeInMills;
-    }
-
-    @DataClass.Generated.Member
     public @Nullable String getOverrideSeInfo() {
         return overrideSeInfo;
     }
@@ -271,10 +219,10 @@ public class PackageStateUnserialized {
     }
 
     @DataClass.Generated(
-            time = 1671483772254L,
+            time = 1781289237036L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/services/core/java/com/android/server/pm/pkg/PackageStateUnserialized.java",
-            inputSignatures = "private  boolean hiddenUntilInstalled\nprivate @android.annotation.NonNull java.util.List<com.android.server.pm.pkg.SharedLibraryWrapper> usesLibraryInfos\nprivate @android.annotation.NonNull java.util.List<java.lang.String> usesLibraryFiles\nprivate  boolean updatedSystemApp\nprivate  boolean apkInUpdatedApex\nprivate volatile @android.annotation.NonNull long[] lastPackageUsageTimeInMills\nprivate @android.annotation.Nullable java.lang.String overrideSeInfo\nprivate @android.annotation.NonNull java.lang.String seInfo\nprivate final @android.annotation.NonNull com.android.server.pm.PackageSetting mPackageSetting\nprivate @android.annotation.Nullable java.lang.String mApexModuleName\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized addUsesLibraryInfo(com.android.server.pm.pkg.SharedLibraryWrapper)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized addUsesLibraryFile(java.lang.String)\nprivate  long[] lazyInitLastPackageUsageTimeInMills()\npublic  com.android.server.pm.pkg.PackageStateUnserialized setLastPackageUsageTimeInMills(int,long)\npublic  long getLatestPackageUseTimeInMills()\npublic  long getLatestForegroundPackageUseTimeInMills()\npublic  void updateFrom(com.android.server.pm.pkg.PackageStateUnserialized)\npublic @android.annotation.NonNull java.util.List<android.content.pm.SharedLibraryInfo> getNonNativeUsesLibraryInfos()\npublic  com.android.server.pm.pkg.PackageStateUnserialized setHiddenUntilInstalled(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUsesLibraryInfos(java.util.List<android.content.pm.SharedLibraryInfo>)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUsesLibraryFiles(java.util.List<java.lang.String>)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUpdatedSystemApp(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setApkInUpdatedApex(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setLastPackageUsageTimeInMills(long)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setOverrideSeInfo(java.lang.String)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized setSeInfo(java.lang.String)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized setApexModuleName(java.lang.String)\nclass PackageStateUnserialized extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genSetters=true, genConstructor=false, genBuilder=false)")
+            inputSignatures = "private  boolean hiddenUntilInstalled\nprivate @android.annotation.NonNull java.util.List<com.android.server.pm.pkg.SharedLibraryWrapper> usesLibraryInfos\nprivate @android.annotation.NonNull java.util.List<java.lang.String> usesLibraryFiles\nprivate  boolean updatedSystemApp\nprivate  boolean apkInUpdatedApex\nprivate @android.annotation.Nullable java.lang.String overrideSeInfo\nprivate @android.annotation.NonNull java.lang.String seInfo\nprivate final @android.annotation.NonNull com.android.server.pm.PackageSetting mPackageSetting\nprivate @android.annotation.Nullable java.lang.String mApexModuleName\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized addUsesLibraryInfo(com.android.server.pm.pkg.SharedLibraryWrapper)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized addUsesLibraryFile(java.lang.String)\npublic  void updateFrom(com.android.server.pm.pkg.PackageStateUnserialized)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setHiddenUntilInstalled(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUsesLibraryInfos(java.util.List<android.content.pm.SharedLibraryInfo>)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUsesLibraryFiles(java.util.List<java.lang.String>)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setUpdatedSystemApp(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setApkInUpdatedApex(boolean)\npublic  com.android.server.pm.pkg.PackageStateUnserialized setOverrideSeInfo(java.lang.String)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized setSeInfo(java.lang.String)\npublic @android.annotation.NonNull com.android.server.pm.pkg.PackageStateUnserialized setApexModuleName(java.lang.String)\nclass PackageStateUnserialized extends java.lang.Object implements []\n@com.android.internal.util.DataClass(genSetters=true, genConstructor=false, genBuilder=false)")
     @Deprecated
     private void __metadata() {}
 

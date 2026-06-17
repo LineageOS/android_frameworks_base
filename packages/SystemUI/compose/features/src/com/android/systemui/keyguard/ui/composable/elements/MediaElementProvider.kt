@@ -84,7 +84,7 @@ constructor(
                     },
                 exit = fadeOut(),
             ) {
-                Media(
+                contentScope.Media(
                     viewModelFactory = viewModel.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Default,
                     behavior = viewModel.mediaUiBehavior,

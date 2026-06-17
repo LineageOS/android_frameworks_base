@@ -21,9 +21,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.app.ActivityManager;
-import android.app.ActivityThread;
 import android.app.IActivityManager;
-import android.app.QueuedWork;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -33,8 +31,8 @@ import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.Log;
-import android.util.Slog;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.DebugStore;
 
 /**
@@ -102,6 +100,15 @@ public abstract class BroadcastReceiver {
         final int mSendingUser;
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         final int mFlags;
+
+        private ReceiverFinishController mFinishController =
+                RemoteReceiverFinishController.getInstance();
+
+        @VisibleForTesting
+        @Hide
+        public void setFinishController(@NonNull ReceiverFinishController controller) {
+            mFinishController = controller;
+        }
 
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         int mResultCode;
@@ -270,37 +277,7 @@ public abstract class BroadcastReceiver {
                 DebugStore.recordFinish(System.identityHashCode(this));
             }
 
-            if (mType == TYPE_COMPONENT) {
-                final IActivityManager mgr = ActivityManager.getService();
-                if (QueuedWork.hasPendingWork()) {
-                    // If this is a broadcast component, we need to make sure any
-                    // queued work is complete before telling AM we are done, so
-                    // we don't have our process killed before that.  We now know
-                    // there is pending work; put another piece of work at the end
-                    // of the list to finish the broadcast, so we don't block this
-                    // thread (which may be the main thread) to have it finished.
-                    //
-                    // Note that we don't need to use QueuedWork.addFinisher() with the
-                    // runnable, since we know the AM is waiting for us until the
-                    // executor gets to it.
-                    QueuedWork.queue(new Runnable() {
-                        @Override public void run() {
-                            if (ActivityThread.DEBUG_BROADCAST) Slog.i(ActivityThread.TAG,
-                                    "Finishing broadcast after work to component " + mToken);
-                            sendFinished(mgr);
-                        }
-                    }, false);
-                } else {
-                    if (ActivityThread.DEBUG_BROADCAST) Slog.i(ActivityThread.TAG,
-                            "Finishing broadcast to component " + mToken);
-                    sendFinished(mgr);
-                }
-            } else {
-                if (ActivityThread.DEBUG_BROADCAST) Slog.i(ActivityThread.TAG,
-                        "Finishing broadcast to " + mToken);
-                final IActivityManager mgr = ActivityManager.getService();
-                sendFinished(mgr);
-            }
+            mFinishController.finishReceiver(this);
         }
 
         @Hide

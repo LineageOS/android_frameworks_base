@@ -74,8 +74,7 @@ const ResTable_entry* TypeVariant::iterator::operator*() const {
             + dtohl(type->header.size);
     const uint32_t* const entryIndices = reinterpret_cast<const uint32_t*>(
             reinterpret_cast<uintptr_t>(type) + dtohs(type->header.headerSize));
-    const size_t indexSize = type->flags & ResTable_type::FLAG_OFFSET16 ?
-                                    sizeof(uint16_t) : sizeof(uint32_t);
+    const size_t indexSize = type_offset_size(type->flags);
     if (reinterpret_cast<uintptr_t>(entryIndices) + (indexSize * entryCount) > containerEnd) {
         ALOGE("Type's entry indices extend beyond its boundaries");
         return nullptr;

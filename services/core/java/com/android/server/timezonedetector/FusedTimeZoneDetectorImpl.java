@@ -296,10 +296,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
             return;
         }
 
-        if (Flags.enableTimeZoneTransitionTelemetryLogging()
-                || Flags.enablePermanentTimeZoneCorrectnessTelemetryLogging()) {
-            mTelemetry.onTelephonyTimeZoneSuggestion(suggestion.suggestion());
-        }
+        mTelemetry.onTelephonyTimeZoneSuggestion(suggestion.suggestion());
 
         mValidTelephonyUpdates++;
 
@@ -335,10 +332,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
         mValidLocationUpdates++;
         List<String> newZoneIds = event.getSuggestion().getZoneIds();
 
-        if (Flags.enableTimeZoneTransitionTelemetryLogging()
-                || Flags.enablePermanentTimeZoneCorrectnessTelemetryLogging()) {
-            mTelemetry.onGeolocationTimeZoneSuggestion(event.getSuggestion());
-        }
+        mTelemetry.onGeolocationTimeZoneSuggestion(event.getSuggestion());
 
         synchronized (this) {
             if (mCurrentFusedSignals == null) {
@@ -651,10 +645,7 @@ public final class FusedTimeZoneDetectorImpl implements FusedTimeZoneDetector {
             return;
         }
         String cause = "Found good suggestion from " + source;
-        if (Flags.enableTimeZoneTransitionTelemetryLogging()
-                || Flags.enablePermanentTimeZoneCorrectnessTelemetryLogging()) {
-            mTelemetry.onFusedTimeZoneChanged(fusedSignals.getTimeZoneId());
-        }
+        mTelemetry.onFusedTimeZoneChanged(fusedSignals.getTimeZoneId());
         mTimeZoneSetter.setDeviceTimeZoneIfRequired(
                 fusedSignals.getTimeZoneId(), cause, ORIGIN_FUSED);
     }

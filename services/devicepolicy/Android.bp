@@ -16,10 +16,12 @@ filegroup {
 
 java_library_static {
     name: "services.devicepolicy",
+    static_libs: [
+        "statslog-devicepolicy",
+    ],
     defaults: ["platform_service_defaults"],
     srcs: [
         ":services.devicepolicy-sources",
-        ":statslog-devicepolicy-java-gen",
     ],
     libs: [
         "services.contentrestriction",
@@ -32,10 +34,10 @@ java_library_static {
     ],
 }
 
-genrule {
-    name: "statslog-devicepolicy-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module devicepolicy" +
-        " --javaPackage com.android.server.devicepolicy --javaClass DevicePolicyStatsLog",
-    out: ["com/android/server/devicepolicy/DevicePolicyStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-devicepolicy",
+    module_name: "devicepolicy",
+    package_name: "com.android.server.devicepolicy",
+    class_name: "DevicePolicyStatsLog",
+    sdk_version: "system_current",
 }

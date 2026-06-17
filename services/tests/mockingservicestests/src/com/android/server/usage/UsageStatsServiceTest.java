@@ -60,9 +60,11 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.ParceledListSlice;
+import android.os.FileUtils;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
@@ -70,11 +72,13 @@ import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.SparseArray;
 
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 
+import java.io.File;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -91,6 +95,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.HashMap;
 
 @RunWith(AndroidJUnit4.class)
 public class UsageStatsServiceTest {
@@ -816,17 +821,7 @@ public class UsageStatsServiceTest {
         mockResults.add(new AppUsageDuration(TEST_PKG, 1000L, 0L, 1000L));
         when(mockUserService.queryAppUsageDuration(any())).thenReturn(mockResults);
 
-        Field userStateField = UsageStatsService.class.getDeclaredField("mUserState");
-        userStateField.setAccessible(true);
-        SparseArray<UserUsageStatsService> userState =
-                (SparseArray<UserUsageStatsService>) userStateField.get(mService);
-        userState.put(TEST_USER_ID, mockUserService);
-
-        Field unlockedStatesField = UsageStatsService.class.getDeclaredField("mUserUnlockedStates");
-        unlockedStatesField.setAccessible(true);
-        CopyOnWriteArraySet<Integer> unlockedStates =
-                (CopyOnWriteArraySet<Integer>) unlockedStatesField.get(mService);
-        unlockedStates.add(TEST_USER_ID);
+        mService.putUserUsageStatsServiceForTest(TEST_USER_ID, mockUserService);
 
         ParceledListSlice<AppUsageDuration> result =
                 mService.new BinderService()
@@ -845,8 +840,102 @@ public class UsageStatsServiceTest {
         assertEquals(1000L, appUsageDuration.getTotalUsageDurationMillis());
     }
 
-    private static class TestUsageEventListener implements
-            UsageStatsManagerInternal.UsageEventListener {
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    public void queryAppUsageDuration_appIsRunning_returnsPartialAppUsage() throws Exception {
+        final String testActivity = "com.android.test.TestActivity";
+        final int testInstanceId = 12345;
+        // Mock dependencies
+        mService.mPackageManagerInternal = mock(PackageManagerInternal.class);
+        when(mService.mPackageManagerInternal.getPackageUid(anyString(), anyInt(), anyInt()))
+                .thenReturn(12345);
+
+        // Setup UserUsageStatsService with a test directory
+        File testDir =
+                new File(
+                        InstrumentationRegistry.getInstrumentation()
+                                .getContext()
+                                .getCacheDir(),
+                        "test_usage_" + System.currentTimeMillis());
+        testDir.mkdirs();
+        try {
+            UserUsageStatsService userUsageStatsService =
+                    new UserUsageStatsService(mContext, TEST_USER_ID, testDir, mService);
+            userUsageStatsService.init(System.currentTimeMillis(), new HashMap<>(), true);
+
+            // Inject the real UserUsageStatsService into UsageStatsService
+            mService.putUserUsageStatsServiceForTest(TEST_USER_ID, userUsageStatsService);
+
+            long currentRealtime = System.currentTimeMillis();
+            long baseTime1 = currentRealtime - 10000;
+            long baseTime2 = currentRealtime - 5000;
+            long baseTime3 = currentRealtime - 2000;
+            IntervalStats dailyStats =
+                    userUsageStatsService.mCurrentStats[UsageStatsManager.INTERVAL_DAILY];
+            // Complete usage cycle (5000ms)
+            dailyStats.update(
+                    TEST_PKG,
+                    testActivity,
+                    baseTime1,
+                    UsageEvents.Event.ACTIVITY_RESUMED,
+                    testInstanceId);
+            dailyStats.update(
+                    TEST_PKG,
+                    testActivity,
+                    baseTime2,
+                    UsageEvents.Event.ACTIVITY_STOPPED,
+                    testInstanceId);
+            // Partial usage cycle (started 2000ms ago)
+            dailyStats.update(
+                    TEST_PKG,
+                    testActivity,
+                    baseTime3,
+                    UsageEvents.Event.ACTIVITY_RESUMED,
+                    testInstanceId);
+
+            long startTimeMillis = currentRealtime - TimeUnit.HOURS.toMillis(1);
+            long endTimeMillis = currentRealtime + TimeUnit.HOURS.toMillis(1);
+
+            long beforeQueryTime = System.currentTimeMillis();
+            List<AppUsageDuration> appUsageDurations =
+                    mService.queryAppUsageDuration(
+                            TEST_USER_ID,
+                            new AppUsageDurationQuery.Builder(
+                                            startTimeMillis,
+                                            endTimeMillis,
+                                            UsageStatsManager.INTERVAL_DAILY)
+                                    .build(),
+                            true);
+            long afterQueryTime = System.currentTimeMillis();
+
+            assertNotNull(appUsageDurations);
+            assertFalse(appUsageDurations.isEmpty());
+
+            AppUsageDuration appUsageDuration =
+                    appUsageDurations.stream()
+                            .filter(d -> TEST_PKG.equals(d.getPackageName()))
+                            .findFirst()
+                            .orElse(null);
+            assertNotNull(appUsageDuration);
+
+            long completedDurationMs = baseTime2 - baseTime1;
+            long minExpectedMs = completedDurationMs + (beforeQueryTime - baseTime3);
+            long maxExpectedMs = completedDurationMs + (afterQueryTime - baseTime3);
+            long durationMs = appUsageDuration.getTotalUsageDurationMillis();
+
+            assertTrue(
+                    "Usage duration " + durationMs + "ms should be >= " + minExpectedMs + "ms",
+                    durationMs >= minExpectedMs);
+            assertTrue(
+                    "Usage duration " + durationMs + "ms should be <= " + maxExpectedMs + "ms",
+                    durationMs <= maxExpectedMs);
+        } finally {
+            FileUtils.deleteContentsAndDir(testDir);
+        }
+    }
+
+    private static class TestUsageEventListener
+            implements UsageStatsManagerInternal.UsageEventListener {
         UsageEvents.Event mLastReceivedEvent;
         int mLastReceivedUserId;
         UsageEvents.Event mExpectedEvent;

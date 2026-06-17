@@ -69,7 +69,6 @@ import android.content.pm.SharedLibraryInfo;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.VersionedPackage;
-import android.content.pm.dex.DexMetadataHelper;
 import android.content.pm.dex.ISnapshotRuntimeProfileCallback;
 import android.content.pm.parsing.ApkLite;
 import android.content.pm.parsing.ApkLiteParseUtils;
@@ -4458,18 +4457,6 @@ class PackageManagerShellCommand extends ShellCommand {
         try {
             session = new PackageInstaller.Session(
                     mInterface.getPackageInstaller().openSession(sessionId));
-            if (!com.android.art.flags.Flags.artManagedInstallFilesValidationApi()
-                    && !session.isMultiPackage()
-                    && !session.isStaged()) {
-                // Validity check that all .dm files match an apk.
-                // (The installer does not support standalone .dm files and will not process them.)
-                try {
-                    DexMetadataHelper.validateDexPaths(session.getNames());
-                } catch (IllegalStateException | IOException e) {
-                    pw.println(
-                            "Warning [Could not validate the dex paths: " + e.getMessage() + "]");
-                }
-            }
             final LocalIntentReceiver receiver = new LocalIntentReceiver();
             session.commit(receiver.getIntentSender());
             if (!session.isStaged()) {

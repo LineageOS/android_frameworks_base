@@ -484,6 +484,14 @@
     <!-- A toast explaining how to adjust selfie position [CHAR LIMIT=NONE] -->
     <string name="screen_record_selfie_hint">Pinch, drag, and tap selfie to adjust</string>
 
+    <!-- Title of the tooltip prompting the user to drag and pinch the selfie camera preview. [CHAR LIMIT=NONE] -->
+    <string name="screen_record_tooltip_adjust_title">Drag and pinch to adjust</string>
+    <!-- Message of the tooltip prompting the user to drag and pinch the selfie camera preview. [CHAR LIMIT=NONE] -->
+    <string name="screen_record_tooltip_adjust_message">Drag to reposition and pinch to change the size of your selfie.</string>
+    <!-- Title of the tooltip prompting the user to tap the selfie camera preview to change shape. [CHAR LIMIT=NONE] -->
+    <string name="screen_record_tooltip_change_shape_title">Tap to change shape</string>
+    <!-- Message of the tooltip prompting the user to tap the selfie camera preview to change shape. [CHAR LIMIT=NONE] -->
+    <string name="screen_record_tooltip_change_shape_message">Tap your selfie to change its background shape.</string>
     <!-- Notification text displayed when screen capture is blocked by an IT admin. [CHAR LIMIT=100] -->
     <string name="screen_capture_blocked_by_admin">Screen capture is blocked by your IT admin</string>
     <!-- Button text for taking a fullscreen screenshot [CHAR LIMIT=50] -->

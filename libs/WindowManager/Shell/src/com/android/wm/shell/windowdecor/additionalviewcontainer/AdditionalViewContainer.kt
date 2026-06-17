@@ -29,4 +29,13 @@ abstract class AdditionalViewContainer internal constructor() {
 
     /** Reposition the view container using provided coordinates. */
     abstract fun setPosition(t: SurfaceControl.Transaction, x: Float, y: Float)
+
+    /** Reposition and resize the view container. */
+    abstract fun setPositionAndSize(
+        t: SurfaceControl.Transaction,
+        x: Float,
+        y: Float,
+        width: Int,
+        height: Int,
+    )
 }

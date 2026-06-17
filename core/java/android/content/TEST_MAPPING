@@ -9,6 +9,10 @@
       "file_patterns": ["(/|^)Context.java", "(/|^)ContextWrapper.java", "(/|^)ComponentCallbacksController.java"]
     },
     {
+      "name": "FrameworksCoreTests_android_content_broadcast",
+      "file_patterns": ["(/|^)BroadcastReceiver.java", "(/|^).*ReceiverFinishController.java"]
+    },
+    {
       "name": "CtsWindowManagerTestCases",
       "options": [
         {

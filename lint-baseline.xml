@@ -6823,17 +6823,6 @@
 
     <issue
         id="FlaggedApi"
-        message="Method `computeBounds()` is a flagged API and should be inside an `if (Flags.exactComputeBounds())` check (or annotate the surrounding method `computeBounds` with `@FlaggedApi(Flags.FLAG_EXACT_COMPUTE_BOUNDS) to transfer requirement to caller`)"
-        errorLine1="        computeBounds(bounds);"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="frameworks/base/graphics/java/android/graphics/Path.java"
-            line="310"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="FlaggedApi"
         message="Method `onOneTimePermissionSessionTimeout()` is a flagged API and should be inside an `if (Flags.deviceAwarePermissionApisEnabled())` check (or annotate the surrounding method `notifyOneTimePermissionSessionTimeout` with `@FlaggedApi(Flags.FLAG_DEVICE_AWARE_PERMISSION_APIS_ENABLED) to transfer requirement to caller`)"
         errorLine1="                onOneTimePermissionSessionTimeout(packageName, deviceId);"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">

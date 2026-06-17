@@ -59,7 +59,6 @@ import static android.Manifest.permission.SET_TIME_ZONE;
 import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIME;
 import static android.app.admin.DeviceAdminInfo.HEADLESS_DEVICE_OWNER_MODE_UNSUPPORTED;
 import static android.app.admin.flags.Flags.FLAG_CROSS_PROFILE_WIDGET_PROVIDER_BULK_APIS;
-import static android.app.admin.flags.Flags.FLAG_DEVICE_THEFT_API_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_ENABLE_NULLABLE_ADMIN_COMPONENT;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING;
@@ -8311,7 +8310,7 @@ public class DevicePolicyManager {
 
             if (android.security.Flags.enableDeviceCertificates()) {
                 KeymasterCertificateChain chain = mService.generateKeyPairWithScope(
-                        mContext.getPackageName(), algorithm, parcelableSpec,
+                        admin, mContext.getPackageName(), algorithm, parcelableSpec,
                         idAttestationFlags, scope);
                 success = true; // `generateKeyPairWithScope` throws exceptions in case of error
                 attestationChain.shallowCopyFrom(chain);
@@ -18498,7 +18497,6 @@ public class DevicePolicyManager {
      */
     @SystemApi
     @RequiresPermission(value = QUERY_DEVICE_STOLEN_STATE)
-    @FlaggedApi(FLAG_DEVICE_THEFT_API_ENABLED)
     public boolean isDevicePotentiallyStolen() {
         throwIfParentInstance("isDevicePotentiallyStolen");
         if (mService == null) {

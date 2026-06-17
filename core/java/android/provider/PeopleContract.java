@@ -147,8 +147,7 @@ public final class PeopleContract {
      */
     public static final String QUERY_ARG_SELECTION_VALUE = "android:query-arg-selection-value";
 
-    @Hide
-    public static final String QUERY_ARG_DEPENDENCY_URI = "android:query-arg-dependency-uri";
+    @Hide public static final String QUERY_ARG_DEPENDENCY_URI = "android:query-arg-dependency-uri";
 
     /**
      * Creates a securely pre-authorized {@link PendingIntent} that can be used by client
@@ -382,6 +381,25 @@ public final class PeopleContract {
             refreshBundle.putParcelableArrayList(PeopleContract.QUERY_ARG_QUERIES, queries);
             return context.getContentResolver()
                     .refresh(AUTHORITY_URI, refreshBundle, cancellationSignal);
+        }
+
+        /**
+         * Requests the system to warm up caches and prefetch directory data.
+         *
+         * <p>People Directory apps should call this after the app is ready to be queried for data
+         * (e.g. after user sign-in), or after a major sync to inform the system it should begin
+         * prefetching data for caching. Calling this API does not guarantee cache refresh in all
+         * cases. To save resources, the People Provider can schedule or even reject cache rebuilds.
+         * Providers should use this API very selectively, and depend on the {@link #notifyChange}
+         * API to inform the system about specific updates to persons or groups data.
+         *
+         * @param context The context.
+         * @param cancellationSignal A signal to cancel the operation.
+         * @return True if the request was successful, false otherwise.
+         */
+        public static boolean requestRefresh(
+                @NonNull Context context, @Nullable CancellationSignal cancellationSignal) {
+            return context.getContentResolver().refresh(AUTHORITY_URI, null, cancellationSignal);
         }
     }
 

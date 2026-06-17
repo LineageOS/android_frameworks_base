@@ -4153,6 +4153,7 @@ package android.view {
     method @Nullable public String getUniqueId();
     method @Nullable public android.view.Display.Mode getUserPreferredDisplayMode();
     method public boolean hasAccess(int);
+    method public boolean isRefreshRateAllowedByPolicy(float);
     method @RequiresPermission(android.Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE) public void setUserPreferredDisplayMode(@NonNull android.view.Display.Mode);
     field @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 32768; // 0x8000
     field public static final int FLAG_ALWAYS_UNLOCKED = 512; // 0x200

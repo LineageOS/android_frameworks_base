@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"అతివ్యాప్తి #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", సురక్షితం"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"కొంత సురక్షితమైన కంటెంట్‌ను మీ డిస్‌ప్లేలో చూపడం సాధ్యం కాదు"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"నమూనాను మర్చిపోయాను"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"ఆకృతి తప్పు (రాంగ్ ప్యాటర్న్)"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"పాస్‌వర్డ్ తప్పు"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"ఈ యాప్, యాప్ లాక్‌తో సురక్షితం చేయబడింది"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"ఈ డిస్‌ప్లేలో యాప్‌ను యాక్సెస్ చేయడానికి, ముందుగా మీ ఇతర డివైజ్‌లో అది మీరేనని వెరిఫై చేయండి"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాప్ లాక్‌ను జోడించాలా?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"మీ సెక్యూరిటీ కోసం, మీ PINతో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"మీ సెక్యూరిటీ కోసం, మీ ప్యాటర్న్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"మీ సెక్యూరిటీ కోసం, మీ పాస్‌వర్డ్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్ లేదా మీ PINతో, మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్ లేదా మీ ప్యాటర్న్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్ లేదా మీ పాస్‌వర్డ్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"మీ సెక్యూరిటీ కోసం, ఫేస్ అన్‌లాక్ లేదా మీ PINతో, మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"మీ సెక్యూరిటీ కోసం, ఫేస్ అన్‌లాక్ లేదా మీ ప్యాటర్న్‌తో, మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"మీ సెక్యూరిటీ కోసం, ఫేస్ అన్‌లాక్ లేదా మీ పాస్‌వర్డ్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్, ఫేస్ అన్‌లాక్ లేదా మీ PINతో, మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్, ఫేస్ అన్‌లాక్ లేదా మీ ప్యాటర్న్‌(ఆకృతి)తో, మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"మీ సెక్యూరిటీ కోసం, వేలిముద్ర అన్‌లాక్, ఫేస్ అన్‌లాక్ లేదా మీ పాస్‌వర్డ్‌తో మీరు మాత్రమే ఈ యాప్‌ను యాక్సెస్ చేయగలరు"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"యాప్ లాక్‌తో"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"నోటిఫికేషన్ కంటెంట్ దాచబడుతుంది"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"విడ్జెట్‌లు, షార్ట్‌కట్‌లు తీసివేయబడతాయి"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"మీ ఫైల్స్‌కు యాక్సెస్ ఉన్న యాప్‌లు"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"అన్నింటినీ చూడండి"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"కొనసాగించండి"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"వర్క్ యాప్స్ అన్‌పాజ్ చేయాలా?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"అన్‌పాజ్ చేయండి"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"ఎమర్జెన్సీ"</string>
@@ -2750,12 +2741,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> ప్రస్తుతానికి తీసివేయబడింది"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> ఇప్పుడు అందుబాటులో ఉంది"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"యాప్ పాజ్ చేయబడింది"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"ఈ డివైజ్‌లో <xliff:g id="APP_NAME">%1$s</xliff:g> కోసం ఈరోజు కేటాయించిన సమయ పరిమితి ముగిసింది. ఈ పరిమితిని మీ తల్లి/తండ్రి సెట్ చేశారు, రేపు మళ్లీ ప్రారంభమవుతుంది."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"యాప్‌లపై పరిమితులను చూడండి"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ఇతరులకు ప్రసారం చేయండి"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"డ్రాగ్ చేయగలిగే డివైడర్"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"దీనిని టాప్ యాప్ కంట్రోల్ చేస్తోంది కాబట్టి బ్రైట్‌నెస్‌ను సర్దుబాటు చేయడం సాధ్యం కాదు"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"విమానం మోడ్ సింక్ అయింది"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"విమానం మోడ్"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"విమానం మోడ్ ఇప్పుడు మీ ఫోన్, వాచ్ అంతటా సింక్ అవుతుంది.\n\nమీ వాచ్, ఫోన్ సెట్టింగ్‌లలో మోడ్ సింక్ ప్రాధాన్యతలను మేనేజ్ చేయండి."</string>

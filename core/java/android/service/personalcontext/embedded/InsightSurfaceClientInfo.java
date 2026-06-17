@@ -24,6 +24,7 @@ import android.annotation.StyleRes;
 import android.annotation.SystemApi;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.os.DeadObjectException;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
@@ -280,6 +281,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
             @NonNull IInsightSurfaceSession session) {
         try {
             mClient.onSurfaceCreated(surfacePackage, session);
+        } catch (DeadObjectException e) {
+            Log.w(TAG, "Client died while creating SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error creating SurfacePackage", e);
             throw e.rethrowFromSystemServer();
@@ -295,6 +298,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     public void onSurfaceUpdated(@NonNull SurfaceControlViewHost.SurfacePackage surfacePackage) {
         try {
             mClient.onSurfaceUpdated(surfacePackage);
+        } catch (DeadObjectException e) {
+            Log.w(TAG, "Client died while updating SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error updating SurfacePackage", e);
             throw e.rethrowFromSystemServer();
@@ -310,6 +315,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     public void onSurfaceReleased(@NonNull SurfaceControlViewHost.SurfacePackage surfacePackage) {
         try {
             mClient.onSurfaceReleased(surfacePackage);
+        } catch (DeadObjectException e) {
+            Log.w(TAG, "Client died while releasing SurfacePackage", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error releasing SurfacePackage", e);
             throw e.rethrowFromSystemServer();
@@ -353,6 +360,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     public void onReceiveInsight(@NonNull ContextInsight insight) {
         try {
             mClient.onReceiveInsight(new ContextInsightWrapper(insight.copyWithoutHints()));
+        } catch (DeadObjectException e) {
+            Log.w(TAG, "Client died while sending insight to client", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error sending insight to client", e);
             throw e.rethrowFromSystemServer();
@@ -369,6 +378,8 @@ public final class InsightSurfaceClientInfo implements Parcelable {
     public void onSizeChanged(int width, int height) {
         try {
             mClient.onSizeChanged(width, height);
+        } catch (DeadObjectException e) {
+            Log.w(TAG, "Client died while sending size change to client", e);
         } catch (RemoteException e) {
             Log.e(TAG, "Error sending insight to client", e);
             throw e.rethrowFromSystemServer();

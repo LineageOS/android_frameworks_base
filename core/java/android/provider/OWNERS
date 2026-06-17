@@ -4,6 +4,7 @@ per-file *SimPhonebook* = file:/telephony/OWNERS
 
 per-file *CallLog* = file:platform/packages/providers/ContactsProvider:/OWNERS
 per-file *Contacts* = file:platform/packages/providers/ContactsProvider:/OWNERS
+per-file *People* = file:platform/packages/providers/ContactsProvider:/OWNERS
 per-file *Voicemail* = file:platform/packages/providers/ContactsProvider:/OWNERS
 
 per-file *Calendar* = file:platform/packages/providers/CalendarProvider:/OWNERS

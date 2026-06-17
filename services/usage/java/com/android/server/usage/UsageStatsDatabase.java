@@ -38,6 +38,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.IndentingPrintWriter;
 
+import com.android.internal.util.Preconditions;
 import libcore.io.IoUtils;
 
 import java.io.BufferedReader;
@@ -110,6 +111,9 @@ public class UsageStatsDatabase {
     // Should be false, except when testing new versions
     static final boolean KEEP_BACKUP_DIR = false;
 
+    /** Default number of days to keep daily stats. */
+    public static final int DEFAULT_DAILY_STAT_RETENTION_DAYS = 10;
+
     private static final String TAG = "UsageStatsDatabase";
     private static final boolean DEBUG = UsageStatsService.DEBUG;
     private static final String BAK_SUFFIX = ".bak";
@@ -134,6 +138,8 @@ public class UsageStatsDatabase {
     private boolean mFirstUpdate;
     private boolean mNewUpdate;
     private boolean mUpgradePerformed;
+    @GuardedBy("mLock")
+    private int mDailyRetentionDays = DEFAULT_DAILY_STAT_RETENTION_DAYS;
 
     // The obfuscated packages to tokens mappings file
     private final File mPackageMappingsFile;
@@ -165,6 +171,16 @@ public class UsageStatsDatabase {
 
     public UsageStatsDatabase(File dir) {
         this(dir, DEFAULT_CURRENT_VERSION);
+    }
+
+    /**
+     * Sets the number of days to keep daily stats.
+     */
+    public void setDailyRetentionDays(int days) {
+        synchronized (mLock) {
+            Preconditions.checkArgument(days > 0, "Retention days must be positive.");
+            mDailyRetentionDays = days;
+        }
     }
 
     /**
@@ -821,6 +837,29 @@ public class UsageStatsDatabase {
          * is returned, then combine will no longer be called.
          */
         boolean combine(IntervalStats stats, boolean mutable, List<T> accumulatedResult);
+
+        /**
+         * Implementations should extract interesting information from <code>stats</code> and add it
+         * to the <code>accumulatedResult</code> list.
+         *
+         * <p>If the <code>stats</code> object is mutable, <code>mutable</code> will be true, which
+         * means you should make a copy of the data before adding it to the <code>accumulatedResult
+         * </code> list.
+         *
+         * @param stats The {@link IntervalStats} object selected.
+         * @param mutable Whether or not the data inside the stats object is mutable.
+         * @param accumulatedResult The list to which to add extracted data.
+         * @param queryTimeMillis The time at which the query was made, in milliseconds.
+         * @return Whether or not to continue providing new stats to this combiner. If {@code false}
+         *     is returned, then combine will no longer be called.
+         */
+        default boolean combine(
+                IntervalStats stats,
+                boolean mutable,
+                List<T> accumulatedResult,
+                long queryTimeMillis) {
+            return combine(stats, mutable, accumulatedResult);
+        }
     }
 
     /**
@@ -945,9 +984,9 @@ public class UsageStatsDatabase {
             pruneFilesOlderThan(mIntervalDirs[UsageStatsManager.INTERVAL_WEEKLY],
                     mCal.getTimeInMillis());
 
-            // prune all files older than 10 days in the weekly directory
+            // prune all files older than defined days in the daily directory
             mCal.setTimeInMillis(currentTimeMillis);
-            mCal.addDays(-10);
+            mCal.addDays(-mDailyRetentionDays);
             pruneFilesOlderThan(mIntervalDirs[UsageStatsManager.INTERVAL_DAILY],
                     mCal.getTimeInMillis());
 
@@ -1011,6 +1050,13 @@ public class UsageStatsDatabase {
                     }
                 }
             }
+        }
+    }
+
+    @VisibleForTesting
+    int getDailyStatRetentionDays() {
+        synchronized (mLock) {
+            return mDailyRetentionDays;
         }
     }
 

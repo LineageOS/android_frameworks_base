@@ -91,6 +91,7 @@ public abstract class ContextInsight {
                 INSIGHT_TYPE_HINT_INVALIDATION,
                 INSIGHT_TYPE_LIST,
                 INSIGHT_TYPE_MAP,
+                INSIGHT_TYPE_NO_RESULT,
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InsightType {}
@@ -122,6 +123,9 @@ public abstract class ContextInsight {
 
     /** Type identifier for {@link MapInsight}. */
     static final int INSIGHT_TYPE_MAP = 7;
+
+    /** Type identifier for {@link NoResultInsight}. */
+    static final int INSIGHT_TYPE_NO_RESULT = 8;
 
     /**
      * Object returned when there is an unparcelling error.
@@ -407,6 +411,7 @@ public abstract class ContextInsight {
                         constructorParams, data);
                 case INSIGHT_TYPE_LIST -> new ListInsight(constructorParams, data);
                 case INSIGHT_TYPE_MAP -> new MapInsight(constructorParams, data);
+                case INSIGHT_TYPE_NO_RESULT -> new NoResultInsight(constructorParams, data);
                 default -> ERROR_INSIGHT;
             };
         } catch (Exception e) {

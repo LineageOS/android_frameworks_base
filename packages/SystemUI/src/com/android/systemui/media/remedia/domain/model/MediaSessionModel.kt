@@ -20,6 +20,7 @@ import androidx.compose.runtime.Stable
 import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -36,9 +37,7 @@ interface MediaSessionModel {
 
     val appName: String
 
-    val appIcon: Icon
-
-    val shouldTintAppIcon: Boolean
+    val appIconModel: MediaAppIconModel
 
     val background: Icon?
 

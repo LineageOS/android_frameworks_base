@@ -1245,7 +1245,8 @@ public class RecentsTransitionHandler implements Transitions.TransitionHandler,
                     // when they are collapsing. Bubbles handle their own transition and can't be
                     // merged.
                     refuseMerge(startT,
-                            () -> cancel("task #" + taskInfo.taskId + " is bubble") /* action */);
+                            () -> cancel(/* toHome= */ true, /* withScreenshots= */ true,
+                                    "task #" + taskInfo.taskId + " is bubble"));
                     return;
                 }
                 if (taskInfo != null

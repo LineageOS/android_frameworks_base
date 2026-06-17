@@ -17,9 +17,16 @@ package android.platform.test.ravenwood;
 
 import android.util.Log;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.LoggingPrintStream;
+import com.android.ravenwood.RavenwoodRuntimeNative;
 
+import java.io.BufferedOutputStream;
+import java.io.FileDescriptor;
 import java.io.PrintStream;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Manages log output.
@@ -30,8 +37,45 @@ public class RavenwoodLogManager {
     private RavenwoodLogManager() {
     }
 
-    private static final PrintStream sRawOut = RavenwoodDriver.sRawStdOut;
+    /**
+     * Actual log output stream.
+     * RavenwoodDriver.sRawStdOut is stdout. We enable buffering so that we can control
+     * exact flush timing.
+     */
+    private static final PrintStream sLogOut = createBuffered(RavenwoodDriver.sRawStdOut);
 
+    private static final Object sLock = new Object();
+
+    @GuardedBy("sLock")
+    private static boolean sIsLogDirty = false;
+
+    @GuardedBy("sLock")
+    private static ScheduledExecutorService sFlusherExecutor = null;
+
+    private static void maybeStartFlusherThread() {
+        synchronized (sLock) {
+            if (sFlusherExecutor == null) {
+                sFlusherExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
+                    Thread t = new Thread(runnable, "RavenwoodLogFlusher");
+                    t.setDaemon(true);
+                    return t;
+                });
+                sFlusherExecutor.scheduleWithFixedDelay(
+                        RavenwoodLogManager::flush, 5, 5, TimeUnit.SECONDS);
+            }
+        }
+    }
+
+    private static PrintStream createBuffered(PrintStream inner) {
+        return new PrintStream(
+                new BufferedOutputStream(inner, 64 * 1024),
+                false // Turns off auto-flush on newlines
+        );
+    }
+
+    /**
+     * Provides a PrintStream interface to logcat.s
+     */
     public static class RavenwoodLoggingPrintStream extends LoggingPrintStream {
         private final String mTag;
         private final int mLogLevel;
@@ -70,12 +114,70 @@ public class RavenwoodLogManager {
         return new RavenwoodLoggingPrintStream(tag, logLevel);
     }
 
+    private static volatile boolean sShouldAutoFlush = true; // Default to true
+
+    /**
+     * Refresh the auto flush decision.
+     * <p>
+     * This must be called after native code initialization (redirection of FD 1) is complete,
+     * so that we can accurately detect if the final output is a TTY. This also makes sure
+     * we can use isatty(), which requires the native code to be loaded.
+     */
+    public static void refreshShouldAutoFlush() {
+        try {
+            var env = RavenwoodEnvironment.getInstance();
+            int mode = env.getLogFlushMode();
+            if (mode == 0) {
+                sShouldAutoFlush = false;
+            } else if (mode == 2) {
+                sShouldAutoFlush = true;
+            } else {
+                // Mode 1 (auto)
+                if (env.isInAgent()) {
+                    sShouldAutoFlush = false;
+                } else {
+                    // Now we can use JNI because native is initialized when this is called.
+                    sShouldAutoFlush = RavenwoodRuntimeNative.isatty(FileDescriptor.out);
+                }
+            }
+        } catch (Throwable e) {
+            // If anything fails (e.g. env not ready), default to true
+            sShouldAutoFlush = true;
+        }
+        if (!sShouldAutoFlush) {
+            printRawString("***Log buffering is enabled***"
+                    + " Run with $RAVENWOOD_LOG_FLUSH_MODE=2 to force flushing\n");
+            flush();
+
+            maybeStartFlusherThread();
+        }
+    }
+
     /**
      * Print a raw string on stdout.
      */
     public static void printRawString(String message) {
-        var out = sRawOut;
-        out.print(message);
-        out.flush();
+        synchronized (sLock) {
+            var out = sLogOut;
+            out.print(message);
+            if (sShouldAutoFlush) {
+                out.flush();
+                sIsLogDirty = false;
+            } else {
+                sIsLogDirty = true;
+            }
+        }
+    }
+
+    /**
+     * Flush log stream, if dirty.
+     */
+    public static void flush() {
+        synchronized (sLock) {
+            if (sIsLogDirty) {
+                sLogOut.flush();
+                sIsLogDirty = false;
+            }
+        }
     }
 }

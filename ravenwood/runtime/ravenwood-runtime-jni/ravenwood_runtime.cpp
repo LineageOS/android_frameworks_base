@@ -221,6 +221,11 @@ static jint Linux_gettid(JNIEnv* env, jobject) {
     return syscall(__NR_gettid);
 }
 
+static jboolean nIsatty(JNIEnv*, jclass, jint fd) {
+    return isatty(fd) == 1;
+}
+
+
 // ---- Initialization ----
 
 class RavenwoodRuntime : public android::AndroidRuntime {
@@ -279,7 +284,9 @@ static const JNINativeMethod sNativeMethods[] =
     { "setenv", "(Ljava/lang/String;Ljava/lang/String;Z)V", (void*)Linux_setenv },
     { "getpid", "()I", (void*)Linux_getpid },
     { "gettid", "()I", (void*)Linux_gettid },
+    { "nIsatty", "(I)Z", (void*)nIsatty },
 };
+
 
 static const JNINativeMethod sLoaderMethods[] =
 {

@@ -762,7 +762,7 @@ constructor(
             toAodEndStateTransitionViewModel.lockscreenAlpha to "toAodEndState",
             toDozingEndStateTransitionViewModel.notificationAlpha to "toDozingEndState",
             if (SceneContainerFlag.isEnabled) {
-                dozingToGoneTransitionViewModel.lockscreenAlpha(viewState)
+                dozingToGoneTransitionViewModel.notificationsAlpha(viewState)
             } else {
                 emptyFlow()
             } to "dozingToGone",

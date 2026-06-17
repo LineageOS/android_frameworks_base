@@ -373,11 +373,12 @@ public class RavenwoodSystemServer {
                             yield WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
                         }
                         case "relayout", "relayout2" -> {
-                            boolean isRelayout2 = method.getName().equals("relayout2");
-                            int resIdx = isRelayout2 ? 9 : 8;
+                            // Fixed ClassCastException for RavenwoodUiTest_exp.
+                            // WindowRelayoutResult is at index 9, SurfaceControl is at index 8.
+                            int resIdx = 9;
                             fillWindowRelayoutResult((WindowRelayoutResult) args[resIdx],
                                     (int) args[2], (int) args[3]);
-                            if (isRelayout2 && args[8] != null) {
+                            if (args[8] != null) {
                                 SurfaceControl_ravenwood.setNativeObject(
                                         (SurfaceControl) args[8], 1);
                             }

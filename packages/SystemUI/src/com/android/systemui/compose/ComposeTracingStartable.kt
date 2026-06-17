@@ -20,6 +20,8 @@ package com.android.systemui.compose
 
 import android.util.Log
 import androidx.compose.runtime.InternalComposeTracingApi
+import com.android.compose.tracing.CompositionSlicesTracing
+import com.android.compose.tracing.RecompositionCauseTracing
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.flags.SystemPropertiesHelper

@@ -207,14 +207,6 @@ public class PackageStateMutator {
         }
 
         @Override
-        public PackageStateWrite setLastPackageUsageTime(int reason, long timeInMillis) {
-            if (mState != null) {
-                mState.getTransientState().setLastPackageUsageTimeInMills(reason, timeInMillis);
-            }
-            return this;
-        }
-
-        @Override
         public PackageStateWrite setHiddenUntilInstalled(boolean value) {
             if (mState != null) {
                 mState.getTransientState().setHiddenUntilInstalled(value);

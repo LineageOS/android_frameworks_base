@@ -13,7 +13,6 @@ filegroup {
     srcs: [
         "**/*.java",
         "**/*.aidl",
-        ":statslog-telephony-java-gen",
     ],
     visibility: ["//frameworks/base"],
 }
@@ -26,10 +25,10 @@ filegroup {
     visibility: ["//cts/tests/tests/telephony/current"],
 }
 
-genrule {
-    name: "statslog-telephony-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module telephony" +
-        " --javaPackage com.android.internal.telephony --javaClass TelephonyStatsLog",
-    out: ["com/android/internal/telephony/TelephonyStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-telephony",
+    module_name: "telephony",
+    package_name: "com.android.internal.telephony",
+    class_name: "TelephonyStatsLog",
+    sdk_version: "system_current",
 }

@@ -922,10 +922,6 @@ public class BroadcastQueueTest extends BaseBroadcastQueueTest {
             verify(receiverApp, atLeastOnce()).addPackage(eq(receiverApp.info.packageName),
                     anyLong(), any());
 
-            // Confirm that we've reported package as being used
-            verify(mAms, atLeastOnce()).notifyPackageUse(eq(receiverApp.info.packageName),
-                    eq(PackageManager.NOTIFY_PACKAGE_USE_BROADCAST_RECEIVER));
-
             // Confirm that we unstopped manifest receivers
             verify(mAms.mPackageManagerInt, atLeastOnce()).notifyComponentUsed(
                     eq(receiverApp.info.packageName), eq(USER_SYSTEM),

@@ -21,6 +21,7 @@ import android.app.ActivityManager.TaskDescription
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.res.Configuration
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManager
@@ -42,6 +43,7 @@ import com.android.testing.wm.util.MockToken
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestHandler
 import com.android.wm.shell.TestShellExecutor
@@ -63,6 +65,7 @@ import com.android.wm.shell.windowdecor.caption.CaptionController
 import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
 import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
+import java.util.Optional
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -255,7 +258,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { true },
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
@@ -275,7 +278,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
@@ -299,7 +302,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
@@ -332,7 +335,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decorationWithHoverTrue =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { true },
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         assertTrue(
@@ -343,7 +346,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decorationWithHoverFalse =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         assertTrue(
@@ -369,7 +372,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decorationWithHoverTrue =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { true },
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         assertTrue(
@@ -380,7 +383,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decorationWithHoverFalse =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         assertFalse(
@@ -403,7 +406,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { true },
+                statusBarHoverPositionProvider = { Optional.of(PointF(0f, 0f)) },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
         // Verify the resulting state of the caption controller reflects the resolver
@@ -762,7 +765,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
@@ -805,7 +808,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration =
             setUpWindowDecoration(
                 task,
-                statusBarHoverResolver = { false },
+                statusBarHoverPositionProvider = { Optional.empty() },
                 rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
             )
 
@@ -893,7 +896,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     private fun setUpWindowDecoration(
         taskInfo: RunningTaskInfo,
-        statusBarHoverResolver: (Int) -> Boolean = { false },
+        statusBarHoverPositionProvider: (Int) -> Optional<PointF> = { Optional.empty() },
         rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
     ): DefaultWindowDecoration {
         val wrappedDecoration =
@@ -914,7 +917,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
                     captionVisibilityHelper = mockCaptionVisibilityHelper,
                     windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
                     recentsTransitionStateTracker = mockRecentsTransitionStateTracker,
-                    statusBarHoverResolver = statusBarHoverResolver,
+                    statusBarHoverPositionProvider = statusBarHoverPositionProvider,
                     rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
                 )
                 .also {
@@ -1112,6 +1115,133 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val decoration = setUpWindowDecoration(task)
         val relayoutParams = decoration.getRelayoutParams(task)
         assertNotNull(relayoutParams)
+    }
+
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun isTaskAndStatusBarHovered_insideHorizontalBounds_returnsTrue() {
+        val taskInfo = createFullscreenTask()
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
+
+        val position = PointF(500f, 0f)
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                position,
+                taskInfo,
+                mockDisplayController,
+            )
+
+        assertTrue(isHovered)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun isTaskAndStatusBarHovered_outsideHorizontalBounds_returnsFalse() {
+        val taskInfo = createFullscreenTask()
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
+
+        val position = PointF(1200f, 0f)
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                position,
+                taskInfo,
+                mockDisplayController,
+            )
+
+        assertFalse(isHovered)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun isTaskAndStatusBarHovered_nonTopTask_returnsFalse() {
+        val taskInfo = createFullscreenTask()
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 100, 1000, 1100)
+
+        val position = PointF(500f, 0f)
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                position,
+                taskInfo,
+                mockDisplayController,
+            )
+
+        assertFalse(isHovered)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun isTaskAndStatusBarHovered_nullPosition_returnsFalse() {
+        val taskInfo = createFullscreenTask()
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(null, taskInfo, mockDisplayController)
+
+        assertFalse(isHovered)
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER,
+    )
+    fun isTaskAndStatusBarHovered_usesOrganizerBounds() {
+        val staleTaskInfo = createFullscreenTask()
+        staleTaskInfo.configuration.windowConfiguration.bounds.set(0, 0, 1000, 1000)
+
+        val freshTaskInfo = createFullscreenTask().apply { taskId = staleTaskInfo.taskId }
+        freshTaskInfo.configuration.windowConfiguration.bounds.set(0, 0, 800, 1000)
+
+        val mockTaskOrganizer = mock<ShellTaskOrganizer>()
+        whenever(mockTaskOrganizer.getRunningTaskInfo(staleTaskInfo.taskId))
+            .thenReturn(freshTaskInfo)
+
+        val position = PointF(900f, 0f)
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                position,
+                staleTaskInfo,
+                mockDisplayController,
+                mockTaskOrganizer,
+            )
+
+        assertFalse(isHovered)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_POSITION_AWARE_STATUS_BAR_HOVER)
+    fun isTaskAndStatusBarHovered_flagDisabled_fallbackToLegacyBehavior() {
+        val taskInfo = createFullscreenTask()
+        // Task top is 100 (would return false if flag is enabled)
+        taskInfo.configuration.windowConfiguration.bounds.set(0, 100, 1000, 1100)
+
+        // Hover at X=1200 (outside horizontal, would return false if flag is enabled)
+        val position = PointF(1200f, 0f)
+
+        val isHovered =
+            DefaultWindowDecoration.isTaskAndStatusBarHovered(
+                position,
+                taskInfo,
+                mockDisplayController,
+            )
+
+        // Under legacy path, it just returns position != null (which is true!)
+        assertTrue(isHovered)
     }
 
     companion object {

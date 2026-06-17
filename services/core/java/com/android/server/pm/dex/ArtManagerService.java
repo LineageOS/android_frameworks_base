@@ -43,18 +43,13 @@ import android.util.Slog;
 import com.android.internal.os.BackgroundThread;
 import com.android.internal.os.RoSystemProperties;
 import com.android.internal.util.Preconditions;
-import com.android.server.LocalServices;
 import com.android.server.art.ArtManagerLocal;
 import com.android.server.pm.DexOptHelper;
 import com.android.server.pm.PackageManagerLocal;
 import com.android.server.pm.PackageManagerServiceUtils;
 
-import dalvik.system.DexFile;
-import dalvik.system.VMRuntime;
-
 import libcore.io.IoUtils;
 
-import java.io.FileNotFoundException;
 import java.util.Objects;
 
 /**

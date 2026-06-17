@@ -21,6 +21,7 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static com.android.server.wm.ActivityRecord.INVALID_PID;
 import static com.android.server.wm.ActivityTaskManagerService.getInputDispatchingTimeoutMillisLocked;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
+import static com.android.input.flags.Flags.enableAnrWarningCallbackInputDispatcher;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -148,7 +149,8 @@ class AnrController {
     void notifyPreWindowUnresponsive(@NonNull IBinder inputToken, @NonNull OptionalInt pid,
             int eventId, long elapsedDurationMs, long timeoutDurationMs) {
 
-        if (!Flags.enableInputDispatcherLongMethodTracing()) {
+        if (!Flags.enableInputDispatcherLongMethodTracing()
+                && !enableAnrWarningCallbackInputDispatcher()) {
             return;
         }
 
@@ -173,10 +175,24 @@ class AnrController {
                 return;
             }
         }
+
         FrameworkStatsLog.write(FrameworkStatsLog.HALF_ANR_OCCURRED, targetPid,
                 uid, remainingTimeMs);
-        LongMethodTracer.trigger(targetPid, (int) Math.max(LONG_METHOD_TRACING_DURATION_MS,
-                remainingTimeMs + LONG_METHOD_TRACING_BUFFER_MS));
+
+        if (Flags.enableInputDispatcherLongMethodTracing()) {
+            LongMethodTracer.trigger(targetPid, (int) Math.max(LONG_METHOD_TRACING_DURATION_MS,
+                    remainingTimeMs + LONG_METHOD_TRACING_BUFFER_MS));
+        }
+
+        if (enableAnrWarningCallbackInputDispatcher() && uid != Process.INVALID_UID) {
+            mService.mAmInternal.inputDispatchingTimedOutWarning(
+                    uid,
+                    eventId,
+                    AnrTypes.ANR_TYPE_INPUT_DISPATCH,
+                    elapsedDurationMs,
+                    timeoutDurationMs
+            );
+        }
     }
 
 
@@ -211,7 +227,7 @@ class AnrController {
             triggerTracingForActivity(activity, applicationHandle.name,
                     focusTargetToBlame, remainingTimeMs);
         }
-        if (activity.hasProcess()) {
+        if (enableAnrWarningCallbackInputDispatcher() && activity.hasProcess()) {
             mService.mAmInternal.inputDispatchingTimedOutWarning(
                     activity.getUid(),
                     eventId,

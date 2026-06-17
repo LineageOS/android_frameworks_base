@@ -72,6 +72,7 @@ import android.util.ArrayMap;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
 import com.android.server.SystemService;
 import com.android.server.contentcapture.ContentCaptureManagerInternal;
@@ -354,6 +355,7 @@ public class PersonalContextManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_PER_APP_SETTING_RESOURCE_DEFAULT)
     public void testIsPersonalContextModeEnabled_modeUnset_returnsDefault() {
         when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
                 .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
@@ -374,6 +376,30 @@ public class PersonalContextManagerServiceTest {
                 Settings.Secure.PERSONAL_CONTEXT_MODE_ENABLED_DEFAULT,
                 1,
                 USER_ID_1);
+
+        result = mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PER_APP_SETTING_RESOURCE_DEFAULT)
+    public void testIsPersonalContextModeEnabled_flagEnabled_returnsResourceDefault() {
+        when(mPackageManagerInternal.getPersonalContextMode(any(), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERSONAL_CONTEXT_MODE_UNSET);
+
+        // Resource value is false.
+        mContext.getOrCreateTestableResources()
+                .addOverride(R.bool.config_personalContextPerAppSettingDefault, false);
+
+        boolean result =
+                mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
+        assertThat(result).isFalse();
+
+        // Resource value is true.
+        mContext.getOrCreateTestableResources()
+                .addOverride(
+                        com.android.internal.R.bool.config_personalContextPerAppSettingDefault,
+                        true);
 
         result = mBinderService.isPersonalContextModeEnabled(mMetadataUser1, TEST_PACKAGE_NAME);
         assertThat(result).isTrue();

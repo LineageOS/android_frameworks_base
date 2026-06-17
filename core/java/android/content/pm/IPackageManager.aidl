@@ -549,13 +549,6 @@ interface IPackageManager {
     boolean hasSystemUidErrors();
 
     /**
-     * Notify the package manager that a package is going to be used and why.
-     *
-     * See PackageManager.NOTIFY_PACKAGE_USE_* for reasons.
-     */
-    oneway void notifyPackageUse(String packageName, int reason);
-
-    /**
      * Notify the package manager that a list of dex files have been loaded.
      *
      * @param loadingPackageName the name of the package who performs the load

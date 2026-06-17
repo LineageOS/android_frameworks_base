@@ -157,6 +157,7 @@ import com.android.compose.animation.Expandable
 import com.android.compose.animation.rememberExpandableController
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
+import com.android.compose.animation.scene.HighestZIndexContentPicker
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.TransitionBuilder
@@ -177,6 +178,7 @@ import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.singleton
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.media.remedia.shared.model.AppIconType
 import com.android.systemui.media.remedia.shared.model.MediaCardActionButtonLayout
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -204,6 +206,47 @@ private val LocalCardCoordinates = staticCompositionLocalOf<() -> LayoutCoordina
 
 private val DISABLED_ALPHA = 0.38f
 
+
+/**
+ * Renders media carousel inside a [ContentScope], enabling STL shared element transitions
+ * if the media heads up is active.
+ *
+ * This composable supports a multitude of presentation styles/layouts controlled by the
+ * [presentationStyle] parameter. If the card carousel can be swiped away to dismiss by the user,
+ * the [onDismissed] callback will be invoked when/if that happens.
+ */
+@Composable
+fun ContentScope.Media(
+    viewModelFactory: MediaViewModel.Factory,
+    presentationStyle: MediaPresentationStyle,
+    behavior: MediaUiBehavior,
+    onDismissed: () -> Unit,
+    modifier: Modifier = Modifier,
+    visible: () -> Boolean = { true },
+    mediaSquishiness: () -> Float = { 1f },
+    location: Media.Location,
+    expansion: () -> Float = { 0F },
+    canShowMediaSettings: () -> Boolean = { true },
+    elementKeyPrefix: String = "media",
+    cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
+) {
+    Media(
+        viewModelFactory = viewModelFactory,
+        presentationStyle = presentationStyle,
+        behavior = behavior,
+        onDismissed = onDismissed,
+        modifier = modifier,
+        visible = visible,
+        mediaSquishiness = mediaSquishiness,
+        location = location,
+        expansion = expansion,
+        canShowMediaSettings = canShowMediaSettings,
+        contentScope = this,
+        elementKeyPrefix = elementKeyPrefix,
+        cornerShape = cornerShape,
+    )
+}
+
 /**
  * Renders a media controls UI element.
  *
@@ -223,6 +266,8 @@ fun Media(
     location: Media.Location,
     expansion: () -> Float = { 0F },
     canShowMediaSettings: () -> Boolean = { true },
+    contentScope: ContentScope? = null,
+    elementKeyPrefix: String = "media",
     cornerShape: RoundedCornerShape = RoundedCornerShape(26.dp),
 ) {
     val context = LocalContext.current
@@ -252,6 +297,8 @@ fun Media(
         modifier = modifier,
         mediaSquishiness = mediaSquishiness,
         expansion = expansion,
+        contentScope = contentScope,
+        elementKeyPrefix = elementKeyPrefix,
         cornerShape = cornerShape,
     )
 }
@@ -273,6 +320,8 @@ private fun CardCarousel(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
+    contentScope: ContentScope?,
+    elementKeyPrefix: String,
     cornerShape: RoundedCornerShape,
 ) {
     AnimatedVisibility(
@@ -288,6 +337,8 @@ private fun CardCarousel(
             onDismissed = onDismissed,
             mediaSquishiness = mediaSquishiness,
             expansion = expansion,
+            contentScope = contentScope,
+            elementKeyPrefix = elementKeyPrefix,
             cornerShape = cornerShape,
         )
     }
@@ -302,6 +353,8 @@ private fun CardCarouselContent(
     modifier: Modifier = Modifier,
     mediaSquishiness: () -> Float,
     expansion: () -> Float,
+    contentScope: ContentScope?,
+    elementKeyPrefix: String,
     cornerShape: RoundedCornerShape,
 ) {
     val carouselState =
@@ -341,95 +394,123 @@ private fun CardCarouselContent(
         remember(behavior.isCarouselScrollFalseTouch) { mutableStateOf(false) }
     val isSwipingEnabled = behavior.isCarouselScrollingEnabled && !isFalseTouchDetected
 
-    Box(
-        modifier =
-            modifier
-                .pointerInput(behavior) {
-                    if (behavior.isCarouselScrollFalseTouch != null) {
-                        awaitEachGesture {
-                            awaitFirstDown(false, PointerEventPass.Initial)
-                            isFalseTouchDetected = behavior.isCarouselScrollFalseTouch.invoke()
-                        }
-                    }
-                }
-                .graphicsLayer {
-                    shape = cornerShape
-                    clip = true
-                }
-    ) {
-        @Composable
-        fun PagerContent() {
-            Box(modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL_SCROLLER)) {
-                HorizontalCenteredHeroCarousel(
-                    state = carouselState,
-                    modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL),
-                    userScrollEnabled = isSwipingEnabled,
-                    itemSpacing = 8.dp,
-                    minSmallItemWidth = 48.dp,
-                    maxSmallItemWidth = 48.dp,
-                    contentPadding = PaddingValues.Zero,
-                ) { pageIndex: Int ->
-                    if (behavior.isCarouselScrollingEnabled || pageIndex == 0) {
-                        if (Media.DEBUG) {
-                            Log.d(
-                                Media.TAG,
-                                "composing media card ${viewModel.cards[pageIndex].key}",
-                            )
-                        }
-                        val presentation =
-                            if (
-                                pageIndex == carouselState.currentItem ||
-                                    !behavior.isCarouselScrollingEnabled
-                            ) {
-                                presentationStyle
-                            } else {
-                                MediaPresentationStyle.Thumbnail
-                            }
-                        Card(
-                            mediaViewModel = viewModel,
-                            cardIndex = pageIndex,
-                            cardStyle = presentation,
-                            carouselStyle = presentationStyle,
-                            mediaSquishiness = mediaSquishiness,
-                            expansion = expansion,
-                            modifier =
-                                Modifier.maskClip(cornerShape)
-                                    .fillMaxWidth()
-                                    .sysuiResTag(MediaRes.MEDIA_CONTROLS),
-                            cornerShape = cornerShape,
-                        )
-                    }
-                }
-            }
-        }
+    val currentCard = viewModel.cards.getOrNull(viewModel.currentIndex)
 
-        if (behavior.isCarouselDismissible) {
-            Box(
-                modifier =
-                    Modifier.overscrollToDismiss(
-                        orientation = Orientation.Horizontal,
-                        enabled = isSwipingEnabled,
-                        onDismissed = onDismissed,
-                        dismissWithoutSlowing = true,
-                    )
-            ) {
-                PagerContent()
-            }
-        } else {
-            val overscrollEffect = rememberOffsetOverscrollEffect()
-            SwipeToReveal(
-                foregroundContent = { PagerContent() },
-                foregroundContentEffect = overscrollEffect,
-                revealedContent = { revealAmount ->
-                    RevealedContent(
-                        viewModel = viewModel.settingsButtonViewModel,
-                        revealAmount = revealAmount,
-                    )
-                },
-                isSwipingEnabled = isSwipingEnabled,
-                canShowRevealContent = { viewModel.canShowMediaSettings },
+    /**
+     * Physical anchor for STL shared element transitions.
+     * Used to wrap [carouselBox] with [contentScope.Element].
+     */
+    val elementKey: ElementKey? = remember(currentCard?.key, elementKeyPrefix) {
+        currentCard?.key?.let { cardKey ->
+            ElementKey(
+                debugName = "${elementKeyPrefix}_$cardKey",
+                identity = Pair(cardKey, elementKeyPrefix),
+                contentPicker = HighestZIndexContentPicker,
             )
         }
+    }
+
+    // Wrap the carousel container in lambda to customize contentScope wrapping.
+    val carouselBox = @Composable {
+        Box(
+            modifier =
+                modifier
+                    .pointerInput(behavior) {
+                        if (behavior.isCarouselScrollFalseTouch != null) {
+                            awaitEachGesture {
+                                awaitFirstDown(false, PointerEventPass.Initial)
+                                isFalseTouchDetected = behavior.isCarouselScrollFalseTouch.invoke()
+                            }
+                        }
+                    }
+                    .graphicsLayer {
+                        shape = cornerShape
+                        clip = true
+                    }
+        ) {
+            @Composable
+            fun PagerContent() {
+                Box(modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL_SCROLLER)) {
+                    HorizontalCenteredHeroCarousel(
+                        state = carouselState,
+                        modifier = Modifier.sysuiResTag(MediaRes.MEDIA_CAROUSEL),
+                        userScrollEnabled = isSwipingEnabled,
+                        itemSpacing = 8.dp,
+                        minSmallItemWidth = 48.dp,
+                        maxSmallItemWidth = 48.dp,
+                        contentPadding = PaddingValues.Zero,
+                    ) { pageIndex: Int ->
+                        if (behavior.isCarouselScrollingEnabled || pageIndex == 0) {
+                            if (Media.DEBUG) {
+                                Log.d(
+                                    Media.TAG,
+                                    "composing media card ${viewModel.cards[pageIndex].key}",
+                                )
+                            }
+                            val presentation =
+                                if (
+                                    pageIndex == carouselState.currentItem ||
+                                        !behavior.isCarouselScrollingEnabled
+                                ) {
+                                    presentationStyle
+                                } else {
+                                    MediaPresentationStyle.Thumbnail
+                                }
+
+                            Card(
+                                mediaViewModel = viewModel,
+                                cardIndex = pageIndex,
+                                cardStyle = presentation,
+                                carouselStyle = presentationStyle,
+                                mediaSquishiness = mediaSquishiness,
+                                expansion = expansion,
+                                modifier =
+                                    Modifier.maskClip(cornerShape)
+                                        .fillMaxWidth()
+                                        .sysuiResTag(MediaRes.MEDIA_CONTROLS),
+                                cornerShape = cornerShape,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (behavior.isCarouselDismissible) {
+                Box(
+                    modifier =
+                        Modifier.overscrollToDismiss(
+                            orientation = Orientation.Horizontal,
+                            enabled = isSwipingEnabled,
+                            onDismissed = onDismissed,
+                            dismissWithoutSlowing = true,
+                        )
+                ) {
+                    PagerContent()
+                }
+            } else {
+                val overscrollEffect = rememberOffsetOverscrollEffect()
+                SwipeToReveal(
+                    foregroundContent = { PagerContent() },
+                    foregroundContentEffect = overscrollEffect,
+                    revealedContent = { revealAmount ->
+                        RevealedContent(
+                            viewModel = viewModel.settingsButtonViewModel,
+                            revealAmount = revealAmount,
+                        )
+                    },
+                    isSwipingEnabled = isSwipingEnabled,
+                    canShowRevealContent = { viewModel.canShowMediaSettings },
+                )
+            }
+        }
+    }
+
+    if (Flags.umoHeadsUp() && contentScope != null && elementKey != null) {
+        contentScope.Element(key = elementKey, modifier = Modifier) {
+            carouselBox()
+        }
+    } else {
+        carouselBox()
     }
 
     LaunchedEffect(viewModel.scrollToFirst) {
@@ -1189,6 +1270,7 @@ private fun ContentScope.Navigation(
                                         // can decide whether to accept the next
                                         // onValueChangeFinished or reject it if the drag was overly
                                         // vertical.
+                                        val touchSlop = viewConfiguration.touchSlop
                                         awaitPointerEventScope {
                                             var down: PointerInputChange? = null
                                             while (true) {
@@ -1217,19 +1299,26 @@ private fun ContentScope.Navigation(
                                                         val change = event.changes.last()
 
                                                         if (change.id == down?.id) {
-                                                            if (!isDrag) {
-                                                                val thumbX =
-                                                                    size.width * currentProgress
-                                                                // Add some forgiveness to hit
-                                                                // target by 20dp radius
-                                                                isDragStartedOnThumb =
-                                                                    abs(down.position.x - thumbX) <
-                                                                        20.dp.toPx()
-                                                            }
-                                                            isDrag = true
-                                                            if (isDragStartedOnThumb) {
-                                                                sliderDragDelta.value =
-                                                                    change.position - down.position
+                                                            val dragDistance =
+                                                                (change.position - down.position)
+                                                                    .getDistance()
+                                                            if (dragDistance > touchSlop) {
+                                                                if (!isDrag) {
+                                                                    val thumbX =
+                                                                        size.width * currentProgress
+                                                                    // Add some forgiveness to hit
+                                                                    // target by 20dp radius
+                                                                    isDragStartedOnThumb =
+                                                                        abs(
+                                                                            down.position.x - thumbX
+                                                                        ) < 20.dp.toPx()
+                                                                }
+                                                                isDrag = true
+                                                                if (isDragStartedOnThumb) {
+                                                                    sliderDragDelta.value =
+                                                                        change.position -
+                                                                            down.position
+                                                                }
                                                             }
                                                         }
                                                     }
@@ -1541,13 +1630,15 @@ private fun ContentScope.AppIcon(
 ) {
     Element(key = Media.Elements.AppIcon, modifier = modifier) {
         Icon(
-            icon = viewModel.icon,
-            tint = if (viewModel.shouldTintIcon) tintColor else Color.Unspecified,
+            icon = viewModel.appIconModel.appIcon,
+            tint =
+                if (viewModel.appIconModel.type == AppIconType.COLORIZED) tintColor
+                else Color.Unspecified,
             modifier =
                 Modifier.align(Alignment.TopStart)
                     .padding(top = padding, start = padding)
                     .size(24.dp)
-                    .thenIf(!viewModel.shouldTintIcon) {
+                    .thenIf(viewModel.appIconModel.type == AppIconType.GRAYSCALE) {
                         Modifier.graphicsLayer {
                             this.colorFilter =
                                 ColorMatrixColorFilter(

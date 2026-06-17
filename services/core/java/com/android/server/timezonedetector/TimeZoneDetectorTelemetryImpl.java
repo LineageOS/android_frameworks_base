@@ -351,9 +351,6 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
             long lastTelephonySuggestionTimeMillis,
             long lastFusedTimeZoneChangeTimeMillis,
             TelephonyTimeZoneSuggestion telephonySuggestion) {
-        if (!Flags.enableTimeZoneTransitionTelemetryLogging()) {
-            return;
-        }
         String mcc = getMcc(telephonySuggestion);
         String mnc = getMnc(telephonySuggestion);
         boolean flipFlop =

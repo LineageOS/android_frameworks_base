@@ -2341,9 +2341,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
             }
         }
 
-        mService.notifyPackageUse(receiverPackageName,
-                PackageManager.NOTIFY_PACKAGE_USE_BROADCAST_RECEIVER);
-
         mService.mPackageManagerInt.notifyComponentUsed(
                 receiverPackageName, r.userId, r.callerPackage, r.toString());
     }

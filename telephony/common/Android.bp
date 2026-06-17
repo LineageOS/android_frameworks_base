@@ -11,7 +11,6 @@ filegroup {
     name: "framework-telephony-common-sources",
     srcs: [
         "**/*.java",
-        ":statslog-telephony-common-java-gen",
     ],
     visibility: [
         "//frameworks/base",
@@ -23,18 +22,17 @@ filegroup {
     name: "framework-mms-shared-srcs",
     visibility: [
         "//packages/apps/Bluetooth",
-	"//packages/modules/Bluetooth/android/app",
+        "//packages/modules/Bluetooth/android/app",
     ],
     srcs: [
         "com/google/android/mms/**/*.java",
     ],
 }
 
-genrule {
-    name: "statslog-telephony-common-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module telephony_common" +
-        " --javaPackage com.android.internal.telephony --javaClass TelephonyCommonStatsLog",
-    out: ["com/android/internal/telephony/TelephonyCommonStatsLog.java"],
-    visibility: ["//visibility:private"],
+java_stats_log_library {
+    name: "statslog-telephony-common",
+    module_name: "telephony_common",
+    package_name: "com.android.internal.telephony",
+    class_name: "TelephonyCommonStatsLog",
+    sdk_version: "system_current",
 }

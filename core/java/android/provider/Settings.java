@@ -11888,8 +11888,8 @@ public final class Settings {
 
         /**
          * Whether or not lskf recovery has been enabled.
-         * @hide
          */
+        @Hide
         public static final String LSKF_RECOVERY_ENABLED = "lskf_recovery_enabled";
 
         /**
@@ -12443,6 +12443,12 @@ public final class Settings {
         @Hide
         public static final String STATUS_BAR_AGENT_ICON_ENABLED = "status_bar_agent_icon_enabled";
 
+        /**
+         * Whether to show the mute icon in the Status Bar.
+         * Default is 1 (show setting).
+         */
+        @Hide
+        public static final String STATUS_BAR_SHOW_MUTE_ICON = "status_bar_show_mute_icon";
         /**
          * Specifies whether the web action API is enabled.
          */

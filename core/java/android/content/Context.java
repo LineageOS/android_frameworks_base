@@ -5228,6 +5228,17 @@ public abstract class Context {
     public static final String WALLPAPER_SERVICE = "wallpaper";
 
     /**
+     * Use with {@link #getSystemService(String)} to retrieve a
+     * {@link android.security.KeyChainManager} for managing KeyChain certificates and grants.
+     *
+     * @see #getSystemService(String)
+     * @see android.security.KeyChainManager
+     */
+    @SuppressLint("ServiceName")
+    @FlaggedApi(android.security.Flags.FLAG_ENABLE_DEVICE_CERTIFICATES)
+    public static final String KEYCHAIN_SERVICE = "keychain_manager";
+
+    /**
      * Use with {@link #getSystemService(String)} to retrieve a {@link android.os.VibratorManager}
      * for accessing the device vibrators, interacting with individual ones and playing synchronized
      * effects on multiple vibrators.

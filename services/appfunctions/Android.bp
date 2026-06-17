@@ -16,10 +16,12 @@ filegroup {
 
 java_library_static {
     name: "services.appfunctions",
+    static_libs: [
+        "statslog-appfunctions",
+    ],
     defaults: ["platform_service_defaults"],
     srcs: [
         ":services.appfunctions-sources",
-        ":statslog-appfunctions-java-gen",
         "java/**/*.logtags",
     ],
     libs: ["services.core"],
@@ -28,9 +30,11 @@ java_library_static {
     },
 }
 
-genrule {
-    name: "statslog-appfunctions-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module appfunctions --javaPackage com.android.server.appfunctions --javaClass AppFunctionsStatsLog --minApiLevel 35",
-    out: ["java/com/android/server/appfunctions/AppFunctionsStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-appfunctions",
+    module_name: "appfunctions",
+    package_name: "com.android.server.appfunctions",
+    class_name: "AppFunctionsStatsLog",
+    min_sdk_version: "35",
+    sdk_version: "system_current",
 }

@@ -47,9 +47,15 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastForEachIndexed
 import androidx.compose.ui.util.fastMap
+import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.FADE_THROUGH_THRESHOLD
+import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.PULSE_SCALE_BASE
+import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.PULSE_SCALE_TARGET
+import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.VISIBILITY_TARGET_CONTENT
+import com.android.systemui.common.ui.compose.EllipsizingRowDefaults.VISIBILITY_TARGET_OVERFLOW
 import kotlin.math.max
 import kotlinx.coroutines.launch
 
+// TODO(b/524308174): Swap for NotificationIconsEllipsizingRow
 /**
  * A row that lays out icons horizontally, collapsing non-fitting items into an animated overflow
  * indicator dot based on the specified [fillDirection].
@@ -357,22 +363,24 @@ private fun calculateDimensions(
     return Pair(totalWidth, maxHeight)
 }
 
-/** Represents the state where the original content is fully visible. */
-private const val VISIBILITY_TARGET_CONTENT = 1f
-/** Represents the state where the overflow indicator (dot) is fully visible. */
-private const val VISIBILITY_TARGET_OVERFLOW = 0f
+internal object EllipsizingRowDefaults {
+    /** Represents the state where the original content is fully visible. */
+    const val VISIBILITY_TARGET_CONTENT = 1f
+    /** Represents the state where the overflow indicator (dot) is fully visible. */
+    const val VISIBILITY_TARGET_OVERFLOW = 0f
 
-/**
- * The point in the visibility animation progress (0.0 to 1.0) where the fade-through animation
- * switches from fading out the icon (1.0 -> THRESHOLD) to fading in the indicator (THRESHOLD ->
- * 0.0).
- */
-private const val FADE_THROUGH_THRESHOLD = 0.5f
+    /**
+     * The point in the visibility animation progress (0.0 to 1.0) where the fade-through animation
+     * switches from fading out the icon (1.0 -> THRESHOLD) to fading in the indicator (THRESHOLD ->
+     * 0.0).
+     */
+    const val FADE_THROUGH_THRESHOLD = 0.5f
 
-/** The maximum scale factor applied during the pulse animation. */
-private const val PULSE_SCALE_TARGET = 1.5f
-/** The base scale factor when the pulse animation is idle. */
-private const val PULSE_SCALE_BASE = 1f
+    /** The maximum scale factor applied during the pulse animation. */
+    const val PULSE_SCALE_TARGET = 1.5f
+    /** The base scale factor when the pulse animation is idle. */
+    const val PULSE_SCALE_BASE = 1f
+}
 
 interface EllipsizingRowScope {
     fun item(key: Any? = null, content: @Composable () -> Unit)
@@ -546,7 +554,7 @@ private class OverflowAnimationNode(
 }
 
 /** Holds the result of the measurement pass in [EllipsizingRow]. */
-private data class MeasureResult(
+internal data class MeasureResult(
     /** The indices of the icons that should be displayed as-is. */
     val visibleIconIndices: List<Int>,
     /**
@@ -564,6 +572,6 @@ private data class MeasureResult(
  * to pulse the overflow indicator.
  */
 @Stable
-private class IconLayoutState {
+internal class IconLayoutState {
     var previousOverflowCount = 0
 }

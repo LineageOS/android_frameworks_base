@@ -923,7 +923,6 @@ public abstract class Connection extends Conferenceable {
      * Sent via {@link #sendConnectionEvent(String, Bundle)}.  The {@link Bundle} parameter is
      * expected to be null when this connection event is used.
      */
-    @FlaggedApi(Flags.FLAG_CALL_SEQUENCING_CALL_RESUME_FAILED)
     public static final String EVENT_CALL_RESUME_FAILED =
             "android.telecom.event.CALL_RESUME_FAILED";
 
@@ -960,7 +959,6 @@ public abstract class Connection extends Conferenceable {
      * Sent via {@link #sendConnectionEvent(String, Bundle)}. The {@link Bundle} parameter is
      * expected to be null when this connection event is used.
      */
-    @FlaggedApi(Flags.FLAG_REVERT_DISCONNECTING_DURING_MERGE)
     public static final String EVENT_DISCONNECT_FAILED = "android.telecom.event.DISCONNECT_FAILED";
 
     /**

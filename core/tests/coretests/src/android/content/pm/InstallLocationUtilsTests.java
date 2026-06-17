@@ -487,8 +487,6 @@ public class InstallLocationUtilsTests extends AndroidTestCase {
 
     public void testCalculateInstalledSize_monolithic_validApk() throws Exception {
         // This test covers the code path for monolithic installs (single APK).
-        // It's valid whether the 'alternativeForDexoptCleanup' flag is enabled or not,
-        // as both code paths should correctly sum the size of the base APK.
         final File apk = createTempFile("base.apk", 123);
         try {
             final PackageLite pkg = Mockito.mock(PackageLite.class);
@@ -513,8 +511,6 @@ public class InstallLocationUtilsTests extends AndroidTestCase {
         // This test verifies that if an APK path does not exist or is inaccessible,
         // its size is treated as 0 and no exception is thrown. This is the behavior
         // of File.length(), which the code under test was changed to use.
-        // This test is valid regardless of the 'alternativeForDexoptCleanup' flag state,
-        // as both old and new code paths now use File.length() and exhibit this behavior.
         final String nonExistentPath = new File(getContext().getCacheDir(), "nonexistent.apk")
                 .getAbsolutePath();
 
@@ -535,7 +531,6 @@ public class InstallLocationUtilsTests extends AndroidTestCase {
 
     public void testCalculateInstalledSize_cluster_validApks() throws Exception {
         // This test covers the code path for cluster installs (split APKs).
-        // It's valid whether the 'alternativeForDexoptCleanup' flag is enabled or not.
         final File clusterDir = new File(getContext().getCacheDir(), "cluster");
         clusterDir.mkdir();
         final File apk1 = createTempFileInDir(clusterDir, "base.apk", 123);

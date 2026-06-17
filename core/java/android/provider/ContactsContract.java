@@ -1007,7 +1007,8 @@ public final class ContactsContract {
         COLOR_CYAN,
         COLOR_PINK,
         COLOR_PURPLE,
-        COLOR_YELLOW
+        COLOR_YELLOW,
+        COLOR_TEAL
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ContactColor {}
@@ -1038,6 +1039,9 @@ public final class ContactsContract {
 
     @Hide
     public static final String COLOR_YELLOW = "yellow";
+
+    @Hide
+    public static final String COLOR_TEAL = "teal";
 
     /**
      * Columns of {@link ContactsContract.Contacts} that refer to intrinsic

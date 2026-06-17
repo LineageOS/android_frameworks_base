@@ -24,6 +24,7 @@ import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.telephony.flags.Flags
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.fake
@@ -86,13 +87,13 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     @Test
     fun filteredSubscriptions_moreThanTwo_doesNotFilter() = runTest {
         mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(
-            listOf(SUB_1, SUB_3_OPP, SUB_4_OPP)
+            listOf(SUB_1, SUB_2, SUB_4_OPP)
         )
         mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_4_ID)
 
         val latest by underTest.filteredSubscriptions.collectLastValue()
 
-        assertThat(latest).isEqualTo(listOf(SUB_1, SUB_3_OPP, SUB_4_OPP))
+        assertThat(latest).isEqualTo(listOf(SUB_1, SUB_2, SUB_4_OPP))
     }
 
     @Test
@@ -105,6 +106,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
     fun filteredSubscriptions_opportunistic_differentGroups_doesNotFilter() = runTest {
         mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_3_OPP, SUB_4_OPP))
         mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_3_ID)
@@ -115,15 +117,15 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
-    fun filteredSubscriptions_opportunistic_nonGrouped_doesNotFilter() = runTest {
+    fun filteredSubscriptions_opportunistic_standalone_active_retains() = runTest {
         val (sub1, sub2) =
             createSubscriptionPair(
                 subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
-                opportunistic = Pair(true, true),
+                opportunistic = Pair(false, true),
                 grouped = false,
             )
         mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(sub1, sub2))
-        mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_1_ID)
+        mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_2_ID)
 
         val latest by underTest.filteredSubscriptions.collectLastValue()
 
@@ -234,7 +236,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
         val (sub1, sub3) =
             createSubscriptionPair(
                 subscriptionIds = Pair(SUB_1_ID, SUB_3_ID),
-                opportunistic = Pair(true, true),
+                opportunistic = Pair(false, true),
                 grouped = true,
             )
         mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(sub1, sub3))
@@ -274,6 +276,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
     /** Note: I'm not sure if this will ever be the case, but we can test it at least */
     @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
     fun filteredSubscriptions_filtersOutProvisioningSubsBeforeOpportunistic() = runTest {
         // This is a contrived test case, where the active subId is the one that would
         // also be filtered by opportunistic filtering.
@@ -838,6 +841,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
         mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(
             listOf(SUB_1, SUB_2, SUB_3_OPP)
         )
+        mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(SUB_3_ID)
         assertThat(latest).isFalse()
     }
 

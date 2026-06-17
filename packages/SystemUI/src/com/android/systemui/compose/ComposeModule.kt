@@ -16,11 +16,16 @@
 
 package com.android.systemui.compose
 
+import com.android.compose.tracing.RecompositionCauseTracing
 import com.android.systemui.CoreStartable
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
+import kotlinx.coroutines.CoroutineScope
 
 @Module
 interface ComposeModule {
@@ -28,4 +33,14 @@ interface ComposeModule {
     @IntoMap
     @ClassKey(ComposeTracingStartable::class)
     fun composeTracing(impl: ComposeTracingStartable): CoreStartable
+
+    companion object {
+        @Provides
+        @SysUISingleton
+        fun provideRecompositionCauseTracing(
+            @Application coroutineScope: CoroutineScope
+        ): RecompositionCauseTracing {
+            return RecompositionCauseTracing(coroutineScope)
+        }
+    }
 }

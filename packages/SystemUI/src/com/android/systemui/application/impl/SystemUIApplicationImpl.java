@@ -36,9 +36,11 @@ import android.view.ThreadedRenderer;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.OptIn;
 import androidx.annotation.VisibleForTesting;
 import androidx.compose.foundation.ComposeFoundationFlags;
 import androidx.compose.ui.ComposeUiFlags;
+import androidx.compose.ui.ExperimentalComposeUiApi;
 import androidx.compose.ui.platform.ComposeView;
 import androidx.compose.ui.platform.ComposeView_androidKt;
 
@@ -122,6 +124,7 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         return mInitializer.getRootComponent();
     }
 
+    @OptIn(markerClass = ExperimentalComposeUiApi.class)
     @SuppressLint("RegisterReceiverViaContext")
     @Override
     public void onCreate() {
@@ -152,6 +155,9 @@ public class SystemUIApplicationImpl extends SystemUIApplication implements
         ComposeFoundationFlags.isCacheWindowForPagerEnabled = false;
 
         ComposeUiFlags.isClearNestedScrollCoroutineScopeFixEnabled = true;
+
+        // TODO(b/524162966): Remove this line once the bug b/524163413 in Compose is fixed.
+        ComposeUiFlags.isTriggerMoveEventsWhenLocationHasNotChangedEnabled = false;
 
         // Set the application theme that is inherited by all services. Note that setting the
         // application theme in the manifest does only work for activities. Keep this in sync with

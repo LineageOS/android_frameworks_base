@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.settingslib.volume.shared.model.AudioStream
+import com.android.systemui.accessibility.data.repository.AccessibilityRepository
 import com.android.systemui.accessibility.domain.interactor.NightDisplayButtonInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.desktop.domain.interactor.DesktopInteractor
@@ -94,7 +95,11 @@ constructor(
     private val qsPanelAppearanceInteractor: QSPanelAppearanceInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val nightDisplayButtonInteractor: NightDisplayButtonInteractor,
+    private val accessibilityRepository: AccessibilityRepository,
 ) : HydratedActivatable(enableEnqueuedActivations = true) {
+
+    val isTouchExplorationEnabled: Boolean by
+        accessibilityRepository.isTouchExplorationEnabled.hydratedStateOf(initialValue = false)
 
     /**
      * The Shade header can only be shown if usingDesktopStatusBar is disabled. This is because the

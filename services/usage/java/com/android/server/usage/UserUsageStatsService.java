@@ -16,6 +16,7 @@
 
 package com.android.server.usage;
 
+import static android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis;
 import static android.app.usage.UsageEvents.Event.DEVICE_SHUTDOWN;
 import static android.app.usage.UsageEvents.Event.DEVICE_STARTUP;
 import static android.app.usage.UsageEvents.HIDE_LOCUS_EVENTS;
@@ -89,6 +90,7 @@ class UserUsageStatsService {
             | DateUtils.FORMAT_SHOW_TIME
             | DateUtils.FORMAT_SHOW_YEAR
             | DateUtils.FORMAT_NUMERIC_DATE;
+    public static final int SUPERVISED_DAILY_STAT_RETENTION_DAYS = 30;
 
     private final Context mContext;
     private final UsageStatsDatabase mDatabase;
@@ -152,6 +154,13 @@ class UserUsageStatsService {
     void init(final long currentTimeMillis, HashMap<String, Long> installedPackages,
             boolean deleteObsoleteData) {
         readPackageMappingsLocked(installedPackages, deleteObsoleteData);
+
+        // TODO: b/517130875 - Handle user retention period changes when supervision state changes.
+        mDatabase.setDailyRetentionDays(
+                enableSupervisionPackageUsageApis() && !deleteObsoleteData
+                        ? SUPERVISED_DAILY_STAT_RETENTION_DAYS
+                        : UsageStatsDatabase.DEFAULT_DAILY_STAT_RETENTION_DAYS);
+
         mDatabase.init(currentTimeMillis);
         if (mDatabase.wasUpgradePerformed()) {
             mDatabase.prunePackagesDataOnUpgrade(installedPackages);
@@ -510,7 +519,7 @@ class UserUsageStatsService {
                 results = new ArrayList<>();
             }
             mDatabase.filterStats(currentStats);
-            combiner.combine(currentStats, true, results);
+            combiner.combine(currentStats, true, results, checkAndGetTimeLocked());
         }
 
         if (DEBUG) {
@@ -848,6 +857,8 @@ class UserUsageStatsService {
                 ? findBestFitBucket(startTimeMillis, endTimeMillis)
                 : query.getIntervalType();
 
+        final ZoneId zoneId = ZoneId.systemDefault();
+
         return queryStats(
                 intervalType,
                 startTimeMillis,
@@ -858,32 +869,64 @@ class UserUsageStatsService {
                             IntervalStats stats,
                             boolean mutable,
                             List<AppUsageDuration> accumulatedResult) {
+                        return combine(stats, mutable, accumulatedResult, /* queryTimeMillis= */ 0);
+                    }
+
+                    @Override
+                    public boolean combine(
+                            IntervalStats stats,
+                            boolean mutable,
+                            List<AppUsageDuration> accumulatedResult,
+                            long queryTimeMillis) {
                         if (stats.packageStats == null) {
                             return true;
                         }
 
-                        final Instant appUsageDurationStart =
-                                Instant.ofEpochMilli(stats.beginTime);
-                        final ZonedDateTime statStart =
-                                appUsageDurationStart.atZone(ZoneId.systemDefault());
-                        final Instant appUsageDurationEnd = switch (intervalType) {
-                            case INTERVAL_DAILY -> statStart.plusDays(1).toInstant();
-                            case INTERVAL_WEEKLY -> statStart.plusWeeks(1).toInstant();
-                            case INTERVAL_MONTHLY -> statStart.plusMonths(1).toInstant();
-                            case INTERVAL_YEARLY -> statStart.plusYears(1).toInstant();
-                            default -> Instant.ofEpochMilli(stats.endTime);
-                        };
+                        long resultStartTimeMillis = stats.beginTime;
+                        long resultEndTimeMillis = stats.endTime;
+                        if (intervalType == INTERVAL_DAILY
+                                || intervalType == INTERVAL_WEEKLY
+                                || intervalType == INTERVAL_MONTHLY
+                                || intervalType == INTERVAL_YEARLY) {
+                            final ZonedDateTime statStart =
+                                    Instant.ofEpochMilli(stats.beginTime)
+                                            .atZone(zoneId)
+                                            .toLocalDate()
+                                            .atStartOfDay(zoneId);
+                            resultStartTimeMillis = statStart.toInstant().toEpochMilli();
+                            resultEndTimeMillis =
+                                    switch (intervalType) {
+                                        case INTERVAL_DAILY ->
+                                                statStart.plusDays(1).toInstant().toEpochMilli();
+                                        case INTERVAL_WEEKLY ->
+                                                statStart.plusWeeks(1).toInstant().toEpochMilli();
+                                        case INTERVAL_MONTHLY ->
+                                                statStart.plusMonths(1).toInstant().toEpochMilli();
+                                        // It can only be INTERVAL_YEARLY here.
+                                        default ->
+                                                statStart.plusYears(1).toInstant().toEpochMilli();
+                                    };
+                        }
 
                         final int statCount = stats.packageStats.size();
                         for (int i = 0; i < statCount; i++) {
                             final UsageStats usageStats = stats.packageStats.valueAt(i);
-                            if (usageStats.mTotalTimeVisible > 0) {
+                            long totalTimeVisible = usageStats.mTotalTimeVisible;
+
+                            // If these are the live in-memory stats, add partial usage for running
+                            // apps
+                            if (mutable && usageStats.hasVisibleActivity()) {
+                                totalTimeVisible +=
+                                        Math.max(0, queryTimeMillis - usageStats.mLastTimeVisible);
+                            }
+
+                            if (totalTimeVisible > 0) {
                                 final AppUsageDuration appUsageDuration =
                                         new AppUsageDuration(
                                                 usageStats.mPackageName,
-                                                usageStats.mTotalTimeVisible,
-                                                appUsageDurationStart.toEpochMilli(),
-                                                appUsageDurationEnd.toEpochMilli());
+                                                totalTimeVisible,
+                                                resultStartTimeMillis,
+                                                resultEndTimeMillis);
                                 accumulatedResult.add(appUsageDuration);
                             }
                         }
@@ -1005,8 +1048,7 @@ class UserUsageStatsService {
     @VisibleForTesting
     void loadActiveStats(final long currentTimeMillis) {
         // TODO: b/487303884 - Handle timezones changes to ensure files are midnight aligned.
-        final boolean enableSupervisionPackageUsageApis =
-                android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis();
+        final boolean isSupervisionPackageUsageApisEnabled = enableSupervisionPackageUsageApis();
         final ZoneId zone = ZoneId.systemDefault();
         final WeekFields weekFields = WeekFields.ISO;
 
@@ -1015,7 +1057,11 @@ class UserUsageStatsService {
             boolean statLoaded = false;
 
             if (stats != null) {
-                if (enableSupervisionPackageUsageApis) {
+                if (isSupervisionPackageUsageApisEnabled) {
+                    // Note: The enableSupervisionPackageUsageApis flag gates a change in how
+                    // intervals are calculated, specifically aligning them to midnight based on the
+                    // system's time zone. This change affects all users, not just supervised ones,
+                    // when the flag is enabled.
                     LocalDate statDate =
                         Instant.ofEpochMilli(stats.beginTime).atZone(zone).toLocalDate();
                     LocalDate intervalDate;
@@ -1067,7 +1113,7 @@ class UserUsageStatsService {
                 mCurrentStats[intervalType] = new IntervalStats();
                 mCurrentStats[intervalType].endTime = currentTimeMillis + 1;
 
-                if (enableSupervisionPackageUsageApis) {
+                if (isSupervisionPackageUsageApisEnabled) {
                     LocalDate currentDate =
                             Instant.ofEpochMilli(currentTimeMillis).atZone(zone).toLocalDate();
                     LocalDate beginDate = currentDate;
@@ -1110,7 +1156,7 @@ class UserUsageStatsService {
      * should be triggered. The calculated deadline is stored in {@link #mDailyExpiryDate}.
      */
     private void updateRolloverDeadline() {
-        if (android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+        if (enableSupervisionPackageUsageApis()) {
             ZoneId zone = ZoneId.systemDefault();
             long rolloverTimeMillis = Instant.ofEpochMilli(mCurrentStats[INTERVAL_DAILY].beginTime)
                     .atZone(zone)

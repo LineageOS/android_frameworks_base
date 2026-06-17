@@ -1161,6 +1161,10 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
                 && splitScreenController.getSplitPosition(taskInfo.taskId)
                 == SPLIT_POSITION_BOTTOM_OR_RIGHT;
         relayoutParams.mIsInsetSource = (isAppHeader && !inFullImmersiveMode) || isBottomSplit;
+        if (android.view.flags.Flags.enableGlobalKeyboardWindowNavigation()) {
+            relayoutParams.mInputFeatures |=
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+        }
         if (isAppHeader) {
             if (TaskInfoKt.isTransparentCaptionBarAppearance(taskInfo)) {
                 // The app is requesting to customize the caption bar, which means input on
@@ -1717,7 +1721,6 @@ public class DesktopModeWindowDecoration extends WindowDecoration<WindowDecorLin
             return Unit.INSTANCE;
         };
         final Function1<Integer, Unit> onCloseInstanceListener = (requestedTaskId) -> {
-            closeManageWindowsMenu();
             mWindowDecorationActions.onClose(requestedTaskId);
             return Unit.INSTANCE;
         };

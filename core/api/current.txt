@@ -482,6 +482,7 @@ package android {
     field public static final int actionModeCopyDrawable = 16843538; // 0x1010312
     field public static final int actionModeCutDrawable = 16843537; // 0x1010311
     field public static final int actionModeFindDrawable = 16843898; // 0x101047a
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int actionModeLookUpDrawable;
     field public static final int actionModePasteDrawable = 16843539; // 0x1010313
     field public static final int actionModeSelectAllDrawable = 16843646; // 0x101037e
     field public static final int actionModeShareDrawable = 16843897; // 0x1010479
@@ -2556,6 +2557,7 @@ package android {
     field @Deprecated public static final int keyboardView = 16908326; // 0x1020026
     field public static final int list = 16908298; // 0x102000a
     field public static final int list_container = 16908351; // 0x102003f
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int lookUpText;
     field public static final int mask = 16908334; // 0x102002e
     field public static final int message = 16908299; // 0x102000b
     field public static final int navigationBarBackground = 16908336; // 0x1020030
@@ -2693,6 +2695,7 @@ package android {
     field public static final int fingerprint_icon_content_description = 17039384; // 0x1040018
     field public static final int httpErrorBadUrl = 17039367; // 0x1040007
     field public static final int httpErrorUnsupportedScheme = 17039368; // 0x1040008
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int look_up;
     field @Deprecated public static final int no = 17039369; // 0x1040009
     field public static final int ok = 17039370; // 0x104000a
     field public static final int paste = 17039371; // 0x104000b
@@ -12170,6 +12173,7 @@ package android.content {
     field public static final String INPUT_SERVICE = "input";
     field public static final String IPSEC_SERVICE = "ipsec";
     field public static final String JOB_SCHEDULER_SERVICE = "jobscheduler";
+    field @FlaggedApi("android.security.enable_device_certificates") public static final String KEYCHAIN_SERVICE = "keychain_manager";
     field public static final String KEYGUARD_SERVICE = "keyguard";
     field @FlaggedApi("android.security.keystore_grant_api") public static final String KEYSTORE_SERVICE = "keystore";
     field public static final String LAUNCHER_APPS_SERVICE = "launcherapps";
@@ -12655,6 +12659,7 @@ package android.content {
     field @RequiresPermission(android.Manifest.permission.LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE) public static final String ACTION_LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE = "android.intent.action.LAUNCH_CAPTURE_CONTENT_ACTIVITY_FOR_NOTE";
     field public static final String ACTION_LOCALE_CHANGED = "android.intent.action.LOCALE_CHANGED";
     field public static final String ACTION_LOCKED_BOOT_COMPLETED = "android.intent.action.LOCKED_BOOT_COMPLETED";
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final String ACTION_LOOK_UP_TEXT = "android.intent.action.LOOK_UP_TEXT";
     field public static final String ACTION_MAIN = "android.intent.action.MAIN";
     field public static final String ACTION_MANAGED_PROFILE_ADDED = "android.intent.action.MANAGED_PROFILE_ADDED";
     field public static final String ACTION_MANAGED_PROFILE_AVAILABLE = "android.intent.action.MANAGED_PROFILE_AVAILABLE";
@@ -18265,7 +18270,7 @@ package android.graphics {
     method public void arcTo(@NonNull android.graphics.RectF, float, float, boolean);
     method public void arcTo(float, float, float, float, float, float, boolean);
     method public void close();
-    method @FlaggedApi("com.android.graphics.flags.exact_compute_bounds") public void computeBounds(@NonNull android.graphics.RectF);
+    method public void computeBounds(@NonNull android.graphics.RectF);
     method public void computeBounds(@NonNull android.graphics.RectF, boolean);
     method public void conicTo(float, float, float, float, float);
     method public void cubicTo(float, float, float, float, float, float);
@@ -35585,7 +35590,7 @@ package android.os {
     method public final android.os.CountDownTimer start();
   }
 
-  @FlaggedApi("android.os.cpu_gpu_headrooms") public final class CpuHeadroomParams {
+  public final class CpuHeadroomParams {
     method public int getCalculationType();
     method public long getCalculationWindowMillis();
     method @NonNull public int[] getTids();
@@ -35594,7 +35599,7 @@ package android.os {
     field public static final int CPU_HEADROOM_CALCULATION_TYPE_MIN = 0; // 0x0
   }
 
-  @FlaggedApi("android.os.cpu_gpu_headrooms") public static final class CpuHeadroomParams.Builder {
+  public static final class CpuHeadroomParams.Builder {
     ctor public CpuHeadroomParams.Builder();
     ctor public CpuHeadroomParams.Builder(@NonNull android.os.CpuHeadroomParams);
     method @NonNull public android.os.CpuHeadroomParams build();
@@ -35859,7 +35864,7 @@ package android.os {
     ctor @FlaggedApi("android.os.enable_frozen_object_exception") public FrozenObjectException(@NonNull String);
   }
 
-  @FlaggedApi("android.os.cpu_gpu_headrooms") public final class GpuHeadroomParams {
+  public final class GpuHeadroomParams {
     method public int getCalculationType();
     method public int getCalculationWindowMillis();
     field public static final int GPU_HEADROOM_CALCULATION_TYPE_AVERAGE = 1; // 0x1
@@ -35868,7 +35873,7 @@ package android.os {
     field public static final int GPU_HEADROOM_CALCULATION_WINDOW_MILLIS_MIN = 50; // 0x32
   }
 
-  @FlaggedApi("android.os.cpu_gpu_headrooms") public static final class GpuHeadroomParams.Builder {
+  public static final class GpuHeadroomParams.Builder {
     ctor public GpuHeadroomParams.Builder();
     ctor public GpuHeadroomParams.Builder(@NonNull android.os.GpuHeadroomParams);
     method @NonNull public android.os.GpuHeadroomParams build();
@@ -37185,13 +37190,13 @@ package android.os.health {
   }
 
   public class SystemHealthManager {
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") @FloatRange(from=0.0f, to=100.0f) public float getCpuHeadroom(@Nullable android.os.CpuHeadroomParams);
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") @NonNull public android.util.Pair<Integer, Integer> getCpuHeadroomCalculationWindowRange();
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") public long getCpuHeadroomMinIntervalMillis();
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") @FloatRange(from=0.0f, to=100.0f) public float getGpuHeadroom(@Nullable android.os.GpuHeadroomParams);
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") @NonNull public android.util.Pair<Integer, Integer> getGpuHeadroomCalculationWindowRange();
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") public long getGpuHeadroomMinIntervalMillis();
-    method @FlaggedApi("android.os.cpu_gpu_headrooms") @IntRange(from=1) public int getMaxCpuHeadroomTidsSize();
+    method @FloatRange(from=0.0f, to=100.0f) public float getCpuHeadroom(@Nullable android.os.CpuHeadroomParams);
+    method @NonNull public android.util.Pair<Integer, Integer> getCpuHeadroomCalculationWindowRange();
+    method public long getCpuHeadroomMinIntervalMillis();
+    method @FloatRange(from=0.0f, to=100.0f) public float getGpuHeadroom(@Nullable android.os.GpuHeadroomParams);
+    method @NonNull public android.util.Pair<Integer, Integer> getGpuHeadroomCalculationWindowRange();
+    method public long getGpuHeadroomMinIntervalMillis();
+    method @IntRange(from=1) public int getMaxCpuHeadroomTidsSize();
     method @FlaggedApi("com.android.server.power.optimization.power_monitor_api") public void getPowerMonitorReadings(@NonNull java.util.List<android.os.PowerMonitor>, @Nullable java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.os.PowerMonitorReadings, RuntimeException>);
     method @FlaggedApi("com.android.server.power.optimization.power_monitor_api") public void getSupportedPowerMonitors(@Nullable java.util.concurrent.Executor, @NonNull java.util.function.Consumer<java.util.List<android.os.PowerMonitor>>);
     method public android.os.health.HealthStats takeMyUidSnapshot();
@@ -40413,6 +40418,7 @@ package android.provider {
 
   @FlaggedApi("android.provider.enable_people_contract") public static final class PeopleContract.Directory {
     method public static boolean notifyChange(@NonNull android.content.Context, @NonNull android.net.Uri, @Nullable android.os.Bundle, @Nullable android.os.CancellationSignal);
+    method public static boolean requestRefresh(@NonNull android.content.Context, @Nullable android.os.CancellationSignal);
     field @NonNull public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/people_directory";
     field @NonNull public static final String CONTENT_TYPE = "vnd.android.cursor.dir/people_directories";
     field @NonNull public static final android.net.Uri CONTENT_URI;

@@ -109,7 +109,7 @@ public class UsbDataAdvancedProtectionHook extends AdvancedProtectionHook {
     private static final String TAG = "AdvancedProtectionUsb";
 
     private static final String APM_USB_FEATURE_NOTIF_CHANNEL = "APM_USB_SERVICE_NOTIF_CHANNEL";
-    private static final String CHANNEL_NAME = "ApmUsbProtectionUiNotificationChannel";
+    private static final String CHANNEL_NAME = "Advanced Protection USB";
     private static final String USB_DATA_PROTECTION_ENABLE_SYSTEM_PROPERTY =
             "ro.usb.data_protection.disable_when_locked.supported";
     private static final String USB_DATA_PROTECTION_REPLUG_REQUIRED_UPON_ENABLE_SYSTEM_PROPERTY =

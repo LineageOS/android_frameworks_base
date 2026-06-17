@@ -35,6 +35,7 @@ import com.android.systemui.media.controls.util.MediaUiEventLogger
 import com.android.systemui.media.remedia.domain.interactor.MediaInteractor
 import com.android.systemui.media.remedia.domain.model.MediaActionModel
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.plugins.FalsingManager
@@ -103,8 +104,9 @@ constructor(
                 val isCurrentSessionAndScrubbing = isScrubbing && isCurrentSession
                 object : MediaCardViewModel {
                     override val key = session.key
-                    override val icon = session.appIcon
-                    override val shouldTintIcon = session.shouldTintAppIcon
+                    override val appIconModel: MediaAppIconModel
+                        get() = session.appIconModel
+
                     override val background: Icon?
                         get() = session.background
 

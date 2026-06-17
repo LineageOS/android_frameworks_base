@@ -1003,8 +1003,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     private final @NonNull String mRequiredSdkSandboxPackage;
     private final @Nullable ComponentName mDeveloperVerificationServiceProvider;
     private final @Nullable String mDeveloperVerificationPolicyDelegatePackage;
-    @GuardedBy("mLock")
-    private final PackageUsage mPackageUsage = new PackageUsage();
 
     private final DomainVerificationConnection mDomainVerificationConnection;
 
@@ -2420,10 +2418,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 setting.updateProcesses();
             }
 
-            // Now that we know all the packages we are keeping,
-            // read and update their last usage times.
-            mPackageUsage.read(packageSettings);
-
             EventLog.writeEvent(EventLogTags.BOOT_PROGRESS_PMS_SCAN_END,
                     SystemClock.uptimeMillis());
             Slog.i(TAG, "Time to scan packages: "
@@ -3111,25 +3105,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
         }
     }
 
-    private void notifyPackageUseInternal(String packageName, int reason) {
-        long time = System.currentTimeMillis();
-        synchronized (mLock) {
-            final PackageSetting pkgSetting = mSettings.getPackageLPr(packageName);
-            if (pkgSetting == null) {
-                return;
-            }
-            pkgSetting.getPkgState().setLastPackageUsageTimeInMills(reason, time);
-        }
-    }
-
     /*package*/ DexOptHelper getDexOptHelper() {
         return mDexOptHelper;
     }
 
     public void shutdown() {
         synchronized (mLock) {
-            mPackageUsage.writeNow(mSettings.getPackagesLocked());
-
             if (mHandler.hasMessages(WRITE_SETTINGS)
                     || mBackgroundHandler.hasMessages(WRITE_DIRTY_PACKAGE_RESTRICTIONS)
                     || mHandler.hasMessages(WRITE_PACKAGE_LIST)) {
@@ -5108,8 +5089,12 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             final Computer snapshot = snapshotComputer();
             snapshot.enforceCrossUserPermission(callingUid, userId, true /* requireFullPermission */,
                     false /* checkShell */, "clear application data");
+            // If the caller is not system, check if the package has App Lock enabled.
+            // The internal wrapper isPackageAppLockEnabledInternal which uses Process.myUid() is
+            // called to bypass the calling UID check since this is an internal operation.
             if (android.security.Flags.appLockApis() && android.security.Flags.appLockCore()
-                    && callingUid != SYSTEM_UID && isPackageAppLockEnabled(packageName, userId)) {
+                    && callingUid != SYSTEM_UID
+                    && isPackageAppLockEnabledInternal(snapshot, packageName, userId)) {
                 if (observer != null) {
                     mHandler.post(() -> {
                         try {
@@ -6022,25 +6007,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 dexUseManager.notifyDexContainersLoaded(
                         filteredSnapshot, loadingPackageName, classLoaderContextMap);
             }
-        }
-
-        @Override
-        public void notifyPackageUse(String packageName, int reason) {
-            final int callingUid = Binder.getCallingUid();
-            final int callingUserId = UserHandle.getUserId(callingUid);
-            Computer snapshot = snapshotComputer();
-            final boolean notify;
-            if (snapshot.getInstantAppPackageName(callingUid) != null) {
-                notify = snapshot.isCallerSameApp(packageName, callingUid);
-            } else {
-                notify = !snapshot.isInstantAppInternal(packageName, callingUserId,
-                        Process.SYSTEM_UID);
-            }
-            if (!notify) {
-                return;
-            }
-
-            notifyPackageUseInternal(packageName, reason);
         }
 
         @Override
@@ -7496,11 +7462,6 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
             }
         }
 
-        @Override
-        public void notifyPackageUse(String packageName, int reason) {
-            PackageManagerService.this.notifyPackageUseInternal(packageName, reason);
-        }
-
         @Nullable
         @Override
         public String removeLegacyDefaultBrowserPackageName(int userId) {
@@ -7790,10 +7751,9 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
                 return false;
             }
             final Computer snapshot = snapshotComputer();
-            // Use Process.myUid here because this is the PackageManagerInternal implementation, it
-            // isn't called outside of system_server
-            return mAppLockPackageHelper.isPackageAppLockEnabled(snapshot, packageName, userId,
-                    Process.myUid());
+            // Calling the internal wrapper is safe here because this is the PackageManagerInternal
+            // implementation, which isn't called outside of system_server.
+            return isPackageAppLockEnabledInternal(snapshot, packageName, userId);
         }
 
         @Override
@@ -8918,5 +8878,16 @@ public class PackageManagerService implements PackageSender, TestUtilityService 
     @Nullable
     public String getSystemAppUpdateOwnerPackageName(String packageName) {
         return mInjector.getSystemConfig().getSystemAppUpdateOwnerPackageName(packageName);
+    }
+
+    /**
+     * Wrapper for {@link AppLockPackageHelper#isPackageAppLockEnabled} passing Process.myUid().
+     * This is for internal usage only and should be used with caution as it bypasses the calling
+     * UID check.
+     */
+    @VisibleForTesting
+    boolean isPackageAppLockEnabledInternal(Computer snapshot, String packageName, int userId) {
+        return mAppLockPackageHelper.isPackageAppLockEnabled(snapshot, packageName, userId,
+                /* callingUid= */ Process.myUid());
     }
 }

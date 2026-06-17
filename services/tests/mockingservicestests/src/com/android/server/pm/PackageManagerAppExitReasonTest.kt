@@ -110,6 +110,10 @@ class PackageManagerAppExitReasonTest {
 
         mPms = spy(createPackageManagerService())
 
+        // Mock the AppLockPackageHelper wrapper to always return false. This ensures the tests
+        // in this class are isolated from the App Lock feature and can proceed to clear data.
+        doReturn(false).whenever(mPms).isPackageAppLockEnabledInternal(any(), anyString(), anyInt())
+
         wheneverStatic { AttributeCache.instance() }
                 .thenReturn(mock(AttributeCache::class.java))
         wheneverStatic { ResourcesManager.getInstance() }

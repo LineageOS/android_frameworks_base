@@ -135,34 +135,39 @@ java_genrule {
     out: ["core.protolog.pb"],
 }
 
-genrule {
-    name: "statslog-privatecompute-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module privatecompute --javaPackage com.android.os.privatecompute --javaClass PrivateComputeAtomsLog",
-    out: ["com/android/os/privatecompute/PrivateComputeAtomsLog.java"],
+java_stats_log_library {
+    name: "statslog-privatecompute",
+    module_name: "privatecompute",
+    package_name: "com.android.os.privatecompute",
+    class_name: "PrivateComputeAtomsLog",
+    sdk_version: "system_current",
 }
 
-genrule {
-    name: "statslog-art-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module art" +
-        " --javaPackage com.android.internal.art --javaClass ArtStatsLog --worksource",
-    out: ["com/android/internal/art/ArtStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-art",
+    module_name: "art",
+    package_name: "com.android.internal.art",
+    class_name: "ArtStatsLog",
+    worksource_support: true,
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "29",
 }
 
-genrule {
-    name: "statslog-contexthub-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module contexthub" +
-        " --javaPackage com.android.server.location.contexthub --javaClass ContextHubStatsLog",
-    out: ["com/android/server/location/contexthub/ContextHubStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-contexthub",
+    module_name: "contexthub",
+    package_name: "com.android.server.location.contexthub",
+    class_name: "ContextHubStatsLog",
+    sdk_version: "system_current",
 }
 
-genrule {
-    name: "statslog-mediarouter-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module mediarouter --javaPackage com.android.server.media --javaClass MediaRouterStatsLog",
-    out: ["com/android/server/media/MediaRouterStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-mediarouter",
+    module_name: "mediarouter",
+    package_name: "com.android.server.media",
+    class_name: "MediaRouterStatsLog",
+    sdk_version: "system_current",
 }
 
 java_library_static {
@@ -180,11 +185,6 @@ java_library_static {
         ":android.hardware.tv.mediaquality-V3-java-source",
         ":android.security.authorization-java-source",
         ":android.security.metrics-java-source",
-        ":statslog-art-java-gen",
-        ":statslog-contexthub-java-gen",
-        ":statslog-crashrecovery-java-gen",
-        ":statslog-mediarouter-java-gen",
-        ":statslog-privatecompute-java-gen",
         ":services.core-aidl-sources",
         ":services.core-sources",
         ":services.core.protologsrc",
@@ -270,6 +270,7 @@ java_library_static {
         "android.media.audiopolicy-aconfig-java",
         "cbor-java",
         "com.android.media.audio-aconfig-java",
+        "com.android.input.flags-aconfig-java",
         "statsd_audio_java_gen",
         "icu4j_calendar_astronomer",
         "android.security.aaid_aidl-java",
@@ -321,6 +322,11 @@ java_library_static {
         "android.content.flags-aconfig-java",
         "trust_token",
         "ambientcontext_flags_lib",
+        "statslog-privatecompute",
+        "statslog-art",
+        "statslog-contexthub",
+        "statslog-mediarouter",
+        "crashrecovery-statslog",
     ],
     javac_shard_size: 50,
     javacflags: [

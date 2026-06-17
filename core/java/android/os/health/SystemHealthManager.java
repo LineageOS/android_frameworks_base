@@ -173,7 +173,6 @@ public class SystemHealthManager {
      * @throws SecurityException if the TIDs of the params don't belong to the same process.
      * @throws IllegalStateException if the TIDs of the params don't have the same affinity setting.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     public @FloatRange(from = 0f, to = 100f) float getCpuHeadroom(
             @Nullable CpuHeadroomParams params) {
         if (mHintManager == null || mHintManagerClientData == null
@@ -220,7 +219,6 @@ public class SystemHealthManager {
      * @return the maximum size of TIDs supported
      * @throws UnsupportedOperationException if the CPU headroom API is unsupported.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     public @IntRange(from = 1) int getMaxCpuHeadroomTidsSize() {
         if (mHintManager == null || mHintManagerClientData == null
                 || !mHintManagerClientData.supportInfo.headroom.isCpuSupported) {
@@ -251,7 +249,6 @@ public class SystemHealthManager {
      * @throws UnsupportedOperationException if the API is unsupported.
      * @throws IllegalArgumentException if the params are invalid.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     public @FloatRange(from = 0f, to = 100f) float getGpuHeadroom(
             @Nullable GpuHeadroomParams params) {
         if (mHintManager == null || mHintManagerClientData == null
@@ -292,7 +289,6 @@ public class SystemHealthManager {
      * @return the range of the calculation window size supported in milliseconds.
      * @throws UnsupportedOperationException if the CPU headroom API is unsupported.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     @NonNull
     public Pair<Integer, Integer> getCpuHeadroomCalculationWindowRange() {
         if (mHintManager == null || mHintManagerClientData == null
@@ -312,7 +308,6 @@ public class SystemHealthManager {
      * @return the range of the calculation window size supported in milliseconds.
      * @throws UnsupportedOperationException if the GPU headroom API is unsupported.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     @NonNull
     public Pair<Integer, Integer> getGpuHeadroomCalculationWindowRange() {
         if (mHintManager == null || mHintManagerClientData == null
@@ -333,7 +328,6 @@ public class SystemHealthManager {
      *
      * @throws UnsupportedOperationException if the API is unsupported.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     public long getCpuHeadroomMinIntervalMillis() {
         if (mHintManager == null || mHintManagerClientData == null
                 || !mHintManagerClientData.supportInfo.headroom.isCpuSupported) {
@@ -351,7 +345,6 @@ public class SystemHealthManager {
      *
      * @throws UnsupportedOperationException if the API is unsupported.
      */
-    @FlaggedApi(android.os.Flags.FLAG_CPU_GPU_HEADROOMS)
     public long getGpuHeadroomMinIntervalMillis() {
         if (mHintManager == null || mHintManagerClientData == null
                 || !mHintManagerClientData.supportInfo.headroom.isGpuSupported) {

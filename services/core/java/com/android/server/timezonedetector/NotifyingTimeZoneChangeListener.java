@@ -350,13 +350,11 @@ public final class NotifyingTimeZoneChangeListener implements TimeZoneChangeList
 
         lastTimeZoneChangeRecord.setRejected(signalType);
 
-        if (android.timezone.flags.Flags.enableAutomaticTimeZoneRejectionLogging()) {
-            mTelemetry.logRejectedTimeZoneChange(
-                    lastTimeZoneChangeRecord.getEvent().getOrigin(),
-                    lastTimeZoneChangeRecord.getEvent().getOldZoneId(),
-                    lastTimeZoneChangeRecord.getEvent().getNewZoneId(),
-                    manualChangeEvent.getNewZoneId());
-        }
+        mTelemetry.logRejectedTimeZoneChange(
+                lastTimeZoneChangeRecord.getEvent().getOrigin(),
+                lastTimeZoneChangeRecord.getEvent().getOldZoneId(),
+                lastTimeZoneChangeRecord.getEvent().getNewZoneId(),
+                manualChangeEvent.getNewZoneId());
 
         switch (lastTimeZoneChangeRecord.getEvent().getOrigin()) {
             case ORIGIN_TELEPHONY -> mRejectedTelephonyChanges += 1;
@@ -483,12 +481,7 @@ public final class NotifyingTimeZoneChangeListener implements TimeZoneChangeList
     }
 
     private void scheduleChangeAcceptedHeuristicCallback(int trackedChangeEventId) {
-        if (!android.timezone.flags.Flags.enableAutomaticTimeZoneRejectionLogging()) {
-            mHandler.postDelayed(
-                    () -> changeAcceptedTimeHeuristicCallback(trackedChangeEventId),
-                    AUTO_REVERT_THRESHOLD);
-            return;
-        }
+
         if (mKeyguardManager == null || !mKeyguardManager.isDeviceLocked()) {
             mHandler.postDelayed(
                     () -> changeAcceptedTimeHeuristicCallback(trackedChangeEventId),

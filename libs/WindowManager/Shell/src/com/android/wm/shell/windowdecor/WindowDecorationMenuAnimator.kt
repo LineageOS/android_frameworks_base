@@ -74,17 +74,22 @@ abstract class WindowDecorationMenuAnimator {
             )
 
         animatingContainers.forEach { view ->
-            ValueAnimator.ofFloat(STARTING_MENU_HEIGHT_SCALE, 1f).apply {
-                duration = OPEN_MENU_HEIGHT_ANIMATION_DURATION_MS
-                interpolator = EMPHASIZED_DECELERATE
-                addUpdateListener {
-                    // Animate padding so that controls stay pinned to the bottom of
-                    // the menu.
-                    val value = animatedValue as Float
-                    val topPadding = view.paddingTop - ((1 - value) * view.measureHeight()).toInt()
-                    view.updateTopPadding(topPadding)
+            val measuredHeight = view.measureHeight()
+            // Save the view top padding value before it is altered by the animator
+            val finalTopPadding = view.paddingTop
+            animators.add(
+                ValueAnimator.ofFloat(STARTING_MENU_HEIGHT_SCALE, 1f).apply {
+                    duration = OPEN_MENU_HEIGHT_ANIMATION_DURATION_MS
+                    interpolator = EMPHASIZED_DECELERATE
+                    addUpdateListener {
+                        // Animate padding so that controls stay pinned to the bottom of
+                        // the menu.
+                        val value = animatedValue as Float
+                        val topPadding = finalTopPadding - ((1 - value) * measuredHeight).toInt()
+                        view.updateTopPadding(topPadding)
+                    }
                 }
-            }
+            )
             animators.add(
                 ObjectAnimator.ofFloat(view, SCALE_Y, STARTING_MENU_HEIGHT_SCALE, 1f).apply {
                     duration = OPEN_MENU_HEIGHT_ANIMATION_DURATION_MS
@@ -95,7 +100,7 @@ abstract class WindowDecorationMenuAnimator {
                 ObjectAnimator.ofFloat(
                         view,
                         TRANSLATION_Y,
-                        (STARTING_MENU_HEIGHT_SCALE - 1) * view.measureHeight(),
+                        (STARTING_MENU_HEIGHT_SCALE - 1) * measuredHeight,
                         0f,
                     )
                     .apply {
@@ -158,6 +163,9 @@ abstract class WindowDecorationMenuAnimator {
             )
 
         animatingContainers.forEach { view ->
+            val measuredHeight = view.measureHeight()
+            // Save the view top padding value before it is altered by the animator
+            val finalTopPadding = view.paddingTop
             animators.add(
                 ValueAnimator.ofFloat(1f, STARTING_MENU_HEIGHT_SCALE).apply {
                     duration = CLOSE_MENU_HEIGHT_ANIMATION_DURATION_MS
@@ -166,8 +174,7 @@ abstract class WindowDecorationMenuAnimator {
                         // Animate padding so that controls stay pinned to the bottom of
                         // the menu.
                         val value = animatedValue as Float
-                        val topPadding =
-                            view.paddingTop - ((1 - value) * view.measureHeight()).toInt()
+                        val topPadding = finalTopPadding - ((1 - value) * measuredHeight).toInt()
                         view.updateTopPadding(topPadding)
                     }
                 }
@@ -183,7 +190,7 @@ abstract class WindowDecorationMenuAnimator {
                         view,
                         TRANSLATION_Y,
                         0f,
-                        (STARTING_MENU_HEIGHT_SCALE - 1) * view.measureHeight(),
+                        (STARTING_MENU_HEIGHT_SCALE - 1) * measuredHeight,
                     )
                     .apply {
                         duration = CLOSE_MENU_HEIGHT_ANIMATION_DURATION_MS

@@ -17,6 +17,7 @@
 package com.android.systemui.media.dialog.data.model
 
 import android.graphics.drawable.Drawable
+import android.media.MediaRoute2Info
 import android.media.NearbyDevice
 import com.android.settingslib.media.LocalMediaManager
 import com.android.settingslib.media.MediaDevice
@@ -25,12 +26,16 @@ import com.android.settingslib.media.MediaDevice
 data class MediaDeviceModel(
     val id: String,
     val name: String,
-    val icon: Drawable?,
+    val icon: Drawable? = null,
+    /** Additional descriptive text from the device. */
+    val subtitle: String? = null,
 
     /** The raw device type from MediaDevice. */
     @MediaDevice.MediaDeviceType val deviceType: Int = MediaDevice.MediaDeviceType.TYPE_UNKNOWN,
     /** Whether this is an input device. */
     val isInputDevice: Boolean = false,
+    /** Whether this is a remote device (e.g. cast device). */
+    val isRemote: Boolean = false,
     /** Whether the system is currently muting audio while waiting for this device to connect. */
     val isMutingExpectedDevice: Boolean = false,
 
@@ -42,23 +47,26 @@ data class MediaDeviceModel(
     val isTransferable: Boolean = false,
     /** Whether the device can be added to the current routing session (Grouping). */
     val isSelectable: Boolean = false,
-    /** Whether the device can be removed from the current media session. */
+    /** Whether this device can be deselected from the current routing session. */
     val isDeselectable: Boolean = false,
     /** The current connection state of the device. */
     @LocalMediaManager.MediaDeviceState
     val state: Int = LocalMediaManager.MediaDeviceState.STATE_DISCONNECTED,
 
-    /** How the device behaves when selected See [MediaDevice.getSelectionBehavior] */
+    /** How this device behaves when selected See [MediaDevice.getSelectionBehavior] */
     @MediaDevice.SelectionBehavior
     val selectionBehavior: Int = MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE,
-
     /**
-     * Whether this device is part of an active session, corresponding to
-     * [android.media.RouteListingPreference.Item.FLAG_ONGOING_SESSION].
+     * Whether this device is part of an ongoing session. Derived from
+     * [android.media.RouteListingPreference.Item#FLAG_ONGOING_SESSION].
      */
     val hasOngoingSession: Boolean = false,
-    /** Whether this device is the primary controller for an ongoing session. */
+    /**
+     * Whether this device is the primary controller for an ongoing shared session. This is based on
+     * [android.media.RouteListingPreference.Item.FLAG_ONGOING_SESSION_MANAGED].
+     */
     val isHostForOngoingSession: Boolean = false,
+
     /** Proximity information. */
     @NearbyDevice.RangeZone val rangeZone: Int = NearbyDevice.RANGE_UNKNOWN,
     /** Whether the system suggests this device based on proximity or usage. */
@@ -82,8 +90,17 @@ fun MediaDevice.toModel(): MediaDeviceModel =
         id = id,
         name = name,
         icon = icon,
+        // TODO: b/522130568 - Return a UI-agnostic enum here, map it to a resource ID in the
+        // ViewModel,
+        //  and resolve to a string in the Compose layer to follow best practices.
+        subtitle = if (hasSubtext()) subtextString else null,
         deviceType = deviceType,
         isInputDevice = isInputDevice,
+        isRemote =
+            features.contains(MediaRoute2Info.FEATURE_REMOTE_PLAYBACK) ||
+                features.contains(MediaRoute2Info.FEATURE_REMOTE_AUDIO_PLAYBACK) ||
+                features.contains(MediaRoute2Info.FEATURE_REMOTE_VIDEO_PLAYBACK) ||
+                features.contains(MediaRoute2Info.FEATURE_REMOTE_GROUP_PLAYBACK),
         isMutingExpectedDevice = isMutingExpectedDevice,
         isConnected = isConnected,
         isSelected = isSelected,

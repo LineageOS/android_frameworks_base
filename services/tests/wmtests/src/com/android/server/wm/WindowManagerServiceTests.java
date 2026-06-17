@@ -289,17 +289,33 @@ public class WindowManagerServiceTests extends WindowTestsBase {
     @Test
     public void testTaskFocusChange_rootTaskHomeTypeWithSameTaskDisplayArea_focusDoesNotChange()
             throws RemoteException {
-        DisplayContent display = createNewDisplay();
         // Current focused window
         Task focusedRootTask = createTask(
-                display, WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
+                mDisplayContent, WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
         Task focusedTask = createTaskInRootTask(focusedRootTask, 0 /* userId */);
-        WindowState focusedWindow = createAppWindow(focusedTask, TYPE_APPLICATION, "App Window");
-        mDisplayContent.mCurrentFocus = focusedWindow;
+        mDisplayContent.mCurrentFocus = createAppWindow(focusedTask, TYPE_APPLICATION,
+                "App Window");
         // Tapped home task
-        Task tappedRootTask = createTask(
-                display, WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_HOME);
-        Task tappedTask = createTaskInRootTask(tappedRootTask, 0 /* userId */);
+        Task tappedTask = mDisplayContent.getDefaultTaskDisplayArea().getOrCreateRootHomeTask();
+        spyOn(mWm.mAtmService);
+
+        mWm.handleTaskFocusChange(tappedTask, null /* window */);
+
+        verify(mWm.mAtmService, never()).setFocusedTask(tappedTask.mTaskId, null);
+    }
+
+    @Test
+    public void testTaskFocusChange_rootTaskHomeTypeWithSameTDA_curFocusNull_focusDoesNotChange()
+            throws RemoteException {
+        // Current focused app but no current focus window
+        Task focusedRootTask = createTask(
+                mDisplayContent, WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
+        Task focusedTask = createTaskInRootTask(focusedRootTask, 0 /* userId */);
+        ActivityRecord focusedApp = createActivityRecord(focusedTask);
+        mDisplayContent.mCurrentFocus = null;
+        mDisplayContent.mFocusedApp = focusedApp;
+        // Tapped home task
+        Task tappedTask = mDisplayContent.getDefaultTaskDisplayArea().getOrCreateRootHomeTask();
         spyOn(mWm.mAtmService);
 
         mWm.handleTaskFocusChange(tappedTask, null /* window */);

@@ -8577,6 +8577,50 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun handleSnapResizingTaskOnDrag_isSnapped_returnsTrue() {
+        val task =
+            setUpFreeformTask(DEFAULT_DISPLAY, Rect(0, 0, 200, 100)).apply { isResizeable = true }
+        val preDragBounds = Rect(100, 100, 400, 500)
+        val currentDragBounds = Rect(0, 100, 300, 500)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(true)
+
+        val result =
+            controller.handleSnapResizingTaskOnDrag(
+                task,
+                SnapPosition.LEFT,
+                mockSurface,
+                currentDragBounds,
+                preDragBounds,
+                motionEvent,
+            )
+
+        assertThat(result).isTrue()
+    }
+
+    @Test
+    fun handleSnapResizingTaskOnDrag_isNotSnapped_returnsFalse() {
+        val task =
+            setUpFreeformTask(DEFAULT_DISPLAY, Rect(0, 0, 200, 100)).apply { isResizeable = true }
+        val preDragBounds = Rect(100, 100, 400, 500)
+        val currentDragBounds = Rect(0, 100, 300, 500)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), anyInt(), anyOrNull()))
+            .thenReturn(false)
+
+        val result =
+            controller.handleSnapResizingTaskOnDrag(
+                task,
+                SnapPosition.LEFT,
+                mockSurface,
+                currentDragBounds,
+                preDragBounds,
+                motionEvent,
+            )
+
+        assertThat(result).isFalse()
+    }
+
+    @Test
     fun handleInstantSnapResizingTask_nonResizable_animatorNotStartedAndShowsToast() {
         val taskBounds = Rect(0, 0, 200, 100)
         val task = setUpFreeformTask(DEFAULT_DISPLAY, taskBounds).apply { isResizeable = false }
@@ -12768,6 +12812,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
         whenever(spyController.getVisualIndicator()).thenReturn(desktopModeVisualIndicator)
         whenever(desktopModeVisualIndicator.updateIndicatorType(anyOrNull()))
             .thenReturn(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_RIGHT_INDICATOR)
+        whenever(snapEventHandler.snapToHalfScreen(any(), any(), any(), any(), any()))
+            .thenReturn(true)
 
         val needCleanup =
             spyController.onDragPositioningEnd(

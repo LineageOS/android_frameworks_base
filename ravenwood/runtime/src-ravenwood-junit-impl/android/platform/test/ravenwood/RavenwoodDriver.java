@@ -34,7 +34,6 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.MessageQueue;
 import android.os.Process_ravenwood;
-import android.os.ServiceManager_ravenwood;
 import android.os.SystemProperties;
 import android.provider.DeviceConfig_ravenwood;
 import android.system.ErrnoException;
@@ -176,6 +175,11 @@ public class RavenwoodDriver {
         // We haven't initialized liblog yet, so directly write to System.out here.
         RavenwoodInternalUtils.log(TAG, "globalInitInner()");
 
+        // Registering the exit hook to flush log.
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            RavenwoodLogManager.flush();
+        }));
+
         // Parse ravenwood properties and initialize the "environment".
         // This also unlocks the ability to use android.util.Log.
         RavenwoodEnvironment.init();
@@ -211,6 +215,9 @@ public class RavenwoodDriver {
 
         // Make sure libravenwood_runtime is loaded.
         System.load(RavenwoodInternalUtils.getJniLibraryPath(RAVENWOOD_NATIVE_RUNTIME_NAME));
+
+        RavenwoodLogManager.refreshShouldAutoFlush();
+
 
         // We can start to use native code
         Log_ravenwood.sUseRealTid = true;

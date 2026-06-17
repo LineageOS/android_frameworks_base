@@ -61,10 +61,10 @@ public interface FontScaleConverter {
      * Finds a matching FontScaleConverter for the given fontScale factor.
      *
      * Generally you shouldn't need this; you can use {@link
-     * android.util.TypedValue#applyDimension(int, float, DisplayMetrics)} directly and it will do
-     * the scaling conversion for you. Dimens and resources loaded from XML will also be
-     * automatically converted. But for UI frameworks or other situations where you need to do the
-     * conversion without an Android Context, you can use this method.
+     * android.util.TypedValue#applyDimension(int, float, android.util.DisplayMetrics)}
+     * directly and it will do the scaling conversion for you. Dimens and resources loaded from XML
+     * will also be automatically converted. But for UI frameworks or other situations where you
+     * need to do the conversion without an Android Context, you can use this method.
      *
      * @param fontScale the scale factor, usually from {@link Configuration#fontScale}.
      *

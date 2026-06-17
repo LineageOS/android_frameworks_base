@@ -16,10 +16,6 @@
 
 package com.android.systemui.headline.ui.composable
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector4D
-import androidx.compose.animation.core.TwoWayConverter
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -31,10 +27,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.unit.dp
 import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
-import kotlinx.coroutines.launch
 
 /**
  * Draws an alpha scrim around the [HeadlineViewModel.uiBounds] to prevent harsh overlaps.
@@ -51,25 +47,15 @@ private data class HeadlineScrimElement(val scrimBounds: HeadlineViewModel) :
 
     override fun update(node: HeadlineScrimNode) {
         node.scrimBounds = scrimBounds
+        node.invalidateDraw()
     }
 }
 
 private class HeadlineScrimNode(var scrimBounds: HeadlineViewModel) :
     Modifier.Node(), DrawModifierNode {
 
-    private val animatedBounds = Animatable(scrimBounds.uiBounds, RectConverter)
-
-    override fun onAttach() {
-        super.onAttach()
-
-        coroutineScope.launch {
-            snapshotFlow { scrimBounds.uiBounds }
-                .collect { bounds -> animatedBounds.animateTo(bounds) }
-        }
-    }
-
     override fun ContentDrawScope.draw() {
-        val currentBounds = animatedBounds.value
+        val currentBounds = scrimBounds.uiBounds
 
         // No need for the scrim
         if (currentBounds.width == 0f) {
@@ -119,13 +105,5 @@ private class HeadlineScrimNode(var scrimBounds: HeadlineViewModel) :
         }
     }
 }
-
-private val RectConverter =
-    TwoWayConverter<Rect, AnimationVector4D>(
-        convertToVector = { rect ->
-            AnimationVector4D(rect.left, rect.top, rect.right, rect.bottom)
-        },
-        convertFromVector = { vector -> Rect(vector.v1, vector.v2, vector.v3, vector.v4) },
-    )
 
 private val ScrimFadedEdgeWidth = 10.dp

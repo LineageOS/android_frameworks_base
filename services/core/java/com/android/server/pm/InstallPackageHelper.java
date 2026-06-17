@@ -1775,9 +1775,6 @@ final class InstallPackageHelper {
             if (request.getPackageLite() == null || !request.isArchived()) {
                 // TODO: pass packageLite from install request instead of reparsing the package
                 parsedPackage = pp.parsePackage(tmpPackageFile, parseFlags, false);
-                if (!com.android.art.flags.Flags.artManagedInstallFilesValidationApi()) {
-                    AndroidPackageUtils.validatePackageDexMetadata(parsedPackage);
-                }
                 archivedPackage = null;
             } else {
                 // Archived install mode, no APK.
@@ -2050,138 +2047,7 @@ final class InstallPackageHelper {
                 request.setOriginUsers(ps.queryUsersInstalledOrHasData(allUsers));
             }
 
-            final int numGroups = ArrayUtils.size(parsedPackage.getPermissionGroups());
-            for (int groupNum = 0; groupNum < numGroups; groupNum++) {
-                final ParsedPermissionGroup group =
-                        parsedPackage.getPermissionGroups().get(groupNum);
-                final PermissionGroupInfo sourceGroup = mPm.getPermissionGroupInfo(group.getName(),
-                        0);
-
-                if (sourceGroup != null && cannotInstallWithBadPermissionGroups(parsedPackage)) {
-                    final String sourcePackageName = sourceGroup.packageName;
-
-                    if ((replace || !parsedPackage.getPackageName().equals(sourcePackageName))
-                            && !doesSignatureMatchForPermissions(sourcePackageName, parsedPackage,
-                            scanFlags)) {
-                        EventLog.writeEvent(0x534e4554, "146211400", -1,
-                                parsedPackage.getPackageName());
-
-                        throw new PrepareFailure(INSTALL_FAILED_DUPLICATE_PERMISSION_GROUP,
-                                "Package "
-                                        + parsedPackage.getPackageName()
-                                        + " attempting to redeclare permission group "
-                                        + group.getName() + " already owned by "
-                                        + sourcePackageName);
-                    }
-                }
-            }
-
-            // TODO: Move logic for checking permission compatibility into PermissionManagerService
-            final int n = ArrayUtils.size(parsedPackage.getPermissions());
-            for (int i = n - 1; i >= 0; i--) {
-                final ParsedPermission perm = parsedPackage.getPermissions().get(i);
-                final Permission bp = mPm.mPermissionManager.getPermissionTEMP(perm.getName());
-
-                // Don't allow anyone but the system to define ephemeral permissions.
-                if ((perm.getProtectionLevel() & PermissionInfo.PROTECTION_FLAG_INSTANT) != 0
-                        && !systemApp) {
-                    Slog.w(TAG, "Non-System package " + parsedPackage.getPackageName()
-                            + " attempting to delcare ephemeral permission "
-                            + perm.getName() + "; Removing ephemeral.");
-                    ComponentMutateUtils.setProtectionLevel(perm,
-                            perm.getProtectionLevel() & ~PermissionInfo.PROTECTION_FLAG_INSTANT);
-                }
-
-                // Check whether the newly-scanned package wants to define an already-defined perm
-                if (bp != null) {
-                    final String sourcePackageName = bp.getPackageName();
-
-                    if (!doesSignatureMatchForPermissions(sourcePackageName, parsedPackage,
-                            scanFlags)) {
-                        // If the owning package is the system itself, we log but allow
-                        // install to proceed; we fail the install on all other permission
-                        // redefinitions.
-                        if (!sourcePackageName.equals("android")) {
-                            throw new PrepareFailure(INSTALL_FAILED_DUPLICATE_PERMISSION,
-                                    "Package "
-                                            + parsedPackage.getPackageName()
-                                            + " attempting to redeclare permission "
-                                            + perm.getName() + " already owned by "
-                                            + sourcePackageName)
-                                    .conflictsWithExistingPermission(perm.getName(),
-                                            sourcePackageName);
-                        } else {
-                            Slog.w(TAG, "Package " + parsedPackage.getPackageName()
-                                    + " attempting to redeclare system permission "
-                                    + perm.getName() + "; ignoring new declaration");
-                            parsedPackage.removePermission(i);
-                        }
-                    } else if (!PLATFORM_PACKAGE_NAME.equals(parsedPackage.getPackageName())) {
-                        // Prevent apps to change protection level to dangerous from any other
-                        // type as this would allow a privilege escalation where an app adds a
-                        // normal/signature permission in other app's group and later redefines
-                        // it as dangerous leading to the group auto-grant.
-                        if ((perm.getProtectionLevel() & PermissionInfo.PROTECTION_MASK_BASE)
-                                == PermissionInfo.PROTECTION_DANGEROUS) {
-                            if (!bp.isRuntime()) {
-                                Slog.w(TAG, "Package " + parsedPackage.getPackageName()
-                                        + " trying to change a non-runtime permission "
-                                        + perm.getName()
-                                        + " to runtime; keeping old protection level");
-                                ComponentMutateUtils.setProtectionLevel(perm,
-                                        bp.getProtectionLevel());
-                            }
-                        }
-                    }
-                }
-
-                if (perm.getGroup() != null
-                        && cannotInstallWithBadPermissionGroups(parsedPackage)) {
-                    boolean isPermGroupDefinedByPackage = false;
-                    for (int groupNum = 0; groupNum < numGroups; groupNum++) {
-                        if (parsedPackage.getPermissionGroups().get(groupNum).getName()
-                                .equals(perm.getGroup())) {
-                            isPermGroupDefinedByPackage = true;
-                            break;
-                        }
-                    }
-
-                    if (!isPermGroupDefinedByPackage) {
-                        final PermissionGroupInfo sourceGroup =
-                                mPm.getPermissionGroupInfo(perm.getGroup(), 0);
-
-                        if (sourceGroup == null) {
-                            EventLog.writeEvent(0x534e4554, "146211400", -1,
-                                    parsedPackage.getPackageName());
-
-                            throw new PrepareFailure(INSTALL_FAILED_BAD_PERMISSION_GROUP,
-                                    "Package "
-                                            + parsedPackage.getPackageName()
-                                            + " attempting to declare permission "
-                                            + perm.getName() + " in non-existing group "
-                                            + perm.getGroup());
-                        } else {
-                            String groupSourcePackageName = sourceGroup.packageName;
-
-                            if (!PLATFORM_PACKAGE_NAME.equals(groupSourcePackageName)
-                                    && !doesSignatureMatchForPermissions(groupSourcePackageName,
-                                    parsedPackage, scanFlags)) {
-                                EventLog.writeEvent(0x534e4554, "146211400", -1,
-                                        parsedPackage.getPackageName());
-
-                                throw new PrepareFailure(INSTALL_FAILED_BAD_PERMISSION_GROUP,
-                                        "Package "
-                                                + parsedPackage.getPackageName()
-                                                + " attempting to declare permission "
-                                                + perm.getName() + " in group "
-                                                + perm.getGroup() + " owned by package "
-                                                + groupSourcePackageName
-                                                + " with incompatible certificate");
-                            }
-                        }
-                    }
-                }
-            }
+            validatePermissionsAndGroups(parsedPackage, systemApp, replace, scanFlags);
         }
 
         if (systemApp) {
@@ -2597,6 +2463,142 @@ final class InstallPackageHelper {
         parsedPackage.setSplitCodePaths(FileUtils.rewriteAfterRename(beforeCodeFile,
                 afterCodeFile, parsedPackage.getSplitCodePaths()));
         request.updateAllCodePaths(AndroidPackageUtils.getAllCodePaths(parsedPackage));
+    }
+
+    private void validatePermissionsAndGroups(ParsedPackage parsedPackage, boolean systemApp,
+            boolean replace, int scanFlags) throws PrepareFailure {
+        final int numGroups = ArrayUtils.size(parsedPackage.getPermissionGroups());
+        for (int groupNum = 0; groupNum < numGroups; groupNum++) {
+            final ParsedPermissionGroup group =
+                    parsedPackage.getPermissionGroups().get(groupNum);
+            final PermissionGroupInfo sourceGroup = mPm.getPermissionGroupInfo(group.getName(),
+                    0);
+
+            if (sourceGroup != null && cannotInstallWithBadPermissionGroups(parsedPackage)) {
+                final String sourcePackageName = sourceGroup.packageName;
+
+                if ((replace || !parsedPackage.getPackageName().equals(sourcePackageName))
+                        && !doesSignatureMatchForPermissions(sourcePackageName, parsedPackage,
+                        scanFlags)) {
+                    EventLog.writeEvent(0x534e4554, "146211400", -1,
+                            parsedPackage.getPackageName());
+
+                    throw new PrepareFailure(INSTALL_FAILED_DUPLICATE_PERMISSION_GROUP,
+                            "Package "
+                                    + parsedPackage.getPackageName()
+                                    + " attempting to redeclare permission group "
+                                    + group.getName() + " already owned by "
+                                    + sourcePackageName);
+                }
+            }
+        }
+
+        // TODO: Move logic for checking permission compatibility into PermissionManagerService
+        final int n = ArrayUtils.size(parsedPackage.getPermissions());
+        for (int i = n - 1; i >= 0; i--) {
+            final ParsedPermission perm = parsedPackage.getPermissions().get(i);
+            final Permission bp = mPm.mPermissionManager.getPermissionTEMP(perm.getName());
+
+            // Don't allow anyone but the system to define ephemeral permissions.
+            if ((perm.getProtectionLevel() & PermissionInfo.PROTECTION_FLAG_INSTANT) != 0
+                    && !systemApp) {
+                Slog.w(TAG, "Non-System package " + parsedPackage.getPackageName()
+                        + " attempting to declare ephemeral permission "
+                        + perm.getName() + "; Removing ephemeral.");
+                ComponentMutateUtils.setProtectionLevel(perm,
+                        perm.getProtectionLevel() & ~PermissionInfo.PROTECTION_FLAG_INSTANT);
+            }
+
+            // Check whether the newly-scanned package wants to define an already-defined perm
+            if (bp != null) {
+                final String sourcePackageName = bp.getPackageName();
+
+                if (!doesSignatureMatchForPermissions(sourcePackageName, parsedPackage,
+                        scanFlags)) {
+                    // If the owning package is the system itself, we log but allow
+                    // install to proceed; we fail the install on all other permission
+                    // redefinitions.
+                    if (!sourcePackageName.equals("android")) {
+                        throw new PrepareFailure(INSTALL_FAILED_DUPLICATE_PERMISSION,
+                                "Package "
+                                        + parsedPackage.getPackageName()
+                                        + " attempting to redeclare permission "
+                                        + perm.getName() + " already owned by "
+                                        + sourcePackageName)
+                                .conflictsWithExistingPermission(perm.getName(),
+                                        sourcePackageName);
+                    } else {
+                        Slog.w(TAG, "Package " + parsedPackage.getPackageName()
+                                + " attempting to redeclare system permission "
+                                + perm.getName() + "; ignoring new declaration");
+                        parsedPackage.removePermission(i);
+                    }
+                } else if (!PLATFORM_PACKAGE_NAME.equals(parsedPackage.getPackageName())) {
+                    // Prevent apps to change protection level to dangerous from any other
+                    // type as this would allow a privilege escalation where an app adds a
+                    // normal/signature permission in other app's group and later redefines
+                    // it as dangerous leading to the group auto-grant.
+                    if ((perm.getProtectionLevel() & PermissionInfo.PROTECTION_MASK_BASE)
+                            == PermissionInfo.PROTECTION_DANGEROUS) {
+                        if (!bp.isRuntime()) {
+                            Slog.w(TAG, "Package " + parsedPackage.getPackageName()
+                                    + " trying to change a non-runtime permission "
+                                    + perm.getName()
+                                    + " to runtime; keeping old protection level");
+                            ComponentMutateUtils.setProtectionLevel(perm,
+                                    bp.getProtectionLevel());
+                        }
+                    }
+                }
+            }
+
+            if (perm.getGroup() != null
+                    && cannotInstallWithBadPermissionGroups(parsedPackage)) {
+                boolean isPermGroupDefinedByPackage = false;
+                for (int groupNum = 0; groupNum < numGroups; groupNum++) {
+                    if (parsedPackage.getPermissionGroups().get(groupNum).getName()
+                            .equals(perm.getGroup())) {
+                        isPermGroupDefinedByPackage = true;
+                        break;
+                    }
+                }
+
+                if (!isPermGroupDefinedByPackage) {
+                    final PermissionGroupInfo sourceGroup =
+                            mPm.getPermissionGroupInfo(perm.getGroup(), 0);
+
+                    if (sourceGroup == null) {
+                        EventLog.writeEvent(0x534e4554, "146211400", -1,
+                                parsedPackage.getPackageName());
+
+                        throw new PrepareFailure(INSTALL_FAILED_BAD_PERMISSION_GROUP,
+                                "Package "
+                                        + parsedPackage.getPackageName()
+                                        + " attempting to declare permission "
+                                        + perm.getName() + " in non-existing group "
+                                        + perm.getGroup());
+                    } else {
+                        String groupSourcePackageName = sourceGroup.packageName;
+
+                        if (!PLATFORM_PACKAGE_NAME.equals(groupSourcePackageName)
+                                && !doesSignatureMatchForPermissions(groupSourcePackageName,
+                                parsedPackage, scanFlags)) {
+                            EventLog.writeEvent(0x534e4554, "146211400", -1,
+                                    parsedPackage.getPackageName());
+
+                            throw new PrepareFailure(INSTALL_FAILED_BAD_PERMISSION_GROUP,
+                                    "Package "
+                                            + parsedPackage.getPackageName()
+                                            + " attempting to declare permission "
+                                            + perm.getName() + " in group "
+                                            + perm.getGroup() + " owned by package "
+                                            + groupSourcePackageName
+                                            + " with incompatible certificate");
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // TODO(b/168126411): Once staged install flow starts using the same folder as non-staged

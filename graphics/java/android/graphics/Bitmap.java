@@ -59,6 +59,9 @@ import libcore.util.NativeAllocationRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.lang.ref.Cleaner;
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
@@ -66,6 +69,8 @@ import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class Bitmap implements Parcelable {
@@ -125,12 +130,14 @@ public final class Bitmap implements Parcelable {
 
     private static volatile int sDefaultDensity = -1;
 
+    private static final long UNDEFINED_SOURCE_ID = -1;
+
     private long mId;
 
     // source id of the bitmap where this bitmap was created from, e.g.
     // in the case of ashmem bitmap received, mSourceId is the mId of
     // the bitmap from the sender
-    private long mSourceId = -1;
+    private long mSourceId = UNDEFINED_SOURCE_ID;
 
     /**
      * For backwards compatibility, allows the app layer to change the default
@@ -155,48 +162,175 @@ public final class Bitmap implements Parcelable {
     @Hide
     private static final WeakHashMap<Bitmap, Void> sAllBitmaps = new WeakHashMap<>();
 
+    @Hide
+    public long getSharedId() {
+        return mSourceId != UNDEFINED_SOURCE_ID ? mSourceId : mId;
+    }
+
+    private static volatile Cleaner sSharedCleaner = null;
+    private static final Object sCleanerLock = new Object();
+
+    private static Cleaner getSharedCleaner() {
+        Cleaner result = sSharedCleaner;
+        if (result == null) {
+            synchronized (sCleanerLock) {
+                result = sSharedCleaner;
+                if (result == null) {
+                    sSharedCleaner = result = Cleaner.create();
+                }
+            }
+        }
+        return result;
+    }
+
+    private static final ReferenceQueue<SharedAllocationHolder> sSharedAllocationsQueue =
+            new ReferenceQueue<>();
+
+    private static class SharedAllocationReference extends WeakReference<SharedAllocationHolder> {
+        final long mSharedId;
+
+        SharedAllocationReference(SharedAllocationHolder holder,
+                                  ReferenceQueue<SharedAllocationHolder> queue) {
+            super(holder, queue);
+            mSharedId = holder.mSharedId;
+        }
+    }
+
+    private static void processReferenceQueue() {
+        Reference<? extends SharedAllocationHolder> ref;
+        while ((ref = sSharedAllocationsQueue.poll()) != null) {
+            sSharedAllocations.remove(((SharedAllocationReference) ref).mSharedId, ref);
+        }
+    }
+
+    /**
+     * Helper class to manage deduplicated native memory accounting for shared bitmaps.
+     * When multiple Bitmap instances in the same process point to the same shared ashmem
+     * or hardware allocation, we only want to register the native memory size once with
+     * the JVM's NativeAllocationRegistry to avoid triggering excessive GCs.
+     *
+     * SharedAllocationHolder uses a process-global reference count keyed by a shared identity.
+     * It ensures the allocation is registered when the first Bitmap instance is created
+     * and unregistered only when the last instance is recycled or garbage-collected.
+     */
+    static class SharedAllocationHolder {
+        private final Runnable mCleaner;
+        private final AtomicInteger mRefCount = new AtomicInteger(1);
+        private final long mSharedId;
+
+        public SharedAllocationHolder(long sharedId, long nativePtr, int size, boolean malloc) {
+            mSharedId = sharedId;
+            NativeAllocationRegistry registry = createSizeTrackingRegistry(size, malloc);
+            mCleaner = registry.registerNativeAllocation(this, nativePtr);
+        }
+
+        /**
+         * Increments the reference count.
+         * @return true if incremented successfully, false if the holder is already dead.
+         */
+        public boolean increment() {
+            int current;
+            do {
+                current = mRefCount.get();
+                if (current == 0) return false;
+            } while (!mRefCount.compareAndSet(current, current + 1));
+            return true;
+        }
+
+        public void decrement() {
+            if (mRefCount.decrementAndGet() == 0) {
+                mCleaner.run();
+                sSharedAllocations.computeIfPresent(mSharedId, (id, ref) -> {
+                    if (ref.get() == this) {
+                        return null;
+                    }
+                    return ref;
+                });
+            }
+        }
+    }
+
+    /**
+     * Map of shared allocation IDs to their respective holders. We use a HashMap with
+     * WeakReference values so that the SharedAllocationHolder can be garbage-collected
+     * when no Bitmap instances in this process are holding a strong reference to it.
+     */
+    private static final ConcurrentHashMap<Long, SharedAllocationReference>
+            sSharedAllocations = new ConcurrentHashMap<>();
+
     /**
      * Two NativeAllocationRegistry instances are used to register the native
      * allocation for each bitmap:
      *
-     *   1. One with a no-op free function for updating the native allocation
-     *      size of the pixel data only, without actually releasing the native
-     *      object that's associated with the bitmap instance.
+     *   1. SizeTracking: One with a no-op free function for updating the native
+     *      allocation size of the pixel data only, without actually releasing the
+     *      native object that's associated with the bitmap instance.
      *
-     *   2. sRegistry is the other static one with a valid freeFunction and a
-     *      default (estimated) size to actually release the native object
-     *      associated with this bitmap.
+     *   2. ObjectTracking: sObjectTrackingRegistry is the other static one with a
+     *      valid freeFunction and a default (estimated) size to actually release
+     *      the native object associated with this bitmap.
      *
      *  mRecycler is the cleaner runner from #1, and is used in Bitmap#recycle()
      *  to update the native allocation size associated with the pixel data
      *  released.
      */
-    private static NativeAllocationRegistry sRegistry = null;
+    private static NativeAllocationRegistry sObjectTrackingRegistry = null;
+
+    private static NativeAllocationRegistry createSizeTrackingRegistry(int size, boolean malloc) {
+        long noop = nativeGetNativeNoop();
+        if (com.android.libcore.readonly.Flags.nativeMetrics()) {
+            return malloc ? NativeAllocationRegistry.createMalloced(Bitmap.class, noop, size)
+                          : NativeAllocationRegistry.createNonmalloced(Bitmap.class, noop, size);
+        }
+        ClassLoader loader = Bitmap.class.getClassLoader();
+        return malloc ? NativeAllocationRegistry.createMalloced(loader, noop, size)
+                      : NativeAllocationRegistry.createNonmalloced(loader, noop, size);
+    }
+
+    private static NativeAllocationRegistry createObjectTrackingRegistry() {
+        long free = nativeGetNativeFinalizer();
+        if (com.android.libcore.readonly.Flags.nativeMetrics()) {
+            return NativeAllocationRegistry.createMalloced(Bitmap.class, free);
+        }
+        return NativeAllocationRegistry.createMalloced(Bitmap.class.getClassLoader(), free);
+    }
 
     private Runnable mRecycler;
+    private SharedAllocationHolder mSharedHolder;
 
     private void registerNativeAllocation(boolean malloc) {
-        final long free = nativeGetNativeFinalizer();
-        final long noop = nativeGetNativeNoop();
         final int size = getAllocationByteCount();
-        NativeAllocationRegistry registry;
-        if (com.android.libcore.readonly.Flags.nativeMetrics()) {
-            Class cls = Bitmap.class;
-            if (sRegistry == null) {
-                sRegistry = NativeAllocationRegistry.createMalloced(cls, free);
-            }
-            registry = malloc ? NativeAllocationRegistry.createMalloced(cls, noop, size)
-                              : NativeAllocationRegistry.createNonmalloced(cls, noop, size);
+
+        boolean isShared = Flags.nativeAllocationRegistryDedupeAshmemBitmaps() &&
+                           (isShared() ||
+                            (nativeIsImmutable(mNativePtr) && getConfig() == Config.HARDWARE));
+
+        if (isShared) {
+            processReferenceQueue();
+            long sharedId = getSharedId();
+            mSharedHolder = sSharedAllocations.compute(sharedId, (id, ref) -> {
+                SharedAllocationHolder existing = (ref != null) ? ref.get() : null;
+                if (existing != null && existing.increment()) {
+                    return ref;
+                }
+                SharedAllocationHolder newHolder =
+                        new SharedAllocationHolder(id, mNativePtr, size, malloc);
+                return new SharedAllocationReference(newHolder, sSharedAllocationsQueue);
+            }).get();
+
+            final SharedAllocationHolder holderToClear = mSharedHolder;
+            final Cleaner.Cleanable cleanable = getSharedCleaner().register(this,
+                    () -> holderToClear.decrement());
+            mRecycler = () -> cleanable.clean();
         } else {
-            ClassLoader loader = Bitmap.class.getClassLoader();
-            if (sRegistry == null) {
-                sRegistry = NativeAllocationRegistry.createMalloced(loader, free);
-            }
-            registry = malloc ? NativeAllocationRegistry.createMalloced(loader, noop, size)
-                              : NativeAllocationRegistry.createNonmalloced(loader, noop, size);
+            mRecycler = createSizeTrackingRegistry(size, malloc)
+                    .registerNativeAllocation(this, mNativePtr);
         }
-        mRecycler = registry.registerNativeAllocation(this, mNativePtr);
-        sRegistry.registerNativeAllocation(this, mNativePtr);
+
+        if (sObjectTrackingRegistry == null) {
+            sObjectTrackingRegistry = createObjectTrackingRegistry();
+        }
+        sObjectTrackingRegistry.registerNativeAllocation(this, mNativePtr);
     }
 
     /**
@@ -208,12 +342,12 @@ public final class Bitmap implements Parcelable {
     Bitmap(long nativeBitmap, int width, int height, int density,
             boolean requestPremultiplied, byte[] ninePatchChunk,
             NinePatch.InsetStruct ninePatchInsets) {
-        this(0, nativeBitmap, width, height, density, requestPremultiplied, ninePatchChunk,
-                ninePatchInsets, true);
+        this(0, UNDEFINED_SOURCE_ID, nativeBitmap, width, height, density, requestPremultiplied,
+                ninePatchChunk, ninePatchInsets, true);
     }
 
     // called from JNI and Bitmap_Delegate.
-    Bitmap(long id, long nativeBitmap, int width, int height, int density,
+    Bitmap(long id, long sourceId, long nativeBitmap, int width, int height, int density,
             boolean requestPremultiplied, byte[] ninePatchChunk,
             NinePatch.InsetStruct ninePatchInsets, boolean fromMalloc) {
         if (nativeBitmap == 0) {
@@ -221,6 +355,7 @@ public final class Bitmap implements Parcelable {
         }
 
         mId = id;
+        mSourceId = sourceId;
         mWidth = width;
         mHeight = height;
         mRequestPremultiplied = requestPremultiplied;
@@ -2827,6 +2962,7 @@ public final class Bitmap implements Parcelable {
     private static native int nativeGenerationId(long nativeBitmap);
 
     private static native Bitmap nativeCreateFromParcel(Parcel p, long sourceId);
+    private static native void nativeSkipFromParcel(Parcel p);
     // returns true on success
     private static native boolean nativeWriteToParcel(long nativeBitmap,
                                                       int density,

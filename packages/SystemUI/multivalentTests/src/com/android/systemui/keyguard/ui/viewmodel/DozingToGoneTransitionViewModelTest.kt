@@ -68,6 +68,26 @@ class DozingToGoneTransitionViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer // Scenes.Gone maps to GONE, this is tested elsewhere.
+    fun notificationsAlpha() =
+        testScope.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by collectValues(underTest.notificationsAlpha(viewState))
+
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = KeyguardState.DOZING,
+                to = KeyguardState.GONE,
+                testScope,
+            )
+
+            // Start at zero, remain there through the transition, then end at 1f so that HUNs, etc.
+            // are visible before the next shade expansion sets alpha=1f.
+            assertThat(alpha[0]).isEqualTo(0f)
+            assertThat(alpha[alpha.size - 2]).isEqualTo(0f)
+            assertThat(alpha[alpha.size - 1]).isEqualTo(1f)
+        }
+
+    @Test
     fun deviceEntryParentViewDisappear() =
         testScope.runTest {
             val values by collectValues(underTest.deviceEntryParentViewAlpha)

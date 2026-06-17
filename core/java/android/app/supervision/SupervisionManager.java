@@ -116,9 +116,9 @@ public class SupervisionManager {
     /**
      * Activity Action: Ask the user to confirm enabling supervision.
      *
-     * <p>The intent must be invoked via {@link Activity#startActivityForResult} to receive the
-     * result of whether or not the user approved the action. If approved, the result will be {@link
-     * Activity#RESULT_OK}.
+     * <p>The intent must be invoked via {@link android.app.Activity#startActivityForResult} to
+     * receive the result of whether or not the user approved the action. If approved, the result
+     * will be {@link android.app.Activity#RESULT_OK}.
      *
      * <p>If supervision is already enabled, the operation will return a failure result.
      */

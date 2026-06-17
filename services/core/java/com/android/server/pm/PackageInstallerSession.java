@@ -81,7 +81,6 @@ import static com.android.server.pm.PackageManagerShellCommandDataLoader.Metadat
 
 import android.Manifest;
 import android.annotation.AnyThread;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -4822,11 +4821,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             CollectionUtils.addAll(stagedSplitTypes, apk.getSplitTypes());
         }
 
-        if (com.android.art.flags.Flags.artManagedInstallFilesValidationApi()) {
-            validateArtManagedInstallFiles(artManagedFilePaths);
-        } else {
-            verifySdmSignatures(artManagedFilePaths, mSigningDetails);
-        }
+        validateArtManagedInstallFiles(artManagedFilePaths);
 
         if (removeSplitList.size() > 0) {
             if (pkgInfo == null) {
@@ -5021,46 +5016,21 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             // the installation) and removes the unneeded ones during the next file GC (typically
             // when the device is idle).
             final File oatDir = new File(packageInstallDir, "oat");
-            if (Flags.alternativeForDexoptCleanup()) {
-                Path oatPath = oatDir.toPath();
-                try (Stream<Path> stream = Files.walk(oatPath)) {
-                    for (Path path : (Iterable<Path>) stream::iterator) {
-                        if (Files.isRegularFile(path)) {
-                            mResolvedInheritedFiles.add(path.toFile());
-                            String subDir = oatPath.relativize(path.getParent()).toString();
-                            if (!subDir.equals("") && !mResolvedOatSubDirs.contains(subDir)) {
-                                mResolvedOatSubDirs.add(subDir);
-                            }
-                        }
-                    }
-                } catch (NoSuchFileException e) {
-                    // The oat directory does not exist. This is expected.
-                } catch (IOException | UncheckedIOException e) {
-                    Slog.e(TAG, "Error walking directory " + oatDir, e);
-                }
-            } else {
-                if (oatDir.exists()) {
-                    final File[] archSubdirs = oatDir.listFiles();
-
-                    if (archSubdirs != null && archSubdirs.length > 0) {
-                        final String[] instructionSets =
-                                InstructionSets.getAllDexCodeInstructionSets();
-                        for (File archSubDir : archSubdirs) {
-                            // Skip any directory that isn't an ISA subdir.
-                            if (!ArrayUtils.contains(instructionSets, archSubDir.getName())) {
-                                continue;
-                            }
-
-                            File[] files = archSubDir.listFiles();
-                            if (files == null || files.length == 0) {
-                                continue;
-                            }
-
-                            mResolvedOatSubDirs.add(archSubDir.getName());
-                            mResolvedInheritedFiles.addAll(Arrays.asList(files));
+            Path oatPath = oatDir.toPath();
+            try (Stream<Path> stream = Files.walk(oatPath)) {
+                for (Path path : (Iterable<Path>) stream::iterator) {
+                    if (Files.isRegularFile(path)) {
+                        mResolvedInheritedFiles.add(path.toFile());
+                        String subDir = oatPath.relativize(path.getParent()).toString();
+                        if (!subDir.equals("") && !mResolvedOatSubDirs.contains(subDir)) {
+                            mResolvedOatSubDirs.add(subDir);
                         }
                     }
                 }
+            } catch (NoSuchFileException e) {
+                // The oat directory does not exist. This is expected.
+            } catch (IOException | UncheckedIOException e) {
+                Slog.e(TAG, "Error walking directory " + oatDir, e);
             }
 
             // Inherit native libraries for DONT_KILL sessions.
@@ -5453,7 +5423,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         return true;
     }
 
-    @FlaggedApi(com.android.art.flags.Flags.FLAG_ART_MANAGED_INSTALL_FILES_VALIDATION_API)
     private void validateArtManagedInstallFiles(List<String> artManagedFilePaths)
             throws PackageManagerException {
         for (ValidationResult result :
@@ -5487,37 +5456,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                             "ArtManagedInstallFileHelper.validateFiles returned unknown code "
                                     + result.getCode());
                 }
-            }
-        }
-    }
-
-    /**
-     * Verifies the signatures of SDM files.
-     *
-     * SDM is a file format that contains the cloud compilation artifacts. As a requirement, the SDM
-     * file should be signed with the same key as the APK.
-     *
-     * TODO(b/377474232): Move this logic to ART Service.
-     */
-    private static void verifySdmSignatures(List<String> artManagedFilePaths,
-            SigningDetails expectedSigningDetails) throws PackageManagerException {
-        ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
-        for (String path : artManagedFilePaths) {
-            if (!path.endsWith(".sdm")) {
-                continue;
-            }
-            // SDM is a format introduced in Android 16, so we don't need to support older
-            // signature schemes.
-            int minSignatureScheme = SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3;
-            ParseResult<SigningDetails> verified =
-                    ApkSignatureVerifier.verify(input, path, minSignatureScheme);
-            if (verified.isError()) {
-                throw new PackageManagerException(
-                        INSTALL_FAILED_INVALID_APK, "Failed to verify SDM signatures");
-            }
-            if (!expectedSigningDetails.signaturesMatchExactly(verified.getResult())) {
-                throw new PackageManagerException(
-                        INSTALL_FAILED_INVALID_APK, "SDM signatures are inconsistent with APK");
             }
         }
     }

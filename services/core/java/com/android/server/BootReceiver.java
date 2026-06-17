@@ -290,8 +290,9 @@ public class BootReceiver extends BroadcastReceiver {
             Slog.e(TAG, "Error writing " + lastHeaderFile, e);
         }
 
-        if (oldHeaders == null) {
-            // If we failed to read the old headers, use the current headers
+        if (TextUtils.isEmpty(oldHeaders)) {
+            // If we failed to read the old headers or the old headers are empty
+            // (e.g. failed to save headers on previous boot), use the current headers
             // but note this in the headers so we know
             return "isPrevious: false\n" + newHeaders;
         }

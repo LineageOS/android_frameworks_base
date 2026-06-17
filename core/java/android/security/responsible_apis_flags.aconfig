@@ -75,13 +75,6 @@ flag {
 }
 
 flag {
-    name: "aapm_feature_usb_data_protection_disable_data_for_charger_upon_lock"
-    namespace: "preload_safety"
-    description: "Disable USB data upon lock if existing connection is power brick"
-    bug: "444044714"
-}
-
-flag {
     name: "aapm_feature_usb_data_protection_error_reporting"
     namespace: "preload_safety"
     description: "Enable error reporting for USB data protection"
@@ -111,13 +104,6 @@ flag {
     namespace: "responsible_apis"
     description: "Enables APIs for ASM"
     bug: "230590090"
-}
-
-flag {
-    name: "asm_restrictions_v2"
-    namespace: "responsible_apis"
-    description: "Enables ASM restrictions for activity starts and finishes"
-    bug: "416033243"
 }
 
 flag {
@@ -256,13 +242,6 @@ flag {
     description: "Prevent intent redirect attacks by showing a toast when activity start is blocked"
     bug: "361143368"
     is_fixed_read_only: true
-}
-
-flag {
-    name: "prevent_intent_redirect_show_toast_if_nested_keys_not_collected_r_w"
-    namespace: "responsible_apis"
-    description: "Prevent intent redirect attacks by showing a toast if not yet collected"
-    bug: "361143368"
 }
 
 flag {

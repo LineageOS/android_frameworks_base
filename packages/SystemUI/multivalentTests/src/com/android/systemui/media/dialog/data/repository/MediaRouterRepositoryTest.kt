@@ -18,8 +18,8 @@ package com.android.systemui.media.dialog.data.repository
 
 import android.content.ComponentName
 import android.media.AudioDeviceAttributes
+import android.media.RoutingChangeInfo
 import android.os.UserHandle
-import android.os.UserManager
 import android.os.userManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -39,7 +39,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -60,8 +59,11 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
 
     private lateinit var repository: MediaRouterRepository
 
-    private fun createRepository(userHandle: UserHandle = UserHandle.of(0)): MediaRouterRepository =
+    private fun createRepository(
+        userHandle: UserHandle = UserHandle.of(/* userId= */ 0)
+    ): MediaRouterRepository =
         MediaRouterRepository(
+            context = context,
             userHandle = userHandle,
             localMediaManager = localMediaManager,
             audioManager = audioManager,
@@ -217,7 +219,12 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             repository.connectDevice("id1")
             runCurrent()
 
-            verify(localMediaManager).connectDevice(eq(device), any())
+            val expectedInfo =
+                RoutingChangeInfo(
+                    RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER,
+                    /* isSuggested= */ false,
+                )
+            verify(localMediaManager).connectDevice(eq(device), eq(expectedInfo))
         }
 
     @Test
@@ -228,7 +235,7 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
 
             runCurrent()
 
-            verify(localMediaManager).adjustSessionVolume(70)
+            verify(localMediaManager).adjustSessionVolume(/* volume= */ 70)
         }
 
     @Test
@@ -238,10 +245,10 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             localMediaManager.stub { on { getMediaDeviceById("id1") } doReturn device }
             repository = createRepository()
 
-            repository.adjustDeviceVolume("id1", 40)
+            repository.adjustDeviceVolume("id1", /* volume= */ 40)
             runCurrent()
 
-            verify(localMediaManager).adjustDeviceVolume(eq(device), eq(40))
+            verify(localMediaManager).adjustDeviceVolume(eq(device), eq(/* volume= */ 40))
         }
 
     @Test
@@ -254,7 +261,9 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             repository.addDeviceToSession("id1")
             runCurrent()
 
-            verify(localMediaManager).addDeviceToPlayMedia(eq(device), any())
+            val expectedInfo =
+                RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
+            verify(localMediaManager).addDeviceToPlayMedia(eq(device), eq(expectedInfo))
         }
 
     @Test
@@ -267,7 +276,9 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             repository.removeDeviceFromSession("id1")
             runCurrent()
 
-            verify(localMediaManager).removeDeviceFromPlayMedia(eq(device), any())
+            val expectedInfo =
+                RoutingChangeInfo(RoutingChangeInfo.ENTRY_POINT_SYSTEM_OUTPUT_SWITCHER, false)
+            verify(localMediaManager).removeDeviceFromPlayMedia(eq(device), eq(expectedInfo))
         }
 
     @Test
@@ -302,38 +313,6 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
 
             verify(localMediaManager).stopScan()
         }
-
-    @Test
-    fun isVolumeAdjustmentRestricted_restrictedUser_returnsTrue() =
-        testScope.runTest {
-            val targetUser = UserHandle.of(0)
-            setUpVolumeRestriction(userHandle = targetUser, isRestricted = true)
-            repository = createRepository(userHandle = targetUser)
-
-            val isRestricted = repository.isVolumeAdjustmentRestricted()
-
-            assertThat(isRestricted).isTrue()
-        }
-
-    @Test
-    fun isVolumeAdjustmentRestricted_differentUserStubbed_returnsFalse() =
-        testScope.runTest {
-            setUpVolumeRestriction(userHandle = UserHandle.of(1), isRestricted = true)
-            setUpVolumeRestriction(userHandle = UserHandle.of(0), isRestricted = false)
-            repository = createRepository(userHandle = UserHandle.of(0))
-
-            val isRestricted = repository.isVolumeAdjustmentRestricted()
-
-            assertThat(isRestricted).isFalse()
-        }
-
-    private fun setUpVolumeRestriction(userHandle: UserHandle, isRestricted: Boolean) {
-        userManager.stub {
-            on {
-                hasUserRestrictionForUser(eq(UserManager.DISALLOW_ADJUST_VOLUME), eq(userHandle))
-            } doReturn isRestricted
-        }
-    }
 
     @Test
     fun cancelMuteAwaitConnection_devicePresent_callsAudioManager() =
@@ -373,13 +352,13 @@ class MediaRouterRepositoryTest : SysuiTestCase() {
             on { isSelected() } doReturn isSelected
             on { state } doReturn 0
             on { selectionBehavior } doReturn 1
+            on { hasOngoingSession() } doReturn false
+            on { isHostForOngoingSession } doReturn false
             on { isMutingExpectedDevice } doReturn false
             on { isSelectable } doReturn true
             on { isDeselectable } doReturn true
             on { isTransferable } doReturn true
             on { isInputDevice } doReturn false
-            on { hasOngoingSession() } doReturn false
-            on { isHostForOngoingSession } doReturn false
             on { isSuggestedDevice } doReturn false
             on { rangeZone } doReturn 0
             on { deviceType } doReturn 0

@@ -21,6 +21,7 @@ import android.hardware.face.FaceSensorPropertiesInternal
 import android.hardware.fingerprint.FingerprintSensorProperties
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_POWER_BUTTON
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_REAR
+import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_STANDALONE
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL
 import android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC
 import android.hardware.fingerprint.FingerprintSensorPropertiesInternal
@@ -80,6 +81,8 @@ class BiometricAuthIconViewModelTest() : SysuiTestCase() {
             kosmos.fingerprintPropertyRepository.supportsUdfps(sensorStrength)
         } else if (sensorType == TYPE_REAR) {
             kosmos.fingerprintPropertyRepository.supportsRearFps(sensorStrength)
+        } else if (sensorType == TYPE_STANDALONE) {
+            kosmos.fingerprintPropertyRepository.supportsStandaloneFps(sensorStrength)
         }
         kosmos.biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(true)
     }
@@ -374,6 +377,24 @@ class BiometricAuthIconViewModelTest() : SysuiTestCase() {
             startSecureLockDevicePrompt()
 
             assertThat(activeBiometricAuthType).isEqualTo(BiometricAuthModalities.None)
+        }
+    }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun activeBiometricAuthType_basedOnModalities_forSecureLockDevice_standaloneFps() {
+        testScope.runTest {
+            initSecureLockDeviceViewModel()
+            val activeBiometricAuthType by collectLastValue(underTest.activeBiometricAuthType)
+
+            enrollFingerprint(
+                sensorStrength = SensorStrength.STRONG,
+                sensorType = TYPE_STANDALONE,
+            )
+            runCurrent()
+            startSecureLockDevicePrompt()
+
+            assertThat(activeBiometricAuthType).isEqualTo(BiometricAuthModalities.StandaloneFps)
         }
     }
 

@@ -1819,8 +1819,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"Suprapunerea <xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", securizat"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"Un anumit conținut securizat nu poate fi afișat pe ecran"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"Model uitat"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"Model greșit"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"Parolă greșită"</string>
@@ -2187,30 +2186,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Aplicația este protejată cu blocarea aplicațiilor"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"Pentru a accesa aplicația pe acest ecran, mai întâi confirmă-ți identitatea pe celălalt dispozitiv"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Adaugi blocarea aplicației pentru <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind codul PIN"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind modelul"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind parola"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă sau codul PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă sau modelul"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă sau parola"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea facială sau codul PIN"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea facială sau modelul"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea facială sau parola"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă, Deblocarea facială sau codul PIN"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă, Deblocarea facială sau modelul"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"Pentru siguranța ta, numai tu poți accesa această aplicație folosind Deblocarea cu amprentă, Deblocarea facială sau parola"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Cu blocarea aplicațiilor"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Conținutul notificărilor va fi ascuns"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgeturile și comenzile rapide vor fi eliminate"</string>
@@ -2222,6 +2209,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Aplicații cu acces la fișierele tale"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Afișează tot"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Continuă"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"Reactivezi aplicații de lucru?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Reactivează"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Urgență"</string>
@@ -2751,12 +2742,13 @@
     <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplicația <xliff:g id="APP_NAME">%1$s</xliff:g> a fost eliminată momentan"</string>
     <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplicația <xliff:g id="APP_NAME">%1$s</xliff:g> este acum disponibilă"</string>
     <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplicație întreruptă"</string>
-    <!-- no translation found for supervision_suspended_app_time_limits_dialog_message (6447609892556201965) -->
-    <skip />
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="6447609892556201965">"Ai atins limita de timp pentru astăzi pe <xliff:g id="APP_NAME">%1$s</xliff:g> pe acest dispozitiv. Limita a fost setată de părintele tău și va reîncepe mâine."</string>
     <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Vezi limitele pentru aplicații"</string>
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Proiectează pentru alții"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"separator care poate fi tras"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Nu se poate ajusta luminozitatea deoarece este controlată de aplicația de sus"</string>
+    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
+    <skip />
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sincronizare în modul Avion"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Mod Avion"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Modul Avion se va sincroniza acum pe telefon și pe ceas.\n\nGestionează preferințele de sincronizare a modurilor în setările ceasului și ale telefonului."</string>

@@ -1818,8 +1818,7 @@
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"ओवरले #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
     <string name="display_manager_overlay_display_secure_suffix" msgid="2810034719482834679">", सुरक्षित"</string>
-    <!-- no translation found for secure_content_cannot_be_displayed (855155065511248571) -->
-    <skip />
+    <string name="secure_content_cannot_be_displayed" msgid="855155065511248571">"सुरक्षित कॉन्टेंट का कुछ हिस्सा आपकी स्क्रीन पर नहीं दिखाया जा सकता"</string>
     <string name="kg_forgot_pattern_button_text" msgid="406145459223122537">"आकार भूल गए"</string>
     <string name="kg_wrong_pattern" msgid="1342812634464179931">"गलत पैटर्न डाला गया है"</string>
     <string name="kg_wrong_password" msgid="2384677900494439426">"गलत पासवर्ड"</string>
@@ -2186,30 +2185,18 @@
     <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"इस ऐप्लिकेशन को ऐप्लिकेशन लॉक की मदद से सुरक्षित किया गया है"</string>
     <string name="locked_app_external_display_message" msgid="5483884799685545338">"इस डिस्पले पर ऐप्लिकेशन ऐक्सेस करने के लिए, पहले अपने दूसरे डिवाइस पर अपनी पहचान की पुष्टि करें"</string>
     <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"क्या <xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक सेट अप करना है?"</string>
-    <!-- no translation found for app_lock_edu_dialog_description_pin (6561261301540234148) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_pattern (1813379457398697107) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_password (8776011963037122426) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pin (3128610132062211915) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_pattern (2684581392130952175) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_password (9154097862396581891) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pin (7723225023988178848) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_pattern (991945997847600388) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_face_password (2434099066579499816) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pin (3624186809422457314) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_pattern (6237245460440371430) -->
-    <skip />
-    <!-- no translation found for app_lock_edu_dialog_description_fp_face_password (7583567753308871471) -->
-    <skip />
+    <string name="app_lock_edu_dialog_description_pin" msgid="6561261301540234148">"इस ऐप्लिकेशन को अपने पिन की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_pattern" msgid="1813379457398697107">"इस ऐप्लिकेशन को अपने पैटर्न की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_password" msgid="8776011963037122426">"इस ऐप्लिकेशन को अपने पासवर्ड की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_pin" msgid="3128610132062211915">"इस ऐप्लिकेशन को अपने फ़िंगरप्रिंट अनलॉक या पिन की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_pattern" msgid="2684581392130952175">"इस ऐप्लिकेशन को अपने फ़िंगरप्रिंट अनलॉक या पैटर्न की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_password" msgid="9154097862396581891">"इस ऐप्लिकेशन को अपने फ़िंगरप्रिंट अनलॉक या पासवर्ड की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_face_pin" msgid="7723225023988178848">"इस ऐप्लिकेशन को अपने फे़स अनलॉक या पिन की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_face_pattern" msgid="991945997847600388">"इस ऐप्लिकेशन को अपने फे़स अनलॉक या पैटर्न की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_face_password" msgid="2434099066579499816">"इस ऐप्लिकेशन को अपने फे़स अनलॉक या पासवर्ड की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pin" msgid="3624186809422457314">"इस ऐप्लिकेशन को अपने पिन, फ़िंगरप्रिंट अनलॉक या फ़ेस अनलॉक की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_pattern" msgid="6237245460440371430">"इस ऐप्लिकेशन को अपने पैटर्न, फ़िंगरप्रिंट अनलॉक या फ़ेस अनलॉक की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
+    <string name="app_lock_edu_dialog_description_fp_face_password" msgid="7583567753308871471">"इस ऐप्लिकेशन को अपने पासवर्ड, फ़िंगरप्रिंट अनलॉक या फ़ेस अनलॉक की मदद से ऐक्सेस करने की सुविधा सिर्फ़ आपके पास है. ऐसा आपकी सुरक्षा के लिए किया गया है"</string>
     <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"ऐप्लिकेशन लॉक सेट अप करने पर"</string>
     <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"सूचना से जुड़ा कॉन्टेंट छिप जाएगा"</string>
     <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"विजेट और शॉर्टकट हटा दिए जाएंगे"</string>
@@ -2221,6 +2208,10 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"वे ऐप जो आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सभी ऐप्लिकेशन देखें"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी रखें"</string>
+    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
+    <skip />
+    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
+    <skip />
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क ऐप्लिकेशन चालू करने हैं?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"चालू करें"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आपातकालीन कॉल"</string>
@@ -2755,6 +2746,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिवाइसों पर कास्ट करें"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"खींचने और छोड़ने लायक डिवाइडर"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"स्क्रीन की रोशनी को अडजस्ट नहीं किया जा सकता, क्योंकि इसे टॉप ऐप्लिकेशन कंट्रोल कर रहा है"</string>
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"इस डिसप्ले की रोशनी में बदलाव नहीं किया जा सकता"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"फ़्लाइट मोड में डेटा सिंक करने की सुविधा"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"फ़्लाइट मोड"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"फ़्लाइट मोड अब आपके फ़ोन और स्मार्टवॉच पर सिंक हो जाएगा.\n\nमोड सिंक करने की सेटिंग को अपनी स्मार्टवॉच और फ़ोन की सेटिंग में जाकर मैनेज करें."</string>

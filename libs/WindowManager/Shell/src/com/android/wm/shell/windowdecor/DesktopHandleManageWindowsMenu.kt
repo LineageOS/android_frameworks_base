@@ -61,6 +61,7 @@ class DesktopHandleManageWindowsMenu(
             onIconClickListener,
             onCloseContainerRequested,
             onCloseInstanceListener,
+            updateMenuOnInstanceClose = false,
         )
         animateOpen()
     }
@@ -80,6 +81,17 @@ class DesktopHandleManageWindowsMenu(
             context.isRtl(),
             alignToStart = callerTaskInfo.isFreeform,
         )
+    }
+
+    override fun updateContainerSize() {
+        val view = menuViewContainer?.view ?: return
+        val lp = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val menuPosition = calculateMenuPosition()
+        lp.width = menuView.menuWidth
+        lp.height = menuView.scrollableMenuHeight
+        lp.x = menuPosition.x
+        lp.y = menuPosition.y
+        windowManagerWrapper.updateViewLayout(view, lp)
     }
 
     override fun addToContainer(menuView: ManageWindowsView) {

@@ -33,6 +33,7 @@ import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.os.UserHandle;
 import android.security.Flags;
+import android.security.IKeyChainManager;
 import android.security.IKeyChainService;
 import android.security.KeyChain;
 import android.security.KeyChain.KeyChainConnection;
@@ -116,6 +117,9 @@ public class KeyChainSystemService extends SystemService {
 
     private final KeyChainLocalService mLocalService = new KeyChainLocalService(this);
 
+    private final IKeyChainManager.Stub mBinder = new IKeyChainManager.Stub() {
+    };
+
     public KeyChainSystemService(final Context context) {
         super(context);
         mContext = context;
@@ -124,6 +128,7 @@ public class KeyChainSystemService extends SystemService {
 
     @Override
     public void onStart() {
+        publishBinderService(Context.KEYCHAIN_SERVICE, mBinder);
         IntentFilter packageFilter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
         packageFilter.addDataScheme("package");
         try {

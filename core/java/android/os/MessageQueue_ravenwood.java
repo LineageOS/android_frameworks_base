@@ -15,6 +15,7 @@
  */
 package android.os;
 
+import android.platform.test.ravenwood.RavenwoodEnablementChecker;
 import android.platform.test.ravenwood.RavenwoodEnvironment;
 import android.platform.test.ravenwood.RavenwoodErrorHandler;
 import android.platform.test.ravenwood.RavenwoodImplUtils;
@@ -117,6 +118,19 @@ public class MessageQueue_ravenwood {
                 qinfo.syncBarriers.remove(token);
             }
         }
+    }
+
+    /**
+     * Called when an unknown sync barrier is used.
+     */
+    static boolean onUnknownSyncBarrierUsed(MessageQueue queue, int token) {
+        // Normally this is an error, but if we're running disabled tests too, just make it a
+        // warning.
+        if (RavenwoodEnablementChecker.getInstance().wouldRunDisabledTests()) {
+            RavenwoodErrorHandler.onWarningDetected("Unknown sync barrier: " + token);
+            return true;
+        }
+        return false;
     }
 
     /**

@@ -1,5 +1,5 @@
-/**
- * Copyright 2018 The Android Open Source Project
+/*
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,21 +14,18 @@
  * limitations under the License.
  */
 
-package android.content.pm.dex;
+package android.content;
 
 import android.annotation.Hide;
-import android.content.pm.ApplicationInfo;
+import android.annotation.NonNull;
 
 /**
- * Art manager local system service interface.
+ * Interface to control the finishing of a broadcast receiver.
  */
 @Hide
-public abstract class ArtManagerInternal {
-
+public interface ReceiverFinishController {
     /**
-     * Return optimization information about the application {@code info} when
-     * in executes using the specified {@code abi}.
+     * Callback when the receiver is finished.
      */
-    public abstract PackageOptimizationInfo getPackageOptimizationInfo(
-            ApplicationInfo info, String abi, String activityName);
+    void finishReceiver(@NonNull BroadcastReceiver.PendingResult res);
 }

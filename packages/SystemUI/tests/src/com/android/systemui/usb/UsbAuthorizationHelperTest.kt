@@ -29,6 +29,7 @@ import android.provider.Settings
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.LayoutInflater
+import android.widget.ListView
 import androidx.test.filters.SmallTest
 import com.android.internal.app.AlertController
 import com.android.systemui.SysuiTestCase
@@ -37,7 +38,9 @@ import com.android.systemui.res.R
 import com.android.systemui.util.settings.FakeGlobalSettings
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -317,6 +320,29 @@ class UsbAuthorizationHelperTest : SysuiTestCase() {
                 usbDevice1.productId,
             )
         assertEquals(expected, name)
+    }
+
+    @Test
+    fun testSetAlertParams_deviceListChoiceModeIsNone() {
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+        helper.setAlertParams(alertParams, onClick)
+
+        val listView = alertParams.mView?.findViewById<ListView>(R.id.device_list)
+        assertEquals(ListView.CHOICE_MODE_NONE, listView?.choiceMode)
+        assertNull(listView?.onItemClickListener)
+    }
+
+    @Test
+    fun testSetAlertParams_deviceListItemsAreNotClickable() {
+        helper.newDeviceIntent(createDeviceIntent(usbDevice1))
+        helper.setAlertParams(alertParams, onClick)
+
+        val listView = alertParams.mView?.findViewById<ListView>(R.id.device_list)
+        val adapter = listView?.adapter
+        assertNotNull(adapter)
+
+        val itemView = adapter?.getView(0, null, listView)
+        assertFalse(itemView?.isClickable ?: true)
     }
 
     private fun createDeviceIntent(device: UsbDevice): Intent {

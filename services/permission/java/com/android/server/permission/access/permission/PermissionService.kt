@@ -609,10 +609,25 @@ class PermissionService(private val service: AccessCheckingService) :
                     } else {
                         service.getState { state.externalState.appIdPackageNames[appId] }
                     }
+                // Skip filtered snapshot creation for simple cases always unfiltered by
+                // AppsFilterBase.shouldFilterApplication() in order to reduce memory allocation.
                 val callingUid = Binder.getCallingUid()
-                packageManagerLocal.withFilteredSnapshot(callingUid, userId).use { snapshot ->
-                    packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
-                        snapshot.getPackageState(packageName)
+                val callingAppId = UserHandle.getAppId(callingUid)
+                if (
+                    callingAppId < Process.FIRST_APPLICATION_UID ||
+                        appId < Process.FIRST_APPLICATION_UID ||
+                        callingAppId == appId
+                ) {
+                    service.getState {
+                        packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
+                            state.externalState.packageStates[packageName]
+                        }
+                    }
+                } else {
+                    packageManagerLocal.withFilteredSnapshot(callingUid, userId).use { snapshot ->
+                        packageNames?.firstNotNullOfOrNullIndexed { _, packageName ->
+                            snapshot.getPackageState(packageName)
+                        }
                     }
                 }
             } else {

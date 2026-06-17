@@ -67,6 +67,9 @@ public class RavenwoodRuntimeNative {
 
     public static native int gettid();
 
+    private static native boolean nIsatty(int fd);
+
+
     public static long lseek(FileDescriptor fd, long offset, int whence) throws ErrnoException {
         return nLseek(OpenJdkWorkaround.getFdInt(fd), offset, whence);
     }
@@ -110,4 +113,12 @@ public class RavenwoodRuntimeNative {
         OpenJdkWorkaround.setFdInt(retFd, fd);
         return retFd;
     }
+
+    /**
+     * Check if the given file descriptor is a TTY.
+     */
+    public static boolean isatty(FileDescriptor fd) {
+        return nIsatty(OpenJdkWorkaround.getFdInt(fd));
+    }
 }
+

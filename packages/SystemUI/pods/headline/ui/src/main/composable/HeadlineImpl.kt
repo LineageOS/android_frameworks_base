@@ -36,7 +36,6 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +56,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,6 +77,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.approachLayout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -164,6 +167,7 @@ fun Headline(
     modifier: Modifier = Modifier,
 ) {
     ContentColorProvider {
+        var stlPositionInRoot by remember { mutableStateOf(Offset.Zero) }
         CompositionLocalProvider(
             LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized
         ) {
@@ -178,16 +182,26 @@ fun Headline(
                         .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
             ) {
                 // Each scene should report their target bounds for the scrim animation
-                val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
+                val onNewBounds =
+                    remember(viewModel) { { rect: Rect -> viewModel.uiBounds = rect } }
                 val overscrollEffectFactory = rememberHeadlineOffsetOverscrollEffectFactory()
 
                 SceneTransitionLayout(
                     state = sceneState.state,
                     transitions = HeadlineTransitions,
-                    modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
+                    modifier =
+                        Modifier.align(Alignment.Center).fillMaxHeight().onPlaced {
+                            stlPositionInRoot = it.positionInRoot()
+                        },
                     debugName = "Headline",
                 ) {
-                    scene(GoneScene) { GoneScene(onNewBounds) }
+                    scene(GoneScene) {
+                        GoneScene(
+                            onNewBounds = onNewBounds,
+                            currentBounds = { viewModel.uiBounds },
+                            stlPositionInRoot = stlPositionInRoot,
+                        )
+                    }
 
                     sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
                         scene(
@@ -196,13 +210,15 @@ fun Headline(
                             effectFactory = overscrollEffectFactory,
                         ) {
                             HeadlineItemScene(
-                                item,
-                                previousItem,
-                                nextItem,
+                                item = item,
+                                previousItem = previousItem,
+                                nextItem = nextItem,
                                 onItemClicked = viewModel::onItemClicked,
                                 onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
                                 iconViewStore = viewModel::iconView,
                                 onNewBounds = onNewBounds,
+                                currentBounds = { viewModel.uiBounds },
+                                stlPositionInRoot = stlPositionInRoot,
                             )
                         }
                     }
@@ -210,10 +226,12 @@ fun Headline(
                     sceneState.allBriefsScenes.forEach { item ->
                         scene(key = item.key.toSceneKey()) {
                             HeadlineBriefItemScene(
-                                item,
-                                viewModel::onItemClicked,
-                                viewModel::iconView,
-                                onNewBounds,
+                                item = item,
+                                onItemClicked = viewModel::onItemClicked,
+                                iconViewStore = viewModel::iconView,
+                                onNewBounds = onNewBounds,
+                                currentBounds = { viewModel.uiBounds },
+                                stlPositionInRoot = stlPositionInRoot,
                             )
                         }
                     }
@@ -250,7 +268,12 @@ private inline fun <T> List<T>.forEachWithNeighbors(
 }
 
 @Composable
-private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifier = Modifier) {
+private fun ContentScope.GoneScene(
+    onNewBounds: (Rect) -> Unit,
+    currentBounds: () -> Rect,
+    stlPositionInRoot: Offset,
+    modifier: Modifier = Modifier,
+) {
     // Find the last item that is animated from/to the Gone scene, so that we can tag the dark
     // circle using that item pill key and get the shared transition animation.
     val lastGoneTransition = layoutState.currentTransitions.lastOrNull { it.isGoneTransition() }
@@ -264,6 +287,9 @@ private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifi
         // the shared element placement delay in SceneTransitionLayout, ensuring bounds
         // are reported on the very first frame of the transition
         TrackBounds(
+            elementKey = elementKey,
+            stlPositionInRoot = stlPositionInRoot,
+            currentBounds = currentBounds,
             onNewBounds = onNewBounds,
             modifier = Modifier.align(Alignment.Center).size(0.dp),
         ) {
@@ -282,11 +308,19 @@ private fun ContentScope.HeadlineBriefItemScene(
     onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     onNewBounds: (Rect) -> Unit,
+    currentBounds: () -> Rect,
+    stlPositionInRoot: Offset,
     modifier: Modifier = Modifier,
 ) {
-    TrackBounds(onNewBounds = onNewBounds, modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize()) {
         Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
-            HeadlinePill(item, onItemClicked) {
+            HeadlinePill(
+                item = item,
+                onItemClicked = onItemClicked,
+                onNewBounds = onNewBounds,
+                currentBounds = currentBounds,
+                stlPositionInRoot = stlPositionInRoot,
+            ) {
                 HeadlineBriefPill(
                     startContent = {
                         HeadlineItemContents(
@@ -313,13 +347,26 @@ private fun ContentScope.HeadlineBriefItemScene(
 private fun ContentScope.HeadlinePill(
     item: HeadlineItemViewModel,
     onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
+    onNewBounds: (Rect) -> Unit,
+    currentBounds: () -> Rect,
+    stlPositionInRoot: Offset,
     modifier: Modifier = Modifier,
+    leftSpacingPx: Float = 0f,
+    rightSpacingPx: Float = 0f,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val isClickable = item.clickBehavior !is ClickBehavior.None
     val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
 
-    Box(modifier = modifier) {
+    TrackBounds(
+        elementKey = item.key.toPillElementKey(),
+        stlPositionInRoot = stlPositionInRoot,
+        currentBounds = currentBounds,
+        onNewBounds = onNewBounds,
+        leftSpacingPx = leftSpacingPx,
+        rightSpacingPx = rightSpacingPx,
+        modifier = modifier,
+    ) {
         Expandable(
             color = Color.Black,
             shape = RoundedCornerShape(percent = 50),
@@ -349,12 +396,10 @@ private fun ContentScope.HeadlineItemScene(
     onDotClicked: (HeadlineItemViewModel) -> Unit,
     iconViewStore: (key: String) -> ImageView?,
     onNewBounds: (Rect) -> Unit,
+    currentBounds: () -> Rect,
+    stlPositionInRoot: Offset,
     modifier: Modifier = Modifier,
 ) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val density = LocalDensity.current
-    val dotIndicatorOffsetPx = with(density) { DotIndicatorOffset.toPx() }
-
     // STL won't have overscroll if there's only one scene available, so we add a scrollable
     // modifier to the chip to still get the effect
     val isOnlyScene = previousItem == null && nextItem == null
@@ -370,28 +415,11 @@ private fun ContentScope.HeadlineItemScene(
         }
 
     Box(modifier.fillMaxSize().then(overscrollModifier).overscroll(horizontalOverscrollEffect)) {
-        var currentBounds by remember { mutableStateOf<Rect?>(null) }
-
-        // We use a LaunchedEffect to re-compute and report the bounds whenever the raw bounds
-        // OR the visibility of the dots changes.
-        LaunchedEffect(currentBounds, previousItem, nextItem) {
-            currentBounds?.let { bounds ->
-                val isLeftDotVisible = if (isRtl) nextItem != null else previousItem != null
-                val isRightDotVisible = if (isRtl) previousItem != null else nextItem != null
-
-                // Reduce the left or right side of the bounds based on dots visibility
-                val left = if (isLeftDotVisible) bounds.left else bounds.left + dotIndicatorOffsetPx
-                val right =
-                    if (isRightDotVisible) bounds.right else bounds.right - dotIndicatorOffsetPx
-
-                onNewBounds(Rect(left, bounds.top, right, bounds.bottom))
-            }
-        }
-
-        TrackBounds(
-            onNewBounds = { bounds -> currentBounds = bounds },
-            paddingValues = PaddingValues(horizontal = DotIndicatorOffset),
-            modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
+        Box(
+            modifier =
+                Modifier.align(Alignment.Center)
+                    .fillMaxHeight()
+                    .padding(horizontal = DotIndicatorOffset)
         ) {
             // Dot indicator before the pill.
             DotIndicator(
@@ -407,11 +435,34 @@ private fun ContentScope.HeadlineItemScene(
                 onClick = onDotClicked,
             )
 
+            val density = LocalDensity.current
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val dotSpacingPx = with(density) { DotIndicatorOffset.toPx() }
+
+            val leftSpacingPx =
+                if (isRtl) {
+                    if (nextItem != null) dotSpacingPx else 0f
+                } else {
+                    if (previousItem != null) dotSpacingPx else 0f
+                }
+
+            val rightSpacingPx =
+                if (isRtl) {
+                    if (previousItem != null) dotSpacingPx else 0f
+                } else {
+                    if (nextItem != null) dotSpacingPx else 0f
+                }
+
             // Pill.
             HeadlinePill(
-                item,
-                onItemClicked,
-                Modifier.widthIn(max = MaxHeadlineChipWidth).align(Alignment.Center),
+                item = item,
+                onItemClicked = onItemClicked,
+                onNewBounds = onNewBounds,
+                currentBounds = currentBounds,
+                stlPositionInRoot = stlPositionInRoot,
+                leftSpacingPx = leftSpacingPx,
+                rightSpacingPx = rightSpacingPx,
+                modifier = Modifier.widthIn(max = MaxHeadlineChipWidth).align(Alignment.Center),
             ) {
                 HeadlinePillContentsLayout(
                     startContent = {
@@ -809,33 +860,120 @@ private fun Modifier.noResizeContentDuringTransitions(
 }
 
 /**
- * A layout that tracks the bounds of the element it is applied to, and reports them via
- * [onNewBounds] when this scene is the target scene OR the current idle scene.
+ * A layout that tracks the bounds of a specific element and reports them via [onNewBounds] when
+ * this scene is the target scene OR the current idle scene.
  *
- * @param onNewBounds Callback to report the tracked bounds.
- * @param modifier Modifier to apply to the layout.
+ * During transitions, if [elementKey] is provided, it uses Lookahead scope to query the target size
+ * and offset of the element in the target scene immediately when the transition starts. These
+ * target bounds are converted to root coordinates using [stlPositionInRoot] and reported in the
+ * same frame.
+ *
+ * When idle, or if target bounds are not yet available, it falls back to reporting the actual
+ * placed bounds via [onPlaced].
+ *
+ * @param elementKey The key of the element to track target bounds for.
+ * @param stlPositionInRoot The position of the parent SceneTransitionLayout in the root.
+ * @param onNewBounds Callback to report the tracked bounds in root coordinates.
+ * @param modifier Modifier to apply to the layout container.
  * @param content The content to be laid out and tracked.
  */
 @Composable
 private fun ContentScope.TrackBounds(
+    elementKey: ElementKey?,
+    stlPositionInRoot: Offset,
+    currentBounds: () -> Rect,
     onNewBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
-    paddingValues: PaddingValues = PaddingValues.Zero,
+    leftSpacingPx: Float = 0f,
+    rightSpacingPx: Float = 0f,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    var uiBounds by remember { mutableStateOf<Rect?>(null) }
-    val isPriority = layoutState.isTransitioning(to = contentKey) || layoutState.isIdle(contentKey)
+    val transition = layoutState.currentTransition
+    val isPriorityState =
+        remember(transition, contentKey) {
+            derivedStateOf {
+                if (transition != null) {
+                    when (contentKey) {
+                        transition.toContent -> transition.progress >= 0.5f
+                        transition.fromContent -> transition.progress < 0.5f
+                        else -> false
+                    }
+                } else {
+                    layoutState.isIdle(contentKey)
+                }
+            }
+        }
+    val isPriority = isPriorityState.value
 
-    LaunchedEffect(uiBounds, isPriority) {
-        if (isPriority) {
-            uiBounds?.let { onNewBounds(it) }
+    // Use rememberUpdatedState to allow long-lived effects and callbacks to access the latest
+    // values without restarting the effects or invalidating modifiers when they change.
+    val latestOnNewBounds by rememberUpdatedState(onNewBounds)
+    val latestIsPriority by rememberUpdatedState(isPriority)
+    val latestLeftSpacing by rememberUpdatedState(leftSpacingPx)
+    val latestRightSpacing by rememberUpdatedState(rightSpacingPx)
+    val latestCurrentBounds by rememberUpdatedState(currentBounds)
+
+    // Use Ref (plain mutable objects) to store bounds across recompositions without triggering
+    // recomposition on write.
+    val boundsRef = remember { Ref<Rect>() }
+
+    val targetBounds =
+        if (transition != null && elementKey != null) {
+            val targetSize = elementKey.targetSize(contentKey)
+            val targetOffset = elementKey.targetOffset(contentKey)
+            if (targetSize != null && targetOffset != null) {
+                val baseRect = Rect(stlPositionInRoot + targetOffset, targetSize.toSize())
+                Rect(
+                    left = baseRect.left - leftSpacingPx,
+                    top = baseRect.top,
+                    right = baseRect.right + rightSpacingPx,
+                    bottom = baseRect.bottom,
+                )
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+
+    if (latestIsPriority && targetBounds != null && targetBounds != latestCurrentBounds()) {
+        SideEffect { latestOnNewBounds(targetBounds) }
+    }
+
+    LaunchedEffect(latestIsPriority, transition) {
+        if (latestIsPriority && targetBounds == null) {
+            boundsRef.value?.let {
+                val adjusted =
+                    Rect(
+                        left = it.left - latestLeftSpacing,
+                        top = it.top,
+                        right = it.right + latestRightSpacing,
+                        bottom = it.bottom,
+                    )
+                if (adjusted != latestCurrentBounds()) {
+                    latestOnNewBounds(adjusted)
+                }
+            }
         }
     }
 
     Box(
-        modifier
-            .onPlaced { uiBounds = Rect(it.positionInRoot(), it.size.toSize()) }
-            .padding(paddingValues),
+        modifier.onPlaced { coordinates ->
+            val baseRect = Rect(coordinates.positionInRoot(), coordinates.size.toSize())
+            boundsRef.value = baseRect
+            if (latestIsPriority && targetBounds == null) {
+                val adjusted =
+                    Rect(
+                        left = baseRect.left - latestLeftSpacing,
+                        top = baseRect.top,
+                        right = baseRect.right + latestRightSpacing,
+                        bottom = baseRect.bottom,
+                    )
+                if (adjusted != latestCurrentBounds()) {
+                    latestOnNewBounds(adjusted)
+                }
+            }
+        },
         content = content,
     )
 }

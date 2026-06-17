@@ -64,8 +64,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -136,6 +138,7 @@ import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.yield
 
 @SysUISingleton
 class QuickSettingsShadeOverlay
@@ -301,7 +304,6 @@ private fun ContentScope.QuickSettingsContainer(
         }
 
     val focusRequester = remember { FocusRequester() }
-
     var currentHeight by remember { mutableIntStateOf(0) }
 
     val currentTargetState =
@@ -311,11 +313,25 @@ private fun ContentScope.QuickSettingsContainer(
             else -> ShadeBodyState.Default
         }
 
-    LaunchedEffectWithLifecycle(currentTargetState, focusRequester) {
-        // Request focus on the `QuickSettingsContainer` without user interaction so that the user
-        // can press the tab key once to enter the Quick Settings area. Without this line, the user
-        // has to tab through unrelated views of the higher view hierarchy level.
-        focusRequester.requestFocus()
+    val inputMode = LocalInputModeManager.current.inputMode
+    val isContentVisible = isAlwaysComposedContentVisible()
+    val isTouchExplorationEnabled = contentViewModel.isTouchExplorationEnabled
+    LaunchedEffectWithLifecycle(
+        currentTargetState,
+        focusRequester,
+        inputMode,
+        isContentVisible,
+        isTouchExplorationEnabled,
+    ) {
+        // Request focus inside the QuickSettingsContainer on open only in keyboard mode or when
+        // TalkBack (touch exploration) is active.
+        if (isContentVisible && (inputMode == InputMode.Keyboard || isTouchExplorationEnabled)) {
+            // Yield to the coroutine dispatcher to allow the Compose layout pass to complete
+            // measuring and placing child elements on the screen before we request focus on
+            // them.
+            yield()
+            focusRequester.requestFocus()
+        }
     }
 
     LaunchedEffectWithLifecycle(Unit) { contentViewModel.detectIsShadeTouchable() }
@@ -390,6 +406,7 @@ private fun ContentScope.QuickSettingsLayout(
     audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     modifier: Modifier = Modifier,
 ) {
+    val contentScope = this
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding),
@@ -441,13 +458,14 @@ private fun ContentScope.QuickSettingsLayout(
             showMedia = qsContainerViewModel.showMedia,
             shadeComponentsViewModel = shadeComponentsViewModel,
             media = {
-                Media(
+                contentScope.Media(
                     viewModelFactory = qsContainerViewModel.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Compact,
                     behavior = QuickSettingsContainerViewModel.mediaUiBehavior,
                     onDismissed = qsContainerViewModel::onMediaSwipeToDismiss,
                     modifier = Modifier,
                     location = Media.Location.QS,
+                    elementKeyPrefix = "media_qs",
                 )
             },
             sliders = {

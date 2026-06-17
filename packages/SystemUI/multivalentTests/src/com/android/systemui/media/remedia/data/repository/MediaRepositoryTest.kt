@@ -36,6 +36,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
 import com.android.systemui.media.remedia.data.model.MediaDataModel
+import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.res.R
 import com.android.systemui.testKosmosNew
 import com.android.systemui.util.settings.fakeSettings
@@ -355,7 +356,7 @@ class MediaRepositoryTest : SysuiTestCase() {
 
             val entry = underTest.currentMedia.find { it.instanceId == instanceId }!!
             val expectedIcon = Icon.Loaded(secondUserIcon, null)
-            assertThat(entry.appIcon).isEqualTo(expectedIcon)
+            assertThat(entry.appIconModel.appIcon).isEqualTo(expectedIcon)
         }
     }
 
@@ -708,7 +709,8 @@ class MediaRepositoryTest : SysuiTestCase() {
             appUid = appUid,
             packageName = packageName,
             appName = app.toString(),
-            appIcon = Icon.Loaded(drawable, null),
+            appIconModel =
+                MediaAppIconModel(Icon.Loaded(drawable, null), mediaModel.appIconModel.type),
             background = null,
             title = song.toString(),
             subtitle = artist.toString(),

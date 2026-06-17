@@ -50,6 +50,7 @@ import org.mockito.quality.Strictness
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @RunWith(AndroidTestingRunner::class)
 class OffscreenTouchZoneTest : ShellTestCase() {
+    private val createdZones = mutableListOf<OffscreenTouchZone>()
     private lateinit var mockitoSession: StaticMockitoSession
     private lateinit var spyWindowSession: IWindowSession
     private lateinit var rootLeash: SurfaceControl
@@ -81,21 +82,30 @@ class OffscreenTouchZoneTest : ShellTestCase() {
 
     @After
     fun tearDown() {
+        SurfaceControl.Transaction().use { transaction ->
+            createdZones.forEach { it.release(transaction) }
+            transaction.apply()
+        }
+        createdZones.clear()
         mockitoSession.finishMocking()
+    }
+
+    private fun createZone(isTopLeft: Boolean): OffscreenTouchZone {
+        return OffscreenTouchZone(isTopLeft, clickRunnable).also { createdZones.add(it) }
     }
 
     @Test
     fun testIsTopLeft() {
-        val zoneTopLeft = OffscreenTouchZone(true /* isTopLeft */, clickRunnable)
+        val zoneTopLeft = createZone(true /* isTopLeft */)
         assertThat(zoneTopLeft.isTopLeft).isTrue()
 
-        val zoneBottomRight = OffscreenTouchZone(false /* isTopLeft */, clickRunnable)
+        val zoneBottomRight = createZone(false /* isTopLeft */)
         assertThat(zoneBottomRight.isTopLeft).isFalse()
     }
 
     @Test
     fun testInflate_configuresTouchListener_butNoDragListener() {
-        val zone = OffscreenTouchZone(true /* isTopLeft */, clickRunnable)
+        val zone = createZone(true /* isTopLeft */)
         zone.inflate(mContext, rootLeash, taskInfo)
 
         val interceptLayer = zone.mInterceptLayer
@@ -108,7 +118,7 @@ class OffscreenTouchZoneTest : ShellTestCase() {
 
     @Test
     fun testTouchListener_triggersClickRunnable() {
-        val zone = OffscreenTouchZone(true /* isTopLeft */, clickRunnable)
+        val zone = createZone(true /* isTopLeft */)
         zone.inflate(mContext, rootLeash, taskInfo)
 
         val interceptLayer = zone.mInterceptLayer
@@ -131,7 +141,7 @@ class OffscreenTouchZoneTest : ShellTestCase() {
 
     @Test
     fun testRelease_disposesInterceptLayer() {
-        val zone = OffscreenTouchZone(true /* isTopLeft */, clickRunnable)
+        val zone = createZone(true /* isTopLeft */)
         zone.inflate(mContext, rootLeash, taskInfo)
 
         val interceptLayer = zone.mInterceptLayer

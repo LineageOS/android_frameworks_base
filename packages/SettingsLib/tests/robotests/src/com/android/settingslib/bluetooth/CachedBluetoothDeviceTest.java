@@ -3079,6 +3079,52 @@ public class CachedBluetoothDeviceTest {
     }
 
     @Test
+    @EnableFlags(FLAG_ENABLE_BLUETOOTH_DIAGNOSIS)
+    public void onBondingStateChanged_localCancelPairing_noFailureTime() {
+        mCachedDevice.setLocalCancelPairing(true);
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_NONE,
+                BluetoothDevice.BOND_BONDING,
+                BluetoothDevice.PAIRING_CONTEXT_USER_APPROVAL_REQUESTED);
+
+        assertThat(mCachedDevice.getBondFailureTimeMillis()).isEqualTo(-1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BLUETOOTH_DIAGNOSIS)
+    public void onBondingStateChanged_localCancelPairing_resetAfterBondNone() {
+        mCachedDevice.setLocalCancelPairing(true);
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_NONE,
+                BluetoothDevice.BOND_BONDING,
+                BluetoothDevice.PAIRING_CONTEXT_USER_APPROVAL_REQUESTED);
+
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_NONE,
+                BluetoothDevice.BOND_BONDING,
+                BluetoothDevice.PAIRING_CONTEXT_USER_APPROVAL_REQUESTED);
+
+        assertThat(mCachedDevice.getBondFailureTimeMillis()).isNotEqualTo(-1);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_BLUETOOTH_DIAGNOSIS)
+    public void onBondingStateChanged_localCancelPairing_resetAfterBonded() {
+        mCachedDevice.setLocalCancelPairing(true);
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_BONDED,
+                BluetoothDevice.BOND_BONDING,
+                BluetoothDevice.PAIRING_CONTEXT_USER_APPROVAL_REQUESTED);
+
+        mCachedDevice.onBondingStateChanged(
+                BluetoothDevice.BOND_NONE,
+                BluetoothDevice.BOND_BONDING,
+                BluetoothDevice.PAIRING_CONTEXT_USER_APPROVAL_REQUESTED);
+
+        assertThat(mCachedDevice.getBondFailureTimeMillis()).isNotEqualTo(-1);
+    }
+
+    @Test
     public void isAndroidAuto_withUuid_returnsTrue() {
         ParcelUuid[] uuids = {ANDROID_AUTO_UUID};
         when(mDevice.getUuids()).thenReturn(uuids);

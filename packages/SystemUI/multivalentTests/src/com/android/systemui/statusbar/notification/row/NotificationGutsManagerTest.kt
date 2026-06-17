@@ -74,6 +74,7 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.UserContextProvider
 import com.android.systemui.shade.ShadeController
+import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shared.system.activityManagerWrapper
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.NotificationPresenter
@@ -89,6 +90,7 @@ import com.android.systemui.statusbar.notification.people.PeopleNotificationIden
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor
 import com.android.systemui.statusbar.notification.row.NotificationGuts.GutsContent
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.kotlin.javaAdapter
@@ -96,6 +98,7 @@ import com.android.systemui.util.mockito.mock
 import com.android.systemui.wmshell.BubblesManager
 import java.util.Optional
 import kotlin.test.assertNotNull
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -194,15 +197,17 @@ class NotificationGutsManagerTest(flags: FlagsParameterization) : SysuiTestCase(
     fun setUp() {
         allowTestableLooperAsMainThread()
         whenever(accessibilityManager.isTouchExplorationEnabled).thenReturn(false)
-
+        whenever(powerInteractor.isAwake).thenReturn(MutableStateFlow(true))
         windowRootViewVisibilityInteractor =
             WindowRootViewVisibilityInteractor(
                 testScope.backgroundScope,
                 WindowRootViewVisibilityRepository(statusBarService, executor),
                 FakeKeyguardRepository(),
                 headsUpManager,
+                kosmos.shadeInteractor,
                 create().powerInteractor,
                 kosmos.activeNotificationsInteractor,
+                kosmos.headsUpNotificationInteractor,
             ) {
                 kosmos.sceneInteractor
             }

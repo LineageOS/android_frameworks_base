@@ -11,10 +11,12 @@ filegroup {
 
 java_library_static {
     name: "services.files",
+    static_libs: [
+        "statslog-privatecompute",
+    ],
     defaults: ["platform_service_defaults"],
     srcs: [
         ":services.files-sources",
-        ":statslog-privatecompute-java-gen",
     ],
     libs: ["services.core"],
 }
