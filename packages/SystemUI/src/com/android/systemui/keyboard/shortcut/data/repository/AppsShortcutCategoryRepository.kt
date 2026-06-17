@@ -41,11 +41,13 @@ constructor(
     stateRepository: ShortcutHelperStateRepository,
 ) : ShortcutCategoriesRepository {
 
-    override val categories: Flow<List<ShortcutCategory>> =
+    override val categories: Flow<List<ShortcutCategory>?> =
         stateRepository.state.combine(userVisibleAppsRepository.userVisibleApps) {
             state,
             userVisibleApps ->
-            if (state is ShortcutHelperState.Inactive || userVisibleApps.isEmpty()) {
+            if (state is ShortcutHelperState.Inactive) {
+                null
+            } else if (userVisibleApps.isEmpty()) {
                 emptyList()
             } else {
                 listOf(

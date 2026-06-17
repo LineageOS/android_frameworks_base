@@ -84,11 +84,11 @@ constructor(
             ),
         )
 
-    override val categories: Flow<List<ShortcutCategory>> =
+    override val categories: Flow<List<ShortcutCategory>?> =
         inputDeviceRepository.activeInputDevice
             .map { inputDevice ->
                 if (inputDevice == null) {
-                    return@map emptyList()
+                    return@map null
                 }
                 val groupsFromAllSources =
                     sources.map {
@@ -108,11 +108,7 @@ constructor(
                     )
                 }
             }
-            .stateIn(
-                scope = backgroundScope,
-                started = SharingStarted.Lazily,
-                initialValue = emptyList(),
-            )
+            .stateIn(scope = backgroundScope, started = SharingStarted.Lazily, initialValue = null)
 
     private fun toInternalKeyboardShortcutGroups(
         keyboardShortcutGroups: List<KeyboardShortcutGroup>
