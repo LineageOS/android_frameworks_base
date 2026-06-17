@@ -744,10 +744,18 @@ class PermissionService(private val service: AccessCheckingService) :
             return false
         }
 
+        if (android.app.privatecompute.flags.Flags.pccPermissionChangesV2()) {
+            if (!isPccUid && flags.hasBits(PermissionFlags.PRIVATE_COMPUTE_CORE_ONLY)) {
+                return false
+            }
+        }
+
         if (isPccUid) {
+            val permission = with(policy) { getPermissions()[permissionName] } ?: return false
+
             val appUid = UserHandle.getUid(userId, appId)
             val pccUidForLog = Process.getPrivateComputeCoreUidForAppUid(appUid)
-            val permission = with(policy) { getPermissions()[permissionName] } ?: return false
+
             if (!permission.isAllowedInPrivateComputeCore) {
                 PrivateComputeStatsLogUtil.logPccPermissionCheckResult(
                     PCC_PERMISSION_CHECK_RESULT__RESULT__PERMISSION_DENIED_NOT_IN_PCC_ALLOWLIST,
