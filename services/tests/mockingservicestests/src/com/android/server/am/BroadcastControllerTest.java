@@ -22,7 +22,9 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 
 import android.content.Context;
+import android.content.IIntentReceiver;
 import android.content.IntentFilter;
+import android.os.IBinder;
 import android.util.ArraySet;
 
 import androidx.test.filters.SmallTest;
@@ -36,9 +38,6 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.junit.MockitoJUnitRunner;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @SmallTest
 @RunWith(MockitoJUnitRunner.class)
@@ -72,15 +71,19 @@ public class BroadcastControllerTest {
         ProcessReceiverRecord receiverRecord = mock(ProcessReceiverRecord.class);
         doReturn(receiverRecord).when(app).getReceivers();
 
+        IIntentReceiver mockedReceiver = mock(IIntentReceiver.class);
+        IBinder mockedBinder = mock(IBinder.class);
+        doReturn(mockedBinder).when(mockedReceiver).asBinder();
+
         ArraySet<ReceiverList> receiverLists = new ArraySet<>();
         for (int i = 0; i < 100; i++) {
-            ReceiverList rl = mock(ReceiverList.class);
-            List<BroadcastFilter> filters = new ArrayList<>();
+            ReceiverList rl =
+                    new ReceiverList(mAms, app, TEST_PID, TEST_UID, TEST_USER_ID, mockedReceiver);
             for (int j = 0; j < i + 1; j++) {
                 IntentFilter intentFilter = new IntentFilter("action" + i);
                 BroadcastFilter filter = new BroadcastFilter(
                         /*_filter=*/ intentFilter,
-                        /*_receiverList=*/ null,
+                        /*_receiverList=*/ rl,
                         TEST_PKG,
                         /*_featureId=*/ null,
                         /*_receiverId=*/ "receiver" + i,
@@ -92,9 +95,8 @@ public class BroadcastControllerTest {
                         /*_exported=*/ false,
                         /*_applicationInfo=*/ null,
                         mPlatformCompat);
-                filters.add(filter);
+                rl.add(filter);
             }
-            doReturn(filters.iterator()).when(rl).iterator();
             receiverLists.add(rl);
         }
         doReturn(receiverLists).when(receiverRecord).getReceiverLists();
