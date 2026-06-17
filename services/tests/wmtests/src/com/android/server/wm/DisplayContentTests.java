@@ -3352,6 +3352,93 @@ public class DisplayContentTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @EnableFlags(Flags.FLAG_FOCUS_LAUNCHER_BEHIND)
+    public void testFindFocusedWindow_focusLauncherBehindEnabled_focusesFocusedAppBehind() {
+        // Create App A (will be bottom)
+        final Task taskA = createTask(mDisplayContent);
+        final ActivityRecord activityA = new ActivityBuilder(mAtm).setTask(taskA).build();
+        final WindowState winA = newWindowBuilder("winA", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityA)
+                .build();
+        activityA.setVisibleRequested(true);
+        winA.setVisibleRequested(true);
+
+        // Create App B (will be top)
+        final Task taskB = createTask(mDisplayContent);
+        final ActivityRecord activityB = new ActivityBuilder(mAtm).setTask(taskB).build();
+        final WindowState winB = newWindowBuilder("winB", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityB)
+                .build();
+        activityB.setVisibleRequested(true);
+        winB.setVisibleRequested(true);
+
+        // Set focused app to A (bottom)
+        mDisplayContent.setFocusedApp(activityA);
+
+        // With flag enabled, findFocusedWindow should skip winB (top) and find winA
+        // (bottom, matches focusedApp)
+        assertEquals(winA, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    @DisableFlags(Flags.FLAG_FOCUS_LAUNCHER_BEHIND)
+    public void testFindFocusedWindow_focusLauncherBehindDisabled_focusesTopCandidate() {
+        // Create App A (will be bottom)
+        final Task taskA = createTask(mDisplayContent);
+        final ActivityRecord activityA = new ActivityBuilder(mAtm).setTask(taskA).build();
+        final WindowState winA = newWindowBuilder("winA", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityA)
+                .build();
+        activityA.setVisibleRequested(true);
+        winA.setVisibleRequested(true);
+
+        // Create App B (will be top)
+        final Task taskB = createTask(mDisplayContent);
+        final ActivityRecord activityB = new ActivityBuilder(mAtm).setTask(taskB).build();
+        final WindowState winB = newWindowBuilder("winB", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityB)
+                .build();
+        activityB.setVisibleRequested(true);
+        winB.setVisibleRequested(true);
+
+        // Set focused app to A (bottom)
+        mDisplayContent.setFocusedApp(activityA);
+
+        // With flag disabled, findFocusedWindow should stop at winB (top candidate)
+        assertEquals(winB, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    public void testFindFocusedWindow_interactivePipDisabled_focusesTopCandidate() {
+        // Create App A (will be bottom)
+        final Task taskA = createTask(mDisplayContent);
+        final ActivityRecord activityA = new ActivityBuilder(mAtm).setTask(taskA).build();
+        final WindowState winA = newWindowBuilder("winA", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityA)
+                .build();
+        activityA.setVisibleRequested(true);
+        winA.setVisibleRequested(true);
+
+        // Create App B (will be top)
+        final Task taskB = createTask(mDisplayContent);
+        final ActivityRecord activityB = new ActivityBuilder(mAtm).setTask(taskB).build();
+        final WindowState winB = newWindowBuilder("winB", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityB)
+                .build();
+        activityB.setVisibleRequested(true);
+        winB.setVisibleRequested(true);
+
+        // Set focused app to A (bottom)
+        mDisplayContent.setFocusedApp(activityA);
+
+        // With flag disabled, findFocusedWindow should stop at winB (top candidate)
+        assertEquals(winB, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
     public void testKeepClearAreasMultipleWindows() {
         final var navBarWin = newWindowBuilder("navBarWin", TYPE_NAVIGATION_BAR).build();
         final Rect rect1 = new Rect(0, 0, 10, 10);
