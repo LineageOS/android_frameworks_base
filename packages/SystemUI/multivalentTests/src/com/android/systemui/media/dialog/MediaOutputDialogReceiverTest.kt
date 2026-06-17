@@ -21,17 +21,13 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.media.session.MediaSession
 import android.os.UserHandle
-import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.media.flags.Flags
 import com.android.settingslib.media.MediaOutputConstants
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.res.R
-import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.settings.FakeUserTracker
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.spy
 import org.junit.Before
@@ -56,11 +52,8 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
 
     private val mockMediaOutputDialogManager: MediaOutputDialogManager = mock()
     private val fakeUserTracker = FakeUserTracker(TEST_USER_ID)
-    private val mockDisplayRepository: DisplayRepository = mock()
-    private val mockFocusedDisplayRepository: FocusedDisplayRepository = mock()
-    private val mockDisplay: Display = mock()
+    private val mockFocusedDisplayContext: FocusedDisplayContext = mock()
     private val mockDisplayContext: Context = mock()
-    private val EXTRA_DISPLAY_ID = 2
     private val UID = 42
     private val MEDIA_SESSION_TOKEN = MediaSession.Token(UID, null)
     private val USER_HANDLE = UserHandle.getUserHandleForUid(UID)
@@ -69,15 +62,11 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
 
     @Before
     fun setup() {
-        whenever(mockFocusedDisplayRepository.focusedDisplayId)
-            .thenReturn(MutableStateFlow(Display.DEFAULT_DISPLAY))
         mediaOutputDialogReceiver =
             MediaOutputDialogReceiver(
-                context,
                 mockMediaOutputDialogManager,
                 fakeUserTracker,
-                mockFocusedDisplayRepository,
-                mockDisplayRepository,
+                mockFocusedDisplayContext,
             )
     }
 
@@ -193,12 +182,8 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun launchMediaOutputDialog_resolvesFocusedDisplayContext() {
-        whenever(mockFocusedDisplayRepository.focusedDisplayId)
-            .thenReturn(MutableStateFlow(EXTRA_DISPLAY_ID))
-        whenever(mockDisplayRepository.getDisplay(EXTRA_DISPLAY_ID)).thenReturn(mockDisplay)
-
         val contextSpy = spy(mContext)
-        doReturn(mockDisplayContext).whenever(contextSpy).createDisplayContext(mockDisplay)
+        whenever(mockFocusedDisplayContext.getDisplayContext()).thenReturn(mockDisplayContext)
 
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
@@ -223,12 +208,8 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
     @Test
     @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun launchSystemMediaOutputDialog_resolvesFocusedDisplayContext() {
-        whenever(mockFocusedDisplayRepository.focusedDisplayId)
-            .thenReturn(MutableStateFlow(EXTRA_DISPLAY_ID))
-        whenever(mockDisplayRepository.getDisplay(EXTRA_DISPLAY_ID)).thenReturn(mockDisplay)
-
         val contextSpy = spy(mContext)
-        doReturn(mockDisplayContext).whenever(contextSpy).createDisplayContext(mockDisplay)
+        whenever(mockFocusedDisplayContext.getDisplayContext()).thenReturn(mockDisplayContext)
 
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG).apply {

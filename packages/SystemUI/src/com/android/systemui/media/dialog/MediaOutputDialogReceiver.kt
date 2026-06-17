@@ -24,8 +24,6 @@ import android.os.UserHandle
 import android.util.Log
 import com.android.settingslib.media.MediaOutputConstants
 import com.android.systemui.Flags
-import com.android.systemui.display.data.repository.DisplayRepository
-import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.settings.UserTracker
 import javax.inject.Inject
 
@@ -36,16 +34,14 @@ private val DEBUG = Log.isLoggable(TAG, Log.DEBUG)
 class MediaOutputDialogReceiver
 @Inject
 constructor(
-    private val context: Context,
     private val mediaOutputDialogManager: MediaOutputDialogManager,
     private val userTracker: UserTracker,
-    private val focusedDisplayRepository: FocusedDisplayRepository,
-    private val displayRepository: DisplayRepository,
+    private val focusedDisplayContext: FocusedDisplayContext,
 ) : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val displayContext =
             if (Flags.mediaOutputDialogUseDisplayContext()) {
-                getDisplayContext(context, intent)
+                focusedDisplayContext.getDisplayContext()
             } else {
                 null
             }
@@ -96,17 +92,6 @@ constructor(
             return
         }
         mediaOutputDialogManager.createAndShowForSystemRouting(userHandle, displayContext)
-    }
-
-    private fun getDisplayContext(context: Context, intent: Intent): Context {
-        val displayId = focusedDisplayRepository.focusedDisplayId.value
-        val display = displayRepository.getDisplay(displayId)
-        return if (display != null) {
-            context.createDisplayContext(display)
-        } else {
-            Log.e(TAG, "There is no display with id $displayId, using default context.")
-            context
-        }
     }
 
     fun Intent.getPackageNameExtra(): String? =
