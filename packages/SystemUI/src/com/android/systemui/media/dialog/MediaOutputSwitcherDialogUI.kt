@@ -16,11 +16,13 @@
 package com.android.systemui.media.dialog
 
 import android.annotation.MainThread
+import android.content.Context
 import android.media.session.MediaSession
 import android.os.UserHandle
 import android.text.TextUtils
 import android.util.Log
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.CommandQueue
 import javax.inject.Inject
@@ -32,6 +34,7 @@ class MediaOutputSwitcherDialogUI
 constructor(
     private val mCommandQueue: CommandQueue,
     private val mMediaOutputDialogManager: MediaOutputDialogManager,
+    private val focusedDisplayContext: FocusedDisplayContext,
 ) : CoreStartable, CommandQueue.Callbacks {
 
     override fun start() {
@@ -45,10 +48,18 @@ constructor(
         sessionToken: MediaSession.Token?,
     ) {
         if (!TextUtils.isEmpty(packageName)) {
+            val displayContext =
+                if (Flags.mediaOutputDialogUseDisplayContext()) {
+                    focusedDisplayContext.getDisplayContext()
+                } else {
+                    null
+                }
+
             mMediaOutputDialogManager.createAndShow(
                 userHandle,
                 packageName,
                 aboveStatusBar = false,
+                dialogContext = displayContext,
                 view = null,
                 token = sessionToken,
             )
