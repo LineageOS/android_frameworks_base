@@ -29,7 +29,7 @@ public class WorkDurationsConfigLoader {
      */
     public static WorkDuration loadDefaultWorkDurations(
             RefreshRateConfigs refreshRateConfigs) {
-        if (Flags.enableWorkDurations() && refreshRateConfigs != null) {
+        if (refreshRateConfigs != null) {
             WorkDurations defaultWorkDurations = refreshRateConfigs.getDefaultWorkDurations();
             return load(defaultWorkDurations);
         }
@@ -44,7 +44,7 @@ public class WorkDurationsConfigLoader {
      */
     public static WorkDuration loadLowPowerWorkDurations(
             RefreshRateConfigs refreshRateConfigs) {
-        if (Flags.enableWorkDurations() && refreshRateConfigs != null) {
+        if (refreshRateConfigs != null) {
             WorkDurations lowPowerWorkDurations = refreshRateConfigs.getLowPowerWorkDurations();
             return load(lowPowerWorkDurations);
         }
@@ -61,7 +61,7 @@ public class WorkDurationsConfigLoader {
      */
     public static WorkDuration loadThermalThrottlingWorkDurations(
             WorkDurationsThrottlingPair thermalThrottling) {
-        if (Flags.enableWorkDurations() && thermalThrottling != null) {
+        if (thermalThrottling != null) {
             WorkDurations thermalThrottlingWorkDurations =
                     thermalThrottling.getThermalThrottlingWorkDurations();
             return load(thermalThrottlingWorkDurations);

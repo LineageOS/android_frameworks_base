@@ -415,7 +415,7 @@ public class DisplayModeDirector {
                 appRequestSummary.maxRenderFrameRate = Math.max(baseMode.getRefreshRate(),
                         appRequestSummary.maxRenderFrameRate);
             }
-            if (Flags.enableWorkDurations() && primarySummary.workDurationsData == null) {
+            if (primarySummary.workDurationsData == null) {
                 DisplayDeviceConfig config = mDisplayDeviceConfigByDisplay.get(displayId);
                 if (config != null) {
                     RefreshRateData refreshRateData = config.getRefreshRateData();
@@ -1192,18 +1192,14 @@ public class DisplayModeDirector {
                     List<SupportedModeData> supportedModes = config
                             .getRefreshRateData().lowPowerSupportedModes;
                     Vote vote;
-                    if (Flags.enableWorkDurations()) {
-                        WorkDuration lowPowerWorkDurations = null;
-                        if (config.getRefreshRateData() != null) {
-                            lowPowerWorkDurations =
-                                    config.getRefreshRateData().lowPowerWorkDurations;
-                        }
-                        vote = Vote.forVotes(Arrays.asList(
-                                Vote.forSupportedRefreshRates(supportedModes),
-                                Vote.forWorkDurations(lowPowerWorkDurations)));
-                    } else {
-                        vote = Vote.forSupportedRefreshRates(supportedModes);
+                    WorkDuration lowPowerWorkDurations = null;
+                    if (config.getRefreshRateData() != null) {
+                        lowPowerWorkDurations =
+                                config.getRefreshRateData().lowPowerWorkDurations;
                     }
+                    vote = Vote.forVotes(Arrays.asList(
+                            Vote.forSupportedRefreshRates(supportedModes),
+                            Vote.forWorkDurations(lowPowerWorkDurations)));
                     mVotesStorage.updateVote(
                             mDisplayDeviceConfigByDisplay.keyAt(i),
                             Vote.PRIORITY_LOW_POWER_MODE_MODES,

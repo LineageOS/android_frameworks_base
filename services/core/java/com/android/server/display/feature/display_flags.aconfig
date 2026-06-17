@@ -272,13 +272,6 @@ flag {
 }
 
 flag {
-    name: "enable_work_durations"
-    namespace: "display_manager"
-    description: "Enable the propagating of work durations from config to surface flinger"
-    bug: "399396620"
-}
-
-flag {
     name: "enable_global_default_work_durations"
     namespace: "display_manager"
     description: "Enable global default work durations in config_display.xml"
