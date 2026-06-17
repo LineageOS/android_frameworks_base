@@ -89,10 +89,14 @@ public class MimeIconUtils {
             case "text/x-csrc":
             case "text/x-dsrc":
             case "text/x-csh":
+            case "text/x-go":
             case "text/x-haskell":
             case "text/x-java":
+            case "text/x-kotlin":
             case "text/x-literate-haskell":
             case "text/x-pascal":
+            case "text/x-python":
+            case "text/x-rust":
             case "text/x-tcl":
             case "text/x-tex":
             case "application/x-latex":
