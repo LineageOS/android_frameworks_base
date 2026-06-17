@@ -199,13 +199,6 @@ flag {
 }
 
 flag {
-    name: "enable_unclamped_lockouts"
-    namespace: "security"
-    description: "Do not clamp lockout durations to Integer.MAX_VALUE milliseconds"
-    bug: "444472965"
-}
-
-flag {
     name: "enable_service_side_credential_type_cache"
     namespace: "security"
     description: "Enable credential type cache in LockSettingsService"
