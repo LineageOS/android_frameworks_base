@@ -25,7 +25,6 @@ import android.view.Choreographer
 import android.view.Surface
 import android.view.SurfaceControl
 import android.view.WindowManager
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -164,25 +163,23 @@ class MultiDisplayVeiledResizeTaskPositioner(
             taskBoundsAtDragStart,
         )
 
-        if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-            desktopRepository = desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
-            val displayLayout =
-                displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
-            val isMaximized =
-                displayLayout?.let { layout -> isTaskMaximized(windowDecoration.taskInfo, layout) }
-                    ?: false
+        desktopRepository = desktopUserRepositories.getProfile(windowDecoration.taskInfo.userId)
+        val displayLayout = displayController.getDisplayLayout(windowDecoration.taskInfo.displayId)
+        val isMaximized =
+            displayLayout?.let { layout -> isTaskMaximized(windowDecoration.taskInfo, layout) }
+                ?: false
 
-            shouldRestoreBoundsOnMove =
-                desktopRepository.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
-                    isMaximized
-            if (shouldRestoreBoundsOnMove) {
-                logD(
-                    TAG,
-                    windowDecoration.taskInfo.taskId,
-                    "onDragPositioningStart: shouldRestoreBoundsOnMove",
-                )
-            }
+        shouldRestoreBoundsOnMove =
+            desktopRepository.hasBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo) ||
+                isMaximized
+        if (shouldRestoreBoundsOnMove) {
+            logD(
+                TAG,
+                windowDecoration.taskInfo.taskId,
+                "onDragPositioningStart: shouldRestoreBoundsOnMove",
+            )
         }
+
         repositionStartPoint[x] = y
         hasMoved = false
         inputMethod = getInputMethodType(inputMethodType)
@@ -241,10 +238,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
         )
         // If the window needs to be resized to its bounds before snap or maximize, then wait until
         // resizing is complete before moving it.
-        if (
-            DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue &&
-                pendingResizeTransition != null
-        ) {
+        if (pendingResizeTransition != null) {
             logD(
                 TAG,
                 windowDecoration.taskInfo.taskId,
@@ -279,11 +273,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
             } else {
                 windowDecoration.updateResizeVeil(repositionTaskBounds)
                 // Remove the stored previous bounds if user manually resizes the window.
-                if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-                    desktopRepository.removeBoundsBeforeSnapOrMaximize(
-                        windowDecoration.taskInfo.taskId
-                    )
-                }
+                desktopRepository.removeBoundsBeforeSnapOrMaximize(windowDecoration.taskInfo.taskId)
             }
         } else if (ctrlType == DragPositioningCallback.CTRL_TYPE_UNDEFINED) {
             // Begin window drag CUJ instrumentation only when drag position moves.
@@ -339,10 +329,7 @@ class MultiDisplayVeiledResizeTaskPositioner(
 
                 // If window needs to be resized to its bounds before snap or maximize,
                 // then fetch the previous bounds and calculate the restoredBounds bounds.
-                if (
-                    DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue &&
-                        shouldRestoreBoundsOnMove
-                ) {
+                if (shouldRestoreBoundsOnMove) {
                     val prevBounds =
                         desktopRepository.getBoundsBeforeSnapOrMaximize(
                             windowDecoration.taskInfo.taskId
