@@ -2266,9 +2266,7 @@ public final class SystemServiceRegistry {
                 ConfigInfrastructureFrameworkInitializer.registerServiceWrappers();
             }
 
-            if (com.android.server.telecom.flags.Flags.telecomMainlineBlockedNumbersManager()) {
-                ProviderFrameworkInitializer.registerServiceWrappers();
-            }
+            ProviderFrameworkInitializer.registerServiceWrappers();
             // This code is executed on zygote during preload, where only read-only
             // flags can be used. Do not use mutable flags.
             if (android.permission.flags.Flags.enhancedConfirmationModeApisEnabled()) {
