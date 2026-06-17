@@ -54,4 +54,31 @@ constructor(@VisualStabilityLog private val buffer: LogBuffer) {
             },
         )
     }
+
+    fun logReorderingAllowedValues(
+        fullyDozed: Boolean,
+        sleepy: Boolean,
+        panelExpanded: Boolean,
+        lockscreenShowing: Boolean,
+        communalShowing: Boolean,
+        pulsing: Boolean,
+    ) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                bool1 = fullyDozed
+                bool2 = sleepy
+                bool3 = panelExpanded
+                bool4 = lockscreenShowing
+                str1 = communalShowing.toString()
+                str2 = pulsing.toString()
+            },
+            {
+                "isReorderingAllowed inputs: fullyDozed=$bool1 sleepy=$bool2 " +
+                    "panelExpanded=$bool3 lockscreenShowing=$bool4 " +
+                    "communalShowing=$str1 pulsing=$str2"
+            },
+        )
+    }
 }
