@@ -48,6 +48,7 @@ import androidx.test.filters.SmallTest
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.testing.wm.util.StubTransaction
 import com.android.window.flags.Flags
+import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
@@ -178,6 +179,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
                 desktopWallpaperActivityTokenProvider = mock(),
                 displayController = mock(),
                 clientFullscreenRequestController = Optional.empty(),
+                desktopConfig = mock(),
             )
         mixedHandler =
             DesktopMixedTransitionHandler(
@@ -1865,8 +1867,10 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
         desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
         displayController: DisplayController,
         clientFullscreenRequestController: Optional<ClientFullscreenRequestController>,
+        desktopConfig: DesktopConfig,
     ) :
         DesktopFullscreenRequestHandler(
+            context,
             shellInit,
             DesktopModeAnimationConfig(context, displayController),
             desktopUserRepositories,
@@ -1876,6 +1880,7 @@ class DesktopMixedTransitionHandlerTest : ShellTestCase() {
             desktopWallpaperActivityTokenProvider,
             displayController,
             clientFullscreenRequestController,
+            desktopConfig,
         ) {
         var lastTransitionHandled: IBinder? = null
             private set
