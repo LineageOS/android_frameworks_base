@@ -1133,10 +1133,12 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         then),
                 unused -> Unit.INSTANCE,
                 exception -> {
+                    chipExpandable.resetVisibilityOverrides();
                     then.run();
                     return Unit.INSTANCE;
                 },
                 throwable -> {
+                    chipExpandable.resetVisibilityOverrides();
                     then.run();
                     return Unit.INSTANCE;
                 });

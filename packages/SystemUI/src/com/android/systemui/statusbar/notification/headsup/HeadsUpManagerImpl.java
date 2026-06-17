@@ -37,6 +37,7 @@ import com.android.systemui.EventLogTags;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.media.remedia.domain.model.MediaSessionModel;
 import com.android.systemui.notifications.visualalerts.briefs.shared.NotificationBriefs;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
@@ -70,6 +71,7 @@ import kotlinx.coroutines.flow.StateFlowKt;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -327,13 +329,12 @@ public class HeadsUpManagerImpl
     }
 
     @Override
-    @NonNull
-    public HeadsUpRowRepository showMediaAlert(@NonNull MediaSessionModel session) {
-        final AlertingAdapter adapter = new AlertingMediaEntryImpl(session);
-        return addAlert(adapter, /* isFromUserOpenAction= */ true);
+    public void showUmoAlert(@NonNull MediaSessionModel session) {
+        final AlertingAdapter adapter = new AlertingUmoEntryImpl(session);
+        addAlert(adapter, /* isFromUserOpenAction= */ true);
     }
 
-    private HeadsUpEntry addAlert(AlertingAdapter adapter, boolean isFromUserOpenAction) {
+    private void addAlert(AlertingAdapter adapter, boolean isFromUserOpenAction) {
         if (hasMismatchedEntry(adapter)) {
             mLogger.logNotifEntryMismatch("showNotification", adapter);
         }
@@ -360,7 +361,6 @@ public class HeadsUpManagerImpl
             adapter.setInterruption();
         };
         mAvalancheController.update(headsUpEntry, runnable, "showNotification");
-        return headsUpEntry;
     }
 
     @Override
@@ -676,13 +676,8 @@ public class HeadsUpManagerImpl
         }
     }
 
-    @Override
-    public void removeAlertImmediately(@NonNull String key) {
-        removeEntry(key, "HeadsUpRepository#removeAlertImmediately");
-    }
-
     /**
-     * Remove an alert from the alerting entries.
+     * Remove a notification from the alerting entries.
      *
      * @param key key of notification to remove
      */
@@ -837,6 +832,13 @@ public class HeadsUpManagerImpl
             mSnoozedPackages.put(snoozeKey, mSystemClock.elapsedRealtime() + mSnoozeLengthMs);
             debugLog("Snoozing: " + snoozeKey);
         }
+
+        // TODO(b/525422895): move this to HeadsUpNotificationInteractor.
+        if (HeadlineHunAnimation.isEnabled()) {
+            mHunExpandables.setValue(Collections.emptyMap());
+            mVisibleHuns.setValue(new HashSet<>());
+        }
+
         releaseAllImmediately(REASON_SNOOZE);
     }
 

@@ -5825,6 +5825,12 @@ public class NotificationStackScrollLayout
         }
     }
 
+    /** Update the row's heads up state without performing a disappear animation. */
+    public void removeHeadsUpWithoutAnimation(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+        mController.removeActiveHun(row);
+    }
+
     /**
      * Set the boundary for the bottom heads up position. The heads up will always be above this
      * position.
