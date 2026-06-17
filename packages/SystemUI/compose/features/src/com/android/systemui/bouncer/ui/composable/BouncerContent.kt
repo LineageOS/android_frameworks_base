@@ -22,11 +22,8 @@ import android.security.Flags.secureLockDeviceFlexiglass
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -56,7 +53,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -713,52 +709,62 @@ private fun StatusMessage(viewModel: BouncerMessageViewModel, modifier: Modifier
         onDispose {}
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier.fillMaxWidth()) {
         message?.let { msg ->
-            val animationSpec: FiniteAnimationSpec<Float> =
-                if (message?.isUpdateAnimated == true) tween() else snap()
-
-            Crossfade(
-                targetState = msg.text,
-                label = "Bouncer primary message",
-                animationSpec = animationSpec,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
-            Spacer(modifier = Modifier.size(10.dp))
-            Crossfade(
-                targetState = msg.secondaryText,
-                label = "Bouncer secondary message",
-                animationSpec = animationSpec,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = it ?: "",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
-                    textAlign = TextAlign.Center,
-                    modifier =
-                        Modifier.fillMaxWidth().semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            if (it.isNullOrEmpty()) {
-                                hideFromAccessibility()
-                            }
-                        },
-                )
+            if (msg.isUpdateAnimated) {
+                Crossfade(
+                    targetState = msg.text,
+                    label = "Bouncer primary message",
+                    animationSpec = tween(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    StatusMessagePrimaryText(it)
+                }
+                Crossfade(
+                    targetState = msg.secondaryText,
+                    label = "Bouncer secondary message",
+                    animationSpec = tween(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    StatusMessageSecondaryText(it)
+                }
+            } else {
+                StatusMessagePrimaryText(msg.text)
+                StatusMessageSecondaryText(msg.secondaryText)
             }
         }
     }
+}
+
+@Composable
+private fun StatusMessagePrimaryText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleLargeEmphasized,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+@Composable
+private fun StatusMessageSecondaryText(text: String?, modifier: Modifier = Modifier) {
+    Text(
+        text = text ?: "",
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = 2,
+        textAlign = TextAlign.Center,
+        modifier =
+            modifier.fillMaxWidth().semantics {
+                liveRegion = LiveRegionMode.Polite
+                if (text.isNullOrEmpty()) {
+                    hideFromAccessibility()
+                }
+            },
+    )
 }
 
 /**
