@@ -17,12 +17,15 @@
 package com.android.wm.shell.desktopmode
 
 import android.app.TaskInfo
+import android.graphics.Rect
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_TO_FRONT
 import android.window.TransitionInfo
 import android.window.TransitionInfo.FLAG_MOVED_TO_TOP
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterReason
 import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
@@ -50,6 +53,7 @@ class FreeformFallbackTransitionObserver(
     private val desksController: DesksController,
     private val desktopConfig: DesktopConfig,
     private val freeformFallbackTransitionHandler: Optional<FreeformFallbackTransitionHandler>,
+    private val displayController: DisplayController,
 ) {
 
     /**
@@ -135,6 +139,14 @@ class FreeformFallbackTransitionObserver(
 
                     desksOrganizer.moveTaskToDesk(wct, targetDeskId, task)
 
+                    val displayLayout = displayController.getDisplayLayout(task.displayId)
+                    if (displayLayout != null && areTaskBoundsInvalid(displayLayout, task)) {
+                        wct.setBounds(
+                            task.token,
+                            deskTasksController.getInitialBounds(displayLayout, task, targetDeskId),
+                        )
+                    }
+
                     wct.reorder(task.token, /* onTop= */ true, /* includingParents= */ true)
 
                     if (desktopConfig.useDesktopOverrideDensity) {
@@ -151,6 +163,15 @@ class FreeformFallbackTransitionObserver(
                 runAllOnTransitStart.forEach { onTransitStart -> onTransitStart.invoke(transition) }
             }
         }
+    }
+
+    /** Checks if a tasks bounds are greater than the displays stable bounds in either dimension. */
+    private fun areTaskBoundsInvalid(displayLayout: DisplayLayout, taskInfo: TaskInfo): Boolean {
+        val stableBounds = Rect()
+        displayLayout.getStableBounds(stableBounds)
+        val taskBounds = taskInfo.configuration.windowConfiguration.bounds
+        return taskBounds.width() > stableBounds.width() ||
+            taskBounds.height() > stableBounds.height()
     }
 
     private fun TransitionInfo.potentialOrphanFreeformTasks(): List<TransitionInfo.Change> =

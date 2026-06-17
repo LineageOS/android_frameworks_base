@@ -16,11 +16,14 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.graphics.Rect
 import android.testing.AndroidTestingRunner
 import android.view.WindowManager.TRANSIT_OPEN
 import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -70,11 +73,16 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
     private val desksController = mock<DesksController>()
     private val desktopConfig = mock<DesktopConfig>()
     private val freeformFallbackTransitionHandler = mock<FreeformFallbackTransitionHandler>()
+    private val displayController = mock<DisplayController>()
 
     private lateinit var transitionObserver: FreeformFallbackTransitionObserver
 
+    private lateinit var displayLayout: DisplayLayout
+
     @Before
     fun setup() {
+        displayLayout = DisplayLayout(mContext, mContext.display)
+        whenever(displayController.getDisplayLayout(any())).thenReturn(displayLayout)
         whenever(desktopUserRepositories.getProfile(any())).thenReturn(desktopRepository)
         whenever(desktopRepository.getDefaultDeskId(any())).thenReturn(MOCK_DESK_ID)
         whenever(desktopRepository.isDeskActive(any())).thenReturn(true)
@@ -97,6 +105,7 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
                 desksController,
                 desktopConfig,
                 Optional.of(freeformFallbackTransitionHandler),
+                displayController,
             )
     }
 
@@ -123,6 +132,30 @@ class FreeformFallbackTransitionObserverTest : ShellTestCase() {
 
             verify(desksOrganizer)
                 .moveTaskToDesk(any(), eq(MOCK_DESK_ID), eq(mockTaskInfo), any(), any())
+            verify(transitions).startTransition(any(), any(), any())
+        }
+    }
+
+    @Test
+    fun onTransitionReady_validOrphanFreeformTasks_FullscreenTaskBounds_initialBoundsCalculated() {
+        testScope.runTest {
+            // Setup transition info changes with freeform task.
+            val info = mock<TransitionInfo>()
+            val mockChange = mock<TransitionInfo.Change>()
+            val mockTaskInfo = createFreeformTask()
+            // Set task bounds to be larger than stable bounds.
+            val fullscreenBounds = Rect(0, 0, displayLayout.width(), displayLayout.height())
+            mockTaskInfo.configuration.windowConfiguration.setBounds(fullscreenBounds)
+            whenever(mockChange.taskInfo).thenReturn(mockTaskInfo)
+            whenever(mockChange.mode).thenReturn(TRANSIT_OPEN)
+            whenever(info.changes).thenReturn(listOf(mockChange))
+
+            // Set task as not pinned.
+            whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+
+            transitionObserver.onTransitionReady(info)
+
+            verify(desktopTasksController).getInitialBounds(any(), eq(mockTaskInfo), any())
             verify(transitions).startTransition(any(), any(), any())
         }
     }
