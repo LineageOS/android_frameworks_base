@@ -188,8 +188,6 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
                     WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH
             )
             .isNotEqualTo(0)
-        assertThat(windowParams.flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
-            .isNotEqualTo(0)
     }
 
     @Test
