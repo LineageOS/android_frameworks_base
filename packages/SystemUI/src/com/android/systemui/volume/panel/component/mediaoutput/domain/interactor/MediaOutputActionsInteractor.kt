@@ -17,6 +17,7 @@
 package com.android.systemui.volume.panel.component.mediaoutput.domain.interactor
 
 import android.app.Dialog
+import android.content.Context
 import android.os.UserHandle
 import android.view.Gravity
 import android.view.ViewTreeObserver
@@ -59,6 +60,7 @@ constructor(
     private val expandedAudioTileDetailsFeatureInteractor: ExpandedAudioTileDetailsFeatureInteractor,
 ) {
     fun onBarClick(
+        context: Context?,
         model: MediaOutputComponentModel?,
         expandable: Expandable?,
         mediaSwitchingType: MediaSwitchingType?,
@@ -108,6 +110,7 @@ constructor(
                         packageName = model.session.packageName,
                         aboveStatusBar = false,
                         controller = expandable?.dialogController(),
+                        dialogContext = context,
                         token = model.session.sessionToken,
                         onDialogEventListener = onDialogEventListener,
                         mediaSwitchingType = mediaSwitchingType,
@@ -119,6 +122,7 @@ constructor(
                 suspendCancellableCoroutine { continuation ->
                     mediaOutputDialogManager.createAndShowForSystemRouting(
                         userHandle = userTracker.userHandle,
+                        context,
                         expandable?.dialogController(),
                         onDialogEventListener,
                         mediaSwitchingType,

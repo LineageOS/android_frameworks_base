@@ -17,93 +17,119 @@
 package com.android.systemui.media.dialog
 
 import android.content.Intent
+import android.content.Context
+import android.hardware.display.DisplayManager
 import android.media.session.MediaSession
 import android.os.UserHandle
+import android.view.Display
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.display.data.repository.DisplayRepository
 import com.android.media.flags.Flags
 import com.android.settingslib.media.MediaOutputConstants
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.res.R
+import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.settings.FakeUserTracker
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.spy
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MediaOutputDialogReceiverTest : SysuiTestCase() {
 
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     private val mockMediaOutputDialogManager: MediaOutputDialogManager = mock()
     private val fakeUserTracker = FakeUserTracker(TEST_USER_ID)
+    private val mockDisplayRepository: DisplayRepository = mock()
+    private val mockFocusedDisplayRepository: FocusedDisplayRepository = mock()
+    private val mockDisplay: Display = mock()
+    private val mockDisplayContext: Context = mock()
+    private val EXTRA_DISPLAY_ID = 2
+    private val UID = 42
+    private val MEDIA_SESSION_TOKEN = MediaSession.Token(UID, null)
+    private val USER_HANDLE = UserHandle.getUserHandleForUid(UID)
+    private val PACKAGE_NAME = "com.example.app"
     private lateinit var mediaOutputDialogReceiver: MediaOutputDialogReceiver
 
     @Before
     fun setup() {
+        whenever(mockFocusedDisplayRepository.focusedDisplayId)
+            .thenReturn(MutableStateFlow(Display.DEFAULT_DISPLAY))
         mediaOutputDialogReceiver =
-            MediaOutputDialogReceiver(mockMediaOutputDialogManager, fakeUserTracker)
+            MediaOutputDialogReceiver(
+                context,
+                mockMediaOutputDialogManager,
+                fakeUserTracker,
+                mockFocusedDisplayRepository,
+                mockDisplayRepository,
+            )
     }
 
     @Test
     fun launchMediaOutputDialog_allExtrasPresent_launchesAppRoutingDialog() {
-        val uid = 42
-        val mediaSessionToken = MediaSession.Token(uid, null)
-        val userHandle = UserHandle.getUserHandleForUid(uid)
-        val packageName = "com.example.app"
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
-                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, packageName)
-                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, userHandle)
-                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, mediaSessionToken)
+                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, PACKAGE_NAME)
+                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, USER_HANDLE)
+                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, MEDIA_SESSION_TOKEN)
             }
 
         mediaOutputDialogReceiver.onReceive(context, intent)
 
         verify(mockMediaOutputDialogManager)
             .createAndShow(
-                packageName = packageName,
+                userHandle = USER_HANDLE,
+                packageName = PACKAGE_NAME,
                 aboveStatusBar = false,
+                dialogContext = null,
+                token = MEDIA_SESSION_TOKEN,
                 useSystemColors = true,
-                userHandle = userHandle,
-                token = mediaSessionToken,
             )
     }
 
     @Test
     fun launchMediaOutputDialog_noUserHandle_launchesAppRoutingDialogWithUserFromUserTracker() {
-        val uid = 42
-        val mediaSessionToken = MediaSession.Token(uid, null)
-        val packageName = "com.example.app"
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
-                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, packageName)
-                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, mediaSessionToken)
+                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, PACKAGE_NAME)
+                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, MEDIA_SESSION_TOKEN)
             }
 
         mediaOutputDialogReceiver.onReceive(context, intent)
 
         verify(mockMediaOutputDialogManager)
             .createAndShow(
-                packageName = packageName,
-                aboveStatusBar = false,
-                useSystemColors = true,
                 userHandle = fakeUserTracker.userHandle,
-                token = mediaSessionToken,
+                packageName = PACKAGE_NAME,
+                aboveStatusBar = false,
+                dialogContext = null,
+                token = MEDIA_SESSION_TOKEN,
+                useSystemColors = true,
             )
     }
 
     @Test
     fun launchMediaOutputDialog_noPackage_fails() {
-        val uid = 42
-        val mediaSessionToken = MediaSession.Token(uid, null)
-        val userHandle = UserHandle.getUserHandleForUid(uid)
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
-                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, userHandle)
-                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, mediaSessionToken)
+                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, USER_HANDLE)
+                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, MEDIA_SESSION_TOKEN)
             }
 
         mediaOutputDialogReceiver.onReceive(context, intent)
@@ -113,15 +139,15 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
 
     @Test
     fun launchSystemMediaOutputDialog_hasUser_launchesSystemRoutingDialog() {
-        val userHandle = UserHandle.getUserHandleForUid(42)
         val intent =
             Intent(MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG).apply {
-                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, userHandle)
+                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, USER_HANDLE)
             }
 
         mediaOutputDialogReceiver.onReceive(context, intent)
 
-        verify(mockMediaOutputDialogManager).createAndShowForSystemRouting(userHandle = userHandle)
+        verify(mockMediaOutputDialogManager)
+            .createAndShowForSystemRouting(userHandle = USER_HANDLE, dialogContext = null)
     }
 
     @Test
@@ -162,6 +188,60 @@ class MediaOutputDialogReceiverTest : SysuiTestCase() {
         mediaOutputDialogReceiver.onReceive(context, intent)
 
         verifyNoInteractions(mockMediaOutputDialogManager)
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
+    fun launchMediaOutputDialog_resolvesFocusedDisplayContext() {
+        whenever(mockFocusedDisplayRepository.focusedDisplayId)
+            .thenReturn(MutableStateFlow(EXTRA_DISPLAY_ID))
+        whenever(mockDisplayRepository.getDisplay(EXTRA_DISPLAY_ID)).thenReturn(mockDisplay)
+
+        val contextSpy = spy(mContext)
+        doReturn(mockDisplayContext).whenever(contextSpy).createDisplayContext(mockDisplay)
+
+        val intent =
+            Intent(MediaOutputConstants.ACTION_LAUNCH_MEDIA_OUTPUT_DIALOG).apply {
+                putExtra(MediaOutputConstants.EXTRA_PACKAGE_NAME, PACKAGE_NAME)
+                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, USER_HANDLE)
+                putExtra(MediaOutputConstants.KEY_MEDIA_SESSION_TOKEN, MEDIA_SESSION_TOKEN)
+            }
+
+        mediaOutputDialogReceiver.onReceive(contextSpy, intent)
+
+        verify(mockMediaOutputDialogManager)
+            .createAndShow(
+                userHandle = USER_HANDLE,
+                packageName = PACKAGE_NAME,
+                aboveStatusBar = false,
+                dialogContext = mockDisplayContext,
+                token = MEDIA_SESSION_TOKEN,
+                useSystemColors = true,
+            )
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
+    fun launchSystemMediaOutputDialog_resolvesFocusedDisplayContext() {
+        whenever(mockFocusedDisplayRepository.focusedDisplayId)
+            .thenReturn(MutableStateFlow(EXTRA_DISPLAY_ID))
+        whenever(mockDisplayRepository.getDisplay(EXTRA_DISPLAY_ID)).thenReturn(mockDisplay)
+
+        val contextSpy = spy(mContext)
+        doReturn(mockDisplayContext).whenever(contextSpy).createDisplayContext(mockDisplay)
+
+        val intent =
+            Intent(MediaOutputConstants.ACTION_LAUNCH_SYSTEM_MEDIA_OUTPUT_DIALOG).apply {
+                putExtra(MediaOutputConstants.EXTRA_USER_HANDLE, USER_HANDLE)
+            }
+
+        mediaOutputDialogReceiver.onReceive(contextSpy, intent)
+
+        verify(mockMediaOutputDialogManager)
+            .createAndShowForSystemRouting(
+                userHandle = USER_HANDLE,
+                dialogContext = mockDisplayContext,
+            )
     }
 
     companion object {

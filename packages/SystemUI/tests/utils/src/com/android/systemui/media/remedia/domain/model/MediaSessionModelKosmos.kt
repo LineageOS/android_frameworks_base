@@ -61,7 +61,7 @@ class FakeMediaSessionModel(
             name = "Phone",
             icon = Icon.Resource(123, null),
             isInProgress = false,
-            onClick = {},
+            onClick = { _, _ -> },
         ),
     override val suggestedOutputDevice: MediaOutputDeviceModel? = null,
     override val actionButtonLayout: MediaCardActionButtonLayout =

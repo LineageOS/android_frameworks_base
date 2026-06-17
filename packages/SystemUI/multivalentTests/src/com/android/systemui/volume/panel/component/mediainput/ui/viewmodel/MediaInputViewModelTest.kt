@@ -121,7 +121,7 @@ class MediaInputViewModelTest : SysuiTestCase() {
         kosmos.runTest {
             setCurrentInputDevice(testMediaDevice)
 
-            underTest.onBarClick(null)
+            underTest.onBarClick(context, null)
 
             assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
             val event = VolumePanelUiEvent.VOLUME_PANEL_MEDIA_INPUT_CLICKED

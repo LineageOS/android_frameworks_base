@@ -16,6 +16,7 @@
 
 package com.android.systemui.media.remedia.domain.model
 
+import android.content.Context
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 
@@ -23,5 +24,5 @@ data class MediaOutputDeviceModel(
     val name: CharSequence?,
     val icon: Icon,
     val isInProgress: Boolean,
-    val onClick: ((Expandable?) -> Unit)?,
+    val onClick: ((Context?, Expandable?) -> Unit)?,
 )
