@@ -66,7 +66,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.function.Consumer;
 
-
 /**
  * {@link TestDreamEnvironment} sets up entire testing environment around a dream service, allowing
  * bring-up and interaction around the dream.
@@ -270,7 +269,7 @@ public class TestDreamEnvironment {
     private IDreamOverlayClient mDreamOverlayClient;
 
     private final TestableLooper mTestableLooper;
-    private final DreamService mService;
+    private final TestDreamService mService;
     private final boolean mWindowless;
 
     private IDreamService mDreamServiceWrapper;
@@ -310,7 +309,14 @@ public class TestDreamEnvironment {
         when(mDecorView.getWindowInsetsController()).thenReturn(
                 mock(WindowInsetsController.class));
 
-        mService = new DreamService(injector);
+        mService = new TestDreamService(injector);
+    }
+
+    /**
+     * Retrieves the test dream service.
+     */
+    public TestDreamService getService() {
+        return mService;
     }
 
     /**
