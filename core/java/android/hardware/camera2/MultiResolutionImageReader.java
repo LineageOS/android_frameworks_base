@@ -282,7 +282,6 @@ public class MultiResolutionImageReader implements AutoCloseable {
     /**
      * Builder class for {@link MultiResolutionImageReader} objects.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_RESOLUTION_CONCURRENT_READERS)
     public static final class Builder {
         private Collection<MultiResolutionStreamInfo> mStreams;
         private int mFormat;
@@ -408,7 +407,6 @@ public class MultiResolutionImageReader implements AutoCloseable {
      *
      * @return The listener, or {@code null} if no listener is currently registered.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_RESOLUTION_CONCURRENT_READERS)
     public @Nullable OnActiveOutputSurfacesListener getOnActiveOutputSurfacesListener() {
         synchronized (mListenerLock) {
             return mOutputSurfacesListener;
@@ -431,7 +429,6 @@ public class MultiResolutionImageReader implements AutoCloseable {
      * @throws IllegalStateException
      *            If the MultiResolutionImageReader is created without enabling concurrency.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_RESOLUTION_CONCURRENT_READERS)
     public void setOnActiveOutputSurfacesListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull OnActiveOutputSurfacesListener listener) {
         if (executor == null) {
@@ -455,7 +452,6 @@ public class MultiResolutionImageReader implements AutoCloseable {
      * <p>The onActiveOutputSurfaces is called per request on this MultiResolutionImageReader,
      * to indicate which underlying ImageReader surfaces are outputting images.</p>
      */
-    @FlaggedApi(Flags.FLAG_MULTI_RESOLUTION_CONCURRENT_READERS)
     public interface OnActiveOutputSurfacesListener {
         /**
          * Callback that is called to notify the active surfaces that the application should
