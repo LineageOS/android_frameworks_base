@@ -47,6 +47,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.flags.Flags;
 
 import androidx.annotation.NonNull;
 
@@ -272,14 +273,23 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
     }
 
     private WindowManager.LayoutParams getBarLayoutParamsForRotation(int rotation) {
+        int flags = WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+        if (!Flags.enableGlobalKeyboardWindowNavigation()) {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        } else {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        }
         int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rotation);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 height,
                 WindowManager.LayoutParams.TYPE_STATUS_BAR,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS,
+                flags,
                 PixelFormat.TRANSLUCENT);
+        if (Flags.enableGlobalKeyboardWindowNavigation()) {
+            lp.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+            lp.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+        }
         lp.privateFlags |= PRIVATE_FLAG_COLOR_SPACE_AGNOSTIC;
         lp.renderingHints |= RENDERING_HINT_LOW_PRIORITY;
         lp.token = new Binder();

@@ -692,6 +692,16 @@ public class WindowStateTests extends WindowTestsBase {
 
         // Make sure canBeImeLayeringTarget is false;
         assertFalse(appWindow.canBeImeLayeringTarget());
+
+        // Verify that window with INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH cannot be IME
+        // layering target.
+        appWindow.mAttrs.inputFeatures |=
+                WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+        assertFalse(appWindow.canBeImeLayeringTarget());
+
+        // Reset flag for subsequent checks
+        appWindow.mAttrs.inputFeatures &=
+                ~WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
     }
 
     @Test
