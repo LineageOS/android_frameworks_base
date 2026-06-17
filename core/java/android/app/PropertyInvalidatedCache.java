@@ -1441,14 +1441,7 @@ public class PropertyInvalidatedCache<Query, Result> {
      * Throw if the current process is not allowed to use test APIs.
      */
     private static void throwIfNotTest() {
-        try {
-            ActivityThread.throwIfNotInstrumenting();
-        } catch (IllegalStateException e) {
-            if (Flags.enforcePicTestmodeProtocol()) {
-                throw e;
-            }
-            // else swallow the exception
-        }
+        ActivityThread.throwIfNotInstrumenting();
     }
 
     /**
@@ -1469,11 +1462,7 @@ public class PropertyInvalidatedCache<Query, Result> {
         synchronized (sGlobalLock) {
             if (sTestMode == mode) {
                 final String msg = "cannot set test mode redundantly: mode=" + mode;
-                if (Flags.enforcePicTestmodeProtocol()) {
-                    throw new IllegalStateException(msg);
-                } else {
-                    Log.e(TAG, msg);
-                }
+                throw new IllegalStateException(msg);
             }
             sTestMode = mode;
             setTestModeLocked(mode);
