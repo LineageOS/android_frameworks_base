@@ -69,8 +69,7 @@ class PreCaptureToolbarTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun appWindowButton_whenFlagIsEnabled_isDisplayed_andHasCorrectContentDescription() =
+    fun appWindowButton_isDisplayed_andHasCorrectContentDescription() =
         kosmos.runTest {
             composeTestRule.setContent {
                 PreCaptureToolbar(
@@ -90,26 +89,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
                 .assertExists()
                 .assertIsDisplayed()
                 .assertContentDescriptionEquals(buttonDescription)
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun appWindowButton_whenFlagIsDisabled_isNotDisplayed() =
-        kosmos.runTest {
-            composeTestRule.setContent {
-                PreCaptureToolbar(
-                    viewModel = viewModel,
-                    selectedCaptureType = ScreenCaptureType.SCREENSHOT,
-                    selectedCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
-                    onCaptureTypeClicked = {},
-                    onCaptureRegionSelected = {},
-                    onCloseClick = {},
-                )
-            }
-
-            val buttonDescription =
-                context.getString(R.string.screen_capture_toolbar_app_window_button_screenshot_a11y)
-            composeTestRule.onNodeWithContentDescription(buttonDescription).assertDoesNotExist()
         }
 
     @Test
@@ -303,7 +282,6 @@ class PreCaptureToolbarTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
     fun captureRegionButtons_whenAppWindowButtonClicked_firesCallback() =
         kosmos.runTest {
             composeTestRule.setContent {

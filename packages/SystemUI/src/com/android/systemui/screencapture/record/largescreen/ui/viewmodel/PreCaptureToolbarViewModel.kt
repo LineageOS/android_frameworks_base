@@ -64,8 +64,6 @@ constructor(
 
     val recordParametersViewModel = recordParametersViewModelFactory.create()
 
-    val appWindowRegionSupported = featuresInteractor.appWindowRegionSupported
-
     val screenRecordingSupported = featuresInteractor.screenRecordingSupported
 
     val customSaveLocationSupported = featuresInteractor.customSaveLocationSupported
