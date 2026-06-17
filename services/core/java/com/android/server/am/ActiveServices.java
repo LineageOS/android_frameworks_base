@@ -8286,10 +8286,7 @@ public final class ActiveServices {
                 return;
             }
 
-            timeoutMs =
-                    psr.isExecServicesFg()
-                            ? mAm.mConstants.SERVICE_TIMEOUT
-                            : mAm.mConstants.SERVICE_BACKGROUND_TIMEOUT;
+            timeoutMs = psr.getServiceTimeoutMs();
 
             ServiceRecord serviceRecord = null;
             final long now = SystemClock.uptimeMillis();
@@ -8338,10 +8335,7 @@ public final class ActiveServices {
                     return;
                 }
                 final long now = SystemClock.uptimeMillis();
-                final long maxTime =  now
-                        - (psr.isExecServicesFg()
-                        ? mAm.mConstants.SERVICE_TIMEOUT
-                        : mAm.mConstants.SERVICE_BACKGROUND_TIMEOUT);
+                final long maxTime =  now - psr.getServiceTimeoutMs();
                 ServiceRecord timeout = null;
                 long nextTime = 0;
                 for (int i = psr.numberOfExecutingServices() - 1; i >= 0; i--) {
@@ -8371,9 +8365,7 @@ public final class ActiveServices {
                     mActiveServiceAnrTimer.accept(proc, timeoutRecord);
                 } else {
                     mActiveServiceAnrTimer.discard(proc);
-                    final long delay = psr.isExecServicesFg()
-                                       ? (nextTime + mAm.mConstants.SERVICE_TIMEOUT) :
-                                       (nextTime + mAm.mConstants.SERVICE_BACKGROUND_TIMEOUT)
+                    final long delay = nextTime + psr.getServiceTimeoutMs()
                                        - SystemClock.uptimeMillis();
                     mActiveServiceAnrTimer.start(proc, delay);
                 }
@@ -8515,8 +8507,7 @@ public final class ActiveServices {
         if (proc.mServices.numberOfExecutingServices() == 0 || proc.getThread() == null) {
             return;
         }
-        final long delay = proc.mServices.isExecServicesFg()
-                ? mAm.mConstants.SERVICE_TIMEOUT : mAm.mConstants.SERVICE_BACKGROUND_TIMEOUT;
+        final long delay = proc.mServices.getServiceTimeoutMs();
         mActiveServiceAnrTimer.start(proc, delay);
         proc.mServices.noteScheduleServiceTimeoutPending(false);
     }

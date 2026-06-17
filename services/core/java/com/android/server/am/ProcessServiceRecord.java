@@ -290,6 +290,12 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
         }
     }
 
+    long getServiceTimeoutMs() {
+        return isExecServicesFg()
+                ? mService.mConstants.SERVICE_TIMEOUT
+                : mService.mConstants.SERVICE_BACKGROUND_TIMEOUT;
+    }
+
     void dump(@NonNull IndentingPrintWriter pw) {
         if (hasForegroundServices() || mApp.isForcedToImportant() || mApp.isToastActive()) {
             pw.print("hasForegroundServices", hasForegroundServices());
