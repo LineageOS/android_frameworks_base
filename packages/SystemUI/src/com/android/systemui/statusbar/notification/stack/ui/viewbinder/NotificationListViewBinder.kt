@@ -22,16 +22,19 @@ import com.android.app.tracing.TraceUtils.traceAsync
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.logging.MetricsLogger
 import com.android.internal.logging.nano.MetricsProto
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.view.setImportantForAccessibilityYesNo
 import com.android.systemui.dagger.qualifiers.AndroidUi
 import com.android.systemui.dagger.qualifiers.NotifInflation
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.repeatWhenAttachedToWindow
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.NotificationShelf
 import com.android.systemui.statusbar.notification.Bundles
 import com.android.systemui.statusbar.notification.NotificationActivityStarter
@@ -101,6 +104,7 @@ constructor(
     private val systemClock: SystemClock,
     private val bundleOnboardingBinder: Provider<BundleOnboardingViewBinder>,
     private val summarizationOnboardingBinder: Provider<SummarizationOnboardingViewBinder>,
+    private val shadeStatusBarComponentsInteractor: ShadeStatusBarComponentsInteractor,
     @Bundles private val bundleOnboardingMgr: OnboardingAffordanceManager,
     @Summarization private val summarizationOnboardingMgr: OnboardingAffordanceManager,
 ) {
@@ -132,6 +136,23 @@ constructor(
                 launch {
                     viewModel.isQsOverlayVisible.collect { isQsOverlayVisible ->
                         viewController.setApplyHunTranslation(isQsOverlayVisible)
+                    }
+                }
+
+                if (HeadlineHunAnimation.isEnabled) {
+                    launch {
+                        shadeStatusBarComponentsInteractor.ongoingActivityChipsViewModel.collect {
+                            vm ->
+                            vm.chips.collect { chips ->
+                                val expandables = mutableMapOf<String, Expandable>()
+                                chips.active.forEach { item ->
+                                    val key = item.notificationKey
+                                    val value = item.expandable
+                                    if (key != null && value != null) expandables[key] = value
+                                }
+                                viewController.setChipExpandables(expandables)
+                            }
+                        }
                     }
                 }
 

@@ -3648,7 +3648,9 @@ public class NotificationStackScrollLayout
         for (AnimationEvent event : mAnimationEvents) {
             if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR) {
                 mController.addActiveHun((ExpandableNotificationRow) event.mChangingView);
-            } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR) {
+            } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR
+                    || event.animationType
+                            == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR) {
                 mController.removeActiveHun((ExpandableNotificationRow) event.mChangingView);
             }
         }
@@ -3691,6 +3693,21 @@ public class NotificationStackScrollLayout
                     || (mKeyguardBypassEnabled && onKeyguard()
                     && mInHeadsUpPinnedMode);
             if (performDisappearAnimation && !isHeadsUp) {
+                if (HeadlineHunAnimation.isEnabled() && headsUpEvent.getHasStatusBarChip()) {
+                    // Need to keep the view around for the origin animation, and only move to the
+                    // new state once that's done.
+                    mController.performOriginDisappearAnimation(row, () -> {
+                        int originDisappearType =
+                                AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR;
+                        AnimationEvent event = new AnimationEvent(row, originDisappearType);
+                        event.headsUpFromBottom = false;
+                        event.headsUpHasStatusBarChip = true;
+                        mAnimationEvents.add(event);
+                        logHunAnimationEventAdded(row, originDisappearType);
+                        startAnimationToState();
+                    });
+                    return;
+                }
                 type = row.wasJustClicked()
                         ? AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR_CLICK
                         : AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR;
@@ -7403,6 +7420,8 @@ public class NotificationStackScrollLayout
                 // ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR
                 new AnimationFilter(),
 
+                // ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR
+                new AnimationFilter(),
         };
 
         static int[] LENGTHS = new int[]{
@@ -7463,6 +7482,9 @@ public class NotificationStackScrollLayout
 
                 // ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR
                 StackStateAnimator.ANIMATION_DURATION_HEADS_UP_ORIGIN,
+
+                // ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR
+                StackStateAnimator.ANIMATION_DURATION_HEADS_UP_ORIGIN,
         };
 
         static final int ANIMATION_TYPE_ADD = 0;
@@ -7484,6 +7506,7 @@ public class NotificationStackScrollLayout
         static final int ANIMATION_TYPE_HEADS_UP_CYCLING_OUT = 16;
         static final int ANIMATION_TYPE_HEADS_UP_CYCLING_IN = 17;
         static final int ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR = 18;
+        static final int ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR = 19;
 
         final long eventStartTime;
         final ExpandableView mChangingView;

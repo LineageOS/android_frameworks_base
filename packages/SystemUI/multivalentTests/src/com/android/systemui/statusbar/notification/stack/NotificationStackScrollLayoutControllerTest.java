@@ -30,6 +30,8 @@ import static kotlinx.coroutines.flow.FlowKt.emptyFlow;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -54,6 +56,7 @@ import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.Expandable;
+import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.classifier.FalsingCollectorFake;
 import com.android.systemui.classifier.FalsingManagerFake;
 import com.android.systemui.dump.DumpManager;
@@ -100,6 +103,7 @@ import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.statusbar.policy.ResourcesSplitShadeStateController;
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController;
 import com.android.systemui.tuner.TunerService;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.settings.SecureSettings;
 
 import org.junit.Before;
@@ -113,7 +117,9 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.inject.Provider;
 
@@ -173,6 +179,8 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
     @Mock private MagneticNotificationRowManager mMagneticNotificationRowManager;
     @Mock private NotificationSectionsManager mSectionsManager;
     @Mock private HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
+    @Mock private SharedContainerTransitionAnimator mSharedContainerTransitionAnimator;
+    @Mock private JavaAdapter mJavaAdapter;
 
     @Captor
     private ArgumentCaptor<Runnable> mSensitiveStateListenerArgumentCaptor;
@@ -948,6 +956,58 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         assertThat(expandables).isEmpty();
     }
 
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void performOriginDisappearAnimation_triggersTheAnimation() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin disappear animation is triggered and the Expandables are available.
+        String key1 = "key1";
+        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        when(row1.getKey()).thenReturn(key1);
+        when(row1.getViewState()).thenReturn(new ExpandableViewState());
+        Map<String, Expandable> chipExpandables = new HashMap<>();
+        chipExpandables.put("key1", Expandable.empty());
+        mController.setChipExpandables(chipExpandables);
+        Runnable then = () -> {};
+        mController.performOriginDisappearAnimation(row1, then);
+
+        // THEN: the row state is updated, the animation is created, and the coroutine is started.
+        verify(row1).setSharedContainerAnimationRunning(true);
+        verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
+                eq(row1.getViewState().getExpandable()),
+                notNull(),
+                notNull(),
+                eq(then));
+        verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    public void performOriginDisappearAnimation_directlyExecutesTheFollowup() {
+        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
+        initController(/* viewIsAttached= */ true);
+
+        // WHEN: an origin disappear animation is triggered but the chip Expandable is not
+        // available.
+        String key1 = "key1";
+        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        when(row1.getKey()).thenReturn(key1);
+        when(row1.getViewState()).thenReturn(new ExpandableViewState());
+        AtomicBoolean done = new AtomicBoolean(false);
+        Runnable then = () -> done.set(true);
+        mController.performOriginDisappearAnimation(row1, then);
+
+        // THEN: the row state is reset, the animation is not created, and the coroutine is not
+        // started.
+        verify(row1).setSharedContainerAnimationRunning(false);
+        assertThat(done.get()).isTrue();
+        verify(mSharedContainerTransitionAnimator, never())
+                .createRunAnimationTask(any(), any(), any(), any());
+        verify(mJavaAdapter, never()).runSuspend(any(), any(), any(), any());
+    }
+
     private LogMaker logMatcher(int category, int type) {
         return argThat(new LogMatcher(category, type));
     }
@@ -1006,7 +1066,9 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
                 mSensitiveNotificationProtectionController,
                 mMagneticNotificationRowManager,
                 mSectionsManager,
-                mHeadsUpNotificationInteractor);
+                mHeadsUpNotificationInteractor,
+                mSharedContainerTransitionAnimator,
+                mJavaAdapter);
     }
 
 
