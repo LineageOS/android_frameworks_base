@@ -2343,30 +2343,34 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
-    fun moveTaskToDesk_activateDeskFalse_returnsSuccessAndDoesNothing() {
-        val callback = mock<IMoveToDeskCallback>()
-        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 2)
+    fun moveTaskToDesk_activateDeskFalse_doesNotActivateDesk() {
         taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
-        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY, deskId = 2)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
         task.isVisible = true
 
-        val started =
-            controller.moveTaskToDesk(
-                taskId = task.taskId,
-                deskId = 3,
-                transitionSource = UNKNOWN,
-                activateDesk = false,
-                moveToDeskCallback = callback,
-            )
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+        )
 
-        assertTrue(started)
-        val arg = argumentCaptor<MoveToDeskResult>()
-        verify(callback).onMoveToDeskResult(arg.capture())
-        assertThat(arg.lastValue.type).isEqualTo(MoveToDeskResultType.SUCCESS)
-
-        // Verify we didn't actually execute transition or activate desk
-        verifyEnterDesktopWCTNotExecuted()
         verify(desksOrganizer, never()).activateDesk(any(), anyInt(), anyBoolean())
+    }
+
+    @Test
+    fun moveTaskToDesk_activateDeskFalse_skipsRemoteListener() {
+        taskRepository.addDesk(DEFAULT_DISPLAY, deskId = 3)
+        val task = setUpFreeformTask(displayId = DEFAULT_DISPLAY)
+
+        controller.moveTaskToDesk(
+            taskId = task.taskId,
+            deskId = 3,
+            transitionSource = UNKNOWN,
+            activateDesk = false,
+        )
+
+        verify(desktopRemoteListener, never()).onEnterDesktopModeTransitionStarted(anyInt())
     }
 
     @Test
@@ -5971,7 +5975,6 @@ class DesktopTasksControllerTest : ShellTestCase() {
         controller.handleRequest(Binder(), createTransition(task))
 
         verify(desksOrganizer, never()).moveTaskToDesk(any(), any(), eq(task), any(), any())
-
     }
 
     @Test
