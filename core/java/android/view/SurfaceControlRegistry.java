@@ -379,10 +379,10 @@ public class SurfaceControlRegistry {
     private static void logCallStack(String call, @NonNull String tx, @NonNull String sc,
             @NonNull String details) {
         if (Flags.surfaceControlRegistryProtolog()) {
-            Throwable tr = new Throwable();
-            ProtoLog.e(tr, SURFACE_CONTROL_REGISTRY,
-                    DEBUG_CALL_FORMAT_STRING,
-                    call, tx, sc, details);
+            String stackTrace = Log.getStackTraceString(new Throwable());
+            ProtoLog.e(SURFACE_CONTROL_REGISTRY,
+                    DEBUG_CALL_FORMAT_STRING + " \nStack:\n%s",
+                    call, tx, sc, details, stackTrace);
         } else {
             String msg = String.format(DEBUG_CALL_FORMAT_STRING, call, tx, sc, details);
             Log.e(TAG, msg, new Throwable());

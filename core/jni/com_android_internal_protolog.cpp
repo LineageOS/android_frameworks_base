@@ -322,8 +322,8 @@ private:
     const char* mLastStr = nullptr;
 };
 
-static void com_android_internal_protolog_log_string(JNIEnv* env, jclass clazz, jstring stacktrace,
-                                                     jint level, jstring group, jstring message,
+static void com_android_internal_protolog_log_string(JNIEnv* env, jclass clazz, jint level,
+                                                     jstring group, jstring message,
                                                      jlong paramsMask, jint argCount,
                                                      jlongArray primitiveArgs,
                                                      jobjectArray stringArgs) {
@@ -332,37 +332,25 @@ static void com_android_internal_protolog_log_string(JNIEnv* env, jclass clazz, 
     }
 
     const char* groupStr = env->GetStringUTFChars(group, nullptr);
-    if (groupStr == nullptr) {
-        // OOM or other error, GetStringUTFChars threw an exception.
-        return;
-    }
-
     const char* messageStr = env->GetStringUTFChars(message, nullptr);
-    if (messageStr == nullptr) {
-        // OOM or other error, GetStringUTFChars threw an exception.
-        env->ReleaseStringUTFChars(group, groupStr);
-        return;
-    }
 
-    const char* stacktraceStr = stacktrace ? env->GetStringUTFChars(stacktrace, nullptr) : nullptr;
-    if (stacktrace != nullptr && stacktraceStr == nullptr) {
+    if (groupStr == nullptr || messageStr == nullptr) {
         // OOM or other error, GetStringUTFChars threw an exception.
         // We just return to allow the exception to propagate.
-        env->ReleaseStringUTFChars(group, groupStr);
-        env->ReleaseStringUTFChars(message, messageStr);
+        if (groupStr) env->ReleaseStringUTFChars(group, groupStr);
+        if (messageStr) env->ReleaseStringUTFChars(message, messageStr);
         return;
     }
 
     JniArgumentProvider argumentProvider(env, paramsMask, argCount, primitiveArgs, stringArgs);
-    Log(stacktraceStr, static_cast<ProtoLogLevel>(level), groupStr, messageStr, argumentProvider);
+    Log(static_cast<ProtoLogLevel>(level), groupStr, messageStr, argumentProvider);
 
     env->ReleaseStringUTFChars(group, groupStr);
     env->ReleaseStringUTFChars(message, messageStr);
-    if (stacktraceStr) env->ReleaseStringUTFChars(stacktrace, stacktraceStr);
 }
 
-static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz, jstring stacktrace,
-                                                   jint level, jstring group, jlong messageHash,
+static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz, jint level,
+                                                   jstring group, jlong messageHash,
                                                    jlong paramsMask, jint argCount,
                                                    jlongArray primitiveArgs,
                                                    jobjectArray stringArgs) {
@@ -371,33 +359,26 @@ static void com_android_internal_protolog_log_hash(JNIEnv* env, jclass clazz, js
     }
 
     const char* groupStr = env->GetStringUTFChars(group, nullptr);
+
     if (groupStr == nullptr) {
         // OOM or other error, GetStringUTFChars threw an exception.
-        return;
-    }
-
-    const char* stacktraceStr = stacktrace ? env->GetStringUTFChars(stacktrace, nullptr) : nullptr;
-    if (stacktrace != nullptr && stacktraceStr == nullptr) {
-        // OOM or other error, GetStringUTFChars threw an exception.
         // We just return to allow the exception to propagate.
-        env->ReleaseStringUTFChars(group, groupStr);
         return;
     }
 
     JniArgumentProvider argumentProvider(env, paramsMask, argCount, primitiveArgs, stringArgs);
 
-    Log(stacktraceStr, static_cast<ProtoLogLevel>(level), groupStr, (uint64_t)messageHash,
-        paramsMask, argCount, argumentProvider);
+    Log(static_cast<ProtoLogLevel>(level), groupStr, (uint64_t)messageHash, paramsMask, argCount,
+        argumentProvider);
 
     env->ReleaseStringUTFChars(group, groupStr);
-    if (stacktraceStr) env->ReleaseStringUTFChars(stacktrace, stacktraceStr);
 }
 
 static const JNINativeMethod gMethods[] = {
         {"nativeInit", "(I)V", (void*)com_android_internal_protolog_init},
-        {"log", "(Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;JI[J[Ljava/lang/Object;)V",
+        {"log", "(ILjava/lang/String;Ljava/lang/String;JI[J[Ljava/lang/Object;)V",
          (void*)com_android_internal_protolog_log_string},
-        {"log", "(Ljava/lang/String;ILjava/lang/String;JJI[J[Ljava/lang/Object;)V",
+        {"log", "(ILjava/lang/String;JJI[J[Ljava/lang/Object;)V",
          (void*)com_android_internal_protolog_log_hash},
         {"setThreadLocalTestDataSourceActive", "(Z)V",
          (void*)com_android_internal_protolog_setThreadLocalTestDataSourceActive},

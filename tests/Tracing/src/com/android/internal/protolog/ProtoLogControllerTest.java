@@ -230,22 +230,8 @@ public class ProtoLogControllerTest {
         }
 
         @Override
-        public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
-                @NonNull IProtoLogGroup group, long messageHash, long paramsMask,
-                @Nullable Object[] args) {
-            // No-op for testing
-        }
-
-        @Override
         public void log(@NonNull LogLevel level, @NonNull IProtoLogGroup group,
-                @NonNull String messageString, @NonNull Object... args) {
-            // No-op for testing
-        }
-
-        @Override
-        public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
-                @NonNull IProtoLogGroup group, @NonNull String messageString,
-                @NonNull Object... args) {
+                @NonNull String messageString, @NonNull Object[] args) {
             // No-op for testing
         }
 
@@ -270,7 +256,7 @@ public class ProtoLogControllerTest {
         }
 
         @Override
-        public void registerGroups(@NonNull IProtoLogGroup... groups) {
+        public void registerGroups(@NonNull IProtoLogGroup[] groups) {
             mLastRegisteredGroups.clear();
             Collections.addAll(mLastRegisteredGroups, groups);
         }
@@ -311,15 +297,8 @@ public class ProtoLogControllerTest {
 
         @Override
         public void log(@NonNull LogLevel level, @NonNull IProtoLogGroup group,
-                @NonNull String messageString, @NonNull Object... args) {
+                @NonNull String messageString, @NonNull Object[] args) {
             mWrappedInstance.log(level, group, messageString, args);
-        }
-
-        @Override
-        public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
-                @NonNull IProtoLogGroup group, @NonNull String messageString,
-                @NonNull Object... args) {
-            mWrappedInstance.log(tr, logLevel, group, messageString, args);
         }
 
         @Override
