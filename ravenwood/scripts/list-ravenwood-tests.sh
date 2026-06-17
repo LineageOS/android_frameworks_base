@@ -56,6 +56,11 @@ run() {
     "$@"
 }
 
+filter() {
+    # "ravenwood" is a pseudo test, so ignore it.
+    grep -vE '^ravenwood$'
+}
+
 # If module-info.json or this script itself is newer than the cache file,
 # then re-generate it.
 if [[ "$in" -nt "$cache" ]] || [[ "$0" -nt "$cache" ]] ; then
@@ -65,7 +70,7 @@ if [[ "$in" -nt "$cache" ]] || [[ "$0" -nt "$cache" ]] ; then
     # to the actual cache file, so that if the command failed or is interrupted,
     # we don't update the cache.
     run jq -r 'to_entries[] | select( .value.compatibility_suites | index("'$suite'") ) '"$extra_select"' | .key' \
-            "$OUT/module-info.json" | sort > "$cache_temp"
+            "$OUT/module-info.json" | filter | sort > "$cache_temp"
     mv "$cache_temp" "$cache"
 fi
 

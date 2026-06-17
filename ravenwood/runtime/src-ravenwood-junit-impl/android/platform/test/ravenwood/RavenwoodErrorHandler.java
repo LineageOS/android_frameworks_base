@@ -36,6 +36,8 @@ import org.junit.runner.Description;
 
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
@@ -70,6 +72,13 @@ public class RavenwoodErrorHandler {
 
     @GuardedBy("sWarnings")
     private static final ArrayList<StackTrace> sWarnings = new ArrayList<>();
+
+    @GuardedBy("sWarnings")
+    // Tracks unique warning signatures to prevent log flooding from duplicate warnings.
+    private static final Set<String> sSeenWarnings = new HashSet<>();
+
+    @GuardedBy("sWarnings")
+    private static int sTotalWarningCount = 0;
 
     // Several callbacks regarding test lifecycle
 
@@ -386,21 +395,54 @@ public class RavenwoodErrorHandler {
         return sCurrentDescription;
     }
 
+    /**
+     * Dumps all warnings to the given stream.
+     * @param out stream to dump to
+     */
     public static void dumpWarnings(PrintStream out) {
         synchronized (sWarnings) {
             var count = sWarnings.size();
             if (count == 0) {
                 out.println("No warnings detected.");
-                return;
+            } else {
+                out.println(count + " warning(s) detected!");
+                var i = 0;
+                for (var w : sWarnings) {
+                    out.println("Warning #" + i + ":");
+                    i++;
+                    w.printStackTrace(out);
+                }
             }
-            out.println(count + " warning(s) detected!");
-            var i = 0;
-            for (var w : sWarnings) {
-                out.println("Warning #" + i + ":");
-                i++;
-                w.printStackTrace(out);
+            if (sTotalWarningCount > 0) {
+                out.println("Total warnings: " + sTotalWarningCount);
             }
         }
+    }
+
+    /**
+     * Returns true if there are any warnings.
+     * @return true if there are warnings
+     */
+    public static boolean hasWarnings() {
+        synchronized (sWarnings) {
+            return !sWarnings.isEmpty();
+        }
+    }
+
+    /**
+     * Clear accumulated warnings.
+     */
+    public static void clearWarnings() {
+        synchronized (sWarnings) {
+            sWarnings.clear();
+        }
+    }
+
+    /**
+     * @return Total warning count in the whole test run. (Not just in the current class)
+     */
+    public static int getTotalWarningCount() {
+        return sTotalWarningCount;
     }
 
     /**
@@ -408,11 +450,44 @@ public class RavenwoodErrorHandler {
      * process and dump them at the end of each class. We never clear it, so once a warning
      * happens, it'll be repeatedly reported at the end of each subsequent test.
      */
+    // Mockito and ByteBuddy generate dynamic class names (e.g. $$MockitoMock$12345).
+    // We normalize these names to ensure that stacktraces differing only by the dynamically
+    // generated class name are still recognized as duplicates.
+    private static final java.util.regex.Pattern MOCKITO_PATTERN =
+            java.util.regex.Pattern.compile("\\$\\$MockitoMock\\$[0-9a-zA-Z]+");
+    private static final java.util.regex.Pattern BYTEBUDDY_PATTERN =
+            java.util.regex.Pattern.compile("\\$ByteBuddy\\$[0-9a-zA-Z]+");
+
+    private static String normalizeClassName(String className) {
+        className = MOCKITO_PATTERN.matcher(className).replaceAll("$$MockitoMock$Normalized");
+        className = BYTEBUDDY_PATTERN.matcher(className).replaceAll("$ByteBuddy$Normalized");
+        return className;
+    }
+
+    // Generates a signature string for a stacktrace, normalizing dynamic class names
+    // to enable reliable deduplication of warnings based on their call stack.
+    private static String getStackTraceSignature(Throwable th) {
+        StringBuilder sb = new StringBuilder();
+        for (StackTraceElement frame : th.getStackTrace()) {
+            sb.append(normalizeClassName(frame.getClassName()));
+            sb.append(".");
+            sb.append(frame.getMethodName());
+            sb.append("\n");
+        }
+        return sb.toString();
+    }
+
     public static void onWarningDetected(@NonNull String message) {
         var st = RavenwoodImplUtils.getStackTrace(message, RavenwoodErrorHandler.class, true);
+        var signature = getStackTraceSignature(st);
         synchronized (sWarnings) {
-            Log.w(TAG, "Warning detected! " + message, st);
-            sWarnings.add(st);
+            sTotalWarningCount++;
+            if (sSeenWarnings.add(signature)) {
+                Log.w(TAG, "Warning detected! " + message, st);
+                sWarnings.add(st);
+            } else {
+                Log.w(TAG, "Warning detected! " + message);
+            }
         }
     }
 }
