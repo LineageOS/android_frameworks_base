@@ -122,6 +122,7 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
             .thenReturn(mock())
         whenever(desksOrganizer.getDeskIdFromTaskInfo(any())).thenReturn(DEFAULT_DESK_ID)
         desktopState.canEnterDesktopMode = true
+
         peekController =
             DesktopHomeScreenPeekController(
                 mContext,
@@ -685,6 +686,37 @@ class DesktopHomeScreenPeekControllerTest : ShellTestCase() {
         assertThat(wct.changes.containsKey(desktopTask2.token.asBinder())).isTrue()
         assertTrue(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
         assertTrue(desktopHomeScreenPeekState.isPeeking(SECOND_DESK_ID))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun peek_multiDisplayDisabled_unsupportedDisplay_doesNothing() {
+        val resources = mContext.getOrCreateTestableResources()
+        resources.addOverride(R.bool.config_desktopHomeScreenPeekMultiDisplay, false)
+        val customShellInit = ShellInit(testExecutor)
+        val customPeekController =
+            DesktopHomeScreenPeekController(
+                mContext,
+                desktopHomeScreenPeekState,
+                peekTransitionHandler,
+                displayController,
+                shellController,
+                userRepositories,
+                shellTaskOrganizer,
+                shellDesktopState,
+                desktopWallpaperActivityTokenProvider,
+                taskStackListener,
+                desksOrganizer,
+                customShellInit,
+            )
+        customShellInit.init()
+        setUpMultiDisplayTasks()
+
+        customPeekController.peek(SECOND_DISPLAY_ID)
+
+        verify(peekTransitionHandler, never()).startTransition(any(), anyOrNull(), any())
+        assertFalse(desktopHomeScreenPeekState.isPeeking(DEFAULT_DESK_ID))
+        assertFalse(desktopHomeScreenPeekState.isPeeking(SECOND_DESK_ID))
     }
 
     private fun setUpMultiDisplayTasks(): Pair<RunningTaskInfo, RunningTaskInfo> {
