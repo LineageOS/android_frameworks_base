@@ -106,11 +106,19 @@ class MultiDisplayDragMoveIndicatorSurface(context: Context, taskSurface: Surfac
             }
         if (!reparentedToDesk) {
             if (isPinned || !Flags.enableAttachDragIndicatorToDesk()) {
+                ProtoLog.i(
+                    WM_SHELL_DESKTOP_MODE,
+                    "Reparenting drag indicator to DisplayArea for Task %d on Display %d",
+                    taskInfo.taskId,
+                    displayId,
+                )
                 rootTaskDisplayAreaOrganizer.reparentToDisplayArea(displayId, sc, transaction)
             } else {
                 ProtoLog.w(
                     WM_SHELL_DESKTOP_MODE,
-                    "Not reparenting drag indicator for Task %d on Display %d",
+                    "Not reparenting drag indicator for Task %d on Display %d as it is not " +
+                        "pinned and no valid Desk parent was found while Desk attachment is " +
+                        "enabled; surface will remain detached",
                     taskInfo.taskId,
                     displayId,
                 )
