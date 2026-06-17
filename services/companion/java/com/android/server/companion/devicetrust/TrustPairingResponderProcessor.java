@@ -32,11 +32,13 @@ import static com.android.server.companion.devicetrust.TrustPairingConstants.TRU
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import android.annotation.NonNull;
+import android.annotation.RequiresNoPermission;
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.IOnMessageReceivedListener;
+import android.companion.IOnTransportsChangedListener;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -57,6 +59,10 @@ import com.android.server.companion.devicepresence.CompanionServiceConnector;
 import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.CryptoUtils;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class TrustPairingResponderProcessor {
     private static final String TAG = "CDM_TrustPairingResponderProcessor";
@@ -98,6 +104,7 @@ public class TrustPairingResponderProcessor {
 
         mTransportManager.addListener(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
                 mOnMessageReceivedListener);
+        mTransportManager.addListener(mOnTransportsChangedListener);
     }
 
     private final IOnMessageReceivedListener mOnMessageReceivedListener =
@@ -117,6 +124,37 @@ public class TrustPairingResponderProcessor {
                     } else {
                         Slog.w(TAG, "Received unknown trust pairing message flag on responder: "
                                 + data[0]);
+                    }
+                }
+            };
+
+    private final IOnTransportsChangedListener mOnTransportsChangedListener =
+            new IOnTransportsChangedListener.Stub() {
+                @Override
+                @RequiresNoPermission
+                public void onTransportsChanged(List<AssociationInfo> associations) {
+                    synchronized (mLock) {
+                        Set<Integer> attachedIds = new HashSet<>();
+                        if (associations != null) {
+                            for (AssociationInfo association : associations) {
+                                attachedIds.add(association.getId());
+                            }
+                        }
+
+                        for (int i = mPairingStates.size() - 1; i >= 0; i--) {
+                            int associationId = mPairingStates.keyAt(i);
+                            if (!attachedIds.contains(associationId)) {
+                                Slog.w(TAG, "Transport detached for association id=["
+                                        + associationId + "] during trust pairing on responder, "
+                                        + "cancelling pairing.");
+                                mPairingStates.removeAt(i);
+
+                                AssociationInfo association = mAssociationStore
+                                        .getAssociationById(associationId);
+                                postOnTrustPairingFailure(association, CompanionDeviceManager
+                                        .TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                            }
+                        }
                     }
                 }
             };
@@ -206,6 +244,19 @@ public class TrustPairingResponderProcessor {
         }
     }
 
+    @GuardedBy("mLock")
+    private boolean isTrustPairingInProgressForAppLocked(int userId, @NonNull String packageName) {
+        for (int i = 0; i < mPairingStates.size(); i++) {
+            int id = mPairingStates.keyAt(i);
+            AssociationInfo info = mAssociationStore.getAssociationById(id);
+            if (info != null && info.getUserId() == userId
+                    && packageName.equals(info.getPackageName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void onTrustPairingInitMsgReceived(int associationId, byte[] data) {
         Slog.i(TAG, "onTrustPairingInitMsgReceived id=[" + associationId + "]");
 
@@ -214,6 +265,17 @@ public class TrustPairingResponderProcessor {
             if (association == null) {
                 Slog.w(TAG, "Association id=[" + associationId + "] does not exist.");
                 return;
+            }
+
+            synchronized (mLock) {
+                if (isTrustPairingInProgressForAppLocked(association.getUserId(),
+                        association.getPackageName())) {
+                    Slog.w(TAG, "Trust pairing is already in progress for app "
+                            + association.getPackageName() + " (userId=" + association.getUserId()
+                            + ") on responder, ignoring INIT message for association id=["
+                            + associationId + "].");
+                    return;
+                }
             }
 
             Transport transport = mTransportManager.getTransport(associationId);
