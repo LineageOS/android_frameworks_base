@@ -24,6 +24,8 @@ import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.HsuCoordinator.Companion.STATUS_ALLOWED_DISABLED_MODE
 import com.android.systemui.statusbar.notification.collection.coordinator.HsuCoordinator.Companion.STATUS_DISALLOWED_FEATURE_DISABLED
@@ -34,6 +36,8 @@ import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 import com.android.systemui.util.mockito.withArgCaptor
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -56,9 +60,12 @@ import org.mockito.kotlin.whenever
 class HsuCoordinatorTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
+    private val testScope = kosmos.testScope
     private val pipeline = kosmos.notifPipeline
     private val selectedUserInteractor = kosmos.fakeSelectedUserInteractor
     private val entry = kosmos.buildNotificationEntry()
+    private val isCurrentUserHeadlessSystemUserFlow: MutableStateFlow<Boolean> =
+        MutableStateFlow(false)
 
     @JvmField @Rule val mockito = MockitoJUnit.rule()
 
@@ -67,7 +74,14 @@ class HsuCoordinatorTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
-        val coordinator = HsuCoordinator(selectedUserInteractor, notificationManager)
+        val coordinator =
+            HsuCoordinator(
+                selectedUserInteractor,
+                notificationManager,
+                kosmos.applicationCoroutineScope,
+            )
+        whenever(selectedUserInteractor.isCurrentUserHeadlessSystemUser)
+            .thenReturn(isCurrentUserHeadlessSystemUserFlow)
         coordinator.attach(pipeline)
         filter = withArgCaptor { verify(pipeline).addPreGroupFilter(capture()) }
     }
@@ -86,95 +100,95 @@ class HsuCoordinatorTest : SysuiTestCase() {
     @DisableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @DisableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testNonHsu_allFlagsDisabled() {
-        doNotFilterOutNotifsOrLogWhenUserIsNotHsu()
-    }
+    fun testNonHsu_allFlagsDisabled() =
+        testScope.runTest { doNotFilterOutNotifsOrLogWhenUserIsNotHsu() }
 
     @EnableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @DisableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testNonHsu_loggingFlagEnabledBlockingFlagDisabled() {
-        doNotFilterOutNotifsOrLogWhenUserIsNotHsu()
-    }
+    fun testNonHsu_loggingFlagEnabledBlockingFlagDisabled() =
+        testScope.runTest { doNotFilterOutNotifsOrLogWhenUserIsNotHsu() }
 
     @DisableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @EnableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testNonHsu_loggingFlagDisabledBlockingFlagEnabled() {
-        doNotFilterOutNotifsOrLogWhenUserIsNotHsu()
-    }
+    fun testNonHsu_loggingFlagDisabledBlockingFlagEnabled() =
+        testScope.runTest { doNotFilterOutNotifsOrLogWhenUserIsNotHsu() }
 
     @EnableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @EnableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testNonHsu_allFlagsEnabled() {
-        doNotFilterOutNotifsOrLogWhenUserIsNotHsu()
-    }
+    fun testNonHsu_allFlagsEnabled() =
+        testScope.runTest { doNotFilterOutNotifsOrLogWhenUserIsNotHsu() }
 
     // HSU tests
 
     @DisableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @DisableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testHsu_allFlagsDisabled() {
-        // GIVEN that the current user IS the headless system user
-        mockIsHsu()
+    fun testHsu_allFlagsDisabled() =
+        testScope.runTest {
+            // GIVEN that the current user IS the headless system user
+            mockIsHsu()
 
-        // THEN notifications should NOT be filtered out
-        assertNotFilteredOut()
-        // THEN mgr should NOT be notified
-        verifyLogHsuNotificationPostStatusNotCalled()
-    }
+            // THEN notifications should NOT be filtered out
+            assertNotFilteredOut()
+            // THEN mgr should NOT be notified
+            verifyLogHsuNotificationPostStatusNotCalled()
+        }
 
     @EnableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @DisableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testHsu_loggingFlagEnabledBlockingFlagDisabled() {
-        // GIVEN that the current user IS the headless system user
-        mockIsHsu()
+    fun testHsu_loggingFlagEnabledBlockingFlagDisabled() =
+        testScope.runTest {
+            // GIVEN that the current user IS the headless system user
+            mockIsHsu()
 
-        // THEN notifications should NOT be filtered out
-        assertNotFilteredOut()
-        // THEN mgr SHOULD be notified
-        verifyLogHsuNotificationPostStatusCalled(STATUS_ALLOWED_DISABLED_MODE)
-    }
+            // THEN notifications should NOT be filtered out
+            assertNotFilteredOut()
+            // THEN mgr SHOULD be notified
+            verifyLogHsuNotificationPostStatusCalled(STATUS_ALLOWED_DISABLED_MODE)
+        }
 
     @DisableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @EnableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testHsu_loggingFlagDisabledBlockingFlagEnabled() {
-        // GIVEN that the current user IS the headless system user
-        mockIsHsu()
+    fun testHsu_loggingFlagDisabledBlockingFlagEnabled() =
+        testScope.runTest {
+            // GIVEN that the current user IS the headless system user
+            mockIsHsu()
 
-        // THEN notifications SHOULD be filtered out
-        assertFilteredOut()
-        // THEN mgr should NOT be notified
-        verifyLogHsuNotificationPostStatusNotCalled()
-    }
+            // THEN notifications SHOULD be filtered out
+            assertFilteredOut()
+            // THEN mgr should NOT be notified
+            verifyLogHsuNotificationPostStatusNotCalled()
+        }
 
     @EnableFlags(FLAG_HSU_ALLOWLIST_NOTIFICATIONS)
     @EnableFlags(FLAG_HSU_DISABLE_NOTIFICATIONS)
     @Test
-    fun testHsu_allFlagsEnabled() {
-        // GIVEN that the current user IS the headless system user
-        mockIsHsu()
+    fun testHsu_allFlagsEnabled() =
+        testScope.runTest {
+            // GIVEN that the current user IS the headless system user
+            mockIsHsu()
 
-        // THEN notifications SHOULD be filtered out
-        assertFilteredOut()
-        // THEN mgr SHOULD be notified
-        verifyLogHsuNotificationPostStatusCalled(STATUS_DISALLOWED_FEATURE_DISABLED)
-    }
+            // THEN notifications SHOULD be filtered out
+            assertFilteredOut()
+            // THEN mgr SHOULD be notified
+            verifyLogHsuNotificationPostStatusCalled(STATUS_DISALLOWED_FEATURE_DISABLED)
+        }
 
     // Helper methods
 
     private fun mockIsNonHsu() {
-        whenever(selectedUserInteractor.isCurrentUserHeadlessSystemUser)
-            .thenReturn(MutableStateFlow(false))
+        isCurrentUserHeadlessSystemUserFlow.value = false
+        testScope.runCurrent()
     }
 
     private fun mockIsHsu() {
-        whenever(selectedUserInteractor.isCurrentUserHeadlessSystemUser)
-            .thenReturn(MutableStateFlow(true))
+        isCurrentUserHeadlessSystemUserFlow.value = true
+        testScope.runCurrent()
     }
 
     private fun assertFilteredOut() {

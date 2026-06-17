@@ -18,12 +18,15 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 
 import android.app.NotificationManager
 import android.multiuser.Flags
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifFilter
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * A coordinator that handles notifications posted to the HSU (Headless System User).
@@ -37,16 +40,25 @@ class HsuCoordinator
 constructor(
     private val selectedUserInteractor: SelectedUserInteractor,
     private val notificationManager: NotificationManager,
+    @Application private val applicationScope: CoroutineScope,
 ) : Coordinator {
 
     override fun attach(pipeline: NotifPipeline) {
         pipeline.addPreGroupFilter(notifFilter)
+        applicationScope.launch {
+            selectedUserInteractor.isCurrentUserHeadlessSystemUser.collect {
+                isCurrentUserHeadlessSystemUser = it
+                notifFilter.invalidateList("isCurrentUserHeadlessSystemUser changed to $it")
+            }
+        }
     }
+
+    private var isCurrentUserHeadlessSystemUser = false
 
     private val notifFilter: NotifFilter =
         object : NotifFilter(TAG) {
             override fun shouldFilterOut(entry: NotificationEntry, now: Long): Boolean {
-                if (!selectedUserInteractor.isCurrentUserHeadlessSystemUser.value) {
+                if (!isCurrentUserHeadlessSystemUser) {
                     // NOTE: currently this mechanism is just used to log notifications shown in a
                     // login screen (when the current user is the HSU), so we don't need to log
                     // notifications posted on other users.

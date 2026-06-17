@@ -250,7 +250,7 @@ constructor(
             .distinctUntilChanged()
             .stateIn(
                 applicationScope,
-                SharingStarted.Lazily,
+                SharingStarted.Eagerly,
                 selectedUser.value.isHeadlessSystemUser(),
             )
 
