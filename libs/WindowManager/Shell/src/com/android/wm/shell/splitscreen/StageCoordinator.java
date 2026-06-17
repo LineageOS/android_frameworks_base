@@ -3392,7 +3392,7 @@ public class StageCoordinator extends StageCoordinatorAbstract {
                     mSplitLayout.update(startTransaction, false /* resetImePosition */);
                 }
 
-                if (mMixedHandler.isEnteringPip(change, transitType)
+                if (mMixedHandler != null && mMixedHandler.isEnteringPip(change, transitType)
                         && getSplitItemStage(change.getLastParent()) != STAGE_TYPE_UNDEFINED) {
                     pipChange = change;
                 }
