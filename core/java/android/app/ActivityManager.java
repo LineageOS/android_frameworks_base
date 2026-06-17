@@ -4813,7 +4813,8 @@ public class ActivityManager {
                 boolean succeeded = false;
                 try {
                     getService().addApplicationStartInfoCompleteListener(
-                            mAppStartInfoCompleteListener, mContext.getUserId());
+                            mAppStartInfoCompleteListener, mContext.getOpPackageName(),
+                            mContext.getUserId());
                     succeeded = true;
                 } catch (RemoteException e) {
                     throw e.rethrowFromSystemServer();

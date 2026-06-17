@@ -25,14 +25,18 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 
 import android.app.ApplicationStartInfo;
+import android.app.IApplicationStartInfoCompleteListener;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -41,6 +45,7 @@ import android.content.pm.PackageManagerInternal;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
@@ -1015,6 +1020,74 @@ public class ApplicationStartInfoTest {
                 }
             };
         }
+    }
+
+    @Test
+    public void testAddStartInfoCompleteListener_IncompleteNotImmediatelyTriggered()
+            throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1,                 // pid
+                APP_1_UID,                   // uid
+                APP_1_UID,                   // packageUid
+                null,                        // definingUid
+                APP_1_PROCESS_NAME,          // processName
+                APP_1_PACKAGE_NAME,          // packageName
+                false);                      // isNativeService
+
+        // Register listener when startup state is NOT STARTUP_STATE_FIRST_FRAME_DRAWN
+        mAppStartInfoTracker.handleProcessBroadcastStart(10000L, app,
+                buildIntent(COMPONENT), false /* isAlarm */);
+
+        IApplicationStartInfoCompleteListener listener =
+                mock(IApplicationStartInfoCompleteListener.class);
+        IBinder binder = mock(IBinder.class);
+        doReturn(binder).when(listener).asBinder();
+
+        try {
+            mAppStartInfoTracker.addStartInfoCompleteListener(
+                    listener, APP_1_UID, APP_1_PACKAGE_NAME);
+
+            // Verify listener was NOT invoked immediately
+            verify(listener, never()).onApplicationStartInfoComplete(any());
+        } finally {
+            // Clean up listener
+            mAppStartInfoTracker.removeStartInfoCompleteListener(listener, APP_1_UID, true);
+        }
+    }
+
+    @Test
+    public void testAddStartInfoCompleteListener_CompleteImmediatelyTriggered() throws Exception {
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1,                 // pid
+                APP_1_UID,                   // uid
+                APP_1_UID,                   // packageUid
+                null,                        // definingUid
+                APP_1_PROCESS_NAME,          // processName
+                APP_1_PACKAGE_NAME,          // packageName
+                false);                      // isNativeService
+
+        // Register listener when startup state IS STARTUP_STATE_FIRST_FRAME_DRAWN
+        // Add first frame timestamp to transition state to STARTUP_STATE_FIRST_FRAME_DRAWN
+        mAppStartInfoTracker.handleProcessBroadcastStart(10000L, app,
+                buildIntent(COMPONENT), false /* isAlarm */);
+        mAppStartInfoTracker.addTimestampToStart(APP_1_PACKAGE_NAME, APP_1_UID,
+                20000L, ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME);
+
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, APP_1_PID_1, 0, list);
+        assertEquals(1, list.size());
+        assertEquals(ApplicationStartInfo.STARTUP_STATE_FIRST_FRAME_DRAWN,
+                list.get(0).getStartupState());
+
+        IApplicationStartInfoCompleteListener listener =
+                mock(IApplicationStartInfoCompleteListener.class);
+        IBinder binder = mock(IBinder.class);
+        doReturn(binder).when(listener).asBinder();
+
+        mAppStartInfoTracker.addStartInfoCompleteListener(listener, APP_1_UID, APP_1_PACKAGE_NAME);
+
+        // Verify callback was invoked
+        verify(listener).onApplicationStartInfoComplete(list.get(0));
     }
 
     // TODO: [b/302724778] Remove manual JNI load

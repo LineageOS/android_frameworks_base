@@ -11161,7 +11161,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     @Override
     public void addApplicationStartInfoCompleteListener(
-            IApplicationStartInfoCompleteListener listener,
+            IApplicationStartInfoCompleteListener listener, String packageName,
             @CannotBeSpecialUser @UserIdInt int userId) {
         enforceNotIsolatedCaller("setApplicationStartInfoCompleteListener");
 
@@ -11170,12 +11170,21 @@ public class ActivityManagerService extends IActivityManager.Stub
             throw new IllegalArgumentException("Unsupported userId");
         }
 
+        Preconditions.checkStringNotEmpty(packageName, "packageName cannot be empty");
+
         final int callingUid = Binder.getCallingUid();
         mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid, userId, true,
                 ALLOW_NON_FULL, "addApplicationStartInfoCompleteListener", null);
 
-        mProcessList.getAppStartInfoTracker().addStartInfoCompleteListener(listener,
-                UserHandle.getUid(userId, UserHandle.getAppId(callingUid)));
+        // Make sure calling uid has permission to access the package's data.
+        final int uid = enforceDumpPermissionForPackage(packageName, userId, callingUid,
+                "addApplicationStartInfoCompleteListener");
+        if (uid == INVALID_UID) {
+            return;
+        }
+
+        mProcessList.getAppStartInfoTracker().addStartInfoCompleteListener(
+                listener, uid, packageName);
     }
 
 
