@@ -47,7 +47,6 @@ import com.android.hardware.input.Flags.enableContextualCursorDesktopEntrypoints
 import com.android.hardware.input.Flags.enableContextualSearchDesktopEntrypoints
 import com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut
 import com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut
-import com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut
 import com.android.systemui.Flags.shortcutHelperKeyGlyph
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
@@ -229,15 +228,11 @@ constructor(
         )
         // Access quick settings panel:
         //  - Meta + Q
-        if (enableQuickSettingsPanelShortcut()) {
-            add(
-                shortcutInfo(
-                    resources.getString(R.string.group_system_access_quick_settings_panel)
-                ) {
-                    command(META_META_ON, KEYCODE_Q)
-                }
-            )
-        }
+        add(
+            shortcutInfo(resources.getString(R.string.group_system_access_quick_settings_panel)) {
+                command(META_META_ON, KEYCODE_Q)
+            }
+        )
         // Lock screen:
         //  - Meta + L
         add(

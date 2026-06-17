@@ -26,7 +26,6 @@ import static com.android.hardware.input.Flags.enableContextualSearchDesktopEntr
 import static com.android.hardware.input.Flags.enableNoteTakingKeyboardShortcut;
 import static com.android.hardware.input.Flags.enablePartialScreenshotKeyboardShortcut;
 import static com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix;
-import static com.android.hardware.input.Flags.enableQuickSettingsPanelShortcut;
 import static com.android.hardware.input.Flags.enableSelectToSpeakKeyGestures;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.window.flags.Flags.enableHomeScreenPeeking;
@@ -383,15 +382,13 @@ final class InputGestureManager {
                             /* allowCaptureByFocusedWindow = */true
                     ));
         }
-        if (enableQuickSettingsPanelShortcut()) {
-            systemShortcuts.add(
-                    createKeyGesture(
-                            KeyEvent.KEYCODE_Q,
-                            KeyEvent.META_META_ON,
-                            KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL,
-                            /* allowCaptureByFocusedWindow = */true
-                    ));
-        }
+        systemShortcuts.add(
+                createKeyGesture(
+                        KeyEvent.KEYCODE_Q,
+                        KeyEvent.META_META_ON,
+                        KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL,
+                        /* allowCaptureByFocusedWindow = */true
+                ));
         if (enablePartialScreenshotKeyboardShortcut()) {
             systemShortcuts.add(
                     createKeyGesture(
