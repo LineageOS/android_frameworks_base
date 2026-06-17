@@ -164,8 +164,7 @@ public class WallpaperManager {
     @Hide
     private static final String PROP_WALLPAPER = "ro.config.wallpaper";
 
-    @Hide
-    private static final String PROP_LOCK_WALLPAPER = "ro.config.lock_wallpaper";
+
 
     @Hide
     private static final String PROP_WALLPAPER_COMPONENT = "ro.config.wallpaper_component";
@@ -1253,12 +1252,11 @@ public class WallpaperManager {
                     // BitmapRegionDecoder has failed, try to crop in-memory. We know at
                     // this point that openDefaultWallpaper() will return non-null.
                     is = new BufferedInputStream(openDefaultWallpaper(mContext, which));
-                    Bitmap fullSize = null;
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     if (scaleDownSampleSize > 1) {
                         options.inSampleSize = scaleDownSampleSize;
                     }
-                    fullSize = BitmapFactory.decodeStream(is, null, options);
+                    Bitmap fullSize = BitmapFactory.decodeStream(is, null, options);
                     if (fullSize != null) {
                         crop = Bitmap.createBitmap(fullSize, roundedTrueCrop.left,
                                 roundedTrueCrop.top, roundedTrueCrop.width(),
@@ -3384,7 +3382,7 @@ public class WallpaperManager {
                 try {
                     int displayId = context.getDisplayId();
                     ParcelFileDescriptor pfd = sGlobals.mService.getCroppedDefaultWallpaper(
-                            context.getOpPackageName(), which, displayId);
+                            context.getOpPackageName(), displayId);
                     if (pfd != null) {
                         return new ParcelFileDescriptor.AutoCloseInputStream(pfd);
                     }
@@ -3393,7 +3391,7 @@ public class WallpaperManager {
                 }
             }
         }
-        return openRawDefaultWallpaper(context, which);
+        return openRawDefaultWallpaper(context);
     }
 
     /**
@@ -3404,17 +3402,9 @@ public class WallpaperManager {
      * {@code null} is returned.
      */
     @Hide
-    public static InputStream openRawDefaultWallpaper(Context context,
-            @SetWallpaperFlags int which) {
-        final String whichProp;
-        final int defaultResId;
-        /* Factory-default lock wallpapers are not yet supported.
-        whichProp = which == FLAG_LOCK ? PROP_LOCK_WALLPAPER : PROP_WALLPAPER;
-        defaultResId = which == FLAG_LOCK ? R.drawable.default_lock_wallpaper :  ....
-        */
-        whichProp = PROP_WALLPAPER;
-        defaultResId = R.drawable.default_wallpaper;
-        final String path = SystemProperties.get(whichProp);
+    public static InputStream openRawDefaultWallpaper(Context context) {
+        final int defaultResId = R.drawable.default_wallpaper;
+        final String path = SystemProperties.get(PROP_WALLPAPER);
         final InputStream wallpaperInputStream = getWallpaperInputStream(path);
         if (wallpaperInputStream != null) {
             return wallpaperInputStream;

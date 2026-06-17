@@ -3138,8 +3138,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
     }
 
     @Override
-    public ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int which,
-            int displayId) {
+    public ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int displayId) {
         if (callingPackage == null) {
             return null;
         }
@@ -3174,7 +3173,7 @@ public class WallpaperManagerService extends IWallpaperManager.Stub
                         callingPackage, 0, UserHandle.SYSTEM);
                 Slog.i(TAG, "getCroppedDefaultWallpaper: cropping for resolution "
                         + maxSide + "x" + maxSide);
-                mWallpaperCropper.generateDefaultWallpaperCrop(context, cropFile, which,
+                mWallpaperCropper.generateDefaultWallpaperCrop(context, cropFile,
                         maxSide, maxSide);
                 SELinux.restorecon(cropFile);
                 cropFile.setLastModified(System.currentTimeMillis());
