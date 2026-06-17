@@ -96,7 +96,7 @@ flag {
 
 flag {
     name: "enable_content_capture_processing_service"
-    namespace: "device_personalization_services"
+    namespace: "private_compute"
     description: "Enables new Content Capture Processing APIs and related internal behavior changes to enable processing."
     bug: "508133031"
     is_exported: false
