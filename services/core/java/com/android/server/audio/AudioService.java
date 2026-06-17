@@ -4977,15 +4977,19 @@ public class AudioService extends IAudioService.Stub
         // setting non-zero volume for a muted stream unmutes the stream and vice versa
         // except for BT SCO stream where only explicit mute is allowed to comply to BT requirements
         if (!isStreamBluetoothSco(streamType) && canChangeMute) {
-            if (isPlatformPc() && muteNotAliasedPc()
+            final boolean isPcMuteNotAliased = isPlatformPc() && muteNotAliasedPc();
+            final boolean isZeroVol = isPcMuteNotAliased
+                    ? getVssForStreamOrDefault(streamType).getIndex(device) == 0
+                    : index == 0;
+            if (isPcMuteNotAliased
                     && streamType == getActiveStreamType(AudioManager.USE_DEFAULT_STREAM_TYPE)
                     && mIsActiveStreamMutedByToggleMute
-                    && index > 0) {
+                    && !isZeroVol) {
                 muteAllStreams(false);
             } else {
                 // As adjustStreamVolume with muteAdjust flags mute/unmutes stream and aliased
                 // streams.
-                muteAliasStreams(streamType, index == 0);
+                muteAliasStreams(streamType, isZeroVol);
             }
         }
     }
@@ -11277,20 +11281,24 @@ public class AudioService extends IAudioService.Stub
                         final VolumeStreamState aliasStreamState = getVssForStream(streamType);
                         if (aliasStreamState != null && streamType != mStreamType
                                 && sStreamVolumeAlias.get(streamType, /*valueIfKeyNotFound*/-1)
-                                == mStreamType && (changed || !aliasStreamState.hasIndexForDevice(
-                                device))) {
+                                == mStreamType) {
                             final int scaledIndex =
                                     rescaleIndex(aliasIndex, mStreamType, streamType);
-                            boolean changedAlias = aliasStreamState.setIndex(scaledIndex, device,
-                                    caller, hasModifyAudioSettings);
-                            if (isCurrentDevice) {
-                                changedAlias |= aliasStreamState.setIndex(scaledIndex,
-                                        getDeviceForStream(streamType), caller,
-                                        hasModifyAudioSettings);
-                            }
-                            if (changedAlias) {
-                                aliasStreamIndexes.append(AudioSystem.streamToString(streamType))
-                                        .append(":").append((scaledIndex + 5) / 10).append(" ");
+                            if (changed || !aliasStreamState.hasIndexForDevice(device)
+                                    || (isPlatformPc() && muteNotAliasedPc()
+                                            && aliasStreamState.getIndex(device) != scaledIndex)) {
+                                boolean changedAlias = aliasStreamState.setIndex(
+                                        scaledIndex, device, caller, hasModifyAudioSettings);
+                                if (isCurrentDevice) {
+                                    changedAlias |= aliasStreamState.setIndex(scaledIndex,
+                                            getDeviceForStream(streamType), caller,
+                                            hasModifyAudioSettings);
+                                }
+                                if (changedAlias) {
+                                    aliasStreamIndexes.append(
+                                                    AudioSystem.streamToString(streamType))
+                                            .append(":").append((scaledIndex + 5) / 10).append(" ");
+                                }
                             }
                         }
                     }
