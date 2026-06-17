@@ -87,4 +87,9 @@ public class RavenwoodTestStatsTest {
         assertEquals("@DisabledOnRavenwood(reason = \"testing\")",
                 RavenwoodTestStats.getAnnotations(DummyClass5.class));
     }
+
+    @Test
+    public void testGetAnnotations_kotlinMetadataIgnored() {
+        assertEquals("", RavenwoodTestStats.getAnnotations(KotlinDummyClass.class));
+    }
 }
