@@ -37,6 +37,11 @@ class FocusEventDebugGlobalMonitor extends InputEventReceiver {
     }
 
     @Override
+    public void dispose() {
+        UiThread.getHandler().post(super::dispose);
+    }
+
+    @Override
     public void onInputEvent(InputEvent event) {
         try {
             if (event instanceof MotionEvent) {
