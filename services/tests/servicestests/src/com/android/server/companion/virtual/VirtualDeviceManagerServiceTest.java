@@ -324,6 +324,7 @@ public class VirtualDeviceManagerServiceTest {
         gwpc.canActivityBeLaunched(activityInfo, blockedAppIntent,
                 WINDOWING_MODE_FULLSCREEN, DISPLAY_ID_1, /* isNewTask= */ false,
                 /* isResultExpected = */ false, /* intentSender= */ null);
+        TestableLooper.get(this).processAllMessages();
         return blockedAppIntent;
     }
 
@@ -1380,6 +1381,7 @@ public class VirtualDeviceManagerServiceTest {
         gwpc.canActivityBeLaunched(activityInfo, blockedAppIntent,
                 WINDOWING_MODE_FULLSCREEN, DISPLAY_ID_1, /* isNewTask= */ false,
                 /* isResultExpected = */ false, /* intentSender= */ null);
+        TestableLooper.get(this).processAllMessages();
 
         verify(mContext, never()).startActivityAsUser(argThat(intent ->
                 intent.filterEquals(blockedAppIntent)), any(), any());
@@ -1402,6 +1404,7 @@ public class VirtualDeviceManagerServiceTest {
         gwpc.canActivityBeLaunched(activityInfo, blockedAppIntent,
                 WINDOWING_MODE_FULLSCREEN, DISPLAY_ID_1, /* isNewTask= */ false,
                 /* isResultExpected = */ false, /* intentSender= */ null);
+        TestableLooper.get(this).processAllMessages();
 
         verify(mContext).startActivityAsUser(argThat(intent ->
                 intent.filterEquals(blockedAppIntent)), any(), any());
@@ -1424,6 +1427,7 @@ public class VirtualDeviceManagerServiceTest {
         gwpc.canActivityBeLaunched(activityInfo, blockedAppIntent,
                 WINDOWING_MODE_FULLSCREEN, DISPLAY_ID_1, /* isNewTask= */ false,
                 /* isResultExpected = */ false, /* intentSender= */ null);
+        TestableLooper.get(this).processAllMessages();
 
         verify(mContext).startActivityAsUser(argThat(intent ->
                 intent.filterEquals(blockedAppIntent)), any(), any());
