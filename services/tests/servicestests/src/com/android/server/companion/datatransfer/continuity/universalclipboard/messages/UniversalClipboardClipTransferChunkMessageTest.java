@@ -21,17 +21,17 @@ import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
 
 import org.junit.Test;
 
-public class UniversalClipboardClipChunkDataTest
-        extends ProtoTest<UniversalClipboardClipChunkData> {
+public class UniversalClipboardClipTransferChunkMessageTest
+        extends ProtoTest<UniversalClipboardClipTransferChunkMessage> {
     @Override
-    protected Proto.Builder<UniversalClipboardClipChunkData> newBuilder() {
-        return new UniversalClipboardClipChunkData.Builder();
+    protected Proto.Builder<UniversalClipboardClipTransferChunkMessage> newBuilder() {
+        return new UniversalClipboardClipTransferChunkMessage.Builder();
     }
 
     @Test
     public void testWriteAndRead_roundTrip_works() throws Exception {
         verifyRoundTrip(
-                new UniversalClipboardClipChunkData.Builder()
+                new UniversalClipboardClipTransferChunkMessage.Builder()
                         .setTransferId("fakeTransferId")
                         .setChunkId(0)
                         .setChunkContent(new byte[] {1, 2, 3, 4, 5})

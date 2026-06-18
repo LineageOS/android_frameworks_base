@@ -21,16 +21,17 @@ import com.android.server.companion.datatransfer.continuity.messages.ProtoTest;
 
 import org.junit.Test;
 
-public class UniversalClipboardClipMetadataTest extends ProtoTest<UniversalClipboardClipMetadata> {
+public class UniversalClipboardClipTransferStartMessageTest
+        extends ProtoTest<UniversalClipboardClipTransferStartMessage> {
     @Override
-    protected Proto.Builder<UniversalClipboardClipMetadata> newBuilder() {
-        return new UniversalClipboardClipMetadata.Builder();
+    protected Proto.Builder<UniversalClipboardClipTransferStartMessage> newBuilder() {
+        return new UniversalClipboardClipTransferStartMessage.Builder();
     }
 
     @Test
     public void testWriteAndRead_roundTrip_works() throws Exception {
         verifyRoundTrip(
-                new UniversalClipboardClipMetadata.Builder()
+                new UniversalClipboardClipTransferStartMessage.Builder()
                         .setTransferId("fakeTransferId")
                         .setDeviceId("fakeDeviceId")
                         .setDeviceName("fakeDeviceName")

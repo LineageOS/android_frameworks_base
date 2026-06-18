@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,19 +21,15 @@ import android.content.ComponentName;
 import android.net.Uri;
 import android.os.PersistableBundle;
 
-import com.android.framework.protobuf.ByteString;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffActivityDataMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
 import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferChunkMessage;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipTransferStartMessage;
 
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
-import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
-
-import java.util.List;
-import java.util.UUID;
 import org.junit.Test;
 
 import java.util.List;
@@ -97,11 +93,11 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
     }
 
     @Test
-    public void testRoundTrip_universalClipboardClipChunkData_works() throws Exception {
+    public void testRoundTrip_universalClipboardClipTransferChunkMessage_works() throws Exception {
         verifyRoundTrip(
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipChunkData(
-                                new UniversalClipboardClipChunkData.Builder()
+                        .setUniversalClipboardClipTransferChunkMessage(
+                                new UniversalClipboardClipTransferChunkMessage.Builder()
                                         .setTransferId("fakeTransferId")
                                         .setChunkId(0)
                                         .setChunkContent(new byte[] {1, 2, 3, 4})
@@ -110,11 +106,11 @@ public class TaskContinuityMessageTest extends ProtoTest<TaskContinuityMessage> 
     }
 
     @Test
-    public void testRoundTrip_universalClipboardClipMetadata_works() throws Exception {
+    public void testRoundTrip_universalClipboardClipTransferStartMessage_works() throws Exception {
         verifyRoundTrip(
                 new TaskContinuityMessage.Builder()
-                        .setUniversalClipboardClipMetadata(
-                                new UniversalClipboardClipMetadata.Builder()
+                        .setUniversalClipboardClipTransferStartMessage(
+                                new UniversalClipboardClipTransferStartMessage.Builder()
                                         .setTransferId("fakeTransferId")
                                         .setDeviceName("testDevice")
                                         .build())

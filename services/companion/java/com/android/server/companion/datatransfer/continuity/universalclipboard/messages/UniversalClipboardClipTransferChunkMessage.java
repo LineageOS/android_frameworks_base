@@ -26,25 +26,31 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Objects;
 
-public record UniversalClipboardClipChunkData(
+public record UniversalClipboardClipTransferChunkMessage(
         @NonNull String transferId, int chunkId, @NonNull byte[] chunkContent) implements Proto {
 
-    public static class Builder extends Proto.Builder<UniversalClipboardClipChunkData> {
+    public UniversalClipboardClipTransferChunkMessage {
+        Objects.requireNonNull(transferId);
+        Objects.requireNonNull(chunkContent);
+    }
+
+    public static class Builder extends Proto.Builder<UniversalClipboardClipTransferChunkMessage> {
         private String transferId = "";
         private int chunkId = 0;
         private byte[] chunkContent = new byte[0];
 
-        public UniversalClipboardClipChunkData.Builder setTransferId(@NonNull String transferId) {
+        public UniversalClipboardClipTransferChunkMessage.Builder setTransferId(
+                @NonNull String transferId) {
             this.transferId = Objects.requireNonNull(transferId);
             return this;
         }
 
-        public UniversalClipboardClipChunkData.Builder setChunkId(int chunkId) {
+        public UniversalClipboardClipTransferChunkMessage.Builder setChunkId(int chunkId) {
             this.chunkId = chunkId;
             return this;
         }
 
-        public UniversalClipboardClipChunkData.Builder setChunkContent(
+        public UniversalClipboardClipTransferChunkMessage.Builder setChunkContent(
                 @NonNull byte[] chunkContent) {
             this.chunkContent = Objects.requireNonNull(chunkContent);
             return this;
@@ -54,28 +60,37 @@ public record UniversalClipboardClipChunkData(
         protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
                 throws IOException {
             switch (fieldNumber) {
-                case (int) android.companion.UniversalClipboardClipChunkData.TRANSFER_ID -> {
+                case (int)
+                                android.companion.UniversalClipboardClipTransferChunkMessage
+                                        .TRANSFER_ID -> {
                     setTransferId(
                             pis.readString(
-                                    android.companion.UniversalClipboardClipChunkData.TRANSFER_ID));
+                                    android.companion.UniversalClipboardClipTransferChunkMessage
+                                            .TRANSFER_ID));
                 }
-                case (int) android.companion.UniversalClipboardClipChunkData.CHUNK_ID -> {
+                case (int)
+                                android.companion.UniversalClipboardClipTransferChunkMessage
+                                        .CHUNK_ID -> {
                     setChunkId(
                             pis.readInt(
-                                    android.companion.UniversalClipboardClipChunkData.CHUNK_ID));
+                                    android.companion.UniversalClipboardClipTransferChunkMessage
+                                            .CHUNK_ID));
                 }
-                case (int) android.companion.UniversalClipboardClipChunkData.CHUNK_CONTENT -> {
+                case (int)
+                                android.companion.UniversalClipboardClipTransferChunkMessage
+                                        .CHUNK_CONTENT -> {
                     setChunkContent(
                             pis.readBytes(
-                                    android.companion.UniversalClipboardClipChunkData
+                                    android.companion.UniversalClipboardClipTransferChunkMessage
                                             .CHUNK_CONTENT));
                 }
             }
         }
 
         @Override
-        public UniversalClipboardClipChunkData build() {
-            return new UniversalClipboardClipChunkData(transferId, chunkId, chunkContent);
+        public UniversalClipboardClipTransferChunkMessage build() {
+            return new UniversalClipboardClipTransferChunkMessage(
+                    transferId, chunkId, chunkContent);
         }
     }
 
@@ -83,9 +98,13 @@ public record UniversalClipboardClipChunkData(
     public void write(@NonNull ProtoOutputStream pos) throws IOException {
         Objects.requireNonNull(pos);
 
-        pos.write(android.companion.UniversalClipboardClipChunkData.TRANSFER_ID, transferId());
-        pos.write(android.companion.UniversalClipboardClipChunkData.CHUNK_ID, chunkId());
-        pos.write(android.companion.UniversalClipboardClipChunkData.CHUNK_CONTENT, chunkContent());
+        pos.write(
+                android.companion.UniversalClipboardClipTransferChunkMessage.TRANSFER_ID,
+                transferId());
+        pos.write(android.companion.UniversalClipboardClipTransferChunkMessage.CHUNK_ID, chunkId());
+        pos.write(
+                android.companion.UniversalClipboardClipTransferChunkMessage.CHUNK_CONTENT,
+                chunkContent());
     }
 
     @Override
@@ -95,11 +114,12 @@ public record UniversalClipboardClipChunkData(
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof UniversalClipboardClipChunkData)) {
+        if (!(o instanceof UniversalClipboardClipTransferChunkMessage)) {
             return false;
         }
 
-        UniversalClipboardClipChunkData other = (UniversalClipboardClipChunkData) o;
+        UniversalClipboardClipTransferChunkMessage other =
+                (UniversalClipboardClipTransferChunkMessage) o;
 
         return Objects.equals(transferId, other.transferId)
                 && chunkId == other.chunkId
