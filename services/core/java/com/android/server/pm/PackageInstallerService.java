@@ -384,9 +384,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
     public void systemReady() {
         mAppOps = mContext.getSystemService(AppOpsManager.class);
-        mStagingManager.systemReady();
         mGentleUpdateHelper.systemReady();
 
+        final int[] users = mPm.mUserManager.getUserIds();
         mSessionsLock.lock();
         try {
             readSessionsLocked();
@@ -408,32 +408,33 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 Slog.w(TAG, "Deleting orphan icon " + icon);
                 icon.delete();
             }
+
+            // Clean up the per-user developer verification policies in case some previous users
+            // have been removed since the last reboot.
+            synchronized (mDeveloperVerificationPolicyPerUser) {
+                int size = mDeveloperVerificationPolicyPerUser.size();
+                for (int i = size - 1; i >= 0; i--) {
+                    if (!ArrayUtils.contains(users, mDeveloperVerificationPolicyPerUser.keyAt(i))) {
+                        mDeveloperVerificationPolicyPerUser.removeAt(i);
+                    }
+                }
+                // If the per-user developer verification policy was never set before for any user,
+                // add a default policy for the user.
+                for (int i = 0; i < users.length; i++) {
+                    if (mDeveloperVerificationPolicyPerUser.indexOfKey(users[i]) < 0) {
+                        mDeveloperVerificationPolicyPerUser
+                                .put(users[i], DEFAULT_VERIFICATION_POLICY);
+                    }
+                }
+            }
+
+            // Invalid sessions might have been marked while parsing. Re-write the database with
+            // the updated information.
+            mSettingsWriteRequest.runNow();
         } finally {
             mSessionsLock.unlock();
         }
-
-        // Clean up the per-user developer verification policies in case some previous users have
-        // been removed since the last reboot.
-        final int[] users = mPm.mUserManager.getUserIds();
-        synchronized (mDeveloperVerificationPolicyPerUser) {
-            int size = mDeveloperVerificationPolicyPerUser.size();
-            for (int i = size - 1; i >= 0; i--) {
-                if (!ArrayUtils.contains(users, mDeveloperVerificationPolicyPerUser.keyAt(i))) {
-                    mDeveloperVerificationPolicyPerUser.removeAt(i);
-                }
-            }
-            // If the per-user developer verification policy was never set before for any user,
-            // add a default policy for the user.
-            for (int i = 0; i < users.length; i++) {
-                if (mDeveloperVerificationPolicyPerUser.indexOfKey(users[i]) < 0) {
-                    mDeveloperVerificationPolicyPerUser.put(users[i], DEFAULT_VERIFICATION_POLICY);
-                }
-            }
-        }
-
-        // Invalid sessions might have been marked while parsing. Re-write the database with
-        // the updated information.
-        mSettingsWriteRequest.runNow();
+        mStagingManager.systemReady();
     }
 
     private void onBroadcastReady() {
