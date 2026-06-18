@@ -1026,6 +1026,9 @@ final class ServiceRecord extends ServiceRecordInternal implements ComponentName
         pw.print(prefix); pw.print("infoAllowStartForeground=");
         pw.println(mInfoAllowStartForeground);
 
+        pw.print(prefix); pw.print("isNativeIsolated=");
+        pw.println(mIsNativeIsolated);
+
         if (delayed) {
             pw.print(prefix); pw.print("delayed="); pw.println(delayed);
         }
