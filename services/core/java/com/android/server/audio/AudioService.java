@@ -9024,6 +9024,10 @@ public class AudioService extends IAudioService.Stub
 
     private static void sendMsg(Handler handler, int msg,
             int existingMsgPolicy, int arg1, int arg2, Object obj, int delay) {
+        if (handler == null) {
+            Slog.w(TAG, "sendMsg: null handler for msg " + msg);
+            return;
+        }
         if (existingMsgPolicy == SENDMSG_REPLACE) {
             handler.removeMessages(msg);
         } else if (existingMsgPolicy == SENDMSG_NOOP && handler.hasMessages(msg)) {
@@ -9036,6 +9040,10 @@ public class AudioService extends IAudioService.Stub
 
     private static void sendBundleMsg(Handler handler, int msg,
             int existingMsgPolicy, int arg1, int arg2, Object obj, Bundle bundle, int delay) {
+        if (handler == null) {
+            Slog.w(TAG, "sendBundleMsg: null handler for msg " + msg);
+            return;
+        }
         if (existingMsgPolicy == SENDMSG_REPLACE) {
             handler.removeMessages(msg);
         } else if (existingMsgPolicy == SENDMSG_NOOP && handler.hasMessages(msg)) {
@@ -14352,6 +14360,20 @@ public class AudioService extends IAudioService.Stub
         mSoundDoseHelper.setAudioDeviceCategory(deviceState.getDeviceAddress(),
                 deviceState.getInternalDeviceType(),
                 deviceState.getAudioDeviceCategory() == AUDIO_DEVICE_CATEGORY_HEADPHONES);
+    }
+
+    /**
+     * Returns whether the LE Audio group has multiple members.
+     * @param groupId the LE Audio group ID
+     * @return true if the group has been observed to have multiple members, false otherwise
+     */
+    @VisibleForTesting(visibility = PACKAGE)
+    public boolean hasGroupMultipleMembers(int groupId) {
+        return mDeviceBroker.hasGroupMultipleMembers(groupId);
+    }
+
+    /*package*/ void handleCsisConnectionState(AudioDeviceBroker.CsisConnectionState state) {
+        mSpatializerHelper.handleCsisConnectionState(state);
     }
 
     //==========================================================================================
