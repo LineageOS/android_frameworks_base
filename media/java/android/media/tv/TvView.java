@@ -744,6 +744,20 @@ public class TvView extends ViewGroup {
     }
 
     /**
+     * Sets broadcast video bounds on both source and display.
+     *
+     * @param sourceBound  the source bound of the video.
+     * @param displayBound the display bound of the video.
+     * @hide
+     */
+    @Hide
+    public void setVideoBounds(@NonNull Rect sourceBound, @NonNull Rect displayBound) {
+        if (mSession != null) {
+            mSession.setVideoBounds(sourceBound, displayBound);
+        }
+    }
+
+    /**
      * Sends TV messages to the session for testing purposes
      */
     @TestApi

@@ -47,7 +47,9 @@ oneway interface ITvInteractiveAppSessionCallback {
     void onCommandRequest(in String cmdType, in Bundle parameters);
     void onTimeShiftCommandRequest(in String cmdType, in Bundle parameters);
     void onSetVideoBounds(in Rect rect);
+    void onSetVideoBoundsSourceDisplay(in Rect sourceBound, in Rect displayBound);
     void onRequestCurrentVideoBounds();
+    void onRequestCurrentVideoBoundsWithTarget(int target);
     void onRequestCurrentChannelUri();
     void onRequestCurrentChannelLcn();
     void onRequestStreamVolume();

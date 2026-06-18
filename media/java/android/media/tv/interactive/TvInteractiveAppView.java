@@ -1594,8 +1594,25 @@ public class TvInteractiveAppView extends ViewGroup {
          * called.
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param rect the video bound.
          */
         public void onSetVideoBounds(@NonNull String iAppServiceId, @NonNull Rect rect) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#setVideoBounds(Rect, Rect)} is
+         * called.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this
+         *                      view.
+         * @param sourceBound the source bound of the video.
+         * @param displayBound the display bound of the video.
+         * @hide
+         */
+        @Hide
+        public void onSetVideoBounds(@NonNull String iAppServiceId, @NonNull Rect sourceBound,
+                @NonNull Rect displayBound) {
         }
 
         /**
@@ -1605,6 +1622,20 @@ public class TvInteractiveAppView extends ViewGroup {
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          */
         public void onRequestCurrentVideoBounds(@NonNull String iAppServiceId) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#requestCurrentVideoBounds(int)} is called.
+         *
+         * @param iAppServiceId The ID of the TV interactive app service bound to this view.
+         * @param target the target video bounds.
+         * @hide
+         */
+        @Hide
+        public void onRequestCurrentVideoBounds(
+                @NonNull String iAppServiceId,
+                @TvInteractiveAppService.VideoBoundTarget int target) {
         }
 
         /**
@@ -2363,6 +2394,30 @@ public class TvInteractiveAppView extends ViewGroup {
         }
 
         @Override
+        public void onSetVideoBounds(Session session, Rect sourceBound, Rect displayBound) {
+            if (DEBUG) {
+                Log.d(TAG, "onSetVideoBounds (sourceBound=" + sourceBound
+                        + ", displayBound=" + displayBound + ")");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onSetVideoBounds - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onSetVideoBounds(
+                                        mIAppServiceId, sourceBound, displayBound);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
         public void onRequestCurrentVideoBounds(Session session) {
             if (DEBUG) {
                 Log.d(TAG, "onRequestCurrentVideoBounds");
@@ -2377,6 +2432,29 @@ public class TvInteractiveAppView extends ViewGroup {
                         synchronized (mCallbackLock) {
                             if (mCallback != null) {
                                 mCallback.onRequestCurrentVideoBounds(mIAppServiceId);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        @Override
+        public void onRequestCurrentVideoBounds(
+                Session session, @TvInteractiveAppService.VideoBoundTarget int target) {
+            if (DEBUG) {
+                Log.d(TAG, "onRequestCurrentVideoBounds (target=" + target + ")");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onRequestCurrentVideoBounds - session not created");
+                return;
+            }
+            synchronized (mCallbackLock) {
+                if (mCallbackExecutor != null) {
+                    mCallbackExecutor.execute(() -> {
+                        synchronized (mCallbackLock) {
+                            if (mCallback != null) {
+                                mCallback.onRequestCurrentVideoBounds(mIAppServiceId, target);
                             }
                         }
                     });

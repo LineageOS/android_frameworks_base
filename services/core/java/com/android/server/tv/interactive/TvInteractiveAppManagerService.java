@@ -4790,6 +4790,43 @@ public class TvInteractiveAppManagerService extends SystemService {
         }
 
         @Override
+        public void onSetVideoBoundsSourceDisplay(Rect sourceBound, Rect displayBound) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onSetVideoBoundsSourceDisplay(sourceBound=" + sourceBound
+                            + ", displayBound=" + displayBound + ")");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onSetVideoBoundsSourceDisplay(sourceBound, displayBound,
+                            mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onSetVideoBoundsSourceDisplay", e);
+                }
+            }
+        }
+
+        @Override
+        public void onRequestCurrentVideoBoundsWithTarget(int target) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slogf.d(TAG, "onRequestCurrentVideoBoundsWithTarget");
+                }
+                if (mSessionState.mSession == null || mSessionState.mClient == null) {
+                    return;
+                }
+                try {
+                    mSessionState.mClient.onRequestCurrentVideoBoundsWithTarget(
+                            target, mSessionState.mSeq);
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "error in onRequestCurrentVideoBoundsWithTarget", e);
+                }
+            }
+        }
+
+        @Override
         public void onRequestCurrentVideoBounds() {
             synchronized (mLock) {
                 if (DEBUG) {

@@ -155,5 +155,8 @@ interface ITvInputManager {
     // For freezing video playback
     void setVideoFrozen(in IBinder sessionToken, boolean isFrozen, int userId);
 
+    void setVideoBounds(in IBinder sessionToken, in Rect sourceBound, in Rect displayBound,
+            int userId);
+
     void notifyTvAdSessionData(in IBinder sessionToken, in String type, in Bundle data, int userId);
 }

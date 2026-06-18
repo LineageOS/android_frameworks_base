@@ -601,6 +601,19 @@ public final class TvInteractiveAppManager {
             }
 
             @Override
+            public void onSetVideoBoundsSourceDisplay(
+                    Rect sourceBound, Rect displayBound, int seq) {
+                synchronized (mSessionCallbackRecordMap) {
+                    SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
+                    if (record == null) {
+                        Log.e(TAG, "Callback not found for seq " + seq);
+                        return;
+                    }
+                    record.postSetVideoBounds(sourceBound, displayBound);
+                }
+            }
+
+            @Override
             public void onAdRequest(AdRequest request, int seq) {
                 synchronized (mSessionCallbackRecordMap) {
                     SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
@@ -609,6 +622,18 @@ public final class TvInteractiveAppManager {
                         return;
                     }
                     record.postAdRequest(request);
+                }
+            }
+
+            @Override
+            public void onRequestCurrentVideoBoundsWithTarget(int target, int seq) {
+                synchronized (mSessionCallbackRecordMap) {
+                    SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
+                    if (record == null) {
+                        Log.e(TAG, "Callback not found for seq " + seq);
+                        return;
+                    }
+                    record.postRequestCurrentVideoBounds(target);
                 }
             }
 
@@ -3035,6 +3060,24 @@ public final class TvInteractiveAppManager {
             });
         }
 
+        void postSetVideoBounds(Rect sourceBound, Rect displayBound) {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    mSessionCallback.onSetVideoBounds(mSession, sourceBound, displayBound);
+                }
+            });
+        }
+
+        void postRequestCurrentVideoBounds(int target) {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    mSessionCallback.onRequestCurrentVideoBounds(mSession, target);
+                }
+            });
+        }
+
         void postRequestCurrentVideoBounds() {
             mHandler.post(new Runnable() {
                 @Override
@@ -3488,11 +3531,44 @@ public final class TvInteractiveAppManager {
         }
 
         /**
-         * This is called when {@link TvInteractiveAppService.Session#setVideoBounds} is called.
+         * This is called when
+         * {@link TvInteractiveAppService.Session#setVideoBounds(Rect)} is
+         * called.
+         *
+         * @param session A {@link TvInteractiveAppManager.Session} associated with this
+         *                callback.
+         * @param rect    the video bounds.
+         */
+        public void onSetVideoBounds(@NonNull Session session, @NonNull Rect rect) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#setVideoBounds(Rect, Rect)} is
+         * called.
+         *
+         * @param session A {@link TvInteractiveAppManager.Session} associated with this
+         *                callback.
+         * @param sourceBound the source bound of the video.
+         * @param displayBound the display bound of the video.
+         * @hide
+         */
+        @Hide
+        public void onSetVideoBounds(@NonNull Session session, @NonNull Rect sourceBound,
+                @NonNull Rect displayBound) {
+        }
+
+        /**
+         * This is called when
+         * {@link TvInteractiveAppService.Session#requestCurrentVideoBounds(int)} is called.
          *
          * @param session A {@link TvInteractiveAppManager.Session} associated with this callback.
+         * @param target the target video bounds.
+         * @hide
          */
-        public void onSetVideoBounds(Session session, Rect rect) {
+        @Hide
+        public void onRequestCurrentVideoBounds(
+                @NonNull Session session, @TvInteractiveAppService.VideoBoundTarget int target) {
         }
 
         /**

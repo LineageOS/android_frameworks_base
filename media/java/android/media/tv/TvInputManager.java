@@ -3703,6 +3703,18 @@ public final class TvInputManager {
             }
         }
 
+        void setVideoBounds(Rect sourceBound, Rect displayBound) {
+            if (mToken == null) {
+                Log.w(TAG, "The session has been already released");
+                return;
+            }
+            try {
+                mService.setVideoBounds(mToken, sourceBound, displayBound, mUserId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
         /**
          * Sends TV messages to the service for testing purposes
          */

@@ -174,6 +174,26 @@ public abstract class TvInteractiveAppService extends Service {
      */
     public static final int COMMAND_PARAMETER_VALUE_STOP_MODE_FREEZE = 2;
 
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = "VIDEO_BOUND_TARGET_", value = {
+            VIDEO_BOUND_TARGET_DISPLAY,
+            VIDEO_BOUND_TARGET_SOURCE
+    })
+    public @interface VideoBoundTarget {}
+
+    /**
+     * Video bound target: display.
+     */
+    @Hide
+    public static final int VIDEO_BOUND_TARGET_DISPLAY = 1;
+
+    /**
+     * Video bound target: source.
+     */
+    @Hide
+    public static final int VIDEO_BOUND_TARGET_SOURCE = 2;
+
     /**
      * Playback command parameter: stop mode.
      * <p>Type: int
@@ -1617,6 +1637,8 @@ public abstract class TvInteractiveAppService extends Service {
 
         /**
          * Sets broadcast video bounds.
+         *
+         * @param rect the video bounds.
          */
         @CallSuper
         public void setVideoBounds(@NonNull Rect rect) {
@@ -1633,6 +1655,63 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in setVideoBounds", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sets broadcast video bounds on both source and display.
+         *
+         * @param sourceBound  the source bound of the video.
+         * @param displayBound the display bound of the video.
+         * @hide
+         */
+        @Hide
+        @CallSuper
+        public void setVideoBounds(@NonNull Rect sourceBound, @NonNull Rect displayBound) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "setVideoBounds (sourceBound=" + sourceBound
+                                    + ", displayBound=" + displayBound + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onSetVideoBoundsSourceDisplay(
+                                    sourceBound, displayBound);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in setVideoBounds", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests the bounds of the current video.
+         *
+         * @param target the target video bounds.
+         * @hide
+         */
+        @Hide
+        @CallSuper
+        public void requestCurrentVideoBounds(@VideoBoundTarget int target) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestCurrentVideoBounds (target=" + target + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestCurrentVideoBoundsWithTarget(target);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestCurrentVideoBounds", e);
                     }
                 }
             });
