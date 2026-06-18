@@ -1378,6 +1378,312 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             assertThat(clippingRadius).isEqualTo(50)
         }
 
+    @Test
+    fun shelfWidthFraction_idleGone() =
+        kosmos.runTest {
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            unlockDevice()
+
+            sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Gone)))
+
+            assertThat(shelfWidthFraction).isZero()
+        }
+
+    @Test
+    fun shelfWidthFraction_idleLockscreen() =
+        kosmos.runTest {
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(Idle(currentScene = Scenes.Lockscreen))
+            )
+
+            assertThat(shelfWidthFraction).isZero()
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_idleShade() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
+
+            assertThat(shelfWidthFraction).isEqualTo(1f)
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_idleQuickSettings() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(Idle(currentScene = Scenes.QuickSettings))
+            )
+
+            assertThat(shelfWidthFraction).isZero()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverGone() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            unlockDevice()
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Idle(
+                        currentScene = Scenes.Gone,
+                        currentOverlays = setOf(Overlays.NotificationsShade),
+                    )
+                )
+            )
+
+            assertThat(shelfWidthFraction).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverGone() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            unlockDevice()
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Idle(
+                        currentScene = Scenes.Gone,
+                        currentOverlays = setOf(Overlays.QuickSettingsShade),
+                    )
+                )
+            )
+
+            assertThat(shelfWidthFraction).isZero()
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_idleNotificationsShadeOverLockscreen() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Idle(
+                        currentScene = Scenes.Lockscreen,
+                        currentOverlays = setOf(Overlays.NotificationsShade),
+                    )
+                )
+            )
+
+            assertThat(shelfWidthFraction).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_idleQuickSettingsShadeOverLockscreen() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            sceneContainerRepository.setTransitionState(
+                flowOf(
+                    Idle(
+                        currentScene = Scenes.Lockscreen,
+                        currentOverlays = setOf(Overlays.QuickSettingsShade),
+                    )
+                )
+            )
+
+            assertThat(shelfWidthFraction).isZero()
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionLockscreenToShade() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Lockscreen,
+                targetScene = Scenes.Shade,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { progress ->
+                    assertThat(shelfWidthFraction).isEqualTo(progress)
+                },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionLockscreenToNotificationsShade() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveShowOverlayTransition(
+                currentScene = Scenes.Lockscreen,
+                overlay = Overlays.NotificationsShade,
+                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { progress ->
+                    assertThat(shelfWidthFraction).isEqualTo(progress)
+                },
+                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+            )
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionLockscreenToQuickSettings() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Lockscreen,
+                targetScene = Scenes.QuickSettings,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionLockscreenToQuickSettingsShade() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveShowOverlayTransition(
+                currentScene = Scenes.Lockscreen,
+                overlay = Overlays.QuickSettingsShade,
+                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+                verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionShadeToLockscreen() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Shade,
+                targetScene = Scenes.Lockscreen,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToLockscreen() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveHideOverlayTransition(
+                overlay = Overlays.NotificationsShade,
+                currentScene = Scenes.Lockscreen,
+                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1) },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1) },
+                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionQuickSettingsToLockscreen() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.QuickSettings,
+                targetScene = Scenes.Lockscreen,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionQuickSettingsShadeToLockscreen() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveHideOverlayTransition(
+                overlay = Overlays.QuickSettingsShade,
+                currentScene = Scenes.Lockscreen,
+                verifyOverlayShown = { assertThat(shelfWidthFraction).isZero() },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isZero() },
+                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionShadeToQuickSettings() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            driveSceneTransition(
+                currentScene = Scenes.Shade,
+                targetScene = Scenes.QuickSettings,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    fun shelfWidthFraction_singleShade_transitionShadeToGone() =
+        kosmos.runTest {
+            enableSingleShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            unlockDevice()
+
+            driveSceneTransition(
+                currentScene = Scenes.Shade,
+                targetScene = Scenes.Gone,
+                verifyIdleOnCurrentScene = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyTransitionStep = { _ -> assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyIdleOnTargetScene = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
+    @Test
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun shelfWidthFraction_dualShade_transitionNotificationsShadeToGone() =
+        kosmos.runTest {
+            enableDualShade()
+            val shelfWidthFraction by collectLastValue(underTest.shelfWidthFraction)
+
+            unlockDevice()
+
+            driveHideOverlayTransition(
+                overlay = Overlays.NotificationsShade,
+                currentScene = Scenes.Gone,
+                verifyOverlayShown = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyTransitionStep = { assertThat(shelfWidthFraction).isEqualTo(1f) },
+                verifyOverlayHidden = { assertThat(shelfWidthFraction).isZero() },
+            )
+        }
+
     private fun Kosmos.unlockDevice() {
         deviceEntryRepository.deviceUnlockStatus.value =
             DeviceUnlockStatus(isUnlocked = true, deviceUnlockSource = null)

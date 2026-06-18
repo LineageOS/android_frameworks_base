@@ -125,9 +125,6 @@ interface NotificationScrollView {
     /** sets the current QS expand fraction */
     fun setQsExpandFraction(expandFraction: Float)
 
-    /** sets the current expand fraction when expanding from lockscreen */
-    fun setLStoShadeProgress(shadeProgress: Float)
-
     /**
      * Returns the number of max Notifications that can be fitted in the given space without
      * clipping their height.
@@ -154,6 +151,13 @@ interface NotificationScrollView {
 
     /** Sets whether the view is displayed in pulsing mode. */
     fun setPulsing(pulsing: Boolean, animated: Boolean)
+
+    /**
+     * @param shelfWidthFraction The width fraction to apply to the shelf, in the range [0..1]. 0
+     *   indicates the shelf width should be minimal (fitting up to 4 icons), 1 indicates the shelf
+     *   should be as wide as the notification rows.
+     */
+    fun setShelfWidthFraction(shelfWidthFraction: Float)
 
     /**
      * Signals that any open Notification guts should be closed, as scene container is handling
