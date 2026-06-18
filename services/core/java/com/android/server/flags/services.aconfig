@@ -28,3 +28,10 @@ flag {
     description: "Run services' onBootPhase methods in parallel"
     bug: "459252932"
 }
+
+flag {
+    name: "system_service_manager_dump_improvements"
+    namespace: "multiuser"
+    description: "Gated improvements to SystemServiceManager dump output and argument parsing."
+    bug: "518858111"
+}
