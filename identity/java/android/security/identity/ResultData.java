@@ -25,7 +25,9 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 
 import java.lang.annotation.Retention;
+import java.security.PublicKey;
 import java.util.Collection;
+import java.util.Map;
 
 /**
  * An object that contains the result of retrieving data from a credential. This is used to return
