@@ -546,6 +546,7 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         verify(desktopTilingDecoration, never())
             .onRecentsAnimationEndedToSameDesk(desktopHomeScreenPeekState)
+        verify(desktopTilingDecoration).onRecentsAnimationEndedToSameDesk()
     }
 
     @Test
