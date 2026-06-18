@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -57,6 +58,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.editableText
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -118,6 +125,7 @@ internal fun ContentScope.PasswordBouncer(
     }
 
     val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val accessibilityLabel = stringResource(R.string.keyguard_accessibility_password)
 
     DisableSoftKeyboardWhenNotVisible() {
         SelectedUserAwareInputConnection(selectedUserId) {
@@ -149,6 +157,20 @@ internal fun ContentScope.PasswordBouncer(
                             .thenIf(!focusAnythingOnBouncer2()) {
                                 Modifier.onFocusChanged {
                                     viewModel.onTextFieldFocusChanged(it.isFocused)
+                                }
+                            }
+                            .semantics {
+                                contentDescription = accessibilityLabel
+                                password()
+                                if (viewModel.textObfuscationMode != TextObfuscationMode.Visible) {
+                                    val maskedText =
+                                        AnnotatedString(
+                                            PinInputBullet.repeat(
+                                                viewModel.textFieldState.text.length
+                                            )
+                                        )
+                                    editableText = maskedText
+                                    text = maskedText
                                 }
                             }
                             .onInterceptKeyBeforeSoftKeyboard { keyEvent ->
