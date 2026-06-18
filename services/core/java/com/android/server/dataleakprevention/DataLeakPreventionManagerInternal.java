@@ -16,18 +16,13 @@
 
 package com.android.server.dataleakprevention;
 
-import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.admin.dataleakprevention.DataLeakPrevention;
 import android.content.ClipData;
 
-/**
- * Local system service interface for {@link DataLeakPreventionService}.
- *
- */
-@Hide
+/** Local system service interface for {@link DataLeakPreventionService}. */
 public abstract class DataLeakPreventionManagerInternal {
     /**
      * Called when the Data Leak Prevention policy changes for a user.
