@@ -416,7 +416,10 @@ public final class UsbPortAidl implements UsbPortHal {
                     return;
                 }
                 while (sCallbacks.get(key) != null) {
-                    key = ThreadLocalRandom.current().nextInt();
+                    // Per b/521811885, many implementations of this API reject
+                    // negative operationIDs.  Rather than fix every implementation
+                    // in the ecosystem, we restrict this to positive IDs.
+                    key = ThreadLocalRandom.current().nextInt(0, Integer.MAX_VALUE);
                 }
                 if (key != operationID) {
                     logAndPrint(Log.INFO, mPw,
