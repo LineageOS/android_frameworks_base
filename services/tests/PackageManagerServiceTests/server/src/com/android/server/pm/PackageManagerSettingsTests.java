@@ -92,6 +92,7 @@ import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.ArchiveState;
 import com.android.server.pm.pkg.PackageUserState;
 import com.android.server.pm.pkg.PackageUserStateInternal;
+import com.android.server.pm.AppLockPackageHelper;
 import com.android.server.pm.pkg.SuspendParams;
 import com.android.server.pm.verify.developer.DeveloperVerificationStatusInternal;
 import com.android.server.pm.verify.domain.DomainVerificationManagerInternal;
@@ -753,6 +754,9 @@ public class PackageManagerSettingsTests {
     public void generateApplicationInfo_noFlags_appLockSupportedStateFalse() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
+        AppLockPackageHelper.initializeAppLockSupportedState(
+                InstrumentationRegistry.getInstrumentation().getContext(),
+                Mockito.mock(PackageManagerService.class));
         final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
         packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
                 PACKAGE_NAME_1).hideAsParsed())
@@ -772,6 +776,9 @@ public class PackageManagerSettingsTests {
     public void generateApplicationInfo_appLockFlag_headlessApp_appLockSupportedStateFalse() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
+        AppLockPackageHelper.initializeAppLockSupportedState(
+                InstrumentationRegistry.getInstrumentation().getContext(),
+                Mockito.mock(PackageManagerService.class));
         final PackageSetting packageSetting = createPackageSetting(PACKAGE_NAME_1);
         packageSetting.setPkg(((ParsedPackage) PackageImpl.forTesting(
                 PACKAGE_NAME_1).hideAsParsed())
@@ -791,6 +798,9 @@ public class PackageManagerSettingsTests {
     public void generateApplicationInfo_appLockFlag_appLockSupportedStateTrue() {
         Assume.assumeTrue(shouldTestAppLock(
                 InstrumentationRegistry.getInstrumentation().getContext()));
+        AppLockPackageHelper.initializeAppLockSupportedState(
+                InstrumentationRegistry.getInstrumentation().getContext(),
+                Mockito.mock(PackageManagerService.class));
         // Create a fake activity with a launcher entry
         final IntentFilter intentFilter = new IntentFilter(Intent.ACTION_MAIN);
         intentFilter.addCategory(Intent.CATEGORY_LAUNCHER);
