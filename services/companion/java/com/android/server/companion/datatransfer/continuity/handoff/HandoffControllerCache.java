@@ -42,7 +42,6 @@ public class HandoffControllerCache extends MultiUserResourceCache<HandoffContro
                 new TaskContinuityMessenger(
                         userId,
                         CompanionDeviceManager.FLAG_TASK_CONTINUITY,
-                        mContext.getSystemService(CompanionDeviceManager.class),
                         BackgroundThread.getExecutor());
         RemoteTaskListenerHolder remoteTaskListenerHolder = new RemoteTaskListenerHolder();
         HandoffActivityStarter handoffActivityStarter = new HandoffActivityStarter(mContext);

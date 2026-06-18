@@ -17,11 +17,15 @@
 package com.android.server.companion;
 
 import android.companion.AssociationInfo;
+import android.companion.IOnAssociationsChangedListener;
+import android.companion.IOnMessageReceivedListener;
+import android.companion.IOnTransportsChangedListener;
 
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceCall;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncControllerCallback;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Companion Device Manager Local System Service Interface.
@@ -64,4 +68,44 @@ public interface CompanionDeviceManagerServiceInternal {
      * Requests a sync from an InCallService to CDM, for the given association and call metadata.
      */
     void crossDeviceSync(AssociationInfo associationInfo, Collection<CrossDeviceCall> calls);
+
+    /**
+     * Registers a listener for incoming messages of the given type.
+     */
+    void addOnMessageReceivedListener(int messageType, IOnMessageReceivedListener listener);
+
+    /**
+     * Unregisters a listener for incoming messages of the given type.
+     */
+    void removeOnMessageReceivedListener(int messageType, IOnMessageReceivedListener listener);
+
+    /**
+     * Registers a listener for changes to connected transports.
+     */
+    void addOnTransportsChangedListener(IOnTransportsChangedListener listener);
+
+    /**
+     * Unregisters a listener for changes to connected transports.
+     */
+    void removeOnTransportsChangedListener(IOnTransportsChangedListener listener);
+
+    /**
+     * Registers a listener for changes to associations for the given user.
+     */
+    void addOnAssociationsChangedListener(IOnAssociationsChangedListener listener, int userId);
+
+    /**
+     * Unregisters a listener for changes to associations for the given user.
+     */
+    void removeOnAssociationsChangedListener(IOnAssociationsChangedListener listener, int userId);
+
+    /**
+     * Sends a message of the given type to the specified associations.
+     */
+    void sendMessage(int messageType, byte[] data, int[] associationIds);
+
+    /**
+     * Gets a list of all associations that currently have a connected transport.
+     */
+    List<AssociationInfo> getAllAssociationsWithTransports();
 }

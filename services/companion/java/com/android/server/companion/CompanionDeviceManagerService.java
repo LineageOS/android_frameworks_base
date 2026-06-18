@@ -1235,5 +1235,49 @@ public class CompanionDeviceManagerService extends SystemService {
                 mCrossDeviceSyncController.removeSelfOwnedCallId(callId);
             }
         }
+
+        @Override
+        public void addOnMessageReceivedListener(int messageType,
+                IOnMessageReceivedListener listener) {
+            mTransportManager.addListener(messageType, listener);
+        }
+
+        @Override
+        public void removeOnMessageReceivedListener(int messageType,
+                IOnMessageReceivedListener listener) {
+            mTransportManager.removeListener(messageType, listener);
+        }
+
+        @Override
+        public void addOnTransportsChangedListener(IOnTransportsChangedListener listener) {
+            mTransportManager.addListener(listener);
+        }
+
+        @Override
+        public void removeOnTransportsChangedListener(IOnTransportsChangedListener listener) {
+            mTransportManager.removeListener(listener);
+        }
+
+        @Override
+        public void addOnAssociationsChangedListener(IOnAssociationsChangedListener listener,
+                int userId) {
+            mAssociationStore.registerRemoteListener(listener, userId);
+        }
+
+        @Override
+        public void removeOnAssociationsChangedListener(IOnAssociationsChangedListener listener,
+                int userId) {
+            mAssociationStore.unregisterRemoteListener(listener);
+        }
+
+        @Override
+        public List<AssociationInfo> getAllAssociationsWithTransports() {
+            return mTransportManager.getAssociationsWithTransport();
+        }
+
+        @Override
+        public void sendMessage(int messageType, byte[] data, int[] associationIds) {
+            mTransportManager.sendMessage(messageType, data, associationIds);
+        }
     }
 }
