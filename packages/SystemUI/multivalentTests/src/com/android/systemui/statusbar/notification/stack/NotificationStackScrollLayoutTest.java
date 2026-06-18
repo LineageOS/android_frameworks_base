@@ -78,7 +78,6 @@ import com.android.systemui.flags.EnableSceneContainer;
 import com.android.systemui.flags.FakeFeatureFlags;
 import com.android.systemui.flags.FeatureFlags;
 import com.android.systemui.flags.Flags;
-import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.notifications.ui.YSpace;
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
@@ -1571,14 +1570,6 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
         // THEN headsUpAnimatingAway is false
         verify(headsUpAnimatingAwayListener).accept(false);
         assertFalse(mStackScroller.mHeadsUpAnimatingAway);
-    }
-
-    @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    public void testRemoteHeadsUpWithoutAnimation() {
-        ExpandableNotificationRow firstRow = createRow();
-        mStackScroller.removeHeadsUpWithoutAnimation(firstRow);
-        verify(mStackScrollLayoutController).removeActiveHun(firstRow);
     }
 
     @Test

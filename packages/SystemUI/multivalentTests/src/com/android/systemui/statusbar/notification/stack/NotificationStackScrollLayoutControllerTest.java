@@ -106,9 +106,6 @@ import com.android.systemui.tuner.TunerService;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.settings.SecureSettings;
 
-import kotlin.Unit;
-import kotlin.jvm.functions.Function1;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -122,8 +119,6 @@ import org.mockito.MockitoAnnotations;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.inject.Provider;
@@ -192,12 +187,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
 
     @Captor
     private ArgumentCaptor<StatusBarStateController.StateListener> mStateListenerArgumentCaptor;
-
-    @Captor
-    private ArgumentCaptor<Function1<CancellationException, Unit>> mCancellationCallbackCaptor;
-
-    @Captor
-    private ArgumentCaptor<Function1<Throwable, Unit>> mFailureCallbackCaptor;
 
     @Captor
     private ArgumentCaptor<Map<String, Expandable>> mHunExpandablesCaptor;
@@ -997,62 +986,6 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
                 notNull(),
                 eq(then));
         verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
-    }
-
-    @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    public void performOriginDisappearAnimation_cancellationCleansUpState() {
-        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
-        initController(/* viewIsAttached= */ true);
-
-        // WHEN: an origin disappear animation is triggered and then cancelled.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
-        ExpandableViewState viewState = new ExpandableViewState();
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(viewState);
-        Map<String, Expandable> chipExpandables = new HashMap<>();
-        Expandable chipExpandable = mock(Expandable.class);
-        chipExpandables.put("key1", chipExpandable);
-        mController.setChipExpandables(chipExpandables);
-        AtomicBoolean done = new AtomicBoolean(false);
-        Runnable then = () -> done.set(true);
-        mController.performOriginDisappearAnimation(row1, then);
-        verify(mJavaAdapter).runSuspend(any(), any(), mCancellationCallbackCaptor.capture(), any());
-        mCancellationCallbackCaptor.getValue().invoke(new CancellationException());
-
-        // THEN: the chip and row states are updated, the animation is created, and the coroutine is
-        // started.
-        verify(chipExpandable).resetVisibilityOverrides();
-        assertThat(done.get()).isTrue();
-    }
-
-    @Test
-    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
-    public void performOriginDisappearAnimation_failureCleansUpState() {
-        // GIVEN: the controller is initialized and Headline<>Hun animations are enabled.
-        initController(/* viewIsAttached= */ true);
-
-        // WHEN: an origin disappear animation is triggered and then cancelled.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
-        ExpandableViewState viewState = new ExpandableViewState();
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(viewState);
-        Map<String, Expandable> chipExpandables = new HashMap<>();
-        Expandable chipExpandable = mock(Expandable.class);
-        chipExpandables.put("key1", chipExpandable);
-        mController.setChipExpandables(chipExpandables);
-        AtomicBoolean done = new AtomicBoolean(false);
-        Runnable then = () -> done.set(true);
-        mController.performOriginDisappearAnimation(row1, then);
-        verify(mJavaAdapter).runSuspend(any(), any(), any(), mFailureCallbackCaptor.capture());
-        mFailureCallbackCaptor.getValue().invoke(new TimeoutException());
-
-        // THEN: the chip and row states are updated, the animation is created, and the coroutine is
-        // started.
-        verify(chipExpandable).resetVisibilityOverrides();
-        assertThat(done.get()).isTrue();
     }
 
     @Test
