@@ -28,6 +28,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.settingslib.spa.framework.compose.LocalNavController
@@ -39,30 +45,47 @@ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
 internal fun NavigateBack() {
     val navController = LocalNavController.current
     val contentDescription = stringResource(R.string.abc_action_bar_up_description)
-    BackAction(contentDescription) { navController.navigateBack() }
+    val focusRequester = remember { FocusRequester() }
+    val windowInfo = LocalWindowInfo.current
+    LaunchedEffect(windowInfo.isWindowFocused) {
+        if (windowInfo.isWindowFocused) {
+            focusRequester.requestFocus()
+        }
+    }
+    BackAction(contentDescription, focusRequester) { navController.navigateBack() }
 }
 
 /** Action that collapses the search bar. */
 @Composable
 internal fun CollapseAction(onClick: () -> Unit) {
     val contentDescription = stringResource(R.string.abc_toolbar_collapse_description)
-    BackAction(contentDescription, onClick)
+    BackAction(contentDescription, onClick = onClick)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun BackAction(contentDescription: String, onClick: () -> Unit) {
+private fun BackAction(
+    contentDescription: String,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    onClick: () -> Unit,
+) {
     if (isSpaExpressiveEnabled) {
         FilledTonalIconButton(
             onClick = onClick, shape = IconButtonDefaults.smallRoundShape,
             colors = IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            )
+            ),
+            modifier = Modifier.focusRequester(focusRequester)
         ) {
             ArrowBack(contentDescription)
         }
     } else {
-        IconButton(onClick = onClick) { ArrowBack(contentDescription) }
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.focusRequester(focusRequester)
+        ) {
+            ArrowBack(contentDescription)
+        }
     }
 }
 
