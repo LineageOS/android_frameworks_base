@@ -21,6 +21,7 @@ import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.agenticon.data.repository.AgentIconRepository
 import com.android.systemui.agenticon.data.repository.IconSceneRepository
 import com.android.systemui.agenticon.data.repository.WhisperSceneRepository
+import com.android.systemui.agenticon.shared.AgentIconLog
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
@@ -29,15 +30,19 @@ import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.core.Logger
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 @SysUISingleton
 class AgentIconInteractorImpl
@@ -46,9 +51,12 @@ constructor(
     private val agentIconRepository: AgentIconRepository,
     private val iconSceneRepository: IconSceneRepository,
     private val whisperSceneRepository: WhisperSceneRepository,
-    @Application private val applicationScope: CoroutineScope,
+    @Background private val backgroundScope: CoroutineScope,
     @Main private val mainDispatcher: CoroutineDispatcher,
+    @AgentIconLog logBuffer: LogBuffer,
 ) : AgentIconInteractor {
+    private val logger = Logger(logBuffer, tag = "Interactor")
+
     private var defaultState by agentIconRepository::defaultState
 
     private var whisperTimeoutJob by agentIconRepository::whisperTimeoutJob
@@ -63,30 +71,38 @@ constructor(
         defaultState = newDefaultState
 
         if (newDefaultState == null) {
+            logger.i({ "Default state changed to null; clearing UI" }) {}
             // Without a default state, the agent UI isn't supported at all, so clear it.
             clearAgentTask()
             launchTransitionToScene(AgentIconStl.Scenes.Gone)
         } else if (oldDefaultState == null) {
+            logger.i({ "Default state newly not null; showing UI" }) {}
             // The agent newly supports the agent UI; show the default state.
-            setIconToDefaultState()
+            transitionToDefaultStateIcon()
         } else if (oldDefaultState.packageName != newDefaultState.packageName) {
             // The current agent app has changed; clear any old on-demand tasks.
+            logger.i({ "Default state changed packages; updating to new default" }) {}
             clearAgentTask()
-            setIconToDefaultState()
+            transitionToDefaultStateIcon()
         } else {
-            // The agent app itself hasn't changed, but the default state has. Show the default if:
-            // 1. We're showing nothing
-            // 2. We're showing the default state and need to update to the new one
-            if (
-                agentIconRepository.stlState.currentScene == AgentIconStl.Scenes.Gone ||
-                    iconSceneRepository.isShowingDefaultState
-            ) {
-                setIconToDefaultState()
+            // The agent app itself hasn't changed, but the default state has
+            if (stlState.currentScene == AgentIconStl.Scenes.Gone) {
+                logger.i({ "Default state changed while Gone; showing UI" }) {}
+                transitionToDefaultStateIcon()
+            } else if (iconSceneRepository.isShowingDefaultState) {
+                logger.i({
+                    "Default state changed while icon is in default state; updating to new default"
+                }) {}
+                transitionToDefaultStateIcon()
+            } else {
+                logger.i({
+                    "Default state changed while on-demand icon is present; no UI change"
+                }) {}
             }
         }
     }
 
-    override fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
+    override suspend fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
 
         if (defaultState == null) {
@@ -99,93 +115,133 @@ constructor(
         // TODO: b/515407627 - Support API that lets apps go back to the default icon if they
         // provide a null update.
 
-        // TODO: b/515409127 - If the state is only shown after a whisper is hidden, delay sending
-        // `stateChanged` until the whisper hides.
-        val stateChanged = processTaskState(request.state)
+        val event = request.event
+        return if (event != null) {
+            // Events take priority over states
+            processTaskEventAndState(event, request.state)
+        } else {
+            processTaskStateOnly(request.state)
+        }
+
         // TODO: b/514311839 - The event may not always be shown if Headline is showing a
         // privacy-sensitive event, in which case `eventShown` should be false.
-        val eventShown = processTaskEvent(request.event)
-
-        return SetAgentTaskResultModel.Outcome(
-            wasStateChanged = stateChanged,
-            wasEventShown = eventShown,
-        )
     }
 
-    private fun processTaskEvent(event: AgentTaskEventModel?): Boolean {
-        if (event == null) return false
+    private suspend fun processTaskEventAndState(
+        event: AgentTaskEventModel,
+        state: AgentTaskStateModel?,
+    ): SetAgentTaskResultModel {
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
         whisperSceneRepository.startIcon = event.startIcon
         whisperSceneRepository.clickIntent = event.clickAction
 
-        whisperTimeoutJob?.cancel()
+        // If there was a previous whisper showing, cancel it. But since the whisper showed for at
+        // least some period of time, cancel it with wasEventShown=true.
+        whisperTimeoutJob?.cancel(
+            WhisperCancellationException(
+                SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = true)
+            )
+        )
+
         whisperTimeoutJob =
-            applicationScope.launch(mainDispatcher) {
+            backgroundScope.async(mainDispatcher) {
                 transitionToScene(AgentIconStl.Scenes.Whisper)
 
                 delay(5.seconds)
 
-                val targetScene =
-                    if (iconSceneRepository.icon != null) {
-                        AgentIconStl.Scenes.Icon
-                    } else {
-                        AgentIconStl.Scenes.Gone
-                    }
-                transitionToScene(targetScene)
-
-                whisperTimeoutJob = null
+                if (state != null) {
+                    // TODO: b/521089999 - If a new state came in while the whisper was showing,
+                    // this will be incorrect. Once we implement the icon animation queue, we
+                    // can handle this correctly.
+                    iconSceneRepository.setToTaskIcon(state)
+                    launchTransitionToScene(AgentIconStl.Scenes.Icon)
+                    SetAgentTaskResultModel.Outcome(wasStateChanged = true, wasEventShown = true)
+                } else {
+                    val targetScene =
+                        if (iconSceneRepository.icon != null) {
+                            AgentIconStl.Scenes.Icon
+                        } else {
+                            AgentIconStl.Scenes.Gone
+                        }
+                    transitionToScene(targetScene)
+                    SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = true)
+                }
             }
-        return true
+
+        return withTimeoutOrNull(10.seconds) { whisperTimeoutJob?.await() }
+            ?: SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
     }
 
-    private fun processTaskState(state: AgentTaskStateModel?): Boolean {
-        if (state == null) return false
-        iconSceneRepository.icon = state.icon
-        iconSceneRepository.clickIntent = state.clickAction
-        iconSceneRepository.isShowingDefaultState = false
-        transitionToIconIfNoWhisper()
-        return true
+    private fun processTaskStateOnly(state: AgentTaskStateModel?): SetAgentTaskResultModel {
+        if (state == null) {
+            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+        }
+        iconSceneRepository.setToTaskIcon(state)
+        return transitionToIconIfNoWhisper()
     }
 
-    private fun setIconToDefaultState() {
+    private fun transitionToDefaultStateIcon() {
         val currentDefaultState =
             defaultState
                 ?: throw IllegalStateException(
                     "#setIconToDefaultState invoked when default state is null"
                 )
 
-        iconSceneRepository.icon = currentDefaultState.icon
-        iconSceneRepository.clickIntent = currentDefaultState.clickAction
-        iconSceneRepository.isShowingDefaultState = true
+        iconSceneRepository.setToDefaultIcon(currentDefaultState)
         transitionToIconIfNoWhisper()
     }
 
-    private fun transitionToIconIfNoWhisper() {
+    private fun transitionToIconIfNoWhisper(): SetAgentTaskResultModel {
         if (whisperTimeoutJob == null) {
             launchTransitionToScene(AgentIconStl.Scenes.Icon)
+            return SetAgentTaskResultModel.Outcome(wasStateChanged = true, wasEventShown = false)
+        } else {
+            // TODO: b/521089999 - The new state icon will still show once the whisper disappears,
+            // so
+            // this should actually defer until then, and then return wasStateChanged=true.
+            return SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
         }
     }
 
     private suspend fun transitionToScene(scene: SceneKey) {
+        logSceneChange(newScene = scene)
         withContext(mainDispatcher) {
-            agentIconRepository.stlState.uiBoundState?.setTargetScene(scene)
-                ?: agentIconRepository.stlState.snapTo(scene)
+            stlState.uiBoundState?.setTargetScene(scene) ?: stlState.snapTo(scene)
         }
     }
 
     private fun launchTransitionToScene(scene: SceneKey) {
-        applicationScope.launch(mainDispatcher) { transitionToScene(scene) }
+        backgroundScope.launch(mainDispatcher) { transitionToScene(scene) }
+    }
+
+    private fun logSceneChange(newScene: SceneKey) {
+        when (newScene) {
+            AgentIconStl.Scenes.Whisper -> {
+                logger.i({ "Transitioned to whisper: $str1" }) {
+                    str1 = whisperSceneRepository.text
+                }
+            }
+            AgentIconStl.Scenes.Icon -> {
+                logger.i({ "Transitioned to icon: $str1" }) {
+                    str1 = iconSceneRepository.icon?.contentDescription
+                }
+            }
+            AgentIconStl.Scenes.Gone -> {
+                if (stlState.currentScene != AgentIconStl.Scenes.Gone) {
+                    logger.i({ "Transitioned to gone" }) {}
+                }
+            }
+        }
     }
 
     override fun clearAgentTask() {
         clearTaskWhisper()
 
         if (defaultState != null) {
-            setIconToDefaultState()
+            transitionToDefaultStateIcon()
         } else {
-            iconSceneRepository.icon = null
-            iconSceneRepository.clickIntent = null
+            iconSceneRepository.clearIcon()
             launchTransitionToScene(AgentIconStl.Scenes.Gone)
         }
     }
@@ -195,7 +251,11 @@ constructor(
         whisperSceneRepository.background = null
         whisperSceneRepository.startIcon = null
         whisperSceneRepository.clickIntent = null
-        whisperTimeoutJob?.cancel()
+        whisperTimeoutJob?.cancel(
+            WhisperCancellationException(
+                SetAgentTaskResultModel.Outcome(wasStateChanged = false, wasEventShown = false)
+            )
+        )
         whisperTimeoutJob = null
     }
 }

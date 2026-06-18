@@ -30,9 +30,12 @@ import com.android.systemui.agenticon.data.repository.createPendingIntent
 import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.commandqueue.fakeCommandQueuePodInterface
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,6 +172,14 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
             assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
 
+            // Immediately, we get no callback because we're waiting for the whisper to expire
+            assertThat(callback.outcome).isNull()
+
+            // WHEN the whisper has expired
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
+            // THEN the callback is invoked
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isFalse()
             assertThat(callback.outcome!!.isEventShown).isTrue()
@@ -199,6 +210,9 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(receivedBackground.contentDescription).isNull()
 
             assertThat(iconSceneRepository.icon).isEqualTo(defaultAgentIcon)
+
+            advanceTimeBy(5.seconds)
+            runCurrent()
 
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isFalse()
@@ -232,7 +246,7 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarAgentIcon.FLAG_NAME)
-    fun setAgentTask_withStateAndEvent_bothReposUpdated() =
+    fun setAgentTask_withStateAndEvent_bothReposUpdated_andBothOutcomeValuesTrue() =
         kosmos.runTest {
             underTest.start()
             realAgentIconInteractor.setDefaultAgentState(defaultAgentIconState)
@@ -251,6 +265,14 @@ class AgentIconApiInteractorTest : SysuiTestCase() {
             assertThat(iconSceneRepository.icon).isNotNull()
             assertThat(whisperSceneRepository.text).isNotNull()
 
+            // Immediately, we get no callback because we're waiting for the whisper to expire
+            assertThat(callback.outcome).isNull()
+
+            // WHEN the whisper has expired
+            advanceTimeBy(5.seconds)
+            runCurrent()
+
+            // THEN the callback is invoked with both values set to true
             assertThat(callback.outcome).isNotNull()
             assertThat(callback.outcome!!.isStateChanged).isTrue()
             assertThat(callback.outcome!!.isEventShown).isTrue()

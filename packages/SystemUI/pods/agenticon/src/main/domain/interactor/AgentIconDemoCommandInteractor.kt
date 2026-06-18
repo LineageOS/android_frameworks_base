@@ -30,12 +30,15 @@ import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 import com.android.systemui.agenticon.shared.model.UntrustedIconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.commandline.ParseableCommand
 import com.android.systemui.statusbar.commandline.Type
 import java.io.PrintWriter
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Interactor letting us trigger the agent icon UI via demo mode commands.
@@ -52,6 +55,7 @@ class AgentIconDemoCommandInteractor
 @Inject
 constructor(
     @Application private val applicationContext: Context,
+    @Background private val backgroundScope: CoroutineScope,
     private val commandRegistry: CommandRegistry,
     private val interactor: AgentIconInteractor,
 ) : CoreStartable {
@@ -77,7 +81,7 @@ constructor(
                     // TODO: b/514310130 - Only set this if demo mode is enabled.
                     // TODO: b/515407627 - This setter won't work if the default state isn't set.
                     // Add another command for setting default state during demo mode.
-                    interactor.setAgentTask(update)
+                    backgroundScope.launch { interactor.setAgentTask(update) }
                 }
             }
 
