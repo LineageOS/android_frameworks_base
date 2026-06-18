@@ -77,8 +77,8 @@ public class RavenwoodErrorHandler {
     // Tracks unique warning signatures to prevent log flooding from duplicate warnings.
     private static final Set<String> sSeenWarnings = new HashSet<>();
 
-    @GuardedBy("sWarnings")
-    private static int sTotalWarningCount = 0;
+    private static volatile int sTotalWarningCount = 0;
+    private static volatile int sMethodWarningCount = 0;
 
     // Several callbacks regarding test lifecycle
 
@@ -114,6 +114,7 @@ public class RavenwoodErrorHandler {
      */
     static void enterTestMethod(Description description) {
         sCurrentDescription = description;
+        sMethodWarningCount = 0;
         // If an uncaught exception has been detected, don't run subsequent test methods
         // in the same test.
         maybeThrowUnrecoverableUncaughtException();
@@ -482,12 +483,22 @@ public class RavenwoodErrorHandler {
         var signature = getStackTraceSignature(st);
         synchronized (sWarnings) {
             sTotalWarningCount++;
+            sMethodWarningCount++;
             if (sSeenWarnings.add(signature)) {
-                Log.w(TAG, "Warning detected! " + message, st);
+                Log.w(TAG, "Warning detected: " + message, st);
                 sWarnings.add(st);
             } else {
-                Log.w(TAG, "Warning detected! " + message);
+                Log.w(TAG, "Warning detected: " + message);
             }
+        }
+        if (sTotalWarningCount > RavenwoodEnvironment.getInstance().getMaxAllowedWarnings()) {
+            RavenwoodBugreportManager.doBugreport("Too many warnings detected! Killing self.",
+                    null, null, true);
+        }
+        if (sMethodWarningCount > RavenwoodEnvironment.getInstance().getMaxTestAllowedWarnings()) {
+            RavenwoodBugreportManager.doBugreport(
+                    "Too many warnings detected in a test! Killing self.",
+                    null, null, true);
         }
     }
 }

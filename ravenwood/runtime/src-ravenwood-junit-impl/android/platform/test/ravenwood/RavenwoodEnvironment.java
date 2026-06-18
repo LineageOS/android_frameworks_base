@@ -529,7 +529,6 @@ public final class RavenwoodEnvironment {
         return mLogFlushMode.get();
     }
 
-
     private final BoolCache mSkipExpectedFailureStack = BoolCache.with(() ->
             getBoolEnvVar("RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK")
     );
@@ -542,4 +541,23 @@ public final class RavenwoodEnvironment {
         return mSkipExpectedFailureStack.get();
     }
 
+    private final IntCache mMaxAllowedWarnings = IntCache.with(
+            () -> getIntEnvVar("RAVENWOOD_MAX_ALLOWED_WARNINGS", 10000));
+
+    /**
+     * If we detect more than this many warnings, we crash the process.
+     */
+    public int getMaxAllowedWarnings() {
+        return mMaxAllowedWarnings.get();
+    }
+
+    private final IntCache mMaxTestAllowedWarnings = IntCache.with(
+            () -> getIntEnvVar("RAVENWOOD_MAX_TEST_ALLOWED_WARNINGS", 10));
+
+    /**
+     * If we detect more than this many warnings in a single test, we crash the process.
+     */
+    public int getMaxTestAllowedWarnings() {
+        return mMaxTestAllowedWarnings.get();
+    }
 }
