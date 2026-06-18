@@ -71,6 +71,14 @@ flag {
 }
 
 flag {
+  name: "deprecate_window_opt_out_edge_to_edge_enforcement"
+  is_exported: true
+  namespace: "windowing_frontend"
+  description: "Deprecate windowOptOutEdgeToEdgeEnforcement in R.styleable.Window"
+  bug: "394501039"
+}
+
+flag {
   name: "close_to_square_config_includes_status_bar"
   namespace: "windowing_frontend"
   description: "On close to square display, when necessary, configuration includes status bar"
