@@ -105,7 +105,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
         public void onServiceDisconnected(ComponentName name) {
             Slog.w(TAG, BaseServiceClientComponent.this + " onServiceDisconnected");
             if (Flags.serviceClientCleanup()) {
-                stop();
+                forceStop();
             } else {
                 mExecutor.execute(() -> {
                     mBindingStarted = false;
@@ -120,7 +120,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             if (!Flags.serviceClientCleanup()) {
                 return;
             }
-            stop();
+            forceStop();
         }
 
         @Override
@@ -131,7 +131,7 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             if (!Flags.serviceClientCleanup()) {
                 return;
             }
-            stop();
+            forceStop();
         }
     };
 
@@ -287,15 +287,21 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             }
 
             try {
-                mContext.bindServiceAsUser(
+                final boolean bound = mContext.bindServiceAsUser(
                         mServiceIntent,
                         mServiceConnection,
                         Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                         mUserHandle);
+                if (!bound && Flags.forceStopClientUnbind()) {
+                    Slog.w(TAG,
+                            TextUtils.formatSimple("Failed to bind to %s (returned false)",
+                                    mComponentName));
+                    forceStop();
+                }
             } catch (Exception e) {
                 Slog.w(TAG, "Failed to bind to " + mComponentName, e);
                 if (Flags.serviceClientCleanup()) {
-                    stop();
+                    forceStop();
                 } else {
                     mBindingStarted = false;
                 }
@@ -327,9 +333,13 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             if (debounceComponentServiceUnbind()) {
                 scheduleDebouncedUnbind();
             } else {
-                performUnbind();
+                performUnbind(false);
             }
         });
+    }
+
+    private void forceStop() {
+        mExecutor.execute(() -> performUnbind(Flags.forceStopClientUnbind()));
     }
 
     private void scheduleDebouncedUnbind() {
@@ -339,12 +349,24 @@ public abstract class BaseServiceClientComponent<C> implements Component {
     }
 
     private void performScheduledUnbind() {
-        mExecutor.execute(this::performUnbind);
+        mExecutor.execute(() -> performUnbind(false));
     }
 
-    private void performUnbind() {
+    private void performUnbind(boolean force) {
+        if (force) {
+            cancelPendingUnbind();
+
+            for (IOpCallback callback : mActiveScopedCallbacks) {
+                if (callback instanceof OpCallback) {
+                    mHandler.removeCallbacks(((OpCallback) callback).getCompletionRunnable());
+                }
+            }
+            mActiveScopedCallbacks.clear();
+            mScopedPendingCalls.clear();
+        }
+
         if (Flags.serviceClientCleanup()) {
-            if (!mActiveScopedCallbacks.isEmpty()) {
+            if (!force && !mActiveScopedCallbacks.isEmpty()) {
                 // Calls are still running, don't clean up yet.
                 return;
             }
@@ -358,7 +380,8 @@ public abstract class BaseServiceClientComponent<C> implements Component {
 
             if (mBindingStarted) {
                 if (Log.isLoggable(TAG, Log.DEBUG)) {
-                    Slog.d(TAG, this + " unbinding from service");
+                    Slog.d(TAG, TextUtils.formatSimple("%s unbinding from service%s",
+                            this, force ? " (forced)" : ""));
                 }
                 mContext.unbindService(mServiceConnection);
                 mBindingStarted = false;
@@ -368,13 +391,15 @@ public abstract class BaseServiceClientComponent<C> implements Component {
             return;
         }
 
-        if (!mActiveScopedCallbacks.isEmpty() || mClient == null) {
+        final boolean stillRunning = !mActiveScopedCallbacks.isEmpty() || mClient == null;
+        if (!force && stillRunning) {
             return;
         }
         mBindingStarted = false;
         mClient = null;
         if (Log.isLoggable(TAG, Log.DEBUG)) {
-            Slog.d(TAG, this + " service is stopping");
+            Slog.d(TAG, TextUtils.formatSimple("%s service is stopping%s",
+                    this, force ? " (forced)" : ""));
         }
         mContext.unbindService(mServiceConnection);
     }

@@ -159,6 +159,16 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "force_stop_client_unbind"
+    description: "Force unbind on connection loss to prevent memory leaks"
+    bug: "500877107"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "personal_context"
     name: "allow_null_autofill_value_in_hint"
     description: "Allow null AutofillValue in autofill hint"
     bug: "505588085"
