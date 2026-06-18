@@ -1065,9 +1065,14 @@ public abstract class DisplayManagerInternal {
         float getBrightness();
 
         /**
+         * @return The persistent user brightness setting, constrained by display limits.
+         */
+        float getBrightnessSetting();
+
+        /**
          * @return The brightness value that is used when the device is in doze
          */
-        float getDozeBrightness();
+        float getDozeBrightnessSetting();
 
         /** Returns whether displayoffload supports the given display state. */
         static boolean isSupportedOffloadState(int displayState) {
