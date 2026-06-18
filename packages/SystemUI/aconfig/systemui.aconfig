@@ -1696,6 +1696,13 @@ flag {
 }
 
 flag {
+    name: "screen_recording_api"
+    namespace: "systemui"
+    description: "Enables screen recording api"
+    bug: "524998390"
+}
+
+flag {
     name: "screenshot_dismissal_spring"
     namespace: "systemui"
     description: "Use a spring animator for screenshot dismissal, fade out after const distance"
