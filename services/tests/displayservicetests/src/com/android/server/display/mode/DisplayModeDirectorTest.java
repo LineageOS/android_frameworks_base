@@ -135,7 +135,6 @@ import java.util.stream.Collectors;
 
 @SmallTest
 @RunWith(JUnitParamsRunner.class)
-@EnableFlags(Flags.FLAG_ENABLE_WORK_DURATIONS)
 public class DisplayModeDirectorTest {
     @ClassRule
     public static final SetFlagsRule.ClassRule mClassRule = new SetFlagsRule.ClassRule();

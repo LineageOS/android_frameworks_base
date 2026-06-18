@@ -273,8 +273,7 @@ interface Vote {
     }
 
     static Vote forWorkDurations(@Nullable WorkDuration workDurationsData) {
-        return (!Flags.enableWorkDurations() || workDurationsData == null) ? null
-                : new WorkDurationsVote(workDurationsData);
+        return workDurationsData == null ? null : new WorkDurationsVote(workDurationsData);
     }
 
     static Vote forSupportedModes(List<Integer> modeIds) {

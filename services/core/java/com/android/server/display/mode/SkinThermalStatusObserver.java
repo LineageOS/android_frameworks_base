@@ -220,10 +220,8 @@ final class SkinThermalStatusObserver extends IThermalEventListener.Stub impleme
                 displayInfo.thermalRefreshRateThrottling;
 
         SparseArray<SurfaceControl.WorkDuration> workDurationMap = new SparseArray<>();
-        if (Flags.enableWorkDurations()) {
-            workDurationMap = getThermalWorkDurations(displayId,
-                    displayInfo.thermalBrightnessThrottlingDataId);
-        }
+        workDurationMap = getThermalWorkDurations(displayId,
+                displayInfo.thermalBrightnessThrottlingDataId);
 
         synchronized (mThermalObserverLock) {
             mThermalThrottlingByDisplay.put(displayId, throttlingMap);
