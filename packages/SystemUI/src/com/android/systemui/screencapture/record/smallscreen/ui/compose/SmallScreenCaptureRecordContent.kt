@@ -131,11 +131,6 @@ constructor(
 
     @Composable
     override fun Content() {
-        val motionScheme = MaterialTheme.motionScheme
-        val shouldUseWideLayout =
-            !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
-                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
-            )
         val viewModel =
             rememberViewModel("SmallScreenCaptureRecordContent#viewModel") {
                 viewModelFactory.create()
@@ -169,208 +164,243 @@ constructor(
                     onClick = { viewModel.dismiss() },
                 ),
         ) {
-            val toolbarYAnimationOffset =
-                with(LocalDensity.current) {
-                    toolbarHeight.roundToPx() + WindowInsets.safeContent.getTop(this)
-                }
-            visibilityTransition.AnimatedVisibility(
-                visible = { it },
-                enter =
-                    slideInVertically(
-                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                        initialOffsetY = { -toolbarYAnimationOffset },
-                    ),
-                exit =
-                    slideOutVertically(
-                        targetOffsetY = { -toolbarYAnimationOffset },
-                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-                    ),
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier =
-                        Modifier.fillMaxSize()
-                            .windowInsetsPadding(
-                                WindowInsets.safeContent.only(
-                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                                )
+            Toolbar(
+                viewModel = viewModel,
+                toolbarBounds = toolbarBounds,
+                paletteBounds = paletteBounds,
+                settingsBounds = settingsBounds,
+                shouldFillBounds = viewTreeObserver != null,
+                modifier =
+                    Modifier.fillMaxSize()
+                        .windowInsetsPadding(
+                            WindowInsets.safeContent.only(
+                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                             )
-                            .padding(horizontal = 16.dp),
+                        )
+                        .padding(horizontal = 16.dp),
+            )
+        }
+    }
+
+    @Composable
+    private fun Toolbar(
+        viewModel: SmallScreenCaptureRecordViewModel,
+        toolbarBounds: Region,
+        paletteBounds: Region,
+        settingsBounds: Region,
+        shouldFillBounds: Boolean,
+        modifier: Modifier,
+    ) {
+        val motionScheme = MaterialTheme.motionScheme
+        val shouldUseWideLayout =
+            !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
+                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
+            )
+        val toolbarYAnimationOffset =
+            with(LocalDensity.current) {
+                toolbarHeight.roundToPx() + WindowInsets.safeContent.getTop(this)
+            }
+        visibilityTransition.AnimatedVisibility(
+            visible = { it },
+            enter =
+                slideInVertically(
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    initialOffsetY = { -toolbarYAnimationOffset },
+                ),
+            exit =
+                slideOutVertically(
+                    targetOffsetY = { -toolbarYAnimationOffset },
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                ),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+                TransientSurface(
+                    transient = viewModel.isTransient,
+                    shape = FloatingToolbarDefaults.ContainerShape,
+                    modifier =
+                        Modifier.fillBoundsInWindowIf(
+                            region = toolbarBounds,
+                            condition = shouldFillBounds,
+                        ),
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier =
+                            Modifier.height(toolbarHeight)
+                                .padding(horizontal = 12.dp)
+                                .horizontalScroll(state = rememberScrollState()),
+                    ) {
+                        PlatformIconButton(
+                            onClick = { viewModel.dismiss() },
+                            contentDescription =
+                                stringResource(
+                                    id = R.string.underlay_close_button_content_description
+                                ),
+                            colors =
+                                IconButtonDefaults.iconButtonColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                ),
+                            iconResource = R.drawable.ic_close,
+                        )
+                        ToggleToolbarButton(
+                            visible = viewModel.shouldShowSettingsButton,
+                            checked = viewModel.state.details == Details.Settings,
+                            onCheckedChange = {
+                                if (it) {
+                                    viewModel.showSettings()
+                                } else {
+                                    viewModel.hideDetails()
+                                }
+                            },
+                            icon = {
+                                LoadingIcon(
+                                    icon =
+                                        loadIcon(
+                                                viewModel = viewModel,
+                                                resId = R.drawable.ic_settings,
+                                                contentDescription =
+                                                    ContentDescription.Resource(
+                                                        R.string.screen_record_settings
+                                                    ),
+                                            )
+                                            .value,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            },
+                        )
+                        ToggleToolbarButton(
+                            visible = viewModel.shouldShowCameraBackgroundButton,
+                            checked = viewModel.cameraBackground is CameraBackground.Enabled,
+                            onCheckedChange = {
+                                if (it) {
+                                    viewModel.showCameraColorSelector()
+                                } else {
+                                    viewModel.disableCameraBackground()
+                                }
+                            },
+                            icon = {
+                                LoadingIcon(
+                                    icon =
+                                        loadIcon(
+                                                viewModel = viewModel,
+                                                resId = R.drawable.ic_camera_background,
+                                                contentDescription =
+                                                    ContentDescription.Resource(
+                                                        R.string
+                                                            .screen_record_camera_background_color_enabled
+                                                    ),
+                                            )
+                                            .value,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            },
+                        )
+                        ToggleToolbarButton(
+                            visible = viewModel.shouldShowMarkupButton,
+                            checked = viewModel.markupEnabled == true,
+                            onCheckedChange = { viewModel.setMarkupEnabled(it) },
+                            icon = {
+                                LoadingIcon(
+                                    icon =
+                                        loadIcon(
+                                                viewModel = viewModel,
+                                                resId = R.drawable.ic_markup,
+                                                contentDescription =
+                                                    ContentDescription.Resource(
+                                                        R.string.screen_record_markup
+                                                    ),
+                                            )
+                                            .value,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            },
+                        )
+
+                        Spacer(Modifier.width(12.dp))
+
+                        val coroutineScope = rememberCoroutineScope()
+                        var buttonJob: Job? by remember { mutableStateOf(null) }
+                        ToolbarPrimaryButton(
+                            recording = viewModel.isRecording,
+                            onClick = {
+                                if (buttonJob == null) {
+                                    buttonJob =
+                                        coroutineScope.launch {
+                                            viewModel.onPrimaryButtonTapped()
+                                            buttonJob = null
+                                        }
+                                }
+                            },
+                            viewModel = viewModel,
+                            modifier = Modifier.height(40.dp),
+                        )
+                    }
+                }
+
+                val palette = viewModel.state.palette
+                val colorPickerViewModel =
+                    rememberViewModel(
+                        traceName = "SmallScreenCaptureRecordContent#colorPickerViewModel",
+                        key = palette,
+                    ) {
+                        when (palette) {
+                            Palette.Selfie -> cameraBackgroundPickerViewModelFactory.create()
+                            Palette.Markup -> markupColorPickerViewModelFactory.create()
+                            Palette.Invisible -> null
+                        }
+                    }
+                AnimatedContent(
+                    targetState = colorPickerViewModel,
+                    contentAlignment = Alignment.Center,
+                    transitionSpec = {
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                            fadeOut(motionScheme.defaultEffectsSpec()) using
+                            SizeTransform(
+                                sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() }
+                            )
+                    },
+                    modifier = Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
+                ) { colorPickerViewModel ->
+                    if (colorPickerViewModel == null) return@AnimatedContent
                     TransientSurface(
                         transient = viewModel.isTransient,
                         shape = FloatingToolbarDefaults.ContainerShape,
                         modifier =
                             Modifier.fillBoundsInWindowIf(
-                                region = toolbarBounds,
-                                condition = viewTreeObserver != null,
-                            ),
+                                    region = paletteBounds,
+                                    condition = shouldFillBounds,
+                                )
+                                .padding(top = 4.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier =
-                                Modifier.height(toolbarHeight)
-                                    .padding(horizontal = 12.dp)
-                                    .horizontalScroll(state = rememberScrollState()),
-                        ) {
-                            PlatformIconButton(
-                                onClick = { viewModel.dismiss() },
-                                contentDescription =
-                                    stringResource(
-                                        id = R.string.underlay_close_button_content_description
-                                    ),
-                                colors =
-                                    IconButtonDefaults.iconButtonColors(
-                                        containerColor =
-                                            MaterialTheme.colorScheme.surfaceContainerHighest
-                                    ),
-                                iconResource = R.drawable.ic_close,
-                            )
-                            ToggleToolbarButton(
-                                visible = viewModel.shouldShowSettingsButton,
-                                checked = viewModel.state.details == Details.Settings,
-                                onCheckedChange = {
-                                    if (it) {
-                                        viewModel.showSettings()
-                                    } else {
-                                        viewModel.hideDetails()
-                                    }
-                                },
-                                icon = {
-                                    LoadingIcon(
-                                        icon =
-                                            loadIcon(
-                                                    viewModel = viewModel,
-                                                    resId = R.drawable.ic_settings,
-                                                    contentDescription =
-                                                        ContentDescription.Resource(
-                                                            R.string.screen_record_settings
-                                                        ),
-                                                )
-                                                .value,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                            )
-                            ToggleToolbarButton(
-                                visible = viewModel.shouldShowCameraBackgroundButton,
-                                checked = viewModel.cameraBackground is CameraBackground.Enabled,
-                                onCheckedChange = {
-                                    if (it) {
-                                        viewModel.showCameraColorSelector()
-                                    } else {
-                                        viewModel.disableCameraBackground()
-                                    }
-                                },
-                                icon = {
-                                    LoadingIcon(
-                                        icon =
-                                            loadIcon(
-                                                    viewModel = viewModel,
-                                                    resId = R.drawable.ic_camera_background,
-                                                    contentDescription =
-                                                        ContentDescription.Resource(
-                                                            R.string
-                                                                .screen_record_camera_background_color_enabled
-                                                        ),
-                                                )
-                                                .value,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                            )
-                            ToggleToolbarButton(
-                                visible = viewModel.shouldShowMarkupButton,
-                                checked = viewModel.markupEnabled == true,
-                                onCheckedChange = { viewModel.setMarkupEnabled(it) },
-                                icon = {
-                                    LoadingIcon(
-                                        icon =
-                                            loadIcon(
-                                                    viewModel = viewModel,
-                                                    resId = R.drawable.ic_markup,
-                                                    contentDescription =
-                                                        ContentDescription.Resource(
-                                                            R.string.screen_record_markup
-                                                        ),
-                                                )
-                                                .value,
-                                        modifier = Modifier.size(24.dp),
-                                    )
-                                },
-                            )
-                            ToggleToolbarButton(
-                                visible = viewModel.shouldShowColorPickerButton,
-                                checked = viewModel.state.details == Details.ColorSelector,
-                                onCheckedChange = {
-                                    if (it) {
-                                        viewModel.showCameraColorSelector()
-                                    } else {
-                                        viewModel.hidePalette()
-                                    }
-                                },
-                                icon = {
-                                    val colorInt =
-                                        viewModel.recordDetailsColorPickerViewModel.cameraColor
-                                    if (colorInt == android.graphics.Color.TRANSPARENT) {
-                                        LoadingIcon(
-                                            icon =
-                                                loadIcon(
-                                                        viewModel = viewModel,
-                                                        resId = R.drawable.ic_palette,
-                                                        contentDescription =
-                                                            ContentDescription.Resource(
-                                                                R.string.screen_record_color_picker
-                                                            ),
-                                                    )
-                                                    .value,
-                                            modifier = Modifier.size(24.dp),
-                                        )
-                                    } else {
-                                        RecordDetailsColorItem(
-                                            color = Color(colorInt),
-                                            selected = false,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                },
-                            )
-
-                            Spacer(Modifier.width(12.dp))
-
-                            val coroutineScope = rememberCoroutineScope()
-                            var buttonJob: Job? by remember { mutableStateOf(null) }
-                            ToolbarPrimaryButton(
-                                recording = viewModel.isRecording,
-                                onClick = {
-                                    if (buttonJob == null) {
-                                        buttonJob =
-                                            coroutineScope.launch {
-                                                viewModel.onPrimaryButtonTapped()
-                                                buttonJob = null
-                                            }
-                                    }
-                                },
-                                viewModel = viewModel,
-                                modifier = Modifier.height(40.dp),
-                            )
-                        }
+                        HorizontalPicker(viewModel = colorPickerViewModel)
                     }
+                }
 
-                    val palette = viewModel.state.palette
-                    val colorPickerViewModel =
-                        rememberViewModel(
-                            traceName = "SmallScreenCaptureRecordContent#colorPickerViewModel",
-                            key = palette,
-                        ) {
-                            when (palette) {
-                                Palette.Selfie -> cameraBackgroundPickerViewModelFactory.create()
-                                Palette.Markup -> markupColorPickerViewModelFactory.create()
-                                Palette.Invisible -> null
-                            }
-                        }
+                val detailsSurfaceVisible =
+                    visibilityTransition.targetState && viewModel.state.details != Details.Invisible
+                val detailsSurfaceAlpha by
+                    animateFloatAsState(
+                        targetValue = if (detailsSurfaceVisible) 1f else 0f,
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                    )
+                TransientSurface(
+                    transient = viewModel.isTransient,
+                    shape = RoundedCornerShape(28.dp),
+                    modifier =
+                        Modifier.fillBoundsInWindowIf(
+                                region = settingsBounds,
+                                condition = shouldFillBounds,
+                            )
+                            .graphicsLayer { alpha = detailsSurfaceAlpha }
+                            .padding(top = 4.dp),
+                ) {
+                    val shouldUseWideLayout =
+                        !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
+                            WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
+                        )
                     AnimatedContent(
-                        targetState = colorPickerViewModel,
+                        targetState = viewModel.state.details,
                         contentAlignment = Alignment.Center,
                         transitionSpec = {
                             fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
@@ -383,93 +413,35 @@ constructor(
                         },
                         modifier =
                             Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
-                    ) { colorPickerViewModel ->
-                        if (colorPickerViewModel == null) return@AnimatedContent
-                        TransientSurface(
-                            transient = viewModel.isTransient,
-                            shape = FloatingToolbarDefaults.ContainerShape,
-                            modifier =
-                                Modifier.fillBoundsInWindowIf(
-                                        region = paletteBounds,
-                                        condition = viewTreeObserver != null,
-                                    )
-                                    .padding(top = 4.dp),
-                        ) {
-                            HorizontalPicker(viewModel = colorPickerViewModel)
-                        }
-                    }
-
-                    val detailsSurfaceVisible =
-                        visibilityTransition.targetState &&
-                            viewModel.state.details != Details.Invisible
-                    val detailsSurfaceAlpha by
-                        animateFloatAsState(
-                            targetValue = if (detailsSurfaceVisible) 1f else 0f,
-                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                        )
-                    TransientSurface(
-                        transient = viewModel.isTransient,
-                        shape = RoundedCornerShape(28.dp),
-                        modifier =
-                            Modifier.fillBoundsInWindowIf(
-                                    region = settingsBounds,
-                                    condition = viewTreeObserver != null,
+                    ) { detailsPopup ->
+                        when (detailsPopup) {
+                            Details.Settings -> {
+                                RecordDetailsSettings(
+                                    shouldUseWideLayout = shouldUseWideLayout,
+                                    parametersViewModel =
+                                        viewModel.recordDetailsParametersViewModel,
+                                    targetViewModel = viewModel.recordDetailsTargetViewModel,
+                                    drawableLoaderViewModel = viewModel,
+                                    onAppSelectorClicked = { viewModel.showAppSelector() },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
-                                .graphicsLayer { alpha = detailsSurfaceAlpha }
-                                .padding(top = 4.dp),
-                    ) {
-                        val shouldUseWideLayout =
-                            !LocalWindowSizeClass.current.isHeightAtLeastBreakpoint(
-                                WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND
-                            )
-                        AnimatedContent(
-                            targetState = viewModel.state.details,
-                            contentAlignment = Alignment.Center,
-                            transitionSpec = {
-                                fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
-                                    fadeOut(motionScheme.defaultEffectsSpec()) using
-                                    SizeTransform(
-                                        sizeAnimationSpec = { _, _ ->
-                                            motionScheme.defaultSpatialSpec()
-                                        }
-                                    )
-                            },
-                            modifier =
-                                Modifier.widthIn(max = if (shouldUseWideLayout) 550.dp else 352.dp),
-                        ) { detailsPopup ->
-                            when (detailsPopup) {
-                                Details.Settings -> {
-                                    RecordDetailsSettings(
-                                        shouldUseWideLayout = shouldUseWideLayout,
-                                        parametersViewModel =
-                                            viewModel.recordDetailsParametersViewModel,
-                                        targetViewModel = viewModel.recordDetailsTargetViewModel,
-                                        drawableLoaderViewModel = viewModel,
-                                        onAppSelectorClicked = { viewModel.showAppSelector() },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                            }
 
-                                Details.AppSelector -> {
-                                    RecordDetailsAppSelector(
-                                        viewModel = viewModel.recordDetailsAppSelectorViewModel,
-                                        onBackPressed = { viewModel.showSettings() },
-                                        onTaskSelected = {
-                                            viewModel.recordDetailsTargetViewModel.selectTask(it)
-                                            viewModel.showSettings()
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
+                            Details.AppSelector -> {
+                                RecordDetailsAppSelector(
+                                    viewModel = viewModel.recordDetailsAppSelectorViewModel,
+                                    onBackPressed = { viewModel.showSettings() },
+                                    onTaskSelected = {
+                                        viewModel.recordDetailsTargetViewModel.selectTask(it)
+                                        viewModel.showSettings()
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
 
-                                Details.ColorSelector ->
-                                    RecordDetailsColorPicker(
-                                        viewModel = viewModel.recordDetailsColorPickerViewModel
-                                    )
-
-                                Details.Invisible -> {
-                                    /* do nothing */
-                                }
+                            Details.ColorSelector,
+                            Details.Invisible -> {
+                                /* do nothing */
                             }
                         }
                     }

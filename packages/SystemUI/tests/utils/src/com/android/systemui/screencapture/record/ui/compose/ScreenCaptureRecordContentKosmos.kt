@@ -18,6 +18,8 @@ package com.android.systemui.screencapture.record.ui.compose
 
 import androidx.compose.animation.core.Transition
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.screencapture.record.domain.interactor.screenCaptureRecordFeaturesInteractor
+import com.android.systemui.screencapture.record.smallscreen.ui.compose.LegacySmallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.smallscreen.ui.compose.SmallScreenCaptureRecordContent
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.cameraBackgroundPickerViewModelFactory
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.markupColorPickerViewModelFactory
@@ -28,6 +30,14 @@ fun Kosmos.screenCaptureRecordContent(transition: Transition<Boolean>): ScreenCa
     ScreenCaptureRecordContent(
         screenCaptureRecordViewModelFactory = screenCaptureRecordViewModelFactory,
         largeScreenCaptureContent = { error("not yet implemented") },
+        screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
+        legacySmallScreenCaptureRecordContent = {
+            LegacySmallScreenCaptureRecordContent(
+                window = null,
+                visibilityTransition = transition,
+                viewModelFactory = smallScreenCaptureRecordViewModelFactory,
+            )
+        },
         smallScreenCaptureRecordContent = {
             SmallScreenCaptureRecordContent(
                 window = null,
