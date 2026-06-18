@@ -38,8 +38,10 @@ import androidx.compose.ui.graphics.toAndroidRectF
 import androidx.core.graphics.toRegion
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTransformationInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.shared.model.ScreenRecordEvent
 import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingServiceInteractor
 import com.android.systemui.ui.geometry.coerceIn
@@ -65,6 +67,7 @@ constructor(
     private val screenRecordingServiceInteractor: ScreenRecordingServiceInteractor,
     cameraInteractor: ScreenRecordCameraInteractor,
     private val transformationInteractor: ScreenCaptureCameraTransformationInteractor,
+    private val screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
     private val uiEventLogger: UiEventLogger,
 ) : HydratedActivatable() {
 
@@ -186,6 +189,7 @@ constructor(
                 .onEach { transformationInteractor.isTransforming = it }
                 .pairwiseBy { wasTransforming, isTransforming ->
                     if (wasTransforming && !isTransforming) {
+                        screenCaptureCameraTooltipsInteractor.hideTooltip(CameraTooltip.Adjust)
                         if (screenRecordingServiceInteractor.status.value.isRecording) {
                             uiEventLogger.log(
                                 ScreenRecordEvent.SCREEN_RECORD_SURFACE_ADJUSTED_MID_RECORDING

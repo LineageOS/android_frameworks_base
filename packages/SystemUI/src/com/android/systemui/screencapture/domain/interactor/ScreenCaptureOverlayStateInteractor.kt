@@ -23,6 +23,7 @@ import com.android.systemui.screencapture.common.ScreenCaptureScope
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureMarkupInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordParametersInteractor
+import com.android.systemui.screencapture.record.shared.ScreenRecordingLogger
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -38,6 +39,7 @@ constructor(
     markupInteractor: ScreenCaptureMarkupInteractor,
     parametersInteractor: ScreenCaptureRecordParametersInteractor,
     cameraInteractor: ScreenRecordCameraInteractor,
+    private val screenRecordingLogger: ScreenRecordingLogger,
 ) {
 
     val isMarkupInUse: Flow<Boolean> = markupInteractor.enabled
@@ -52,7 +54,13 @@ constructor(
 
     val isVisible: Flow<Boolean> =
         combine(isMarkupInUse, isCameraInUse) { markupEnabled, cameraEnabled ->
-                markupEnabled || cameraEnabled
+                (markupEnabled || cameraEnabled).also { isOverlayVisible ->
+                    screenRecordingLogger.overlayVisibilityChanged(
+                        isMarkupVisible = markupEnabled,
+                        isCameraVisible = cameraEnabled,
+                        isOverlayVisible = isOverlayVisible,
+                    )
+                }
             }
             .stateInTraced(
                 "ScreenCaptureOverlayStateInteractor#isVisible",

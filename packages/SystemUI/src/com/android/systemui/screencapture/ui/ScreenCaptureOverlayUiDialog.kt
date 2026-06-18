@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip as CameraTooltipModel
 import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraTransformationViewModel
 import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraViewModel
 import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureOverlayUiDialogViewModel
@@ -84,6 +85,8 @@ constructor(
             cameraViewModelFactory = cameraViewModelFactory,
             cameraTransformationViewModelFactory = cameraTransformationViewModel,
             cameraTouchableRegion = cameraTouchableRegion,
+            tooltip = CameraTooltipModel.Invisible,
+            onDismissTooltip = {},
             modifier = Modifier.fillMaxSize(),
         )
     }

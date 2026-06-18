@@ -21,12 +21,14 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.screencapture.record.camera.data.repository.screenCaptureCameraTooltipsRepository
+import com.android.systemui.screencapture.record.shared.screenRecordingLogger
 
 val Kosmos.screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor by
     Kosmos.Fixture {
         ScreenCaptureCameraTooltipsInteractor(
             repository = screenCaptureCameraTooltipsRepository,
             prefsInteractor = sharedPreferencesInteractor,
+            logger = screenRecordingLogger,
             backgroundContext = testDispatcher,
             coroutineScope = applicationCoroutineScope,
         )

@@ -16,19 +16,20 @@
 
 package com.android.systemui.screencapture.record.camera.data.repository
 
-import com.android.systemui.screencapture.common.ScreenCaptureUiScope
+import com.android.systemui.screencapture.common.ScreenCaptureScope
 import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-@ScreenCaptureUiScope
+@ScreenCaptureScope
 class ScreenCaptureCameraTooltipsRepository @Inject constructor() {
     private val _tooltip = MutableStateFlow<CameraTooltip>(CameraTooltip.Invisible)
     val tooltip: StateFlow<CameraTooltip> = _tooltip.asStateFlow()
 
-    fun setTooltip(tooltip: CameraTooltip) {
-        _tooltip.value = tooltip
+    fun updateTooltip(update: (current: CameraTooltip) -> CameraTooltip) {
+        _tooltip.update(update)
     }
 }

@@ -55,7 +55,7 @@ class ScreenCaptureCameraTooltipsInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val tooltips by collectValues(underTest.tooltip)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.Adjust)
+            underTest.setTooltip(CameraTooltip.Adjust)
             assertThat(tooltips).contains(CameraTooltip.Adjust)
 
             assertThat(getBooleanFromPrefs(TOOLTIP_ADJUST_SHOWN, false)).isTrue()
@@ -72,7 +72,7 @@ class ScreenCaptureCameraTooltipsInteractorTest : SysuiTestCase() {
             prefs.edit().putBoolean(TOOLTIP_ADJUST_SHOWN, true).commit()
             val tooltips by collectValues(underTest.tooltip)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.Adjust)
+            underTest.setTooltip(CameraTooltip.Adjust)
 
             assertThat(tooltips).doesNotContain(CameraTooltip.Adjust)
             assertThat(tooltips.last()).isEqualTo(CameraTooltip.Invisible)
@@ -83,7 +83,7 @@ class ScreenCaptureCameraTooltipsInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val tooltips by collectValues(underTest.tooltip)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.ChangeShape)
+            underTest.setTooltip(CameraTooltip.ChangeShape)
             assertThat(tooltips).contains(CameraTooltip.ChangeShape)
             assertThat(getBooleanFromPrefs(TOOLTIP_CHANGE_SHAPE_SHOWN, false)).isTrue()
         }
@@ -93,14 +93,34 @@ class ScreenCaptureCameraTooltipsInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             val tooltips by collectValues(underTest.tooltip)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.Adjust)
+            underTest.setTooltip(CameraTooltip.Adjust)
             assertThat(tooltips.last()).isEqualTo(CameraTooltip.Adjust)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.Invisible)
+            underTest.setTooltip(CameraTooltip.Invisible)
             assertThat(tooltips.last()).isEqualTo(CameraTooltip.Invisible)
 
-            underTest.showTooltipIfNeeded(CameraTooltip.Adjust)
+            underTest.setTooltip(CameraTooltip.Adjust)
             assertThat(tooltips.last()).isEqualTo(CameraTooltip.Invisible)
+        }
+
+    @Test
+    fun hideTooltip_hidesCorrespondingTooltip() =
+        kosmos.runTest {
+            val tooltips by collectValues(underTest.tooltip)
+
+            underTest.setTooltip(CameraTooltip.Adjust)
+            underTest.hideTooltip(CameraTooltip.Adjust)
+            assertThat(tooltips.last()).isEqualTo(CameraTooltip.Invisible)
+        }
+
+    @Test
+    fun hideTooltip_notHidesAnotherTooltip() =
+        kosmos.runTest {
+            val tooltips by collectValues(underTest.tooltip)
+
+            underTest.setTooltip(CameraTooltip.Adjust)
+            underTest.hideTooltip(CameraTooltip.ChangeShape)
+            assertThat(tooltips.last()).isEqualTo(CameraTooltip.Adjust)
         }
 
     private suspend fun Kosmos.getBooleanFromPrefs(key: String, default: Boolean): Boolean {

@@ -22,9 +22,10 @@ import androidx.core.content.edit
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.domain.interactor.SharedPreferencesInteractor
 import com.android.systemui.screencapture.common.ScreenCapture
-import com.android.systemui.screencapture.common.ScreenCaptureUiScope
+import com.android.systemui.screencapture.common.ScreenCaptureScope
 import com.android.systemui.screencapture.record.camera.data.repository.ScreenCaptureCameraTooltipsRepository
 import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
+import com.android.systemui.screencapture.record.shared.ScreenRecordingLogger
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
@@ -39,19 +41,20 @@ private const val FILE_NAME = "screen_capture_prefs"
 private const val TOOLTIP_ADJUST_SHOWN = "tooltip_adjust_shown"
 private const val TOOLTIP_CHANGE_SHAPE_SHOWN = "tooltip_change_shape_shown"
 
-@ScreenCaptureUiScope
+@ScreenCaptureScope
 class ScreenCaptureCameraTooltipsInteractor
 @Inject
 constructor(
     private val repository: ScreenCaptureCameraTooltipsRepository,
     prefsInteractor: SharedPreferencesInteractor,
+    private val logger: ScreenRecordingLogger,
     @param:Background private val backgroundContext: CoroutineContext,
     @param:ScreenCapture private val coroutineScope: CoroutineScope,
 ) {
 
     val tooltip: StateFlow<CameraTooltip> =
         combine(
-                repository.tooltip,
+                repository.tooltip.onEach { logger.cameraTooltipRequested(it) },
                 prefsInteractor
                     .sharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
                     .flowOn(backgroundContext),
@@ -76,8 +79,15 @@ constructor(
             }
             .stateIn(coroutineScope, SharingStarted.WhileSubscribed(), CameraTooltip.Invisible)
 
-    fun showTooltipIfNeeded(tooltip: CameraTooltip) {
-        repository.setTooltip(tooltip)
+    fun setTooltip(tooltip: CameraTooltip) {
+        repository.updateTooltip { tooltip }
+    }
+
+    /** Hides the [tooltip] if it's now visible */
+    fun hideTooltip(tooltip: CameraTooltip) {
+        repository.updateTooltip { currentTooltip ->
+            currentTooltip.takeIf { it != tooltip } ?: CameraTooltip.Invisible
+        }
     }
 
     private suspend fun SharedPreferences.getBooleanInBackground(key: String): Boolean =
@@ -93,5 +103,6 @@ constructor(
         withContext(backgroundContext) {
             with(prefs) { edit(commit = true) { putBoolean(key, true) } }
         }
+        logger.cameraTooltipShown(tooltip)
     }
 }

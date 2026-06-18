@@ -89,6 +89,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.PlatformIconButton
 import com.android.compose.modifiers.animatedBackground
@@ -105,6 +106,7 @@ import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
 import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.camera.domain.model.CameraBackground
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraTransformationViewModel
 import com.android.systemui.screencapture.record.camera.ui.viewmodel.ScreenCaptureCameraViewModel
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
@@ -121,6 +123,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val toolbarHeight = 64.dp
+
+private const val zIndexLow = 1f
+private const val zIndexNormal = 2f
+private const val zIndexHigh = 3f
 
 @ScreenCaptureUiScope
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -168,22 +174,36 @@ constructor(
             modifier =
                 Modifier.dim(
                     isVisible =
-                        visibilityTransition.targetState.shouldShowToolbar &&
-                            viewModel.shouldShowDim,
+                        with(visibilityTransition.currentState) {
+                            shouldShowToolbar && !shouldShowOverlay
+                        },
                     region = dimBounds,
                     onClick = { viewModel.dismiss() },
                 ),
         ) {
             if (visibilityTransition.currentState.shouldShowOverlay) {
+                val isTooltipVisible = viewModel.tooltip is CameraTooltip.Visible
                 ScreenCaptureOverlayUi(
                     cameraViewModelFactory = cameraViewModelFactory,
                     cameraTransformationViewModelFactory = cameraTransformationViewModelFactory,
                     cameraTouchableRegion = cameraBounds,
-                    modifier = Modifier.fillMaxSize(),
+                    tooltip = viewModel.tooltip,
+                    onDismissTooltip = { viewModel.setTooltip(CameraTooltip.Invisible) },
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .dim(
+                                isVisible = isTooltipVisible,
+                                region = dimBounds,
+                                onClick = {
+                                    /* do nothing. Only a corresponding action can dismiss a tooltip */
+                                },
+                            )
+                            .zIndex(if (isTooltipVisible) zIndexHigh else zIndexLow),
                 )
             } else {
                 SideEffect { cameraBounds.setEmpty() }
             }
+
             Toolbar(
                 viewModel = viewModel,
                 toolbarBounds = toolbarBounds,
@@ -197,7 +217,8 @@ constructor(
                                 WindowInsetsSides.Top + WindowInsetsSides.Horizontal
                             )
                         )
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .zIndex(zIndexNormal),
             )
         }
     }
@@ -232,8 +253,9 @@ constructor(
                     targetOffsetY = { -toolbarYAnimationOffset },
                     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 ),
+            modifier = modifier,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TransientSurface(
                     transient = viewModel.isTransient,
                     shape = FloatingToolbarDefaults.ContainerShape,

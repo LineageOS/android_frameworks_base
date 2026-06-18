@@ -28,8 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,44 +39,56 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon as IconModel
+import com.android.systemui.common.shared.model.Text as TextModel
 import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
 
 @Composable
 fun TooltipScope.CameraTooltip(
     icon: IconModel,
-    title: String,
-    message: String,
+    title: TextModel,
+    message: TextModel,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PlainTooltip(
-        containerColor = MaterialTheme.colorScheme.surfaceBright,
+    RichTooltip(
+        colors =
+            TooltipDefaults.richTooltipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright
+            ),
+        shape = RoundedCornerShape(28.dp),
         shadowElevation = 2.dp,
+        caretShape = TooltipDefaults.caretShape(),
         modifier = modifier,
     ) {
         Row(
-            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
         ) {
-            Icon(
-                icon = icon,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier =
                     Modifier.size(56.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             shape = RoundedCornerShape(16.dp),
                         ),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ) {
+                Icon(icon = icon, modifier = Modifier.size(28.dp))
+            }
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
                 Text(
-                    text = title,
+                    text = title.load() ?: "",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = message,
+                    text = message.load() ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

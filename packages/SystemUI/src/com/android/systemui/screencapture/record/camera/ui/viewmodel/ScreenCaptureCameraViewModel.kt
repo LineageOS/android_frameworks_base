@@ -23,8 +23,10 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import com.android.app.tracing.coroutines.flow.collectTraced
 import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenCaptureCameraTooltipsInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.ScreenRecordCameraSurfaceInteractor
+import com.android.systemui.screencapture.record.camera.domain.model.CameraTooltip
 import com.android.systemui.screencapture.record.camera.shared.model.CameraState
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -40,6 +42,7 @@ class ScreenCaptureCameraViewModel
 constructor(
     private val screenRecordCameraSurfaceInteractor: ScreenRecordCameraSurfaceInteractor,
     private val screenRecordCameraInteractor: ScreenRecordCameraInteractor,
+    private val screenCaptureCameraTooltipsInteractor: ScreenCaptureCameraTooltipsInteractor,
 ) : HydratedActivatable() {
 
     private val taps = Channel<Unit>()
@@ -90,6 +93,7 @@ constructor(
     }
 
     fun onSurfaceClicked() {
+        screenCaptureCameraTooltipsInteractor.hideTooltip(CameraTooltip.ChangeShape)
         taps.trySend(Unit)
     }
 
