@@ -75,7 +75,7 @@ public final class ExpressionEvaluator {
         }
     }
 
-    @NonNull
+    @Nullable
     private static Feature evaluateInternal(
             @NonNull Expression expression, @NonNull SparseArray<Feature> features, int depth) {
         if (depth > MAX_DEPTH) {
@@ -131,22 +131,16 @@ public final class ExpressionEvaluator {
         return currentValue;
     }
 
-    @NonNull
+    @Nullable
     private static Feature resolve(
             @NonNull Operand operand, @NonNull SparseArray<Feature> features, int depth) {
         return switch (operand.getType()) {
             case Operand.TYPE_CONSTANT -> Objects.requireNonNull(operand.getConstant());
-            case Operand.TYPE_KEY -> {
-                // TODO(b/503383569): Support other key sources like global constants (e.g. e)
-                // or keys of FeatureSpec.
-                Feature feature = features.get(operand.getKey());
-                yield feature != null ? feature : FeatureMath.EMPTY_DOUBLE;
-            }
-            case Operand.TYPE_EXPRESSION -> {
-                Feature feature = evaluateInternal(
-                        Objects.requireNonNull(operand.getExpression()), features, depth + 1);
-                yield feature != null ? feature : FeatureMath.EMPTY_DOUBLE;
-            }
+            // TODO(b/503383569): Support other key sources like global constants (e.g. e)
+            // or keys of FeatureSpec.
+            case Operand.TYPE_KEY -> features.get(operand.getKey());
+            case Operand.TYPE_EXPRESSION -> evaluateInternal(
+                    Objects.requireNonNull(operand.getExpression()), features, depth + 1);
             default -> throw new IllegalArgumentException(
                     "Unknown operand type: " + operand.getType());
         };

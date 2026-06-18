@@ -17,10 +17,15 @@
 package com.android.server.people.prediction.expression;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.people.Feature;
 import android.app.people.Operator;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.DoubleUnaryOperator;
+import java.util.function.LongUnaryOperator;
 
 /**
  * Mathematical and logical operations on {@link Feature} objects.
@@ -35,27 +40,47 @@ public final class FeatureMath {
             Feature.KIND_DOUBLE
     };
 
-    @NonNull public static final Feature EMPTY_BOOLEAN = Feature.booleanFeature(List.of());
-    @NonNull public static final Feature EMPTY_LONG = Feature.longFeature(List.of());
-    @NonNull public static final Feature EMPTY_DOUBLE = Feature.doubleFeature(List.of());
 
     private FeatureMath() {}
 
     /** Applies a unary operator to a feature. */
-    @NonNull
-    public static Feature applyUnary(@NonNull Operator operator, @NonNull Feature feature) {
+    @Nullable
+    public static Feature applyUnary(@NonNull Operator operator, @Nullable Feature feature) {
         @Operator.Type int opType = operator.getType();
         return switch (opType) {
             case Operator.IDENTITY -> feature;
+            case Operator.ABS -> mapElementWise(
+                    feature, /* doubleOp= */ Math::abs, /* longOp= */ Math::abs);
+            case Operator.SGN -> mapElementWise(
+                    feature,
+                    /* doubleOp= */ Math::signum,
+                    /* longOp= */ x -> x > 0 ? 1L : (x < 0 ? -1L : 0L));
+            case Operator.RELU -> mapElementWise(
+                    feature,
+                    /* doubleOp= */ x -> Math.max(0.0, x),
+                    /* longOp= */ x -> Math.max(0L, x));
+            case Operator.SIGMOID -> mapElementWise(
+                    feature,
+                    /* doubleOp= */ x -> 1.0 / (1.0 + Math.exp(-x)),
+                    /* longOp= */ null);
+            case Operator.LOGIT -> mapElementWise(
+                    feature,
+                    /* doubleOp= */ x -> Math.log(x / (1.0 - x)),
+                    /* longOp= */ null);
+            case Operator.NOT -> not(feature);
+            case Operator.COUNT -> count(feature);
+            case Operator.SORT -> sort(feature);
+            case Operator.PRESENT -> present(feature);
+            case Operator.ABSENT -> absent(feature);
             default -> throw new UnsupportedOperationException(
                     "Operator not implemented: " + opType);
         };
     }
 
     /** Applies a binary operator to two features. */
-    @NonNull
+    @Nullable
     public static Feature applyBinary(
-            @NonNull Operator operator, @NonNull Feature lhs, @NonNull Feature rhs) {
+            @NonNull Operator operator, @Nullable Feature lhs, @Nullable Feature rhs) {
         @Operator.Type int opType = operator.getType();
         return switch (opType) {
             case Operator.SUB -> sub(lhs, rhs);
@@ -64,19 +89,25 @@ public final class FeatureMath {
         };
     }
 
-    /** Applies a list operator to a first feature and a list of remaining features. */
-    @NonNull
+    /** Applies a list operator to a list of features. */
+    @Nullable
     public static Feature applyList(
             @NonNull Operator operator, @NonNull List<Feature> operands) {
-        if (operands.isEmpty()) {
-            throw new IllegalArgumentException("List operator requires at least one operand");
+        List<Feature> nonNullOperands = new ArrayList<>(operands.size());
+        for (Feature f : operands) {
+            if (f != null) {
+                nonNullOperands.add(f);
+            }
         }
-        if (operands.size() == 1 && !operator.reduce()) {
-            return operands.get(0);
+        if (nonNullOperands.isEmpty()) {
+            return null;
+        }
+        if (nonNullOperands.size() == 1 && !operator.reduce()) {
+            return nonNullOperands.get(0);
         }
         @Operator.Type int opType = operator.getType();
         return switch (opType) {
-            case Operator.SUM -> sum(operands, operator.reduce());
+            case Operator.SUM -> sum(nonNullOperands, operator.reduce());
             default -> throw new UnsupportedOperationException(
                     "Operator not implemented: " + opType);
         };
@@ -84,8 +115,11 @@ public final class FeatureMath {
 
     // --- Binary Implementations ---
 
-    @NonNull
-    private static Feature sub(@NonNull Feature lhs, @NonNull Feature rhs) {
+    @Nullable
+    private static Feature sub(@Nullable Feature lhs, @Nullable Feature rhs) {
+        if (lhs == null || rhs == null) {
+            return null;
+        }
         @Feature.Kind int lhsKind = lhs.getKind();
         @Feature.Kind int rhsKind = rhs.getKind();
         int lhsSize = getFeatureSize(lhs);
@@ -207,6 +241,15 @@ public final class FeatureMath {
 
     // --- Helpers ---
 
+    private static void assertNumericFeatureKind(int kind, @NonNull String opName) {
+        if (kind != Feature.KIND_DOUBLE
+                && kind != Feature.KIND_LONG
+                && kind != Feature.KIND_BOOLEAN) {
+            throw new IllegalArgumentException(
+                    "Unsupported kind for " + opName + ": " + kind);
+        }
+    }
+
     private static int getFeatureSize(@NonNull Feature feature) {
         return switch (feature.getKind()) {
             case Feature.KIND_BOOLEAN -> feature.getBooleanValues().size();
@@ -253,6 +296,124 @@ public final class FeatureMath {
             }
         }
         return -1;
+    }
+
+    // --- Unary Helper Implementations ---
+
+    @Nullable
+    private static Feature mapElementWise(
+            @Nullable Feature feature,
+            @NonNull DoubleUnaryOperator doubleOp,
+            @Nullable LongUnaryOperator longOp) {
+        if (feature == null) {
+            return null;
+        }
+        @Feature.Kind int kind = feature.getKind();
+        assertNumericFeatureKind(kind, "element-wise mapping");
+        int size = getFeatureSize(feature);
+        if (size == 0) {
+            return feature;
+        }
+
+        if (longOp == null || kind == Feature.KIND_DOUBLE) {
+            double[] result = new double[size];
+            for (int i = 0; i < size; i++) {
+                result[i] = doubleOp.applyAsDouble(getDoubleValue(feature, i));
+            }
+            return Feature.doubleFeature(result);
+        }
+
+        if (kind == Feature.KIND_LONG || kind == Feature.KIND_BOOLEAN) {
+            long[] result = new long[size];
+            for (int i = 0; i < size; i++) {
+                result[i] = longOp.applyAsLong(getLongValue(feature, i));
+            }
+            return Feature.longFeature(result);
+        }
+
+        throw new IllegalArgumentException(
+                "Unsupported kind for element-wise mapping: " + kind);
+    }
+
+    @Nullable
+    private static Feature not(@Nullable Feature feature) {
+        if (feature == null) {
+            return null;
+        }
+        @Feature.Kind int kind = feature.getKind();
+        int size = getFeatureSize(feature);
+        if (kind != Feature.KIND_BOOLEAN) {
+            throw new IllegalArgumentException(
+                    "NOT operator only supports BOOLEAN features, got: " + kind);
+        }
+        if (size == 0) {
+            return feature;
+        }
+        boolean[] result = new boolean[size];
+        for (int i = 0; i < size; i++) {
+            result[i] = !feature.getBooleanValues().get(i);
+        }
+        return Feature.booleanFeature(result);
+    }
+
+    @NonNull
+    private static Feature count(@Nullable Feature feature) {
+        return Feature.longFeature(feature == null ? 0 : getFeatureSize(feature));
+    }
+
+    @Nullable
+    private static Feature sort(@Nullable Feature feature) {
+        if (feature == null) {
+            return null;
+        }
+        @Feature.Kind int kind = feature.getKind();
+        assertNumericFeatureKind(kind, "SORT");
+        int size = getFeatureSize(feature);
+        if (size <= 1) {
+            return feature;
+        }
+        return switch (kind) {
+            case Feature.KIND_DOUBLE -> {
+                double[] values = new double[size];
+                for (int i = 0; i < size; i++) {
+                    values[i] = feature.getDoubleValues().get(i);
+                }
+                Arrays.sort(values);
+                yield Feature.doubleFeature(values);
+            }
+            case Feature.KIND_LONG -> {
+                long[] values = new long[size];
+                for (int i = 0; i < size; i++) {
+                    values[i] = feature.getLongValues().get(i);
+                }
+                Arrays.sort(values);
+                yield Feature.longFeature(values);
+            }
+            case Feature.KIND_BOOLEAN -> {
+                int falseCount = 0;
+                for (int i = 0; i < size; i++) {
+                    if (!feature.getBooleanValues().get(i)) {
+                        falseCount++;
+                    }
+                }
+                boolean[] result = new boolean[size];
+                for (int i = falseCount; i < size; i++) {
+                    result[i] = true;
+                }
+                yield Feature.booleanFeature(result);
+            }
+            default -> throw new IllegalArgumentException("Unsupported kind for SORT: " + kind);
+        };
+    }
+
+    @NonNull
+    private static Feature present(@Nullable Feature feature) {
+        return Feature.booleanFeature(feature != null && getFeatureSize(feature) > 0);
+    }
+
+    @NonNull
+    private static Feature absent(@Nullable Feature feature) {
+        return Feature.booleanFeature(feature == null || getFeatureSize(feature) == 0);
     }
 
 }
