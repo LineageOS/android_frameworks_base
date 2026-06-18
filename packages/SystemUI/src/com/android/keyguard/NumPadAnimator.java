@@ -15,8 +15,6 @@
  */
 package com.android.keyguard;
 
-import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
-
 import static com.android.keyguard.NumPadAnimatableKt.DISABLED_BACKGROUND_ALPHA;
 import static com.android.keyguard.NumPadAnimatableKt.DISABLED_FOREGROUND_ALPHA;
 import static com.android.systemui.bouncer.shared.constants.KeyguardBouncerConstants.ColorId.NUM_PAD_BACKGROUND;
@@ -117,11 +115,9 @@ class NumPadAnimator {
         int bottom = mHeight - difference / 2;
         mBackground.setBounds(left, top, right, bottom);
 
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            float fgAlpha = progress * (isEnabled ? 1f : DISABLED_FOREGROUND_ALPHA);
-            float bgAlpha = progress * (isEnabled ? 1f : DISABLED_BACKGROUND_ALPHA);
-            mAnimatable.setAlpha(fgAlpha, bgAlpha);
-        }
+        float fgAlpha = progress * (isEnabled ? 1f : DISABLED_FOREGROUND_ALPHA);
+        float bgAlpha = progress * (isEnabled ? 1f : DISABLED_BACKGROUND_ALPHA);
+        mAnimatable.setAlpha(fgAlpha, bgAlpha);
     }
 
     public void enable() {
@@ -282,17 +278,13 @@ class NumPadAnimator {
 
         mEnableAnimator = ValueAnimator.ofFloat(0f, 1f);
         mEnableAnimator.setInterpolator(Animation.enableInterpolator);
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            mEnableAnimator.addUpdateListener(this::setEnabledAlpha);
-            mEnableAnimator.addListener(mHardwareLayerResetListener);
-        }
+        mEnableAnimator.addUpdateListener(this::setEnabledAlpha);
+        mEnableAnimator.addListener(mHardwareLayerResetListener);
 
         mDisableAnimator = ValueAnimator.ofFloat(1f, 0f);
         mDisableAnimator.setInterpolator(Animation.disableInterpolator);
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            mDisableAnimator.addUpdateListener(this::setEnabledAlpha);
-            mDisableAnimator.addListener(mHardwareLayerResetListener);
-        }
+        mDisableAnimator.addUpdateListener(this::setEnabledAlpha);
+        mDisableAnimator.addListener(mHardwareLayerResetListener);
     }
 
     private void setEnabledAlpha(ValueAnimator animator) {

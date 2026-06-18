@@ -16,8 +16,6 @@
 
 package com.android.keyguard;
 
-import static android.security.Flags.lockscreenTimeoutDeactivatePinPad;
-
 import static com.android.keyguard.KeyguardSecurityView.PROMPT_REASON_ADAPTIVE_AUTH_REQUEST;
 import static com.android.keyguard.KeyguardSecurityView.PROMPT_REASON_DEVICE_ADMIN;
 import static com.android.keyguard.KeyguardSecurityView.PROMPT_REASON_NONE;
@@ -83,11 +81,7 @@ public abstract class KeyguardPinBasedInputView extends KeyguardAbsKeyInputView 
     @Override
     protected void setPasswordEntryEnabled(boolean enabled) {
         mPasswordEntry.setEnabled(enabled);
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            setNumPadButtonsEnabled(enabled);
-        } else {
-            mOkButton.setEnabled(enabled);
-        }
+        setNumPadButtonsEnabled(enabled);
         if (enabled && !mPasswordEntry.hasFocus()) {
             mPasswordEntry.requestFocus();
         }
@@ -96,11 +90,7 @@ public abstract class KeyguardPinBasedInputView extends KeyguardAbsKeyInputView 
     @Override
     protected void setPasswordEntryInputEnabled(boolean enabled) {
         mPasswordEntry.setEnabled(enabled);
-        if (lockscreenTimeoutDeactivatePinPad()) {
-            setNumPadButtonsEnabled(enabled);
-        } else {
-            mOkButton.setEnabled(enabled);
-        }
+        setNumPadButtonsEnabled(enabled);
         if (enabled) {
             mPasswordEntry.requestFocus();
         }

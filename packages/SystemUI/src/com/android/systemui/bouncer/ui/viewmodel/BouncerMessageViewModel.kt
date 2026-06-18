@@ -17,7 +17,6 @@
 package com.android.systemui.bouncer.ui.viewmodel
 
 import android.content.Context
-import android.security.Flags.lockscreenLargerTimeoutTimeUnits
 import android.security.Flags.secureLockDevice
 import android.security.Flags.secureLockDeviceFlexiglass
 import android.util.PluralsMessageFormatter
@@ -425,10 +424,7 @@ constructor(
                             isSecureLockDeviceEnabled,
                             isDuplicate) ->
                         authenticationInteractor.lockoutEndTime?.let {
-                            if (
-                                !lockscreenLargerTimeoutTimeUnits() ||
-                                    it < clock.elapsedRealtime().milliseconds
-                            ) {
+                            if (it < clock.elapsedRealtime().milliseconds) {
                                 // Skip setting the message only when there is an active lockout,
                                 // since the countdown job should be handling it.
                                 return@let
@@ -549,11 +545,7 @@ constructor(
     private fun remainingLockoutSeconds(): Long {
         val endTime = authenticationInteractor.lockoutEndTime?.inWholeMilliseconds ?: 0
         val remainingMs = max(0, endTime - clock.elapsedRealtime())
-        return if (lockscreenLargerTimeoutTimeUnits()) {
-            (remainingMs + 999L) / 1000L
-        } else {
-            ceil(remainingMs / 1000f).toLong()
-        }
+        return (remainingMs + 999L) / 1000L
     }
 
     private fun Int.toPluralString(formatterArgs: Map<String, Any>): String =

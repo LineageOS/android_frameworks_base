@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.UserHandle
-import android.security.Flags.lockscreenIndicateDuplicateGuesses
 import android.security.Flags.secureLockDevice
 import android.security.Flags.userLockscreenKnowledgeFactorChangedBroadcast
 import android.text.ShowSecretsSetting
@@ -408,7 +407,7 @@ constructor(
             return@withContext AuthenticationResultModel(
                 isSuccessful = response.isMatched,
                 lockoutDuration = response.timeout.toKotlinDuration(),
-                isDuplicate = lockscreenIndicateDuplicateGuesses() && response.isCredAlreadyTried,
+                isDuplicate = response.isCredAlreadyTried,
                 userId = userIdForAuth,
             )
         }

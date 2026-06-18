@@ -17,9 +17,6 @@
 package com.android.systemui.authentication.domain.interactor
 
 import android.app.admin.DevicePolicyManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
-import android.security.Flags.FLAG_LOCKSCREEN_INDICATE_DUPLICATE_GUESSES
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.latencyTracker
@@ -659,27 +656,6 @@ class AuthenticationInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_LOCKSCREEN_INDICATE_DUPLICATE_GUESSES)
-    fun authenticate_withTooShortPassword_doesNotClearDuplicateStateWithFlagOff() =
-        kosmos.runTest {
-            val isDuplicateAttempt by collectLastValue(underTest.isDuplicateAttempt)
-
-            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(Password)
-            assertFailed(underTest.authenticate(listOf(9, 8, 7, 6, 5, 4)))
-            assertFailed(underTest.authenticate(listOf(9, 8, 7, 6, 5, 4)))
-            assertThat(isDuplicateAttempt).isTrue()
-
-            val tooShortPassword = buildList {
-                repeat(kosmos.fakeAuthenticationRepository.minPasswordLength - 1) { time ->
-                    add("$time")
-                }
-            }
-            assertSkipped(underTest.authenticate(tooShortPassword), assertNoResultEvents = false)
-            assertThat(isDuplicateAttempt).isTrue()
-        }
-
-    @Test
-    @EnableFlags(FLAG_LOCKSCREEN_INDICATE_DUPLICATE_GUESSES)
     fun authenticate_withTooShortPassword_clearsDuplicateState() =
         kosmos.runTest {
             val isDuplicateAttempt by collectLastValue(underTest.isDuplicateAttempt)
