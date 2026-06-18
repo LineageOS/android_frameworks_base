@@ -127,13 +127,20 @@ public abstract class ProcessRecordInternal {
      * An observer interface for {@link ProcessRecordInternal} to notify about changes
      * to component-related states like services, receivers, and activities.
      */
-    public interface StartedServiceObserver {
+    public interface ComponentStateObserver {
         /**
          * Called when mHasStartedServices changes.
          *
          * @param hasStartedServices The new mHasStartedServices value.
          */
         void onHasStartedServicesChanged(boolean hasStartedServices);
+
+        /**
+         * Called when the process has activities.
+         *
+         * @param hasActivities True if the process has activities.
+         */
+        void onHasActivitiesChanged(boolean hasActivities);
     }
 
     /** Retrieves the last reported PSS (Proportional Set Size) for this process. */
@@ -395,7 +402,7 @@ public abstract class ProcessRecordInternal {
 
 
     private Observer mObserver;
-    private StartedServiceObserver mStartedServiceObserver;
+    private ComponentStateObserver mComponentStateObserver;
 
     // The ActivityManagerService object, which can only be used as a lock object.
     private final Object mServiceLock;
@@ -855,9 +862,9 @@ public abstract class ProcessRecordInternal {
     }
 
     /** Initializes the observers. */
-    public void init(Observer observer, StartedServiceObserver startedServiceObserver) {
+    public void init(Observer observer, ComponentStateObserver componentStateObserver) {
         mObserver = observer;
-        mStartedServiceObserver = startedServiceObserver;
+        mComponentStateObserver = componentStateObserver;
     }
 
     @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
@@ -1221,7 +1228,7 @@ public abstract class ProcessRecordInternal {
     @GuardedBy("mProcLock")
     void setHasStartedServices(boolean hasStartedServices) {
         mHasStartedServices = hasStartedServices;
-        mStartedServiceObserver.onHasStartedServicesChanged(mHasStartedServices);
+        mComponentStateObserver.onHasStartedServicesChanged(mHasStartedServices);
     }
 
     @GuardedBy("mProcLock")
@@ -1438,7 +1445,10 @@ public abstract class ProcessRecordInternal {
 
     @GuardedBy("mServiceLock")
     void setHasActivities(boolean hasActivities) {
-        mHasActivities = hasActivities;
+        if (mHasActivities != hasActivities) {
+            mHasActivities = hasActivities;
+            mComponentStateObserver.onHasActivitiesChanged(hasActivities);
+        }
     }
 
     @GuardedBy("mServiceLock")

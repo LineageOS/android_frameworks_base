@@ -30,9 +30,12 @@ public class ProcessRecordInternalTest {
     private static final String TEST_PROCESS_NAME = "test.process";
     private static final String TEST_PACKAGE_NAME = "test.package";
 
+    private final Object mServiceLock = new Object();
+    private final Object mProcLock = new Object();
+
     ProcessRecordInternal createDefaultProcessRecordInternal() {
-        return new ProcessRecordInternal(TEST_PROCESS_NAME, Process.myUid(), new Object(),
-                new Object()) {
+        return new ProcessRecordInternal(TEST_PROCESS_NAME, Process.myUid(), mServiceLock,
+                mProcLock) {
             @Override
             public long getLastPss() {
                 return 0;
@@ -165,5 +168,40 @@ public class ProcessRecordInternalTest {
 
         pr.setToastActive(false);
         assertThat(pr.isToastActive()).isFalse();
+    }
+
+    @Test
+    public void setHasActivities_notifiesObserver() {
+        ProcessRecordInternal pr = createDefaultProcessRecordInternal();
+        final boolean[] callbackCalled = {false};
+        final boolean[] callbackValue = {false};
+
+        ProcessRecordInternal.ComponentStateObserver observer =
+                new ProcessRecordInternal.ComponentStateObserver() {
+                    @Override
+                    public void onHasStartedServicesChanged(boolean hasStartedServices) {
+                    }
+
+                    @Override
+                    public void onHasActivitiesChanged(boolean hasActivities) {
+                        callbackCalled[0] = true;
+                        callbackValue[0] = hasActivities;
+                    }
+                };
+
+        pr.init(null, observer);
+
+        synchronized (mServiceLock) {
+            pr.setHasActivities(true);
+        }
+        assertThat(callbackCalled[0]).isTrue();
+        assertThat(callbackValue[0]).isTrue();
+
+        callbackCalled[0] = false;
+        synchronized (mServiceLock) {
+            pr.setHasActivities(false);
+        }
+        assertThat(callbackCalled[0]).isTrue();
+        assertThat(callbackValue[0]).isFalse();
     }
 }
