@@ -18,6 +18,7 @@ package android.graphics;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -26,6 +27,8 @@ import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
+
+import com.android.graphics.hwui.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -279,6 +282,20 @@ public class BitmapTest {
         assertTrue(hardwareBitmap.isPremultiplied());
         assertFalse(hardwareBitmap.isMutable());
         assertEquals(ColorSpace.get(ColorSpace.Named.DISPLAY_P3), hardwareBitmap.getColorSpace());
+    }
+
+    @Test
+    @DisabledOnRavenwood(blockedBy = HardwareBuffer.class)
+    public void testWrapHardwareBufferDensity() {
+        GraphicBuffer buffer = GraphicBuffer.create(10, 10, PixelFormat.RGBA_8888, GRAPHICS_USAGE);
+        Bitmap hardwareBitmap =
+                Bitmap.wrapHardwareBuffer(HardwareBuffer.createFromGraphicBuffer(buffer), null);
+        if (Flags.wrapHardwareBufferNoDensity()) {
+            assertEquals(Bitmap.DENSITY_NONE, hardwareBitmap.getDensity());
+        } else {
+            assertNotEquals(Bitmap.DENSITY_NONE, hardwareBitmap.getDensity());
+            assertEquals(Bitmap.getDefaultDensity(), hardwareBitmap.getDensity());
+        }
     }
 
     @Test

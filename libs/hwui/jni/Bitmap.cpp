@@ -53,6 +53,8 @@
 
 static jclass   gBitmap_class;
 
+namespace hwui_flags = com::android::graphics::hwui::flags;
+
 namespace android {
 
 jobject Gainmap_extractFromBitmap(JNIEnv* env, const Bitmap& bitmap);
@@ -1363,7 +1365,12 @@ static jobject Bitmap_wrapHardwareBufferBitmap(JNIEnv* env, jobject, jobject har
         ALOGW("failed to create hardware bitmap from hardware buffer");
         return NULL;
     }
-    return bitmap::createBitmap(env, bitmap.release(), getPremulBitmapCreateFlags(false));
+    int density = -1;
+    if (hwui_flags::wrap_hardware_buffer_no_density()) {
+        density = 0;
+    }
+    return bitmap::createBitmap(env, bitmap.release(), getPremulBitmapCreateFlags(false), nullptr,
+                                nullptr, density);
 #else
     return NULL;
 #endif
