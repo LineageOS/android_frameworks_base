@@ -27,6 +27,7 @@ import com.android.systemui.screenshot.ImageCapture;
 import com.android.systemui.screenshot.ImageCaptureImpl;
 import com.android.systemui.screenshot.InteractiveScreenshotHandler;
 import com.android.systemui.screenshot.ScreenshotController;
+import com.android.systemui.screenshot.ScreenshotListener;
 import com.android.systemui.screenshot.ScreenshotSoundController;
 import com.android.systemui.screenshot.ScreenshotSoundControllerImpl;
 import com.android.systemui.screenshot.ScreenshotSoundProvider;
@@ -41,6 +42,7 @@ import com.android.systemui.screenshot.policy.ScreenshotPolicyModule;
 import com.android.systemui.screenshot.proxy.ScreenshotProxyModule;
 
 import dagger.Binds;
+import dagger.BindsOptionalOf;
 import dagger.Module;
 import dagger.Provides;
 import dagger.multibindings.ClassKey;
@@ -97,4 +99,7 @@ public abstract class ScreenshotModule {
     static ScreenshotHelper provideScreenshotHelper(Context context) {
         return new ScreenshotHelper(context);
     }
+
+    @BindsOptionalOf
+    abstract ScreenshotListener bindsOptionalScreenshotListener();
 }

@@ -624,6 +624,13 @@ flag {
 }
 
 flag {
+    name: "enable_screenshot_listener"
+    namespace: "globalintl"
+    description: "Enables screenshot listener for screenshot generation"
+    bug: "521697948"
+}
+
+flag {
     name: "enable_suggested_device_ui"
     namespace: "systemui"
     description: "Enables the UI for the suggested devices feature."
