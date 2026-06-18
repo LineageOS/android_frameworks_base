@@ -24,7 +24,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
-import android.os.Bundle;
+import android.os.Parcel;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.Token;
 
@@ -41,13 +41,9 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public final class RecentViewHint extends ContextHint {
-    private static final String KEY_CAPTURED_TEXTS = "key_captured_texts";
-    private static final String KEY_LOCUS_ID = "key_locus_id";
-    private static final String KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME =
-            "key_source_app_activity_component_name";
     private final List<CapturedText> mCapturedTexts;
-    private final String mLocusId;
     private final ComponentName mSourceAppActivityComponentName;
+    private final String mLocusId;
 
     /** Creates a new {@link RecentViewHint}. */
     private RecentViewHint(
@@ -57,24 +53,24 @@ public final class RecentViewHint extends ContextHint {
             @Nullable String locusId) {
         super(baseParams);
         mCapturedTexts = List.copyOf(capturedTexts);
-        mLocusId = locusId;
         mSourceAppActivityComponentName = sourceAppActivityComponentName;
+        mLocusId = locusId;
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    @Hide
-    RecentViewHint(@NonNull ConstructorParams baseParams, @NonNull Bundle bundle) {
-        super(baseParams);
-        mCapturedTexts = bundle.getParcelableArrayList(KEY_CAPTURED_TEXTS, CapturedText.class);
-        requireNonNull(mCapturedTexts, "Bundle must contain captured text set");
-        mLocusId = bundle.getString(KEY_LOCUS_ID);
-        mSourceAppActivityComponentName =
-                bundle.getParcelable(KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME, ComponentName.class);
-        requireNonNull(
-                mSourceAppActivityComponentName,
-                "Bundle must contain source app activity component name");
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    RecentViewHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                List.of(requireNonNull(src.readParcelableArray(null, CapturedText.class))),
+                requireNonNull(src.readParcelable(null, ComponentName.class)),
+                requireNonNull(src.readString8()));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeParcelableArray(mCapturedTexts.toArray(new CapturedText[0]), flags);
+        dest.writeParcelable(mSourceAppActivityComponentName, flags);
+        dest.writeString8(mLocusId);
     }
 
     @Override
@@ -109,17 +105,6 @@ public final class RecentViewHint extends ContextHint {
     @Override
     public String getSourcePackageName() {
         return mSourceAppActivityComponentName.getPackageName();
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        final Bundle bundle = new Bundle();
-        bundle.putParcelableArrayList(KEY_CAPTURED_TEXTS, new ArrayList<>(mCapturedTexts));
-        bundle.putString(KEY_LOCUS_ID, mLocusId);
-        bundle.putParcelable(
-                KEY_SOURCE_APP_ACTIVITY_COMPONENT_NAME, mSourceAppActivityComponentName);
-        return bundle;
     }
 
     @Override

@@ -26,7 +26,6 @@ import android.annotation.TestApi;
 import android.app.assist.AssistStructure;
 import android.content.ComponentName;
 import android.graphics.Rect;
-import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.RemoteException;
@@ -60,17 +59,6 @@ import java.util.Objects;
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
 public class AutofillInlineRequestHint extends ContextHint {
-    private static final String KEY_SESSION_ID = "session_id";
-    private static final String KEY_TASK_ID = "task_id";
-    private static final String KEY_REQUEST_TIMESTAMP = "request_timestamp";
-    private static final String KEY_ACTIVITY_COMPONENT = "activity_component";
-    private static final String KEY_FOCUSED_ID = "focused_id";
-    private static final String KEY_AUTOFILL_VALUE = "autofill_value";
-    private static final String KEY_INLINE_SUGGESTIONS_REQUEST = "inline_suggestions_request";
-    private static final String KEY_AUGMENTED_AUTOFILL_MANAGER_CLIENT =
-            "augmented_autofill_manager_client";
-    private static final String KEY_FILL_EVENT_HISTORY = "fill_event_history";
-
     private final int mSessionId;
     private final int mTaskId;
     private final Instant mRequestTimestamp;
@@ -109,32 +97,32 @@ public class AutofillInlineRequestHint extends ContextHint {
         mFillEventHistory = fillEventHistory;
     }
 
-    /**
-     * Internal constructor only for use by {@link ContextHint#createHintFromBundle(Bundle)}.
-     */
-    @Hide
-    AutofillInlineRequestHint(@NonNull ConstructorParams baseParams, Bundle bundle) {
-        super(baseParams);
-        mSessionId = bundle.getInt(KEY_SESSION_ID);
-        mTaskId = bundle.getInt(KEY_TASK_ID);
-        mRequestTimestamp =
-                requireNonNull(bundle.getSerializable(KEY_REQUEST_TIMESTAMP, Instant.class));
-        mActivityComponent =
-                requireNonNull(bundle.getParcelable(KEY_ACTIVITY_COMPONENT, ComponentName.class));
-        mFocusedId = requireNonNull(bundle.getParcelable(KEY_FOCUSED_ID, AutofillId.class));
-        AutofillValue autofillValue = bundle.getParcelable(KEY_AUTOFILL_VALUE, AutofillValue.class);
-        if (!Flags.allowNullAutofillValueInHint()) {
-            requireNonNull(autofillValue);
-        }
-        mAutofillValue = autofillValue;
-        mInlineSuggestionsRequest =
-                requireNonNull(
-                        bundle.getParcelable(
-                                KEY_INLINE_SUGGESTIONS_REQUEST, InlineSuggestionsRequest.class));
-        mAugmentedAutofillProxy =
-                new AugmentedAutofillProxyImpl(
-                        requireNonNull(bundle.getBinder(KEY_AUGMENTED_AUTOFILL_MANAGER_CLIENT)));
-        mFillEventHistory = bundle.getParcelable(KEY_FILL_EVENT_HISTORY, FillEventHistory.class);
+    /** Internal constructor only for use by {@link ContextHint#readFromParcel}. */
+    AutofillInlineRequestHint(@NonNull ConstructorParams baseParams, @NonNull Parcel src) {
+        this(
+                baseParams,
+                src.readInt(),
+                src.readInt(),
+                Instant.ofEpochMilli(src.readLong()),
+                requireNonNull(src.readParcelable(null, ComponentName.class)),
+                requireNonNull(src.readParcelable(null, AutofillId.class)),
+                src.readParcelable(null, AutofillValue.class),
+                requireNonNull(src.readParcelable(null, InlineSuggestionsRequest.class)),
+                new AugmentedAutofillProxyImpl(src.readStrongBinder()),
+                src.readParcelable(null, FillEventHistory.class));
+    }
+
+    @Override
+    void writeImplementationDataToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(mSessionId);
+        dest.writeInt(mTaskId);
+        dest.writeLong(mRequestTimestamp.toEpochMilli());
+        dest.writeParcelable(mActivityComponent, flags);
+        dest.writeParcelable(mFocusedId, flags);
+        dest.writeParcelable(mAutofillValue, flags);
+        dest.writeParcelable(mInlineSuggestionsRequest, flags);
+        dest.writeStrongBinder(mAugmentedAutofillProxy.asBinder());
+        dest.writeParcelable(mFillEventHistory, flags);
     }
 
     @Override
@@ -280,22 +268,6 @@ public class AutofillInlineRequestHint extends ContextHint {
                 + ", mFillEventHistory="
                 + mFillEventHistory
                 + '}';
-    }
-
-    @NonNull
-    @Override
-    Bundle toBundleImpl() {
-        Bundle bundle = new Bundle();
-        bundle.putInt(KEY_SESSION_ID, mSessionId);
-        bundle.putInt(KEY_TASK_ID, mTaskId);
-        bundle.putSerializable(KEY_REQUEST_TIMESTAMP, mRequestTimestamp);
-        bundle.putParcelable(KEY_ACTIVITY_COMPONENT, mActivityComponent);
-        bundle.putParcelable(KEY_FOCUSED_ID, mFocusedId);
-        bundle.putParcelable(KEY_AUTOFILL_VALUE, mAutofillValue);
-        bundle.putParcelable(KEY_INLINE_SUGGESTIONS_REQUEST, mInlineSuggestionsRequest);
-        bundle.putBinder(KEY_AUGMENTED_AUTOFILL_MANAGER_CLIENT, mAugmentedAutofillProxy.asBinder());
-        bundle.putParcelable(KEY_FILL_EVENT_HISTORY, mFillEventHistory);
-        return bundle;
     }
 
     /**
