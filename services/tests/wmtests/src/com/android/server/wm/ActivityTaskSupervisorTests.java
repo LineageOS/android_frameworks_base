@@ -31,7 +31,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.reset;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -68,8 +67,6 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.view.Display;
 
 import androidx.test.filters.MediumTest;
 
@@ -339,61 +336,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         verify(mSupervisor.mRecentTasks).add(eq(task));
     }
 
-    /**
-     * Ensures that a trusted display can launch arbitrary activity and an untrusted display can't.
-     */
-    @Test
-    public void testDisplayCanLaunchActivities_trustedDisplay() {
-        final Display display = mDisplayContent.mDisplay;
-        // An empty info without FLAG_ALLOW_EMBEDDED.
-        final ActivityInfo activityInfo = new ActivityInfo();
-        final int callingPid = 12345;
-        final int callingUid = 12345;
-        spyOn(display);
 
-        doReturn(true).when(display).isTrusted();
-        final boolean allowedOnTrusted = mSupervisor.isCallerAllowedToLaunchOnDisplay(callingPid,
-                callingUid, display.getDisplayId(), activityInfo);
-        final boolean allowedOnTrustedNullAinfo = mSupervisor.isCallerAllowedToLaunchOnDisplay(
-                callingPid, callingUid, display.getDisplayId(), null);
-
-        assertThat(allowedOnTrusted).isTrue();
-        assertThat(allowedOnTrustedNullAinfo).isTrue();
-
-        doReturn(false).when(display).isTrusted();
-        final boolean allowedOnUntrusted = mSupervisor.isCallerAllowedToLaunchOnDisplay(callingPid,
-                callingUid, display.getDisplayId(), activityInfo);
-        final boolean allowedOnUntrustedNullAinfo = mSupervisor.isCallerAllowedToLaunchOnDisplay(
-                callingPid, callingUid, display.getDisplayId(), null);
-
-        assertThat(allowedOnUntrusted).isFalse();
-        assertThat(allowedOnUntrustedNullAinfo).isFalse();
-    }
-
-    /**
-     * Ensures that an arbitrary activity can be launched on a display the can host tasks, and
-     * cannot be launched on a display that cannot host tasks.
-     */
-    @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
-    public void testDisplayCanLaunchActivities_canHostTasksDisplay() {
-        final Display display = mDisplayContent.mDisplay;
-        // An empty info without FLAG_ALLOW_EMBEDDED.
-        final ActivityInfo activityInfo = new ActivityInfo();
-        final int callingPid = 12345;
-        final int callingUid = 12345;
-        spyOn(display);
-
-        doReturn(true).when(display).canHostTasks();
-        final boolean allowedOnCanHostTasks = mSupervisor.isCallerAllowedToLaunchOnDisplay(
-                callingPid, callingUid, display.getDisplayId(), activityInfo);
-        assertThat(allowedOnCanHostTasks).isTrue();
-
-        doReturn(false).when(display).canHostTasks();
-        final boolean allowedOnCannotHostTasks = mSupervisor.isCallerAllowedToLaunchOnDisplay(
-                callingPid, callingUid, display.getDisplayId(), activityInfo);
-        assertThat(allowedOnCannotHostTasks).isFalse();
-    }
 
     /**
      * Verifies that process state will be updated with pending top without activity state change.

@@ -3429,8 +3429,8 @@ final class ActivityRecord extends WindowToken {
      *         secondary screen.
      */
     boolean canBeLaunchedOnDisplay(int displayId) {
-        return mAtmService.mTaskSupervisor.canPlaceEntityOnDisplay(displayId, launchedFromPid,
-                launchedFromUid, info);
+        return mAtmService.mDisplayLaunchPermissionChecker.canPlaceEntityOnDisplay(displayId,
+                launchedFromPid, launchedFromUid, info);
     }
 
     /**

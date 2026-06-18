@@ -197,8 +197,9 @@ public class AppTaskImplTests extends WindowTestsBase {
         final AppTaskImpl appTask = getAppTask(task.getRootTaskId());
         final DisplayContent dc = createNewDisplay();
         final Rect bounds = getValidBoundsForDisplay(dc);
+        spyOn(mAtm.mDisplayLaunchPermissionChecker);
         doReturn(false)
-                .when(mSupervisor)
+                .when(mAtm.mDisplayLaunchPermissionChecker)
                 .canPlaceEntityOnDisplay(eq(dc.mDisplayId), anyInt(), anyInt(), any(Task.class));
 
         appTask.moveTaskTo(dc.mDisplayId, bounds, mMockCallback, PACKAGE_NAME);

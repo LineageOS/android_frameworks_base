@@ -270,14 +270,17 @@ public class SafeActivityOptionsTest {
         doReturn(lockTaskController).when(atm).getLockTaskController();
         doReturn(false).when(lockTaskController).isPackageAllowlisted(anyInt(), any());
 
+        atm.mDisplayLaunchPermissionChecker = new DisplayLaunchPermissionChecker(atm);
+        spyOn(atm.mDisplayLaunchPermissionChecker);
+        // Default behavior for caller allowed checks
+        doReturn(false).when(atm.mDisplayLaunchPermissionChecker)
+                .isCallerAllowedToLaunchOnDisplay(anyInt(), anyInt(), anyInt(), any());
+        doReturn(false).when(atm.mDisplayLaunchPermissionChecker)
+                .isCallerAllowedToLaunchOnTaskDisplayArea(anyInt(), anyInt(), any(), any());
+
         final ActivityTaskSupervisor taskSupervisor =
                 new ActivityTaskSupervisor(atm, mock(Looper.class));
         spyOn(taskSupervisor);
-        // Default behavior for caller allowed checks
-        doReturn(false).when(taskSupervisor).isCallerAllowedToLaunchOnDisplay(anyInt(),
-                anyInt(), anyInt(), any());
-        doReturn(false).when(taskSupervisor).isCallerAllowedToLaunchOnTaskDisplayArea(anyInt(),
-                anyInt(), any(), any());
 
         taskSupervisor.mRecentTasks = mock(RecentTasks.class);
         doReturn(false).when(taskSupervisor.mRecentTasks).isCallerRecents(anyInt());
