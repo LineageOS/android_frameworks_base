@@ -41,12 +41,9 @@ import org.robolectric.shadow.api.Shadow;
 @Config(shadows = {ShadowBluetoothAdapter.class})
 public class LocalBluetoothLeBroadcastTest {
 
-    @Mock
-    private CachedBluetoothDeviceManager mDeviceManager;
-    @Mock
-    private LocalBluetoothProfileManager mProfileManager;
-    @Mock
-    private BluetoothLeBroadcast mBluetoothLeBroadcast;
+    @Mock private CachedBluetoothDeviceManager mDeviceManager;
+    @Mock private LocalBluetoothProfileManager mProfileManager;
+    @Mock private BluetoothLeBroadcast mBluetoothLeBroadcast;
 
     private Context mContext;
     private LocalBluetoothLeBroadcast mProfile;
