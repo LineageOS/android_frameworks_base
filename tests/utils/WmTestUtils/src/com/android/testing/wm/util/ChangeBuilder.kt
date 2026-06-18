@@ -99,6 +99,11 @@ class ChangeBuilder {
         return this
     }
 
+    fun setParent(parent: WindowContainerToken?): ChangeBuilder {
+        change.parent = parent
+        return this
+    }
+
     fun setDisplayId(id: Int): ChangeBuilder {
         change.setDisplayId(id, id)
         return this
