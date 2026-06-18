@@ -131,11 +131,11 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
             )
         newDisplay.parent = hierarchy.root
 
-        val context1 = Mode.UpdateContext()
+        val context1 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context1, snapshot, null)
 
         assertThat(localMode.displaysAdded).containsExactly(newDisplay)
-        assertThat(localMode.lastUpdateContext).isEqualTo(context1)
+        assertThat(localMode.lastUpdateModeParams).isEqualTo(context1)
         assertThat(localModeDefaultState.displaysAdded).containsExactly(newDisplay)
         assertThat(globalState.displaysAdded).containsExactly(newDisplay)
 
@@ -143,11 +143,11 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
         newDisplay.parent = null
 
-        val context2 = Mode.UpdateContext()
+        val context2 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context2, snapshot2, null)
 
         assertThat(localMode.displaysRemoved).containsExactly(newDisplay)
-        assertThat(localMode.lastUpdateContext).isEqualTo(context2)
+        assertThat(localMode.lastUpdateModeParams).isEqualTo(context2)
         assertThat(localModeDefaultState.displaysRemoved).containsExactly(newDisplay)
         assertThat(globalState.displaysRemoved).containsExactly(newDisplay)
     }
@@ -165,13 +165,13 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // Add it to the hierarchy and notify
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         newChild.parent = child2
-        val context = Mode.UpdateContext()
+        val context = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context, snapshot, null)
 
         // Verify the container was attached to the associated ancestor mode
         assertThat(child2Mode.enteringContainers).containsExactly(newChild)
         assertThat(child2Mode.changedContainers).containsExactly(child2)
-        assertThat(child2Mode.lastUpdateContext).isEqualTo(context)
+        assertThat(child2Mode.lastUpdateModeParams).isEqualTo(context)
         assertThat(child2Mode.lastGlobalStateChanged).isFalse()
         assertThat(child1Mode.enteringContainers).isEmpty()
 
@@ -192,7 +192,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // Add it to the hierarchy and notify
         val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
         newChild.parent = child2
-        val context1 = Mode.UpdateContext()
+        val context1 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context1, snapshot1, null)
 
         // Reset modes for subsequent check
@@ -203,13 +203,13 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // Remove it from the hierarchy and notify
         val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
         newChild.parent = null
-        val context2 = Mode.UpdateContext()
+        val context2 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context2, snapshot2, null)
 
         // Verify the container was detached from the associated ancestor mode
         assertThat(child2Mode.removedContainers).containsExactly(newChild)
         assertThat(child2Mode.leavingContainers).containsExactly(newChild)
-        assertThat(child2Mode.lastUpdateContext).isEqualTo(context2)
+        assertThat(child2Mode.lastUpdateModeParams).isEqualTo(context2)
         assertThat(child1Mode.removedContainers).isEmpty()
 
         // Verify default state cleanup
@@ -230,24 +230,24 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
 
         // Add it to the hierarchy under child1 and notify
         val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        val context1 = Mode.UpdateContext()
+        val context1 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context1, snapshot1, null)
 
         // Move the child under child2 and notify
         val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
         newChild.parent = child2
         val defaultState2 = child2Mode.defaultPresentationState
-        val context2 = Mode.UpdateContext()
+        val context2 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context2, snapshot2, null)
 
         // Verify the container was detached from the previous mode, and attached to the new mode
         assertThat(child2Mode.enteringContainers).containsExactly(newChild)
         assertThat(child2Mode.changedContainers).containsExactly(child2)
-        assertThat(child2Mode.lastUpdateContext).isEqualTo(context2)
+        assertThat(child2Mode.lastUpdateModeParams).isEqualTo(context2)
 
         assertThat(child1Mode.leavingContainers).containsExactly(newChild)
         assertThat(child1Mode.removedContainers).isEmpty()
-        assertThat(child1Mode.lastUpdateContext).isEqualTo(context2)
+        assertThat(child1Mode.lastUpdateModeParams).isEqualTo(context2)
 
         // Verify default states changes
         assertThat(defaultState1.leavingContainers).containsExactly(newChild)
@@ -266,16 +266,16 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // We'll simulate this by making a change that is NOT CHANGED_CHILDREN on root.
         hierarchy.root.props.config.windowConfiguration.setBounds(Rect(0, 0, 1000, 1000))
 
-        val context = Mode.UpdateContext(reason = "Update current user profiles")
+        val context = Mode.UpdateModeParams(reason = "Update current user profiles")
         callback.onPostHierarchyUpdate(hierarchy, context, snapshot, null)
 
         // Verify child1Mode received containersChanged with globalStateChanged = true
         assertThat(child1Mode.lastGlobalStateChanged).isTrue()
-        assertThat(child1Mode.lastUpdateContext).isEqualTo(context)
+        assertThat(child1Mode.lastUpdateModeParams).isEqualTo(context)
         assertThat(child1Mode.globalStateSnapshot).isEqualTo(snapshot)
 
         assertThat(child2Mode.lastGlobalStateChanged).isTrue()
-        assertThat(child2Mode.lastUpdateContext).isEqualTo(context)
+        assertThat(child2Mode.lastUpdateModeParams).isEqualTo(context)
         assertThat(child2Mode.globalStateSnapshot).isEqualTo(snapshot)
     }
 
@@ -283,7 +283,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
     fun testOnHierarchyUpdated_onStateChange_fromDefaultToGlobalState() {
         // Notify initial state
         val snapshot1 = HierarchySnapshot(hierarchy.toContainerList())
-        val context1 = Mode.UpdateContext()
+        val context1 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context1, snapshot1, null)
 
         // Reset the initial state for subsequent changes
@@ -296,7 +296,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // Update child1 to use the new global state
         val snapshot2 = HierarchySnapshot(hierarchy.toContainerList())
         child1.state = globalState
-        val context2 = Mode.UpdateContext()
+        val context2 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context2, snapshot2, null)
 
         assertThat(defaultState.leavingContainers).containsExactly(child1)
@@ -312,7 +312,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         // Update child1 to use the default state again
         val snapshot3 = HierarchySnapshot(hierarchy.toContainerList())
         child1.state = null
-        val context3 = Mode.UpdateContext()
+        val context3 = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context3, snapshot3, null)
 
         // Verify that the global state received containersRemoved
@@ -326,11 +326,11 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
     fun testOnHierarchyUpdated_onModeContainerChange() {
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         child1.setBounds(Rect(0, 0, 50, 50))
-        val context = Mode.UpdateContext()
+        val context = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context, snapshot, null)
 
         assertThat(child1Mode.changedContainers).containsExactly(child1)
-        assertThat(child1Mode.lastUpdateContext).isEqualTo(context)
+        assertThat(child1Mode.lastUpdateModeParams).isEqualTo(context)
     }
 
     @Test
@@ -348,11 +348,11 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
 
         val snapshot = HierarchySnapshot(hierarchy.toContainerList())
         child2.setBounds(Rect(0, 0, 50, 50))
-        val context = Mode.UpdateContext()
+        val context = Mode.UpdateModeParams()
         callback.onPostHierarchyUpdate(hierarchy, context, snapshot, null)
 
         assertThat(mode1.changedContainers).containsExactly(child2)
-        assertThat(mode1.lastUpdateContext).isEqualTo(context)
+        assertThat(mode1.lastUpdateModeParams).isEqualTo(context)
     }
 
     @Test
@@ -370,7 +370,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         assertThat(display.displayProps().updateInsetsState(newInsets)).isTrue()
         callback.onPostHierarchyUpdate(
             hierarchy,
-            Mode.UpdateContext("Test insets changed"),
+            Mode.UpdateModeParams("Test insets changed"),
             snapshot,
             null,
         )
@@ -386,7 +386,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         hierarchy.root.rootProps().userState.currentUserId = newUserId
         callback.onPostHierarchyUpdate(
             hierarchy,
-            Mode.UpdateContext("Test user changed"),
+            Mode.UpdateModeParams("Test user changed"),
             snapshot,
             null,
         )
@@ -403,7 +403,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         hierarchy.root.rootProps().userState.currentUserProfiles.addAll(profiles)
         callback.onPostHierarchyUpdate(
             hierarchy,
-            Mode.UpdateContext("Test user profiles changed"),
+            Mode.UpdateModeParams("Test user profiles changed"),
             snapshot,
             null,
         )
@@ -418,7 +418,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         hierarchy.root.rootProps().deviceState.keyguardState = DeviceState.KeyguardState.Occluded
         callback.onPostHierarchyUpdate(
             hierarchy,
-            Mode.UpdateContext("Test keyguard changed"),
+            Mode.UpdateModeParams("Test keyguard changed"),
             snapshot,
             null,
         )
@@ -434,7 +434,7 @@ class FormFactorHierarchyUpdaterCallbackTest : ShellTestCase() {
         hierarchy.root.rootProps().deviceState.isFolded = true
         callback.onPostHierarchyUpdate(
             hierarchy,
-            Mode.UpdateContext("Test fold state changed"),
+            Mode.UpdateModeParams("Test fold state changed"),
             snapshot,
             null,
         )

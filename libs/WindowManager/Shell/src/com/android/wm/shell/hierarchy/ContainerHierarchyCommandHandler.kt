@@ -17,6 +17,8 @@ package com.android.wm.shell.hierarchy
 
 import com.android.wm.shell.Flags
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
+import com.android.wm.shell.hierarchy.modes.PresentationState.EnterStateParams
+import com.android.wm.shell.hierarchy.modes.PresentationState.ExitStateParams
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.utils.HierarchyDebugUtils
 import com.android.wm.shell.sysui.ShellCommandHandler
@@ -53,8 +55,9 @@ class ContainerHierarchyCommandHandler(
         pw.println("${prefix}states")
         pw.println("$prefix   Lists all available states for the focused display")
         pw.println("${prefix}state <state id> <enter/exit>")
-        pw.println("$prefix   Calls the given state on the focused display with the given " +
-                "arguments")
+        pw.println(
+            "$prefix   Calls the given state on the focused display with the given " + "arguments"
+        )
         pw.println("${prefix}dump")
         pw.println("$prefix   Dumps the container hierarchy")
     }
@@ -160,11 +163,13 @@ class ContainerHierarchyCommandHandler(
                     return false
                 }
                 pw.println("Entering ${state.getId()}")
-                // TODO: Enter state
+                val params = EnterStateParams(displayId = displayId, tasks = listOf(task))
+                formFactorCapabilities.enterState(state, params)
             }
             "exit" -> {
                 pw.println("Exiting ${state.getId()}")
-                // TODO: Exit state
+                val params = ExitStateParams(displayId = displayId)
+                formFactorCapabilities.exitState(state, params)
             }
             else -> {
                 pw.println("Unhandled state action: $action")

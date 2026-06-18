@@ -52,7 +52,7 @@ interface Mode {
      *
      * FUTURE: This would be a good place to hook into to save/restore per-display & mode state
      */
-    fun onDisplayAdded(updateContext: UpdateContext, display: Container) {}
+    fun onDisplayAdded(updateModeParams: UpdateModeParams, display: Container) {}
 
     /**
      * A hook into displays being removed, to clean up any static containers previously added in
@@ -61,7 +61,7 @@ interface Mode {
      * This is always called for all modes AFTER modes are notified that containers on this display
      * are leaving the mode.
      */
-    fun onDisplayRemoved(updateContext: UpdateContext, display: Container) {}
+    fun onDisplayRemoved(updateModeParams: UpdateModeParams, display: Container) {}
 
     /**
      * A hook into new containers entering this mode, existing containers changing, or a global
@@ -82,7 +82,7 @@ interface Mode {
      *
      * This is always called AFTER `containersRemoved()` for the containers provided.
      *
-     * @param updateContext Additional information related to the change.
+     * @param updateModeParams Additional information related to the change.
      * @param enteringContainers The set of containers that are newly added to this mode. These
      *   containers may belong to disjoint parts of the hierarchy.
      * @param changedContainers The set of containers that were pre-existing in this mode that have
@@ -92,7 +92,7 @@ interface Mode {
      * @param snapshot The snapshot of containers in the hierarchy prior to this update
      */
     fun containersChanged(
-        updateContext: UpdateContext,
+        updateModeParams: UpdateModeParams,
         enteringContainers: List<Container>,
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
@@ -108,7 +108,7 @@ interface Mode {
      * This is always called BEFORE `containersChanged()` to ensure an ordering of calls between the
      * last & current mode managing a container.
      *
-     * @param updateContext Additional information related to the change.
+     * @param updateModeParams Additional information related to the change.
      * @param leavingContainers The set of containers that are leaving this mode (either to move to
      *   a different mode, or removed from the hierarchy entirely. These containers may belong to
      *   disjoint parts of the hierarchy.
@@ -117,7 +117,7 @@ interface Mode {
      * @param snapshot The snapshot of containers in the hierarchy prior to this update.
      */
     fun containersRemoved(
-        updateContext: UpdateContext,
+        updateModeParams: UpdateModeParams,
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
@@ -141,7 +141,7 @@ interface Mode {
      *
      * If the mode supports a more specific request type, then it must validate the request given.
      */
-    fun createEnterModeTransaction(request: EnterRequestContext): WindowContainerTransaction {
+    fun createEnterModeTransaction(request: EnterModeParams): WindowContainerTransaction {
         throw IllegalStateException("Not supported")
     }
 
@@ -217,7 +217,7 @@ interface Mode {
      * @see containersChanged
      * @see containersRemoved
      */
-    class UpdateContext(
+    class UpdateModeParams(
         var reason: String = "No reason given",
         // The surface transactions that are to be applied if there is an associated transition
         // with the update, if there isn't then these will be null, and the logic doing the update
@@ -234,7 +234,7 @@ interface Mode {
      *
      * @see createEnterModeTransaction
      */
-    open class EnterRequestContext(
+    class EnterModeParams(
         // The display this request is associated with
         val displayId: Int,
         // The tasks this request is associated with

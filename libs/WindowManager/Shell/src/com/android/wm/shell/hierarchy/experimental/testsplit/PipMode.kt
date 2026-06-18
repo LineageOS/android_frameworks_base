@@ -70,7 +70,7 @@ class PipMode(
 
     private var activeContainer: Container? = null
 
-    override fun onDisplayAdded(updateContext: Mode.UpdateContext, display: Container) {
+    override fun onDisplayAdded(updateModeParams: Mode.UpdateModeParams, display: Container) {
         val displayId = display.props<DisplayContainerProperties>().displayId
         Log.d(TAG, "onDisplayAdded: $displayId")
 
@@ -88,11 +88,11 @@ class PipMode(
         rootsPerDisplay[displayId] = pipRoot
 
         val windowContext = display.displayProps().createWindowContext(appContext)
-        setupOverlay(updateContext, pipRoot, windowContext)
+        setupOverlay(updateModeParams, pipRoot, windowContext)
     }
 
     private fun setupOverlay(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         root: Container,
         windowContext: Context,
     ) {
@@ -107,7 +107,7 @@ class PipMode(
         overlay.initialize(windowContext)
         overlays[root.token] = overlay
 
-        val tx = updateContext.preTransitionTx
+        val tx = updateModeParams.preTransitionTx
         overlay.surface.setLayer(tx, Integer.MAX_VALUE).hide(tx)
     }
 
@@ -185,7 +185,7 @@ class PipMode(
     }
 
     override fun createEnterModeTransaction(
-        request: Mode.EnterRequestContext
+        request: Mode.EnterModeParams
     ): WindowContainerTransaction {
         val task = request.tasks.first()
         Log.d(TAG, "Entering PIP mode for $task")
@@ -212,7 +212,7 @@ class PipMode(
     }
 
     override fun containersChanged(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         enteringContainers: List<Container>,
         changedContainers: List<Container>,
         globalStateChanged: Boolean,
@@ -225,7 +225,7 @@ class PipMode(
         val overlay = overlays[root.token] ?: return
         val child = activeContainer
 
-        val tx = updateContext.preTransitionTx
+        val tx = updateModeParams.preTransitionTx
 
         if (child != null && child.parent == root) {
             val displayBounds = root.props.bounds
@@ -250,7 +250,7 @@ class PipMode(
     }
 
     override fun containersRemoved(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         leavingContainers: List<Container>,
         removedContainers: List<Container>,
         snapshot: HierarchySnapshot,
@@ -261,7 +261,7 @@ class PipMode(
             val displayId = child.props<TaskContainerProperties>().taskInfo.displayId
             val root = rootsPerDisplay[displayId]
             val overlay = root?.let { overlays[it.token] }
-            val tx = updateContext.preTransitionTx
+            val tx = updateModeParams.preTransitionTx
             if (overlay != null) {
                 overlay.surface.hide(tx)
             }

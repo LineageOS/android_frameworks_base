@@ -147,20 +147,20 @@ class HierarchyUpdater(
 
     /** Common logic for notifying modes, and MUST be called after the hierarchy is updated. */
     fun notifyModes(
-        updateContext: Mode.UpdateContext,
+        updateModeParams: Mode.UpdateModeParams,
         snapshot: HierarchySnapshot = lastUpdateSnapshot,
         animationPlan: AnimationPlan? = null,
     ) {
         // Always notify the updater hook if we aren't using modes
-        updaterHook?.onHierarchyUpdated(updateContext.reason)
+        updaterHook?.onHierarchyUpdated(updateModeParams.reason)
 
         // If a transaction was not provided, then create one now for convenience and apply it
         // after notifying the modes
-        val applyStartTx = (updateContext.preTransitionTx == NULL_SURFACE_TRANSACTION)
+        val applyStartTx = (updateModeParams.preTransitionTx == NULL_SURFACE_TRANSACTION)
 
         hierarchyUpdatedCallback?.onPostHierarchyUpdate(
             hierarchy,
-            updateContext,
+            updateModeParams,
             snapshot,
             animationPlan,
         )
@@ -170,12 +170,12 @@ class HierarchyUpdater(
 
         // Apply the tx created above if one was created inline above
         if (applyStartTx) {
-            updateContext.preTransitionTx.apply()
+            updateModeParams.preTransitionTx.apply()
         }
 
         // Dump the container requested, or the full hierarchy
-        if (updateContext.dumpOnlyContainer != null) {
-            HierarchyDebugUtils.dumpContainer(updateContext.dumpOnlyContainer!!, snapshot)
+        if (updateModeParams.dumpOnlyContainer != null) {
+            HierarchyDebugUtils.dumpContainer(updateModeParams.dumpOnlyContainer!!, snapshot)
         } else {
             HierarchyDebugUtils.dumpHierarchy(hierarchy, snapshot)
         }
@@ -233,7 +233,7 @@ class HierarchyUpdater(
 
         if (container.taskProps().updateFromTaskInfoChanged(taskInfo)) {
             notifyModes(
-                Mode.UpdateContext(
+                Mode.UpdateModeParams(
                     reason = "${container.name} info change",
                     dumpOnlyContainer = container,
                 )
@@ -278,7 +278,7 @@ class HierarchyUpdater(
         // Notify all the modes & states, at this point we are only updating from the transition and
         // should not set any animations in the animation plan, only detaching if necessary
         notifyModes(
-            Mode.UpdateContext(
+            Mode.UpdateModeParams(
                 reason = "Transition #${fullInfo.debugId}",
                 preTransitionTx = startTransaction,
             ),
@@ -290,7 +290,7 @@ class HierarchyUpdater(
         val display = hierarchy.getDisplay(displayId) ?: return
 
         if (display.displayProps().updateInsetsState(insetsState)) {
-            notifyModes(Mode.UpdateContext(reason = "${display.name} insets changed"))
+            notifyModes(Mode.UpdateModeParams(reason = "${display.name} insets changed"))
         }
     }
 
@@ -347,7 +347,9 @@ class HierarchyUpdater(
                         container.parent = null
                         container.leash.release()
                     }
-                notifyModes(Mode.UpdateContext(reason = "Removing temporary animating containers"))
+                notifyModes(
+                    Mode.UpdateModeParams(reason = "Removing temporary animating containers")
+                )
             }
         }
 
@@ -506,7 +508,7 @@ class HierarchyUpdater(
             return
         }
         hierarchy.root.rootProps().userState.currentUserId = newUserId
-        notifyModes(Mode.UpdateContext(reason = "Update current user: $newUserId"))
+        notifyModes(Mode.UpdateModeParams(reason = "Update current user: $newUserId"))
     }
 
     /**
@@ -519,7 +521,7 @@ class HierarchyUpdater(
         }
         hierarchy.root.rootProps().userState.currentUserProfiles.clear()
         hierarchy.root.rootProps().userState.currentUserProfiles.addAll(profiles)
-        notifyModes(Mode.UpdateContext(reason = "Update current user profiles"))
+        notifyModes(Mode.UpdateModeParams(reason = "Update current user profiles"))
     }
 
     /** Updates the hierarchy whenever the keyguard visibility changes. */
@@ -528,7 +530,7 @@ class HierarchyUpdater(
             return
         }
         hierarchy.root.rootProps().deviceState.keyguardState = keyguardState
-        notifyModes(Mode.UpdateContext(reason = "Update keyguard state: $keyguardState"))
+        notifyModes(Mode.UpdateModeParams(reason = "Update keyguard state: $keyguardState"))
     }
 
     /** Updates the hierarchy whenever the folded state changes. */
@@ -540,7 +542,7 @@ class HierarchyUpdater(
             return
         }
         hierarchy.root.rootProps().deviceState.isFolded = isFolded
-        notifyModes(Mode.UpdateContext(reason = "Update folded state: $isFolded"))
+        notifyModes(Mode.UpdateModeParams(reason = "Update folded state: $isFolded"))
     }
 
     /** Updates the on-fold global setting. */
@@ -600,7 +602,7 @@ class HierarchyUpdater(
         ) {
             updateHierarchyFromTransition(info)
 
-            notifyModes(Mode.UpdateContext(reason = "Transition #${info.debugId}"))
+            notifyModes(Mode.UpdateModeParams(reason = "Transition #${info.debugId}"))
 
             // Dump the full hierarchy
             HierarchyDebugUtils.dumpHierarchy(hierarchy, EMPTY_SNAPSHOT)
@@ -732,13 +734,13 @@ class HierarchyUpdater(
          * Notifies that the [ContainerHierarchy] has changed.
          *
          * @param hierarchy the updated [ContainerHierarchy].
-         * @param updateContext additional information about the update.
+         * @param updateModeParams additional information about the update.
          * @param snapshot a snapshot of the previous [ContainerHierarchy].
          * @param animationPlan information related to the animation for the change.
          */
         fun onPostHierarchyUpdate(
             hierarchy: ContainerHierarchy,
-            updateContext: Mode.UpdateContext,
+            updateModeParams: Mode.UpdateModeParams,
             snapshot: HierarchySnapshot,
             animationPlan: AnimationPlan?,
         )

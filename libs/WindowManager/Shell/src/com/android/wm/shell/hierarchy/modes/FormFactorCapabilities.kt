@@ -15,9 +15,10 @@
  */
 package com.android.wm.shell.hierarchy.modes
 
-/**
- * Interface to the available capabilities on each display on this form factor.
- */
+import com.android.wm.shell.hierarchy.modes.PresentationState.EnterStateParams
+import com.android.wm.shell.hierarchy.modes.PresentationState.ExitStateParams
+
+/** Interface to the available capabilities on each display on this form factor. */
 interface FormFactorCapabilities {
     /**
      * Returns the list of available modes for a display. This list is used to notify modes when
@@ -30,12 +31,16 @@ interface FormFactorCapabilities {
 
     /**
      * Returns the list of available states for a display. This list is used to notify states when
-     * displays are added/removed to allow them to prepopulate the hierarchy with necessary
-     * surfaces for that display.
+     * displays are added/removed to allow them to prepopulate the hierarchy with necessary surfaces
+     * for that display.
      *
      * NOTE: This does not include the Mode's default presentation states.
      */
-    fun getAvailableStatesForDisplay(displayId: Int): List<PresentationState> {
-        return mutableListOf()
-    }
+    fun getAvailableStatesForDisplay(displayId: Int): List<PresentationState>
+
+    /** Request to enter a state. */
+    fun enterState(state: PresentationState, request: EnterStateParams)
+
+    /** Request to exit a state. */
+    fun exitState(state: PresentationState, request: ExitStateParams)
 }
