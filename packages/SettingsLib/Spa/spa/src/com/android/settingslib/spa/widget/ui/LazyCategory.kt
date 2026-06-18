@@ -33,7 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import com.android.settingslib.flags.Flags.enableFocusRingsReadOnly
+import com.android.settingslib.flags.Flags
 import com.android.settingslib.spa.framework.theme.SettingsRadius
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
@@ -111,10 +111,15 @@ fun LazyCategory(
             val topRadius = if (isFirstInGroup) SettingsRadius.large2 else SettingsRadius.none
             val bottomRadius = if (isLastInGroup) SettingsRadius.large2 else SettingsRadius.none
             val shape = RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius)
-            Box(modifier = Modifier.clip(shape)) {
+            val boxModifier = if (Flags.enableFocusRings()) {
+                Modifier
+            } else {
+                Modifier.clip(shape)
+            }
+            Box(modifier = boxModifier) {
                 val providers = buildList {
                     add(LocalIsInCategory provides true)
-                    if (enableFocusRingsReadOnly()) {
+                    if (Flags.enableFocusRings()) {
                         add(LocalCategoryItemShape provides shape)
                     }
                 }
