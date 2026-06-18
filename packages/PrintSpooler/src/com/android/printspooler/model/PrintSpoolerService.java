@@ -615,7 +615,9 @@ public final class PrintSpoolerService extends Service {
                         if (Flags.enableLiveUpdateNotifications()) {
                             if (state == PrintJobInfo.STATE_COMPLETED) {
                                 mNotificationController.onPrintJobCompleted(printJob);
-                            } else {
+                            } else if (oldState != PrintJobInfo.STATE_CREATED) {
+                                // Only post a canceled notification if the job was actually
+                                // started or queued (not canceled directly from the print preview).
                                 mNotificationController.onPrintJobCanceled(printJob);
                             }
                         }
