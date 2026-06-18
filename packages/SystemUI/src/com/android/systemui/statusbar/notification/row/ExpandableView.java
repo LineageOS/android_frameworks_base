@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.notification.row;
 
 import static com.android.systemui.Flags.notificationColorUpdateLogger;
-import static com.android.systemui.Flags.physicalNotificationMovement;
 
 import android.animation.AnimatorListenerAdapter;
 import android.content.Context;
@@ -330,17 +329,12 @@ public abstract class ExpandableView extends FrameLayout implements Dumpable, Ro
      * animation. This may be different than the current value if we're animating away an offset.
      */
     public void setFinalActualHeight(int childHeight) {
-        if (physicalNotificationMovement()) {
-            HEIGHT_PROPERTY.setFinalValue(this, childHeight);
-        } else {
-            setActualHeight(childHeight);
-        }
+        HEIGHT_PROPERTY.setFinalValue(this, childHeight);
     }
 
     /**
-     * Once the physical notification movement flag is enabled, don't use
-     * this directly as a public method since it may not update the property values and misbehave
-     * during animations. Use #setFinalActualHeight instead.
+     * Don't use this directly as a public method since it may not update the property
+     * values and misbehave during animation. Use #setFinalActualHeight instead.
      *
      * Sets the actual height of this notification. This is different than the laid out
      * {@link View#getHeight()}, as we want to avoid layouting during scrolling and expanding.

@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.notification.row;
 
 import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 import static com.android.systemui.Flags.notificationBackgroundTintOptimization;
-import static com.android.systemui.Flags.physicalNotificationMovement;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide.BOTTOM;
 import static com.android.systemui.statusbar.notification.row.ExpandableView.ClipSide.TOP;
 
@@ -616,13 +615,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
      */
     @VisibleForTesting
     public void updateAppearRect(ClipSide clipSide, int fullWidth, int fullHeight) {
-        float interpolatedFraction;
-        if (useNonLinearAnimation()) {
-            interpolatedFraction =
-                    mCurrentAppearInterpolator.getInterpolation(mAppearAnimationFraction);
-        } else {
-            interpolatedFraction = mAppearAnimationFraction;
-        }
+        float interpolatedFraction =
+                mCurrentAppearInterpolator.getInterpolation(mAppearAnimationFraction);
 
         // mAppearAnimationTranslation is used in dispatchDraw to translate the canvas
         mAppearAnimationTranslation = (1.0f - interpolatedFraction) * mAnimationTranslationY;
@@ -663,9 +657,6 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
         }
     }
 
-    private boolean useNonLinearAnimation() {
-        return !mIsHeadsUpCycling || physicalNotificationMovement();
-    }
 
     protected void updateAppearAnimationAlpha() {
         updateAppearAnimationContentAlpha(
