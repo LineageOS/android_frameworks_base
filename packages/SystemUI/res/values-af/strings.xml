@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Skermskoot is gekopieer"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Wysig"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Wysig skermkiekie"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Skermskootvoorskou"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Deel"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Deel skermskoot"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Vang meer vas"</string>
@@ -197,6 +196,14 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Ontdemp"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> van <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Knyp, sleep en tik op selfie om te verstel"</string>
+    <!-- no translation found for screen_record_tooltip_adjust_title (5800607567922829849) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_adjust_message (7570659925842885309) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_title (2266883979351528733) -->
+    <skip />
+    <!-- no translation found for screen_record_tooltip_change_shape_message (4173771264113094692) -->
+    <skip />
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Skermskoot word deur jou IT-admin geblokkeer"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Neem ’n skermskoot van die hele skerm"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Neem hele skerm op"</string>
@@ -482,6 +489,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Gehoortoestelle"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Skakel tans aan …"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Outodraai"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Eksterne skerms"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Kies ’n skerm om jou skerm uit te brei"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Outodraai skerm"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Ligging"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kameratoegang"</string>
@@ -525,8 +534,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Skakel tans aan …"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Databespaarder is aan"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# toestel}other{# toestelle}}"</string>
-    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
-    <skip />
+    <string name="quick_settings_hotspot_unlock_to_enable" msgid="2787560235687464552">"Toestel ontsluit. Tik weer om warmkol te aktiveer."</string>
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Flitslig"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Kamera in gebruik"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Sterkte van flitslig"</string>
@@ -1009,23 +1017,20 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Klaar"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Pas toe"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Skakel af"</string>
-    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
-    <skip />
+    <string name="bridged_by_header_subtext" msgid="1545832586801138027">"Gesinkroniseer deur <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
     <string name="bridged_source_device" msgid="3547318634370157430">"Foon"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>-instellings"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Stil"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Verstek"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Outomaties"</string>
-    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
-    <skip />
+    <string name="notification_bridged_title" msgid="4714558108207991174">"Hierdie kennisgewing is gesinkroniseer"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Geen klank of vibrasie nie"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Geen klank of vibrasie nie, maar verskyn steeds in die gesprekafdeling"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Kan lui of vibreer op grond van toestelinstellings"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Kan lui of vibreer op grond van toestelinstellings. Gesprekke van <xliff:g id="APP_NAME">%1$s</xliff:g> af verskyn by verstek in ’n borrel."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Laat die stelsel bepaal of hierdie kennisgewing \'n klank moet maak of vibreer"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Status:&lt;/b&gt; Bevorder na Verstek"</string>
-    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"Jy kan instellings op jou <xliff:g id="DEVICE_NAME">%1$s</xliff:g> verstel"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Status:&lt;/b&gt; Gedegradeer na Stil"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Status:&lt;/b&gt; Hoër gegradeer"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Status:&lt;/b&gt; Laer gegradeer"</string>
@@ -1127,8 +1132,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Beweeg vorentoe deur onlangse apps"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Beweeg terug deur onlangse apps"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Wissel fokus tussen stelselvensters"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Wissel fokus tussen stelselvensters in omgekeerde volgorde"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Maak appslys oop"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Maak instellings oop"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Maak digitale assistent oop"</string>
@@ -1242,10 +1246,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Wys laeprioriteit-kennisgewingikone"</string>
     <string name="other" msgid="429768510980739978">"Ander"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"vergroot <xliff:g id="TILE_NAME">%1$s</xliff:g>-teël se grootte"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"verklein <xliff:g id="TILE_NAME">%1$s</xliff:g>-teël se grootte"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Verwyder teël"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Plaas teël"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"aktiveer plasingmodus"</string>
@@ -1254,10 +1256,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"ontkies"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Voeg <xliff:g id="NAME">%1$s</xliff:g> by die laaste posisie"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Teël is reeds bygevoeg"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"klein"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"groot"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Teël is bygevoeg"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Teël is verwyder"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Kitsinstellingswysiger."</string>

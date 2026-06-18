@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Tangkapan disalin"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Edit"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Edit tangkapan skrin"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Pratonton tangkapan skrin"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Kongsi"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Kongsi tangkapan skrin"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Tangkap imej lagi"</string>
@@ -197,6 +196,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Nyahredam"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> daripada <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Cubit, seret dan ketik swafoto untuk melaraskan swafoto"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Seret dan cubit untuk melaraskan skrin"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Seret untuk mengubah kedudukan dan cubit untuk mengubah saiz swafoto anda."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Ketik untuk mengubah bentuk"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Ketik swafoto anda untuk menukar bentuk latar swafoto tersebut."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Tangkapan skrin disekat oleh pentadbir IT anda"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Ambil tangkapan seluruh skrin"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Rakam seluruh skrin"</string>
@@ -482,6 +485,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Alat bantu pendengaran"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Menghidupkan…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Autoputar"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Paparan Luaran"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Pilih paparan untuk meluaskan skrin anda"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Autoputar skrin"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Lokasi"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Akses kamera"</string>
@@ -1123,8 +1128,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Navigasi apl terbaharu ke arah kanan"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Navigasi apl terbaharu ke arah kiri"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Kitar fokus antara tetingkap sistem"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Kitar fokus antara tetingkap sistem dalam urutan terbalik"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Buka senarai apl"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Buka tetapan"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Buka pembantu digital"</string>
@@ -1238,10 +1242,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Tunjukkan ikon pemberitahuan keutamaan rendah"</string>
     <string name="other" msgid="429768510980739978">"Lain-lain"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"besarkan saiz jubin <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"kurangkan saiz jubin <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Alih keluar jubin"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Letakkan jubin"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"dayakan mod peletakan"</string>
@@ -1250,10 +1252,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"nyahpilih"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Tambahkan <xliff:g id="NAME">%1$s</xliff:g> pada kedudukan terakhir"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Jubin sudah ditambahkan"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"kecil"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"besar"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Jubin ditambah"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Jubin dialih keluar"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Editor tetapan pantas."</string>

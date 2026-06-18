@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"Skärmbild kopierad"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Redigera"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Redigera skärmbild"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"Förhandsgranskning av skärmbild"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Dela"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"Dela skärmbild"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Fånga mer"</string>
@@ -197,6 +196,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"Ljud på"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> av <xliff:g id="DURATION">%2$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"Nyp, dra och tryck på selfien för att justera"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"Dra och nyp för att justera"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"Dra för att flytta och nyp för att ändra storlek på selfien."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"Tryck för att ändra form"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"Tryck på din selfie för att ändra form på bakgrunden."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"Skärmbild/skärminspelning blockeras av IT-administratören"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Ta en skärmbild av hela skärmen"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Spela in hela skärmen"</string>
@@ -482,6 +485,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Hörapparater"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Aktiverar …"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Rotera automatiskt"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"Externa skärmar"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"Välj en skärm att utöka skrivbordet till"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Rotera skärmen automatiskt"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Plats"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Kamera­åtkomst"</string>
@@ -525,8 +530,7 @@
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Aktiverar …"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Databesparing på"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# enhet}other{# enheter}}"</string>
-    <!-- no translation found for quick_settings_hotspot_unlock_to_enable (2787560235687464552) -->
-    <skip />
+    <string name="quick_settings_hotspot_unlock_to_enable" msgid="2787560235687464552">"Enheten är upplåst. Tryck igen för att aktivera surfzonen."</string>
     <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Fick­lampa"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"Kameran används"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Ficklampans ljusstyrka"</string>
@@ -1009,23 +1013,20 @@
     <string name="inline_done_button" msgid="6043094985588909584">"Klart"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Tillämpa"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Inaktivera"</string>
-    <!-- no translation found for bridged_by_header_subtext (1545832586801138027) -->
-    <skip />
+    <string name="bridged_by_header_subtext" msgid="1545832586801138027">"Synkroniserades av <xliff:g id="BRIDGING_APP">%1$s</xliff:g>"</string>
     <string name="bridged_source_device" msgid="3547318634370157430">"Telefon"</string>
     <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"Inställningar för <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Tyst"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Standard"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatiskt"</string>
-    <!-- no translation found for notification_bridged_title (4714558108207991174) -->
-    <skip />
+    <string name="notification_bridged_title" msgid="4714558108207991174">"Den här aviseringen synkroniseras"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Inga ljud eller vibrationer"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Inga ljud eller vibrationer men visas fortfarande i avsnittet för konversationer"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Kan ringa eller vibrera beroende på inställningarna på enheten"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Kan ringa eller vibrera beroende på inställningarna på enheten. Konversationer från <xliff:g id="APP_NAME">%1$s</xliff:g> visas i bubblor som standard."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"Låt systemet avgöra om den här aviseringen ska låta eller vibrera"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Status:&lt;/b&gt; Ändrad till Standard"</string>
-    <!-- no translation found for notification_channel_summary_bridged (511833571954494041) -->
-    <skip />
+    <string name="notification_channel_summary_bridged" msgid="511833571954494041">"Du kan justera inställningarna på din <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Status:&lt;/b&gt; Ändrad till Tyst"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Status:&lt;/b&gt; Höjd"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Status:&lt;/b&gt; Sänkt"</string>
@@ -1127,8 +1128,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"Bläddra framåt bland de senaste apparna"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"Bläddra bakåt bland de senaste apparna"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"Växla fokus mellan systemfönster"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"Växla fokus mellan systemfönster i omvänd ordning"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Öppna applistan"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Öppna inställningarna"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Öppna digital assistent"</string>
@@ -1242,10 +1242,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Visa ikoner för aviseringar med låg prioritet"</string>
     <string name="other" msgid="429768510980739978">"Annat"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"öka storleken på rutan <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"minska storleken på rutan <xliff:g id="TILE_NAME">%1$s</xliff:g>"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Ta bort ruta"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Placera ruta"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"aktivera placeringsläge"</string>
@@ -1254,10 +1252,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"avmarkera"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"Lägg till <xliff:g id="NAME">%1$s</xliff:g> på den sista platsen"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"Kortet har redan lagts till"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"liten"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"stor"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Kortet har lagts till"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Kortet har tagits bort"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"Redigerare för snabbinställningar."</string>

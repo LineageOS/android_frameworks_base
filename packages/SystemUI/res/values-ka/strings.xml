@@ -114,8 +114,7 @@
     <string name="screenshot_copied_label" msgid="8377141745994076903">"ეკრანის ანაბეჭდი დაკოპირდა"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"რედაქტირება"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"ეკრანის ანაბეჭდის რედაქტირება"</string>
-    <!-- no translation found for screenshot_window_title (6928680903770799009) -->
-    <skip />
+    <string name="screenshot_window_title" msgid="6928680903770799009">"ეკრანის ანაბეჭდის გადახედვა"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"გაზიარება"</string>
     <string name="screenshot_share_description" msgid="2861628935812656612">"ეკრანის ანაბეჭდის გაზიარება"</string>
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"მეტის აღბეჭდვა"</string>
@@ -197,6 +196,10 @@
     <string name="screen_record_unmute" msgid="2207912659365156472">"დადუმების მოხსნა"</string>
     <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="DURATION">%2$s</xliff:g>-დან <xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="screen_record_selfie_hint" msgid="7176948583444196453">"შეასრულეთ თითებით მასშტაბირება, ჩავლებით გადაიტანეთ და შეეხეთ სელფის კორექტირებისთვის"</string>
+    <string name="screen_record_tooltip_adjust_title" msgid="5800607567922829849">"ჩავლებით გადაიტანეთ და მოახდინეთ თითებით მასშტაბირება კორექტირებისთვის"</string>
+    <string name="screen_record_tooltip_adjust_message" msgid="7570659925842885309">"ჩაავლეთ გადასაადგილებლად და თითებით მასშტაბირებით შეცვალეთ თქვენი სელფის ზომა."</string>
+    <string name="screen_record_tooltip_change_shape_title" msgid="2266883979351528733">"ფორმის შესაცვლელად შეეხეთ"</string>
+    <string name="screen_record_tooltip_change_shape_message" msgid="4173771264113094692">"შეეხეთ თქვენს სელფის, რათა შეცვალოთ მისი ფონის ფორმა."</string>
     <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"ეკრანის აღბეჭდვა დაბლოკილია თქვენი IT ადმინისტრატორის მიერ"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"სრული ეკრანის ანაბეჭდის გადაღება"</string>
     <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"მთლიანი ეკრანის ჩაწერა"</string>
@@ -482,6 +485,8 @@
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"სმენის მოწყობილობები"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"ირთვება…"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"ავტოროტაცია"</string>
+    <string name="quick_settings_wireless_connected_displays_label" msgid="6483211943039412666">"გარე ეკრანები"</string>
+    <string name="quick_settings_wireless_connected_displays_description" msgid="4641197746815627967">"აირჩიეთ ეკრანი თქვენი ეკრანის გასაფართოებლად"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"ეკრანის ავტომატური შეტრიალება"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"მდებარეობა"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"კამერაზე წვდომა"</string>
@@ -1123,8 +1128,7 @@
     <string name="group_system_cycle_forward" msgid="5478663965957647805">"წინ გადასვლა ბოლოდროინდელი აპების მეშვეობით"</string>
     <string name="group_system_cycle_back" msgid="8194102916946802902">"უკან გადასვლა ბოლოდროინდელი აპების მეშვეობით"</string>
     <string name="group_system_cycle_sysui_focus" msgid="6420133300692580552">"სისტემის ფანჯრებს შორის ფოკუსის გადართვა"</string>
-    <!-- no translation found for group_system_cycle_sysui_focus_reverse (8247517585102532107) -->
-    <skip />
+    <string name="group_system_cycle_sysui_focus_reverse" msgid="8247517585102532107">"სისტემის ფანჯრებს შორის ფოკუსის საპირისპირო თანმიმდევრობით გადართვა"</string>
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"აპების სიის გახსნა"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"პარამეტრების გახსნა"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"ციფრული ასისტენტის გახსნა"</string>
@@ -1238,10 +1242,8 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"დაბალი პრიორიტეტის მქონე შეტყობინებების ხატულების ჩვენება"</string>
     <string name="other" msgid="429768510980739978">"სხვა"</string>
-    <!-- no translation found for accessibility_qs_edit_increase_tile_size_action (7566373343979592592) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_decrease_tile_size_action (8553058613933810721) -->
-    <skip />
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="7566373343979592592">"<xliff:g id="TILE_NAME">%1$s</xliff:g> მოზაიკის ფილის ზომის გაზრდა"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="8553058613933810721">"<xliff:g id="TILE_NAME">%1$s</xliff:g> მოზაიკის ფილის ზომის შემცირება"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"მოზაიკის ფილის ამოშლა"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"მოზაიკის ფილის განთავსება"</string>
     <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"განთავსების რეჟიმის ჩართვა"</string>
@@ -1250,10 +1252,8 @@
     <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"არჩევის გაუქმება"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"<xliff:g id="NAME">%1$s</xliff:g>-ის დამატება ბოლო პოზიციაზე"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"მოზაიკის ფილა უკვე დამატებულია"</string>
-    <!-- no translation found for accessibility_qs_edit_tile_size_small (6044407378417466819) -->
-    <skip />
-    <!-- no translation found for accessibility_qs_edit_tile_size_large (5637240749829558554) -->
-    <skip />
+    <string name="accessibility_qs_edit_tile_size_small" msgid="6044407378417466819">"პატარა"</string>
+    <string name="accessibility_qs_edit_tile_size_large" msgid="5637240749829558554">"დიდი"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"მოზაიკის ფილა დაემატა"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"მოზაიკის ფილა ამოიშალა"</string>
     <string name="accessibility_desc_quick_settings_edit" msgid="741658939453595297">"სწრაფი პარამეტრების რედაქტორი."</string>
