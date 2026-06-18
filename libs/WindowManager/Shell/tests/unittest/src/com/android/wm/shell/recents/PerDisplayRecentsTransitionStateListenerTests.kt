@@ -46,10 +46,38 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isTrue()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
+    }
+
+    @Test
+    fun requestedState_synthetic_setsStateRunning() {
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC,
+            DEFAULT_DISPLAY,
+        )
+
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
+    }
+
+    @Test
+    fun requestedState_synthetic_setsStateSyntheticUntilNotRunning() {
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isTrue()
+
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isTrue()
+
+        perDisplayRecentsTransitionStateListener.onTransitionStateChanged(
+            RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING,
+            DEFAULT_DISPLAY,
+        )
+        assertThat(perDisplayRecentsTransitionStateListener.isSyntheticTransition()).isFalse()
     }
 
     @Test
@@ -64,10 +92,7 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isFalse()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isFalse()
     }
 
     @Test
@@ -81,9 +106,6 @@ class PerDisplayRecentsTransitionStateListenerTests {
             DEFAULT_DISPLAY,
         )
 
-        assertThat(
-                perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()
-            )
-            .isTrue()
+        assertThat(perDisplayRecentsTransitionStateListener.isRecentsTransitionRunning()).isTrue()
     }
 }
