@@ -740,6 +740,10 @@ constructor(
             )
         }
 
+        if (showSatelliteUi(context, internetContent)) {
+            return
+        }
+
         if (
             !internetContent.hasActiveSubIdOnDds &&
                 (!internetContent.isWifiEnabled || !internetContent.isCarrierNetworkActive)
@@ -749,43 +753,6 @@ constructor(
             return
         }
         mobileNetworkLayout.visibility = View.VISIBLE
-        if (
-            internetContent.currentSatelliteState >
-                InternetDetailsContentController.SATELLITE_NOT_STARTED
-        ) {
-            mobileTitleTextView.setText(R.string.satellite_network_title_text)
-            mobileDataToggle.visibility = View.INVISIBLE
-            mobileToggleDivider?.visibility = View.INVISIBLE
-            mobileSummaryTextView.text = ""
-            if (
-                internetContent.currentSatelliteState ==
-                    InternetDetailsContentController.SATELLITE_CONNECTED
-            ) {
-                val strConnected = context.getString(R.string.mobile_data_connection_active)
-                mobileSummaryTextView.text =
-                    if (telephonyFlags.newSatelliteIcon()) {
-                        satelliteSummary(strConnected)
-                    } else {
-                        strConnected
-                    }
-                mobileSummaryTextView.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
-                mobileSummaryTextView.visibility = View.VISIBLE
-            } else {
-                mobileSummaryTextView.visibility = View.GONE
-            }
-            val drawable =
-                context.resources.getDrawable(
-                    if (
-                        internetContent.currentSatelliteState >
-                            InternetDetailsContentController.SATELLITE_STARTED
-                    )
-                        R.drawable.ic_satellite_connected_2
-                    else R.drawable.ic_satellite_not_connected
-                )
-            drawable.setTint(context.getColor(R.color.connected_network_primary_color))
-            signalIcon.setImageDrawable(drawable)
-            return
-        }
 
         mobileDataToggle.setChecked(internetDetailsContentController.isMobileDataEnabled)
         mobileTitleTextView.text = getMobileNetworkTitle(defaultDataSubId)
@@ -856,6 +823,49 @@ constructor(
         } else {
             airplaneModeSummaryTextView.visibility = View.GONE
         }
+    }
+
+    private fun showSatelliteUi(context: Context, internetContent: InternetContent): Boolean {
+        if (
+            internetContent.currentSatelliteState <=
+                InternetDetailsContentController.SATELLITE_NOT_STARTED
+        ) {
+            return false
+        }
+        mobileNetworkLayout.visibility = View.VISIBLE
+        mobileTitleTextView.setText(R.string.satellite_network_title_text)
+        mobileDataToggle.visibility = View.INVISIBLE
+        mobileToggleDivider?.visibility = View.INVISIBLE
+        mobileSummaryTextView.text = ""
+        if (
+            internetContent.currentSatelliteState ==
+                InternetDetailsContentController.SATELLITE_CONNECTED
+        ) {
+            val strConnected = context.getString(R.string.mobile_data_connection_active)
+            mobileSummaryTextView.text =
+                if (telephonyFlags.newSatelliteIcon()) {
+                    satelliteSummary(strConnected)
+                } else {
+                    strConnected
+                }
+            mobileSummaryTextView.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+            mobileSummaryTextView.visibility = View.VISIBLE
+        } else {
+            mobileSummaryTextView.visibility = View.GONE
+        }
+        val drawable =
+            context.resources.getDrawable(
+                if (
+                    internetContent.currentSatelliteState >
+                        InternetDetailsContentController.SATELLITE_STARTED
+                )
+                    R.drawable.ic_satellite_connected_2
+                else R.drawable.ic_satellite_not_connected
+            )
+        drawable.setTint(context.getColor(R.color.connected_network_primary_color))
+        signalIcon.setImageDrawable(drawable)
+
+        return true
     }
 
     private fun setNonDDSActive(autoSwitchNonDdsSubId: Int) {
