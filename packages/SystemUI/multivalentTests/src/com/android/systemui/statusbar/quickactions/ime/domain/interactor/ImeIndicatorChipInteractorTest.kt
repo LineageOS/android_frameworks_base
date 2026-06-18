@@ -196,6 +196,7 @@ class ImeIndicatorChipInteractorTest : SysuiTestCase() {
                 .isEqualTo(InputMethodManager.IM_PICKER_ENTRY_POINT_STATUS_BAR_CHIP)
             assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId)
                 .isEqualTo(DISPLAY_ID)
+            assertThat(fakeInputMethodRepository.inputMethodPickerAuxShown).isFalse()
         }
 
     @Test
@@ -207,6 +208,7 @@ class ImeIndicatorChipInteractorTest : SysuiTestCase() {
 
             assertThat(fakeInputMethodRepository.inputMethodPickerShownEntryPoint).isNull()
             assertThat(fakeInputMethodRepository.inputMethodPickerShownDisplayId).isNull()
+            assertThat(fakeInputMethodRepository.inputMethodPickerAuxShown).isNull()
         }
 
     private fun setUpTwoImes() {
