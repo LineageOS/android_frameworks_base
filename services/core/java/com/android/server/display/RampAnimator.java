@@ -27,7 +27,6 @@ import android.view.Choreographer.VsyncCallback;
 import androidx.annotation.Nullable;
 
 import com.android.internal.display.BrightnessUtils;
-import com.android.server.display.feature.flags.Flags;
 
 /**
  * A custom animator that progressively updates a property value at
@@ -63,9 +62,6 @@ class RampAnimator<T> {
     private float mBrighteningRampGamma = Float.NaN;
     private float mDarkeningRampGamma = Float.NaN;
     private float mCurrentRampGamma = Float.NaN;
-
-    private boolean mUseCustomAnimationIncreaseMaxTime = false;
-    private static final float CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS = .6f;
 
     private boolean mAnimating;
     private float mAnimatedValue; // higher precision copy of mCurrentValue
@@ -131,15 +127,10 @@ class RampAnimator<T> {
                 maxDecreaseTimeSecs = mLuxDeltaToRampDecreaseMaxMillis.interpolate(luxDelta)
                         / 1000.0f;
             } else {
-                if (mUseCustomAnimationIncreaseMaxTime) {
-                    maxIncreaseTimeSecs = CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS;
-                } else {
-                    maxIncreaseTimeSecs = mAnimationIncreaseMaxTimeSecs;
-                }
+                maxIncreaseTimeSecs = mAnimationIncreaseMaxTimeSecs;
                 maxDecreaseTimeSecs = mAnimationDecreaseMaxTimeSecs;
             }
         }
-        mUseCustomAnimationIncreaseMaxTime = false;
         return setAnimationTarget(targetLinear, rate, maxIncreaseTimeSecs, maxDecreaseTimeSecs);
     }
 
@@ -415,13 +406,5 @@ class RampAnimator<T> {
                 }
             }
         };
-
-        public void setUseCustomAnimationIncreaseMaxTime(boolean useCustomAnimationMaxTime) {
-            if (!Flags.updateIncreaseBrightnessRampSpeed()) {
-                return; // no-op
-            }
-            mFirst.mUseCustomAnimationIncreaseMaxTime = useCustomAnimationMaxTime;
-            mSecond.mUseCustomAnimationIncreaseMaxTime = useCustomAnimationMaxTime;
-        }
     }
 }
