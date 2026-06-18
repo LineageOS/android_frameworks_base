@@ -29,6 +29,8 @@ import com.android.app.tracing.ListenersTracing.forEachTraced
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.DejankUtils
 import com.android.systemui.Dumpable
+import com.android.systemui.bouncer.domain.interactor.AlternateBouncerInteractor
+import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardState
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -68,6 +70,7 @@ constructor(
     private val shadeInteractorLazy: Lazy<ShadeInteractor>,
     devicePostureController: DevicePostureController,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    private val alternateBouncerInteractorLazy: Lazy<AlternateBouncerInteractor>,
     dumpManager: DumpManager,
 ) : Dumpable, StackScrollAlgorithm.BypassController {
 
@@ -133,6 +136,14 @@ constructor(
     var bouncerShowing: Boolean = false
     var launchingAffordance: Boolean = false
     var qsExpanded = false
+
+    private val isAlternateBouncerVisible: Boolean
+        get() =
+            if (DeprecateAlternateBouncerKeyguardState.isEnabled) {
+                alternateBouncerInteractorLazy.get().isVisible.value
+            } else {
+                keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER
+            }
 
     init {
         bypassOverride = resources.getInteger(R.integer.config_face_unlock_bypass_override)
@@ -267,8 +278,7 @@ constructor(
         if (bypassEnabled) {
             return when {
                 bouncerShowing -> true
-                keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER ->
-                    true
+                isAlternateBouncerVisible -> true
                 statusBarStateController.state != StatusBarState.KEYGUARD -> false
                 launchingAffordance -> false
                 isPulseExpanding || qsExpanded -> false
@@ -313,10 +323,7 @@ constructor(
         pw.println("  bypassEnabled: $bypassEnabled")
         pw.println("  canBypass: ${canBypass()}")
         pw.println("  bouncerShowing: $bouncerShowing")
-        pw.println(
-            "  altBouncerShowing:" +
-                " ${keyguardTransitionInteractor.getCurrentState() == KeyguardState.ALTERNATE_BOUNCER}"
-        )
+        pw.println("  altBouncerShowing: $isAlternateBouncerVisible")
         pw.println("  isPulseExpanding: $isPulseExpanding")
         pw.println("  launchingAffordance: $launchingAffordance")
         pw.println("  qSExpanded: $qsExpanded")

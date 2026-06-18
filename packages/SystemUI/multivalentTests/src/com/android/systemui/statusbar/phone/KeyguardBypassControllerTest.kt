@@ -22,6 +22,9 @@ import android.provider.Settings
 import android.testing.TestableLooper
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.alternateBouncerInteractor
+import com.android.systemui.bouncer.shared.DeprecateAlternateBouncerKeyguardState
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
@@ -170,6 +173,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 { kosmos.shadeInteractor },
                 devicePostureController,
                 keyguardTransitionInteractor,
+                { kosmos.alternateBouncerInteractor },
                 dumpManager,
             )
     }
@@ -341,8 +345,12 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
             1, /* FACE_UNLOCK_BYPASS_ALWAYS */
         )
         initKeyguardBypassController()
-        whenever(keyguardTransitionInteractor.getCurrentState())
-            .thenReturn(KeyguardState.ALTERNATE_BOUNCER)
+        if (DeprecateAlternateBouncerKeyguardState.isEnabled) {
+            kosmos.keyguardBouncerRepository.setAlternateVisible(true)
+        } else {
+            whenever(keyguardTransitionInteractor.getCurrentState())
+                .thenReturn(KeyguardState.ALTERNATE_BOUNCER)
+        }
         assertThat(keyguardBypassController.canBypass()).isTrue()
     }
 
