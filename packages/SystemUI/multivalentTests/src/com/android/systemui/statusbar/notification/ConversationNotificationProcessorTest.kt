@@ -34,7 +34,6 @@ import com.android.systemui.statusbar.notification.collection.buildNotificationE
 import com.android.systemui.statusbar.notification.collection.coordinator.SummarizationDecorator
 import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation
 import com.android.systemui.statusbar.notification.collection.makeEntryOfPeopleType
-import com.android.systemui.statusbar.notification.data.repository.SummarizationAnimationRepository
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinderLogger
 import com.android.systemui.statusbar.notification.row.notificationRowContentBinderLogger
 import com.android.systemui.testKosmos
@@ -53,7 +52,6 @@ class ConversationNotificationProcessorTest : SysuiTestCase() {
     private lateinit var launcherApps: LauncherApps
     private lateinit var logger: NotificationRowContentBinderLogger
     private lateinit var conversationNotificationManager: ConversationNotificationManager
-    private lateinit var summarizationRepository: SummarizationAnimationRepository
     private lateinit var summarizationDecorator: SummarizationDecorator
 
     @Before
@@ -61,7 +59,6 @@ class ConversationNotificationProcessorTest : SysuiTestCase() {
         launcherApps = kosmos.launcherApps
         conversationNotificationManager = kosmos.conversationNotificationManager
         logger = kosmos.notificationRowContentBinderLogger
-        summarizationRepository = SummarizationAnimationRepository()
         summarizationDecorator = SummarizationDecorator(kosmos.testableContext)
 
         conversationNotificationProcessor =
