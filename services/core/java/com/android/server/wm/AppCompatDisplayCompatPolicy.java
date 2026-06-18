@@ -24,7 +24,6 @@ import static android.content.pm.ActivityInfo.CONFIG_NAVIGATION;
 import static android.content.pm.ActivityInfo.CONFIG_TOUCHSCREEN;
 import static android.content.pm.ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS;
 import static android.view.Display.TYPE_INTERNAL;
-import static android.window.DesktopExperienceFlags.ENABLE_AUTO_RECOVERY_FROM_SELF_KILL;
 
 import android.annotation.NonNull;
 import android.app.ActivityOptions;
@@ -423,19 +422,11 @@ class AppCompatDisplayCompatPolicy {
         }
 
         boolean shouldRecoverFromSelfKillOnDisplayMove() {
-            if (!ENABLE_AUTO_RECOVERY_FROM_SELF_KILL.isTrue()) {
-                return false;
-            }
-
             return isInState(SelfKillState.RELAUNCHING_ON_DISPLAY_MOVE)
                     || isInState(SelfKillState.SELF_KILLING_ON_RELAUNCH);
         }
 
         private void startActivityForSelfKillRecoveryIfNeeded(int displayId) {
-            if (!ENABLE_AUTO_RECOVERY_FROM_SELF_KILL.isTrue()) {
-                return;
-            }
-
             if (isInState(SelfKillState.SELF_KILLING_ON_RELAUNCH)) {
                 // Posting to the handler to wait for the activity to be fully destroyed and to use
                 // the system default identity (not app\'s identity) because the app process may
