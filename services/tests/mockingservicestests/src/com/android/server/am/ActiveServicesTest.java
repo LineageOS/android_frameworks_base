@@ -1382,6 +1382,76 @@ public final class ActiveServicesTest {
     }
 
     @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoIsNull_setsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = null;
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo(":isolatedComputeApp");
+    }
+
+    @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoIsEmpty_setsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo(":isolatedComputeApp");
+    }
+
+    @Test
+    public void testUpdateServiceAdditionalSeInfo_whenSeInfoAlreadyExists_appendsSeInfo() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "defaultSeInfo";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+    }
+
+
+    @Test
+    public void
+            testUpdateServiceAdditionalSeInfo_whenSeInfoAlreadyContainsAddition_doesNotAppend() {
+        ActiveServices activeServices = new ActiveServices(mService);
+        final ServiceRecord r = mock(ServiceRecord.class);
+        final ServiceInfo si = new ServiceInfo();
+        si.flags = 0;
+        setFieldValue(ServiceRecord.class, r, "serviceInfo", si);
+        setFieldValue(ServiceRecord.class, r, "packageName", "com.foo");
+        r.appInfo = new ApplicationInfo();
+        r.appInfo.seInfo = "defaultSeInfo:isolatedComputeApp";
+
+        Intent intent = new Intent(HotwordDetectionService.SERVICE_INTERFACE);
+        activeServices.updateServiceAdditionalSeInfo(intent, r);
+
+        assertThat(r.appInfo.seInfo).isEqualTo("defaultSeInfo:isolatedComputeApp");
+    }
+
+    @Test
     public void testGetNotificationPermissionState_notificationPermissionNotDeclared() {
         mActiveServices = new ActiveServices(mService);
         mPackageManagerInternal = mock(PackageManagerInternal.class);

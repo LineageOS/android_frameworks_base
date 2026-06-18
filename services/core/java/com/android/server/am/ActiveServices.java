@@ -5216,6 +5216,17 @@ public final class ActiveServices {
         return "";
     }
 
+    void updateServiceAdditionalSeInfo(Intent service, @NonNull ServiceRecord r) {
+        final String seInfo = generateAdditionalSeInfoFromService(service, r);
+        if (!TextUtils.isEmpty(seInfo)) {
+            if (TextUtils.isEmpty(r.appInfo.seInfo)) {
+                r.appInfo.seInfo = seInfo;
+            } else if (r.appInfo.seInfo.indexOf(seInfo) < 0) {
+                r.appInfo.seInfo += seInfo;
+            }
+        }
+    }
+
     private ServiceLookupResult retrieveServiceLocked(Intent service,
             String instanceName, boolean isSdkSandboxService, int sdkSandboxClientAppUid,
             String sdkSandboxClientAppPackage, String resolvedType,
@@ -5351,7 +5362,7 @@ public final class ActiveServices {
                 if (DEBUG_SERVICE) Slog.v(TAG_SERVICE, "Retrieve created new service: " + r);
                 r.updateRecentCallingAppInfo(callingPackage, callingUid);
             }
-            r.appInfo.seInfo += generateAdditionalSeInfoFromService(service, r);
+            updateServiceAdditionalSeInfo(service, r);
             return new ServiceLookupResult(r, resolution.getAlias());
         }
 
@@ -5609,7 +5620,7 @@ public final class ActiveServices {
                 }
             }
 
-            r.appInfo.seInfo += generateAdditionalSeInfoFromService(service, r);
+            updateServiceAdditionalSeInfo(service, r);
             return new ServiceLookupResult(r, resolution.getAlias());
         }
         return null;
@@ -6528,12 +6539,7 @@ public final class ActiveServices {
         // to be executed when the app comes up.
         if (app == null && !permissionsReviewRequired && !packageFrozen) {
             // Fixup the seInfo as the service's app info might have been updated during restart.
-            final String seInfo = generateAdditionalSeInfoFromService(
-                    r.intent.getIntent(), r);
-            if (!TextUtils.isEmpty(seInfo) && (TextUtils.isEmpty(r.appInfo.seInfo)
-                    || r.appInfo.seInfo.indexOf(seInfo) < 0)) {
-                r.appInfo.seInfo += seInfo;
-            }
+            updateServiceAdditionalSeInfo(r.intent.getIntent(), r);
             // TODO (chriswailes): Change the Zygote policy flags based on if the launch-for-service
             //  was initiated from a notification tap or not.
             if (r.isSdkSandbox) {
