@@ -16,7 +16,6 @@
 
 package com.android.server.input;
 
-import static android.companion.virtualdevice.flags.Flags.supportSingleAppMirroring;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.provider.DeviceConfig.NAMESPACE_INPUT_NATIVE_BOOT;
 import static android.view.KeyEvent.KEYCODE_UNKNOWN;
@@ -24,7 +23,6 @@ import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_M
 
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
-import static com.android.hardware.input.Flags.keyEventActivityDetection;
 import static com.android.hardware.input.Flags.keyboardBacklightShortcuts;
 import static com.android.hardware.input.Flags.supportPoemInputCustomization;
 import static com.android.server.policy.WindowManagerPolicy.ACTION_PASS_TO_USER;
@@ -48,10 +46,10 @@ import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.gui.StalledTransactionInfo;
 import android.hardware.SensorPrivacyManager;
-import android.hardware.devicestate.DeviceState;
-import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.SensorPrivacyManager.Sensors;
 import android.hardware.SensorPrivacyManagerInternal;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.hardware.display.DisplayManagerInternal;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
@@ -2913,8 +2911,7 @@ public class InputManagerService extends IInputManager.Stub
 
     private void notifyKeyActivityListeners(KeyEvent event) {
         long currentTimeMs = SystemClock.uptimeMillis();
-        if (keyEventActivityDetection()
-                && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
                 && currentTimeMs - mLastKeyEventActivityTimeMs
                 >= KEY_EVENT_ACTIVITY_RATE_LIMIT_INTERVAL_MS) {
             List<IKeyEventActivityListener> keyEventActivityListeners;

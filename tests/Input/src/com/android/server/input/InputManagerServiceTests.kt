@@ -241,12 +241,16 @@ class InputManagerServiceTests {
         val callback = captor.value
 
         val slateState = mock(DeviceState::class.java)
-        whenever(slateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(true)
+        whenever(slateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE))
+            .thenReturn(true)
         callback.onDeviceStateChanged(slateState)
         verify(native).setSlateDeviceState(true)
 
         val nonSlateState = mock(DeviceState::class.java)
-        whenever(nonSlateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)).thenReturn(false)
+        whenever(
+                nonSlateState.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_SLATE)
+            )
+            .thenReturn(false)
         callback.onDeviceStateChanged(nonSlateState)
         verify(native).setSlateDeviceState(false)
     }
@@ -294,7 +298,6 @@ class InputManagerServiceTests {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_KEY_EVENT_ACTIVITY_DETECTION)
     fun testKeyActivenessNotifyEventsLifecycle() {
         service.systemRunning()
         fakePermissionEnforcer.grant(android.Manifest.permission.LISTEN_FOR_KEY_ACTIVITY)

@@ -19,9 +19,6 @@ import android.Manifest
 import android.app.Activity
 import android.hardware.input.InputManager
 import android.platform.test.annotations.DisabledOnRavenwood
-import android.platform.test.annotations.RequiresFlagsEnabled
-import android.platform.test.flag.junit.CheckFlagsRule
-import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.compatibility.common.util.AdoptShellPermissionsRule
@@ -42,7 +39,6 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 
-@RequiresFlagsEnabled(com.android.hardware.input.Flags.FLAG_KEY_EVENT_ACTIVITY_DETECTION)
 @DisabledOnRavenwood(
     blockedBy = [Activity::class],
     reason = "Launching activities with ActivityScenarioRule is unsupported",
@@ -51,8 +47,6 @@ class KeyEventActivityListenerTest {
     private lateinit var inputManager: InputManager
     private lateinit var listener: InputManager.KeyEventActivityListener
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-
-    @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @get:Rule
     val rule = ActivityScenarioRule<CaptureEventActivity>(CaptureEventActivity::class.java)
