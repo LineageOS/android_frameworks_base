@@ -16,6 +16,10 @@
 
 package com.android.systemui.qs.tiles.dialog;
 
+import static android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED;
+import static android.net.NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED;
+import static android.net.NetworkCapabilities.TRANSPORT_SATELLITE;
 import static android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING;
 
 import static com.android.settingslib.mobile.MobileMappings.getIconKey;
@@ -40,6 +44,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
@@ -249,6 +254,14 @@ public class InternetDetailsContentController implements AccessPointController.A
 
     int mCurrentSatelliteState = SATELLITE_NOT_STARTED;
 
+    private ConnectivityManager.NetworkCallback mSatelliteNetworkCallback;
+    private final NetworkRequest mSatelliteNetworkRequest =
+            new NetworkRequest.Builder()
+                    .addCapability(NET_CAPABILITY_INTERNET)
+                    .removeCapability(NET_CAPABILITY_NOT_RESTRICTED)
+                    .removeCapability(NET_CAPABILITY_NOT_BANDWIDTH_CONSTRAINED)
+                    .build();
+
     final SatelliteModemStateCallback mSatelliteModemStateCallback =
             new SatelliteModemStateCallback() {
                 @Override
@@ -335,6 +348,7 @@ public class InternetDetailsContentController implements AccessPointController.A
         mAccessPointController = accessPointController;
         mWifiIconInjector = new WifiUtils.InternetIconInjector(mContext);
         mConnectivityManagerNetworkCallback = new DataConnectivityListener();
+        mSatelliteNetworkCallback = new SatelliteNetworkCallback();
         mWindowManager = windowManager;
         mToastFactory = toastFactory;
         mSignalDrawable = new SignalDrawable(mContext);
@@ -379,12 +393,15 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         final ConnectivityManager.NetworkCallback connectivityCallback =
                 mConnectivityManagerNetworkCallback;
+        final ConnectivityManager.NetworkCallback satelliteNetworkCallback =
+                mSatelliteNetworkCallback;
         final SatelliteModemStateCallback satelliteCallback = mSatelliteModemStateCallback;
         // Listen the connectivity changes
         mWorkerHandler.post(() -> {
             mConnectivityManager.registerDefaultNetworkCallback(
                     connectivityCallback, mHandler);
-
+            mConnectivityManager.registerBestMatchingNetworkCallback(
+                    mSatelliteNetworkRequest, satelliteNetworkCallback, mHandler);
             if (mSatelliteManager != null) {
                 try {
                     mSatelliteManager.registerForModemStateChanged(mExecutor,
@@ -432,6 +449,8 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         final ConnectivityManager.NetworkCallback connectivityCallback =
                 mConnectivityManagerNetworkCallback;
+        final ConnectivityManager.NetworkCallback satelliteNetworkCallback =
+                mSatelliteNetworkCallback;
         final SatelliteModemStateCallback satelliteCallback = mSatelliteModemStateCallback;
 
         mWorkerHandler.post(() -> {
@@ -440,6 +459,7 @@ public class InternetDetailsContentController implements AccessPointController.A
                         subscriptionListener);
             }
             mConnectivityManager.unregisterNetworkCallback(connectivityCallback);
+            mConnectivityManager.unregisterNetworkCallback(satelliteNetworkCallback);
             if (mSatelliteManager != null) {
                 try {
                     mSatelliteManager.unregisterForModemStateChanged(satelliteCallback);
@@ -1483,6 +1503,33 @@ public class InternetDetailsContentController implements AccessPointController.A
         public void onSubscriptionsChanged() {
             refreshHasActiveSubIdOnDds();
             updateListener();
+        }
+    }
+
+    private class SatelliteNetworkCallback extends ConnectivityManager.NetworkCallback {
+        private boolean mIsSatellite = false;
+
+        @Override
+        @WorkerThread
+        public void onCapabilitiesChanged(@NonNull Network network,
+                @NonNull NetworkCapabilities capabilities) {
+            mIsSatellite = capabilities.hasTransport(TRANSPORT_SATELLITE);
+            if (mCallback != null && mIsSatellite) {
+                mCurrentSatelliteState = SATELLITE_CONNECTED;
+                mCallback.onSatelliteModemStateChanged(mCurrentSatelliteState);
+            }
+        }
+
+        @Override
+        @WorkerThread
+        public void onLost(@NonNull Network network) {
+            if (mCallback != null) {
+                mCurrentSatelliteState = SATELLITE_NOT_STARTED;
+                if (mIsSatellite) {
+                    mCallback.onSatelliteModemStateChanged(mCurrentSatelliteState);
+                }
+                mIsSatellite = false;
+            }
         }
     }
 
