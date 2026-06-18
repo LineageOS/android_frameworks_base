@@ -525,7 +525,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
                 deviceTypes += AudioSystem.getDeviceName(device.getInternalType());
             }
             int score = getDeviceScore(device);
-            if (score < bestScore) {
+            if (score <= bestScore) {
                 bestScore = score;
                 bestDevice = device;
             }
@@ -562,7 +562,7 @@ public final class AudioModeSession extends IAudioModeSession.Stub {
     private static int getDevicePriority(AudioDeviceInfo device, boolean isDisplayActiveUseCase) {
         return switch (device.getType()) {
             case AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> 10;
-            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 20;
+            case AudioDeviceInfo.TYPE_BLE_HEADSET -> 10;
             case AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> 30;
             // 40 is external strategy
             case AudioDeviceInfo.TYPE_BLE_HEARING_AID, AudioDeviceInfo.TYPE_HEARING_AID -> 50;
