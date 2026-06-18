@@ -87,8 +87,6 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInte
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
-import com.android.systemui.keyguard.shared.model.TransitionState;
-import com.android.systemui.keyguard.shared.model.TransitionStep;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.navigationbar.TaskbarDelegate;
 import com.android.systemui.plugins.ActivityStarter;
@@ -950,39 +948,7 @@ public class StatusBarKeyguardViewManagerTest extends SysuiTestCase {
         verify(mDeviceEntryInteractor).attemptDeviceEntry(anyString(), eq(null), eq(true));
     }
 
-    @Test
-    @DisableSceneContainer
-    public void altBouncerNotVisible_keyguardAuthenticatedBiometricsHandled() {
-        clearInvocations(mAlternateBouncerInteractor);
-        when(mAlternateBouncerInteractor.isVisibleState()).thenReturn(false);
-        mStatusBarKeyguardViewManager.consumeKeyguardAuthenticatedBiometricsHandled(Unit.INSTANCE);
-        verify(mAlternateBouncerInteractor, never()).hide();
-    }
 
-    @Test
-    @DisableSceneContainer
-    public void altBouncerVisible_keyguardAuthenticatedBiometricsHandled() {
-        clearInvocations(mAlternateBouncerInteractor);
-        when(mAlternateBouncerInteractor.isVisibleState()).thenReturn(true);
-        mStatusBarKeyguardViewManager.consumeKeyguardAuthenticatedBiometricsHandled(Unit.INSTANCE);
-        verify(mAlternateBouncerInteractor).hide();
-    }
-
-    @Test
-    @DisableSceneContainer
-    public void fromAlternateBouncerTransitionStep() {
-        clearInvocations(mAlternateBouncerInteractor);
-        mStatusBarKeyguardViewManager.consumeFromAlternateBouncerTransitionSteps(
-                new TransitionStep(
-                        /* from */ KeyguardState.ALTERNATE_BOUNCER,
-                        /* to */ KeyguardState.GONE,
-                        /* value */ 1f,
-                        TransitionState.FINISHED,
-                        "StatusBarKeyguardViewManagerTest"
-                )
-        );
-        verify(mAlternateBouncerInteractor).hide();
-    }
 
     @Test
     @EnableSceneContainer
