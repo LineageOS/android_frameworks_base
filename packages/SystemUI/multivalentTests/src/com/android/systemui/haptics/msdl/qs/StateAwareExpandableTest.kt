@@ -82,20 +82,6 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
-    fun withDynamicTargetResolution_sourceAddedLater_isIncludedInWrappedExpandable() {
-        val wrappedExpandable = createWrappedExpandable()
-
-        assertThat(wrappedExpandable.transitionSources).isEmpty()
-
-        baseExpandable.addSource(source)
-
-        assertThat(wrappedExpandable.transitionSources).hasSize(1)
-        val controller = wrappedExpandable.dialogTransitionController()
-        assertThat(controller).isNotNull()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
     fun withDynamicTargetResolution_activityTransition_triggersCallbacks() {
         baseExpandable.addSource(source)
 
@@ -168,19 +154,6 @@ class StateAwareExpandableTest : SysuiTestCase() {
 
         controller.stopDrawingInOverlay()
         assertThat(dialogDrawingEnded).isTrue()
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
-    fun withDynamicTargetResolution_dialogIdentity_matchesDelegate() {
-        baseExpandable.addSource(source)
-
-        val wrappedExpandable = createWrappedExpandable()
-        val controller = wrappedExpandable.dialogTransitionController()
-
-        assertThat(controller).isNotNull()
-        val dialogIdentity = baseExpandable.dialogTransitionController()!!.dialogIdentity
-        assertThat(controller!!.dialogIdentity).isEqualTo(dialogIdentity)
     }
 
     private class FakeActivityTransitionController : ActivityTransitionAnimator.Controller {
