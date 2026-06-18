@@ -967,6 +967,15 @@ flag {
 }
 
 flag {
+  name: "policy_streamlining_tethering_settings"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the TETHERING_SETTINGS API."
+  bug: "478835455"
+}
+
+
+flag {
   name: "skip_admin_feature_check_for_keyguard_restrictions"
   namespace: "enterprise"
   description: "Remove device_admin feature check from keyguard restrictions APIs."

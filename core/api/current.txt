@@ -230,6 +230,7 @@ package android {
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_APPS = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_APPS";
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_DIALOGS";
     field public static final String MANAGE_DEVICE_POLICY_SYSTEM_UPDATES = "android.permission.MANAGE_DEVICE_POLICY_SYSTEM_UPDATES";
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_tethering_settings") public static final String MANAGE_DEVICE_POLICY_TETHERING = "android.permission.MANAGE_DEVICE_POLICY_TETHERING";
     field @FlaggedApi("com.android.net.thread.platform.flags.thread_user_restriction_enabled") public static final String MANAGE_DEVICE_POLICY_THREAD_NETWORK = "android.permission.MANAGE_DEVICE_POLICY_THREAD_NETWORK";
     field public static final String MANAGE_DEVICE_POLICY_TIME = "android.permission.MANAGE_DEVICE_POLICY_TIME";
     field @FlaggedApi("android.companion.universal_clipboard") public static final String MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD = "android.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD";
