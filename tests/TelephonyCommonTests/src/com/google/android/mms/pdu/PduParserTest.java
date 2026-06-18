@@ -17,6 +17,7 @@
 package com.google.android.mms.pdu;
 
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -25,10 +26,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
+@SmallTest
 public class PduParserTest {
 
     @Test
-    @SmallTest
     public void testParse_malformedHugeHeaderLength_doesNotOOM() {
         byte[] pduData = new byte[] {
             // Headers (Send-Req)
@@ -49,5 +50,28 @@ public class PduParserTest {
 
         PduParser parser = new PduParser(pduData, false);
         assertNull(parser.parse()); // Should return null instead of throwing OOM
+    }
+
+    @Test
+    public void testPduParserUnderflowOOM() {
+        // CONTENT_TYPE (0x84), LENGTH_QUOTE (0x1F), uintvar for Integer.MIN_VALUE, well-known type (0x83)
+        byte[] pdu = new byte[] {
+                (byte) 0x84,
+                (byte) 0x1F,
+                (byte) 0x88,
+                (byte) 0x80,
+                (byte) 0x80,
+                (byte) 0x80,
+                (byte) 0x00,
+                (byte) 0x83
+        };
+
+        try {
+            PduParser parser = new PduParser(pdu, false);
+            // This should not crash with OOM.
+            parser.parse();
+        } catch (OutOfMemoryError e) {
+            fail("Triggered OutOfMemoryError due to integer underflow!");
+        }
     }
 }
