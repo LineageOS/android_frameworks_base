@@ -149,6 +149,10 @@ constructor(
                         .logPointerInput(logBuffer)
                         .nestedScroll(nestedScrollConnection),
                 contentPadding = contentPadding,
+                // Disable user scroll when the content is not visible to release any active
+                // MutatorMutex locks (e.g. if a gesture is interrupted by lock/transition).
+                // This prevents the pager from getting stuck in a scrolling state (b/506608442).
+                userScrollEnabled = isAlwaysComposedContentVisible(),
                 pageSpacing = if (pages.size > 1) InterPageSpacing else 0.dp,
                 beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
