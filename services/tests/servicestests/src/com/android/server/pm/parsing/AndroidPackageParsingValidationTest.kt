@@ -566,8 +566,8 @@ class AndroidPackageParsingValidationTest {
     fun totalMetadataValuesExceedMax_shouldFail() {
         val value = "x".repeat(8192)
         var tags = ""
-        repeat(32) { index ->
-            tags += "<meta-data name=\"name$index\" value=\"$value\" />"
+        repeat(31) { index ->
+            tags += "<meta-data name=\"%256d\" value=\"$value\" />".format(index)
         }
         var xml = "<application>$tags</application>"
         try {
@@ -584,7 +584,7 @@ class AndroidPackageParsingValidationTest {
                 "Failed to parse component meta-data when values have not exceeded max allowed"
             )
         }
-        tags += "<meta-data name=\"last\" value=\"x\" />"
+        tags += "<meta-data name=\"last\" value=\"%s\" />".format("x".repeat(253))
         xml = "<application>$tags</application>"
         var e = assertThrows(SecurityException::class.java) {
             parseXmlForMetadata(xml)
@@ -775,8 +775,9 @@ class AndroidPackageParsingValidationTest {
             val type = pullParser.next()
             validator.validate(pullParser)
             if (type == XmlPullParser.START_TAG && pullParser.getName().equals("meta-data")) {
-                val name = "value"
-                val value = pullParser.getAttributeValue("", name)
+                val name = pullParser.getAttributeValue("", "name")
+                val value = pullParser.getAttributeValue("", "value")
+                validator.validateStrAttr(pullParser, "name", name)
                 validator.validateStrAttr(pullParser, "value", value)
             }
         } while (type != XmlPullParser.END_DOCUMENT)
@@ -789,8 +790,13 @@ class AndroidPackageParsingValidationTest {
             val type = pullParser.next()
             validator.validate(pullParser)
             if (type == XmlPullParser.START_TAG && pullParser.getName().equals("meta-data")) {
-                val name = "value"
-                val value = pullParser.getAttributeValue("", name)
+                val name = pullParser.getAttributeValue("", "name")
+                val value = pullParser.getAttributeValue("", "value")
+                validator.validateResStrAttr(
+                    pullParser,
+                    R.styleable.AndroidManifestMetaData_name,
+                    name
+                )
                 validator.validateResStrAttr(
                     pullParser,
                     R.styleable.AndroidManifestMetaData_value,
