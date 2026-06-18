@@ -32,6 +32,9 @@ constructor(private val repository: WhisperSceneRepository) : WhisperSceneIntera
     override val background: UntrustedIconModel?
         get() = repository.background
 
+    override val startIcon: UntrustedIconModel?
+        get() = repository.startIcon
+
     override val clickIntent: PendingIntent?
         get() = repository.clickIntent
 }

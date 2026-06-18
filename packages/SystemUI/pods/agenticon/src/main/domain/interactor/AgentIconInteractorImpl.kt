@@ -116,6 +116,7 @@ constructor(
         if (event == null) return false
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
+        whisperSceneRepository.startIcon = event.startIcon
         whisperSceneRepository.clickIntent = event.clickAction
 
         whisperTimeoutJob?.cancel()
@@ -192,6 +193,7 @@ constructor(
     private fun clearTaskWhisper() {
         whisperSceneRepository.text = null
         whisperSceneRepository.background = null
+        whisperSceneRepository.startIcon = null
         whisperSceneRepository.clickIntent = null
         whisperTimeoutJob?.cancel()
         whisperTimeoutJob = null

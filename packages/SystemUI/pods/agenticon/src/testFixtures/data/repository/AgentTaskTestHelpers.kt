@@ -46,8 +46,12 @@ fun createAgentTaskEvent(
     text: CharSequence = "default text",
     clickAction: PendingIntent = createPendingIntent(context),
     textBackground: Icon? = null,
+    startIcon: Icon? = null,
 ): AgentTaskEvent {
-    return AgentTaskEvent.Builder(text, clickAction).setTextBackground(textBackground).build()
+    return AgentTaskEvent.Builder(text, clickAction)
+        .setTextBackground(textBackground)
+        .setIcon(startIcon)
+        .build()
 }
 
 fun createAgentTaskUpdate(

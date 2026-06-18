@@ -146,7 +146,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.setDefaultAgentState(package1DefaultState)
 
-            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val event =
+                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
             val update = AgentTaskUpdateModel(state = null, event = event)
 
             val rawOutcome = underTest.setAgentTask(update)
@@ -202,7 +203,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     appPackageName = "test.package",
                 )
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
-            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val event =
+                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
             val update = AgentTaskUpdateModel(state = state, event = event)
 
             val rawOutcome = underTest.setAgentTask(update)
@@ -258,7 +260,8 @@ class AgentIconInteractorTest : SysuiTestCase() {
                     appPackageName = "test.package",
                 )
             val state = AgentTaskStateModel(stateIcon, fakeClickAction)
-            val event = AgentTaskEventModel("Event Text", background = null, fakeClickAction)
+            val event =
+                AgentTaskEventModel("Event Text", background = null, clickAction = fakeClickAction)
             val update = AgentTaskUpdateModel(state = state, event = event)
 
             underTest.setAgentTask(update)

@@ -68,7 +68,7 @@ fun AgentIconContent(
                 painter = rememberIconDrawablePainter(viewModel = viewModel),
                 contentDescription = icon.contentDescription,
                 colorFilter = ColorFilter.tint(iconColor),
-                modifier = Modifier.size(AgentIconDimensions.Height),
+                modifier = Modifier.size(AgentIconDimensions.IconHeight),
             )
         }
     }
