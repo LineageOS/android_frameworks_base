@@ -64,7 +64,6 @@ import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_N
 import static com.android.server.wm.ActivityTaskManagerService.TAG_SWITCH;
 import static com.android.server.wm.ActivityTaskManagerService.enforceNotIsolatedCaller;
 import static com.android.window.flags.Flags.allowDisableActivityRecordInputSink;
-import static com.android.window.flags.Flags.alwaysMoveTaskToBackOnBackPressedFeatureFlag;
 
 import android.Manifest;
 import android.annotation.ColorInt;
@@ -2016,7 +2015,7 @@ class ActivityClientController extends IActivityClientController.Stub {
 
         final boolean isOnComputerControlDisplay = isOnComputerControlDisplay(r);
 
-        if (alwaysMoveTaskToBackOnBackPressedFeatureFlag() && alwaysMoveTaskToBackOnBackPressed
+        if (alwaysMoveTaskToBackOnBackPressed
                 || isOnComputerControlDisplay) {
             // If the device is configured this way, or on ComputerControl displays:
             // Should move the task to back if the activity is the last running activity in
