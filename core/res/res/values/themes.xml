@@ -356,7 +356,7 @@ please see themes_device_defaults.xml.
         <item name="actionModePasteDrawable">@drawable/ic_menu_paste_holo_dark</item>
         <item name="actionModeSelectAllDrawable">@drawable/ic_menu_selectall_holo_dark</item>
         <item name="actionModeShareDrawable">@drawable/ic_menu_share_holo_dark</item>
-        <item name="actionModeLookUpDrawable">@drawable/ic_menu_find_material</item>
+        <item name="actionModeLookUpDrawable">@drawable/ic_menu_search_spark</item>
         <item name="actionModeFindDrawable">@drawable/ic_menu_find_holo_dark</item>
         <item name="actionModeWebSearchDrawable">@drawable/ic_menu_search</item>
         <item name="actionModeUndoDrawable">@drawable/ic_menu_undo_material</item>
