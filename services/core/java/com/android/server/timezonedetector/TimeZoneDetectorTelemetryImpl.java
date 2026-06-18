@@ -457,9 +457,6 @@ public final class TimeZoneDetectorTelemetryImpl implements TimeZoneDetectorTele
     void logTimeZoneDiscrepancy(
             @NonNull String locationTimeZoneId,
             @NonNull TelephonyTimeZoneSuggestion telephonySuggestion) {
-        if (!Flags.enablePermanentTimeZoneCorrectnessTelemetryLogging()) {
-            return;
-        }
         String mcc = getMcc(telephonySuggestion);
         String mnc = getMnc(telephonySuggestion);
         String telephonyZoneId =
