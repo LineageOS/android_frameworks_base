@@ -99,4 +99,8 @@ class FakeScreenRecordCameraRepository : ScreenRecordCameraRepository {
     fun setIsBackgroundColorAvailable(isAvailable: Boolean) {
         _isBackgroundColorAvailable.value = isAvailable
     }
+
+    fun setCameraState(state: CameraState) {
+        _state.value = state
+    }
 }

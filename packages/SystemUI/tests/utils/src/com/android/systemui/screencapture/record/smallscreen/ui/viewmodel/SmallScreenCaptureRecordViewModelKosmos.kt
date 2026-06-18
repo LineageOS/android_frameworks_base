@@ -47,9 +47,9 @@ fun Kosmos.smallScreenCaptureRecordViewModelFactory(
                 screenCaptureRecordParametersViewModelFactory =
                     screenCaptureRecordParametersViewModelFactory,
                 recordDetailsTargetViewModelFactory = recordDetailsTargetViewModelFactory,
+                recordDetailsColorPickerViewModelFactory = recordDetailsColorPickerViewModelFactory,
                 drawableLoaderViewModel = drawableLoaderViewModel,
                 screenCaptureRecordFeaturesInteractor = screenCaptureRecordFeaturesInteractor,
-                recordDetailsColorPickerViewModelFactory = recordDetailsColorPickerViewModelFactory,
                 recordDetailsTargetInteractor = recordDetailsTargetInteractor,
                 recordDetailsStateInteractor = recordDetailsStateInteractor,
                 screenCaptureCameraTransformationInteractor =
