@@ -17,6 +17,7 @@
 package com.android.systemui.animation;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.RectF;
@@ -26,8 +27,8 @@ import java.util.concurrent.Executor;
 
 /**
  * An interface representing an UI component on the display.
- * @hide
  */
+@Hide
 public interface UIComponent {
 
     /** Get the current alpha of this UI. */
@@ -48,8 +49,8 @@ public interface UIComponent {
      * A transaction class for updating {@link UIComponent}.
      *
      * @param <T> the subtype of {@link UIComponent} that this {@link Transaction} can handle.
-     * @hide
      */
+    @Hide
     interface Transaction<T extends UIComponent> {
         /** Update alpha of an UI. Execution will be delayed until {@link #commit()} is called. */
         Transaction setAlpha(@NonNull T ui, @FloatRange(from = 0.0, to = 1.0) float alpha);

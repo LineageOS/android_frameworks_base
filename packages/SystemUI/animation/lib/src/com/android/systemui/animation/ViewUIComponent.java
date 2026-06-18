@@ -16,6 +16,7 @@
 
 package com.android.systemui.animation;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -46,9 +47,8 @@ import java.util.concurrent.Executor;
  * be changed to INVISIBLE in its view tree. This allows the {@link View} to transform in the
  * full-screen size leash without being constrained by the view tree's boundary or inheriting its
  * parent's alpha and transformation.
- *
- * @hide
  */
+@Hide
 public class ViewUIComponent implements UIComponent {
     private static final String TAG = "ViewUIComponent";
     private static final boolean DEBUG = Build.IS_USERDEBUG || Log.isLoggable(TAG, Log.DEBUG);
@@ -74,8 +74,8 @@ public class ViewUIComponent implements UIComponent {
 
     /**
      * @return the view wrapped by this UI component.
-     * @hide
      */
+    @Hide
     public View getView() {
         return mView;
     }
@@ -364,7 +364,7 @@ public class ViewUIComponent implements UIComponent {
         }
     }
 
-    /** @hide */
+    @Hide
     public static class Transaction implements UIComponent.Transaction<ViewUIComponent> {
         private final List<Runnable> mChanges = new ArrayList<>();
 

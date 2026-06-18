@@ -17,6 +17,7 @@
 package com.android.systemui.animation;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.graphics.RectF;
 import android.util.ArrayMap;
 import android.view.SurfaceControl;
@@ -27,8 +28,8 @@ import java.util.concurrent.Executor;
 /**
  * A composite {@link UIComponent.Transaction} that combines multiple other transactions for each ui
  * type.
- * @hide
  */
+@Hide
 public class Transactions implements UIComponent.Transaction<UIComponent> {
     private final Map<Class, UIComponent.Transaction> mTransactions = new ArrayMap<>();
 

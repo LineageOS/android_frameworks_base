@@ -21,6 +21,7 @@ import static android.window.TransitionInfo.FLAG_BACK_GESTURE_ANIMATED;
 import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 import static android.window.TransitionInfo.FLAG_TRANSLUCENT;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Rect;
@@ -49,9 +50,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * An implementation of {@link IRemoteTransition} that accepts a {@link UIComponent} as the origin
  * and automatically attaches it to the transition leash before the transition starts.
- *
- * @hide
  */
+@Hide
 public class OriginRemoteTransition extends IRemoteTransition.Stub implements
         TransitionAnimationController.AnimationRunnerListener {
     private static final String TAG = "OriginRemoteTransition";
@@ -443,8 +443,8 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
 
     /**
      * Provide server side (shell) token for use in applying transactions.
-     * @hide
      */
+    @Hide
     public void setShellTransactionToken(IBinder shellApplyToken) {
         mShellTransactionToken = shellApplyToken;
     }
@@ -599,9 +599,8 @@ public class OriginRemoteTransition extends IRemoteTransition.Stub implements
 
     /**
      * An interface that represents an origin transitions.
-     *
-     * @hide
      */
+    @Hide
     public interface TransitionPlayer {
 
         /**
