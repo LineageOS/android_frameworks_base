@@ -1342,14 +1342,11 @@
         </service>
 
         <service
-            android:name="com.android.systemui.personalcontext.HaloRendererService"
+            android:name="com.android.systemui.personalcontext.HaloBridgeService"
             android:singleUser="true"
             android:exported="true"
             android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
-            android:featureFlag="com.android.systemui.enable_halo_ace_rendering">
-            <intent-filter>
-                <action android:name="android.service.personalcontext.renderer.InsightRendererService" />
-            </intent-filter>
+            android:featureFlag="android.service.personalcontext.enable_halo_ace_rendering">
         </service>
 
         <service

@@ -183,3 +183,10 @@ flag {
       purpose: PURPOSE_BUGFIX
     }
 }
+
+flag {
+    name: "enable_halo_ace_rendering"
+    namespace: "personal_context"
+    description: "Add a personal context renderer to handle output to halo."
+    bug: "510874345"
+}
