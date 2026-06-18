@@ -172,19 +172,6 @@ private class ShareFilesHandler(
             if (matches.isNotEmpty()) {
                 fileSharingIntent.setPackage(handlerApp)
             }
-
-            uris.forEach { uri ->
-                try {
-                    context.grantUriPermission(
-                        handlerApp,
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                } catch (e: Exception) {
-                    Log.e(TAG, "Failed to grant URI permission for $uri to $handlerApp", e)
-                }
-            }
-            fileSharingIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
         context.startActivity(fileSharingIntent)
