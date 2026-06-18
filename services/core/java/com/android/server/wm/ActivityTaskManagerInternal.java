@@ -639,12 +639,16 @@ public abstract class ActivityTaskManagerInternal implements ActiveUids.Observer
     public abstract TaskSnapshot getTaskSnapshotBlocking(int taskId,
             boolean isLowResolution, @TaskSnapshot.ReferenceFlags int usage);
 
-    /** Returns true if uid is considered foreground for activity start purposes on any display. */
+    /**
+     * Returns whether a uid is considered foreground for activity start purposes on any display.
+     */
     public abstract boolean isUidForeground(int uid);
 
     /**
-     * Returns true if uid is considered foreground for activity start purposes on any display
-     * owned by the given deviceId.
+     * Returns whether a uid is considered foreground for activity start purposes on any display
+     * owned by the given deviceId. For {@link android.content.Context#DEVICE_ID_DEFAULT}, this
+     * returns whether the uid is in foreground on any display that doesn't belong to any virtual
+     * device.
      */
     public abstract boolean isUidForegroundForDevice(int uid, int deviceId);
 
