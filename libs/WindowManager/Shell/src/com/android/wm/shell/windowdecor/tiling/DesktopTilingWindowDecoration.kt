@@ -58,6 +58,7 @@ import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.ReturnToDragStartAnimator
 import com.android.wm.shell.desktopmode.ToggleResizeDesktopTaskTransitionHandler
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState
 import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.FocusTransitionListener
@@ -950,6 +951,13 @@ class DesktopTilingWindowDecoration(
     }
 
     fun onRecentsAnimationEndedToSameDesk() {
+        showDividerBar(hiddenByOverviewAnimation)
+        hiddenByOverviewAnimation = false
+    }
+
+    fun onRecentsAnimationEndedToSameDesk(peekState: DesktopHomeScreenPeekState) {
+        if (peekState.isPeeking(deskId)) return
+        // Don't show the divider bar if we come back from recents still in home screen peeking
         showDividerBar(hiddenByOverviewAnimation)
         hiddenByOverviewAnimation = false
     }

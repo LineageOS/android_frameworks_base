@@ -19,6 +19,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.util.SparseArray
@@ -513,6 +514,38 @@ class DesktopTilingDecorViewModelTest : ShellTestCase() {
 
         verify(desktopHomeScreenPeekState).addListener(eq(desktopTilingDecorViewModel))
         verify(decoration2).showDividerBar(isTilingVisibleAfterRecents = false)
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onOverviewAnimationEndedToSameDesk_propagatesPeekState() {
+        val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
+        decorationByDeskId.put(1, desktopTilingDecoration)
+        desktopTilingDecorViewModel.currentUserId = 1
+        desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
+        verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
+        callbackCaptor.value.run()
+
+        desktopTilingDecorViewModel.onOverviewAnimationEndedToSameDesk()
+
+        verify(desktopTilingDecoration)
+            .onRecentsAnimationEndedToSameDesk(desktopHomeScreenPeekState)
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_HOME_SCREEN_PEEKING)
+    fun onOverviewAnimationEndedToSameDesk_doesNotpropagatePeekState() {
+        val decorationByDeskId = SparseArray<DesktopTilingWindowDecoration>()
+        decorationByDeskId.put(1, desktopTilingDecoration)
+        desktopTilingDecorViewModel.currentUserId = 1
+        desktopTilingDecorViewModel.tilingHandlerByUserAndDeskId.put(1, decorationByDeskId)
+        verify(shellInit).addInitCallback(capture(callbackCaptor), eq(desktopTilingDecorViewModel))
+        callbackCaptor.value.run()
+
+        desktopTilingDecorViewModel.onOverviewAnimationEndedToSameDesk()
+
+        verify(desktopTilingDecoration, never())
+            .onRecentsAnimationEndedToSameDesk(desktopHomeScreenPeekState)
     }
 
     @Test
