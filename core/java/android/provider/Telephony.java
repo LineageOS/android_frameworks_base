@@ -40,14 +40,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.database.Cursor;
-import android.database.sqlite.SqliteWrapper;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteQueryBuilder;
+import android.database.sqlite.SqliteWrapper;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Process;
-import android.os.UserHandle;
 import android.telephony.CarrierConfigManager;
 import android.telephony.Rlog;
 import android.telephony.ServiceState;
@@ -65,8 +63,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -2761,6 +2759,8 @@ public final class Telephony {
          */
         public static final String DEFAULT_SORT_ORDER = "date DESC";
 
+        private static final int MAX_EMAIL_ADDRESS_LENGTH = 512;
+
         /**
          * Regex pattern for names and email addresses.
          * <ul>
@@ -2772,7 +2772,7 @@ public final class Telephony {
         @Hide
         @UnsupportedAppUsage
         public static final Pattern NAME_ADDR_EMAIL_PATTERN =
-                Pattern.compile("\\s*(\"[^\"]*\"|[^<>\"]+)\\s*<([^<>]+)>\\s*");
+                Pattern.compile("\\s*+(\"[^\"]*+\"|[^<>\"]++)\\s*+<([^<>]++)>\\s*+");
 
         /**
          * Helper method to query this table.
@@ -2800,6 +2800,9 @@ public final class Telephony {
         @Hide
         @UnsupportedAppUsage
         public static String extractAddrSpec(String address) {
+            if (address == null || address.length() > MAX_EMAIL_ADDRESS_LENGTH) {
+                return address;
+            }
             Matcher match = NAME_ADDR_EMAIL_PATTERN.matcher(address);
 
             if (match.matches()) {
