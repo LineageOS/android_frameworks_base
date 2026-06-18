@@ -9358,6 +9358,9 @@ package android.app.admin {
 package android.app.admin.policy {
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public class AdvancedSecurityOverrides {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> SAFE_BOOT;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_ALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_safe_boot") public static final int SAFE_BOOT_DISALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> UNTRUSTED_APPS;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_untrusted_apps") public static final int UNTRUSTED_APPS_DISALLOWED = 2; // 0x2
