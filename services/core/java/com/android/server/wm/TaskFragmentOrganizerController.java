@@ -291,7 +291,8 @@ public class TaskFragmentOrganizerController extends ITaskFragmentOrganizerContr
                     final TaskFragment taskFragment = mOrganizedTaskFragments.get(i);
                     if (!haveSavedState || !taskFragment.hasChild()) {
                         mOrganizedTaskFragments.remove(i);
-                        taskFragment.removeImmediately();
+                        taskFragment.remove(wasVisible /* withTransition */,
+                                "TaskFragmentOrganizerState dispose");
                     }
                 }
             } finally {
