@@ -30,7 +30,7 @@ interface CommandQueuePodCallback {
     fun setAgentTask(
         request: AgentTaskUpdate,
         callback: IAgentTaskCallback,
-        packageName: String?,
+        packageName: String,
         userId: Int,
     ) {}
 }

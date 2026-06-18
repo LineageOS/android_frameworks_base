@@ -66,7 +66,7 @@ fun ContentScope.WhisperScene(viewModel: WhisperSceneViewModel, modifier: Modifi
                 painter = painter,
                 contentDescription = null,
                 modifier = Modifier.matchParentSize().clip(shape = MaterialTheme.shapes.medium),
-                contentScale = ContentScale.FillBounds,
+                contentScale = ContentScale.Crop,
             )
 
             val text = viewModel.text

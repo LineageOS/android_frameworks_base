@@ -20,8 +20,6 @@ import android.agenticon.AgentTaskEvent
 import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.CoreStartable
 import com.android.systemui.agenticon.shared.AgentIconLog
@@ -57,7 +55,7 @@ constructor(
             override fun setAgentTask(
                 request: AgentTaskUpdate,
                 callback: IAgentTaskCallback,
-                packageName: String?,
+                packageName: String,
                 userId: Int,
             ) {
                 updateAgentState(request, callback, packageName, userId)
@@ -75,7 +73,7 @@ constructor(
     private fun updateAgentState(
         request: AgentTaskUpdate,
         callback: IAgentTaskCallback,
-        packageName: String?,
+        packageName: String,
         userId: Int,
     ) {
         StatusBarAgentIcon.expectInNewMode()
@@ -95,12 +93,7 @@ constructor(
         }
     }
 
-    private fun AgentTaskUpdate.toInternalModel(packageName: String?): AgentTaskUpdateModel? {
-        if (packageName == null) {
-            // Don't support any states where we can't load the icon from a valid package.
-            return null
-        }
-
+    private fun AgentTaskUpdate.toInternalModel(packageName: String): AgentTaskUpdateModel? {
         val state = agentTaskState?.toInternalModel(packageName)
         val event = agentTaskEvent?.toInternalModel(packageName)
         if (state == null && event == null) {
