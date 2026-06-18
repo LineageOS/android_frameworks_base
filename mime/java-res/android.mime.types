@@ -116,6 +116,9 @@
 ?text/rtf rtf
 ?text/text phps
 ?text/xml xml
+?text/x-go go
+?text/x-kotlin kt
+?text/x-rust rs
 ?text/x-vcard vcf
 
 ?video/3gpp2 3gpp2 3gp2 3g2
