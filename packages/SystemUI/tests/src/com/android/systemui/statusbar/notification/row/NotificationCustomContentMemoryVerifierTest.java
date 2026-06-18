@@ -38,7 +38,6 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.os.Process;
-import android.platform.test.annotations.EnableFlags;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -47,7 +46,6 @@ import android.widget.RemoteViews;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.server.notification.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.compat.NotificationCustomContentCompat;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
@@ -65,7 +63,6 @@ import java.io.FileNotFoundException;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-@EnableFlags(Flags.FLAG_NOTIFICATION_CUSTOM_VIEW_URI_RESTRICTION)
 public class NotificationCustomContentMemoryVerifierTest extends SysuiTestCase {
 
     private static final String AUTHORITY = "notification.memory.test.authority";
