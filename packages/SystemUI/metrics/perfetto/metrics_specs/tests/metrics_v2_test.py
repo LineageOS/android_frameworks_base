@@ -19,6 +19,7 @@ from metrics_specs.tests.utils import android_dmabuf_per_process_metric_trace
 from metrics_specs.tests.utils import android_sf_critical_work_region_sampling_trace
 from metrics_specs.tests.utils import android_gralloc_buffers_per_process_metric_trace
 from metrics_specs.tests.utils import android_consecutive_missed_frames_per_cuj_metric_trace
+from metrics_specs.tests.utils import android_first_frame_duration_per_cuj_metric_trace
 from metrics_specs.tests.utils import test_helper
 import unittest
 
@@ -96,6 +97,16 @@ class MetricsV2Test(unittest.TestCase):
                 "max_consecutive_missed_frames",
                 "max_consecutive_missed_sf_frames",
                 "max_consecutive_missed_app_frames",
+            ]
+        )
+
+    def test_android_first_frame_duration_per_cuj_metric(self):
+        self.helper.verify_metric(
+            spec_file="android_first_frame_duration_per_cuj_metric.textproto",
+            trace_proto_bytes = android_first_frame_duration_per_cuj_metric_trace.get_proto(),
+            expected_output_file = "android_first_frame_duration_per_cuj_metric_output.txt",
+            metric_ids = [
+                "cuj_first_frame_duration_ms",
             ]
         )
 
