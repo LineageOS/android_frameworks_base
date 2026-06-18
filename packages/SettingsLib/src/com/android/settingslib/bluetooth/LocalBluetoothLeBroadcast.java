@@ -70,8 +70,8 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -162,7 +162,8 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     // Cached broadcast callbacks being register before service is connected.
     private ConcurrentHashMap<BluetoothLeBroadcast.Callback, Executor>
             mCachedBroadcastCallbackExecutorMap = new ConcurrentHashMap<>();
-    private Set<BluetoothDevice> mLocalSinksPendingSourceRemoval = new HashSet<>();
+    private final Map<BluetoothDevice, Integer> mLocalSinksPendingSourceRemoval =
+            new ConcurrentHashMap<>();
 
     private final ServiceListener mServiceListener =
             new ServiceListener() {
@@ -426,7 +427,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                         return;
                     }
                     if (state.getBroadcastId() == mBroadcastId
-                            || !mLocalSinksPendingSourceRemoval.isEmpty()) {
+                            || isLocalSinkPendingRemoval(sink, state.getBroadcastId())) {
                         Log.d(
                                 TAG,
                                 "Skip notifyPrivateBroadcastReceived, onReceiveStateChanged "
@@ -459,6 +460,11 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                     }
                 }
             };
+
+    private boolean isLocalSinkPendingRemoval(BluetoothDevice sink, int broadcastId) {
+        return mLocalSinksPendingSourceRemoval.containsKey(sink)
+                && mLocalSinksPendingSourceRemoval.get(sink) == broadcastId;
+    }
 
     private class BroadcastSettingsObserver extends ContentObserver {
         BroadcastSettingsObserver(Handler h) {
@@ -1194,7 +1200,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                 int localBroadcastId = getLatestBroadcastId();
                 if (receiveState.getBroadcastId() != localBroadcastId) continue;
 
-                mLocalSinksPendingSourceRemoval.add(device);
+                mLocalSinksPendingSourceRemoval.put(device, receiveState.getBroadcastId());
                 mServiceBroadcastAssistant.removeSource(device, receiveState.getSourceId());
             }
         }
