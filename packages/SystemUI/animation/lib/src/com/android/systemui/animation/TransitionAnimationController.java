@@ -18,6 +18,7 @@ package com.android.systemui.animation;
 
 import android.animation.Animator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -36,8 +37,8 @@ import java.util.HashMap;
  * Controller for transition animations. The controller encapsulates a number of
  * available animators such as springs and values based on differing models (e.g. physics based
  * springs with damping and stiffness vs path interpolation defined by specific control points).
- * @hide
  */
+@Hide
 public class TransitionAnimationController {
     private static final String TAG = TransitionAnimationController.class.getSimpleName();
 
