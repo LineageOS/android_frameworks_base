@@ -67,6 +67,7 @@ import android.os.PerfettoCategories;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Slog;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.server.am.Flags;
@@ -83,12 +84,32 @@ import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /** The class that computes capabilities and CPU time reasons for processes. */
 @RavenwoodKeepWholeClass
 final class CapabilityController {
     private static final String TAG = "CapabilityController";
+
+    /** Lock protecting service-related operations (typically ActivityManagerService.this). */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mServiceLock;
+
+    /** Lock protecting process-related operations (typically ActivityManagerService.mProcLock). */
+    @SuppressWarnings("unused")
+    private final @NonNull Object mProcLock;
+
+    /**
+     * Constructs a new CapabilityController.
+     *
+     * @param serviceLock the lock protecting service-related operations.
+     * @param procLock the lock protecting process-related operations.
+     */
+    CapabilityController(@NonNull Object serviceLock, @NonNull Object procLock) {
+        mServiceLock = Objects.requireNonNull(serviceLock);
+        mProcLock = Objects.requireNonNull(procLock);
+    }
 
     /**
      * A bitmask of all capabilities that can be granted by a foreground service.
@@ -573,6 +594,7 @@ final class CapabilityController {
             this::updateAndEnqueueTarget;
 
     /** Queue for nodes whose output capabilities need to be propagated. */
+    @GuardedBy("mProcLock")
     private final ArrayDeque<GraphNode> mPropagationQueue = new ArrayDeque<>();
 
     /** Metrics tracer for capability updates. */
@@ -586,6 +608,7 @@ final class CapabilityController {
      *                       their capabilities changed in the update.
      * @param oomAdjReason   The reason for the OOM adjustment.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     void partialUpdate(@NonNull ArrayList<GraphEdge> edges,
             @NonNull ArrayList<ProcessNode> reachableNodes, @OomAdjReason int oomAdjReason) {
         if (!mPropagationQueue.isEmpty()) {
@@ -641,6 +664,7 @@ final class CapabilityController {
      * @param systemNode   The {@link SystemNode} of the process graph.
      * @param oomAdjReason The reason for the OOM adjustment.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     void fullUpdate(@NonNull GraphNode systemNode, @OomAdjReason int oomAdjReason) {
         if (!mPropagationQueue.isEmpty()) {
             Slog.w(TAG, "mPropagationQueue is not empty before full update");
@@ -664,6 +688,7 @@ final class CapabilityController {
      * Propagates capabilities from nodes in {@link #mPropagationQueue} until the queue becomes
      * empty.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void propagate() {
         while (!mPropagationQueue.isEmpty()) {
             final GraphNode node = mPropagationQueue.pollFirst();
@@ -677,6 +702,7 @@ final class CapabilityController {
      * Updates the target node of {@code edge} and adds it to {@link #mPropagationQueue} if it has
      * gained any new capability.
      */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void updateAndEnqueueTarget(@NonNull GraphEdge edge) {
         if (updateTargetCapability(edge)) {
             enqueueNode(edge.getTarget());
@@ -684,6 +710,7 @@ final class CapabilityController {
     }
 
     /** Adds {@code node} to {@link #mPropagationQueue} if it is not enqueued. */
+    @GuardedBy({"mServiceLock", "mProcLock"})
     private void enqueueNode(@NonNull GraphNode node) {
         if (!node.isEnqueued()) {
             node.setEnqueued(true);

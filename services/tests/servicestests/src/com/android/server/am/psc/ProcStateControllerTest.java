@@ -70,6 +70,7 @@ import java.util.List;
  */
 @Presubmit
 @RavenwoodKeepWholeClass
+@SuppressWarnings("GuardedBy")
 public class ProcStateControllerTest {
     private GlobalArgs mGlobalArgs;
     private ProcStateController mProcStateController;
@@ -78,7 +79,8 @@ public class ProcStateControllerTest {
     public void setUp() {
         mGlobalArgs = new GlobalArgs(mock(OomAdjuster.GlobalState.class),
                 new OomAdjuster.Constants());
-        mProcStateController = new ProcStateController(mGlobalArgs);
+        mProcStateController = new ProcStateController(mGlobalArgs, /*serviceLock=*/ new Object(),
+                /*procLock=*/ new Object());
     }
 
     @Test

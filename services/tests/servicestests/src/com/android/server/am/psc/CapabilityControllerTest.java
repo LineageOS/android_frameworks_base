@@ -111,7 +111,8 @@ public class CapabilityControllerTest {
 
     @Before
     public void setUp() {
-        mCapabilityController = new CapabilityController();
+        mCapabilityController = new CapabilityController(/*serviceLock=*/ new Object(),
+                /*procLock=*/ new Object());
     }
 
     @Test

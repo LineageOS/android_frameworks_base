@@ -37,6 +37,7 @@ import android.content.pm.ServiceInfo;
 import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.server.am.Flags;
 import com.android.server.am.psc.OomAdjuster.CpuTimeReasons;
 import com.android.server.am.psc.OomAdjuster.ImplicitCpuTimeReasons;
@@ -279,18 +280,29 @@ final class ProcessGraph {
         /** A reference to the underlying ProcessRecordInternal. */
         private final @NonNull ProcessRecordInternal mProc;
 
+        /** The ActivityManagerService object, which can only be used as a lock object. */
+        @SuppressWarnings("unused")
+        final @NonNull Object mServiceLock;
+
+        /** The ActivityManagerGlobalLock object, which can only be used as a lock object. */
+        @SuppressWarnings("unused")
+        final @NonNull Object mProcLock;
+
         /** Capabilities granted to this process. */
+        @GuardedBy("mProcLock")
         private @ProcessCapability int mCapability = PROCESS_CAPABILITY_NONE;
 
         /**
          * Reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_CPU_TIME} to this process.
          */
+        @GuardedBy("mProcLock")
         private @CpuTimeReasons int mCpuTimeReasons = CPU_TIME_REASON_NONE;
 
         /**
          * Reasons for granting {@link ActivityManager#PROCESS_CAPABILITY_IMPLICIT_CPU_TIME} to this
          * process.
          */
+        @GuardedBy("mProcLock")
         private @ImplicitCpuTimeReasons int mImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
 
         /**
@@ -303,6 +315,7 @@ final class ProcessGraph {
         // TODO: b/479393330 - Remove this property and evaluate implicit CPU time directly from
         //                     ProcessRecordInternal once the computation can be decoupled from
         //                     oomadj.
+        @GuardedBy("mProcLock")
         private boolean mHasIntrinsicImplicitCpuTime;
 
         /**
@@ -312,13 +325,25 @@ final class ProcessGraph {
          * TODO: b/485393520 - Replace {@link ProcessRecordInternal#mHasStartedServices} field
          *                     after rolling out ProcStateController.
          */
+        @GuardedBy("mProcLock")
         private boolean mHasStartedServices;
 
         /** The process state of this process, calculated by {@link ProcStateController}. */
+        @GuardedBy("mProcLock")
         private @ProcessState int mProcState = PROCESS_STATE_UNKNOWN;
 
-        ProcessNode(@NonNull ProcessRecordInternal proc) {
+        /**
+         * Constructs a new ProcessNode.
+         *
+         * @param proc the underlying ProcessRecordInternal.
+         * @param serviceLock the lock protecting service-related operations.
+         * @param procLock the lock protecting process-related operations.
+         */
+        ProcessNode(@NonNull ProcessRecordInternal proc, @NonNull Object serviceLock,
+                @NonNull Object procLock) {
             mProc = Objects.requireNonNull(proc);
+            mServiceLock = Objects.requireNonNull(serviceLock);
+            mProcLock = Objects.requireNonNull(procLock);
         }
 
         /** Returns {@code true} if this node is the heavy-weight process. */
@@ -352,6 +377,7 @@ final class ProcessGraph {
 
         // LINT.IfChange(ProcessNode_forEachOutgoingEdge)
         @Override
+        @GuardedBy({"mServiceLock", "mProcLock"})
         void forEachOutgoingEdge(@NonNull Consumer<GraphEdge> consumer) {
             // Iterate over all outgoing ServiceBindingEdges from this node to non-sandbox service
             // nodes.
@@ -399,6 +425,7 @@ final class ProcessGraph {
          * used when {@link Flags#enableCapabilityControllerComputation} is enabled.
          */
         // LINT.IfChange(ProcessNode_forEachIncomingEdge)
+        @GuardedBy({"mServiceLock", "mProcLock"})
         void forEachIncomingEdge(@NonNull Consumer<GraphEdge> consumer) {
             // Visit the incoming ProcessEdge.
             consumer.accept(mProc.getProcessEdge());
@@ -436,10 +463,12 @@ final class ProcessGraph {
         // LINT.ThenChange(OomAdjusterImpl.java:forEachClientConnectionLSP)
 
         @Override
+        @GuardedBy("mProcLock")
         final @ProcessCapability int getCapability() {
             return mCapability;
         }
 
+        @GuardedBy("mProcLock")
         final void clearCapability() {
             mCapability = PROCESS_CAPABILITY_NONE;
         }
@@ -451,6 +480,7 @@ final class ProcessGraph {
          * @return {@code true} if the capabilities of this process node changed as a result of this
          * call.
          */
+        @GuardedBy("mProcLock")
         final boolean addCapability(@ProcessCapability int capability) {
             final @ProcessCapability int oldCapability = mCapability;
             mCapability |= capability;
@@ -462,14 +492,17 @@ final class ProcessGraph {
          *
          * @param capability The capability to remove.
          */
+        @GuardedBy("mProcLock")
         final void removeCapability(@ProcessCapability int capability) {
             mCapability &= ~capability;
         }
 
+        @GuardedBy("mProcLock")
         final @CpuTimeReasons int getCpuTimeReasons() {
             return mCpuTimeReasons;
         }
 
+        @GuardedBy("mProcLock")
         final void clearCpuTimeReasons() {
             mCpuTimeReasons = CPU_TIME_REASON_NONE;
         }
@@ -481,16 +514,19 @@ final class ProcessGraph {
          * @return {@code true} if the CPU time reasons of this process node changed as a result of
          * this call.
          */
+        @GuardedBy("mProcLock")
         final boolean addCpuTimeReasons(@CpuTimeReasons int reasons) {
             final @CpuTimeReasons int oldReasons = mCpuTimeReasons;
             mCpuTimeReasons |= reasons;
             return mCpuTimeReasons != oldReasons;
         }
 
+        @GuardedBy("mProcLock")
         final @ImplicitCpuTimeReasons int getImplicitCpuTimeReasons() {
             return mImplicitCpuTimeReasons;
         }
 
+        @GuardedBy("mProcLock")
         final void clearImplicitCpuTimeReasons() {
             mImplicitCpuTimeReasons = IMPLICIT_CPU_TIME_REASON_NONE;
         }
@@ -503,6 +539,7 @@ final class ProcessGraph {
          * @return {@code true} if the implicit CPU time reasons of this process node changed as a
          * result of this call.
          */
+        @GuardedBy("mProcLock")
         final boolean addImplicitCpuTimeReasons(@ImplicitCpuTimeReasons int reasons) {
             final @ImplicitCpuTimeReasons int oldReasons = mImplicitCpuTimeReasons;
             mImplicitCpuTimeReasons |= reasons;
@@ -510,10 +547,12 @@ final class ProcessGraph {
         }
 
         // TODO: b/483182189 - Move state getters below to ProcessEdge.
+        @GuardedBy("mProcLock")
         boolean hasIntrinsicImplicitCpuTime() {
             return mHasIntrinsicImplicitCpuTime;
         }
 
+        @GuardedBy("mProcLock")
         void setHasIntrinsicImplicitCpuTime(boolean hasIntrinsicImplicitCpuTime) {
             mHasIntrinsicImplicitCpuTime = hasIntrinsicImplicitCpuTime;
         }
@@ -524,6 +563,7 @@ final class ProcessGraph {
          *
          * <p>Currently, this method updates the {@link #hasStartedServices()} flag.</p>
          */
+        @GuardedBy("mProcLock")
         void updateCachedFields() {
             boolean hasStartedServices = false;
             for (int index = getNumberOfRunningServices() - 1; index >= 0; index--) {
@@ -535,87 +575,108 @@ final class ProcessGraph {
             setHasStartedServices(hasStartedServices);
         }
 
+        @GuardedBy("mProcLock")
         boolean hasStartedServices() {
             return mHasStartedServices;
         }
 
+        @GuardedBy("mProcLock")
         void setHasStartedServices(boolean hasStartedServices) {
             mHasStartedServices = hasStartedServices;
         }
 
         @Override
+        @GuardedBy("mProcLock")
         @ProcessState int getProcState() {
             return mProcState;
         }
 
+        @GuardedBy("mProcLock")
         void setProcState(@ProcessState int procState) {
             mProcState = procState;
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         final int getPid() {
             return mProc.getPid();
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         final @OomAdjust int getCurAdj() {
             return mProc.getCurAdj();
         }
 
+        @GuardedBy("mServiceLock")
         int getMaxAdj() {
             return mProc.getMaxAdj();
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         boolean isProcessRunning() {
             return mProc.isProcessRunning();
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         boolean isCurAllowListed() {
             final UidRecordInternal uidRec = mProc.getUidRecord();
             return uidRec != null && uidRec.isCurAllowListed();
         }
 
+        @GuardedBy("mServiceLock")
         boolean isRunningRemoteAnimation() {
             return mProc.isRunningRemoteAnimation();
         }
 
+        @GuardedBy("mServiceLock")
         boolean getHasActivities() {
             return mProc.getHasActivities();
         }
 
+        @GuardedBy("mServiceLock")
         int getActivityStateFlags() {
             return mProc.getActivityStateFlags();
         }
 
+        @GuardedBy("mServiceLock")
         long getPerceptibleTaskStoppedTimeMillis() {
             return mProc.getPerceptibleTaskStoppedTimeMillis();
         }
 
+        @GuardedBy("mServiceLock")
         boolean hasRecentTasks() {
             return mProc.getHasRecentTasks();
         }
 
+        @GuardedBy("mServiceLock")
         boolean isReceivingBroadcast() {
             return mProc.getReceivers().isReceivingBroadcast();
         }
 
+        @GuardedBy("mServiceLock")
         boolean isPendingFinishAttach() {
             return mProc.isPendingFinishAttach();
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         boolean hasActiveInstrumentation() {
             return mProc.hasActiveInstrumentation();
         }
 
+        @GuardedBy("mServiceLock")
         boolean hasOverlayUi() {
             return mProc.getHasOverlayUi();
         }
 
+        @GuardedBy("mServiceLock")
         boolean isForcedToImportant() {
             return mProc.isForcedToImportant();
         }
 
+        @GuardedBy("mServiceLock")
         boolean isToastActive() {
             return mProc.isToastActive();
         }
+
         boolean hasForegroundServices() {
             return mProc.getServices().hasForegroundServices();
         }
@@ -691,15 +752,18 @@ final class ProcessGraph {
             return mProc.getProviders().getProviderInternalAt(index).getHasExternalProcessHandles();
         }
 
+        @GuardedBy("mServiceLock")
         boolean getCachedCompatChangeCameraMicrophoneCapability() {
             return mProc.getCachedCompatChange(
                     CACHED_COMPAT_CHANGE_CAMERA_MICROPHONE_CAPABILITY);
         }
 
+        @GuardedBy("mServiceLock")
         boolean getCachedCompatChangeProcessCapability() {
             return mProc.getCachedCompatChange(CACHED_COMPAT_CHANGE_PROCESS_CAPABILITY);
         }
 
+        @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
         @ProcessState int getCurProcState() {
             return mProc.getCurProcState();
         }
