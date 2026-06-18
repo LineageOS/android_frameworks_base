@@ -329,13 +329,6 @@ flag {
 }
 
 flag {
-    name: "protect_system_required_packages"
-    namespace: "package_manager_service"
-    description: "Protect system required packages from being disabled, hidden, or uninstalled"
-    bug: "476068582"
-}
-
-flag {
     name: "protect_emergency_packages"
     namespace: "package_manager_service"
     description: "Feature flag to enable protecting Emergency packages."
