@@ -2604,42 +2604,6 @@ public final class InputMethodManager {
         }
     }
 
-    /**
-     * This method is still kept for a while until androidx.appcompat.widget.SearchView ver. 26.0
-     * is publicly released because previous implementations of that class had relied on this method
-     * via reflection.
-     *
-     * @deprecated This is a hidden API. You should never use this.
-     */
-    @Hide
-    @Deprecated
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768499)
-    public void showSoftInputUnchecked(@ShowFlags int flags, ResultReceiver resultReceiver) {
-        synchronized (mH) {
-            final int reason = SoftInputShowHideReason.SHOW_SOFT_INPUT;
-            final var statsToken = ImeTracker.forLogging().onStart(ImeTracker.TYPE_SHOW,
-                    ImeTracker.ORIGIN_CLIENT, reason, false /* fromUser */,
-                    UserHandle.myUserId(), mDisplayId);
-
-            Log.w(TAG, "showSoftInputUnchecked() is a hidden method, which will be"
-                    + " removed soon. If you are using androidx.appcompat.widget.SearchView,"
-                    + " please update to version 26.0 or newer version.");
-            final View rootView = mCurRootView != null ? mCurRootView.getView() : null;
-            if (rootView == null) {
-                ImeTracker.forLogging().onFailed(statsToken, ImeTracker.PHASE_CLIENT_VIEW_SERVED);
-                if (android.tracing.Flags.imetrackerProtolog()) {
-                    ProtoLog.w(INPUT_METHOD_MANAGER_WITH_LOGCAT,
-                            "No current root view, ignoring showSoftInputUnchecked()");
-                } else {
-                    Log.w(TAG, "No current root view, ignoring showSoftInputUnchecked()");
-                }
-                return;
-            }
-
-            showSoftInput(rootView, statsToken, flags, resultReceiver, reason);
-        }
-    }
-
     @Hide
     @IntDef(flag = true, prefix = { "HIDE_" }, value = {
             HIDE_IMPLICIT_ONLY,
