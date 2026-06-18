@@ -75,10 +75,6 @@ public class DisplayManagerFlags {
             Flags::separateTimeouts
     );
 
-    private final FlagState mDelayImplicitRrRegistrationUntilRrAccessed = new FlagState(
-            Flags.FLAG_DELAY_IMPLICIT_RR_REGISTRATION_UNTIL_RR_ACCESSED,
-            Flags::delayImplicitRrRegistrationUntilRrAccessed
-    );
     private final FlagState mEnsureColorFadeWhenTurningOn = new FlagState(
             Flags.FLAG_ENSURE_COLOR_FADE_WHEN_TURNING_ON,
             Flags::ensureColorFadeWhenTurningOn
@@ -134,13 +130,6 @@ public class DisplayManagerFlags {
     }
 
     /**
-     * @return {@code true} if the flag for only explicit subscription for RR changes is enabled
-     */
-    public boolean isDelayImplicitRrRegistrationUntilRrAccessedEnabled() {
-        return mDelayImplicitRrRegistrationUntilRrAccessed.isEnabled();
-    }
-
-    /**
      * @return {@code true} if the flag for ensure color fad when turning screen on is enabled
      */
     public boolean isEnsureColorFadeWhenTurningOnEnabled() {
@@ -164,7 +153,6 @@ public class DisplayManagerFlags {
         pw.println(" " + mRefreshRateEventForForegroundApps);
         pw.println(" " + mCommittedStateSeparateEvent);
         pw.println(" " + mSeparateTimeouts);
-        pw.println(" " + mDelayImplicitRrRegistrationUntilRrAccessed);
         pw.println(" " + mEnsureColorFadeWhenTurningOn);
         pw.println(" " + mIsMinmodeCapBrightnessEnabled);
     }
