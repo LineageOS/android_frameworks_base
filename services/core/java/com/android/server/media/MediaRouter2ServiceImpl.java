@@ -1163,10 +1163,12 @@ class MediaRouter2ServiceImpl {
         }
         int callingUid = Binder.getCallingUid();
         String packageName = componentName.getPackageName();
-        String resolvedPackageName =
-                MediaServerUtils.enforcePackageName(mContext, packageName, callingUid);
-        if (!resolvedPackageName.equals(packageName)) {
-            componentName = new ComponentName(resolvedPackageName, componentName.getClassName());
+        if (!MediaServerUtils.isSameApp(packageName, callingUid)) {
+            throw new IllegalArgumentException(
+                    "Component: "
+                            + componentName
+                            + " package name does not match the calling uid: "
+                            + callingUid);
         }
         if (!MediaServerUtils.isValidActivityComponentName(
                 mContext, componentName, action, Binder.getCallingUserHandle())) {
