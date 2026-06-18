@@ -42,6 +42,13 @@ flag {
 }
 
 flag {
+  name: "camera_compat_connected_display_treatment_reenable"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Re-enable the compatibility treatment to sandbox the camera orientation when an app showing on external display but using an built-in camera."
+  bug: "498068211"
+}
+
+flag {
     name: "camera_compat_landscape_camera_support"
     namespace: "large_screen_experiences_app_compat"
     description: "Whether to support landscape cameras in camera compat."
