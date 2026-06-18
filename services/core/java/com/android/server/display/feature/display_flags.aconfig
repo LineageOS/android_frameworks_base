@@ -326,13 +326,6 @@ flag {
 }
 
 flag {
-    name: "update_increase_brightness_ramp_speed"
-    namespace: "display_manager"
-    description: "Updates the brightness ramp increase max idle millis, so brightness ramp is faster"
-    bug: "488510379"
-}
-
-flag {
     name: "atomic_mode_set_downgrade_enabled"
     namespace: "display_manager"
     description: "Enable mode downgrade if mode set failed"
