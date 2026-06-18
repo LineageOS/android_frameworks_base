@@ -17,6 +17,7 @@
 package android.net;
 
 import android.annotation.Hide;
+import android.annotation.RemovedFromApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.SystemProperties;
@@ -201,9 +202,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      *     instead. The Apache HTTP client is no longer maintained and may be removed in a future
      *     release. Please visit <a href="http://android-developers.blogspot.com/2011/09/androids-http-clients.html">this webpage</a>
      *     for further details.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public static org.apache.http.conn.ssl.SSLSocketFactory getHttpSocketFactory(
             int handshakeTimeoutMillis, SSLSessionCache cache) {

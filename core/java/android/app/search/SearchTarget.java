@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
 import android.app.search.flags.Flags;
@@ -233,8 +234,8 @@ public final class SearchTarget implements Parcelable {
      * Indicates whether this object should be hidden and shown only on demand.
      *
      * @deprecated will be removed once SDK drops
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public boolean shouldHide() {
         return mHidden;
@@ -505,8 +506,8 @@ public final class SearchTarget implements Parcelable {
         /**
          * Sets whether the result should be hidden by default inside client.
          * @deprecated will be removed once SDK drops
-         * @removed
          */
+        @RemovedFromApi
         @NonNull
         @Deprecated
         public Builder setShouldHide(boolean shouldHide) {

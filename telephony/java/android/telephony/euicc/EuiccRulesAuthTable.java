@@ -18,6 +18,7 @@ package android.telephony.euicc;
 import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,8 +41,9 @@ public final class EuiccRulesAuthTable implements Parcelable {
     /**
      * Profile policy rule flags
      *
-     * @removed mistakenly exposed previously
+     * Removed as was mistakenly exposed previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "POLICY_RULE_FLAG_" }, value = {
             POLICY_RULE_FLAG_CONSENT_REQUIRED

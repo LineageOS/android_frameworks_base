@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressAutoDoc;
 import android.annotation.SuppressLint;
@@ -1940,8 +1941,8 @@ public class Build {
      * with targetSdkVersion < 23, i.e apps using the old permission model.
      * If review is not required, permissions are reviewed before the app
      * is installed.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     public static final boolean PERMISSIONS_REVIEW_REQUIRED = true;
 

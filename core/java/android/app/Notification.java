@@ -52,6 +52,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -4392,8 +4393,8 @@ public class Notification implements Parcelable
      * Stack</a> document.
      *
      * @deprecated Use {@link Builder} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public void setLatestEventInfo(Context context,
             CharSequence contentTitle, CharSequence contentText, PendingIntent contentIntent) {
@@ -4761,7 +4762,7 @@ public class Notification implements Parcelable
         }
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public String getChannel() {
         return mChannelId;
@@ -4774,7 +4775,7 @@ public class Notification implements Parcelable
         return mChannelId;
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public long getTimeout() {
         return mTimeout;
@@ -5371,7 +5372,7 @@ public class Notification implements Parcelable
             return this;
         }
 
-        /** @removed */
+        @RemovedFromApi
         @Deprecated
         public Builder setChannel(String channelId) {
             mN.mChannelId = channelId;
@@ -5387,7 +5388,7 @@ public class Notification implements Parcelable
             return this;
         }
 
-        /** @removed */
+        @RemovedFromApi
         @Deprecated
         public Builder setTimeout(long durationMs) {
             mN.mTimeout = durationMs;
@@ -9107,9 +9108,7 @@ public class Notification implements Parcelable
     }
 
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     public static Class<? extends Style> getNotificationStyleClass(String templateClass) {
         for (Class<? extends Style> innerClass : PLATFORM_STYLE_CLASSES) {
             if (templateClass.equals(innerClass.getName())) {
@@ -16869,10 +16868,11 @@ public class Notification implements Parcelable
          *
          * @param background the background bitmap
          * @return this object for method chaining
-         * @removed Not functional since {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}.
+         * @deprecated Not functional since {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}.
          *          The wearable background is not used by wearables anymore and uses up
          *          unnecessary memory.
          */
+        @RemovedFromApi
         @Deprecated
         public WearableExtender setBackground(Bitmap background) {
             // Keeping WearableExtender backgrounds in memory despite them being deprecated has
@@ -16893,10 +16893,11 @@ public class Notification implements Parcelable
          * will work with any notification style.
          *
          * @return the background image
-         * @removed Not functional since {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}. The
+         * @deprecated Not functional since {@link Build.VERSION_CODES#VANILLA_ICE_CREAM}. The
          *          wearable background is not used by wearables anymore and uses up
          *          unnecessary memory.
          */
+        @RemovedFromApi
         @Deprecated
         public Bitmap getBackground() {
             Log.w(TAG, "Use of background in WearableExtender has been removed, returning null.");
@@ -17814,9 +17815,7 @@ public class Notification implements Parcelable
             return this;
         }
 
-        /**
-         * @removed
-         */
+        @RemovedFromApi
         @Deprecated
         @SystemApi
         public String getChannel() {

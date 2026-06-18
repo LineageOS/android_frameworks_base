@@ -21,6 +21,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -529,8 +530,10 @@ public class EuiccManager {
 
     /**
      * Euicc OTA update status which can be got by {@link #getOtaStatus}
-     * @removed mistakenly exposed as system-api previously
+     *
+     * Removed as was mistakenly exposed as system-api previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"EUICC_OTA_"}, value = {
             EUICC_OTA_IN_PROGRESS,

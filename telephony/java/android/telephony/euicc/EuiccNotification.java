@@ -18,6 +18,7 @@ package android.telephony.euicc;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -34,11 +35,13 @@ import java.util.Objects;
  */
 @SystemApi
 public final class EuiccNotification implements Parcelable {
+
     /**
      * Event
      *
-     * @removed mistakenly exposed previously
+     * Removed as was mistakenly exposed previously.
      */
+    @RemovedFromApi
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "EVENT_" }, value = {
             EVENT_INSTALL,

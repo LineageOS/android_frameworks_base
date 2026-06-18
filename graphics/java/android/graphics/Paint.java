@@ -31,6 +31,7 @@ import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Px;
+import android.annotation.RemovedFromApi;
 import android.annotation.Size;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -1614,8 +1615,8 @@ public class Paint {
      * @return         the paint's rasterizer (or null)
      *
      * @deprecated Rasterizer is not supported by either the HW or PDF backends.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public Rasterizer getRasterizer() {
         return null;
@@ -1632,8 +1633,8 @@ public class Paint {
      * @return           rasterizer
      *
      * @deprecated Rasterizer is not supported by either the HW or PDF backends.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public Rasterizer setRasterizer(Rasterizer rasterizer) {
         return rasterizer;

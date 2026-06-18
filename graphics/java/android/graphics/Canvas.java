@@ -24,6 +24,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.Size;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.fonts.Font;
@@ -359,43 +360,40 @@ public class Canvas extends BaseCanvas {
 
     /**
      * Restore the current matrix when restore() is called.
-     * @removed
      * @deprecated Use the flagless version of {@link #save()}, {@link #saveLayer(RectF, Paint)} or
      *             {@link #saveLayerAlpha(RectF, int)}. For saveLayer() calls the matrix
      *             was always restored for {@link #isHardwareAccelerated() Hardware accelerated}
      *             canvases and as of API level {@value Build.VERSION_CODES#O} that is the default
      *             behavior for all canvas types.
      */
+    @RemovedFromApi
     public static final int MATRIX_SAVE_FLAG = 0x01;
 
     /**
      * Restore the current clip when restore() is called.
-     *
-     * @removed
      * @deprecated Use the flagless version of {@link #save()}, {@link #saveLayer(RectF, Paint)} or
      *             {@link #saveLayerAlpha(RectF, int)}. For saveLayer() calls the clip
      *             was always restored for {@link #isHardwareAccelerated() Hardware accelerated}
      *             canvases and as of API level {@value Build.VERSION_CODES#O} that is the default
      *             behavior for all canvas types.
      */
+    @RemovedFromApi
     public static final int CLIP_SAVE_FLAG = 0x02;
 
     /**
      * The layer requires a per-pixel alpha channel.
-     *
-     * @removed
      * @deprecated This flag is ignored. Use the flagless version of {@link #saveLayer(RectF, Paint)}
      *             {@link #saveLayerAlpha(RectF, int)}.
      */
+    @RemovedFromApi
     public static final int HAS_ALPHA_LAYER_SAVE_FLAG = 0x04;
 
     /**
      * The layer requires full 8-bit precision for each color channel.
-     *
-     * @removed
      * @deprecated This flag is ignored. Use the flagless version of {@link #saveLayer(RectF, Paint)}
      *             {@link #saveLayerAlpha(RectF, int)}.
      */
+    @RemovedFromApi
     public static final int FULL_COLOR_LAYER_SAVE_FLAG = 0x08;
 
     /**
@@ -404,12 +402,10 @@ public class Canvas extends BaseCanvas {
      * omit this flag for any call to <code>saveLayer()</code> and
      * <code>saveLayerAlpha()</code> variants. Not passing this flag generally
      * triggers extremely poor performance with hardware accelerated rendering.
-     *
-     * @removed
      * @deprecated This flag results in poor performance and the same effect can be achieved with
      *             a single layer or multiple draw commands with different clips.
-     *
      */
+    @RemovedFromApi
     public static final int CLIP_TO_LAYER_SAVE_FLAG = 0x10;
 
     /**
@@ -457,13 +453,12 @@ public class Canvas extends BaseCanvas {
      * clipPath will all operate as usual, but when the balancing call to
      * restore() is made, those calls will be forgotten, and the settings that
      * existed before the save() will be reinstated.
-     *
-     * @removed
      * @deprecated Use {@link #save()} instead.
      * @param saveFlags flag bits that specify which parts of the Canvas state
      *                  to save/restore
      * @return The value to pass to restoreToCount() to balance this save()
      */
+    @RemovedFromApi
     public int save(@Saveflags int saveFlags) {
         return nSave(mNativeCanvasWrapper, saveFlags);
     }
@@ -1109,11 +1104,10 @@ public class Canvas extends BaseCanvas {
      * @param region The region to operate on the current clip, based on op
      * @param op How the clip is modified
      * @return true if the resulting is non-empty
-     *
-     * @removed
      * @deprecated Unlike all other clip calls this API does not respect the
      *             current matrix. Use {@link #clipRect(Rect)} as an alternative.
      */
+    @RemovedFromApi
     @Deprecated
     public boolean clipRegion(@NonNull Region region, @NonNull Region.Op op) {
         return false;
@@ -1128,11 +1122,10 @@ public class Canvas extends BaseCanvas {
      *
      * @param region The region to operate on the current clip, based on op
      * @return true if the resulting is non-empty
-     *
-     * @removed
      * @deprecated Unlike all other clip calls this API does not respect the
      *             current matrix. Use {@link #clipRect(Rect)} as an alternative.
      */
+    @RemovedFromApi
     @Deprecated
     public boolean clipRegion(@NonNull Region region) {
         return false;

@@ -21,9 +21,12 @@
 
 package android.graphics;
 
+import android.annotation.RemovedFromApi;
+
 /**
- * @removed feature is not supported by hw-accerlerated or PDF backends
+ * Removed as this feature is not supported by hw-accerlerated or PDF backends.
  */
+@RemovedFromApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class Rasterizer {
 

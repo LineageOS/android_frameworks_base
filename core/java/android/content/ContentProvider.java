@@ -30,6 +30,7 @@ import android.Manifest;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.app.AppOpsManager;
@@ -1250,9 +1251,7 @@ public abstract class ContentProvider implements ContentInterface, ComponentCall
         return Context.DEVICE_ID_DEFAULT;
     }
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     @Deprecated
     public final @Nullable String getCallingFeatureId() {
         return getCallingAttributionTag();

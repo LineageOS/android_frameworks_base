@@ -89,6 +89,7 @@ import android.annotation.IntRange;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.Size;
 import android.annotation.StyleRes;
@@ -7236,9 +7237,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * </p>
      *
      * @param a the styled attributes set to initialize the fading edges from
-     *
-     * @removed
      */
+    @RemovedFromApi
     protected void initializeFadingEdge(TypedArray a) {
         // This method probably shouldn't have been included in the SDK to begin with.
         // It relies on 'a' having been initialized using an attribute filter array that is
@@ -7446,9 +7446,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * </p>
      *
      * @param a the styled attributes set to initialize the scrollbars from
-     *
-     * @removed
      */
+    @RemovedFromApi
     protected void initializeScrollbars(TypedArray a) {
         // It's not safe to use this method from apps. The parameter 'a' must have been obtained
         // using the View filter array which is not available to the SDK. As such, internal

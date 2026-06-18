@@ -33,6 +33,7 @@ import android.annotation.IntRange;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -6710,8 +6711,9 @@ public abstract class PackageManager {
     /**
      * Permission flags set when granting or revoking a permission.
      *
-     * @removed mistakenly exposed as system-api previously
+     * Removed as was mistakenly exposed as system-api previously.
      */
+    @RemovedFromApi
     @IntDef(prefix = { "FLAG_PERMISSION_" }, value = {
             FLAG_PERMISSION_USER_SET,
             FLAG_PERMISSION_USER_FIXED,
@@ -7445,9 +7447,7 @@ public abstract class PackageManager {
      */
     public abstract void updateInstantAppCookie(@Nullable byte[] cookie);
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract boolean setInstantAppCookie(@Nullable byte[] cookie);
 

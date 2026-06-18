@@ -33,6 +33,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
@@ -1442,7 +1443,7 @@ public class StorageManager {
         }
     }
 
-    /** @removed */
+    @RemovedFromApi
     public @NonNull StorageVolume[] getVolumeList() {
         return getVolumeList(mContext.getUserId(), 0);
     }
@@ -1487,7 +1488,7 @@ public class StorageManager {
         return paths;
     }
 
-    /** @removed */
+    @RemovedFromApi
     public @NonNull StorageVolume getPrimaryVolume() {
         return getPrimaryVolume(getVolumeList());
     }

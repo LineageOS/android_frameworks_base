@@ -21,6 +21,7 @@ import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -223,7 +224,7 @@ public class ContextWrapper extends Context {
         return mBase.getSharedPreferences(name, mode);
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Override
     public SharedPreferences getSharedPreferences(File file, int mode) {
         return mBase.getSharedPreferences(file, mode);
@@ -267,7 +268,7 @@ public class ContextWrapper extends Context {
         return mBase.getFileStreamPath(name);
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Override
     public File getSharedPreferencesPath(String name) {
         return mBase.getSharedPreferencesPath(name);

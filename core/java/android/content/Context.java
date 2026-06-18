@@ -39,6 +39,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionMethod;
 import android.annotation.PermissionName;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -1403,9 +1404,8 @@ public abstract class Context {
     }
 
     // TODO moltmann: Remove
-    /**
-     * @removed
-     */
+
+    @RemovedFromApi
     @Deprecated
     public @Nullable String getFeatureId() {
         return getAttributionTag();
@@ -1504,8 +1504,8 @@ public abstract class Context {
      *
      * @see #getSharedPreferencesPath(String)
      * @see #MODE_PRIVATE
-     * @removed
      */
+    @RemovedFromApi
     @SuppressWarnings("HiddenAbstractMethod")
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract SharedPreferences getSharedPreferences(File file, @PreferencesMode int mode);
@@ -1629,8 +1629,8 @@ public abstract class Context {
      *            to get a path.
      * @return An absolute path to the given file.
      * @see #getSharedPreferences(String, int)
-     * @removed
      */
+    @RemovedFromApi
     @SuppressWarnings("HiddenAbstractMethod")
     @RavenwoodSupported(type = SupportType.SUBCLASS, subclass = "ContextImpl")
     public abstract File getSharedPreferencesPath(String name);
@@ -5607,11 +5607,10 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.hardware.fingerprint.FingerprintManager} for handling management
      * of fingerprints.
-     *
-     * @removed See {@link android.hardware.biometrics.BiometricPrompt}
      * @see #getSystemService(String)
      * @see android.hardware.fingerprint.FingerprintManager
      */
+    @RemovedFromApi
     public static final String FINGERPRINT_SERVICE = "fingerprint";
 
     /**
@@ -8408,9 +8407,8 @@ public abstract class Context {
     }
 
     // TODO moltmann: remove
-    /**
-     * @removed
-     */
+
+    @RemovedFromApi
     @Deprecated
     public @NonNull Context createFeatureContext(@Nullable String attributionTag) {
         return createContext(new ContextParams.Builder(getParams())

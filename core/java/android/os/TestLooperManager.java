@@ -17,6 +17,7 @@ package android.os;
 
 import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.util.ArraySet;
 
 import java.util.concurrent.CountDownLatch;
@@ -76,7 +77,7 @@ public class TestLooperManager {
         return mQueue;
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public MessageQueue getQueue() {
         return getMessageQueue();

@@ -16,6 +16,7 @@
 package android.app.search;
 
 import android.annotation.NonNull;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -98,9 +99,8 @@ public final class Query implements Parcelable {
     /**
      * @deprecated Will be replaced by {@link #getTimestampMillis()} as soon as
      * new SDK is adopted.
-     *
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @NonNull
     public long getTimestamp() {

@@ -42,6 +42,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -1744,8 +1745,8 @@ public class Intent implements Parcelable, Cloneable {
      * <p>Output: Nothing.
      * @deprecated As of {@link android.os.Build.VERSION_CODES#M}, setup wizard can be identified
      * using {@link #ACTION_MAIN} and {@link #CATEGORY_SETUP_WIZARD}
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String ACTION_DEVICE_INITIALIZATION_WIZARD =
@@ -4691,8 +4692,8 @@ public class Intent implements Parcelable, Cloneable {
 
     /**
      * Deprecated - use ACTION_FACTORY_RESET instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String ACTION_MASTER_CLEAR = "android.intent.action.MASTER_CLEAR";
@@ -5010,12 +5011,12 @@ public class Intent implements Parcelable, Cloneable {
      * Requires the READ_PHONE_STATE permission.
      *
      * <p class="note">This is a protected intent that can only be sent by the system.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable} and the helper
      * functions {@code ServiceStateTable.getUriForSubscriptionIdAndField} and
      * {@code ServiceStateTable.getUriForSubscriptionId} to subscribe to changes to the ServiceState
      * for a given subscription id and field with a ContentObserver or using JobScheduler.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -5044,9 +5045,9 @@ public class Intent implements Parcelable, Cloneable {
      * @see android.telephony.ServiceState#STATE_IN_SERVICE
      * @see android.telephony.ServiceState#STATE_OUT_OF_SERVICE
      * @see android.telephony.ServiceState#STATE_POWER_OFF
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_REG_STATE}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_VOICE_REG_STATE = "voiceRegState";
@@ -5057,9 +5058,9 @@ public class Intent implements Parcelable, Cloneable {
      * @see android.telephony.ServiceState#STATE_IN_SERVICE
      * @see android.telephony.ServiceState#STATE_OUT_OF_SERVICE
      * @see android.telephony.ServiceState#STATE_POWER_OFF
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_REG_STATE}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_REG_STATE = "dataRegState";
@@ -5067,9 +5068,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which indicates the voice roaming
      * type.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_ROAMING_TYPE}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_VOICE_ROAMING_TYPE = "voiceRoamingType";
@@ -5077,9 +5078,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which indicates the data roaming
      * type.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_ROAMING_TYPE}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_ROAMING_TYPE = "dataRoamingType";
@@ -5088,10 +5089,10 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered voice operator name in long alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_ALPHA_LONG}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_OPERATOR_ALPHA_LONG = "operator-alpha-long";
@@ -5100,10 +5101,10 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered voice operator name in short alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_ALPHA_SHORT}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_OPERATOR_ALPHA_SHORT = "operator-alpha-short";
@@ -5112,9 +5113,9 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} containing the MCC
      * (Mobile Country Code, 3 digits) and MNC (Mobile Network code, 2-3 digits) for the mobile
      * network.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#VOICE_OPERATOR_NUMERIC}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_OPERATOR_NUMERIC = "operator-numeric";
@@ -5123,10 +5124,10 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered data operator name in long alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_ALPHA_LONG}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_OPERATOR_ALPHA_LONG = "data-operator-alpha-long";
@@ -5135,10 +5136,10 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} which represents the current
      * registered data operator name in short alphanumeric format.
      * {@code null} if the operator name is not known or unregistered.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_ALPHA_SHORT}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_OPERATOR_ALPHA_SHORT = "data-operator-alpha-short";
@@ -5147,9 +5148,9 @@ public class Intent implements Parcelable, Cloneable {
      * A string extra used with {@link #ACTION_SERVICE_STATE} containing the MCC
      * (Mobile Country Code, 3 digits) and MNC (Mobile Network code, 2-3 digits) for the
      * data operator.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#DATA_OPERATOR_NUMERIC}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_OPERATOR_NUMERIC = "data-operator-numeric";
@@ -5158,10 +5159,10 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates whether the current
      * network selection mode is manual.
      * Will be {@code true} if manual mode, {@code false} if automatic mode.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_MANUAL_NETWORK_SELECTION}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_MANUAL = "manual";
@@ -5169,10 +5170,10 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the current voice
      * radio technology.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#RIL_VOICE_RADIO_TECHNOLOGY}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_VOICE_RADIO_TECH = "radioTechnology";
@@ -5180,10 +5181,10 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the current data
      * radio technology.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#RIL_DATA_RADIO_TECHNOLOGY}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_DATA_RADIO_TECH = "dataRadioTechnology";
@@ -5192,9 +5193,9 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which represents concurrent service
      * support on CDMA network.
      * Will be {@code true} if support, {@code false} otherwise.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#CSS_INDICATOR}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_CSS_INDICATOR = "cssIndicator";
@@ -5202,9 +5203,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the CDMA network
      * id. {@code Integer.MAX_VALUE} if unknown.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#NETWORK_ID}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_NETWORK_ID = "networkId";
@@ -5212,9 +5213,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} which represents the CDMA system id.
      * {@code Integer.MAX_VALUE} if unknown.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#SYSTEM_ID}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_SYSTEM_ID = "systemId";
@@ -5222,9 +5223,9 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} represents the TSB-58 roaming
      * indicator if registered on a CDMA or EVDO system or {@code -1} if not.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#CDMA_ROAMING_INDICATOR}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_CDMA_ROAMING_INDICATOR = "cdmaRoamingIndicator";
@@ -5232,10 +5233,10 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} represents the default roaming
      * indicator from the PRL if registered on a CDMA or EVDO system {@code -1} if not.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#CDMA_DEFAULT_ROAMING_INDICATOR}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_CDMA_DEFAULT_ROAMING_INDICATOR = "cdmaDefaultRoamingIndicator";
@@ -5244,9 +5245,9 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates if under emergency
      * only mode.
      * {@code true} if in emergency only mode, {@code false} otherwise.
-     * @removed
      * @deprecated Use {@link android.provider.Telephony.ServiceStateTable#IS_EMERGENCY_ONLY}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_EMERGENCY_ONLY = "emergencyOnly";
@@ -5255,10 +5256,10 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates whether data network
      * registration state is roaming.
      * {@code true} if registration indicates roaming, {@code false} otherwise
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_DATA_ROAMING_FROM_REGISTRATION}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_IS_DATA_ROAMING_FROM_REGISTRATION =
@@ -5268,10 +5269,10 @@ public class Intent implements Parcelable, Cloneable {
      * A boolean extra used with {@link #ACTION_SERVICE_STATE} which indicates if carrier
      * aggregation is in use.
      * {@code true} if carrier aggregation is in use, {@code false} otherwise.
-     * @removed
      * @deprecated Use
      * {@link android.provider.Telephony.ServiceStateTable#IS_USING_CARRIER_AGGREGATION}.
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_IS_USING_CARRIER_AGGREGATION = "isUsingCarrierAggregation";
@@ -5279,8 +5280,8 @@ public class Intent implements Parcelable, Cloneable {
     /**
      * An integer extra used with {@link #ACTION_SERVICE_STATE} representing the offset which
      * is reduced from the rsrp threshold while calculating signal strength level.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public static final String EXTRA_LTE_EARFCN_RSRP_BOOST = "LteEarfcnRsrpBoost";
@@ -7025,8 +7026,8 @@ public class Intent implements Parcelable, Cloneable {
      *
      * <p>The value is boolean. By default false.
      * @see #ACTION_QUICK_VIEW
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     public static final String EXTRA_QUICK_VIEW_ADVANCED =
             "android.intent.extra.QUICK_VIEW_ADVANCED";

@@ -19,6 +19,7 @@ import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.content.pm.ShortcutInfo;
 import android.os.Parcel;
@@ -210,8 +211,8 @@ public final class AppTarget implements Parcelable {
 
         /**
          * @deprecated Use the other Builder constructors.
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         @SystemApi
         public Builder(@NonNull AppTargetId id) {
@@ -245,8 +246,8 @@ public final class AppTarget implements Parcelable {
 
         /**
          * @deprecated Use the appropriate constructor.
-         * @removed
          */
+        @RemovedFromApi
         @NonNull
         @Deprecated
         public Builder setTarget(@NonNull String packageName, @NonNull UserHandle user) {
@@ -260,8 +261,8 @@ public final class AppTarget implements Parcelable {
 
         /**
          * @deprecated Use the appropriate constructor.
-         * @removed
          */
+        @RemovedFromApi
         @NonNull
         @Deprecated
         public Builder setTarget(@NonNull ShortcutInfo info) {

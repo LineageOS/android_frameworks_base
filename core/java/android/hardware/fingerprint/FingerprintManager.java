@@ -39,6 +39,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.RestrictedForEnvironment;
@@ -89,11 +90,12 @@ import javax.crypto.Mac;
 /**
  * A class that coordinates access to the fingerprint hardware.
  *
- * @removed See {@link BiometricPrompt} which shows a system-provided dialog upon starting
+ * Removed, see {@link BiometricPrompt} which shows a system-provided dialog upon starting
  * authentication. In a world where devices may have different types of biometric authentication,
  * it's much more realistic to have a system-provided authentication dialog since the method may
  * vary by vendor/device.
  */
+@RemovedFromApi
 @SuppressWarnings("deprecation")
 @RestrictedForEnvironment(
         environments = ENVIRONMENT_SDK_RUNTIME, from = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -224,8 +226,9 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * A wrapper class for the crypto objects supported by FingerprintManager. Currently, the
      * framework supports {@link Signature}, {@link Cipher} and {@link Mac} objects.
      *
-     * @removed See {@link android.hardware.biometrics.BiometricPrompt.CryptoObject}
+     * Removed, see {@link android.hardware.biometrics.BiometricPrompt.CryptoObject}
      */
+    @RemovedFromApi
     @Deprecated
     public static final class CryptoObject extends android.hardware.biometrics.CryptoObject {
         public CryptoObject(@NonNull Signature signature) {
@@ -299,8 +302,9 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * Container for callback data from {@link FingerprintManager#authenticate(CryptoObject,
      *     CancellationSignal, int, AuthenticationCallback, Handler)}.
      *
-     * @removed See {@link android.hardware.biometrics.BiometricPrompt.AuthenticationResult}
+     * Removed, see {@link android.hardware.biometrics.BiometricPrompt.AuthenticationResult}
      */
+    @RemovedFromApi
     @Deprecated
     public static class AuthenticationResult {
         private Fingerprint mFingerprint;
@@ -361,8 +365,9 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      * int, AuthenticationCallback, Handler) } must provide an implementation of this for listening to
      * fingerprint events.
      *
-     * @removed See {@link android.hardware.biometrics.BiometricPrompt.AuthenticationCallback}
+     * Removed, see {@link android.hardware.biometrics.BiometricPrompt.AuthenticationCallback}
      */
+    @RemovedFromApi
     @Deprecated
     public abstract static class AuthenticationCallback
             extends BiometricAuthenticator.AuthenticationCallback {
@@ -575,11 +580,12 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      *         facility</a>.
      * @throws IllegalStateException if the crypto primitive is not initialized.
      *
-     * @removed See {@link BiometricPrompt#authenticate(CancellationSignal, Executor,
+     * Removed, see {@link BiometricPrompt#authenticate(CancellationSignal, Executor,
      * BiometricPrompt.AuthenticationCallback)} and {@link BiometricPrompt#authenticate(
      * BiometricPrompt.CryptoObject, CancellationSignal, Executor,
      * BiometricPrompt.AuthenticationCallback)}
      */
+    @RemovedFromApi
     @Deprecated
     @RequiresPermission(anyOf = {USE_BIOMETRIC, USE_FINGERPRINT})
     public void authenticate(@Nullable CryptoObject crypto, @Nullable CancellationSignal cancel,
@@ -1128,9 +1134,10 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      *
      * @return true if at least one fingerprint is enrolled, false otherwise
      *
-     * @removed See {@link BiometricPrompt} and
+     * Removed, see {@link BiometricPrompt} and
      * {@link FingerprintManager#FINGERPRINT_ERROR_NO_FINGERPRINTS}
      */
+    @RemovedFromApi
     @Deprecated
     @RequiresPermission(USE_FINGERPRINT)
     public boolean hasEnrolledFingerprints() {
@@ -1161,9 +1168,10 @@ public class FingerprintManager implements BiometricAuthenticator, BiometricFing
      *
      * @return true if hardware is present and functional, false otherwise.
      *
-     * @removed See {@link BiometricPrompt} and
+     * Removed, see {@link BiometricPrompt} and
      * {@link FingerprintManager#FINGERPRINT_ERROR_HW_UNAVAILABLE}
      */
+    @RemovedFromApi
     @Deprecated
     @RequiresPermission(USE_FINGERPRINT)
     public boolean isHardwareDetected() {

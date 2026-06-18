@@ -19,6 +19,7 @@ package android.test.mock;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -1079,7 +1080,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public String getDefaultBrowserPackageName(int userId) {
         throw new UnsupportedOperationException();
@@ -1091,7 +1092,7 @@ public class MockPackageManager extends PackageManager {
         throw new UnsupportedOperationException();
     }
 
-    /** @removed */
+    @RemovedFromApi
     @Deprecated
     public boolean setDefaultBrowserPackageName(String packageName, int userId) {
         throw new UnsupportedOperationException();

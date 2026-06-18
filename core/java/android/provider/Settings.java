@@ -30,6 +30,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionMethod;
 import android.annotation.PermissionName;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -5758,8 +5759,9 @@ public final class Settings {
          * Ringer volume. This is used internally, changing this value will not
          * change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_RING = "volume_ring";
 
@@ -5767,8 +5769,9 @@ public final class Settings {
          * System/notifications volume. This is used internally, changing this
          * value will not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_SYSTEM = "volume_system";
 
@@ -5776,8 +5779,9 @@ public final class Settings {
          * Voice call volume. This is used internally, changing this value will
          * not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_VOICE = "volume_voice";
 
@@ -5785,8 +5789,9 @@ public final class Settings {
          * Music/media/gaming volume. This is used internally, changing this
          * value will not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_MUSIC = "volume_music";
 
@@ -5794,8 +5799,9 @@ public final class Settings {
          * Alarm volume. This is used internally, changing this
          * value will not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_ALARM = "volume_alarm";
 
@@ -5803,8 +5809,9 @@ public final class Settings {
          * Notification volume. This is used internally, changing this
          * value will not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_NOTIFICATION = "volume_notification";
 
@@ -5812,8 +5819,9 @@ public final class Settings {
          * Bluetooth Headset volume. This is used internally, changing this value will
          * not change the volume. See AudioManager.
          *
-         * @removed Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String VOLUME_BLUETOOTH_SCO = "volume_bluetooth_sco";
 
@@ -5898,8 +5906,9 @@ public final class Settings {
         /**
          * The mapping of stream type (integer) to its setting.
          *
-         * @removed  Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         public static final String[] VOLUME_SETTINGS = {
             VOLUME_VOICE, VOLUME_SYSTEM, VOLUME_RING, VOLUME_MUSIC,
             VOLUME_ALARM, VOLUME_NOTIFICATION, VOLUME_BLUETOOTH_SCO
@@ -5926,8 +5935,9 @@ public final class Settings {
          * values before they the settings were affected by a silent/vibrate
          * ringer mode change.
          *
-         * @removed  Not used by anything since API 2.
+         * Removed as not used by anything since API 2.
          */
+        @RemovedFromApi
         @Readable
         public static final String APPEND_FOR_LAST_AUDIBLE = "_last_audible";
 
@@ -19616,9 +19626,8 @@ public final class Settings {
         /**
          * Whether to enable contacts metadata syncing or not
          * The value 1 - enable, 0 - disable
-         *
-         * @removed
          */
+        @RemovedFromApi
         @Deprecated
         @Readable
         public static final String CONTACT_METADATA_SYNC = "contact_metadata_sync";

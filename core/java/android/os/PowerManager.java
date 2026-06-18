@@ -30,6 +30,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SuppressLint;
@@ -1529,12 +1530,13 @@ public final class PowerManager {
      * to turn off the screen so we don't want the keyboard backlight to turn on again.
      * Otherwise the lights flash on and then off and it looks weird.
      *
+     * Removed as it requires signature or system permission.
+     *
      * @see #wakeUp
      * @see #goToSleep
-     *
-     * @removed Requires signature or system permission.
      * @deprecated Use {@link #userActivity(long, int, int)}.
      */
+    @RemovedFromApi
     @Deprecated
     public void userActivity(long when, boolean noChangeLights) {
         userActivity(when, USER_ACTIVITY_EVENT_OTHER,
@@ -1600,11 +1602,12 @@ public final class PowerManager {
      * order the go to sleep request with other power management functions.  It should be set
      * to the timestamp of the input event that caused the request to go to sleep.
      *
+     * Removed as it requires signature permission.
+     *
      * @see #userActivity
      * @see #wakeUp
-     *
-     * @removed Requires signature permission.
      */
+    @RemovedFromApi
     public void goToSleep(long time) {
         goToSleep(time, GO_TO_SLEEP_REASON_APPLICATION, 0);
     }
@@ -1688,9 +1691,11 @@ public final class PowerManager {
      *
      * @see #wakeUp(long, int, String, int)
      *
+     * Removed as it requires signature permission.
+     *
      * @deprecated Use {@link #wakeUp(long, int, String)} instead.
-     * @removed Requires signature permission.
      */
+    @RemovedFromApi
     @Deprecated
     public void wakeUp(long time) {
         wakeUp(time, WAKE_REASON_UNKNOWN, "wakeUp");
