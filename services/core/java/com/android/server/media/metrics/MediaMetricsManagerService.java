@@ -46,7 +46,6 @@ import android.util.StatsEvent;
 import android.util.StatsLog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.editing.flags.Flags;
 import com.android.server.SystemService;
 
 import java.io.FileDescriptor;
@@ -599,7 +598,8 @@ public final class MediaMetricsManagerService extends SystemService {
             String outputSecondCodecName =
                     outputCodecNames.size() > 1 ? outputCodecNames.get(1) : "";
             @EditingEndedEvent.OperationType long operationTypes = event.operationTypes;
-            StatsEvent.Builder statsEventBuilder =
+            int uid = level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0;
+            StatsEvent statsEvent =
                     StatsEvent.newBuilder()
                             .setAtomId(798)
                             .writeString(sessionId)
@@ -744,12 +744,11 @@ public final class MediaMetricsManagerService extends SystemService {
                             .writeInt(
                                     getVideoFrameRateEnum(outputMediaItemInfo.getVideoFrameRate()))
                             .writeString(outputFirstCodecName)
-                            .writeString(outputSecondCodecName);
-            if (Flags.addUidToMediaMetricsEditing()) {
-                statsEventBuilder.writeInt(
-                        level == LOGGING_LEVEL_EVERYTHING ? Binder.getCallingUid() : 0);
-            }
-            StatsLog.write(statsEventBuilder.usePooledBuffer().build());
+                            .writeString(outputSecondCodecName)
+                            .writeInt(uid)
+                            .usePooledBuffer()
+                            .build();
+            StatsLog.write(statsEvent);
         }
 
         @Override
