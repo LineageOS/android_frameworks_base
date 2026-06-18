@@ -212,7 +212,11 @@ class Optimizer {
         return 1;
       }
 
-      if (!WriteSplitApk(split_table.get(), split_manifest.get(), split_writer.get())) {
+      uint32_t compression_flags = options_.throughput_compression
+                                       ? ArchiveEntry::kCompressOThroughput
+                                       : ArchiveEntry::kCompress;
+      if (!WriteSplitApk(split_table.get(), split_manifest.get(), split_writer.get(),
+                         compression_flags)) {
         return 1;
       }
 
@@ -242,7 +246,8 @@ class Optimizer {
   }
 
  private:
-  bool WriteSplitApk(ResourceTable* table, xml::XmlResource* manifest, IArchiveWriter* writer) {
+  bool WriteSplitApk(ResourceTable* table, xml::XmlResource* manifest, IArchiveWriter* writer,
+                     uint32_t compression_flags) {
     android::BigBuffer manifest_buffer(4096);
     XmlFlattener xml_flattener(&manifest_buffer, {});
     if (!xml_flattener.Consume(context_, manifest)) {
@@ -251,7 +256,7 @@ class Optimizer {
 
     android::BigBufferInputStream manifest_buffer_in(&manifest_buffer);
     if (!io::CopyInputStreamToArchive(context_, &manifest_buffer_in, "AndroidManifest.xml",
-                                      ArchiveEntry::kCompress, writer)) {
+                                      compression_flags, writer)) {
       return false;
     }
 

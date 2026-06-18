@@ -51,8 +51,10 @@ class IApkSerializer {
 
   virtual bool SerializeXml(const xml::XmlResource* xml, const std::string& path, bool utf16,
                             IArchiveWriter* writer, uint32_t compression_flags) = 0;
-  virtual bool SerializeTable(ResourceTable* table, IArchiveWriter* writer) = 0;
-  virtual bool SerializeFile(FileReference* file, IArchiveWriter* writer) = 0;
+  virtual bool SerializeTable(ResourceTable* table, IArchiveWriter* writer,
+                              bool throughput_compression) = 0;
+  virtual bool SerializeFile(FileReference* file, IArchiveWriter* writer,
+                             bool throughput_compression) = 0;
 
   virtual ~IApkSerializer() = default;
 
@@ -84,7 +86,8 @@ class BinaryApkSerializer : public IApkSerializer {
     return io::CopyInputStreamToArchive(context_, &input_stream, path, compression_flags, writer);
   }
 
-  bool SerializeTable(ResourceTable* table, IArchiveWriter* writer) override {
+  bool SerializeTable(ResourceTable* table, IArchiveWriter* writer,
+                      bool throughput_compression) override {
     android::BigBuffer buffer(4096);
     TableFlattener table_flattener(table_flattener_options_, &buffer);
     if (!table_flattener.Consume(context_, table)) {
@@ -96,7 +99,8 @@ class BinaryApkSerializer : public IApkSerializer {
                                         ArchiveEntry::kAlign, writer);
   }
 
-  bool SerializeFile(FileReference* file, IArchiveWriter* writer) override {
+  bool SerializeFile(FileReference* file, IArchiveWriter* writer,
+                     bool throughput_compression) override {
     if (file->type == ResourceFile::Type::kProtoXml) {
       unique_ptr<android::InputStream> in = file->file->OpenInputStream();
       if (in == nullptr) {
@@ -121,9 +125,12 @@ class BinaryApkSerializer : public IApkSerializer {
                                           << ": " << error);
         return false;
       }
-
-      if (!SerializeXml(xml.get(), *file->path, false /*utf16*/, writer,
-                        file->file->WasCompressed() ? ArchiveEntry::kCompress : 0u)) {
+      uint32_t compression_flags = 0u;
+      if (file->file->WasCompressed()) {
+        compression_flags =
+            throughput_compression ? ArchiveEntry::kCompressOThroughput : ArchiveEntry::kCompress;
+      }
+      if (!SerializeXml(xml.get(), *file->path, false /*utf16*/, writer, compression_flags)) {
         context_->GetDiagnostics()->Error(android::DiagMessage(source_)
                                           << "failed to serialize to binary XML: " << *file->path);
         return false;
@@ -161,14 +168,18 @@ class ProtoApkSerializer : public IApkSerializer {
     return io::CopyProtoToArchive(context_, &pb_node, path, compression_flags, writer);
   }
 
-  bool SerializeTable(ResourceTable* table, IArchiveWriter* writer) override {
+  bool SerializeTable(ResourceTable* table, IArchiveWriter* writer,
+                      bool throughput_compression) override {
     pb::ResourceTable pb_table;
     SerializeTableToPb(*table, &pb_table, context_->GetDiagnostics());
-    return io::CopyProtoToArchive(context_, &pb_table, kProtoResourceTablePath,
-                                  ArchiveEntry::kCompress, writer);
+    uint32_t compression_flags =
+        throughput_compression ? ArchiveEntry::kCompressOThroughput : ArchiveEntry::kCompress;
+    return io::CopyProtoToArchive(context_, &pb_table, kProtoResourceTablePath, compression_flags,
+                                  writer);
   }
 
-  bool SerializeFile(FileReference* file, IArchiveWriter* writer) override {
+  bool SerializeFile(FileReference* file, IArchiveWriter* writer,
+                     bool throughput_compression) override {
     if (file->type == ResourceFile::Type::kBinaryXml) {
       std::unique_ptr<io::IData> data = file->file->OpenAsData();
       if (!data) {
@@ -184,9 +195,12 @@ class ProtoApkSerializer : public IApkSerializer {
                                           << "failed to parse binary XML: " << error);
         return false;
       }
-
-      if (!SerializeXml(xml.get(), *file->path, false /*utf16*/, writer,
-                        file->file->WasCompressed() ? ArchiveEntry::kCompress : 0u)) {
+      uint32_t compression_flags = 0u;
+      if (file->file->WasCompressed()) {
+        compression_flags =
+            throughput_compression ? ArchiveEntry::kCompressOThroughput : ArchiveEntry::kCompress;
+      }
+      if (!SerializeXml(xml.get(), *file->path, false /*utf16*/, writer, compression_flags)) {
         context_->GetDiagnostics()->Error(android::DiagMessage(source_)
                                           << "failed to serialize to proto XML: " << *file->path);
         return false;
@@ -272,7 +286,7 @@ class Context : public IAaptContext {
 
 int Convert(IAaptContext* context, LoadedApk* apk, IArchiveWriter* output_writer,
             ApkFormat output_format, TableFlattenerOptions table_flattener_options,
-            XmlFlattenerOptions xml_flattener_options) {
+            XmlFlattenerOptions xml_flattener_options, bool throughput_compression) {
   unique_ptr<IApkSerializer> serializer;
   if (output_format == ApkFormat::kBinary) {
     serializer.reset(new BinaryApkSerializer(context, apk->GetSource(), table_flattener_options,
@@ -286,9 +300,13 @@ int Convert(IAaptContext* context, LoadedApk* apk, IArchiveWriter* output_writer
   }
 
   io::IFile* manifest = apk->GetFileCollection()->FindFile(kAndroidManifestPath);
+  uint32_t compression_flags = 0u;
+  if (manifest != nullptr && manifest->WasCompressed()) {
+    compression_flags =
+        throughput_compression ? ArchiveEntry::kCompressOThroughput : ArchiveEntry::kCompress;
+  }
   if (!serializer->SerializeXml(apk->GetManifest(), kAndroidManifestPath, true /*utf16*/,
-                                output_writer, (manifest != nullptr && manifest->WasCompressed())
-                                               ? ArchiveEntry::kCompress : 0u)) {
+                                output_writer, compression_flags)) {
     context->GetDiagnostics()->Error(android::DiagMessage(apk->GetSource())
                                      << "failed to serialize AndroidManifest.xml");
     return 1;
@@ -315,7 +333,7 @@ int Convert(IAaptContext* context, LoadedApk* apk, IArchiveWriter* output_writer
 
               // Only serialize if we haven't seen this file before
               if (files_written.insert(*file->path).second) {
-                if (!serializer->SerializeFile(file, output_writer)) {
+                if (!serializer->SerializeFile(file, output_writer, throughput_compression)) {
                   context->GetDiagnostics()->Error(android::DiagMessage(apk->GetSource())
                                                    << "failed to serialize file " << *file->path);
                   return 1;
@@ -328,7 +346,7 @@ int Convert(IAaptContext* context, LoadedApk* apk, IArchiveWriter* output_writer
     } // package
 
     // Converted resource table
-    if (!serializer->SerializeTable(converted_table, output_writer)) {
+    if (!serializer->SerializeTable(converted_table, output_writer, throughput_compression)) {
       context->GetDiagnostics()->Error(android::DiagMessage(apk->GetSource())
                                        << "failed to serialize the resource table");
       return 1;
@@ -439,7 +457,7 @@ int ConvertCommand::Action(const std::vector<std::string>& args) {
   }
 
   return Convert(&context, apk.get(), writer.get(), format, table_flattener_options_,
-                 xml_flattener_options_);
+                 xml_flattener_options_, throughput_compression_);
 }
 
 }  // namespace aapt

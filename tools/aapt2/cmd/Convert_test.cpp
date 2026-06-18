@@ -113,6 +113,61 @@ TEST_F(ConvertTest, KeepRawXmlStrings) {
               Eq("007"));
 }
 
+TEST_F(ConvertTest, ConvertWithOthroughput) {
+  StdErrDiagnostics diag;
+  std::string content(500, 'a');
+  const std::string compiled_files_dir = GetTestPath("compiled");
+  ASSERT_TRUE(CompileFile(GetTestPath("res/xml/test.xml"), R"(<Item AgentCode="007"/>)",
+                          compiled_files_dir, &diag));
+
+  const std::string out_apk = GetTestPath("out.apk");
+  std::vector<std::string> link_args = {"--manifest", GetDefaultManifest(), "-o",
+                                        out_apk,      "-Othroughput",       "--proto-format"};
+
+  ASSERT_TRUE(Link(link_args, compiled_files_dir, &diag));
+
+  // Verify the linked APK has min compression
+  {
+    std::unique_ptr<LoadedApk> apk = LoadedApk::LoadApkFromPath(out_apk, &diag);
+    ASSERT_THAT(apk, Ne(nullptr));
+    io::IFile* file = apk->GetFileCollection()->FindFile("res/xml/test.xml");
+    ASSERT_THAT(file, Ne(nullptr));
+    EXPECT_TRUE(file->WasCompressed());
+    EXPECT_TRUE(file->UsesMinCompression());
+  }
+
+  const std::string out_convert_apk = GetTestPath("out_convert.apk");
+  std::vector<android::StringPiece> convert_args = {
+      "-o", out_convert_apk, "-Othroughput", "--output-format", "binary", out_apk,
+  };
+  ASSERT_THAT(ConvertCommand().Execute(convert_args, &std::cerr), Eq(0));
+
+  // Verify that using -Othroughput enables min compression
+  {
+    std::unique_ptr<LoadedApk> apk = LoadedApk::LoadApkFromPath(out_convert_apk, &diag);
+    ASSERT_THAT(apk, Ne(nullptr));
+    io::IFile* file = apk->GetFileCollection()->FindFile("res/xml/test.xml");
+    ASSERT_THAT(file, Ne(nullptr));
+    EXPECT_TRUE(file->WasCompressed());
+    EXPECT_TRUE(file->UsesMinCompression());
+  }
+
+  convert_args = {
+      "-o", out_convert_apk, "--output-format", "binary", out_apk,
+  };
+  ASSERT_THAT(ConvertCommand().Execute(convert_args, &std::cerr), Eq(0));
+
+  // Verify that without -Othroughput the apk is maximally compressed
+  {
+    std::unique_ptr<LoadedApk> apk = LoadedApk::LoadApkFromPath(out_convert_apk, &diag);
+    ASSERT_THAT(apk, Ne(nullptr));
+    io::IFile* file = apk->GetFileCollection()->FindFile("res/xml/test.xml");
+    ASSERT_THAT(file, Ne(nullptr));
+    EXPECT_TRUE(file->WasCompressed());
+    EXPECT_TRUE(file->UsesMaxCompression());
+  }
+}
+
 TEST_F(ConvertTest, DuplicateEntriesWrittenOnce) {
   StdErrDiagnostics diag;
   const std::string apk_path =
@@ -282,7 +337,8 @@ TEST_F(ConvertTest, ConvertProtoApkWithNamelessReference) {
 
   std::unique_ptr<IAaptContext> context =
       test::ContextBuilder().SetCompilationPackage(kDefaultPackageName).Build();
-  ASSERT_EQ(0, Convert(context.get(), apk.get(), proto_writer.get(), ApkFormat::kProto, {}, {}));
+  ASSERT_EQ(
+      0, Convert(context.get(), apk.get(), proto_writer.get(), ApkFormat::kProto, {}, {}, false));
   proto_writer.reset(); // Close the archive
 
   // 6. Verify that loading the modified proto APK back yields a nameless reference
