@@ -22,6 +22,7 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.os.Binder;
 import android.os.Bundle;
@@ -141,7 +142,16 @@ public class MmTelFeature extends ImsFeature {
         }
 
         @Override
+        @RequiresPermission(android.Manifest.permission.CAMERA)
         public IImsCallSession createCallSession(ImsCallProfile profile) throws RemoteException {
+            if (profile != null
+                    && (profile.getCallType() == ImsCallProfile.CALL_TYPE_VT
+                            || profile.getCallType()
+                                    == ImsCallProfile.CALL_TYPE_VIDEO_N_VOICE)) {
+                mContext.enforceCallingOrSelfPermission(
+                        android.Manifest.permission.CAMERA,
+                        "Video call sessions require CAMERA permission");
+            }
             AtomicReference<RemoteException> exceptionRef = new AtomicReference<>();
             IImsCallSession result = executeMethodAsyncForResult(() -> {
                 try {
