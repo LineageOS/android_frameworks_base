@@ -30,6 +30,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 
 import android.app.ActivityManagerInternal;
+import android.app.ProcessMemoryState;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManagerInternal;
 import android.os.Process;
 import android.os.SystemClock;
 import android.platform.test.annotations.EnableFlags;
@@ -39,9 +42,11 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.LocalServices;
 import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.compat.PlatformCompat;
+import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
 import org.junit.Before;
@@ -51,6 +56,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Test class for {@link ActivityManagerInternal}.
@@ -104,11 +110,30 @@ public class ActivityManagerInternalTest {
         mAms = new ActivityManagerService(mMockInjector, mServiceThreadRule.getThread());
         mAms.mProcessStateController = mPscMock;
         mAmi = mAms.new LocalService();
+
+        // Mock PackageManagerInternal and register it in LocalServices
+        PackageManagerInternal pm = mock(PackageManagerInternal.class);
+        doReturn(new android.content.ComponentName("android", "android"))
+                .when(pm).getSystemUiServiceComponent();
+        LocalServices.addService(PackageManagerInternal.class, pm);
+
+        // Mock ActivityTaskManagerService to delegate relevant methods to real implementation
+        // so they can look up PackageManagerInternal from LocalServices
+        ActivityTaskManagerService atm = mock(ActivityTaskManagerService.class, invocation -> {
+            String methodName = invocation.getMethod().getName();
+            if (methodName.equals("getSysUiServiceComponentLocked")
+                    || methodName.equals("getPackageManagerInternalLocked")) {
+                return invocation.callRealMethod();
+            }
+            return org.mockito.Answers.RETURNS_DEFAULTS.answer(invocation);
+        });
+        mAms.mActivityTaskManager = atm;
     }
 
     @After
     public void tearDown() {
         PlatformCompatCache.resetForTesting();
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
     }
 
     @Test
@@ -340,6 +365,64 @@ public class ActivityManagerInternalTest {
             }
             assertEquals(errMsg, Thread.State.TERMINATED, getState());
         }
+    }
+
+    @Test
+    @SuppressWarnings("GuardedBy")
+    public void testGetMemoryStateForProcesses() throws Exception {
+        int uid = 10001;
+        int pid = 9999;
+        String processName = "com.test.process";
+
+        ApplicationInfo info = new ApplicationInfo();
+        info.packageName = processName;
+        info.uid = uid;
+
+        ProcessRecord app = new ProcessRecord(mAms, info, processName, uid);
+        app.mPid = pid;
+
+        long startTime = SystemClock.uptimeMillis() - 5000;
+        long stateChangeTime = SystemClock.uptimeMillis() - 2000;
+
+        app.setStartParams(uid, null, null, startTime, 0);
+        app.setLastProcStateChangeTime(stateChangeTime);
+
+        // Add the process to mPidsSelfLocked
+        mAms.mPidsSelfLocked.doAddInternal(pid, app);
+
+        // Call the method under test via mAmi
+        long now = SystemClock.uptimeMillis();
+        List<ProcessMemoryState> states = mAmi.getMemoryStateForProcesses();
+        long postCallNow = SystemClock.uptimeMillis();
+
+        // Verify the results
+        assertTrue(states != null);
+
+        ProcessMemoryState targetState = null;
+        for (ProcessMemoryState state : states) {
+            if (state.pid == pid) {
+                targetState = state;
+                break;
+            }
+        }
+
+        assertTrue("Target process state should be found in the returned list",
+                targetState != null);
+        assertEquals(uid, targetState.uid);
+        assertEquals(processName, targetState.processName);
+
+        // Verify calculated times
+        long minExpectedTimeInState = now - stateChangeTime;
+        long maxExpectedTimeInState = postCallNow - stateChangeTime + 50;
+
+        long minExpectedDuration = now - startTime;
+        long maxExpectedDuration = postCallNow - startTime + 50;
+
+        assertTrue(targetState.currentTimeInStateMs >= minExpectedTimeInState);
+        assertTrue(targetState.currentTimeInStateMs <= maxExpectedTimeInState);
+
+        assertTrue(targetState.totalProcessDurationMs >= minExpectedDuration);
+        assertTrue(targetState.totalProcessDurationMs <= maxExpectedDuration);
     }
 
     // TODO: [b/302724778] Remove manual JNI load

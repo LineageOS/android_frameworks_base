@@ -143,9 +143,20 @@ public final class ProcessMemoryState implements Parcelable {
      */
     public final int mHistoricalHostingComponentTypes;
 
+    /**
+     * Time spent in the current process state (excluding suspend time, based on uptime).
+     */
+    public final long currentTimeInStateMs;
+
+    /**
+     * Total duration of the process since start (excluding suspend time, based on uptime).
+     */
+    public final long totalProcessDurationMs;
+
     public ProcessMemoryState(int uid, int pid, String processName, int oomScore,
             int procState, boolean hasForegroundServices, int hostingComponentTypes,
-            int historicalHostingComponentTypes) {
+            int historicalHostingComponentTypes,
+            long currentTimeInStateMs, long totalProcessDurationMs) {
         this.uid = uid;
         this.pid = pid;
         this.processName = processName;
@@ -154,6 +165,8 @@ public final class ProcessMemoryState implements Parcelable {
         this.hasForegroundServices = hasForegroundServices;
         this.mHostingComponentTypes = hostingComponentTypes;
         this.mHistoricalHostingComponentTypes = historicalHostingComponentTypes;
+        this.currentTimeInStateMs = currentTimeInStateMs;
+        this.totalProcessDurationMs = totalProcessDurationMs;
     }
 
     private ProcessMemoryState(Parcel in) {
@@ -165,6 +178,8 @@ public final class ProcessMemoryState implements Parcelable {
         hasForegroundServices = in.readInt() == 1;
         mHostingComponentTypes = in.readInt();
         mHistoricalHostingComponentTypes = in.readInt();
+        currentTimeInStateMs = in.readLong();
+        totalProcessDurationMs = in.readLong();
     }
 
     public static final @android.annotation.NonNull Creator<ProcessMemoryState> CREATOR = new Creator<ProcessMemoryState>() {
@@ -194,5 +209,7 @@ public final class ProcessMemoryState implements Parcelable {
         parcel.writeInt(hasForegroundServices ? 1 : 0);
         parcel.writeInt(mHostingComponentTypes);
         parcel.writeInt(mHistoricalHostingComponentTypes);
+        parcel.writeLong(currentTimeInStateMs);
+        parcel.writeLong(totalProcessDurationMs);
     }
 }

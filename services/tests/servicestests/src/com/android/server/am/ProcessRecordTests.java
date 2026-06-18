@@ -31,19 +31,23 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.pm.PackageManagerInternal;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManagerInternal;
 import android.os.Process;
+import android.os.SystemClock;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.FlakyTest;
 
 import com.android.internal.os.TimeoutRecord;
 import com.android.server.LocalServices;
+import com.android.server.am.psc.OomAdjuster;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.am.psc.ProcessStateController;
 import com.android.server.wm.ActivityTaskManagerService;
@@ -53,7 +57,6 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
-import android.platform.test.flag.junit.SetFlagsRule;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -91,6 +94,11 @@ public class ProcessRecordTests {
                     anyBoolean());
 
             sService = mock(ActivityManagerService.class);
+            final MemoryLimiter.Limiter limiter = mock(MemoryLimiter.Limiter.class);
+            doReturn(limiter).when(sService).newMemoryLimiter();
+            sService.mOomAdjuster = mock(OomAdjuster.class);
+            sService.mConstants = new ActivityManagerConstants(sContext, sService,
+                    new android.os.Handler(sContext.getMainLooper()));
             sService.mProcessStateController = psc;
             sService.mActivityTaskManager = new ActivityTaskManagerService(sContext);
             sService.mActivityTaskManager.initialize(null, null, psc, sContext.getMainLooper());
@@ -234,6 +242,37 @@ public class ProcessRecordTests {
         assertEquals(callerProcessName, mProcessRecord.getHostingRecord().getCallerProcessName());
     }
 
+    @Test
+    public void testLastProcStateChangeTimeUpdated() {
+        ActivityManagerService.OomAdjusterCallback callback = sService.new OomAdjusterCallback();
+
+        long nowUptime = SystemClock.uptimeMillis() + 1000;
+
+        callback.onProcStateUpdated(mProcessRecord,
+                ActivityManager.PROCESS_STATE_NONEXISTENT,
+                ActivityManager.PROCESS_STATE_TOP,
+                0, 0, nowUptime, SystemClock.elapsedRealtime(),
+                true /* doingAll */, false /* reportDebugMsgs */);
+
+        assertEquals(nowUptime, mProcessRecord.getLastProcStateChangeTime());
+    }
+
+    @Test
+    public void testLastProcStateChangeTimeNotUpdatedWhenStateUnchanged() {
+        ActivityManagerService.OomAdjusterCallback callback = sService.new OomAdjusterCallback();
+
+        long initialTime = mProcessRecord.getLastProcStateChangeTime();
+        long nowUptime = SystemClock.uptimeMillis() + 1000;
+
+        callback.onProcStateUpdated(mProcessRecord,
+                ActivityManager.PROCESS_STATE_TOP,
+                ActivityManager.PROCESS_STATE_TOP,
+                0, 0, nowUptime, SystemClock.elapsedRealtime(),
+                true /* doingAll */, false /* reportDebugMsgs */);
+
+        assertEquals(initialTime, mProcessRecord.getLastProcStateChangeTime());
+    }
+
     private void appNotResponding(ProcessErrorStateRecord processErrorState,
             String annotation) {
         TimeoutRecord timeoutRecord = TimeoutRecord.forInputDispatchNoFocusedWindow(annotation);
@@ -312,6 +351,7 @@ public class ProcessRecordTests {
     @EnableFlags(com.android.server.am.Flags.FLAG_ISOLATED_PROCESS_ACCOUNTING)
     public void testGetCgroupUid_isolatedProcessAccounting_enabled_systemParent() {
         final ApplicationInfo info = new ApplicationInfo();
+        info.packageName = "android";
         info.uid = Process.SYSTEM_UID; // System parent UID
 
         // Isolated process record

@@ -18317,11 +18317,17 @@ public class ActivityManagerService extends IActivityManager.Stub
                 synchronized (mPidsSelfLocked) {
                     for (int i = 0, size = mPidsSelfLocked.size(); i < size; i++) {
                         final ProcessRecord r = mPidsSelfLocked.valueAt(i);
+                        final long nowUptime = SystemClock.uptimeMillis();
+                        final long currentTimeInStateMs =
+                                nowUptime - r.getLastProcStateChangeTime();
+                        final long totalProcessDurationMs = nowUptime - r.getStartUptime();
                         processMemoryStates.add(new ProcessMemoryState(
                                 r.uid, r.getPid(), r.processName, r.getOomAdj(),
                                 r.getSetProcState(), r.mServices.hasForegroundServices(),
                                 r.mProfile.getCurrentHostingComponentTypes(),
-                                r.mProfile.getHistoricalHostingComponentTypes()));
+                                r.mProfile.getHistoricalHostingComponentTypes(),
+                                currentTimeInStateMs,
+                                totalProcessDurationMs));
                     }
                 }
             }
@@ -20765,6 +20771,10 @@ public class ActivityManagerService extends IActivityManager.Stub
                             + ActivityManager.procStateToString(newProcState) + " next pss in "
                             + (app.getNextPssTime() - now) + ": " + app);
                 }
+            }
+
+            if (oldProcState != newProcState) {
+                app.setLastProcStateChangeTime(now);
             }
 
             synchronized (mAppProfiler.mProfilerLock) {
