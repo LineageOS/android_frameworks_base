@@ -196,7 +196,9 @@ public class DesktopModeVisualIndicator {
                 display,
                 displayLayout,
                 taskInfo,
-                taskSurface
+                taskSurface,
+                !DragStartState
+                        .isDragToDesktopStartState(dragStartState) /* shouldShowIndicatorAtStart= */
         );
 
         mUseSmallTabletRegions = useSmallTabletRegions;
@@ -248,9 +250,9 @@ public class DesktopModeVisualIndicator {
         mVisualIndicatorViewContainer.releaseVisualIndicator();
     }
 
-    /** Reparent the visual indicator to {@code newParent}. */
-    void reparentLeash(SurfaceControl.Transaction t, SurfaceControl newParent) {
-        mVisualIndicatorViewContainer.reparentLeash(t, newParent);
+    /** Shows and reparent the visual indicator to {@code newParent}. */
+    void reparentAndShowLeash(SurfaceControl.Transaction t, SurfaceControl newParent) {
+        mVisualIndicatorViewContainer.reparentAndShowLeash(t, newParent);
     }
 
     /** Start the fade-in animation. */
