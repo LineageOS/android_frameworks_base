@@ -117,6 +117,22 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     private @CellularIdentifier int mCellularIdentifier;
     private String mPlmn;
     private boolean mIsEmergency;
+    private long mTimestampMillis;
+
+    /**
+     * Constructor for new CellularIdentifierDisclosure instances.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    @TestApi
+    public CellularIdentifierDisclosure(@NasProtocolMessage int nasProtocolMessage,
+            @CellularIdentifier int cellularIdentifier, @NonNull String plmn, boolean isEmergency,
+            long timestampMillis) {
+        mNasProtocolMessage = nasProtocolMessage;
+        mCellularIdentifier = cellularIdentifier;
+        mPlmn = plmn;
+        mIsEmergency = isEmergency;
+        mTimestampMillis = timestampMillis;
+    }
 
     /**
      * Constructor for new CellularIdentifierDisclosure instances.
@@ -124,10 +140,7 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     @TestApi
     public CellularIdentifierDisclosure(@NasProtocolMessage int nasProtocolMessage,
             @CellularIdentifier int cellularIdentifier, @NonNull String plmn, boolean isEmergency) {
-        mNasProtocolMessage = nasProtocolMessage;
-        mCellularIdentifier = cellularIdentifier;
-        mPlmn = plmn;
-        mIsEmergency = isEmergency;
+        this(nasProtocolMessage, cellularIdentifier, plmn, isEmergency, 0L /* timestampMillis */);
     }
 
     private CellularIdentifierDisclosure(Parcel in) {
@@ -163,6 +176,14 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     }
 
     /**
+     * @return the event time stamp in millis.
+     */
+    @FlaggedApi(Flags.FLAG_KEY_ENABLE_CELLULAR_SECURITY_API)
+    public long getTimestampMillis() {
+        return mTimestampMillis;
+    }
+
+    /**
      * @return if the modem vendor classifies the disclosure as benign.
      */
     @FlaggedApi(Flags.FLAG_VENDOR_SPECIFIC_CELLULAR_IDENTIFIER_DISCLOSURE_INDICATIONS)
@@ -181,6 +202,7 @@ public final class CellularIdentifierDisclosure implements Parcelable {
         out.writeInt(mCellularIdentifier);
         out.writeBoolean(mIsEmergency);
         out.writeString8(mPlmn);
+        out.writeLong(mTimestampMillis);
     }
 
     public static final @NonNull Parcelable.Creator<CellularIdentifierDisclosure> CREATOR =
@@ -198,7 +220,8 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     public String toString() {
         return TAG + ":{ mNasProtocolMessage = " + mNasProtocolMessage
                 + " mCellularIdentifier = " + mCellularIdentifier + " mIsEmergency = "
-                + mIsEmergency + " mPlmn = " + mPlmn;
+                + mIsEmergency + " mTimestampMillis = " + mTimestampMillis + " mPlmn = "
+                + mPlmn + "}";
     }
 
     @Override
@@ -208,13 +231,15 @@ public final class CellularIdentifierDisclosure implements Parcelable {
         CellularIdentifierDisclosure that = (CellularIdentifierDisclosure) o;
         return mNasProtocolMessage == that.mNasProtocolMessage
                 && mCellularIdentifier == that.mCellularIdentifier
-                && mIsEmergency == that.mIsEmergency && mPlmn.equals(that.mPlmn);
+                && mIsEmergency == that.mIsEmergency
+                && mPlmn.equals(that.mPlmn)
+                && mTimestampMillis == that.mTimestampMillis;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mNasProtocolMessage, mCellularIdentifier, mIsEmergency,
-                mPlmn);
+        return Objects.hash(mNasProtocolMessage, mCellularIdentifier, mIsEmergency, mPlmn,
+                mTimestampMillis);
     }
 
     private void readFromParcel(@NonNull Parcel in) {
@@ -222,5 +247,6 @@ public final class CellularIdentifierDisclosure implements Parcelable {
         mCellularIdentifier = in.readInt();
         mIsEmergency = in.readBoolean();
         mPlmn = in.readString8();
+        mTimestampMillis = in.readLong();
     }
 }

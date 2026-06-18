@@ -3876,6 +3876,7 @@ package android.telephony {
 
   public final class CellularIdentifierDisclosure implements android.os.Parcelable {
     ctor public CellularIdentifierDisclosure(int, int, @NonNull String, boolean);
+    ctor @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public CellularIdentifierDisclosure(int, int, @NonNull String, boolean, long);
   }
 
   public class MbmsDownloadSession implements AutoCloseable {
@@ -3898,6 +3899,7 @@ package android.telephony {
 
   @FlaggedApi("com.android.internal.telephony.flags.network_security_event_indications") public final class NetworkSecurityEvent implements android.os.Parcelable {
     ctor public NetworkSecurityEvent(int, int, @NonNull int[], long, int, int, @NonNull String, int, boolean);
+    ctor @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public NetworkSecurityEvent(int, int, @NonNull int[], long, int, int, @NonNull String, int, boolean, long);
   }
 
   public class PhoneNumberUtils {
@@ -3910,7 +3912,8 @@ package android.telephony {
   }
 
   public final class SecurityAlgorithmUpdate implements android.os.Parcelable {
-    ctor public SecurityAlgorithmUpdate(int, int, int, boolean);
+    ctor @Deprecated public SecurityAlgorithmUpdate(int, int, int, boolean);
+    ctor @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public SecurityAlgorithmUpdate(int, int, int, boolean, long);
   }
 
   public class ServiceState implements android.os.Parcelable {

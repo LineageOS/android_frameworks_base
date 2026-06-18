@@ -17222,6 +17222,7 @@ package android.telephony {
     method public int getCellularIdentifier();
     method public int getNasProtocolMessage();
     method @NonNull public String getPlmn();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method @FlaggedApi("com.android.internal.telephony.flags.vendor_specific_cellular_identifier_disclosure_indications") public boolean isBenign();
     method public boolean isEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -17463,6 +17464,7 @@ package android.telephony {
     method @NonNull public String getPlmn();
     method public int getRat();
     method @NonNull public int[] getReasonCodes();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method public boolean isEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field public static final int ALERT_CATEGORY_ATTRACTIVE_CELL = 7; // 0x7
@@ -17767,6 +17769,9 @@ package android.telephony {
     method public int getConnectionEvent();
     method public int getEncryption();
     method public int getIntegrity();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public int getSecurityLevel();
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public int getSecurityLevel(int);
+    method @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public long getTimestampMillis();
     method public boolean isUnprotectedEmergency();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @Deprecated public static final int CONNECTION_EVENT_AS_SIGNALLING_5G = 11; // 0xb
@@ -17833,6 +17838,9 @@ package android.telephony {
     field public static final int SECURITY_ALGORITHM_UEA1 = 30; // 0x1e
     field public static final int SECURITY_ALGORITHM_UEA2 = 31; // 0x1f
     field public static final int SECURITY_ALGORITHM_UNKNOWN = 113; // 0x71
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_INSECURE = 1; // 0x1
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_LEGACY = 2; // 0x2
+    field @FlaggedApi("com.android.internal.telephony.flags.key_enable_cellular_security_api") public static final int SECURITY_LEVEL_SECURE = 0; // 0x0
   }
 
   public class ServiceState implements android.os.Parcelable {
