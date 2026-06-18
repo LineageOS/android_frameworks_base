@@ -75,7 +75,6 @@ import kotlinx.coroutines.CoroutineScope
             CommunalPrefsRepositoryModule::class,
             CommunalSettingsRepositoryModule::class,
             CommunalSmartspaceRepositoryModule::class,
-            CommunalStartableModule::class,
             GlanceableHubWidgetManagerModule::class,
             CommunalSuppressionModule::class,
         ]
