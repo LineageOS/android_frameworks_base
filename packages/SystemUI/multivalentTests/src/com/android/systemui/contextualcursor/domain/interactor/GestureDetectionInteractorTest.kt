@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.android.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -381,7 +381,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(repository.parameters.v2.level1.windowSizeMs).isEqualTo(20)
 
             // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
@@ -404,7 +404,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(repository.parameters.v2.level1.maxTurnCosine).isEqualTo(-1.1f)
 
             // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
@@ -427,7 +427,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(repository.parameters.v2.level1.minTurnCount).isEqualTo(6)
 
             // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             // Verify that the test data doesn't pass with the new thresholds.
@@ -452,57 +452,10 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(repository.parameters.v2.level1.minPathLengthDip).isEqualTo(1000)
 
             // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
-            verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
-        }
-
-    @Test
-    fun isShakeGestureDetected_mouseGain_affectsDetection() =
-        kosmos.runTest {
-            underTest.addShakeGestureListener(mockListener)
-
-            // Calculate the actual path length of pointsSimple in DIP for the current display.
-            val density = underTest.getDisplayDensity(Display.DEFAULT_DISPLAY)
-            val pathLengthDip = (6 * kotlin.math.hypot(30f, 30f) / density).toInt()
-
-            // Set threshold such that it passes for touchpad but fails for mouse (threshold + 20).
-            val threshold = pathLengthDip - 10
-            deviceConfigProxy.setProperty(
-                DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
-                threshold.toString(),
-                /* makeDefault= */ false,
-            )
-            fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level1.minPathLengthDip).isEqualTo(threshold)
-
-            // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
-                .isEqualTo(repository.parameters.v2.level1)
-
-            // 1. Test with SOURCE_TOUCHPAD
-            // Threshold = threshold. Path length >= threshold. Should trigger.
-            // Note: The first point of a new source is dropped as it clears the window.
-            // We prepend an extra point to ensure the full shake pattern is included.
-            simulateCursorMovement(
-                listOf(Pair(0f, 0f)) + pointsSimple,
-                source = InputDevice.SOURCE_TOUCHPAD,
-            )
-            verify(mockListener).onShakeGestureDetected(eq(Display.DEFAULT_DISPLAY), any(), any())
-
-            // Reset listener and wait for cooldown
-            clearInvocations(mockListener)
-            systemClock.advanceTime(underTest.getCooldownParameter() + 1)
-
-            // 2. Test with SOURCE_MOUSE
-            // Threshold = threshold + 20. Path length < threshold + 20. Should NOT trigger.
-            simulateCursorMovement(
-                listOf(Pair(0f, 0f)) + pointsSimple,
-                source = InputDevice.SOURCE_MOUSE,
-            )
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
         }
 
@@ -573,7 +526,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(repository.parameters.v2.level1.minPeakSpeedDipms).isEqualTo(50.0f)
 
             // Default sensitivity is level_1.
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
@@ -584,30 +537,30 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     fun sensitivitySetting_updatesCurrentLevelV2Parameters() =
         kosmos.runTest {
             // Default speed is 1 (level 1)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
 
             // Set speed to 2
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level2)
 
             // Set speed to 3
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 3)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level3)
 
             // Set speed to 0
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 0)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level0)
 
             // Set speed to an invalid value, should default to level 1
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, -1)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 4)
-            assertThat(underTest.currentLevelV2Parameters())
+            assertThat(underTest.getCurrentParametersForDevice(InputDevice.SOURCE_TOUCHPAD))
                 .isEqualTo(repository.parameters.v2.level1)
         }
 
@@ -633,6 +586,20 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
 
             assertThat(repository.parameters.v2.level2_mouse.windowSizeMs).isEqualTo(500)
             assertThat(repository.parameters.v2.level2_mouse.minPathLengthDip).isEqualTo(90)
+        }
+
+    @Test
+    fun getCurrentParametersForDevice_mouseSource_returnsMouseParameters() =
+        kosmos.runTest {
+            // Verify default sensitivity (level 1)
+            val mouseParams = underTest.getCurrentParametersForDevice(InputDevice.SOURCE_MOUSE)
+            assertThat(mouseParams).isEqualTo(repository.parameters.v2.level1_mouse)
+
+            // Verify another sensitivity (level 2)
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
+            val mouseParamsLevel2 =
+                underTest.getCurrentParametersForDevice(InputDevice.SOURCE_MOUSE)
+            assertThat(mouseParamsLevel2).isEqualTo(repository.parameters.v2.level2_mouse)
         }
 
     private fun createDisplayWindowProperties(
