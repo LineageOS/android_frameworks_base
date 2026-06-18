@@ -32,7 +32,6 @@ import android.accounts.AccountManager;
 import android.accounts.IAccountManager;
 import android.adservices.AdServicesFrameworkInitializer;
 import android.aiseal.AiSealManager;
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -2278,9 +2277,7 @@ public final class SystemServiceRegistry {
             if (android.os.profiling.anomaly.flags.Flags.anomalyDetectorCoreC()) {
                 AnomalyDetectorFrameworkInitializer.registerServiceWrappers();
             }
-            if (android.webkit.Flags.updateServiceIpcWrapper()) {
-                WebViewBootstrapFrameworkInitializer.registerServiceWrappers();
-            }
+            WebViewBootstrapFrameworkInitializer.registerServiceWrappers();
             // This is guarded by aconfig flag "com.android.ranging.flags.ranging_stack_enabled"
             // when the build flag RELEASE_RANGING_STACK is enabled. When disabled, this calls the
             // mock RangingFrameworkInitializer#registerServiceWrappers which is no-op. As the
@@ -2429,7 +2426,6 @@ public final class SystemServiceRegistry {
     /**
      * Gets a system service which has opted-in to being fetched without a context.
      */
-    @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static @Nullable Object getSystemServiceWithNoContext(@NonNull String name) {
         final ServiceFetcher<?> fetcher = getSystemServiceFetcher(name);
@@ -2624,7 +2620,6 @@ public final class SystemServiceRegistry {
      * @param serviceProducer Callback that takes the service binder object with the name
      *     {@code serviceName} and returns an actual service wrapper instance.
      */
-    @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static <TServiceClass> void registerForeverStaticService(
             @NonNull String serviceName, @NonNull Class<TServiceClass> serviceWrapperClass,

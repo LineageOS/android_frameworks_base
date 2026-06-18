@@ -7217,7 +7217,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.webkit.WebViewUpdateManager
      */
-    @FlaggedApi(android.webkit.Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("ServiceName")
     @RequiresFeature(PackageManager.FEATURE_WEBVIEW)

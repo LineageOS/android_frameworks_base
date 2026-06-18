@@ -68,8 +68,8 @@ package android.app {
   }
 
   public final class SystemServiceRegistry {
-    method @FlaggedApi("android.webkit.update_service_ipc_wrapper") @Nullable public static Object getSystemServiceWithNoContext(@NonNull String);
-    method @FlaggedApi("android.webkit.update_service_ipc_wrapper") public static <TServiceClass> void registerForeverStaticService(@NonNull String, @NonNull Class<TServiceClass>, @NonNull android.app.SystemServiceRegistry.StaticServiceProducerWithBinder<TServiceClass>);
+    method @Nullable public static Object getSystemServiceWithNoContext(@NonNull String);
+    method public static <TServiceClass> void registerForeverStaticService(@NonNull String, @NonNull Class<TServiceClass>, @NonNull android.app.SystemServiceRegistry.StaticServiceProducerWithBinder<TServiceClass>);
   }
 
 }
@@ -107,7 +107,7 @@ package android.content {
     field public static final String TEST_NETWORK_SERVICE = "test_network";
     field @FlaggedApi("android.security.uprobestats_bridge_service") public static final String UPROBESTATS_BRIDGE_SERVICE = "uprobestats_bridge";
     field @FlaggedApi("android.os.mainline_vcn_platform_api") public static final String VCN_MANAGEMENT_SERVICE = "vcn_management";
-    field @FlaggedApi("android.webkit.update_service_ipc_wrapper") public static final String WEBVIEW_UPDATE_SERVICE = "webviewupdate";
+    field public static final String WEBVIEW_UPDATE_SERVICE = "webviewupdate";
   }
 
   public class Intent implements Cloneable android.os.Parcelable {
@@ -818,11 +818,11 @@ package android.view.accessibility {
 
 package android.webkit {
 
-  @FlaggedApi("android.webkit.update_service_ipc_wrapper") public class WebViewBootstrapFrameworkInitializer {
+  public class WebViewBootstrapFrameworkInitializer {
     method public static void registerServiceWrappers();
   }
 
-  @FlaggedApi("android.webkit.update_service_ipc_wrapper") public final class WebViewProviderResponse implements android.os.Parcelable {
+  public final class WebViewProviderResponse implements android.os.Parcelable {
     ctor public WebViewProviderResponse(@Nullable android.content.pm.PackageInfo, int);
     method public int describeContents();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
@@ -835,12 +835,12 @@ package android.webkit {
     field public final int status;
   }
 
-  @FlaggedApi("android.webkit.update_service_ipc_wrapper") public final class WebViewUpdateManager {
+  public final class WebViewUpdateManager {
     method @Nullable @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public String changeProviderAndSetting(@NonNull String);
     method @NonNull public android.webkit.WebViewProviderInfo[] getAllWebViewPackages();
     method @Nullable public android.content.pm.PackageInfo getCurrentWebViewPackage();
     method @Nullable public String getCurrentWebViewPackageName();
-    method @FlaggedApi("android.webkit.update_service_v2") @NonNull public android.webkit.WebViewProviderInfo getDefaultWebViewPackage();
+    method @NonNull public android.webkit.WebViewProviderInfo getDefaultWebViewPackage();
     method @NonNull public static android.webkit.WebViewUpdateManager getInstance();
     method @NonNull @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS) public android.webkit.WebViewProviderInfo[] getValidWebViewPackages();
     method @NonNull public android.webkit.WebViewProviderResponse waitForAndGetProvider();

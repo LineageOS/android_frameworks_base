@@ -16,7 +16,6 @@
 
 package android.webkit;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,7 +29,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.RemoteException;
 
-@FlaggedApi(Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class WebViewUpdateManager {
     private final IWebViewUpdateService mService;
@@ -175,7 +173,6 @@ public final class WebViewUpdateManager {
      *
      * @return the default WebView provider.
      */
-    @FlaggedApi(Flags.FLAG_UPDATE_SERVICE_V2)
     public @NonNull WebViewProviderInfo getDefaultWebViewPackage() {
         try {
             return mService.getDefaultWebViewPackage();
