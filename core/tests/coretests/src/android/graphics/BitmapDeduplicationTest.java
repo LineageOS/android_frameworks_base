@@ -127,7 +127,7 @@ public class BitmapDeduplicationTest {
      * Verifies Java-side memory deduplication via dumpsys meminfo.
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS)
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
     public void testAshmemDeduplicationJavaMemory() throws Exception {
         // 1. Baseline cleanup
         System.gc();
@@ -171,7 +171,7 @@ public class BitmapDeduplicationTest {
      * Verifies that memory accounting is correctly released when shared bitmaps are GC'ed.
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS)
+    @RequiresFlagsEnabled(Flags.FLAG_NATIVE_ALLOCATION_REGISTRY_DEDUPE_ASHMEM_BITMAPS_V2)
     public void testAshmemDeduplicationCleanup() throws Exception {
         // 1. Baseline cleanup
         System.gc();
@@ -237,7 +237,7 @@ public class BitmapDeduplicationTest {
      */
     @Test
     @RequiresFlagsEnabled(com.android.graphics.hwui.flags.Flags
-            .FLAG_PERFETTO_TRACKING_DEDUPE_ASHMEM_BITMAPS)
+            .FLAG_PERFETTO_TRACKING_DEDUPE_ASHMEM_BITMAPS_V2)
     public void testAshmemDeduplicationTraceCounters_Perfetto() throws Exception {
         final int pid = android.os.Process.myPid();
         int perfettoPid = -1;

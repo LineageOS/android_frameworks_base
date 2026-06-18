@@ -301,7 +301,7 @@ public final class Bitmap implements Parcelable {
     private void registerNativeAllocation(boolean malloc) {
         final int size = getAllocationByteCount();
 
-        boolean isShared = Flags.nativeAllocationRegistryDedupeAshmemBitmaps() &&
+        boolean isShared = Flags.nativeAllocationRegistryDedupeAshmemBitmapsV2() &&
                            (isShared() ||
                             (nativeIsImmutable(mNativePtr) && getConfig() == Config.HARDWARE));
 
