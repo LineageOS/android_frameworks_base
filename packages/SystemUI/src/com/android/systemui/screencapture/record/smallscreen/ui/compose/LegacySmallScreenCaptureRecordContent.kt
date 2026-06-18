@@ -106,6 +106,7 @@ import com.android.systemui.screencapture.common.ui.compose.loadIcon
 import com.android.systemui.screencapture.common.ui.viewmodel.DrawableLoaderViewModel
 import com.android.systemui.screencapture.record.smallscreen.shared.model.Details
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -120,7 +121,8 @@ class LegacySmallScreenCaptureRecordContent
 @Inject
 constructor(
     @param:ScreenCaptureUi private val window: Window?,
-    @param:ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
+    @param:ScreenCaptureUi
+    private val visibilityTransition: Transition<ScreenCaptureUiDialogVisibilityState>,
     private val viewModelFactory: SmallScreenCaptureRecordViewModel.Factory,
 ) : ScreenCaptureContent {
 
@@ -152,7 +154,9 @@ constructor(
             contentAlignment = Alignment.TopCenter,
             modifier =
                 Modifier.dim(
-                    isVisible = visibilityTransition.targetState && viewModel.shouldShowDim,
+                    isVisible =
+                        visibilityTransition.targetState.shouldShowToolbar &&
+                            viewModel.shouldShowDim,
                     region = dimBounds,
                     onClick = { viewModel.dismiss() },
                 ),
@@ -162,7 +166,7 @@ constructor(
                     toolbarHeight.roundToPx() + WindowInsets.safeContent.getTop(this)
                 }
             visibilityTransition.AnimatedVisibility(
-                visible = { it },
+                visible = { it.shouldShowToolbar },
                 enter =
                     slideInVertically(
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -320,7 +324,7 @@ constructor(
                     }
 
                     val detailsSurfaceVisible =
-                        visibilityTransition.targetState &&
+                        visibilityTransition.targetState.shouldShowToolbar &&
                             viewModel.state.details != Details.Invisible
                     val detailsSurfaceAlpha by
                         animateFloatAsState(

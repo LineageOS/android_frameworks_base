@@ -113,6 +113,7 @@ import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.Camera
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.MarkupColorPickerViewModel
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.SmallScreenCaptureRecordViewModel
 import com.android.systemui.screencapture.ui.ScreenCaptureOverlayUi
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import com.android.systemui.util.view.listenToComputeInternalInsets
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -127,7 +128,8 @@ class SmallScreenCaptureRecordContent
 @Inject
 constructor(
     @param:ScreenCaptureUi private val window: Window?,
-    @param:ScreenCaptureUi private val visibilityTransition: Transition<Boolean>,
+    @param:ScreenCaptureUi
+    private val visibilityTransition: Transition<ScreenCaptureUiDialogVisibilityState>,
     private val viewModelFactory: SmallScreenCaptureRecordViewModel.Factory,
     private val cameraBackgroundPickerViewModelFactory: CameraBackgroundPickerViewModel.Factory,
     private val markupColorPickerViewModelFactory: MarkupColorPickerViewModel.Factory,
@@ -165,12 +167,14 @@ constructor(
             contentAlignment = Alignment.TopCenter,
             modifier =
                 Modifier.dim(
-                    isVisible = visibilityTransition.targetState && viewModel.shouldShowDim,
+                    isVisible =
+                        visibilityTransition.targetState.shouldShowToolbar &&
+                            viewModel.shouldShowDim,
                     region = dimBounds,
                     onClick = { viewModel.dismiss() },
                 ),
         ) {
-            if (viewModel.shouldShowOverlay) {
+            if (visibilityTransition.currentState.shouldShowOverlay) {
                 ScreenCaptureOverlayUi(
                     cameraViewModelFactory = cameraViewModelFactory,
                     cameraTransformationViewModelFactory = cameraTransformationViewModelFactory,
@@ -217,7 +221,7 @@ constructor(
                 toolbarHeight.roundToPx() + WindowInsets.safeContent.getTop(this)
             }
         visibilityTransition.AnimatedVisibility(
-            visible = { it },
+            visible = { it.shouldShowToolbar },
             enter =
                 slideInVertically(
                     animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -394,7 +398,8 @@ constructor(
                 }
 
                 val detailsSurfaceVisible =
-                    visibilityTransition.targetState && viewModel.state.details != Details.Invisible
+                    visibilityTransition.targetState.shouldShowToolbar &&
+                        viewModel.state.details != Details.Invisible
                 val detailsSurfaceAlpha by
                     animateFloatAsState(
                         targetValue = if (detailsSurfaceVisible) 1f else 0f,

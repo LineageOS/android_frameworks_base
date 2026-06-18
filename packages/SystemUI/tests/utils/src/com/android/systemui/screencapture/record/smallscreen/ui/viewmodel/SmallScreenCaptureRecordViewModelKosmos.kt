@@ -21,7 +21,6 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundCoroutineContext
 import com.android.systemui.screencapture.common.domain.interactor.screenCaptureMarkupInteractor
 import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
-import com.android.systemui.screencapture.domain.interactor.screenCaptureOverlayStateInteractor
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.screenCaptureCameraTransformationInteractor
 import com.android.systemui.screencapture.record.camera.domain.interactor.screenRecordCameraInteractor
@@ -56,7 +55,6 @@ fun Kosmos.smallScreenCaptureRecordViewModelFactory(
                 screenCaptureCameraTransformationInteractor =
                     screenCaptureCameraTransformationInteractor,
                 screenRecordCameraInteractor = screenRecordCameraInteractor,
-                screenCaptureOverlayStateInteractor = screenCaptureOverlayStateInteractor,
                 uiEventLogger = uiEventLogger,
                 defaultDetailsPopupType = defaultDetailsPopupType,
             )

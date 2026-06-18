@@ -27,8 +27,11 @@ import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.camera
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.markupColorPickerViewModelFactory
 import com.android.systemui.screencapture.record.smallscreen.ui.viewmodel.smallScreenCaptureRecordViewModelFactory
 import com.android.systemui.screencapture.record.ui.viewmodel.screenCaptureRecordViewModelFactory
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 
-fun Kosmos.screenCaptureRecordContent(transition: Transition<Boolean>): ScreenCaptureRecordContent =
+fun Kosmos.screenCaptureRecordContent(
+    transition: Transition<ScreenCaptureUiDialogVisibilityState>
+): ScreenCaptureRecordContent =
     ScreenCaptureRecordContent(
         screenCaptureRecordViewModelFactory = screenCaptureRecordViewModelFactory,
         largeScreenCaptureContent = { error("not yet implemented") },

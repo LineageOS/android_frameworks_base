@@ -20,6 +20,7 @@ import android.view.Display
 import android.view.Window
 import androidx.compose.animation.core.Transition
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
+import com.android.systemui.screencapture.ui.viewmodel.ScreenCaptureUiDialogVisibilityState
 import dagger.BindsInstance
 import dagger.Subcomponent
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +56,9 @@ interface ScreenCaptureUiComponent {
         @BindsInstance fun setWindow(@ScreenCaptureUi window: Window?): Builder
 
         @BindsInstance
-        fun setVisibilityTransition(@ScreenCaptureUi transition: Transition<Boolean>): Builder
+        fun setVisibilityTransition(
+            @ScreenCaptureUi transition: Transition<ScreenCaptureUiDialogVisibilityState>
+        ): Builder
 
         /**
          * Builds this [ScreenCaptureUiComponent]. Actual Subcomponent Builders should override this
