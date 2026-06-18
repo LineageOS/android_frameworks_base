@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.domain.interactor
 
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 
@@ -27,6 +28,14 @@ import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
 interface AgentIconInteractor {
     /** State for the SceneTransitionLayout of the agent icon. */
     val stlState: HoistedSceneTransitionLayoutState
+
+    /**
+     * Sets the default state that should be used if no on-demand agent tasks have been sent.
+     *
+     * If null, then the agent icon UI will be effectively disabled, since an agent needs to set up
+     * a default state in order to support on-demand task states.
+     */
+    fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?)
 
     /** Sets the next agent task update. Returns the outcome from the set operation. */
     // TODO: b/514311839 - Make this a suspend function in case the outcome needs to be returned at

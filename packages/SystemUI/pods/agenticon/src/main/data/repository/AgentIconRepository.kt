@@ -17,6 +17,7 @@
 package com.android.systemui.agenticon.data.repository
 
 import com.android.compose.animation.scene.HoistedSceneTransitionLayoutState
+import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
@@ -26,6 +27,14 @@ import kotlinx.coroutines.Job
 class AgentIconRepository @Inject constructor() {
     /** SceneTransitionLayoutState of the AgentIcon STL. For scene see [AgentIconStl.Scenes]. */
     val stlState = HoistedSceneTransitionLayoutState(AgentIconStl.Scenes.Gone)
+
+    /**
+     * Represents the default state that should be used if no on-demand agent tasks have been sent.
+     *
+     * If null, then the agent icon UI will be effectively disabled, since an agent needs to set up
+     * a default state in order to support on-demand task states.
+     */
+    var defaultState: AgentDefaultStateModel? = null
 
     /**
      * An interruptable job that holds a timer that will trigger a transition back from the Whisper
