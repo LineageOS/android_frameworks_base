@@ -571,21 +571,14 @@ public class MetadataSyncAdapter {
                                     .getPropertyString(propertyPackageName);
 
                     String functionId;
-                    if (android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-                        try {
-                            functionId =
-                                    AppFunctionName.fromQualifiedId(
-                                                    searchResult.getGenericDocument().getId())
-                                            .getFunctionIdentifier();
-                        } catch (RuntimeException e) {
-                            Slog.d(TAG, "Failed to parse function id", e);
-                            continue;
-                        }
-                    } else {
+                    try {
                         functionId =
-                                searchResult
-                                        .getGenericDocument()
-                                        .getPropertyString(propertyFunctionId);
+                                AppFunctionName.fromQualifiedId(
+                                                searchResult.getGenericDocument().getId())
+                                        .getFunctionIdentifier();
+                    } catch (RuntimeException e) {
+                        Slog.d(TAG, "Failed to parse function id", e);
+                        continue;
                     }
                     packageToFunctionIds
                             .computeIfAbsent(packageName, k -> new ArraySet<>())

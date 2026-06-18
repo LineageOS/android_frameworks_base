@@ -756,52 +756,6 @@ public final class AppFunctionManager {
         Objects.requireNonNull(targetPackage);
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
-        if (android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-            isAppFunctionEnabledInternal2(functionIdentifier, targetPackage, executor, callback);
-            return;
-        }
-
-        AppSearchManager appSearchManager = mContext.getSystemService(AppSearchManager.class);
-        if (appSearchManager == null) {
-            callback.onError(new IllegalStateException("Failed to get AppSearchManager."));
-            return;
-        }
-
-        // Wrap the callback to convert AppFunctionNotFoundException to IllegalArgumentException
-        // to match the documentation.
-        OutcomeReceiver<Boolean, Exception> callbackWithExceptionInterceptor =
-                new OutcomeReceiver<>() {
-                    @Override
-                    public void onResult(@NonNull Boolean result) {
-                        callback.onResult(result);
-                    }
-
-                    @Override
-                    public void onError(@NonNull Exception exception) {
-                        if (exception instanceof AppFunctionNotFoundException) {
-                            exception = new IllegalArgumentException(exception);
-                        }
-                        callback.onError(exception);
-                    }
-                };
-
-        AppFunctionManagerHelper.isAppFunctionEnabled(
-                functionIdentifier,
-                targetPackage,
-                appSearchManager,
-                executor,
-                callbackWithExceptionInterceptor);
-    }
-
-    private void isAppFunctionEnabledInternal2(
-            @NonNull String functionIdentifier,
-            @NonNull String targetPackage,
-            @NonNull Executor executor,
-            @NonNull OutcomeReceiver<Boolean, Exception> callback) {
-        Objects.requireNonNull(functionIdentifier);
-        Objects.requireNonNull(targetPackage);
-        Objects.requireNonNull(executor);
-        Objects.requireNonNull(callback);
 
         try {
             mService.isAppFunctionEnabled(

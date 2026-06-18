@@ -92,63 +92,6 @@ public class AppFunctionPackageMonitor extends PackageMonitor {
         if (android.app.appfunctions.flags.Flags.enableDeadlockFixInSetEnabledApi()) {
             mReleasePackageResourcesCallback.onReleasePackageResources(packageName, mUserHandle);
         }
-        if (android.app.appfunctions.flags.Flags.enableDynamicAppFunctions()) {
-            onPackageDataClearedWithNotification(packageName);
-            return;
-        }
-
-        String packageQuery =
-                AppFunctionRuntimeMetadata.PROPERTY_PACKAGE_NAME + ":\"" + packageName + "\"";
-        SearchSpec runtimeSearchSpec =
-                new SearchSpec.Builder()
-                        .addFilterSchemas(AppFunctionRuntimeMetadata.RUNTIME_SCHEMA_TYPE)
-                        .setVerbatimSearchEnabled(true)
-                        .build();
-        AppSearchManager.SearchContext searchContext =
-                new AppSearchManager.SearchContext.Builder(
-                                AppFunctionRuntimeMetadata.APP_FUNCTION_RUNTIME_METADATA_DB)
-                        .build();
-
-        try (FutureAppSearchSession searchSession =
-                new FutureAppSearchSessionImpl(mAppSearchManager, Runnable::run, searchContext)) {
-            List<AppFunctionRuntimeMetadata> updatedRuntimeMetadataList = new ArrayList<>();
-
-            try (FutureSearchResults futureSearchResults =
-                    searchSession.search(packageQuery, runtimeSearchSpec).get()) {
-
-                List<SearchResult> results;
-                do {
-                    results = futureSearchResults.getNextPage().get();
-                    for (SearchResult result : results) {
-                        String functionId =
-                                result.getGenericDocument()
-                                        .getPropertyString(
-                                                AppFunctionRuntimeMetadata.PROPERTY_FUNCTION_ID);
-                        updatedRuntimeMetadataList.add(
-                                new AppFunctionRuntimeMetadata.Builder(
-                                                packageName, Objects.requireNonNull(functionId))
-                                        .build());
-                    }
-                } while (!results.isEmpty());
-
-                PutDocumentsRequest putRequest =
-                        new PutDocumentsRequest.Builder()
-                                .addGenericDocuments(updatedRuntimeMetadataList)
-                                .build();
-
-                searchSession.put(putRequest).get();
-            } catch (Exception e) {
-                Slog.e(
-                        TAG,
-                        "Unable to reset the AppFunctionRuntimeMetadata when clearing data for "
-                                + "package: "
-                                + packageName,
-                        e);
-            }
-        }
-    }
-
-    private void onPackageDataClearedWithNotification(String packageName) {
         String packageQuery =
                 AppFunctionRuntimeMetadata.PROPERTY_PACKAGE_NAME + ":\"" + packageName + "\"";
         SearchSpec runtimeSearchSpec =

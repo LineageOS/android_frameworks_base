@@ -23,10 +23,8 @@ import android.app.appfunctions.AppFunctionMetadata.PROPERTY_SCOPE
 import android.app.appfunctions.AppFunctionMetadata.PROPERTY_VALUE_SCOPE_ACTIVITY
 import android.app.appfunctions.AppFunctionMetadata.PROPERTY_VALUE_SCOPE_GLOBAL
 import android.app.appfunctions.AppFunctionMetadata.SCOPE_GLOBAL
-import android.app.appfunctions.flags.Flags
 import android.app.appsearch.GenericDocument
 import android.os.Parcel
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import com.google.common.truth.Truth.assertThat
@@ -35,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
 @RunWith(JUnit4::class)
 class AppFunctionMetadataTest {
     @get:Rule
