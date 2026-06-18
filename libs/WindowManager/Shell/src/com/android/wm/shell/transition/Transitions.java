@@ -765,7 +765,7 @@ public class Transitions implements RemoteCallable<Transitions>,
      * Reparents all participants into a shared parent and orders them based on: the global transit
      * type, their transit mode, and their destination z-order.
      */
-    private static void setupAnimHierarchy(@NonNull TransitionInfo info,
+    static void setupAnimHierarchy(@NonNull TransitionInfo info,
             @NonNull SurfaceControl.Transaction t) {
         for (int i = 0; i < info.getRootCount(); ++i) {
             t.show(info.getRoot(i).getLeash());
@@ -1018,7 +1018,9 @@ public class Transitions implements RemoteCallable<Transitions>,
             return true;
         }
 
-        setupStartState(active.mInfo, active.mStartT, active.mFinishT);
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            setupStartState(active.mInfo, active.mStartT, active.mFinishT);
+        }
 
         if (track.mReadyTransitions.size() > 1) {
             // There are already transitions waiting in the queue, so just return.
@@ -1179,7 +1181,9 @@ public class Transitions implements RemoteCallable<Transitions>,
         final var token = active.mToken;
         mObserverNotifier.onTransitionStarting(token);
 
-        setupAnimHierarchy(active.mInfo, active.mStartT);
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            setupAnimHierarchy(active.mInfo, active.mStartT);
+        }
 
         // If a handler already chose to run this animation, try delegating to it first.
         if (active.mHandler != null) {
@@ -1602,7 +1606,7 @@ public class Transitions implements RemoteCallable<Transitions>,
             if (handler != null) {
                 interest = List.of(new MixpatchLegacyPlanner(handler));
             }
-            return mMixpatcher.startTransition(null /* token */, type, wct, interest);
+            return startMixpatcherTransition(type, wct, interest);
         }
 
         ProtoLog.v(WM_SHELL_TRANSITIONS, "Directly starting a new transition "
@@ -1618,6 +1622,26 @@ public class Transitions implements RemoteCallable<Transitions>,
         mKnownTransitions.put(active.mToken, active);
         mPendingTransitions.add(active);
         return active.mToken;
+    }
+
+    /**
+     * Start a new transition directly and route it to the Mixpatcher with an interested set of
+     * transition planners.
+     */
+    public IBinder startMixpatcherTransition(
+            @WindowManager.TransitionType int type,
+            @NonNull WindowContainerTransaction wct,
+            @Nullable List<ITransitionPlanner> interest) {
+        mMainExecutor.assertCurrentThread();
+        if (type < 0) {
+            throw new IllegalArgumentException(
+                    "Invalid transition type provided (" + type + "), type must be > 0");
+        }
+        if (!com.android.window.flags.Flags.transitMixpatcherBase()) {
+            throw new UnsupportedOperationException(
+                    "Mixpatcher starting transitions requires mixpatcher base flag enabled");
+        }
+        return mMixpatcher.startTransition(null /* token */, type, wct, interest);
     }
 
     /**
