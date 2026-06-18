@@ -103,4 +103,16 @@
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tauleta"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televisor"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"dispositiu"</string>
+    <!-- no translation found for trust_pairing_title (5017268220381886400) -->
+    <skip />
+    <!-- no translation found for trust_pairing_summary (4959513089263523138) -->
+    <skip />
+    <!-- no translation found for trust_type_screen_automation_title (3162987013628863592) -->
+    <skip />
+    <!-- no translation found for trust_type_screen_automation_summary (8756737679142486373) -->
+    <skip />
+    <!-- no translation found for trust_type_proactive_assistance_title (8411930040857806225) -->
+    <skip />
+    <!-- no translation found for trust_type_proactive_assistance_summary (1112595373336044776) -->
+    <skip />
 </resources>
