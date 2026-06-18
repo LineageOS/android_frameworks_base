@@ -28,7 +28,9 @@ import com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUT
 import com.android.systemui.Flags
 import com.android.systemui.Flags.FLAG_STRONG_AUTH_REQUIRED_AFTER_SIGN_OUT_MESSAGE_FIX
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
+import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.authentication.shared.model.AuthenticationResult
 import com.android.systemui.coroutines.collectLastValue
@@ -1069,7 +1071,10 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             assertThat(deviceUnlockStatus?.deviceUnlockSource).isNull()
 
             // Mock primary auth on bouncer
-            authenticationRepository.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
+            authenticationRepository.reportAuthenticationAttempt(
+                AuthenticationResult.SUCCEEDED,
+                primaryUserId,
+            )
 
             // Mock primary auth secure lock device flag cleared
             kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
@@ -1170,7 +1175,10 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
 
             // Mock primary auth on bouncer
             kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
-            authenticationRepository.reportAuthenticationAttempt(AuthenticationResult.SUCCEEDED)
+            authenticationRepository.reportAuthenticationAttempt(
+                AuthenticationResult.SUCCEEDED,
+                primaryUserId,
+            )
 
             // Mock primary auth secure lock device flag cleared
             kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
@@ -1422,6 +1430,49 @@ class DeviceUnlockedInteractorTest : SysuiTestCase() {
             kosmos.powerInteractor.setAwakeForTest()
             runCurrent()
 
+            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+        }
+
+    @Test
+    fun deviceUnlockStatus_whenAuthSucceedsForCurrentUser_isTrue() =
+        testScope.runTest {
+            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+
+            // 1. Current user is primary (ID 1)
+            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+            runCurrent()
+            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+
+            // 2. Trigger auth (it will use current user ID 1 by default)
+            kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
+            runCurrent()
+
+            // 3. Device should be unlocked
+            assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
+            assertThat(deviceUnlockStatus?.deviceUnlockSource)
+                .isEqualTo(DeviceUnlockSource.BouncerInput)
+        }
+
+    @Test
+    fun deviceUnlockStatus_whenAuthSucceedsForDifferentUser_isFalse() =
+        testScope.runTest {
+            val deviceUnlockStatus by collectLastValue(underTest.deviceUnlockStatus)
+
+            // 1. Current user is primary (ID 1)
+            kosmos.fakeUserRepository.setSelectedUserInfo(primaryUser)
+            authenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.Pin)
+            runCurrent()
+            assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
+
+            // 2. Simulate auth success but for secondary user (ID 2)
+            authenticationRepository.checkCredentialUserIdOverride = secondaryUser.id
+
+            // 3. Trigger auth
+            kosmos.authenticationInteractor.authenticate(FakeAuthenticationRepository.DEFAULT_PIN)
+            runCurrent()
+
+            // 4. Device should REMAIN locked because the auth result was for a different user
             assertThat(deviceUnlockStatus?.isUnlocked).isFalse()
         }
 
