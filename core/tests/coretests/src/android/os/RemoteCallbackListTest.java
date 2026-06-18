@@ -19,19 +19,28 @@ package android.os;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @RunWith(AndroidJUnit4.class)
 public class RemoteCallbackListTest {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private RemoteCallbackList<IRemoteCallback> mList;
     private MyRemoteCallback mRed;
     private MyRemoteCallback mGreen;
@@ -127,5 +136,97 @@ public class RemoteCallbackListTest {
         assertEquals(0, mRed.mLatch.getCount());
         assertEquals(0, mGreen.mLatch.getCount());
         assertEquals(1, mBlue.mLatch.getCount());
+    }
+
+    private static class TestBinder extends Binder {
+        private IBinder.FrozenStateChangeCallback mCallback;
+
+        @Override
+        public void addFrozenStateChangeCallback(Executor executor,
+                IBinder.FrozenStateChangeCallback callback) {
+            mCallback = callback;
+        }
+
+        @Override
+        public boolean removeFrozenStateChangeCallback(IBinder.FrozenStateChangeCallback callback) {
+            mCallback = null;
+            return true;
+        }
+
+        private void triggerFrozenStateChange(int state) {
+            if (mCallback != null) {
+                mCallback.onFrozenStateChanged(this, state);
+            }
+        }
+    }
+
+    private static class TestInterface implements IInterface {
+        private final TestBinder mBinder = new TestBinder();
+
+        @Override
+        public IBinder asBinder() {
+            return mBinder;
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK,
+            Flags.FLAG_REMOTE_CALLBACK_LIST_DEADLOCK_RESOLUTION
+    })
+    public void testDeadlockResolution() throws Exception {
+        final Object testLock = new Object();
+        final CountDownLatch callbackStartedLatch = new CountDownLatch(1);
+        final CountDownLatch callbackFinishedLatch = new CountDownLatch(1);
+        final AtomicInteger callbacksExecuted = new AtomicInteger(0);
+
+        // Custom executor that runs on a background thread
+        Executor bgExecutor = (runnable) -> new Thread(runnable).start();
+
+        RemoteCallbackList<TestInterface> list = new RemoteCallbackList.Builder<TestInterface>(
+                RemoteCallbackList.FROZEN_CALLEE_POLICY_ENQUEUE_ALL)
+                .setExecutor(bgExecutor)
+                .build();
+
+        TestInterface client = new TestInterface();
+        list.register(client);
+
+        TestBinder binder = (TestBinder) client.asBinder();
+
+        // 1. Transition to frozen state so callbacks are enqueued
+        binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+
+        // 2. Broadcast a callback. It should be enqueued.
+        list.broadcast((c) -> {
+            callbackStartedLatch.countDown();
+            // Try to acquire testLock. The test thread holds testLock, so this will block Thread A.
+            synchronized (testLock) {
+                callbacksExecuted.incrementAndGet();
+                callbackFinishedLatch.countDown();
+            }
+        });
+
+        // 3. Test thread (Thread B) acquires testLock
+        synchronized (testLock) {
+            // 4. Transition to unfrozen. This will trigger onFrozenStateChanged,
+            // which runs on Thread A.
+            binder.triggerFrozenStateChange(IBinder.FrozenStateChangeCallback.STATE_UNFROZEN);
+
+            // Wait for Thread A to enter the callback and block on testLock
+            assertTrue(callbackStartedLatch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+
+            // 5. While Thread A is blocked inside the callback, Thread B (which holds testLock)
+            // calls list.broadcast. This calls Interface.addCallback, which requires
+            // the Interface lock. If the deadlock fix works, Thread A does NOT hold
+            // the Interface lock, so list.broadcast will succeed immediately without deadlocking.
+            list.broadcast((c) -> {
+                // This callback is executed immediately or enqueued depending on state,
+                // but list.broadcast() must return.
+            });
+        } // Thread B releases testLock
+
+        // Let Thread A finish executing the callback
+        assertTrue(callbackFinishedLatch.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(1, callbacksExecuted.get());
     }
 }
