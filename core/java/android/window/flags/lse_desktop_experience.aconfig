@@ -1627,6 +1627,16 @@ flag {
 }
 
 flag {
+    name: "respect_dynamic_orientation_in_desktop"
+    namespace: "lse_desktop_experience"
+    description: "Respect dynamic requested orientation in desktop mode"
+    bug: "522506613"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "restore_tiling_on_unminimize"
     namespace: "lse_desktop_experience"
     description: "Restore tiling when unminimizing a tiled app."
