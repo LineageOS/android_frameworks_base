@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Expandable
@@ -243,8 +244,9 @@ constructor(
                 modifier =
                     modifier
                         .semantics(mergeDescendants = true) {
-                            // This only overrides onClick for Accessibility
-                            onClick {
+                            // Describes that the button is long-clickable for accessibility, as
+                            // the custom touch handling interferes
+                            onLongClick {
                                 triggerQuickAffordance(quickAffordanceViewModel, expandable)
                                 true
                             }
