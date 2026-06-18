@@ -92,34 +92,12 @@ private val outsideRegionUpdateSampleDuration = 200.milliseconds
 class ScreenCaptureOverlayUi
 @Inject
 constructor(
-    @Application context: Context,
-    dialogFactory: SystemUIDialogFactory,
-    dialogViewModel: ScreenCaptureOverlayUiDialogViewModel,
+    @param:Application private val context: Context,
+    private val dialogFactory: SystemUIDialogFactory,
+    private val dialogViewModel: ScreenCaptureOverlayUiDialogViewModel,
     private val cameraViewModelFactory: ScreenCaptureCameraViewModel.Factory,
     private val cameraTransformationViewModel: ScreenCaptureCameraTransformationViewModel.Factory,
 ) {
-
-    private val dialog =
-        dialogFactory
-            .create(
-                context = context,
-                theme = R.style.Theme_SystemUI_Dialog_ScreenCapture,
-                dialogDelegate =
-                    EdgeToEdgeDialogDelegate(
-                        shouldDismissOnShadeCollapse = false,
-                        touchEvent = { _, event -> dialogViewModel.onTouchEvent(event) },
-                    ),
-                dismissOnDeviceLock = false,
-                isTransient = true,
-            ) {
-                LaunchedEffect(dialogViewModel) { dialogViewModel.activate() }
-                DialogContent(it.window!!)
-            }
-            .apply {
-                setupWindow(window!!)
-                setCancelable(false)
-                setCanceledOnTouchOutside(false)
-            }
 
     private fun setupWindow(window: Window) {
         window.attributes =
@@ -274,17 +252,34 @@ constructor(
      * Shows the UI and suspends until it's dismissed. Cancelling the suspension dismisses the UI
      */
     suspend fun show(): Unit = suspendCancellableCoroutine { invocation ->
-        dialog.setOnDismissListener {
-            if (invocation.isActive) {
-                invocation.resume(Unit)
-            }
-        }
+        val dialog =
+            dialogFactory
+                .create(
+                    context = context,
+                    theme = R.style.Theme_SystemUI_Dialog_ScreenCapture,
+                    dialogDelegate =
+                        EdgeToEdgeDialogDelegate(
+                            shouldDismissOnShadeCollapse = false,
+                            touchEvent = { _, event -> dialogViewModel.onTouchEvent(event) },
+                        ),
+                    dismissOnDeviceLock = false,
+                    isTransient = true,
+                ) {
+                    LaunchedEffect(dialogViewModel) { dialogViewModel.activate() }
+                    DialogContent(it.window!!)
+                }
+                .apply {
+                    setupWindow(window!!)
+                    setCancelable(false)
+                    setCanceledOnTouchOutside(false)
+                    setOnDismissListener {
+                        if (invocation.isActive) {
+                            invocation.resume(Unit)
+                        }
+                    }
+                }
         dialog.show()
-        invocation.invokeOnCancellation { hide() }
-    }
-
-    private fun hide() {
-        dialog.dismissWithoutAnimation()
+        invocation.invokeOnCancellation { dialog.dismissWithoutAnimation() }
     }
 }
 
