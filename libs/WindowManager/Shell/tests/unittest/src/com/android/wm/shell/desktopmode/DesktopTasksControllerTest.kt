@@ -13066,7 +13066,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
 
-        verify(desktopScrimController).trackTransitionToUpdateScrim(transition)
+        verify(desktopScrimController)
+            .trackTransitionToUpdateScrim(transition, ignoreAborted = true)
     }
 
     @Test
@@ -13090,7 +13091,8 @@ class DesktopTasksControllerTest : ShellTestCase() {
 
         controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
 
-        verify(desktopScrimController, never()).trackTransitionToUpdateScrim(transition)
+        verify(desktopScrimController, never())
+            .trackTransitionToUpdateScrim(eq(transition), anyBoolean())
     }
 
     private companion object {
