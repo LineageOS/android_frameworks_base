@@ -31,7 +31,6 @@ import com.android.systemui.media.controls.shared.model.MediaButton
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.util.fakeMediaControllerFactory
 import com.android.systemui.media.remedia.data.model.MediaDataModel
-import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.media.remedia.shared.model.AppIconType
 import com.android.systemui.media.remedia.shared.model.MediaAppIconModel
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
@@ -280,7 +279,6 @@ fun Kosmos.setFakeCurrentMedia(mediaList: List<MediaDataModel>) {
 fun Kosmos.setFakeCurrentMediaData(mediaDataList: List<MediaData>) {
     Snapshot.withMutableSnapshot {
         mediaDataList.forEach { data -> mediaRepository.addCurrentUserMediaEntry(data) }
-        mediaInteractor.reorderMedia()
         runCurrent()
     }
 }
