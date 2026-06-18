@@ -102,8 +102,13 @@ class StaleDataclassProcessor: AbstractProcessor() {
             append(" ")
             elem.annotationMirrors
                     // Ignore hide annotations.
-                    .filter { it.annotationType.toString() != "android.annotation.Hide" }
+                    .filter {
+                        val qualifiedName = it.annotationType.toString()
+                        qualifiedName != "android.annotation.Hide" &&
+                            qualifiedName != "android.annotation.RemovedFromApi"
+                    }
                     .joinTo(this, " ") { annotationToString(it) }
+
             append(" ")
             val type = elem.asType()
             if (type is ExecutableType) {
