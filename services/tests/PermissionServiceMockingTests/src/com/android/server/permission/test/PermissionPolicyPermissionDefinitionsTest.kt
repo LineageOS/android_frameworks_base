@@ -30,15 +30,15 @@ import org.junit.runners.Parameterized
 /**
  * Parameterized test for testing permission definitions (adopt permissions, add permission groups,
  * add permissions, trim permissions, trim permission states and revoke permissions on
- * package update) for onStorageVolumeAdded() and onPackageAdded() in AppIdPermissionPolicy.
+ * package update) for onStorageVolumeAdded() and onPackageAdded() in PermissionPolicy.
  *
  * Note that the evaluatePermissionState() call with permission changes
- * (i.e. changedPermissionNames in AppIdPermissionPolicy) and the evaluatePermissionState() call
+ * (i.e. changedPermissionNames in PermissionPolicy) and the evaluatePermissionState() call
  * with an installedPackageState is put in this test instead of
- * AppIdPermissionPolicyPermissionStatesTest because these concepts don't apply to onUserAdded().
+ * PermissionPolicyPermissionStatesTest because these concepts don't apply to onUserAdded().
  */
 @RunWith(Parameterized::class)
-class AppIdPermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
+class PermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest() {
     @Parameterized.Parameter(0) lateinit var action: Action
 
     @Test
@@ -725,7 +725,7 @@ class AppIdPermissionPolicyPermissionDefinitionsTest : BasePermissionPolicyTest(
     }
 
     private fun MutateStateScope.testAction(packageState: PackageState) {
-        with(appIdPermissionPolicy) {
+        with(permissionPolicy) {
             when (action) {
                 Action.ON_PACKAGE_ADDED -> onPackageAdded(packageState)
                 Action.ON_STORAGE_VOLUME_ADDED -> onStorageVolumeMounted(

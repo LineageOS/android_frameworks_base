@@ -30,8 +30,8 @@ import com.android.server.permission.access.appop.PackageAppOpPolicy
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.immutable.IndexedMap
-import com.android.server.permission.access.permission.AppIdPermissionPolicy
 import com.android.server.permission.access.permission.DevicePermissionPolicy
+import com.android.server.permission.access.permission.PermissionPolicy
 import com.android.server.permission.access.util.attributeInt
 import com.android.server.permission.access.util.attributeInterned
 import com.android.server.permission.access.util.forEachTag
@@ -43,29 +43,24 @@ import com.android.server.pm.permission.PermissionAllowlist
 import com.android.server.pm.pkg.PackageState
 
 class AccessPolicy
-private constructor(
-    private val schemePolicies: IndexedMap<String, IndexedMap<String, SchemePolicy>>
-) {
+private constructor(private val policies: IndexedMap<Class<out Policy>, Policy>) {
     @Suppress("UNCHECKED_CAST")
     constructor() :
         this(
-            MutableIndexedMap<String, MutableIndexedMap<String, SchemePolicy>>().apply {
-                fun addPolicy(policy: SchemePolicy) {
-                    getOrPut(policy.subjectScheme) { MutableIndexedMap() }[policy.objectScheme] =
-                        policy
+            MutableIndexedMap<Class<out Policy>, Policy>().apply {
+                fun addPolicy(policy: Policy) {
+                    put(policy.javaClass, policy)
                 }
-                addPolicy(AppIdPermissionPolicy())
+                addPolicy(PermissionPolicy())
                 addPolicy(DevicePermissionPolicy())
                 addPolicy(AppIdAppOpPolicy())
                 addPolicy(PackageAppOpPolicy())
                 addPolicy(AppIdAppInteractionAccessPolicy())
-            } as IndexedMap<String, IndexedMap<String, SchemePolicy>>
+            } as IndexedMap<Class<out Policy>, Policy>
         )
 
-    fun getSchemePolicy(subjectScheme: String, objectScheme: String): SchemePolicy =
-        checkNotNull(schemePolicies[subjectScheme]?.get(objectScheme)) {
-            "Scheme policy for $subjectScheme and $objectScheme does not exist"
-        }
+    fun <T : Policy> getPolicy(policyClass: Class<T>): T =
+        checkNotNull(policies[policyClass]) { "Policy ${policyClass.name} does not exist" } as T
 
     fun initialize(
         state: MutableAccessState,
@@ -104,13 +99,13 @@ private constructor(
     }
 
     fun GetStateScope.onStateMutated() {
-        forEachSchemePolicy { with(it) { onStateMutated() } }
+        forEachPolicy { with(it) { onStateMutated() } }
     }
 
     fun MutateStateScope.onUserAdded(userId: Int) {
         newState.mutateExternalState().mutateUserIds() += userId
         newState.mutateUserStatesNoWrite()[userId] = MutableUserState()
-        forEachSchemePolicy { with(it) { onUserAdded(userId) } }
+        forEachPolicy { with(it) { onUserAdded(userId) } }
         newState.externalState.packageStates.forEach { (_, packageState) ->
             if (packageState.isApex) {
                 return@forEach
@@ -122,7 +117,7 @@ private constructor(
     fun MutateStateScope.onUserRemoved(userId: Int) {
         newState.mutateExternalState().mutateUserIds() -= userId
         newState.mutateUserStatesNoWrite() -= userId
-        forEachSchemePolicy { with(it) { onUserRemoved(userId) } }
+        forEachPolicy { with(it) { onUserRemoved(userId) } }
     }
 
     fun MutateStateScope.onStorageVolumeMounted(
@@ -161,9 +156,9 @@ private constructor(
             setKnownPackages(knownPackages)
         }
         addedAppIds.forEachIndexed { _, appId ->
-            forEachSchemePolicy { with(it) { onAppIdAdded(appId) } }
+            forEachPolicy { with(it) { onAppIdAdded(appId) } }
         }
-        forEachSchemePolicy {
+        forEachPolicy {
             with(it) { onStorageVolumeMounted(volumeUuid, packageNames, isSystemUpdated) }
         }
         packageStates.forEach { (_, packageState) ->
@@ -201,9 +196,9 @@ private constructor(
             setKnownPackages(knownPackages)
         }
         if (isAppIdAdded) {
-            forEachSchemePolicy { with(it) { onAppIdAdded(appId) } }
+            forEachPolicy { with(it) { onAppIdAdded(appId) } }
         }
-        forEachSchemePolicy { with(it) { onPackageAdded(packageState) } }
+        forEachPolicy { with(it) { onPackageAdded(packageState) } }
         newState.userStates.forEachIndexed { _, userId, _ ->
             upgradePackageVersion(packageState, userId)
         }
@@ -233,9 +228,9 @@ private constructor(
             validateAppIdPackageNames()
             setKnownPackages(knownPackages)
         }
-        forEachSchemePolicy { with(it) { onPackageRemoved(packageName, appId) } }
+        forEachPolicy { with(it) { onPackageRemoved(packageName, appId) } }
         if (isAppIdRemoved) {
-            forEachSchemePolicy { with(it) { onAppIdRemoved(appId) } }
+            forEachPolicy { with(it) { onAppIdRemoved(appId) } }
         }
         newState.userStates.forEachIndexed { userStateIndex, _, userState ->
             if (packageName in userState.packageVersions) {
@@ -261,7 +256,7 @@ private constructor(
         checkNotNull(packageState) {
             "Installed package $packageName isn't found in packageStates in onPackageInstalled()"
         }
-        forEachSchemePolicy { with(it) { onPackageInstalled(packageState, userId) } }
+        forEachPolicy { with(it) { onPackageInstalled(packageState, userId) } }
     }
 
     fun MutateStateScope.onPackageUninstalled(
@@ -278,7 +273,7 @@ private constructor(
             setDisabledSystemPackageStates(disabledSystemPackageStates)
             setKnownPackages(knownPackages)
         }
-        forEachSchemePolicy { with(it) { onPackageUninstalled(packageName, appId, userId) } }
+        forEachPolicy { with(it) { onPackageUninstalled(packageName, appId, userId) } }
     }
 
     // Work around package state disappearing without being reported by package manager
@@ -305,20 +300,20 @@ private constructor(
 
     fun MutateStateScope.onAgentAllowlistChanged(agentAllowlist: Set<SignedPackage>?) {
         newState.mutateExternalState().apply { setAgentAllowlist(agentAllowlist) }
-        forEachSchemePolicy { with(it) { onAgentAllowlistChanged(agentAllowlist) } }
+        forEachPolicy { with(it) { onAgentAllowlistChanged(agentAllowlist) } }
     }
 
     fun MutateStateScope.onSystemReady() {
         newState.mutateExternalState().setSystemReady(true)
-        forEachSchemePolicy { with(it) { onSystemReady() } }
+        forEachPolicy { with(it) { onSystemReady() } }
     }
 
     fun migrateSystemState(state: MutableAccessState) {
-        forEachSchemePolicy { with(it) { migrateSystemState(state) } }
+        forEachPolicy { with(it) { migrateSystemState(state) } }
     }
 
     fun migrateUserState(state: MutableAccessState, userId: Int) {
-        forEachSchemePolicy { with(it) { migrateUserState(state, userId) } }
+        forEachPolicy { with(it) { migrateUserState(state, userId) } }
     }
 
     private fun MutateStateScope.upgradePackageVersion(packageState: PackageState, userId: Int) {
@@ -335,9 +330,7 @@ private constructor(
                 newState.mutateUserState(userId)!!.mutatePackageVersions()[packageName] =
                     VERSION_LATEST
             version < VERSION_LATEST -> {
-                forEachSchemePolicy {
-                    with(it) { upgradePackageState(packageState, userId, version) }
-                }
+                forEachPolicy { with(it) { upgradePackageState(packageState, userId, version) } }
                 newState.mutateUserState(userId)!!.mutatePackageVersions()[packageName] =
                     VERSION_LATEST
             }
@@ -355,7 +348,7 @@ private constructor(
         forEachTag {
             when (tagName) {
                 TAG_ACCESS -> {
-                    forEachTag { forEachSchemePolicy { with(it) { parseSystemState(state) } } }
+                    forEachTag { forEachPolicy { with(it) { parseSystemState(state) } } }
                 }
                 else -> Slog.w(LOG_TAG, "Ignoring unknown tag $tagName when parsing system state")
             }
@@ -363,7 +356,7 @@ private constructor(
     }
 
     fun BinaryXmlSerializer.serializeSystemState(state: AccessState) {
-        tag(TAG_ACCESS) { forEachSchemePolicy { with(it) { serializeSystemState(state) } } }
+        tag(TAG_ACCESS) { forEachPolicy { with(it) { serializeSystemState(state) } } }
     }
 
     fun BinaryXmlPullParser.parseUserState(state: MutableAccessState, userId: Int) {
@@ -378,7 +371,7 @@ private constructor(
                             TAG_APP_INTERACTION_PREGRANT ->
                                 parseAppInteractionPregrant(state, userId)
                             else -> {
-                                forEachSchemePolicy { with(it) { parseUserState(state, userId) } }
+                                forEachPolicy { with(it) { parseUserState(state, userId) } }
                             }
                         }
                     }
@@ -446,7 +439,7 @@ private constructor(
             serializeAppInteractionAccessPregrantFingerprint(
                 state.userStates[userId]!!.appInteractionAccessPregrantFingerprint
             )
-            forEachSchemePolicy { with(it) { serializeUserState(state, userId) } }
+            forEachPolicy { with(it) { serializeUserState(state, userId) } }
         }
     }
 
@@ -479,13 +472,8 @@ private constructor(
         }
     }
 
-    private fun getSchemePolicy(subject: AccessUri, `object`: AccessUri): SchemePolicy =
-        getSchemePolicy(subject.scheme, `object`.scheme)
-
-    private inline fun forEachSchemePolicy(action: (SchemePolicy) -> Unit) {
-        schemePolicies.forEachIndexed { _, _, objectSchemePolicies ->
-            objectSchemePolicies.forEachIndexed { _, _, schemePolicy -> action(schemePolicy) }
-        }
+    private inline fun forEachPolicy(action: (Policy) -> Unit) {
+        policies.forEachIndexed { _, _, policy -> action(policy) }
     }
 
     companion object {
@@ -522,11 +510,7 @@ private constructor(
     }
 }
 
-abstract class SchemePolicy {
-    abstract val subjectScheme: String
-
-    abstract val objectScheme: String
-
+abstract class Policy {
     open fun GetStateScope.onStateMutated() {}
 
     open fun MutateStateScope.onUserAdded(userId: Int) {}

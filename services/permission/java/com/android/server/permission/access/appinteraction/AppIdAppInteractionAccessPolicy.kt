@@ -36,12 +36,10 @@ import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.permission.access.AccessState
-import com.android.server.permission.access.AppInteractionAccessUri
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.SchemePolicy
-import com.android.server.permission.access.UidUri
+import com.android.server.permission.access.Policy
 import com.android.server.permission.access.WriteMode
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
@@ -50,13 +48,7 @@ import com.android.server.permission.access.util.hasAnyBit
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 
-class AppIdAppInteractionAccessPolicy : SchemePolicy() {
-    override val subjectScheme: String
-        get() = UidUri.SCHEME
-
-    override val objectScheme: String
-        get() = AppInteractionAccessUri.SCHEME
-
+class AppIdAppInteractionAccessPolicy : Policy() {
     private val persistence = AppIdAppInteractionAccessPersistence()
 
     private val upgrade = AppIdAppInteractionAccessUpgrade(this)

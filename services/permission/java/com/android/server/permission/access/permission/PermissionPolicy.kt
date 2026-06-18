@@ -37,9 +37,7 @@ import com.android.server.permission.access.AccessState
 import com.android.server.permission.access.GetStateScope
 import com.android.server.permission.access.MutableAccessState
 import com.android.server.permission.access.MutateStateScope
-import com.android.server.permission.access.PermissionUri
-import com.android.server.permission.access.SchemePolicy
-import com.android.server.permission.access.UidUri
+import com.android.server.permission.access.Policy
 import com.android.server.permission.access.WriteMode
 import com.android.server.permission.access.collection.*
 import com.android.server.permission.access.immutable.*
@@ -53,12 +51,12 @@ import com.android.server.pm.pkg.AndroidPackage
 import com.android.server.pm.pkg.PackageState
 import libcore.util.EmptyArray
 
-class AppIdPermissionPolicy : SchemePolicy() {
-    private val persistence = AppIdPermissionPersistence()
+class PermissionPolicy : Policy() {
+    private val persistence = PermissionPersistence()
 
-    private val migration = AppIdPermissionMigration()
+    private val migration = PermissionMigration()
 
-    private val upgrade = AppIdPermissionUpgrade(this)
+    private val upgrade = PermissionUpgrade(this)
 
     @Volatile
     private var onPermissionFlagsChangedListeners:
@@ -70,12 +68,6 @@ class AppIdPermissionPolicy : SchemePolicy() {
 
     /** Test-only switch to enforce signature permission allowlist even on debuggable builds. */
     @Volatile var isSignaturePermissionAllowlistForceEnforced = false
-
-    override val subjectScheme: String
-        get() = UidUri.SCHEME
-
-    override val objectScheme: String
-        get() = PermissionUri.SCHEME
 
     override fun GetStateScope.onStateMutated() {
         onPermissionFlagsChangedListeners.forEachIndexed { _, it -> it.onStateMutated() }
@@ -2099,7 +2091,7 @@ class AppIdPermissionPolicy : SchemePolicy() {
     }
 
     companion object {
-        private val LOG_TAG = AppIdPermissionPolicy::class.java.simpleName
+        private val LOG_TAG = PermissionPolicy::class.java.simpleName
 
         private const val PLATFORM_PACKAGE_NAME = "android"
 

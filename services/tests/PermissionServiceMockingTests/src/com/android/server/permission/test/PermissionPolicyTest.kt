@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.test
 
 import android.content.pm.PermissionGroupInfo
@@ -25,10 +27,10 @@ import android.platform.test.annotations.EnableFlags
 import com.android.internal.pm.pkg.component.ParsedPermission
 import com.android.internal.pm.pkg.component.ParsedValidPurpose
 import com.android.server.permission.access.GetStateScope
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
-import com.android.server.permission.access.permission.AppIdPermissionPolicy
+import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.permission.Permission
 import com.android.server.permission.access.permission.PermissionFlags
+import com.android.server.permission.access.permission.PermissionPolicy
 import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 import com.android.server.testutils.mock
@@ -38,7 +40,7 @@ import org.junit.Test
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 
-class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
+class PermissionPolicyTest : BasePermissionPolicyTest() {
     @Test
     fun testOnAppIdRemoved_appIdIsRemoved_permissionFlagsCleared() {
         val parsedPermission = mockParsedPermission(PERMISSION_NAME_0, PACKAGE_NAME_0)
@@ -56,7 +58,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         setPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0, PermissionFlags.INSTALL_GRANTED)
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onAppIdRemoved(APP_ID_1)
             }
         }
@@ -414,7 +416,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         setPermissionFlags(APP_ID_0, USER_ID_0, PERMISSION_NAME_0, oldFlags)
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageAdded(addedPackage)
             }
         }
@@ -445,7 +447,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
 
         mutateState {
             removePackageState(removedPackage)
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageRemoved(PACKAGE_NAME_0, APP_ID_0)
             }
         }
@@ -455,7 +457,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         packageName: String,
         purposes: Set<String>,
         targetSdkVersion: Int = BUILD_VERSION_CODES_C,
-    ) : PackageState = mockPackageState(
+    ): PackageState = mockPackageState(
             APP_ID_0,
             mockAndroidPackage(
                 packageName,
@@ -472,7 +474,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     private fun mockPermissionRequiringPurpose(
         requiresPurposeTargetSdkVersion: Int = BUILD_VERSION_CODES_C,
         validPurposes: List<ParsedValidPurpose> = listOf(mockParsedValidPurpose(VALID_PURPOSE_0))
-    ) : ParsedPermission = mockParsedPermission(
+    ): ParsedPermission = mockParsedPermission(
             PERMISSION_NAME_0,
             PLATFORM_PACKAGE_NAME,
             isPurposeRequired = true,
@@ -494,7 +496,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         setPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0, oldFlags)
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onStorageVolumeMounted(null, listOf(installedPackageState.packageName), false)
             }
         }
@@ -535,7 +537,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
 
         mutateState {
             removePackageState(permissionOwnerPackageState)
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageRemoved(PACKAGE_NAME_0, APP_ID_0)
             }
         }
@@ -681,7 +683,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
             )
             addPackageState(installedPackageState, newState)
             setPermissionFlags(APP_ID_1, USER_ID_0, PERMISSION_NAME_0, oldFlags, newState)
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageInstalled(installedPackageState, USER_ID_0)
             }
         }
@@ -689,11 +691,11 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
 
     @Test
     fun testOnStateMutated_notEmpty_isCalledForEachListener() {
-        val mockListener = mock<AppIdPermissionPolicy.OnPermissionFlagsChangedListener> {}
-        appIdPermissionPolicy.addOnPermissionFlagsChangedListener(mockListener)
+        val mockListener = mock<PermissionPolicy.OnPermissionFlagsChangedListener> {}
+        permissionPolicy.addOnPermissionFlagsChangedListener(mockListener)
 
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onStateMutated()
             }
         }
@@ -705,7 +707,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     fun testGetPermissionTrees() {
         val permissionTrees: IndexedMap<String, Permission>
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 permissionTrees = getPermissionTrees()
             }
         }
@@ -720,7 +722,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         oldState.mutateSystemState().mutatePermissionTrees()[PERMISSION_TREE_NAME] = permissionTree
 
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 actualPermissionTree = findPermissionTree(PERMISSION_BELONGS_TO_A_TREE)
             }
         }
@@ -733,7 +735,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         val permissionTree = createSimplePermission(isTree = true)
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 addPermissionTree(permissionTree)
             }
         }
@@ -746,7 +748,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     fun testGetPermissionGroups() {
         val permissionGroups: IndexedMap<String, PermissionGroupInfo>
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 permissionGroups = getPermissionGroups()
             }
         }
@@ -758,7 +760,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     fun testGetPermissions() {
         val permissions: IndexedMap<String, Permission>
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 permissions = getPermissions()
             }
         }
@@ -771,7 +773,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         val permission = createSimplePermission()
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 addPermission(permission)
             }
         }
@@ -784,7 +786,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         val permission = createSimplePermission()
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 addPermission(permission)
                 removePermission(permission)
             }
@@ -797,7 +799,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     fun testGetUidPermissionFlags() {
         val uidPermissionFlags: IndexedMap<String, Int>?
         GetStateScope(oldState).apply {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 uidPermissionFlags = getUidPermissionFlags(APP_ID_0, USER_ID_0)
             }
         }
@@ -811,7 +813,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         val flags = PermissionFlags.INSTALL_GRANTED
         var actualFlags = 0
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 updatePermissionFlags(
                     APP_ID_0,
                     USER_ID_0,
@@ -833,7 +835,12 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
             isAccessBackgroundLocationGranted = true
         )
 
-        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.BLUETOOTH_SCAN)
+        val actualFlags =
+            getPermissionFlags(
+                APP_ID_0,
+                USER_ID_0,
+                android.Manifest.permission.BLUETOOTH_SCAN,
+            )
 
         assertWithMessage("BLUETOOTH_SCAN should be retained as RUNTIME_GRANTED when background location is granted")
             .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isTrue()
@@ -848,7 +855,12 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
             isAccessBackgroundLocationGranted = true
         )
 
-        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.NEARBY_WIFI_DEVICES)
+        val actualFlags =
+            getPermissionFlags(
+                APP_ID_0,
+                USER_ID_0,
+                android.Manifest.permission.NEARBY_WIFI_DEVICES,
+            )
 
         assertWithMessage("NEARBY_WIFI_DEVICES should NOT be retained as RUNTIME_GRANTED even if background location is granted")
             .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isFalse()
@@ -908,7 +920,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         )
 
         mutateState {
-            with(appIdPermissionPolicy) {
+            with(permissionPolicy) {
                 onPackageAdded(appPackage)
             }
         }

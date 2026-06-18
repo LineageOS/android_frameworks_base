@@ -45,7 +45,7 @@ import com.android.server.permission.access.util.hasBits
 import com.android.server.permission.access.util.tag
 import com.android.server.permission.access.util.tagName
 
-class AppIdPermissionPersistence {
+class PermissionPersistence {
     fun BinaryXmlPullParser.parseSystemState(state: MutableAccessState) {
         when (tagName) {
             TAG_PERMISSION_TREES -> parsePermissions(state, true)
@@ -232,7 +232,7 @@ class AppIdPermissionPersistence {
     }
 
     companion object {
-        private val LOG_TAG = AppIdPermissionPersistence::class.java.simpleName
+        private val LOG_TAG = PermissionPersistence::class.java.simpleName
 
         private const val TAG_APP_ID = "app-id"
         private const val TAG_APP_ID_PERMISSIONS = "app-id-permissions"
