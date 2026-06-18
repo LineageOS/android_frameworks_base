@@ -114,11 +114,6 @@ public enum DesktopExperienceFlags {
             Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR),
     ENABLE_WINDOW_REPOSITIONING_API(Flags::enableWindowRepositioningApi, false,
             Flags.FLAG_ENABLE_WINDOW_REPOSITIONING_API),
-    USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS(
-            com.android.graphics.flags.Flags::useResourcesFromContextToCreateDrawableIcons,
-            true,
-            com.android.graphics.flags.Flags
-                    .FLAG_USE_RESOURCES_FROM_CONTEXT_TO_CREATE_DRAWABLE_ICONS)
     // go/keep-sorted end
     ;
 
