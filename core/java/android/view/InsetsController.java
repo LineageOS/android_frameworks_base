@@ -1683,7 +1683,11 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
         //
         // However, if controlling multiple sources, we want to treat it as shown if any of the
         // types is currently hidden.
-        return (mRequestedVisibleTypes & types) != types
+        final boolean isShown =
+                com.android.window.flags.Flags.layoutInsetsDuringAnimationModeVisibleTypes()
+                        ? (getVisibleTypes() & types) != types
+                        : (mRequestedVisibleTypes & types) != types;
+        return isShown
                 ? LAYOUT_INSETS_DURING_ANIMATION_SHOWN
                 : LAYOUT_INSETS_DURING_ANIMATION_HIDDEN;
     }
@@ -1964,6 +1968,22 @@ public class InsetsController implements WindowInsetsController, InsetsAnimation
             }
         }
         return animatingTypes;
+    }
+
+    @InsetsType
+    private int getVisibleTypes() {
+        @InsetsType int visibleTypes = 0;
+        @InsetsType int existingTypes = 0;
+        for (int i = 0; i < mState.sourceSize(); i++) {
+            final InsetsSource source = mState.sourceAt(i);
+            @InsetsType final int type = source.getType();
+            existingTypes |= type;
+            if (source.isVisible()) {
+                visibleTypes |= type;
+            }
+        }
+        visibleTypes |= WindowInsets.Type.defaultVisible() & ~existingTypes;
+        return visibleTypes;
     }
 
     /**
