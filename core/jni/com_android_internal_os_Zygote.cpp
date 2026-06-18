@@ -1797,6 +1797,9 @@ static void ReloadBuildJavaConstant(JNIEnv* env, jclass build_class, const char*
     env->SetStaticObjectField(build_class, fieldId, string_arr);
   } else if (strcmp(field_signature, "J") == 0) {
     env->SetStaticLongField(build_class, fieldId, jlong(strtoll(new_value.c_str(), nullptr, 0)));
+  } else if (strcmp(field_signature, "Z") == 0) {
+      env->SetStaticBooleanField(build_class, fieldId,
+                                 jboolean(strtol(new_value.c_str(), nullptr, 0) == 1));
   }
 }
 
@@ -1830,6 +1833,9 @@ static void ReloadBuildJavaConstants(JNIEnv* env) {
   ReloadBuildJavaConstant(env, build_cls, "TIME", "J", "ro.build.date.utc");
   ReloadBuildJavaConstant(env, build_version_cls, "PREVIEW_SDK_INT", "I",
                           "ro.build.version.preview_sdk");
+
+  // Reload the public boolean IS_DEBUGGABLE constant
+  ReloadBuildJavaConstant(env, build_cls, "IS_DEBUGGABLE", "Z", "ro.debuggable");
 
   // Re-derive the fingerprint
   jmethodID derive_fingerprint =
