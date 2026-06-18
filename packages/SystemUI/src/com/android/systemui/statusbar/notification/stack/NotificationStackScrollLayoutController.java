@@ -1099,23 +1099,19 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * directly.
      *
      * @param row The notification view to animate into the chip.
-     * @param then The follow-up runnable to execute at the end of the animation.
+     * @param then The follow-up task to execute at the end of the animation, which consumes a
+     *             success boolean.
      */
-    public void performOriginDisappearAnimation(ExpandableNotificationRow row, Runnable then) {
+    public void performOriginDisappearAnimation(
+            ExpandableNotificationRow row, Consumer<Boolean> then) {
         HeadlineHunAnimation.expectInNewMode();
-
-        // The actual start of the animation requires waiting for both sources (origin and target)
-        // to become available. Meanwhile, the internal view state of the row has already been
-        // updated. For this reason, it needs to be marked as animation in progress now to avoid
-        // visual updates unrelated to the animation that would cause flickers.
-        row.setSharedContainerAnimationRunning(true);
 
         Expandable chipExpandable = mChipExpandables.get(row.getKey());
         Expandable hunExpandable = row.getViewState().getExpandable();
         if (chipExpandable == null || hunExpandable == null) {
             // The animation won't run, so this state needs to be reset here.
             row.setSharedContainerAnimationRunning(false);
-            then.run();
+            then.accept(/* success */ false);
             return;
         }
 
@@ -1130,16 +1126,18 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                         hunExpandable,
                         chipExpandable,
                         () -> {},
-                        then),
+                        () -> then.accept(/* success */ true)),
                 unused -> Unit.INSTANCE,
                 exception -> {
                     chipExpandable.resetVisibilityOverrides();
-                    then.run();
+                    row.setSharedContainerAnimationRunning(false);
+                    then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 },
                 throwable -> {
                     chipExpandable.resetVisibilityOverrides();
-                    then.run();
+                    row.setSharedContainerAnimationRunning(false);
+                    then.accept(/* success */ false);
                     return Unit.INSTANCE;
                 });
     }

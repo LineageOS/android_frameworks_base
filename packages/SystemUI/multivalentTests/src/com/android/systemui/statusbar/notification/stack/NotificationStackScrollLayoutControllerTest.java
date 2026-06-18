@@ -125,6 +125,7 @@ import java.util.Map;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import javax.inject.Provider;
 
@@ -974,28 +975,27 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         initController(/* viewIsAttached= */ true);
 
         // WHEN: an origin disappear animation is triggered and the Expandables are available.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
         ExpandableViewState viewState = new ExpandableViewState();
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(viewState);
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
         Map<String, Expandable> chipExpandables = new HashMap<>();
         Expandable chipExpandable = mock(Expandable.class);
-        chipExpandables.put("key1", chipExpandable);
+        chipExpandables.put("key", chipExpandable);
         mController.setChipExpandables(chipExpandables);
-        Runnable then = () -> {};
-        mController.performOriginDisappearAnimation(row1, then);
+        Consumer<Boolean> then = (success) -> {};
+        mController.performOriginDisappearAnimation(row, then);
 
         // THEN: the chip and row states are updated, the animation is created, and the coroutine is
         // started.
-        verify(row1).setSharedContainerAnimationRunning(true);
         verify(chipExpandable).markWaitingToAnimateIn();
-        verify(mHeadsUpNotificationInteractor).removeVisibleHun("key1");
+        verify(mHeadsUpNotificationInteractor).removeVisibleHun("key");
         verify(mSharedContainerTransitionAnimator).createRunAnimationTask(
                 eq(viewState.getExpandable()),
                 notNull(),
                 notNull(),
-                eq(then));
+                notNull());
         verify(mJavaAdapter).runSuspend(any(), any(), any(), any());
     }
 
@@ -1006,24 +1006,25 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         initController(/* viewIsAttached= */ true);
 
         // WHEN: an origin disappear animation is triggered and then cancelled.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
         ExpandableViewState viewState = new ExpandableViewState();
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(viewState);
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
         Map<String, Expandable> chipExpandables = new HashMap<>();
         Expandable chipExpandable = mock(Expandable.class);
-        chipExpandables.put("key1", chipExpandable);
+        chipExpandables.put("key", chipExpandable);
         mController.setChipExpandables(chipExpandables);
         AtomicBoolean done = new AtomicBoolean(false);
-        Runnable then = () -> done.set(true);
-        mController.performOriginDisappearAnimation(row1, then);
+        Consumer<Boolean> then = (success) -> done.set(true);
+        mController.performOriginDisappearAnimation(row, then);
         verify(mJavaAdapter).runSuspend(any(), any(), mCancellationCallbackCaptor.capture(), any());
         mCancellationCallbackCaptor.getValue().invoke(new CancellationException());
 
         // THEN: the chip and row states are updated, the animation is created, and the coroutine is
         // started.
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(row).setSharedContainerAnimationRunning(false);
         assertThat(done.get()).isTrue();
     }
 
@@ -1034,24 +1035,25 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         initController(/* viewIsAttached= */ true);
 
         // WHEN: an origin disappear animation is triggered and then cancelled.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
         ExpandableViewState viewState = new ExpandableViewState();
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(viewState);
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(viewState);
         Map<String, Expandable> chipExpandables = new HashMap<>();
         Expandable chipExpandable = mock(Expandable.class);
-        chipExpandables.put("key1", chipExpandable);
+        chipExpandables.put("key", chipExpandable);
         mController.setChipExpandables(chipExpandables);
         AtomicBoolean done = new AtomicBoolean(false);
-        Runnable then = () -> done.set(true);
-        mController.performOriginDisappearAnimation(row1, then);
+        Consumer<Boolean> then = (success) -> done.set(true);
+        mController.performOriginDisappearAnimation(row, then);
         verify(mJavaAdapter).runSuspend(any(), any(), any(), mFailureCallbackCaptor.capture());
         mFailureCallbackCaptor.getValue().invoke(new TimeoutException());
 
         // THEN: the chip and row states are updated, the animation is created, and the coroutine is
         // started.
         verify(chipExpandable).resetVisibilityOverrides();
+        verify(row).setSharedContainerAnimationRunning(false);
         assertThat(done.get()).isTrue();
     }
 
@@ -1063,17 +1065,17 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
 
         // WHEN: an origin disappear animation is triggered but the chip Expandable is not
         // available.
-        String key1 = "key1";
-        ExpandableNotificationRow row1 = mock(ExpandableNotificationRow.class);
-        when(row1.getKey()).thenReturn(key1);
-        when(row1.getViewState()).thenReturn(new ExpandableViewState());
+        String key = "key";
+        ExpandableNotificationRow row = mock(ExpandableNotificationRow.class);
+        when(row.getKey()).thenReturn(key);
+        when(row.getViewState()).thenReturn(new ExpandableViewState());
         AtomicBoolean done = new AtomicBoolean(false);
-        Runnable then = () -> done.set(true);
-        mController.performOriginDisappearAnimation(row1, then);
+        Consumer<Boolean> then = (success) -> done.set(true);
+        mController.performOriginDisappearAnimation(row, then);
 
         // THEN: the row state is reset, the animation is not created, and the coroutine is not
         // started.
-        verify(row1).setSharedContainerAnimationRunning(false);
+        verify(row).setSharedContainerAnimationRunning(false);
         assertThat(done.get()).isTrue();
         verify(mSharedContainerTransitionAnimator, never())
                 .createRunAnimationTask(any(), any(), any(), any());
