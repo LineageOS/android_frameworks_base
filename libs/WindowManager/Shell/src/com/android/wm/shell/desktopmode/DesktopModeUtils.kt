@@ -38,7 +38,6 @@ import android.content.res.Configuration.ORIENTATION_PORTRAIT
 import android.graphics.Rect
 import android.util.Size
 import android.view.DragEvent
-import android.window.DesktopExperienceFlags
 import android.window.SplashScreen.SPLASH_SCREEN_STYLE_ICON
 import com.android.internal.policy.DesktopModeCompatUtils
 import com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_INITIAL_BOUNDS_SCALE
@@ -212,12 +211,7 @@ fun calculateMaximizeBounds(displayLayout: DisplayLayout, taskInfo: RunningTaskI
  */
 fun positionDragAndDropBounds(newBounds: Rect, dragEvent: DragEvent) {
     val shadowSurface = dragEvent.dragSurface
-    if (
-        DesktopExperienceFlags.ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS.isTrue() &&
-            shadowSurface != null &&
-            shadowSurface.isValid &&
-            shadowSurface.width != 0
-    ) {
+    if (shadowSurface != null && shadowSurface.isValid && shadowSurface.width != 0) {
         // Calculate the horizontal offset to maintain the touch point's relative
         // position on the new window.
         val dropOffset =

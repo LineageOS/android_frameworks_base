@@ -87,9 +87,6 @@ public enum DesktopExperienceFlags {
             Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS),
     ENABLE_GAME_CONTROLS_HANDLE_MENU_ENTRY(Flags::enableGameControlsHandleMenuEntry, false,
             Flags.FLAG_ENABLE_GAME_CONTROLS_HANDLE_MENU_ENTRY),
-    ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS(
-            Flags::enableInteractionDependentTabTearingBounds, false,
-            Flags.FLAG_ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS),
     ENABLE_INTERACTIVE_PICTURE_IN_PICTURE(Flags::enableInteractivePictureInPicture, false,
             Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE),
     ENABLE_MULTIPLE_DESKTOPS_ACTIVATION_IN_DESKTOP_FIRST_DISPLAYS(

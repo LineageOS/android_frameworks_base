@@ -39,7 +39,6 @@ import android.graphics.Rect;
 import android.provider.Settings;
 import android.util.Slog;
 import android.view.Display;
-import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.DesktopModeCompatPolicy;
@@ -669,8 +668,7 @@ class DesktopModeLaunchParamsModifier extends DefaultLaunchParamsModifier {
     private boolean persisitSourceBoundsForTabTearingTrampoline(
             @NonNull ActivityRecord source,
             @Nullable ActivityRecord activity) {
-        return DesktopExperienceFlags.ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS.isTrue()
-                && activity != null
+        return activity != null
                 && source.isNoDisplay()
                 && source.packageName.equals(activity.packageName)
                 && isChromiumDragAndDropAction(activity);

@@ -7409,12 +7409,8 @@ class DesktopTasksController(
         when (indicatorType) {
             IndicatorType.TO_DESKTOP_INDICATOR,
             IndicatorType.NO_INDICATOR -> {
-                if (DesktopExperienceFlags.ENABLE_INTERACTION_DEPENDENT_TAB_TEARING_BOUNDS.isTrue) {
-                    // Inherit parent's bounds.
-                    newWindowBounds.set(taskInfo.configuration.windowConfiguration.bounds)
-                } else {
-                    newWindowBounds.set(calculateDefaultDesktopTaskBounds(displayLayout))
-                }
+                // Inherit parent's bounds.
+                newWindowBounds.set(taskInfo.configuration.windowConfiguration.bounds)
                 positionDragAndDropBounds(newWindowBounds, dragEvent)
             }
             IndicatorType.TO_SPLIT_RIGHT_INDICATOR -> {
