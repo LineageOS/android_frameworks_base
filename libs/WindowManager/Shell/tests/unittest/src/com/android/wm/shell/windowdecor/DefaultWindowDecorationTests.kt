@@ -236,7 +236,7 @@ class DefaultWindowDecorationTests : ShellTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
-    fun getRelayoutParams_recentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
+    fun getRelayoutParams_realRecentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
         val task = WindowDecorationTestHelper.createAppHeaderTask()
         val decoration = setUpWindowDecoration(task)
         setUpRecentsRunningOnDisplay(task.displayId, isRunning = true)
@@ -244,6 +244,30 @@ class DefaultWindowDecorationTests : ShellTestCase() {
         val relayoutParams = decoration.getRelayoutParams(task)
 
         assertFalse(relayoutParams.shouldUpdateCaptionView)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
+    fun getRelayoutParams_syntheticRecentsTransitionRunning_shouldUpdateCaptionViewIsTrue() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        setUpRecentsRunningOnDisplay(task.displayId, isRunning = true, isSynthetic = true)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.shouldUpdateCaptionView)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
+    fun getRelayoutParams_recentsTransitionNotRunning_shouldUpdateCaptionViewIsTrue() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        setUpRecentsRunningOnDisplay(task.displayId, isRunning = false)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.shouldUpdateCaptionView)
     }
 
     @Test
@@ -942,15 +966,21 @@ class DefaultWindowDecorationTests : ShellTestCase() {
             configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
         }
 
-    private fun setUpRecentsRunningOnDisplay(displayId: Int, isRunning: Boolean) {
+    private fun setUpRecentsRunningOnDisplay(
+        displayId: Int,
+        isRunning: Boolean,
+        isSynthetic: Boolean = false,
+    ) {
         val perDisplayState = PerDisplayRecentsTransitionStateListener(displayId)
         whenever(mockRecentsTransitionStateTracker.forDisplay(displayId))
             .thenReturn(perDisplayState)
         perDisplayState.onTransitionStateChanged(
-            if (isRunning) {
-                RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED
-            } else {
-                RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
+            when {
+                isRunning && !isSynthetic ->
+                    RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED
+                isRunning && isSynthetic ->
+                    RecentsTransitionStateListener.TRANSITION_STATE_REQUESTED_SYNTHETIC
+                else -> RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING
             },
             displayId,
         )
