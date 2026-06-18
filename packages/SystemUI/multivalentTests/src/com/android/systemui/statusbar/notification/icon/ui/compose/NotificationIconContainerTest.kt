@@ -19,6 +19,9 @@ package com.android.systemui.statusbar.notification.icon.ui.compose
 import android.content.testableContext
 import android.graphics.drawable.Icon
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.SemanticsMatcher
@@ -156,6 +159,48 @@ class NotificationIconContainerTest : SysuiTestCase() {
             for (i in 4..6) {
                 composeTestRule.onNotifIcon("key$i").assertIsNotDisplayed()
             }
+        }
+
+    @Test
+    fun visibility_properlyUpdates() =
+        kosmos.runTest {
+            composeTestRule.mainClock.autoAdvance = false
+
+            // Start with GONE, without animation
+            var visibility by
+                mutableStateOf(VisibilityModel(visibility = View.GONE, shouldAnimateChange = false))
+
+            addNotification("key")
+
+            composeTestRule.setContent {
+                NotificationIconContainer(
+                    viewModel = viewModel,
+                    visibility = visibility,
+                    tint = Color.Red,
+                )
+            }
+
+            // Settle initial state
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.onNodeWithTag(resIdToTestTag(CONTAINER_TAG)).assertIsNotDisplayed()
+
+            // Trigger VISIBLE without animation
+            visibility = VisibilityModel(visibility = View.VISIBLE, shouldAnimateChange = false)
+
+            // Advance a few frames. Container is visible.
+            composeTestRule.mainClock.advanceTimeBy(80)
+            composeTestRule.onNodeWithTag(resIdToTestTag(CONTAINER_TAG)).assertIsDisplayed()
+
+            // Animate out
+            visibility = VisibilityModel(visibility = View.GONE, shouldAnimateChange = true)
+
+            // Advance a few frames. Container is still visible.
+            composeTestRule.mainClock.advanceTimeBy(80)
+            composeTestRule.onNodeWithTag(resIdToTestTag(CONTAINER_TAG)).assertIsDisplayed()
+
+            // Complete animation. Container is no longer visible
+            composeTestRule.mainClock.advanceTimeBy(500)
+            composeTestRule.onNodeWithTag(resIdToTestTag(CONTAINER_TAG)).assertIsNotDisplayed()
         }
 
     private fun addNotification(key: String) {
