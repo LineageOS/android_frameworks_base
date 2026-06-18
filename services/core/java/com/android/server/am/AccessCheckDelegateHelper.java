@@ -246,7 +246,7 @@ class AccessCheckDelegateHelper {
                 return;
             }
 
-            delegate.clearAllOverridePermissionStates(originatingUid);
+            delegate.clearAllOverridePermissionStates();
 
             if (!delegate.hasDelegateOrOverrides()) {
                 removeAccessCheckDelegateLPr();
@@ -262,7 +262,7 @@ class AccessCheckDelegateHelper {
                     delegate.removeShellPermissionDelegate(uid);
                 }
                 if (delegate.isDelegateAndOwnerUid(uid)) {
-                    delegate.clearAllOverridePermissionStates(uid);
+                    delegate.clearAllOverridePermissionStates();
                 }
                 if (!delegate.hasDelegateOrOverrides()) {
                     removeAccessCheckDelegateLPr();

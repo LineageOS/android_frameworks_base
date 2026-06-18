@@ -34,9 +34,7 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArrayMap;
-import android.util.Slog;
 import android.util.SparseArray;
-import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.ArrayUtils;
@@ -132,11 +130,9 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
     void clearOverridePermissionStates(int uid);
 
     /**
-     * Clears overridden permissions granted by the specified owner UID.
-     *
-     * @param ownerUid The UID of the instrumentation session that granted the overrides.
+     * Clears all overridden permissions on the device.
      */
-    void clearAllOverridePermissionStates(int ownerUid);
+    void clearAllOverridePermissionStates();
 
     /**
      * @return whether there exists any permission overrides
@@ -150,44 +146,31 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
 
     class AccessCheckDelegateImpl implements AccessCheckDelegate {
         public static final String SHELL_PKG = "com.android.shell";
-        private static final String TAG = "AccessCheckDelegate";
 
         private final Object mLock = new Object();
 
+        @GuardedBy("mLock")
+        private int mDelegateAndOwnerUid = INVALID_UID;
+        @Nullable
+        @GuardedBy("mLock")
+        private String mDelegatePackage;
+        @Nullable
+        @GuardedBy("mLock")
+        private String[] mDelegatePermissions;
+        @GuardedBy("mLock")
+        boolean mDelegateAllPermissions;
         @Nullable
         @GuardedBy("mLock")
         private SparseArray<ArrayMap<String, Integer>> mOverridePermissionStates;
-
-        private static class ShellDelegate {
-            @NonNull
-            final String mPackageName;
-            @Nullable
-            final String[] mPermissions;
-            final boolean mAllPermissions;
-
-            ShellDelegate(@NonNull String packageName, @Nullable String[] permissions) {
-                mPackageName = packageName;
-                mPermissions = permissions;
-                mAllPermissions = permissions == null;
-            }
-        }
-
-        /** Maps the owner UID (instrumentation/shell) to its delegate session state. */
-        @GuardedBy("mLock")
-        private final SparseArray<ShellDelegate> mShellPermissionDelegates = new SparseArray<>();
-
-        /**
-         * Maps the target app UID to the owner UID (instrumentation) that granted
-         * its overrides.
-         */
-        @GuardedBy("mLock")
-        private final SparseIntArray mOwnerUids = new SparseIntArray();
 
         @Override
         public void setShellPermissionDelegate(int uid, @NonNull String packageName,
                 @Nullable String[] permissions) {
             synchronized (mLock) {
-                mShellPermissionDelegates.put(uid, new ShellDelegate(packageName, permissions));
+                mDelegateAndOwnerUid = uid;
+                mDelegatePackage = packageName;
+                mDelegatePermissions = permissions;
+                mDelegateAllPermissions = permissions == null;
             }
             PackageManagerService.invalidatePackageInfoCache(
                     PackageMetrics.INVALIDATION_REASON_SET_SHELL_PERMISSION_DELEGATE);
@@ -199,7 +182,9 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         @Override
         public void removeShellPermissionDelegate(int uid) {
             synchronized (mLock) {
-                mShellPermissionDelegates.remove(uid);
+                mDelegatePackage = null;
+                mDelegatePermissions = null;
+                mDelegateAllPermissions = false;
             }
             PackageManagerService.invalidatePackageInfoCache(
                     PackageMetrics.INVALIDATION_REASON_REMOVE_SHELL_PERMISSION_DELEGATE);
@@ -209,17 +194,8 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         public void addOverridePermissionState(int ownerUid, int uid, @NonNull String permission,
                 int state) {
             synchronized (mLock) {
-                int currentOwner = mOwnerUids.get(uid, INVALID_UID);
-                if (currentOwner != ownerUid) {
-                    if (currentOwner != INVALID_UID) {
-                        Slog.w(TAG, "Rejecting override request from " + ownerUid
-                                + " for UID " + uid + " (already overridden by " + currentOwner
-                                + ")");
-                        return;
-                    }
-                    mOwnerUids.put(uid, ownerUid);
-                }
                 if (mOverridePermissionStates == null) {
+                    mDelegateAndOwnerUid = ownerUid;
                     mOverridePermissionStates = new SparseArray<>();
                 }
 
@@ -255,7 +231,6 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
 
                 if (perUidOverrides.isEmpty()) {
                     mOverridePermissionStates.remove(uid);
-                    mOwnerUids.delete(uid);
                 }
                 if (mOverridePermissionStates.size() == 0) {
                     mOverridePermissionStates = null;
@@ -273,7 +248,6 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 }
 
                 mOverridePermissionStates.remove(uid);
-                mOwnerUids.delete(uid);
 
                 if (mOverridePermissionStates.size() == 0) {
                     mOverridePermissionStates = null;
@@ -284,10 +258,9 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         }
 
         @Override
-        public void clearAllOverridePermissionStates(int ownerUid) {
+        public void clearAllOverridePermissionStates() {
             synchronized (mLock) {
                 mOverridePermissionStates = null;
-                mOwnerUids.clear();
             }
             PackageManagerService.invalidatePackageInfoCache(
                     PackageMetrics.INVALIDATION_REASON_CLEAR_ALL_OVERRIDE_PERMISSION_STATE);
@@ -296,24 +269,22 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         @Override
         public List<String> getDelegatedPermissionNames(int uid) {
             synchronized (mLock) {
-                ShellDelegate delegate = mShellPermissionDelegates.get(uid);
-                return delegate == null || delegate.mPermissions == null
-                        ? null : List.of(delegate.mPermissions);
+                return mDelegatePermissions == null ? null : List.of(mDelegatePermissions);
             }
         }
 
         @Override
         public boolean hasShellPermissionDelegate() {
             synchronized (mLock) {
-                return mShellPermissionDelegates.size() > 0;
+                return mDelegateAllPermissions || mDelegatePermissions != null;
             }
         }
 
         @Override
         public boolean isDelegatePackage(int uid, @NonNull String packageName) {
             synchronized (mLock) {
-                ShellDelegate delegate = mShellPermissionDelegates.get(uid);
-                return delegate != null && TextUtils.equals(delegate.mPackageName, packageName);
+                return mDelegateAndOwnerUid == uid
+                        && TextUtils.equals(mDelegatePackage, packageName);
             }
         }
 
@@ -327,8 +298,7 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         @Override
         public boolean isDelegateAndOwnerUid(int uid) {
             synchronized (mLock) {
-                return mShellPermissionDelegates.indexOfKey(uid) >= 0
-                        || mOwnerUids.indexOfValue(uid) >= 0;
+                return uid == mDelegateAndOwnerUid;
             }
         }
 
@@ -347,17 +317,9 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
             boolean hasOverridePermissionStates;
 
             synchronized (mLock) {
-                useShellDelegate = false;
-                if (!SHELL_PKG.equals(packageName)) {
-                    for (int i = 0; i < mShellPermissionDelegates.size(); i++) {
-                        ShellDelegate delegate = mShellPermissionDelegates.valueAt(i);
-                        if (TextUtils.equals(delegate.mPackageName, packageName)
-                                && isDelegatePermission(delegate, permissionName)) {
-                            useShellDelegate = true;
-                            break;
-                        }
-                    }
-                }
+                useShellDelegate = !SHELL_PKG.equals(packageName)
+                        && TextUtils.equals(mDelegatePackage, packageName)
+                        && isDelegatePermission(permissionName);
                 hasOverridePermissionStates = mOverridePermissionStates != null;
             }
 
@@ -394,8 +356,12 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         public int checkUidPermission(int uid, @NonNull String permissionName,
                 @NonNull String persistentDeviceId,
                 @NonNull TriFunction<Integer, String, String, Integer> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegateForPermission(uid, permissionName);
+            boolean useShellDelegate;
+
             synchronized (mLock) {
+                useShellDelegate = uid != Process.SHELL_UID && uid == mDelegateAndOwnerUid
+                        && isDelegatePermission(permissionName);
+
                 if (!useShellDelegate && mOverridePermissionStates != null) {
                     Map<String, Integer> permissionGrants = mOverridePermissionStates.get(uid);
                     if (permissionGrants != null && permissionGrants.containsKey(permissionName)) {
@@ -421,7 +387,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @Nullable String attributionTag, int virtualDeviceId, boolean raw,
                 @NonNull HexFunction<Integer, Integer, String, String, Integer, Boolean, Integer>
                         superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(uid, code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = uid == mDelegateAndOwnerUid && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(uid),
@@ -439,7 +409,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         @Override
         public int checkAudioOperation(int code, int usage, int uid, @Nullable String packageName,
                 @NonNull QuadFunction<Integer, Integer, Integer, String, Integer> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(uid, code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = uid == mDelegateAndOwnerUid && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(uid),
@@ -460,7 +434,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @Nullable String message, boolean shouldCollectMessage, int notedCount,
                 @NonNull NonaFunction<Integer, Integer, String, String, Integer, Boolean, String,
                                         Boolean, Integer, SyncNotedAppOp> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(uid, code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = uid == mDelegateAndOwnerUid && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(uid),
@@ -483,21 +461,12 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @Nullable String message, boolean shouldCollectMessage, boolean skiProxyOperation,
                 @NonNull HexFunction<Integer, AttributionSource, Boolean, String, Boolean,
                         Boolean, SyncNotedAppOp> superImpl) {
-            boolean isDelegateOp = false;
-            boolean nextIsDelegate = false;
-            int nextUid = -1;
-            int uid = attributionSource.getUid();
+            boolean isDelegateOp;
+            int delegateAndOwnerUid;
 
             synchronized (mLock) {
-                ShellDelegate delegate = mShellPermissionDelegates.get(uid);
-                isDelegateOp = delegate != null && isDelegateOp(delegate, code);
-                if (isDelegateOp) {
-                    AttributionSource next = attributionSource.getNext();
-                    if (next != null) {
-                        nextUid = next.getUid();
-                        nextIsDelegate = mShellPermissionDelegates.indexOfKey(nextUid) >= 0;
-                    }
-                }
+                isDelegateOp = isDelegateOp(code);
+                delegateAndOwnerUid = mDelegateAndOwnerUid;
             }
 
             if (!isDelegateOp) {
@@ -506,24 +475,20 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
             }
 
             final int shellUid = UserHandle.getUid(
-                    UserHandle.getUserId(uid), Process.SHELL_UID);
+                    UserHandle.getUserId(attributionSource.getUid()), Process.SHELL_UID);
             AttributionSource next = attributionSource.getNext();
-
-            if (nextIsDelegate && next != null) {
-                int nextShellUid = UserHandle.getUid(
-                        UserHandle.getUserId(nextUid), Process.SHELL_UID);
-                next = new AttributionSource(nextShellUid, Process.INVALID_PID,
-                        SHELL_PKG, next.getAttributionTag(), next.getToken(),
-                        /*renouncedPermissions*/ null,
+            if (next != null && next.getUid() == delegateAndOwnerUid) {
+                next = new AttributionSource(shellUid, Process.INVALID_PID, SHELL_PKG,
+                        next.getAttributionTag(), next.getToken(), /*renouncedPermissions*/ null,
                         next.getDeviceId(), next.getNext());
                 attributionSource = new AttributionSource(attributionSource, next);
             }
-            // For the current attribution source, it must be the delegate.
-            attributionSource = new AttributionSource(shellUid, Process.INVALID_PID, SHELL_PKG,
-                    attributionSource.getAttributionTag(),
-                    attributionSource.getToken(), /*renouncedPermissions*/ null,
-                    attributionSource.getDeviceId(), attributionSource.getNext());
-
+            if (attributionSource.getUid() == delegateAndOwnerUid) {
+                attributionSource = new AttributionSource(shellUid, Process.INVALID_PID, SHELL_PKG,
+                        attributionSource.getAttributionTag(),
+                        attributionSource.getToken(), /*renouncedPermissions*/ null,
+                        attributionSource.getDeviceId(), attributionSource.getNext());
+            }
             final long identity = Binder.clearCallingIdentity();
             try {
                 return superImpl.apply(code, attributionSource, shouldCollectAsyncNotedOp, message,
@@ -541,7 +506,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @AttributionFlags int attributionFlags, int attributionChainId,
                 @NonNull DodecFunction<IBinder, Integer, Integer, String, String, Integer, Boolean,
                         Boolean, String, Boolean, Integer, Integer, SyncNotedAppOp> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(uid, code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = uid == mDelegateAndOwnerUid && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(uid),
@@ -570,7 +539,12 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @NonNull UndecFunction<IBinder, Integer, AttributionSource, Boolean,
                         Boolean, String, Boolean, Boolean, Integer, Integer, Integer,
                         SyncNotedAppOp> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(attributionSource.getUid(), code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = attributionSource.getUid() == mDelegateAndOwnerUid
+                        && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(
@@ -599,7 +573,12 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                 @NonNull AttributionSource attributionSource, boolean skipProxyOperation,
                 @NonNull QuadFunction<IBinder, Integer, AttributionSource, Boolean,
                         Void> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(attributionSource.getUid(), code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = attributionSource.getUid() == mDelegateAndOwnerUid
+                        && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid = UserHandle.getUid(UserHandle.getUserId(
@@ -624,7 +603,11 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
         public void finishOperation(IBinder clientId, int code, int uid, String packageName,
                 String attributionTag, int virtualDeviceId, @NonNull HexConsumer<IBinder, Integer,
                                         Integer, String, String, Integer> superImpl) {
-            boolean useShellDelegate = shouldUseShellDelegate(uid, code);
+            boolean useShellDelegate;
+
+            synchronized (mLock) {
+                useShellDelegate = uid == mDelegateAndOwnerUid && isDelegateOp(code);
+            }
 
             if (useShellDelegate) {
                 final int shellUid =
@@ -642,31 +625,15 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
                     virtualDeviceId);
         }
 
-        private boolean shouldUseShellDelegate(int uid, int code) {
-            synchronized (mLock) {
-                ShellDelegate delegate = mShellPermissionDelegates.get(uid);
-                return delegate != null && isDelegateOp(delegate, code);
-            }
-        }
-
-        private boolean shouldUseShellDelegateForPermission(int uid, String permissionName) {
-            synchronized (mLock) {
-                ShellDelegate delegate = mShellPermissionDelegates.get(uid);
-                return UserHandle.getAppId(uid) != Process.SHELL_UID
-                        && delegate != null
-                        && isDelegatePermission(delegate, permissionName);
-            }
-        }
-
-        private boolean isDelegatePermission(@NonNull ShellDelegate delegate,
-                @NonNull String permission) {
+        private boolean isDelegatePermission(@NonNull String permission) {
             // null permissions means all permissions are delegated
-            return delegate.mAllPermissions
-                    || ArrayUtils.contains(delegate.mPermissions, permission);
+            return mDelegateAndOwnerUid != INVALID_UID
+                    && (mDelegateAllPermissions
+                    || ArrayUtils.contains(mDelegatePermissions, permission));
         }
 
-        private boolean isDelegateOp(@NonNull ShellDelegate delegate, int code) {
-            if (delegate.mAllPermissions) {
+        private boolean isDelegateOp(int code) {
+            if (mDelegateAllPermissions) {
                 return true;
             }
             // no permission for the op means the op is targeted
@@ -674,9 +641,7 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
             if (permission == null) {
                 return true;
             }
-            return isDelegatePermission(delegate, permission);
+            return isDelegatePermission(permission);
         }
-
-
     }
 }
