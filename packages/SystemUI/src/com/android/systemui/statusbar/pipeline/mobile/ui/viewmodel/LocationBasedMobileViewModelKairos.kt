@@ -19,11 +19,9 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel
 import android.graphics.Color
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
-import com.android.systemui.kairos.map
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.ui.VerboseMobileViewLogger
-import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
 
 /**
  * A view model for an individual mobile icon that embeds the notion of a [StatusBarLocation]. This
@@ -100,15 +98,6 @@ class ShadeCarrierGroupMobileIconViewModelKairos(
     override val isVisible: State<Boolean> =
         combine(super.isVisible, isSingleCarrier) { isVisible, isSingleCarrier ->
             !isSingleCarrier && isVisible
-        }
-
-    override val contentDescription: State<MobileContentDescription?> =
-        super.contentDescription.map { desc ->
-            if (desc is MobileContentDescription.Cellular) {
-                MobileContentDescription.CellularSignalOnly(desc.levelDescriptionRes)
-            } else {
-                desc
-            }
         }
 }
 

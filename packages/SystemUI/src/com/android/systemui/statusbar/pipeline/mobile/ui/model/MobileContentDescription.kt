@@ -40,10 +40,4 @@ sealed interface MobileContentDescription {
         override fun loadContentDescription(context: Context): String =
             context.getString(this.resId)
     }
-
-    data class CellularSignalOnly(@StringRes val levelDescriptionRes: Int) :
-        MobileContentDescription {
-        override fun loadContentDescription(context: Context): String =
-            context.getString(levelDescriptionRes)
-    }
 }

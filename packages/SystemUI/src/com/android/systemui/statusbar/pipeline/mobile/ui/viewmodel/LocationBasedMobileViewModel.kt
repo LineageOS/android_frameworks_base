@@ -20,13 +20,10 @@ import android.graphics.Color
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIconInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.VerboseMobileViewLogger
-import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -55,11 +52,18 @@ abstract class LocationBasedMobileViewModel(
         ): LocationBasedMobileViewModel =
             when (location) {
                 StatusBarLocation.HOME ->
-                    HomeMobileIconViewModel(commonImpl, verboseMobileViewLogger)
+                    HomeMobileIconViewModel(
+                        commonImpl,
+                        verboseMobileViewLogger,
+                    )
                 StatusBarLocation.KEYGUARD -> KeyguardMobileIconViewModel(commonImpl)
                 StatusBarLocation.QS -> QsMobileIconViewModel(commonImpl)
                 StatusBarLocation.SHADE_CARRIER_GROUP ->
-                    ShadeCarrierGroupMobileIconViewModel(commonImpl, interactor, scope)
+                    ShadeCarrierGroupMobileIconViewModel(
+                        commonImpl,
+                        interactor,
+                        scope,
+                    )
             }
     }
 }
@@ -75,7 +79,9 @@ class HomeMobileIconViewModel(
         verboseMobileViewLogger,
     )
 
-class QsMobileIconViewModel(commonImpl: MobileIconViewModelCommon) :
+class QsMobileIconViewModel(
+    commonImpl: MobileIconViewModelCommon,
+) :
     MobileIconViewModelCommon,
     LocationBasedMobileViewModel(
         commonImpl,
@@ -104,18 +110,11 @@ class ShadeCarrierGroupMobileIconViewModel(
                 if (isSingleCarrier) false else isVisible
             }
             .stateIn(scope, SharingStarted.WhileSubscribed(), super.isVisible.value)
-
-    override val contentDescription: Flow<MobileContentDescription?> =
-        super.contentDescription.map { desc ->
-            if (desc is MobileContentDescription.Cellular) {
-                MobileContentDescription.CellularSignalOnly(desc.levelDescriptionRes)
-            } else {
-                desc
-            }
-        }
 }
 
-class KeyguardMobileIconViewModel(commonImpl: MobileIconViewModelCommon) :
+class KeyguardMobileIconViewModel(
+    commonImpl: MobileIconViewModelCommon,
+) :
     MobileIconViewModelCommon,
     LocationBasedMobileViewModel(
         commonImpl,
