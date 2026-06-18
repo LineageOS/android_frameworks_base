@@ -33,6 +33,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.recordissue.IssueRecordingState.Companion.TAG_TITLE_DELIMITER
 import com.android.systemui.settings.UserContextProvider
+import com.android.systemui.util.settings.SecureSettings
 import com.android.traceur.FileSender
 import com.android.traceur.MessageConstants
 import com.android.traceur.MessageConstants.TRACING_APP_ACTIVITY
@@ -45,7 +46,11 @@ private const val TAG = "TraceurConnection"
 private const val SHELL_PACKAGE = "com.android.shell"
 
 class TraceurConnection
-private constructor(userContextProvider: UserContextProvider, private val bgLooper: Looper) :
+private constructor(
+    userContextProvider: UserContextProvider,
+    private val secureSettings: SecureSettings,
+    private val bgLooper: Looper
+) :
     UserAwareConnection(
         userContextProvider,
         Intent().setClassName(TRACING_APP_PACKAGE_NAME, TRACING_APP_ACTIVITY),
@@ -56,9 +61,10 @@ private constructor(userContextProvider: UserContextProvider, private val bgLoop
     @Inject
     constructor(
         private val userContextProvider: UserContextProvider,
+        private val secureSettings: SecureSettings,
         @Background private val bgLooper: Looper,
     ) {
-        fun create() = TraceurConnection(userContextProvider, bgLooper)
+        fun create() = TraceurConnection(userContextProvider, secureSettings, bgLooper)
     }
 
     val onBound: MutableList<Runnable> = CopyOnWriteArrayList(mutableListOf())
@@ -81,7 +87,14 @@ private constructor(userContextProvider: UserContextProvider, private val bgLoop
     @WorkerThread
     fun shareTraces(screenRecordingUris: List<Uri>) {
         val replyHandler =
-            Messenger(ShareFilesHandler(screenRecordingUris, userContextProvider, bgLooper))
+            Messenger(
+                ShareFilesHandler(
+                    screenRecordingUris,
+                    userContextProvider,
+                    secureSettings,
+                    bgLooper
+                )
+            )
         sendMessage(MessageConstants.SHARE_WHAT, replyTo = replyHandler)
     }
 
@@ -107,6 +120,7 @@ private constructor(userContextProvider: UserContextProvider, private val bgLoop
 private class ShareFilesHandler(
     private val screenRecordingUris: List<Uri>,
     private val userContextProvider: UserContextProvider,
+    private val secureSettings: SecureSettings,
     looper: Looper,
 ) : Handler(looper) {
 
@@ -121,6 +135,7 @@ private class ShareFilesHandler(
         }
     }
 
+    @WorkerThread
     private fun shareTraces(perfetto: Uri?, winscope: Uri?) {
         val uris: ArrayList<Uri> =
             ArrayList<Uri>().apply {
@@ -142,8 +157,7 @@ private class ShareFilesHandler(
         }
 
         var handlerApp =
-            Settings.Secure.getString(
-                context.contentResolver,
+            secureSettings.getString(
                 Settings.Secure.CUSTOM_BUGREPORT_HANDLER_APP,
             )
         if (handlerApp.isNullOrEmpty()) {
@@ -158,6 +172,19 @@ private class ShareFilesHandler(
             if (matches.isNotEmpty()) {
                 fileSharingIntent.setPackage(handlerApp)
             }
+
+            uris.forEach { uri ->
+                try {
+                    context.grantUriPermission(
+                        handlerApp,
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to grant URI permission for $uri to $handlerApp", e)
+                }
+            }
+            fileSharingIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
         context.startActivity(fileSharingIntent)
