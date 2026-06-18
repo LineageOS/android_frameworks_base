@@ -16,23 +16,13 @@
 package com.android.systemui.agenticon.data.repository
 
 import android.agenticon.AgentTaskEvent
-import android.agenticon.AgentTaskOutcome
 import android.agenticon.AgentTaskState
 import android.agenticon.AgentTaskUpdate
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
-import com.android.internal.statusbar.IAgentTaskCallback
 import com.android.systemui.res.R
-
-fun createFakeAgentTaskCallback(): IAgentTaskCallback {
-    return object : IAgentTaskCallback.Stub() {
-        override fun onResult(outcome: AgentTaskOutcome?) {}
-
-        override fun onError(message: String?) {}
-    }
-}
 
 fun createPendingIntent(context: Context, intent: Intent = Intent()): PendingIntent {
     return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)

@@ -25,9 +25,9 @@ import com.android.systemui.agenticon.shared.StatusBarAgentIcon
 import com.android.systemui.agenticon.shared.model.AgentDefaultStateModel
 import com.android.systemui.agenticon.shared.model.AgentIconStl
 import com.android.systemui.agenticon.shared.model.AgentTaskEventModel
-import com.android.systemui.agenticon.shared.model.AgentTaskOutcomeModel
 import com.android.systemui.agenticon.shared.model.AgentTaskStateModel
 import com.android.systemui.agenticon.shared.model.AgentTaskUpdateModel
+import com.android.systemui.agenticon.shared.model.SetAgentTaskResultModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
@@ -59,24 +59,60 @@ constructor(
     override fun setDefaultAgentState(newDefaultState: AgentDefaultStateModel?) {
         StatusBarAgentIcon.expectInNewMode()
 
+        val oldDefaultState = defaultState
         defaultState = newDefaultState
-        // TODO: b/515407627 - Use the defaultState correctly.
+
+        if (newDefaultState == null) {
+            // Without a default state, the agent UI isn't supported at all, so clear it.
+            clearAgentTask()
+            launchTransitionToScene(AgentIconStl.Scenes.Gone)
+        } else if (oldDefaultState == null) {
+            // The agent newly supports the agent UI; show the default state.
+            setIconToDefaultState()
+        } else if (oldDefaultState.packageName != newDefaultState.packageName) {
+            // The current agent app has changed; clear any old on-demand tasks.
+            clearAgentTask()
+            setIconToDefaultState()
+        } else {
+            // The agent app itself hasn't changed, but the default state has. Show the default if:
+            // 1. We're showing nothing
+            // 2. We're showing the default state and need to update to the new one
+            if (
+                agentIconRepository.stlState.currentScene == AgentIconStl.Scenes.Gone ||
+                    iconSceneRepository.isShowingDefaultState
+            ) {
+                setIconToDefaultState()
+            }
+        }
     }
 
-    override fun setAgentTask(request: AgentTaskUpdateModel): AgentTaskOutcomeModel {
+    override fun setAgentTask(request: AgentTaskUpdateModel): SetAgentTaskResultModel {
         StatusBarAgentIcon.expectInNewMode()
+
+        if (defaultState == null) {
+            return SetAgentTaskResultModel.Error(
+                "No default state was provided in manifest; " +
+                    "see `StatusBarManager.ACTION_AGENT_TASK_MAIN`."
+            )
+        }
+
+        // TODO: b/515407627 - Support API that lets apps go back to the default icon if they
+        // provide a null update.
 
         // TODO: b/515409127 - If the state is only shown after a whisper is hidden, delay sending
         // `stateChanged` until the whisper hides.
-        val stateChanged = processState(request.state)
+        val stateChanged = processTaskState(request.state)
         // TODO: b/514311839 - The event may not always be shown if Headline is showing a
         // privacy-sensitive event, in which case `eventShown` should be false.
-        val eventShown = processEvent(request.event)
+        val eventShown = processTaskEvent(request.event)
 
-        return AgentTaskOutcomeModel(wasStateChanged = stateChanged, wasEventShown = eventShown)
+        return SetAgentTaskResultModel.Outcome(
+            wasStateChanged = stateChanged,
+            wasEventShown = eventShown,
+        )
     }
 
-    private fun processEvent(event: AgentTaskEventModel?): Boolean {
+    private fun processTaskEvent(event: AgentTaskEventModel?): Boolean {
         if (event == null) return false
         whisperSceneRepository.text = event.text
         whisperSceneRepository.background = event.background
@@ -102,15 +138,32 @@ constructor(
         return true
     }
 
-    private fun processState(state: AgentTaskStateModel?): Boolean {
+    private fun processTaskState(state: AgentTaskStateModel?): Boolean {
         if (state == null) return false
         iconSceneRepository.icon = state.icon
         iconSceneRepository.clickIntent = state.clickAction
+        iconSceneRepository.isShowingDefaultState = false
+        transitionToIconIfNoWhisper()
+        return true
+    }
 
+    private fun setIconToDefaultState() {
+        val currentDefaultState =
+            defaultState
+                ?: throw IllegalStateException(
+                    "#setIconToDefaultState invoked when default state is null"
+                )
+
+        iconSceneRepository.icon = currentDefaultState.icon
+        iconSceneRepository.clickIntent = currentDefaultState.clickAction
+        iconSceneRepository.isShowingDefaultState = true
+        transitionToIconIfNoWhisper()
+    }
+
+    private fun transitionToIconIfNoWhisper() {
         if (whisperTimeoutJob == null) {
             launchTransitionToScene(AgentIconStl.Scenes.Icon)
         }
-        return true
     }
 
     private suspend fun transitionToScene(scene: SceneKey) {
@@ -125,13 +178,22 @@ constructor(
     }
 
     override fun clearAgentTask() {
-        iconSceneRepository.icon = null
-        iconSceneRepository.clickIntent = null
+        clearTaskWhisper()
+
+        if (defaultState != null) {
+            setIconToDefaultState()
+        } else {
+            iconSceneRepository.icon = null
+            iconSceneRepository.clickIntent = null
+            launchTransitionToScene(AgentIconStl.Scenes.Gone)
+        }
+    }
+
+    private fun clearTaskWhisper() {
         whisperSceneRepository.text = null
         whisperSceneRepository.background = null
         whisperSceneRepository.clickIntent = null
         whisperTimeoutJob?.cancel()
         whisperTimeoutJob = null
-        launchTransitionToScene(AgentIconStl.Scenes.Gone)
     }
 }
