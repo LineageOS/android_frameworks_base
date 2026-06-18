@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Төхөөрөмжийг баруун тал руугаа зөөнө үү"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Камер луугаа аль болох эгц харна уу"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Таны царай харагдахгүй байна. Утсаа нүднийхээ түвшинд барина уу."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Таны нүүр харагдахгүй байна. Төхөөрөмжөө нүднийхээ түвшинд барина уу."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Хэт их хөдөлгөөнтэй байна. Утсаа хөдөлгөөнгүй барина уу."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Хэт хөдөлж байна. Тогтвортой барина уу."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Нүүрээ дахин бүртгүүлнэ үү."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"Буцаах"</string>
     <string name="redo" msgid="7231448494008532233">"Дахин хийх"</string>
     <string name="autofill" msgid="511224882647795296">"Автоматaaр бөглөх хэсэг"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Текст сонгох"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Толь бичигт нэмэх"</string>
     <string name="deleteText" msgid="4200807474529938112">"Устгах"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Таны файлд хандах эрхтэй аппууд"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Бүгдийг харах"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Үргэлжлүүлэх"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Та одоо Тохиргооноос аппын түгжээг олон аппад нэгэн зэрэг нэмэх боломжтой"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"Аппын түгжээг хүссэн үедээ хурдан нэмж, удирдаарай. Нэмэлт аюулгүй байдлын үүднээс зөвхөн биометр шаардаж аппууддаа хандах эрхийг хязгаарлах боломжтой."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Ажлын аппыг үргэлжлүүлэх үү?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Үргэлжлүүлэх"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Яаралтай тусламж"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Бусад руу дамжуулах"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"чирэх боломжтой хуваагч"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Гэрэлтүүлгийг давуу эрхтэй аппаас хянаж байгаа тул тохируулах боломжгүй"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Энэ дэлгэц дээр гэрэлтүүлгийг тохируулах боломжгүй"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Нислэгийн горимын синк"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Нислэгийн горим"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Нислэгийн горим одоо таны утас, цаган дээр синк хийнэ.\n\nГоримын синк хийх сонголтуудыг цаг, утасныхаа тохиргоон дээр удирдана уу."</string>

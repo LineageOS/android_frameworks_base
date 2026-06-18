@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"ਡੀਵਾਈਸ ਨੂੰ ਆਪਣੇ ਸੱਜੇ ਪਾਸੇ ਲਿਜਾਓ"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"ਸਿੱਧਾ ਆਪਣੇ ਕੈਮਰੇ ਵੱਲ ਦੇਖੋ"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"ਤੁਹਾਡਾ ਚਿਹਰਾ ਨਹੀਂ ਦਿਖ ਰਿਹਾ। ਆਪਣੇ ਫ਼ੋਨ ਨੂੰ ਅੱਖਾਂ ਦੀ ਸੇਧ ਵਿੱਚ ਰੱਖੋ।"</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"ਤੁਹਾਡਾ ਚਿਹਰਾ ਨਹੀਂ ਦਿਸ ਰਿਹਾ। ਆਪਣੇ ਡੀਵਾਈਸ ਨੂੰ ਅੱਖਾਂ ਦੀ ਸੀਧ ਵਿੱਚ ਰੱਖੋ।"</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"ਬਹੁਤ ਜ਼ਿਆਦਾ ਹਿਲਜੁਲ। ਫ਼ੋਨ ਨੂੰ ਸਥਿਰ ਰੱਖੋ।"</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"ਬਹੁਤ ਜ਼ਿਆਦਾ ਹਿਲਜੁਲ। ਡੀਵਾਈਸ ਨੂੰ ਸਥਿਰ ਰੱਖੋ।"</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਚਿਹਰਾ ਦੁਬਾਰਾ ਦਰਜ ਕਰੋ।"</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"ਅਣਕੀਤਾ ਕਰੋ"</string>
     <string name="redo" msgid="7231448494008532233">"ਮੁੜ-ਓਹੀ ਕਰੋ"</string>
     <string name="autofill" msgid="511224882647795296">"ਆਟੋਫਿਲ"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"ਟੈਕਸਟ ਚੋਣ"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"ਸ਼ਬਦਕੋਸ਼ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ"</string>
     <string name="deleteText" msgid="4200807474529938112">"ਮਿਟਾਓ"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"ਤੁਹਾਡੀਆਂ ਫ਼ਾਈਲਾਂ ਤੱਕ ਪਹੁੰਚ ਵਾਲੀਆਂ ਐਪਾਂ"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"ਸਭ ਦੇਖੋ"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"ਜਾਰੀ ਰੱਖੋ"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"ਤੁਸੀਂ ਹੁਣ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਇੱਕ ਵਾਰ ਵਿੱਚ ਕਈ ਐਪਾਂ ਵਿੱਚ ਐਪ ਲਾਕ ਸ਼ਾਮਲ ਕਰ ਸਕਦੇ ਹੋ"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"ਕਿਸੇ ਵੀ ਵੇਲੇ ਐਪ ਲਾਕ ਨੂੰ ਤੇਜ਼ੀ ਨਾਲ ਸ਼ਾਮਲ ਕਰੋ ਅਤੇ ਉਸਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ। ਵਾਧੂ ਸੁਰੱਖਿਆ ਲਈ, ਤੁਸੀਂ ਸਿਰਫ਼ ਬਾਇਓਮੈਟ੍ਰਿਕ ਦੀ ਲੋੜ ਪਾ ਕੇ ਵੀ ਆਪਣੀਆਂ ਐਪਾਂ ਤੱਕ ਪਹੁੰਚ ਨੂੰ ਸੀਮਤ ਕਰ ਸਕਦੇ ਹੋ।"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"ਕੰਮ ਸੰਬੰਧੀ ਐਪਾਂ ਤੋਂ ਰੋਕ ਹਟਾਈਏ?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"ਰੋਕ ਹਟਾਓ"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"ਐਮਰਜੈਂਸੀ"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"ਹੋਰ ਡੀਵਾਈਸਾਂ \'ਤੇ ਕਾਸਟ ਕਰੋ"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"ਘਸੀਟਣਯੋਗ ਵਿਭਾਜਕ"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"ਚਮਕ ਨੂੰ ਵਿਵਸਥਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ ਕਿਉਂਕਿ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਹੀ ਐਪ ਇਸਨੂੰ ਕੰਟਰੋਲ ਕਰ ਰਹੀ ਹੈ"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"ਇਸ ਡਿਸਪਲੇ \'ਤੇ ਚਮਕ ਨੂੰ ਵਿਵਸਥਿਤ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ ਸਿੰਕ"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"ਹਵਾਈ-ਜਹਾਜ਼ ਮੋਡ ਹੁਣ ਤੁਹਾਡੇ ਫ਼ੋਨ ਅਤੇ ਘੜੀ ਵਿਚਾਲੇ ਸਿੰਕ ਹੋਵੇਗਾ।\n\nਆਪਣੀ ਘੜੀ ਅਤੇ ਫ਼ੋਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ \'ਤੇ ਮੋਡ ਸਿੰਕ ਤਰਜੀਹਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ।"</string>

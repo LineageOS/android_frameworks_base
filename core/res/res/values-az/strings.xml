@@ -813,7 +813,8 @@
     <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Cihazı sağa hərəkət etdirin"</string>
     <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Birbaşa kameraya baxın"</string>
     <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Üzünüz görünmür. Telefonunuzu göz səviyyəsində saxlayın."</string>
-    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Üzünüz görünmür. Cihazı göz səviyyəsində tutun."</string>
+    <!-- no translation found for face_acquired_not_detected (5989469565899363607) -->
+    <skip />
     <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Cihaz stabil deyil. Telefonu tərpətməyin."</string>
     <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Cihaz sabit deyil. Cihazı sabit saxlayın."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Üzünüzü yenidən qeydiyyatdan keçirin."</string>
@@ -1304,6 +1305,8 @@
     <string name="undo" msgid="3175318090002654673">"Ləğv edin"</string>
     <string name="redo" msgid="7231448494008532233">"Yenidən edin"</string>
     <string name="autofill" msgid="511224882647795296">"Avtodoldurma"</string>
+    <!-- no translation found for look_up (8408830447823037446) -->
+    <skip />
     <string name="textSelectionCABTitle" msgid="5151441579532476940">"Mətn seçimi"</string>
     <string name="addToDictionary" msgid="8041821113480950096">"Lüğətə əlavə edin"</string>
     <string name="deleteText" msgid="4200807474529938112">"Sil"</string>
@@ -2208,10 +2211,8 @@
     <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Fayllarınıza girişi olan tətbiqlər"</string>
     <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Hamısına baxın"</string>
     <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Davam edin"</string>
-    <!-- no translation found for app_lock_settings_promo_dialog_title (2363440691857077039) -->
-    <skip />
-    <!-- no translation found for app_lock_settings_promo_dialog_description (2829173013294413721) -->
-    <skip />
+    <string name="app_lock_settings_promo_dialog_title" msgid="2363440691857077039">"Artıq Ayarlarda eyni anda bir neçə tətbiqə tətbiq kilidi əlavə edə bilərsiniz"</string>
+    <string name="app_lock_settings_promo_dialog_description" msgid="2829173013294413721">"İstənilən vaxt tətbiq kilidi əlavə edin və onu idarə edin. Əlavə təhlükəsizlik üçün yalnız biometrik məlumatlar tələb etməklə tətbiqlərə girişi məhdudlaşdıra bilərsiniz."</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"İş tətbiqi üzrə pauza bitsin?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Pauzanı bitirin"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Fövqəladə hal"</string>
@@ -2746,8 +2747,7 @@
     <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Başqalarına yayımlayın"</string>
     <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sürüşdürüləbilən ayırıcı"</string>
     <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Yuxarıdakı tətbiq tərəfindən idarə olunduğu üçün parlaqlığı tənzimləmək mümkün deyil"</string>
-    <!-- no translation found for brightness_unsupported_for_connected_display (6649035893449926822) -->
-    <skip />
+    <string name="brightness_unsupported_for_connected_display" msgid="6649035893449926822">"Bu displeydə parlaqlığı tənzimləmək olmur"</string>
     <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Təyyarə rejimi sinxronlaşdırması"</string>
     <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Təyyarə rejimi"</string>
     <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Təyyarə rejimi artıq telefon və saat arasında sinxronlaşdırılacaq.\n\nSaat və telefon ayarlarında rejim sinxronlaşdırma tərcihlərini idarə edin."</string>
