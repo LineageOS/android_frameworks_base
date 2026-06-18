@@ -157,7 +157,7 @@ public class RavenwoodImplUtils {
             }
         } catch (Throwable th) {
             var msg = "Exception detected while running dump: " + th.getMessage();
-            Log.w(TAG, msg, th);
+            Log.e(TAG, msg, th);
             RavenwoodErrorHandler.onWarningDetected(msg);
         }
         return bst.toString();

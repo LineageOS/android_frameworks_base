@@ -23,6 +23,7 @@ import android.os.MessageQueue_ravenwood;
 import com.android.internal.annotations.GuardedBy;
 
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.WeakHashMap;
 
@@ -47,11 +48,15 @@ public final class RavenwoodMessageTracker {
             mMessagePosters = new WeakHashMap<>();
 
     /**
-     * Current Message being dispatched for each thread. Using a weak hash instead of a thread
+     * Current Messages being dispatched for each thread. Using a weak hash instead of a thread
      * local to allow other treads to peek into it.
+     *
+     * We use a list to support nested dispatches on the same thread. This is required
+     * because {@link android.os.TestLooperManager} executes messages by calling dispatchMessage
+     * from within its own handler (LooperHolder), which is already running as a dispatched message.
      */
-    @GuardedBy("mCurrentMessage")
-    private final WeakHashMap<Thread, Message> mCurrentMessage = new WeakHashMap<>();
+    @GuardedBy("mCurrentMessages")
+    private final WeakHashMap<Thread, ArrayList<Message>> mCurrentMessages = new WeakHashMap<>();
 
     /** Stop tracking {@code msg} */
     public void untrackMessage(@NonNull Message msg) {
@@ -74,34 +79,39 @@ public final class RavenwoodMessageTracker {
     }
 
     void onDispatchStarted(@NonNull Message msg) {
-        synchronized (mCurrentMessage) {
-            var cur = mCurrentMessage.get(Thread.currentThread());
-            if (cur != null) {
-                // Redirect to RavenwoodErrorHandler to enable deduplication, as this warning
-                // can flood the log if it occurs frequently.
-                RavenwoodErrorHandler.onWarningDetected(
-                        "onDispatchStarted: current thread is already handling a message");
-                return;
-            }
-            mCurrentMessage.put(Thread.currentThread(), msg);
+        synchronized (mCurrentMessages) {
+            var list = mCurrentMessages.computeIfAbsent(
+                    Thread.currentThread(), k -> new ArrayList<>());
+            list.add(msg);
         }
     }
 
     void onDispatchFinished(@NonNull Message msg) {
-        synchronized (mCurrentMessage) {
-            var cur = mCurrentMessage.get(Thread.currentThread());
-            if (cur != msg) {
+        synchronized (mCurrentMessages) {
+            var list = mCurrentMessages.get(Thread.currentThread());
+            if (list == null || list.isEmpty()) {
+                return;
+            }
+            var top = list.get(list.size() - 1);
+            if (top != msg) {
                 // If someone is directly calling Handler.dispatch, we may see nest calls.
                 return;
             }
-            mCurrentMessage.remove(Thread.currentThread());
+            list.remove(list.size() - 1);
+            if (list.isEmpty()) {
+                mCurrentMessages.remove(Thread.currentThread());
+            }
         }
     }
 
     @Nullable
     public Message getCurrentMessage() {
-        synchronized (mCurrentMessage) {
-            return mCurrentMessage.get(Thread.currentThread());
+        synchronized (mCurrentMessages) {
+            var list = mCurrentMessages.get(Thread.currentThread());
+            if (list == null || list.isEmpty()) {
+                return null;
+            }
+            return list.get(list.size() - 1);
         }
     }
 
