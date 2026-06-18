@@ -772,7 +772,7 @@ constructor(
         val displayLayout = displayController.getDisplayLayout(displayId)
         if (
             Flags.enableRectMaximizedWindows() &&
-                areTaskBoundsStableBounds(taskBounds, displayLayout)
+                areTaskBoundsStableBounds(displayId, taskBounds, displayLayout)
         ) {
             return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
         }

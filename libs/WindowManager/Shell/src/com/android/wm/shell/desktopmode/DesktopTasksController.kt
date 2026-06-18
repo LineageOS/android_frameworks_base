@@ -4741,14 +4741,16 @@ class DesktopTasksController(
             transition = transition,
             targetDisplayId = task.displayId,
             requestedTaskBounds =
-                displayController.getDisplayLayout(task.displayId)?.let { displayLayout ->
-                    calculateRememberedBounds(
-                        userRepositories.getProfile(task.userId),
-                        task.componentNameForRememberedBounds,
-                        displayLayout,
-                        task,
-                    )
-                },
+                if (!userRepositories.getProfile(task.userId).isActiveTask(task.taskId))
+                    displayController.getDisplayLayout(task.displayId)?.let { displayLayout ->
+                        calculateRememberedBounds(
+                            userRepositories.getProfile(task.userId),
+                            task.componentNameForRememberedBounds,
+                            displayLayout,
+                            task,
+                        )
+                    }
+                else null,
             requestType = requestType,
             enterReason = EnterReason.TASK_LAUNCH,
             forceBringTaskToFront = true,
