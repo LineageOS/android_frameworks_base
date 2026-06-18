@@ -32,6 +32,9 @@
       "name": "FunctionalTestsDesktopMode-maximize-MaximizeAppWindowTest"
     },
     {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeNonResizableAppWindowTest"
+    },
+    {
       "name": "FunctionalTestsDesktopMode-maximize-MaximizeUnfocusedAppWindowTest"
     },
     {
@@ -642,6 +645,10 @@
     },
     {
       "name": "FunctionalTestsDesktopMode-maximize-MaximizeAppWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeNonResizableAppWindowTest",
       "keywords": ["desktop"]
     },
     {

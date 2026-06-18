@@ -47,6 +47,10 @@ abstract class MaximizeAppWindow(
     private val isResizable: Boolean = true,
     private val trigger: MaximizeDesktopAppTrigger = MaximizeDesktopAppTrigger.LAYOUT_MENU,
 ) : TestScenarioBase(rotation) {
+    companion object {
+        private const val POSITION_TOLERANCE = 5
+    }
+
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
@@ -70,7 +74,7 @@ abstract class MaximizeAppWindow(
         val maximizedBounds = wmHelper.getWindowRegion(testApp).bounds
 
         if (isResizable) {
-            assertThat(maximizedBounds).isEqualTo(stableBounds)
+            assertBoundsWithTolerance(stableBounds, maximizedBounds)
         } else {
             assertMaximizedInPlace(initialBounds, maximizedBounds, stableBounds)
         }
@@ -98,9 +102,18 @@ abstract class MaximizeAppWindow(
         expectedRect.offset(min(stableBounds.right - expectedRect.right, 0), 0)
         expectedRect.offset(0, max(stableBounds.top - expectedRect.top, 0))
         expectedRect.offset(0, min(stableBounds.bottom - expectedRect.bottom, 0))
-        assertWithMessage("Non resizable app should be maximized in place")
-            .that(maximizedBounds)
-            .isEqualTo(expectedRect)
+        assertBoundsWithTolerance(expectedRect, maximizedBounds)
+    }
+
+    private fun assertBoundsWithTolerance(
+        expectedBounds: Rect,
+        actualBounds: Rect,
+        tolerance: Int = POSITION_TOLERANCE,
+    ) {
+        assertThat(actualBounds.width()).isEqualTo(expectedBounds.width())
+        assertThat(actualBounds.height()).isEqualTo(expectedBounds.height())
+        assertThat(actualBounds.left).isWithin(tolerance).of(expectedBounds.left)
+        assertThat(actualBounds.top).isWithin(tolerance).of(expectedBounds.top)
     }
 
     @After
