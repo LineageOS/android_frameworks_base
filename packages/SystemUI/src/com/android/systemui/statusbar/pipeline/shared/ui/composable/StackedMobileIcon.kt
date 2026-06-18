@@ -298,7 +298,7 @@ private object StackedMobileIconDimensions {
     val ExclamationVerticalSpacing = 1.sp
     val ExclamationHorizontalOffset = 1.sp
 
-    // Dimensions dependant on the number of total bars
+    // Dimensions dependent on the number of total bars
     val IconWidthFiveBarsSp = 18.5.sp
     val IconWidthFourBarsSp = 16.sp
     val HorizontalPaddingFiveBarsSp = 1.5.sp
