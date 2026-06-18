@@ -23,6 +23,7 @@ import android.app.admin.policy.DateTime
 import android.app.admin.IDevicePolicyValueCallback
 import android.app.admin.PolicyValueTransport
 import android.app.admin.ResolvedDeviceWidePolicyCallback
+import android.app.admin.policy.DataLeakPrevention
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -181,6 +182,38 @@ class PolicySubscriptionTest {
         verify(mMockService).addResolvedDeviceWidePolicyCallback(
                 eq("com.example.test"),
                 eq("other_policy"),
+                any()
+        )
+    }
+
+    @Test
+    fun testDpmAddUserCallback_callsService() {
+        val policyIdentifier = DataLeakPrevention.UNIVERSAL_CLIPBOARD
+        val mockUserCallback = mock<android.app.admin.ResolvedPerUserPolicyCallback<Int>>()
+        mDpm.addResolvedPerUserPolicyCallback(policyIdentifier, Runnable::run, mockUserCallback)
+
+        val userId = mMockContext.userId
+        verify(mMockService).addResolvedPerUserPolicyCallback(
+                eq("com.example.test"),
+                eq(userId),
+                eq("UNIVERSAL_CLIPBOARD"),
+                any()
+        )
+    }
+
+    @Test
+    fun testDpmRemoveUserCallback_callsService() {
+        val policyIdentifier = DataLeakPrevention.UNIVERSAL_CLIPBOARD
+        val mockUserCallback = mock<android.app.admin.ResolvedPerUserPolicyCallback<Int>>()
+        mDpm.addResolvedPerUserPolicyCallback(policyIdentifier, Runnable::run, mockUserCallback)
+
+        mDpm.removeResolvedPerUserPolicyCallback(policyIdentifier, mockUserCallback)
+
+        val userId = mMockContext.userId
+        verify(mMockService).removeResolvedPerUserPolicyCallback(
+                eq("com.example.test"),
+                eq(userId),
+                eq("UNIVERSAL_CLIPBOARD"),
                 any()
         )
     }
