@@ -10826,13 +10826,13 @@ package android.app.usage {
 
 package android.app.voiceinteraction {
 
-  @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public final class VoiceInteractionManager {
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public boolean canReadScreenContext();
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") @NonNull public android.content.Intent createRequestReadScreenContextIntent();
-    method @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") @CheckResult public int getReadScreenContextRequestState();
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_GRANTED = 0; // 0x0
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_REQUESTABLE = 1; // 0x1
-    field @FlaggedApi("android.permission.flags.assist_settings_privacy_improvements_enabled") public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_UNREQUESTABLE = 2; // 0x2
+  public final class VoiceInteractionManager {
+    method public boolean canReadScreenContext();
+    method @NonNull public android.content.Intent createRequestReadScreenContextIntent();
+    method @CheckResult public int getReadScreenContextRequestState();
+    field public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_GRANTED = 0; // 0x0
+    field public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_REQUESTABLE = 1; // 0x1
+    field public static final int READ_SCREEN_CONTEXT_REQUEST_STATE_UNREQUESTABLE = 2; // 0x2
   }
 
 }

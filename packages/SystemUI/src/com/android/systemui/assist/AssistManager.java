@@ -456,11 +456,6 @@ public class AssistManager {
         intent.setComponent(assistComponent);
         intent.putExtras(args);
 
-        if (!android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()
-                && structureEnabled && AssistUtils.isDisclosureEnabled(context)) {
-            showDisclosure();
-        }
-
         try {
             final ActivityOptions opts = ActivityOptions.makeCustomAnimation(context,
                     R.anim.search_launch_enter, R.anim.search_launch_exit);

@@ -69,7 +69,6 @@ import android.util.ArrayMap;
 import android.util.Slog;
 import android.view.IWindowManager;
 
-import com.android.internal.app.AssistUtils;
 import com.android.internal.app.IVoiceInteractionSessionShowCallback;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.server.FgThread;
@@ -77,7 +76,6 @@ import com.android.server.LocalServices;
 import com.android.server.am.AssistDataRequester;
 import com.android.server.am.AssistDataRequester.AssistDataRequesterCallbacks;
 import com.android.server.power.LowPowerStandbyControllerInternal;
-import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.wm.ActivityAssistInfo;
 import com.android.server.wm.ActivityTaskManagerInternal;
@@ -384,13 +382,6 @@ final class VoiceInteractionSessionConnection implements ServiceConnection,
                             mCallingUid,
                             mSessionComponentName.getPackageName(),
                             attributionTag);
-                }
-                boolean needDisclosure = mAssistDataRequester.getPendingDataCount() > 0
-                        || mAssistDataRequester.getPendingScreenshotCount() > 0;
-                if (!android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()
-                        && needDisclosure && AssistUtils.shouldDisclose(mContext,
-                        mSessionComponentName)) {
-                    mHandler.post(mShowAssistDisclosureRunnable);
                 }
             }
             if (mSession != null) {
@@ -986,15 +977,4 @@ final class VoiceInteractionSessionConnection implements ServiceConnection,
         }
         mAssistDataRequester.dump(prefix, pw);
     }
-
-    private Runnable mShowAssistDisclosureRunnable = new Runnable() {
-        @Override
-        public void run() {
-            StatusBarManagerInternal statusBarInternal = LocalServices.getService(
-                    StatusBarManagerInternal.class);
-            if (statusBarInternal != null) {
-                statusBarInternal.showAssistDisclosure();
-            }
-        }
-    };
 }

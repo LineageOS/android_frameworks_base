@@ -21,8 +21,6 @@ import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -38,7 +36,6 @@ import java.util.Set;
  * {@link com.android.internal.app.IVoiceInteractionManagerService IVoiceInteractionManagerService}.
  */
 public class AssistUtils {
-
     private static final String TAG = "AssistUtils";
 
     /** bundle key: how was the assistant invoked? */
@@ -292,49 +289,5 @@ public class AssistUtils {
         } else {
             return null;
         }
-    }
-
-    public static boolean isPreinstalledAssistant(Context context, ComponentName assistant) {
-        if (assistant == null) {
-            return false;
-        }
-        ApplicationInfo applicationInfo;
-        try {
-            applicationInfo = context.getPackageManager().getApplicationInfo(
-                    assistant.getPackageName(), 0);
-        } catch (PackageManager.NameNotFoundException e) {
-            return false;
-        }
-        return applicationInfo.isSystemApp() || applicationInfo.isUpdatedSystemApp();
-    }
-
-    public static boolean isDisclosureEnabled(Context context) {
-        if (android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()) {
-            return false;
-        }
-        return Settings.Secure.getInt(context.getContentResolver(),
-                Settings.Secure.ASSIST_DISCLOSURE_ENABLED, 0) != 0;
-    }
-
-    /**
-     * @return if the disclosure animation should trigger for the given assistant.
-     *
-     * Third-party assistants will always need to disclose, while the user can configure this for
-     * pre-installed assistants.
-     */
-    public static boolean shouldDisclose(Context context, ComponentName assistant) {
-        if (android.permission.flags.Flags.assistSettingsPrivacyImprovementsEnabled()) {
-            return false;
-        }
-        if (!allowDisablingAssistDisclosure(context)) {
-            return true;
-        }
-
-        return isDisclosureEnabled(context) || !isPreinstalledAssistant(context, assistant);
-    }
-
-    public static boolean allowDisablingAssistDisclosure(Context context) {
-        return context.getResources().getBoolean(
-                com.android.internal.R.bool.config_allowDisablingAssistDisclosure);
     }
 }

@@ -3135,7 +3135,6 @@ public class AppOpsManager {
      */
     @SuppressLint("IntentName")
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ASSIST_SETTINGS_PRIVACY_IMPROVEMENTS_ENABLED)
     public static final String OPSTR_READ_SCREEN_CONTEXT = "android:read_screen_context";
 
     /**
