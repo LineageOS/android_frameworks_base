@@ -63,9 +63,6 @@ interface Expandable {
      */
     fun markWaitingToAnimateIn()
 
-    /** Resets any visibility overrides applied during animation setup. */
-    fun resetVisibilityOverrides()
-
     /**
      * Registers a [TransitionSource] with this coordinator. This should be called when the source
      * UI component becomes active (e.g., attached to window, composed, placed).
@@ -186,11 +183,6 @@ private class ExpandableImpl(
 
     override fun markWaitingToAnimateIn() {
         shouldBeInvisibleForAnimation = true
-    }
-
-    override fun resetVisibilityOverrides() {
-        shouldBeInvisibleForAnimation = false
-        shouldBePresentForAnimation = false
     }
 
     override fun addSource(source: TransitionSource) {

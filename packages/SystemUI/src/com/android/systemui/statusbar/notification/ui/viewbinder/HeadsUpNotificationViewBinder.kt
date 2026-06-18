@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.notification.ui.viewbinder
 
 import android.graphics.RectF
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
 import com.android.systemui.shade.domain.interactor.ShadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -77,8 +76,6 @@ constructor(
                                         /* isHeadsUp= */ false,
                                         statusBarChipBounds,
                                     )
-                                } else if (HeadlineHunAnimation.isEnabled) {
-                                    parentView.removeHeadsUpWithoutAnimation(row)
                                 }
                                 row.markHeadsUpSeen()
                             }
