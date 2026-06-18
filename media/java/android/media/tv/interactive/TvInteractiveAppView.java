@@ -1608,7 +1608,6 @@ public class TvInteractiveAppView extends ViewGroup {
          *                      view.
          * @param sourceBound the source bound of the video.
          * @param displayBound the display bound of the video.
-         * @hide
          */
         @Hide
         public void onSetVideoBounds(@NonNull String iAppServiceId, @NonNull Rect sourceBound,
@@ -1630,7 +1629,6 @@ public class TvInteractiveAppView extends ViewGroup {
          *
          * @param iAppServiceId The ID of the TV interactive app service bound to this view.
          * @param target the target video bounds.
-         * @hide
          */
         @Hide
         public void onRequestCurrentVideoBounds(

@@ -29,6 +29,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
+import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.media.PlaybackParams;
 import android.media.tv.AdBuffer;
@@ -113,6 +114,7 @@ public class TvInteractiveAppManagerService extends SystemService {
     private static final String ACTION_UNINSTALL_OPERATOR_APP = "uninstallOperatorApp";
     private static final String ACTION_REQUEST_OPERATOR_APP_PACKAGE_STATUS =
             "requestOperatorAppPackageStatus";
+    private static final String ACTION_REQUEST_OPERATOR_APP_ICON = "requestOperatorAppIcon";
     private static final String KEY_ACTION = "action";
     private static final String KEY_OPAPPINFO = "opAppInfo";
     private static final String KEY_METHOD = "method";
@@ -505,12 +507,39 @@ public class TvInteractiveAppManagerService extends SystemService {
         for (int i = 0; i < n; ++i) {
             try {
                 userState.mCallbacks.getBroadcastItem(i)
-                        .onOperatorAppPackageStatus(iAppServiceId, opAppInfo, status, extra);
+                        .onNotifyOperatorAppPackageStatus(iAppServiceId, opAppInfo, status, extra);
             } catch (RemoteException e) {
                 Slog.e(TAG, "failed to report operator app package status", e);
             }
         }
         userState.mCallbacks.finishBroadcast();
+    }
+
+    private void sendOperatorAppIconLocked(UserState userState, String iAppServiceId,
+            OperatorAppServiceInfo opAppInfo, Bitmap icon) {
+        if (DEBUG) {
+            Slog.d(TAG, "sendOperatorAppIcon(iAppServiceId=" + iAppServiceId + ")");
+        }
+        if (icon == null) {
+            Slog.w(TAG, "broadcastSendOperatorAppIcon: null icon");
+            return;
+        }
+        int n = userState.mCallbacks.beginBroadcast();
+        try {
+            Bitmap sharedIcon = icon.asShared();
+            for (int i = 0; i < n; ++i) {
+                try {
+                    userState.mCallbacks.getBroadcastItem(i)
+                            .onSendOperatorAppIcon(iAppServiceId, opAppInfo, sharedIcon);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "failed to report operator app icon", e);
+                }
+            }
+        } catch (IllegalStateException e) {
+            Slog.e(TAG, "Bitmap is not available", e);
+        } finally {
+            userState.mCallbacks.finishBroadcast();
+        }
     }
 
     private int getInteractiveAppUid(TvInteractiveAppServiceInfo info) {
@@ -3616,6 +3645,48 @@ public class TvInteractiveAppManagerService extends SystemService {
                 Binder.restoreCallingIdentity(identity);
             }
         }
+
+        @Override
+        public void requestOperatorAppIcon(String iAppServiceId,
+                OperatorAppServiceInfo opAppInfo, Bundle extra, int userId) {
+            final int resolvedUserId = resolveCallingUserId(Binder.getCallingPid(),
+                    Binder.getCallingUid(), userId, "requestOperatorAppIcon");
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    UserState userState = getOrCreateUserStateLocked(resolvedUserId);
+                    TvInteractiveAppState iAppState = userState.mIAppMap.get(iAppServiceId);
+                    if (iAppState == null) {
+                        Slogf.e(TAG, "failed to requestOperatorAppIcon"
+                                + " - unknown TIAS id " + iAppServiceId);
+                        return;
+                    }
+                    ComponentName componentName = iAppState.mInfo.getComponent();
+                    ServiceState serviceState = userState.mServiceStateMap.get(componentName);
+                    if (serviceState != null && serviceState.mService != null) {
+                        try {
+                            serviceState.mService.requestOperatorAppIcon(opAppInfo, extra);
+                        } catch (RemoteException e) {
+                            Slog.e(TAG, "error in requestOperatorAppIcon", e);
+                        }
+                    } else {
+                        if (serviceState == null) {
+                            serviceState = new ServiceState(
+                                    componentName, iAppServiceId, resolvedUserId);
+                            userState.mServiceStateMap.put(componentName, serviceState);
+                        }
+                        Bundle request = new Bundle();
+                        request.putString(KEY_ACTION, ACTION_REQUEST_OPERATOR_APP_ICON);
+                        request.putParcelable(KEY_OPAPPINFO, opAppInfo);
+                        request.putBundle(KEY_EXTRA, extra);
+                        serviceState.addPendingOperatorAppRequest(request);
+                        updateServiceConnectionLocked(componentName, resolvedUserId);
+                    }
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
     }
 
     @GuardedBy("mLock")
@@ -4282,6 +4353,9 @@ public class TvInteractiveAppManagerService extends SystemService {
                                 case ACTION_REQUEST_OPERATOR_APP_PACKAGE_STATUS ->
                                     serviceState.mService.requestOperatorAppPackageStatus(
                                             opAppInfo);
+                                case ACTION_REQUEST_OPERATOR_APP_ICON ->
+                                    serviceState.mService.requestOperatorAppIcon(
+                                            opAppInfo, request.getBundle(KEY_EXTRA));
                             }
                             it.remove();
                         } catch (RemoteException e) {
@@ -4450,7 +4524,7 @@ public class TvInteractiveAppManagerService extends SystemService {
         }
 
         @Override
-        public void onOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo, int status,
+        public void onNotifyOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo, int status,
                 Bundle extra) {
             final long identity = Binder.clearCallingIdentity();
             try {
@@ -4460,6 +4534,21 @@ public class TvInteractiveAppManagerService extends SystemService {
                     UserState userState = getUserStateLocked(mUserId);
                     notifyOperatorAppPackageStatusLocked(userState, iAppServiceId, opAppInfo,
                             status, extra);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+
+        @Override
+        public void onSendOperatorAppIcon(OperatorAppServiceInfo opAppInfo, Bitmap icon) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    ServiceState serviceState = getServiceStateLocked(mComponent, mUserId);
+                    String iAppServiceId = serviceState.mIAppServiceId;
+                    UserState userState = getUserStateLocked(mUserId);
+                    sendOperatorAppIconLocked(userState, iAppServiceId, opAppInfo, icon);
                 }
             } finally {
                 Binder.restoreCallingIdentity(identity);
