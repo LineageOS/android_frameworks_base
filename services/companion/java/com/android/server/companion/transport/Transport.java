@@ -23,7 +23,7 @@ import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PCC;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PING;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TASK_CONTINUITY;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TO_WEARABLE;
-import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING;
+import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_TRUST_PAIRING;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_CONTEXT_SYNC;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_METADATA_UPDATE;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PERMISSION_RESTORE;
@@ -389,8 +389,7 @@ public abstract class Transport {
             case MESSAGE_ONEWAY_TO_WEARABLE:
             case MESSAGE_ONEWAY_TASK_CONTINUITY:
             case MESSAGE_ONEWAY_CROSS_DEVICE_SYNC:
-            case MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION:
-            case MESSAGE_ONEWAY_TRUST_PAIRING: {
+            case MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION: {
                 callback(message, data);
                 break;
             }
@@ -418,6 +417,7 @@ public abstract class Transport {
                 }
                 break;
             }
+            case MESSAGE_REQUEST_TRUST_PAIRING:
             case MESSAGE_REQUEST_TRUSTED_DEVICE:
             case MESSAGE_REQUEST_CONTEXT_SYNC:
             case MESSAGE_REQUEST_REMOTE_AUTHENTICATION:
