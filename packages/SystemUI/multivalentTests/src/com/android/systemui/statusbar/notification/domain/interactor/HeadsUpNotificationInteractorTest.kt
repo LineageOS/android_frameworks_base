@@ -38,7 +38,7 @@ import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.data.repository.notificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
+import com.android.systemui.statusbar.notification.headsup.AlertingMediaEntryImpl
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
@@ -623,7 +623,7 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
         testScope.runTest {
             // GIVEN a pinned UMO HUN
             val session = kosmos.fakeMediaSessionModel
-            val umoAlert = AlertingUmoEntryImpl(session)
+            val umoAlert = AlertingMediaEntryImpl(session)
             val row = FakeHeadsUpRowRepository(key = umoAlert.key, elementKey = umoAlert)
             headsUpRepository.setNotifications(row)
             runCurrent()

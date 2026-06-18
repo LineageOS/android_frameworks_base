@@ -54,16 +54,15 @@ import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.verify
-import org.mockito.kotlin.argForWhich
-import org.mockito.kotlin.description
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -147,13 +146,11 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
                 mediaChip.clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction
             clickBehavior.onClick(null)
 
-            verify(
-                    mockHeadsUpManager,
-                    description(
-                        "Failed to show UMO alert with key=${fakeActiveMediaData.instanceId}"
-                    ),
+            assertWithMessage(
+                    "Failed to show media alert with key=${fakeActiveMediaData.instanceId}"
                 )
-                .showUmoAlert(argForWhich { key == fakeActiveMediaData.instanceId })
+                .that(headsUpNotificationRepository.removedAlerts)
+                .contains(fakeActiveMediaData.instanceId)
         }
 
     @Test

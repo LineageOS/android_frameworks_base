@@ -18,8 +18,8 @@ package com.android.systemui.statusbar.notification.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.statusbar.notification.headsup.headsUpManager
+import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 
 var Kosmos.mediaChipInteractor: MediaHeadlineChipInteractor by Fixture {
-    MediaHeadlineChipInteractor(headsUpManager = headsUpManager)
+    MediaHeadlineChipInteractor(headsUpRepo = headsUpNotificationRepository)
 }

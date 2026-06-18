@@ -24,6 +24,7 @@ java_library {
         // go/keep-sorted start
         "PlatformAnimationLib",
         "com.android.systemui.flags_api",
+        "com.android.systemui.media.remedia_api",
         "com.android.systemui.notifications.visualalerts_api",
         "com_android_systemui_flags_lib",
         "kotlinx_coroutines",

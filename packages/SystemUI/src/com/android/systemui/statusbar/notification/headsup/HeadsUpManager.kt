@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.notification.headsup
 import android.graphics.Region
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -229,9 +228,6 @@ interface HeadsUpManager : Dumpable {
      */
     fun showNotification(entry: NotificationEntry, isFromUserOpenAction: Boolean = false)
 
-    /** Shows the UMO as a heads-up alert. */
-    fun showUmoAlert(session: MediaSessionModel)
-
     fun snooze()
 
     /**
@@ -352,8 +348,6 @@ class HeadsUpManagerEmptyImpl @Inject constructor() : HeadsUpManager {
     override fun shouldSwallowClick(key: String): Boolean = false
 
     override fun showNotification(entry: NotificationEntry, isFromUserOpenAction: Boolean) {}
-
-    override fun showUmoAlert(session: MediaSessionModel) {}
 
     override fun snooze() {}
 

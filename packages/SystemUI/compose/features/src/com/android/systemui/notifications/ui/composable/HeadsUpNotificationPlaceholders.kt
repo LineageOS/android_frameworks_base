@@ -47,7 +47,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -61,7 +60,6 @@ import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.media.remedia.ui.compose.MediaUiBehavior
 import com.android.systemui.res.R
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
 import kotlin.math.roundToInt
@@ -89,7 +87,7 @@ fun ContentScope.HeadsUpPlaceholder(
     onMediaHunPlaced: ((Float) -> Unit)? = null,
 ) {
     val contentScope = this
-    val umoHunVm = viewModel.umoHunViewModel
+    val mediaAlertVm = viewModel.headsUpMediaAlertViewModel
     if (Flags.umoHeadsUp()) {
         // TODO(b/516870353) Rename elementKey and composable to HeadsUpContent
         Box(
@@ -110,9 +108,9 @@ fun ContentScope.HeadsUpPlaceholder(
                         viewModel.resetHeadsUpBounds()
                     }
         ) {
-            if (umoHunVm != null) {
+            if (mediaAlertVm != null) {
                 contentScope.Media(
-                    viewModelFactory = umoHunVm.mediaViewModelFactory,
+                    viewModelFactory = mediaAlertVm.mediaViewModelFactory,
                     presentationStyle = MediaPresentationStyle.Default,
                     behavior =
                         MediaUiBehavior(
@@ -123,15 +121,19 @@ fun ContentScope.HeadsUpPlaceholder(
                     location = Media.Location.STATUS_BAR_POPUP,
                     expansion = { 1f },
                     // TODO(b/515404864) Use generalized padding once available.
-                    modifier = Modifier
-                        .padding(horizontal = dimensionResource(
-                            id = R.dimen.notification_side_paddings_single))
-                        .onPlaced { coords: LayoutCoordinates ->
-                            val rawBounds = coords.rawBoundsInWindow()
-                            umoHunVm.setBounds(rawBounds)
-                            onMediaHunPlaced?.invoke(coords.size.height.toFloat())
-                        }
-                        .onUnplaced { umoHunVm.setBounds(null) },
+                    modifier =
+                        Modifier.padding(
+                                horizontal =
+                                    dimensionResource(
+                                        id = R.dimen.notification_side_paddings_single
+                                    )
+                            )
+                            .onPlaced { coords: LayoutCoordinates ->
+                                val rawBounds = coords.rawBoundsInWindow()
+                                mediaAlertVm.setBounds(rawBounds)
+                                onMediaHunPlaced?.invoke(coords.size.height.toFloat())
+                            }
+                            .onUnplaced { mediaAlertVm.setBounds(null) },
                 )
             }
             Box(
@@ -183,8 +185,8 @@ fun ContentScope.HeadsUpPlaceholder(
 }
 
 /**
- * A version of [HeadsUpPlaceholder] that can be swiped up off the top edge of the
- * screen by the user. When swiped up, the heads up notification is snoozed.
+ * A version of [HeadsUpPlaceholder] that can be swiped up off the top edge of the screen by the
+ * user. When swiped up, the heads up notification is snoozed.
  *
  * @param stackScrollView The legacy view that hosts the notification stack.
  * @param viewModel The view model for placeholder state.
@@ -197,7 +199,7 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
     viewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val umoHunVm = viewModel.umoHunViewModel
+    val mediaAlertVm = viewModel.headsUpMediaAlertViewModel
     val isSnoozable by viewModel.isHeadsUpOrAnimatingAway.collectAsStateWithLifecycle(false)
 
     var scrollOffset by remember { mutableFloatStateOf(0f) }
@@ -206,18 +208,20 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
 
     val headsUpInset = with(LocalDensity.current) { headsUpTopInset().toPx() }
     // Full physical layout height of the HUN currently top of screen.
-    val topHeadsUpHeight: Float = if (umoHunVm != null) {
-        mediaHunPlacedHeight
-    } else {
-        stackScrollView.topHeadsUpHeight.toFloat()
-    }
+    val topHeadsUpHeight: Float =
+        if (mediaAlertVm != null) {
+            mediaHunPlacedHeight
+        } else {
+            stackScrollView.topHeadsUpHeight.toFloat()
+        }
 
     // Maximum negative scroll distance required to push the HUN completely off the top of screen.
-    val minScrollOffset: Float = if (umoHunVm != null) {
-        -(headsUpInset + topHeadsUpHeight)
-    } else {
-        -headsUpInset
-    }
+    val minScrollOffset: Float =
+        if (mediaAlertVm != null) {
+            -(headsUpInset + topHeadsUpHeight)
+        } else {
+            -headsUpInset
+        }
     val maxScrollOffset = 0f
 
     val scrollableState = rememberScrollableState { delta ->
@@ -295,16 +299,17 @@ fun ContentScope.SnoozableHeadsUpPlaceholder(
                 .offset {
                     IntOffset(
                         x = if (horizontalAlignment == Alignment.End) halfScreenWidth else 0,
-                        y = if (umoHunVm != null) {
-                            // 1:1 linear mapping: card moves upward exactly 1px per 1px swipe
-                            (headsUpInset + scrollOffset).roundToInt()
-                        } else {
-                            calculateHeadsUpPlaceholderYOffset(
-                                scrollOffset.roundToInt(),
-                                minScrollOffset.roundToInt(),
-                                stackScrollView.topHeadsUpHeight,
-                            )
-                        },
+                        y =
+                            if (mediaAlertVm != null) {
+                                // 1:1 linear mapping: card moves upward exactly 1px per 1px swipe
+                                (headsUpInset + scrollOffset).roundToInt()
+                            } else {
+                                calculateHeadsUpPlaceholderYOffset(
+                                    scrollOffset.roundToInt(),
+                                    minScrollOffset.roundToInt(),
+                                    stackScrollView.topHeadsUpHeight,
+                                )
+                            },
                     )
                 }
                 .thenIf(isSnoozable) { Modifier.nestedScroll(snoozeScrollConnection) }

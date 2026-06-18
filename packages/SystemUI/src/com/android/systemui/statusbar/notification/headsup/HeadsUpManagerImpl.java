@@ -327,12 +327,13 @@ public class HeadsUpManagerImpl
     }
 
     @Override
-    public void showUmoAlert(@NonNull MediaSessionModel session) {
-        final AlertingAdapter adapter = new AlertingUmoEntryImpl(session);
-        addAlert(adapter, /* isFromUserOpenAction= */ true);
+    @NonNull
+    public HeadsUpRowRepository showMediaAlert(@NonNull MediaSessionModel session) {
+        final AlertingAdapter adapter = new AlertingMediaEntryImpl(session);
+        return addAlert(adapter, /* isFromUserOpenAction= */ true);
     }
 
-    private void addAlert(AlertingAdapter adapter, boolean isFromUserOpenAction) {
+    private HeadsUpEntry addAlert(AlertingAdapter adapter, boolean isFromUserOpenAction) {
         if (hasMismatchedEntry(adapter)) {
             mLogger.logNotifEntryMismatch("showNotification", adapter);
         }
@@ -359,6 +360,7 @@ public class HeadsUpManagerImpl
             adapter.setInterruption();
         };
         mAvalancheController.update(headsUpEntry, runnable, "showNotification");
+        return headsUpEntry;
     }
 
     @Override
@@ -674,8 +676,13 @@ public class HeadsUpManagerImpl
         }
     }
 
+    @Override
+    public void removeAlertImmediately(@NonNull String key) {
+        removeEntry(key, "HeadsUpRepository#removeAlertImmediately");
+    }
+
     /**
-     * Remove a notification from the alerting entries.
+     * Remove an alert from the alerting entries.
      *
      * @param key key of notification to remove
      */
