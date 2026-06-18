@@ -33,6 +33,7 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
 import com.android.systemui.shared.clocks.controller.FlexClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
@@ -55,7 +56,11 @@ constructor(
     private var messageBuffers: ClockMessageBuffers? = null
     private lateinit var bgExecutor: Executor
 
-    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
+    override fun initialize(
+        bgExecutor: Executor,
+        buffers: ClockMessageBuffers?,
+        eventListener: ClockProviderEventListener,
+    ) {
         messageBuffers = buffers
         this.bgExecutor = bgExecutor
     }

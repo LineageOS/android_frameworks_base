@@ -31,13 +31,23 @@ interface ClockProviderPlugin : Plugin, ClockProvider {
     }
 }
 
+/** Listener for events from a ClockProvider, such as availability changes. */
+interface ClockProviderEventListener {
+    /** Called when the availability of clocks provided by the provider changes. */
+    fun onClockAvailabilityChanged()
+}
+
 /** Interface for building clocks and providing information about those clocks */
 @ProtectedInterface
 @GeneratedImport("java.util.List")
 @GeneratedImport("java.util.ArrayList")
 interface ClockProvider {
-    /** Initializes the clock provider with debug log buffers and background executor */
-    fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor)
+    /** Initializes the clock provider */
+    fun initialize(
+        bgExecutor: Executor,
+        buffers: ClockMessageBuffers?,
+        eventListener: ClockProviderEventListener,
+    )
 
     @ProtectedReturn("return new ArrayList<ClockMetadata>();")
     /** Returns metadata for all clocks this provider knows about */
