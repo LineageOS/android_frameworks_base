@@ -620,14 +620,21 @@ public class MediaQualityService extends SystemService {
                 Slog.e(TAG, "Failed to get picture profile from db");
                 return false;
             }
+
+            if (fromDb.getProfileType() != toUpdate.getProfileType()
+                    || !fromDb.getName().equals(toUpdate.getName())
+                    || !fromDb.getPackageName().equals(toUpdate.getPackageName())) {
+                return false;
+            }
+
+            if (hasGlobalPictureQualityServicePermission(uid, pid)) {
+                return true;
+            }
+
             boolean isPackageOwner = fromDb.getPackageName().equals(getPackageOfUid(uid));
-            boolean isSystemAppWithPermission =
-                    hasGlobalPictureQualityServicePermission(uid, pid)
-                            && fromDb.getProfileType() == PictureProfile.TYPE_SYSTEM;
-            return fromDb.getProfileType() == toUpdate.getProfileType()
-                    && fromDb.getName().equals(toUpdate.getName())
-                    && fromDb.getPackageName().equals(toUpdate.getPackageName())
-                    && (isPackageOwner || isSystemAppWithPermission);
+            boolean isAppProfile = fromDb.getProfileType() == PictureProfile.TYPE_APPLICATION;
+
+            return isPackageOwner && isAppProfile;
         }
 
         @GuardedBy("mPictureProfileLock")
