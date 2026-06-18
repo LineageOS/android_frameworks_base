@@ -94,7 +94,6 @@ import android.os.UserHandle;
 import android.provider.Settings;
 import android.sysprop.BluetoothProperties;
 import android.text.TextUtils;
-import android.util.Log;
 import android.util.Pair;
 import android.util.PrintWriterPrinter;
 import android.util.Slog;
@@ -103,6 +102,7 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.media.audio.metrics.AudioAtomsLog;
 import com.android.server.audio.AudioService.BtCommDeviceActiveType;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -125,7 +125,7 @@ import java.util.stream.Collectors;
 @Hide
 public class AudioDeviceBroker {
 
-    private static final String TAG = "AS.AudioDeviceBroker";
+    private static final String TAG = "AudioSvc.DevBroker";
 
     private static final long BROKER_WAKELOCK_TIMEOUT_MS = 5000; //5s
 
@@ -379,7 +379,7 @@ public class AudioDeviceBroker {
     /*package*/ void setSpeakerphoneOn(IBinder cb, @NonNull AttributionSource attributionSource,
             boolean on, boolean isPrivileged, String eventSource) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "setSpeakerphoneOn, on: " + on + " uid: " + attributionSource.getUid());
+            Slog.v(TAG, "setSpeakerphoneOn, on: " + on + " uid: " + attributionSource.getUid());
         }
         postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(cb, attributionSource,
                 new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_SPEAKER, ""),
@@ -412,7 +412,7 @@ public class AudioDeviceBroker {
             @NonNull AttributionSource attributionSource, AudioDeviceInfo device,
             boolean isPrivileged, boolean forModeSession, String eventSource) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "setCommunicationDevice, device: " + device
+            Slog.v(TAG, "setCommunicationDevice, device: " + device
                     + ", uid: " + attributionSource.getUid());
         }
 
@@ -436,7 +436,7 @@ public class AudioDeviceBroker {
     @GuardedBy("mDeviceStateLock")
     /*package*/ void onSetCommunicationDeviceForClient(CommunicationDeviceInfo deviceInfo) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "onSetCommunicationDeviceForClient: " + deviceInfo);
+            Slog.v(TAG, "onSetCommunicationDeviceForClient: " + deviceInfo);
         }
         if (!deviceInfo.mOn) {
             RouteClient client =
@@ -458,14 +458,14 @@ public class AudioDeviceBroker {
             IBinder cb, @NonNull AttributionSource attributionSource, AudioDeviceAttributes device,
             boolean isPrivileged, boolean forModeSession, String eventSource) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "setCommunicationRouteForClient: device: " + device
+            Slog.v(TAG, "setCommunicationRouteForClient: device: " + device
                     + ", eventSource: " + eventSource);
         }
         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                                         "setCommunicationRouteForClient for uid: "
                                         + attributionSource.getUid()
                                         + " device: " + device + " isPrivileged: " + isPrivileged
-                                        + " from API: " + eventSource)).printLog(TAG));
+                                        + " from API: " + eventSource)).printSlog(ALOGI, TAG));
 
         final boolean wasBtScoRequested = isBluetoothScoRequested();
 
@@ -484,7 +484,7 @@ public class AudioDeviceBroker {
             client = addCommunicationRouteClient(cb, attributionSource, device, isPrivileged,
                     forModeSession);
             if (client == null) {
-                Log.w(TAG, "setCommunicationRouteForClient: could not add client for uid: "
+                Slog.w(TAG, "setCommunicationRouteForClient: could not add client for uid: "
                         + attributionSource.getUid() + " and device: " + device);
             }
         } else {
@@ -508,7 +508,7 @@ public class AudioDeviceBroker {
             if (isBtScoRequested && (!wasBtScoRequested || !isBluetoothScoActive()
                     || !mBtHelper.isBluetoothScoRequestedInternally())) {
                 if (!mBtHelper.startBluetoothSco(eventSource, client.getAttributionSource())) {
-                    Log.w(TAG, "setCommunicationRouteForClient: failure to start BT SCO for uid: "
+                    Slog.w(TAG, "setCommunicationRouteForClient: failure to start BT SCO for uid: "
                             + attributionSource.getUid());
                     // clean up or restore previous client selection
                     if (prevClientDevice != null) {
@@ -579,7 +579,7 @@ public class AudioDeviceBroker {
         if (commDevices.stream().filter(d -> d.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
                 .findFirst().orElse(null) == null) {
             AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
-                    "getAvailableCommunicationDevices: no EARPIECE!")).printLog(TAG));
+                    "getAvailableCommunicationDevices: no EARPIECE!")).printSlog(ALOGI, TAG));
         }
         return commDevices;
     }
@@ -602,11 +602,11 @@ public class AudioDeviceBroker {
                     mCommunicationDeviceLock.wait(
                             SET_COMMUNICATION_DEVICE_TIMEOUT_MS - elapsed);
                 } catch (InterruptedException e) {
-                    Log.w(TAG, "Interrupted while waiting for communication device update.");
+                    Slog.w(TAG, "Interrupted while waiting for communication device update.");
                 }
                 elapsed = System.currentTimeMillis() - start;
                 if (elapsed >= SET_COMMUNICATION_DEVICE_TIMEOUT_MS) {
-                    Log.e(TAG, "Timeout waiting for communication device update.");
+                    Slog.e(TAG, "Timeout waiting for communication device update.");
                     // reset counter to avoid sticky out of sync condition
                     mCommunicationDeviceUpdateCount = 0;
                     break;
@@ -661,7 +661,7 @@ public class AudioDeviceBroker {
                     attr, mAudioService.getRootUidForCurrentUser(), false /* forVolume */);
             if (devices.isEmpty()) {
                 if (mAudioService.isPlatformVoice()) {
-                    Log.w(TAG,
+                    Slog.w(TAG,
                             "updateActiveCommunicationDevice(): no device for phone strategy");
                 }
                 mActiveCommunicationDevice = null;
@@ -1048,7 +1048,7 @@ public class AudioDeviceBroker {
     private void updateAudioHalBluetoothState() {
         if (mBluetoothScoOn != mBluetoothScoOnApplied) {
             if (AudioService.DEBUG_COMM_RTE) {
-                Log.v(TAG, "updateAudioHalBluetoothState() mBluetoothScoOn: "
+                Slog.v(TAG, "updateAudioHalBluetoothState() mBluetoothScoOn: "
                         + mBluetoothScoOn + ", mBluetoothScoOnApplied: " + mBluetoothScoOnApplied);
             }
             if (mBluetoothScoOn) {
@@ -1070,7 +1070,7 @@ public class AudioDeviceBroker {
             if ((mBluetoothA2dpSuspendedExt || mBluetoothA2dpSuspendedInt)
                     != mBluetoothA2dpSuspendedApplied) {
                 if (AudioService.DEBUG_COMM_RTE) {
-                    Log.v(TAG, "updateAudioHalBluetoothState() mBluetoothA2dpSuspendedExt: "
+                    Slog.v(TAG, "updateAudioHalBluetoothState() mBluetoothA2dpSuspendedExt: "
                             + mBluetoothA2dpSuspendedExt
                             + ", mBluetoothA2dpSuspendedInt: " + mBluetoothA2dpSuspendedInt
                             + ", mBluetoothA2dpSuspendedApplied: "
@@ -1087,7 +1087,7 @@ public class AudioDeviceBroker {
             if ((mBluetoothLeSuspendedExt || mBluetoothLeSuspendedInt)
                     != mBluetoothLeSuspendedApplied) {
                 if (AudioService.DEBUG_COMM_RTE) {
-                    Log.v(TAG, "updateAudioHalBluetoothState() mBluetoothLeSuspendedExt: "
+                    Slog.v(TAG, "updateAudioHalBluetoothState() mBluetoothLeSuspendedExt: "
                             + mBluetoothLeSuspendedExt
                             + ", mBluetoothLeSuspendedInt: " + mBluetoothLeSuspendedInt
                             + ", mBluetoothLeSuspendedApplied: " + mBluetoothLeSuspendedApplied);
@@ -1106,7 +1106,7 @@ public class AudioDeviceBroker {
     @GuardedBy("mBluetoothAudioStateLock")
     private void reapplyAudioHalBluetoothState() {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "reapplyAudioHalBluetoothState() mBluetoothScoOnApplied: "
+            Slog.v(TAG, "reapplyAudioHalBluetoothState() mBluetoothScoOnApplied: "
                     + mBluetoothScoOnApplied + ", mBluetoothA2dpSuspendedApplied: "
                     + mBluetoothA2dpSuspendedApplied + ", mBluetoothLeSuspendedApplied: "
                     + mBluetoothLeSuspendedApplied);
@@ -1136,7 +1136,7 @@ public class AudioDeviceBroker {
     @GuardedBy("mDeviceStateLock")
     /*package*/ void setBluetoothScoOn(boolean on, String eventSource) {
         synchronized (mBluetoothAudioStateLock) {
-            Log.i(TAG, "setBluetoothScoOn: " + on + ", mBluetoothScoOn: "
+            Slog.i(TAG, "setBluetoothScoOn: " + on + ", mBluetoothScoOn: "
                     + mBluetoothScoOn + ", from: " + eventSource);
             if (!mScoManagedByAudio) {
                 mBluetoothScoOn = on;
@@ -1153,7 +1153,7 @@ public class AudioDeviceBroker {
     /*package*/ void setA2dpSuspended(boolean enable, boolean internal, String eventSource) {
         synchronized (mBluetoothAudioStateLock) {
             if (AudioService.DEBUG_COMM_RTE) {
-                Log.v(TAG, "setA2dpSuspended source: " + eventSource + ", enable: "
+                Slog.v(TAG, "setA2dpSuspended source: " + eventSource + ", enable: "
                         + enable + ", internal: " + internal
                         + ", mBluetoothA2dpSuspendedInt: " + mBluetoothA2dpSuspendedInt
                         + ", mBluetoothA2dpSuspendedExt: " + mBluetoothA2dpSuspendedExt);
@@ -1169,7 +1169,7 @@ public class AudioDeviceBroker {
 
     /*package*/ void clearA2dpSuspended(boolean internalOnly) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "clearA2dpSuspended, internalOnly: " + internalOnly);
+            Slog.v(TAG, "clearA2dpSuspended, internalOnly: " + internalOnly);
         }
         synchronized (mBluetoothAudioStateLock) {
             mBluetoothA2dpSuspendedInt = false;
@@ -1183,7 +1183,7 @@ public class AudioDeviceBroker {
     /*package*/ void setLeAudioSuspended(boolean enable, boolean internal, String eventSource) {
         synchronized (mBluetoothAudioStateLock) {
             if (AudioService.DEBUG_COMM_RTE) {
-                Log.v(TAG, "setLeAudioSuspended source: " + eventSource + ", enable: "
+                Slog.v(TAG, "setLeAudioSuspended source: " + eventSource + ", enable: "
                         + enable + ", internal: " + internal
                         + ", mBluetoothLeSuspendedInt: " + mBluetoothA2dpSuspendedInt
                         + ", mBluetoothLeSuspendedExt: " + mBluetoothA2dpSuspendedExt);
@@ -1199,7 +1199,7 @@ public class AudioDeviceBroker {
 
     /*package*/ void clearLeAudioSuspended(boolean internalOnly) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "clearLeAudioSuspended, internalOnly: " + internalOnly);
+            Slog.v(TAG, "clearLeAudioSuspended, internalOnly: " + internalOnly);
         }
         synchronized (mBluetoothAudioStateLock) {
             mBluetoothLeSuspendedInt = false;
@@ -1260,7 +1260,7 @@ public class AudioDeviceBroker {
             @NonNull AttributionSource attributionSource, boolean isPrivileged,
             @NonNull String eventSource) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "startBluetoothScoForClient, uid: " + attributionSource.getUid());
+            Slog.v(TAG, "startBluetoothScoForClient, uid: " + attributionSource.getUid());
         }
         postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(cb, attributionSource,
                 new AudioDeviceAttributes(AudioSystem.DEVICE_OUT_BLUETOOTH_SCO, ""),
@@ -1271,7 +1271,7 @@ public class AudioDeviceBroker {
             @NonNull AttributionSource attributionSource, boolean isPrivileged,
             @NonNull String eventSource) {
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "stopBluetoothScoForClient, uid: " + attributionSource.getUid());
+            Slog.v(TAG, "stopBluetoothScoForClient, uid: " + attributionSource.getUid());
         }
         postSetCommunicationDeviceForClient(new CommunicationDeviceInfo(
                 cb, attributionSource, new AudioDeviceAttributes(
@@ -1410,7 +1410,7 @@ public class AudioDeviceBroker {
 
         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                 "Dispatch onCommunicationDeviceChanged: "
-                + device)).printLog(TAG));
+                + device)).printSlog(ALOGI, TAG));
 
         mBrokerHandler.post(() -> {
             synchronized (mAudioModeSessions) {
@@ -1425,7 +1425,7 @@ public class AudioDeviceBroker {
                 mCommDevDispatchers.getBroadcastItem(i)
                         .dispatchCommunicationDeviceChanged(portId);
             } catch (RemoteException e) {
-                Log.e(TAG, "dispatchCommunicationDevice error", e);
+                Slog.e(TAG, "dispatchCommunicationDevice error", e);
             }
         }
         mCommDevDispatchers.finishBroadcast();
@@ -1771,7 +1771,7 @@ public class AudioDeviceBroker {
                 .record();
 
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "onSetForceUse(useCase<" + useCase + ">, config<" + config + ">, fromA2dp<"
+            Slog.v(TAG, "onSetForceUse(useCase<" + useCase + ">, config<" + config + ">, fromA2dp<"
                     + fromA2dp + ">, eventSource<" + eventSource + ">)");
         }
         mAudioSystem.setForceUse(useCase, config);
@@ -1779,7 +1779,7 @@ public class AudioDeviceBroker {
 
     private void onSendBecomingNoisyIntent() {
         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
-                "broadcast ACTION_AUDIO_BECOMING_NOISY")).printLog(TAG));
+                "broadcast ACTION_AUDIO_BECOMING_NOISY")).printSlog(ALOGI, TAG));
         mSystemServer.sendDeviceBecomingNoisyIntent();
     }
 
@@ -1801,7 +1801,7 @@ public class AudioDeviceBroker {
                 try {
                     wait();
                 } catch (InterruptedException e) {
-                    Log.e(TAG, "Interruption while waiting on BrokerHandler");
+                    Slog.e(TAG, "Interruption while waiting on BrokerHandler");
                 }
             }
         }
@@ -1894,7 +1894,7 @@ public class AudioDeviceBroker {
                         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                                 "msg: MSG_L_SET_BT_ACTIVE_DEVICE "
                                         + "received with null profile proxy: "
-                                        + btInfo)).printLog(TAG));
+                                        + btInfo)).printSlog(ALOGI, TAG));
                     } else {
                         final Pair<Integer, Boolean> codecAndChanged =
                                 mBtHelper.getCodecWithFallback(btInfo.mDevice,
@@ -2017,7 +2017,7 @@ public class AudioDeviceBroker {
                         if (mCommunicationDeviceUpdateCount > 0) {
                             mCommunicationDeviceUpdateCount--;
                         } else {
-                            Log.e(TAG, "mCommunicationDeviceUpdateCount already 0 in"
+                            Slog.e(TAG, "mCommunicationDeviceUpdateCount already 0 in"
                                     + " MSG_L_SET_COMMUNICATION_DEVICE_FOR_CLIENT");
                         }
                         mCommunicationDeviceLock.notifyAll();
@@ -2155,7 +2155,7 @@ public class AudioDeviceBroker {
                     break;
 
                 default:
-                    Log.wtf(TAG, "Invalid message " + msg.what);
+                    Slog.wtf(TAG, "Invalid message " + msg.what);
             }
 
             // Give some time to Bluetooth service to post a connection message
@@ -2168,7 +2168,7 @@ public class AudioDeviceBroker {
                 try {
                     mBrokerEventWakeLock.release();
                 } catch (Exception e) {
-                    Log.e(TAG, "Exception releasing wakelock", e);
+                    Slog.e(TAG, "Exception releasing wakelock", e);
                 }
             }
         }
@@ -2313,7 +2313,7 @@ public class AudioDeviceBroker {
             try {
                 mBrokerEventWakeLock.acquire(BROKER_WAKELOCK_TIMEOUT_MS);
             } catch (Exception e) {
-                Log.e(TAG, "Exception acquiring wakelock", e);
+                Slog.e(TAG, "Exception acquiring wakelock", e);
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -2416,7 +2416,7 @@ public class AudioDeviceBroker {
         if (client == null) {
             return;
         }
-        Log.w(TAG, "Communication client died");
+        Slog.w(TAG, "Communication client died");
         setCommunicationRouteForClient(client.getToken(), client.getAttributionSource(),
                 null, client.isPrivileged(), false,
                 "onCommunicationRouteClientDied");
@@ -2477,19 +2477,20 @@ public class AudioDeviceBroker {
     private void updateCommunicationRoute(String eventSource) {
         AudioDeviceAttributes preferredCommunicationDevice = preferredCommunicationDevice();
         if (AudioService.DEBUG_COMM_RTE) {
-            Log.v(TAG, "updateCommunicationRoute, preferredCommunicationDevice: "
+            Slog.v(TAG, "updateCommunicationRoute, preferredCommunicationDevice: "
                     + preferredCommunicationDevice + " eventSource: " + eventSource);
         }
         AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                 "updateCommunicationRoute, preferredCommunicationDevice: "
-                + preferredCommunicationDevice + " eventSource: " + eventSource)).printLog(TAG));
+                + preferredCommunicationDevice + " eventSource: " + eventSource))
+                .printSlog(ALOGI, TAG));
 
         if (mCommunicationStrategyId == -1) {
             initRoutingStrategyIds();
             AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
                     "updateCommunicationRoute: strategy IDs reinit "
                     + ((mCommunicationStrategyId == -1)
-                            ? "failure" : "success"))).printLog(ALOGW, TAG));
+                            ? "failure" : "success"))).printSlog(ALOGW, TAG));
         }
         AudioDeviceAttributes appliedCommunicationDevice = null;
         if (preferredCommunicationDevice == null) {
@@ -2616,7 +2617,7 @@ public class AudioDeviceBroker {
                                 .setFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY),
                                           UserHandle.ALL);
             } catch (Exception e) {
-                Log.w(TAG, "failed to broadcast ACTION_SPEAKERPHONE_STATE_CHANGED: " + e);
+                Slog.w(TAG, "failed to broadcast ACTION_SPEAKERPHONE_STATE_CHANGED: " + e);
             }
         }
         dispatchCommunicationDevice();
@@ -2753,14 +2754,14 @@ public class AudioDeviceBroker {
 
     void onPersistAudioDeviceSettings() {
         final String deviceSettings = mDeviceInventory.getDeviceSettings();
-        Log.v(TAG, "onPersistAudioDeviceSettings AdiDeviceState: " + deviceSettings);
+        Slog.v(TAG, "onPersistAudioDeviceSettings AdiDeviceState: " + deviceSettings);
         String currentSettings = readDeviceSettings();
         if (deviceSettings.equals(currentSettings)) {
             return;
         }
         final SettingsAdapter settingsAdapter = mAudioService.getSettings();
         if (settingsAdapter == null) {
-            Log.e(TAG, "No settings adapter when saving AdiDeviceState: " + deviceSettings);
+            Slog.e(TAG, "No settings adapter when saving AdiDeviceState: " + deviceSettings);
             return;
         }
         try {
@@ -2768,10 +2769,10 @@ public class AudioDeviceBroker {
                     Settings.Secure.AUDIO_DEVICE_INVENTORY,
                     deviceSettings, UserHandle.USER_CURRENT);
             if (!res) {
-                Log.e(TAG, "error saving AdiDeviceState: " + deviceSettings);
+                Slog.e(TAG, "error saving AdiDeviceState: " + deviceSettings);
             }
         } catch (IllegalArgumentException e) {
-            Log.e(TAG, "error saving AdiDeviceState: " + deviceSettings, e);
+            Slog.e(TAG, "error saving AdiDeviceState: " + deviceSettings, e);
         }
     }
 
@@ -2780,7 +2781,7 @@ public class AudioDeviceBroker {
         final ContentResolver contentResolver = mAudioService.getContentResolver();
         if (settingsAdapter == null || contentResolver == null) {
             // should not happen, throw Exception for stack trace
-            Log.e(TAG, "No settings adapter or content resolver to read device settings",
+            Slog.e(TAG, "No settings adapter or content resolver to read device settings",
                     new Exception("readDeviceSettings_NPE"));
             return "";
         }
@@ -2794,7 +2795,7 @@ public class AudioDeviceBroker {
         final ContentResolver contentResolver = mAudioService.getContentResolver();
         String settings = readDeviceSettings();
         if (settings == null) {
-            Log.i(TAG, "reading AdiDeviceState from legacy key"
+            Slog.i(TAG, "reading AdiDeviceState from legacy key"
                     + Settings.Secure.SPATIAL_AUDIO_ENABLED);
             // legacy string format for key SPATIAL_AUDIO_ENABLED has the same order of fields like
             // the strings for key AUDIO_DEVICE_INVENTORY. This will ensure to construct valid
@@ -2802,21 +2803,21 @@ public class AudioDeviceBroker {
             settings = settingsAdapter.getSecureStringForUser(contentResolver,
                     Settings.Secure.SPATIAL_AUDIO_ENABLED, UserHandle.USER_CURRENT);
             if (settings == null) {
-                Log.i(TAG, "no AdiDeviceState stored with legacy key");
+                Slog.i(TAG, "no AdiDeviceState stored with legacy key");
             } else if (!settings.equals("")) {
                 // Delete old key value and update the new key
                 if (!settingsAdapter.putSecureStringForUser(contentResolver,
                         Settings.Secure.SPATIAL_AUDIO_ENABLED,
                         /*value=*/"",
                         UserHandle.USER_CURRENT)) {
-                    Log.w(TAG, "cannot erase the legacy AdiDeviceState with key "
+                    Slog.w(TAG, "cannot erase the legacy AdiDeviceState with key "
                             + Settings.Secure.SPATIAL_AUDIO_ENABLED);
                 }
                 if (!settingsAdapter.putSecureStringForUser(contentResolver,
                         Settings.Secure.AUDIO_DEVICE_INVENTORY,
                         settings,
                         UserHandle.USER_CURRENT)) {
-                    Log.e(TAG, "error updating the new AdiDeviceState with key "
+                    Slog.e(TAG, "error updating the new AdiDeviceState with key "
                             + Settings.Secure.AUDIO_DEVICE_INVENTORY);
                 }
             }

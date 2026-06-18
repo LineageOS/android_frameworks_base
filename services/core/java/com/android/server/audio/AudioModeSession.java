@@ -59,7 +59,7 @@ import java.util.concurrent.Executor;
  * AudioService synchronously, holding locks).
  */
 public final class AudioModeSession extends IAudioModeSession.Stub {
-    private static final String TAG = "AudioModeSession";
+    private static final String TAG = "AudioSvc.ModeSession";
 
     @SuppressLint("DebugTrue")
     private static final boolean DEBUG = true;

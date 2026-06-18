@@ -69,13 +69,13 @@ import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import com.google.android.collect.Sets;
 
@@ -102,7 +102,7 @@ import java.util.stream.Stream;
  */
 public class AudioDeviceInventory {
 
-    private static final String TAG = "AS.AudioDeviceInventory";
+    private static final String TAG = "AudioSvc.DevInventory";
 
     private static final String SETTING_DEVICE_SEPARATOR_CHAR = "|";
     private static final String SETTING_DEVICE_SEPARATOR = "\\|";
@@ -268,7 +268,7 @@ public class AudioDeviceInventory {
             addOrUpdateAudioDeviceCategoryInInventory(deviceState, true /*syncInventory*/);
             int a2dpCategory = deviceState.getAudioDeviceCategory();
             if (bleCategoryFound && a2dpCategory != btCategory) {
-                Log.w(TAG, "Found different audio device category for A2DP and BLE profiles with "
+                Slog.w(TAG, "Found different audio device category for A2DP and BLE profiles with "
                         + "address " + address);
             }
             btCategory = a2dpCategory;
@@ -362,7 +362,7 @@ public class AudioDeviceInventory {
                         mDeviceBroker.postUpdatedAdiDeviceState(updatedDevice, false /*initSA*/);
                         AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                 "synchronizeBleDeviceInInventory synced broadcast device ="
-                                    + updatedDevice + " with ads =" + ads2).printLog(TAG));
+                                    + updatedDevice + " with ads =" + ads2).printSlog(ALOGI, TAG));
                         return true;
                     }
                 } else {
@@ -382,7 +382,7 @@ public class AudioDeviceInventory {
                         mDeviceBroker.postUpdatedAdiDeviceState(ads2, false /*initSA*/);
                         AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                                 "synchronizeBleDeviceInInventory synced device pair ads1="
-                                    + updatedDevice + " ads2=" + ads2).printLog(TAG));
+                                    + updatedDevice + " ads2=" + ads2).printSlog(ALOGI, TAG));
                         return true;
                     }
                 }
@@ -405,7 +405,7 @@ public class AudioDeviceInventory {
                     mDeviceBroker.postUpdatedAdiDeviceState(ads2, false /*initSA*/);
                     AudioService.sDeviceLogger.enqueue(new EventLogger.StringEvent(
                             "synchronizeBleDeviceInInventory synced device pair ads1="
-                                + updatedDevice + " peer ads2=" + ads2).printLog(TAG));
+                                + updatedDevice + " peer ads2=" + ads2).printSlog(ALOGI, TAG));
                     return true;
                 }
             }
@@ -436,7 +436,7 @@ public class AudioDeviceInventory {
                                                 + updatedDevice
                                                 + " ads2="
                                                 + ads)
-                                .printLog(TAG));
+                                .printSlog(ALOGI, TAG));
             }
             return true;
         }
@@ -986,7 +986,7 @@ public class AudioDeviceInventory {
                                     @AudioSystem.AudioFormatNativeEnumForBtCodec int codec,
                                     int streamType) {
         if (AudioService.DEBUG_DEVICES) {
-            Log.d(TAG, "onSetBtActiveDevice"
+            Slog.d(TAG, "onSetBtActiveDevice"
                     + " btDevice=" + btInfo.mDevice
                     + " profile=" + BluetoothProfile.getProfileName(btInfo.mProfile)
                     + " state=" + BluetoothProfile.getConnectionStateName(btInfo.mState)
@@ -1130,7 +1130,7 @@ public class AudioDeviceInventory {
             return delayMs;
         }
         if (AudioService.DEBUG_DEVICES) {
-            Log.d(TAG, "onBluetoothDeviceConfigChange btDevice=" + btDevice);
+            Slog.d(TAG, "onBluetoothDeviceConfigChange btDevice=" + btDevice);
         }
         int volume = btInfo.mVolume;
 
@@ -1155,7 +1155,7 @@ public class AudioDeviceInventory {
             final String key = DeviceInfo.makeDeviceListKey(btInfo.mAudioSystemDevice, address);
             final DeviceInfo di = mConnectedDevices.get(key);
             if (di == null) {
-                Log.e(TAG, "invalid null DeviceInfo in onBluetoothDeviceConfigChange");
+                Slog.e(TAG, "invalid null DeviceInfo in onBluetoothDeviceConfigChange");
                 mmi.set(MediaMetrics.Property.EARLY_RETURN, "null DeviceInfo").record();
                 return delayMs;
             }
@@ -1288,7 +1288,7 @@ public class AudioDeviceInventory {
                 try {
                     obs.dispatchAudioRoutesChanged(routes);
                 } catch (RemoteException e) {
-                    Log.e(TAG, "onReportNewRoutes", e);
+                    Slog.e(TAG, "onReportNewRoutes", e);
                 }
             }
         }
@@ -1363,7 +1363,7 @@ public class AudioDeviceInventory {
                     mDeviceBroker.dispatchPreferredMixerAttributesChangedCausedByDeviceRemoved(
                             info);
                 } else {
-                    Log.e(TAG, "Didn't find AudioDeviceInfo to notify preferred mixer "
+                    Slog.e(TAG, "Didn't find AudioDeviceInfo to notify preferred mixer "
                             + "attributes change for type=" + wdcs.mAttributes.getType());
                 }
             }
@@ -2033,7 +2033,7 @@ public class AudioDeviceInventory {
             // Do not report an error in case of redundant connect or disconnect request
             // as this can cause a state mismatch between BtHelper and AudioDeviceInventory
             if (!hdmiArcSadUpdate && (connect == isConnected)) {
-                Log.i(TAG, "handleDeviceConnection() deviceInfo=" + di + " is already "
+                Slog.i(TAG, "handleDeviceConnection() deviceInfo=" + di + " is already "
                         + (connect ? "" : "dis") + "connected");
                 mmi.set(MediaMetrics.Property.STATE, connect
                         ? MediaMetrics.Value.CONNECT : MediaMetrics.Value.DISCONNECT).record();
@@ -2104,7 +2104,7 @@ public class AudioDeviceInventory {
                 }
                 mmi.set(MediaMetrics.Property.STATE, MediaMetrics.Value.CONNECTED).record();
             } else {
-                Log.w(TAG, "handleDeviceConnection() failed, deviceKey=" + deviceKey
+                Slog.w(TAG, "handleDeviceConnection() failed, deviceKey=" + deviceKey
                         + ", deviceSpec=" + di + ", connect=" + connect);
                 mmi.set(MediaMetrics.Property.STATE, MediaMetrics.Value.DISCONNECTED).record();
             }
@@ -2209,7 +2209,7 @@ public class AudioDeviceInventory {
                 // intended fallthrough
             default:
                 // Not a valid profile to disconnect
-                Log.e(TAG, "onBtProfileDisconnected: Not a valid profile to disconnect "
+                Slog.e(TAG, "onBtProfileDisconnected: Not a valid profile to disconnect "
                         + BluetoothProfile.getProfileName(profile));
                 break;
         }
@@ -2223,7 +2223,7 @@ public class AudioDeviceInventory {
                     AudioSystem.DEVICE_IN_BLE_CENTRAL_BROADCAST -> {
             }
             default -> {
-                Log.e(TAG, "disconnectLeAudio: Can't disconnect not LE Audio device " + device);
+                Slog.e(TAG, "disconnectLeAudio: Can't disconnect not LE Audio device " + device);
                 return;
             }
         }
@@ -2365,7 +2365,8 @@ public class AudioDeviceInventory {
                 delay = 0;
             }
             AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
-                    "setBluetoothActiveDevice called from " + eventSource + info)).printLog(TAG));
+                    "setBluetoothActiveDevice called from " + eventSource + info))
+                    .printSlog(ALOGI, TAG));
         }
         mDeviceBroker.postBluetoothActiveDevice(info, delay);
         return delay;
@@ -2471,7 +2472,7 @@ public class AudioDeviceInventory {
                             : null);
 
         if (AudioService.DEBUG_DEVICES) {
-            Log.i(TAG, "applyConnectedDevicesRoles_l\n - leOutDevice: " + leOutDevice
+            Slog.i(TAG, "applyConnectedDevicesRoles_l\n - leOutDevice: " + leOutDevice
                     + "\n - leInDevice: " + leInDevice
                     + "\n - a2dpDevice: " + a2dpDevice
                     + "\n - scoOutDevice: " + scoOutDevice
@@ -2487,7 +2488,7 @@ public class AudioDeviceInventory {
             AudioDeviceAttributes ada =
                     new AudioDeviceAttributes(di.mDeviceType, di.mDeviceAddress, di.mDeviceName);
             if (AudioService.DEBUG_DEVICES) {
-                Log.i(TAG, "  + checking Device: " + ada);
+                Slog.i(TAG, "  + checking Device: " + ada);
             }
             if (ada.equalTypeAddress(communicationDevice)) {
                 continue;
@@ -2512,7 +2513,7 @@ public class AudioDeviceInventory {
                         }
                     }
                     if (AudioService.DEBUG_DEVICES) {
-                        Log.i(TAG, "     - strategy: " + strategy.getId()
+                        Slog.i(TAG, "     - strategy: " + strategy.getId()
                                 + ", disable: " + disable);
                     }
                     if (disable) {
@@ -2535,7 +2536,7 @@ public class AudioDeviceInventory {
                         disable = !di.isDuplexModeEnabled();
                     }
                     if (AudioService.DEBUG_DEVICES) {
-                        Log.i(TAG, "      - capturePreset: " + capturePreset
+                        Slog.i(TAG, "      - capturePreset: " + capturePreset
                                 + ", disable: " + disable);
                     }
                     if (disable) {
@@ -2616,7 +2617,7 @@ public class AudioDeviceInventory {
             }
             Bundle preferredProfiles = BtHelper.getPreferredAudioProfiles(di.mDeviceAddress);
             if (AudioService.DEBUG_DEVICES) {
-                Log.i(TAG, "updateBluetoothPreferredModes_l processing device address: "
+                Slog.i(TAG, "updateBluetoothPreferredModes_l processing device address: "
                         + di.mDeviceAddress + ", preferredProfiles: " + preferredProfiles);
             }
             for (DeviceInfo di2 : mConnectedDevices.values()) {
@@ -3140,12 +3141,12 @@ public class AudioDeviceInventory {
                         state == AudioService.CONNECTION_STATE_CONNECTED
                                 ? MediaMetrics.Value.CONNECTED : MediaMetrics.Value.DISCONNECTED);
         if (state != AudioService.CONNECTION_STATE_DISCONNECTED) {
-            Log.i(TAG, "not sending NOISY: state=" + state);
+            Slog.i(TAG, "not sending NOISY: state=" + state);
             mmi.set(MediaMetrics.Property.DELAY_MS, 0).record(); // OK to return
             return 0;
         }
         if (!BECOMING_NOISY_INTENT_DEVICES_SET.contains(device)) {
-            Log.i(TAG, "not sending NOISY: device=0x" + Integer.toHexString(device)
+            Slog.i(TAG, "not sending NOISY: device=0x" + Integer.toHexString(device)
                     + " not in set " + BECOMING_NOISY_INTENT_DEVICES_SET);
             mmi.set(MediaMetrics.Property.DELAY_MS, 0).record(); // OK to return
             return 0;
@@ -3156,12 +3157,12 @@ public class AudioDeviceInventory {
             if (!AudioSystem.isInputDevice(di.mDeviceType)
                     && BECOMING_NOISY_INTENT_DEVICES_SET.contains(di.mDeviceType)) {
                 devices.add(di.mDeviceType);
-                Log.i(TAG, "NOISY: adding 0x" + Integer.toHexString(di.mDeviceType));
+                Slog.i(TAG, "NOISY: adding 0x" + Integer.toHexString(di.mDeviceType));
             }
         }
         if (musicDevice == AudioSystem.DEVICE_NONE) {
             musicDevice = mDeviceBroker.getDeviceForStream(AudioSystem.STREAM_MUSIC);
-            Log.i(TAG, "NOISY: musicDevice changing from NONE to 0x"
+            Slog.i(TAG, "NOISY: musicDevice changing from NONE to 0x"
                     + Integer.toHexString(musicDevice));
         }
 
@@ -3180,14 +3181,14 @@ public class AudioDeviceInventory {
                 // no media playback, not a "becoming noisy" situation, otherwise it could cause
                 // the pausing of some apps that are playing remotely
                 AudioService.sDeviceLogger.enqueue((new EventLogger.StringEvent(
-                        "dropping ACTION_AUDIO_BECOMING_NOISY")).printLog(TAG));
+                        "dropping ACTION_AUDIO_BECOMING_NOISY")).printSlog(ALOGI, TAG));
                 mmi.set(MediaMetrics.Property.DELAY_MS, 0).record(); // OK to return
                 return 0;
             }
             mDeviceBroker.postBroadcastBecomingNoisy();
             delay = AudioService.BECOMING_NOISY_DELAY_MS;
         } else {
-            Log.i(TAG, "not sending NOISY: device:0x" + Integer.toHexString(device)
+            Slog.i(TAG, "not sending NOISY: device:0x" + Integer.toHexString(device)
                     + " musicDevice:0x" + Integer.toHexString(musicDevice)
                     + " inComm:" + inCommunication
                     + " mediaPolicy:" + hasMediaDynamicPolicy
@@ -3315,7 +3316,7 @@ public class AudioDeviceInventory {
         int[] portGeneration = new int[1];
         int status = AudioSystem.listAudioPorts(ports, portGeneration, AudioPort.TYPE_DEVICE);
         if (status != AudioManager.SUCCESS) {
-            Log.e(TAG, "listAudioPorts error " + status + " in configureHdmiPlugIntent");
+            Slog.e(TAG, "listAudioPorts error " + status + " in configureHdmiPlugIntent");
             return;
         }
         for (AudioPort port : ports) {
@@ -3364,7 +3365,7 @@ public class AudioDeviceInventory {
                 mPrefDevDispatchers.getBroadcastItem(i).dispatchPrefDevicesChanged(
                         strategy, devices);
             } catch (RemoteException e) {
-                Log.e(TAG, "dispatchPreferredDevice ", e);
+                Slog.e(TAG, "dispatchPreferredDevice ", e);
             }
         }
         mPrefDevDispatchers.finishBroadcast();
@@ -3381,7 +3382,7 @@ public class AudioDeviceInventory {
                 mNonDefDevDispatchers.getBroadcastItem(i).dispatchNonDefDevicesChanged(
                         strategy, devices);
             } catch (RemoteException e) {
-                Log.e(TAG, "dispatchNonDefaultDevice ", e);
+                Slog.e(TAG, "dispatchNonDefaultDevice ", e);
             }
         }
         mNonDefDevDispatchers.finishBroadcast();
@@ -3398,7 +3399,7 @@ public class AudioDeviceInventory {
                 mDevRoleCapturePresetDispatchers.getBroadcastItem(i).dispatchDevicesRoleChanged(
                         capturePreset, role, devices);
             } catch (RemoteException e) {
-                Log.e(TAG, "dispatchDevicesRoleForCapturePreset ", e);
+                Slog.e(TAG, "dispatchDevicesRoleForCapturePreset ", e);
             }
         }
         mDevRoleCapturePresetDispatchers.finishBroadcast();

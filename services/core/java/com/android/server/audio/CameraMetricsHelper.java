@@ -32,7 +32,7 @@ import java.util.Locale;
  * Helper class for camera sound forced metrics.
  */
 final class CameraMetricsHelper {
-    private static final String TAG = "AS.CameraMetricsHelper";
+    private static final String TAG = "AudioSvc.CameraHelper";
 
     // For camera sound forced metrics
     // Camera sound forced status is unknown.

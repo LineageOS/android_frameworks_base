@@ -32,7 +32,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.util.Log;
+import android.util.Slog;
 import android.util.PrintWriterPrinter;
 
 import com.android.internal.util.XmlUtils;
@@ -59,7 +59,7 @@ import java.util.function.Consumer;
  */
 @Hide
 class SoundEffectsHelper {
-    private static final String TAG = "AS.SfxHelper";
+    private static final String TAG = "AudioSvc.SfxHelper";
 
     private static final int NUM_SOUNDPOOL_CHANNELS = 4;
 
@@ -158,7 +158,7 @@ class SoundEffectsHelper {
                 try {
                     wait();
                 } catch (InterruptedException e) {
-                    Log.w(TAG, "Interrupted while waiting " + mSfxWorker.getName() + " to start");
+                    Slog.w(TAG, "Interrupted while waiting " + mSfxWorker.getName() + " to start");
                 }
             }
         }
@@ -203,7 +203,7 @@ class SoundEffectsHelper {
             public void run(boolean success) {
                 mSoundPoolLoader = null;
                 if (!success) {
-                    Log.w(TAG, "onLoadSoundEffects(), Error while loading samples");
+                    Slog.w(TAG, "onLoadSoundEffects(), Error while loading samples");
                     onUnloadSoundEffects();
                 }
             }
@@ -220,7 +220,7 @@ class SoundEffectsHelper {
                 resourcesToLoad++;
             } else {
                 logEvent("effect " + filePath + " rejected by SoundPool");
-                Log.w(TAG, "SoundPool could not load file: " + filePath);
+                Slog.w(TAG, "SoundPool could not load file: " + filePath);
             }
         }
 
@@ -290,11 +290,11 @@ class SoundEffectsHelper {
                 });
                 mediaPlayer.start();
             } catch (IOException ex) {
-                Log.w(TAG, "MediaPlayer IOException: " + ex);
+                Slog.w(TAG, "MediaPlayer IOException: " + ex);
             } catch (IllegalArgumentException ex) {
-                Log.w(TAG, "MediaPlayer IllegalArgumentException: " + ex);
+                Slog.w(TAG, "MediaPlayer IllegalArgumentException: " + ex);
             } catch (IllegalStateException ex) {
-                Log.w(TAG, "MediaPlayer IllegalStateException: " + ex);
+                Slog.w(TAG, "MediaPlayer IllegalStateException: " + ex);
             }
         }
     }
@@ -305,7 +305,7 @@ class SoundEffectsHelper {
                 mp.stop();
                 mp.release();
             } catch (IllegalStateException ex) {
-                Log.w(TAG, "MediaPlayer IllegalStateException: " + ex);
+                Slog.w(TAG, "MediaPlayer IllegalStateException: " + ex);
             }
         }
     }
@@ -372,7 +372,7 @@ class SoundEffectsHelper {
                     if (element.equals(TAG_GROUP)) {
                         String name = parser.getAttributeValue(null, ATTR_GROUP_NAME);
                         if (!GROUP_TOUCH_SOUNDS.equals(name)) {
-                            Log.w(TAG, "Unsupported group name: " + name);
+                            Slog.w(TAG, "Unsupported group name: " + name);
                         }
                     } else if (element.equals(TAG_ASSET)) {
                         String id = parser.getAttributeValue(null, ATTR_ASSET_ID);
@@ -383,13 +383,13 @@ class SoundEffectsHelper {
                             Field field = AudioManager.class.getField(id);
                             fx = field.getInt(null);
                         } catch (Exception e) {
-                            Log.w(TAG, "Invalid sound ID: " + id);
+                            Slog.w(TAG, "Invalid sound ID: " + id);
                             continue;
                         }
                         int currentParserCount = parserCounter.getOrDefault(fx, 0) + 1;
                         parserCounter.put(fx, currentParserCount);
                         if (currentParserCount > 1) {
-                            Log.w(TAG, "Duplicate definition for sound ID: " + id);
+                            Slog.w(TAG, "Duplicate definition for sound ID: " + id);
                         }
                         mEffects[fx] = findOrAddResourceByFileName(file);
                     } else {
@@ -410,11 +410,11 @@ class SoundEffectsHelper {
                 }
             }
         } catch (Resources.NotFoundException e) {
-            Log.w(TAG, "audio assets file not found", e);
+            Slog.w(TAG, "audio assets file not found", e);
         } catch (XmlPullParserException e) {
-            Log.w(TAG, "XML parser exception reading sound assets", e);
+            Slog.w(TAG, "XML parser exception reading sound assets", e);
         } catch (IOException e) {
-            Log.w(TAG, "I/O exception reading sound assets", e);
+            Slog.w(TAG, "I/O exception reading sound assets", e);
         } finally {
             if (parser != null) {
                 parser.close();
@@ -543,7 +543,7 @@ class SoundEffectsHelper {
                     filePath = "with unknown sample ID " + sampleId;
                 }
                 logEvent("effect " + filePath + " loading failed, status " + status);
-                Log.w(TAG, "onLoadSoundEffects(), Error " + status + " while loading sample "
+                Slog.w(TAG, "onLoadSoundEffects(), Error " + status + " while loading sample "
                         + filePath);
                 onComplete(false);
             }

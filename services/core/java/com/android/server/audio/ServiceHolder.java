@@ -23,7 +23,7 @@ import android.os.IInterface;
 import android.os.IServiceCallback;
 import android.os.RemoteException;
 import android.os.ServiceManager;
-import android.util.Log;
+import android.util.Slog;
 
 import java.util.Objects;
 import java.util.Set;
@@ -118,7 +118,7 @@ public class ServiceHolder<I extends IInterface> implements IBinder.DeathRecipie
         mCastFunction = Objects.requireNonNull(castFunction);
         mExecutor = Objects.requireNonNull(executor);
         mServiceProvider = Objects.requireNonNull(provider);
-        mTag = "ServiceHolder: " + serviceName;
+        mTag = "AudioSvc.SrcHolder";
         mServiceProvider.registerForNotifications(mServiceName, mServiceListener);
     }
 
@@ -210,7 +210,7 @@ public class ServiceHolder<I extends IInterface> implements IBinder.DeathRecipie
         try {
             who.linkToDeath(this, 0);
         } catch (RemoteException e) {
-            Log.e(mTag, "Immediate service death. Service crash-looping");
+            Slog.e(mTag, "Immediate service death for " + mServiceName + ". Service crash-looping");
             attemptClear(who);
         }
         // This interface is non-null, but could represent a dead object

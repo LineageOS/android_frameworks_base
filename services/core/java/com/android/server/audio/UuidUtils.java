@@ -27,7 +27,7 @@ import java.util.UUID;
  *  used to associate head tracking sensors to audio devices.
  */
 class UuidUtils {
-    private static final String TAG = "AudioService.UuidUtils";
+    private static final String TAG = "AudioSvc.Uuid";
 
     private static final long LSB_PREFIX_MASK = 0xFFFF000000000000L;
     private static final long LSB_SUFFIX_MASK = 0x0000FFFFFFFFFFFFL;

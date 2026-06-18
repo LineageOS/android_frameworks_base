@@ -44,7 +44,7 @@ import android.os.PersistableBundle;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemProperties;
-import android.util.Log;
+import android.util.Slog;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
@@ -70,7 +70,7 @@ import java.util.stream.Collectors;
  * can be set directly on a MediaCodec.
  */
 public class LoudnessCodecHelper {
-    private static final String TAG = "AS.LoudnessCodecHelper";
+    private static final String TAG = "AudioSvc.Loudness";
 
     private static final boolean DEBUG = false;
 
@@ -120,7 +120,8 @@ public class LoudnessCodecHelper {
             }
             if (pid != null) {
                 if (DEBUG) {
-                    Log.d(TAG, "Client with pid " + pid + " died, removing from receiving updates");
+                    Slog.d(TAG, "Client with pid " + pid
+                            + " died, removing from receiving updates");
                 }
                 sLogger.enqueue(LoudnessEvent.getClientDied(pid));
                 mLoudnessCodecHelper.onClientPidDied(pid);
@@ -356,7 +357,7 @@ public class LoudnessCodecHelper {
     void startLoudnessCodecUpdates(int sessionId) {
         int pid = Binder.getCallingPid();
         if (DEBUG) {
-            Log.d(TAG,
+            Slog.d(TAG,
                     "startLoudnessCodecUpdates: sessionId " + sessionId + " pid " + pid);
         }
 
@@ -364,7 +365,7 @@ public class LoudnessCodecHelper {
         HashSet<Integer> newPiids;
         synchronized (mLock) {
             if (mStartedConfigInfo.containsKey(newConfig)) {
-                Log.w(TAG, "Already started loudness updates for config: " + newConfig);
+                Slog.w(TAG, "Already started loudness updates for config: " + newConfig);
                 return;
             }
 
@@ -390,20 +391,20 @@ public class LoudnessCodecHelper {
     void stopLoudnessCodecUpdates(int sessionId) {
         int pid = Binder.getCallingPid();
         if (DEBUG) {
-            Log.d(TAG,
+            Slog.d(TAG,
                     "stopLoudnessCodecUpdates: sessionId " + sessionId + " pid " + pid);
         }
 
         final LoudnessTrackId config = new LoudnessTrackId(sessionId, pid);
         synchronized (mLock) {
             if (!mStartedConfigInfo.containsKey(config)) {
-                Log.w(TAG, "Loudness updates are already stopped config: " + config);
+                Slog.w(TAG, "Loudness updates are already stopped config: " + config);
                 return;
             }
 
             final Set<Integer> startedPiidSet = mStartedConfigPiids.get(config);
             if (startedPiidSet == null) {
-                Log.e(TAG, "Loudness updates are already stopped config: " + config);
+                Slog.e(TAG, "Loudness updates are already stopped config: " + config);
                 return;
             }
             for (Integer piid : startedPiidSet) {
@@ -420,7 +421,7 @@ public class LoudnessCodecHelper {
             LoudnessCodecInfo info) {
         int pid = Binder.getCallingPid();
         if (DEBUG) {
-            Log.d(TAG, "addLoudnessCodecInfo: sessionId " + sessionId
+            Slog.d(TAG, "addLoudnessCodecInfo: sessionId " + sessionId
                     + " mcHash " + mediaCodecHash + " info " + info + " pid " + pid);
         }
 
@@ -430,7 +431,7 @@ public class LoudnessCodecHelper {
         synchronized (mLock) {
             if (!mStartedConfigInfo.containsKey(config) || !mStartedConfigPiids.containsKey(
                     config)) {
-                Log.w(TAG, "Cannot add new loudness info for stopped config " + config);
+                Slog.w(TAG, "Cannot add new loudness info for stopped config " + config);
                 return;
             }
 
@@ -447,7 +448,7 @@ public class LoudnessCodecHelper {
                                     && conf.getClientPid() == pid).findFirst();
             if (apc.isEmpty()) {
                 if (DEBUG) {
-                    Log.d(TAG,
+                    Slog.d(TAG,
                             "No APCs found when adding loudness codec info. Using AudioAttributes"
                                     + " routing for initial update");
                 }
@@ -475,7 +476,7 @@ public class LoudnessCodecHelper {
 
     void removeLoudnessCodecInfo(int sessionId, LoudnessCodecInfo codecInfo) {
         if (DEBUG) {
-            Log.d(TAG, "removeLoudnessCodecInfo: session ID" + sessionId + " info " + codecInfo);
+            Slog.d(TAG, "removeLoudnessCodecInfo: session ID" + sessionId + " info " + codecInfo);
         }
 
         int pid = Binder.getCallingPid();
@@ -483,19 +484,19 @@ public class LoudnessCodecHelper {
         synchronized (mLock) {
             if (!mStartedConfigInfo.containsKey(config) || !mStartedConfigPiids.containsKey(
                     config)) {
-                Log.w(TAG, "Cannot remove loudness info for stopped config " + config);
+                Slog.w(TAG, "Cannot remove loudness info for stopped config " + config);
                 return;
             }
             final Set<LoudnessCodecInfo> codecInfos = mStartedConfigInfo.get(config);
             if (!codecInfos.remove(codecInfo)) {
-                Log.w(TAG, "Could not find to remove codecInfo " + codecInfo);
+                Slog.w(TAG, "Could not find to remove codecInfo " + codecInfo);
             }
         }
     }
 
     PersistableBundle getLoudnessParams(LoudnessCodecInfo codecInfo) {
         if (DEBUG) {
-            Log.d(TAG, "getLoudnessParams: codecInfo " + codecInfo);
+            Slog.d(TAG, "getLoudnessParams: codecInfo " + codecInfo);
         }
         final ArrayList<AudioDeviceAttributes> devicesForAttributes =
                 mAudioService.getDevicesForAttributesInt(new AudioAttributes.Builder()
@@ -517,7 +518,7 @@ public class LoudnessCodecHelper {
     /** Method to be called whenever there is a changed in the active playback configurations. */
     void updateCodecParameters(List<AudioPlaybackConfiguration> configs) {
         if (DEBUG) {
-            Log.d(TAG, "updateCodecParameters: configs " + configs);
+            Slog.d(TAG, "updateCodecParameters: configs " + configs);
         }
 
         List<AudioPlaybackConfiguration> updateApcList = new ArrayList<>();
@@ -528,12 +529,12 @@ public class LoudnessCodecHelper {
                 AudioDeviceInfo deviceInfo = apc.getAudioDeviceInfo();
                 if (deviceInfo == null) {
                     if (DEBUG) {
-                        Log.d(TAG, "No device info for piid: " + piid);
+                        Slog.d(TAG, "No device info for piid: " + piid);
                     }
                     if (cachedDeviceId != PLAYER_DEVICEID_INVALID) {
                         mPiidToDeviceIdCache.delete(piid);
                         if (DEBUG) {
-                            Log.d(TAG, "Remove cached device id for piid: " + piid);
+                            Slog.d(TAG, "Remove cached device id for piid: " + piid);
                         }
                     }
                     continue;
@@ -541,7 +542,7 @@ public class LoudnessCodecHelper {
                 if (cachedDeviceId == deviceInfo.getId()) {
                     // deviceId did not change
                     if (DEBUG) {
-                        Log.d(TAG, "DeviceId " + cachedDeviceId + " for piid: " + piid
+                        Slog.d(TAG, "DeviceId " + cachedDeviceId + " for piid: " + piid
                                 + " did not change");
                     }
                     continue;
@@ -552,7 +553,7 @@ public class LoudnessCodecHelper {
                 if (mStartedConfigInfo.containsKey(config) && mStartedConfigPiids.containsKey(
                         config)) {
                     if (DEBUG) {
-                        Log.d(TAG, "Updating config: " + config + " with APC " + apc);
+                        Slog.d(TAG, "Updating config: " + config + " with APC " + apc);
                     }
                     updateApcList.add(apc);
                     // update the started piid set
@@ -595,7 +596,7 @@ public class LoudnessCodecHelper {
                 int piid = mPiidToPidCache.keyAt(i);
                 if (mPiidToPidCache.get(piid) == pid) {
                     if (DEBUG) {
-                        Log.d(TAG, "Removing piid  " + piid);
+                        Slog.d(TAG, "Removing piid  " + piid);
                     }
                     mPiidToDeviceIdCache.delete(piid);
                 }
@@ -613,7 +614,7 @@ public class LoudnessCodecHelper {
      */
     private void updateCodecParametersForConfiguration(AudioPlaybackConfiguration apc) {
         if (DEBUG) {
-            Log.d(TAG, "updateCodecParametersForConfiguration apc:" + apc);
+            Slog.d(TAG, "updateCodecParametersForConfiguration apc:" + apc);
         }
 
         final PersistableBundle allBundles = new PersistableBundle();
@@ -643,7 +644,7 @@ public class LoudnessCodecHelper {
     private void dispatchNewLoudnessParameters(int sessionId,
             PersistableBundle bundle) {
         if (DEBUG) {
-            Log.d(TAG,
+            Slog.d(TAG,
                     "dispatchNewLoudnessParameters: sessionId " + sessionId + " bundle: " + bundle);
         }
         synchronized (mDispatcherLock) {
@@ -653,7 +654,7 @@ public class LoudnessCodecHelper {
                     mLoudnessUpdateDispatchers.getBroadcastItem(i)
                             .dispatchLoudnessCodecParameterChange(sessionId, bundle);
                 } catch (RemoteException e) {
-                    Log.e(TAG,
+                    Slog.e(TAG,
                             "Error dispatching for sessionId " + sessionId + " bundle: " + bundle,
                             e);
                 }

@@ -33,7 +33,7 @@ import com.android.internal.util.Preconditions;
  * {@link INativeAudioVolumeGroupCallback} callback.
  */
 /* private package */ class AudioVolumeChangeHandler {
-    private static final String TAG = "AudioVolumeChangeHandler";
+    private static final String TAG = "AudioSvc.VolChgHdlr";
 
     private final Object mLock = new Object();
     @GuardedBy("mLock")

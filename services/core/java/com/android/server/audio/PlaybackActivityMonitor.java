@@ -52,12 +52,13 @@ import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.TextUtils;
-import android.util.Log;
+import android.util.Slog;
 import android.util.SparseIntArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.util.ArrayUtils;
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.text.DateFormat;
@@ -79,7 +80,7 @@ import java.util.function.Function;
 public final class PlaybackActivityMonitor
         implements AudioPlaybackConfiguration.PlayerDeathMonitor, PlayerFocusEnforcer {
 
-    public static final String TAG = "AS.PlaybackActivityMon";
+    public static final String TAG = "AudioSvc.PlayMon";
 
     /*package*/ static final boolean DEBUG = false;
     /*package*/ static final int VOLUME_SHAPER_SYSTEM_DUCK_ID = 1;
@@ -211,10 +212,10 @@ public final class PlaybackActivityMonitor
         if (toBan) {
             final int piid = apc.getPlayerInterfaceId();
             try {
-                Log.v(TAG, "banning player " + piid + " uid:" + uid);
+                Slog.v(TAG, "banning player " + piid + " uid:" + uid);
                 apc.getPlayerProxy().pause();
             } catch (Exception e) {
-                Log.e(TAG, "error banning player " + piid + " uid:" + uid, e);
+                Slog.e(TAG, "error banning player " + piid + " uid:" + uid, e);
             }
         }
         return toBan;
@@ -240,9 +241,9 @@ public final class PlaybackActivityMonitor
 
     public int trackPlayer(PlayerBase.PlayerIdCard pic) {
         final int newPiid = AudioSystem.newAudioPlayerId();
-        if (DEBUG) { Log.v(TAG, "trackPlayer() new piid=" + newPiid); }
+        if (DEBUG) { Slog.v(TAG, "trackPlayer() new piid=" + newPiid); }
         if (newPiid == PLAYER_PIID_INVALID) {
-            Log.w(TAG, "invalid piid assigned from AudioSystem");
+            Slog.w(TAG, "invalid piid assigned from AudioSystem");
             return newPiid;
         }
         final AudioPlaybackConfiguration apc =
@@ -282,7 +283,7 @@ public final class PlaybackActivityMonitor
                 sEventLogger.enqueue(new AudioAttrEvent(piid, attr));
                 change = apc.handleAudioAttributesEvent(attr);
             } else {
-                Log.e(TAG, "Error updating audio attributes");
+                Slog.e(TAG, "Error updating audio attributes");
                 change = false;
             }
         }
@@ -304,7 +305,7 @@ public final class PlaybackActivityMonitor
             if (checkConfigurationCaller(piid, apc, binderUid)) {
                 change = apc.handleSessionIdEvent(sessionId);
             } else {
-                Log.e(TAG, "Error updating audio session");
+                Slog.e(TAG, "Error updating audio session");
                 change = false;
             }
         }
@@ -363,7 +364,7 @@ public final class PlaybackActivityMonitor
      */
     public void playerEvent(int piid, int event, int[] eventValues, int binderUid) {
         if (DEBUG) {
-            Log.v(TAG, TextUtils.formatSimple("playerEvent(piid=%d, event=%s, eventValues=%d)",
+            Slog.v(TAG, TextUtils.formatSimple("playerEvent(piid=%d, event=%s, eventValues=%d)",
                     piid, AudioPlaybackConfiguration.playerStateToString(event),
                     Arrays.toString(eventValues)));
         }
@@ -404,7 +405,7 @@ public final class PlaybackActivityMonitor
                 checkVolumeForPrivilegedAlarm(apc, event);
                 change = apc.handleStateEvent(event, eventValues);
             } else {
-                Log.e(TAG, "Error handling event " + event);
+                Slog.e(TAG, "Error handling event " + event);
                 change = false;
             }
             if (change) {
@@ -431,7 +432,7 @@ public final class PlaybackActivityMonitor
      */
     public void portMuteEvent(int portId, @PlayerMuteEvent int event, int binderUid) {
         if (!UserHandle.isCore(binderUid)) {
-            Log.e(TAG, "Forbidden operation from uid " + binderUid);
+            Slog.e(TAG, "Forbidden operation from uid " + binderUid);
             return;
         }
 
@@ -439,13 +440,13 @@ public final class PlaybackActivityMonitor
             int piid;
             int idxOfPiid = mPiidToPortId.indexOfValue(portId);
             if (idxOfPiid < 0) {
-                Log.w(TAG, "No piid assigned for invalid/internal port id " + portId);
+                Slog.w(TAG, "No piid assigned for invalid/internal port id " + portId);
                 return;
             }
             piid = mPiidToPortId.keyAt(idxOfPiid);
             final AudioPlaybackConfiguration apc = mPlayers.get(piid);
             if (apc == null) {
-                Log.w(TAG, "No AudioPlaybackConfiguration assigned for piid " + piid);
+                Slog.w(TAG, "No AudioPlaybackConfiguration assigned for piid " + piid);
                 return;
             }
 
@@ -468,12 +469,12 @@ public final class PlaybackActivityMonitor
     public void portEvent(int portId, int event, @Nullable PersistableBundle extras,
             int binderUid) {
         if (!UserHandle.isCore(binderUid)) {
-            Log.e(TAG, "Forbidden operation from uid " + binderUid);
+            Slog.e(TAG, "Forbidden operation from uid " + binderUid);
             return;
         }
 
         if (DEBUG) {
-            Log.v(TAG, TextUtils.formatSimple("portEvent(portId=%d, event=%s, extras=%s)",
+            Slog.v(TAG, TextUtils.formatSimple("portEvent(portId=%d, event=%s, extras=%s)",
                     portId, AudioPlaybackConfiguration.playerStateToString(event), extras));
         }
 
@@ -481,14 +482,14 @@ public final class PlaybackActivityMonitor
             int piid;
             int idxOfPiid = mPiidToPortId.indexOfValue(portId);
             if (idxOfPiid < 0) {
-                Log.w(TAG, "No piid assigned for invalid/internal port id " + portId);
+                Slog.w(TAG, "No piid assigned for invalid/internal port id " + portId);
                 return;
             }
             piid = mPiidToPortId.keyAt(idxOfPiid);
 
             final AudioPlaybackConfiguration apc = mPlayers.get(piid);
             if (apc == null) {
-                Log.w(TAG, "No AudioPlaybackConfiguration assigned for piid " + piid);
+                Slog.w(TAG, "No AudioPlaybackConfiguration assigned for piid " + piid);
                 return;
             }
 
@@ -513,10 +514,10 @@ public final class PlaybackActivityMonitor
     }
 
     public void releasePlayer(int piid, int binderUid) {
-        if (DEBUG) { Log.v(TAG, "releasePlayer() for piid=" + piid); }
+        if (DEBUG) { Slog.v(TAG, "releasePlayer() for piid=" + piid); }
         boolean change = false;
         if (piid == PLAYER_PIID_INVALID) {
-            Log.w(TAG, "Received releasePlayer with invalid piid: " + piid);
+            Slog.w(TAG, "Received releasePlayer with invalid piid: " + piid);
             sEventLogger.enqueue(new EventLogger.StringEvent("releasePlayer with invalid piid:"
                     + piid + ", uid:" + binderUid));
             return;
@@ -554,7 +555,7 @@ public final class PlaybackActivityMonitor
                         "clear port id to piid map"));
         synchronized (mPlayerLock) {
             if (DEBUG) {
-                Log.v(TAG, "clear piid to portId map:\n" + mPiidToPortId);
+                Slog.v(TAG, "clear piid to portId map:\n" + mPiidToPortId);
             }
             mPiidToPortId.clear();
         }
@@ -765,7 +766,7 @@ public final class PlaybackActivityMonitor
         if (apc == null) {
             return false;
         } else if ((binderUid != 0) && (apc.getClientUid() != binderUid)) {
-            Log.e(TAG, "Forbidden operation from uid " + binderUid + " for player " + piid);
+            Slog.e(TAG, "Forbidden operation from uid " + binderUid + " for player " + piid);
             return false;
         }
         return true;
@@ -776,7 +777,7 @@ public final class PlaybackActivityMonitor
      * @param iplayerReleased indicates if the change was due to a player being released
      */
     private void dispatchPlaybackChange(boolean iplayerReleased) {
-        if (DEBUG) { Log.v(TAG, "dispatchPlaybackChange to " + mClients.size() + " clients"); }
+        if (DEBUG) { Slog.v(TAG, "dispatchPlaybackChange to " + mClients.size() + " clients"); }
         final List<AudioPlaybackConfiguration> configsSystem;
         // list of playback configurations for "public consumption". It is computed lazy if there
         // are non-system playback activity listeners.
@@ -832,7 +833,7 @@ public final class PlaybackActivityMonitor
     public boolean duckPlayers(@NonNull FocusRequester winner, @NonNull FocusRequester loser,
                                boolean forceDuck) {
         if (DEBUG) {
-            Log.v(TAG, String.format("duckPlayers: uids winner=%d loser=%d",
+            Slog.v(TAG, String.format("duckPlayers: uids winner=%d loser=%d",
                     winner.getClientUid(), loser.getClientUid()));
         }
         synchronized (mPlayerLock) {
@@ -854,12 +855,12 @@ public final class PlaybackActivityMonitor
                             AudioAttributes.CONTENT_TYPE_SPEECH)) {
                         // the player is speaking, ducking will make the speech unintelligible
                         // so let the app handle it instead
-                        Log.v(TAG, "not ducking player " + apc.getPlayerInterfaceId()
+                        Slog.v(TAG, "not ducking player " + apc.getPlayerInterfaceId()
                                 + " uid:" + apc.getClientUid() + " pid:" + apc.getClientPid()
                                 + " - SPEECH");
                         return false;
                     } else if (ArrayUtils.contains(UNDUCKABLE_PLAYER_TYPES, apc.getPlayerType())) {
-                        Log.v(TAG, "not ducking player " + apc.getPlayerInterfaceId()
+                        Slog.v(TAG, "not ducking player " + apc.getPlayerInterfaceId()
                                 + " uid:" + apc.getClientUid() + " pid:" + apc.getClientPid()
                                 + " due to type:"
                                 + AudioPlaybackConfiguration.toLogFriendlyPlayerType(
@@ -890,7 +891,7 @@ public final class PlaybackActivityMonitor
 
     @Override
     public void restoreVShapedPlayers(@NonNull FocusRequester winner) {
-        if (DEBUG) { Log.v(TAG, "unduckPlayers: uids winner=" + winner.getClientUid()); }
+        if (DEBUG) { Slog.v(TAG, "unduckPlayers: uids winner=" + winner.getClientUid()); }
         synchronized (mPlayerLock) {
             mDuckingManager.unduckUid(winner.getClientUid(), mPlayers);
             mFadeOutManager.unfadeOutUid(winner.getClientUid(), mPlayers);
@@ -902,7 +903,7 @@ public final class PlaybackActivityMonitor
         if (DEBUG) {
             String log = new String("mutePlayersForCall: usages=");
             for (int usage : usagesToMute) { log += " " + usage; }
-            Log.v(TAG, log);
+            Slog.v(TAG, log);
         }
         synchronized (mPlayerLock) {
             final Set<Integer> piidSet = mPlayers.keySet();
@@ -925,11 +926,11 @@ public final class PlaybackActivityMonitor
                 if (mute) {
                     try {
                         sEventLogger.enqueue((new EventLogger.StringEvent("call: muting piid:"
-                                + piid + " uid:" + apc.getClientUid())).printLog(TAG));
+                                + piid + " uid:" + apc.getClientUid())).printSlog(ALOGI, TAG));
                         apc.getPlayerProxy().setVolume(0.0f);
                         mMutedPlayers.add(new Integer(piid));
                     } catch (Exception e) {
-                        Log.e(TAG, "call: error muting player " + piid, e);
+                        Slog.e(TAG, "call: error muting player " + piid, e);
                     }
                 }
             }
@@ -939,7 +940,7 @@ public final class PlaybackActivityMonitor
     @Override
     public void unmutePlayersForCall() {
         if (DEBUG) {
-            Log.v(TAG, "unmutePlayersForCall()");
+            Slog.v(TAG, "unmutePlayersForCall()");
         }
         synchronized (mPlayerLock) {
             if (mMutedPlayers.isEmpty()) {
@@ -950,10 +951,10 @@ public final class PlaybackActivityMonitor
                 if (apc != null) {
                     try {
                         sEventLogger.enqueue(new EventLogger.StringEvent("call: unmuting piid:"
-                                + piid).printLog(TAG));
+                                + piid).printSlog(ALOGI, TAG));
                         apc.getPlayerProxy().setVolume(1.0f);
                     } catch (Exception e) {
-                        Log.e(TAG, "call: error unmuting player " + piid + " uid:"
+                        Slog.e(TAG, "call: error unmuting player " + piid + " uid:"
                                 + apc.getClientUid(), e);
                     }
                 }
@@ -971,7 +972,7 @@ public final class PlaybackActivityMonitor
     @Override
     public boolean fadeOutPlayers(@NonNull FocusRequester winner, @NonNull FocusRequester loser) {
         if (DEBUG) {
-            Log.v(TAG, "fadeOutPlayers: winner=" + winner.getPackageName()
+            Slog.v(TAG, "fadeOutPlayers: winner=" + winner.getPackageName()
                     +  " loser=" + loser.getPackageName());
         }
         boolean loserHasActivePlayers = false;
@@ -979,7 +980,7 @@ public final class PlaybackActivityMonitor
         // find which players to fade out
         synchronized (mPlayerLock) {
             if (mPlayers.isEmpty()) {
-                if (DEBUG) { Log.v(TAG, "no players to fade out"); }
+                if (DEBUG) { Slog.v(TAG, "no players to fade out"); }
                 return false;
             }
             if (!mFadeOutManager.canCauseFadeOut(winner, loser)) {
@@ -998,7 +999,7 @@ public final class PlaybackActivityMonitor
                         == AudioPlaybackConfiguration.PLAYER_STATE_STARTED) {
                     if (!mFadeOutManager.canBeFadedOut(apc)) {
                         // the player is not eligible to be faded out, bail
-                        Log.v(TAG, "not fading out player " + apc.getPlayerInterfaceId()
+                        Slog.v(TAG, "not fading out player " + apc.getPlayerInterfaceId()
                                 + " uid:" + apc.getClientUid() + " pid:" + apc.getClientPid()
                                 + " type:"
                                 + AudioPlaybackConfiguration.toLogFriendlyPlayerType(
@@ -1144,7 +1145,7 @@ public final class PlaybackActivityMonitor
 
         @Override
         public void binderDied() {
-            Log.w(TAG, "client died");
+            Slog.w(TAG, "client died");
             sListenerDeathMonitor.unregisterPlaybackCallback(mDispatcherCb);
         }
 
@@ -1157,7 +1158,7 @@ public final class PlaybackActivityMonitor
                 mDispatcherCb.asBinder().linkToDeath(this, 0);
                 return true;
             } catch (RemoteException e) {
-                Log.w(TAG, "Could not link to client death", e);
+                Slog.w(TAG, "Could not link to client death", e);
                 return false;
             }
         }
@@ -1180,7 +1181,7 @@ public final class PlaybackActivityMonitor
             } catch (RemoteException e) {
                 synchronized (this) {
                     mErrorCount++;
-                    Log.e(TAG, "Error (" + mErrorCount
+                    Slog.e(TAG, "Error (" + mErrorCount
                             + ") trying to dispatch playback config change to " + this, e);
                 }
             }
@@ -1209,7 +1210,7 @@ public final class PlaybackActivityMonitor
 
         synchronized void duckUid(int uid, ArrayList<AudioPlaybackConfiguration> apcsToDuck,
                 boolean requestCausesStrongDuck) {
-            if (DEBUG) {  Log.v(TAG, "DuckingManager: duckUid() uid:"+ uid); }
+            if (DEBUG) {  Slog.v(TAG, "DuckingManager: duckUid() uid:"+ uid); }
             if (!mDuckers.containsKey(uid)) {
                 mDuckers.put(uid, new DuckedApp(uid, requestCausesStrongDuck));
             }
@@ -1220,7 +1221,7 @@ public final class PlaybackActivityMonitor
         }
 
         synchronized void unduckUid(int uid, HashMap<Integer, AudioPlaybackConfiguration> players) {
-            if (DEBUG) {  Log.v(TAG, "DuckingManager: unduckUid() uid:"+ uid); }
+            if (DEBUG) {  Slog.v(TAG, "DuckingManager: unduckUid() uid:"+ uid); }
             final DuckedApp da = mDuckers.remove(uid);
             if (da == null) {
                 return;
@@ -1230,7 +1231,7 @@ public final class PlaybackActivityMonitor
 
         // pre-condition: apc.getPlayerState() == AudioPlaybackConfiguration.PLAYER_STATE_STARTED
         synchronized void checkDuck(@NonNull AudioPlaybackConfiguration apc) {
-            if (DEBUG) {  Log.v(TAG, "DuckingManager: checkDuck() player piid:"
+            if (DEBUG) {  Slog.v(TAG, "DuckingManager: checkDuck() player piid:"
                     + apc.getPlayerInterfaceId()+ " uid:"+ apc.getClientUid()); }
             final DuckedApp da = mDuckers.get(apc.getClientUid());
             if (da == null) {
@@ -1247,7 +1248,7 @@ public final class PlaybackActivityMonitor
 
         synchronized void removeReleased(@NonNull AudioPlaybackConfiguration apc) {
             final int uid = apc.getClientUid();
-            if (DEBUG) {  Log.v(TAG, "DuckingManager: removedReleased() player piid: "
+            if (DEBUG) {  Slog.v(TAG, "DuckingManager: removedReleased() player piid: "
                     + apc.getPlayerInterfaceId() + " uid:" + uid); }
             final DuckedApp da = mDuckers.get(uid);
             if (da == null) {
@@ -1281,7 +1282,7 @@ public final class PlaybackActivityMonitor
             void addDuck(@NonNull AudioPlaybackConfiguration apc, boolean skipRamp) {
                 final int piid = new Integer(apc.getPlayerInterfaceId());
                 if (mDuckedPlayers.contains(piid)) {
-                    if (DEBUG) { Log.v(TAG, "player piid:" + piid + " already ducked"); }
+                    if (DEBUG) { Slog.v(TAG, "player piid:" + piid + " already ducked"); }
                     return;
                 }
                 try {
@@ -1290,11 +1291,11 @@ public final class PlaybackActivityMonitor
                     VolumeShaper.Operation operation =
                             skipRamp ? PLAY_SKIP_RAMP : PLAY_CREATE_IF_NEEDED;
                     sEventLogger.enqueue((new DuckEvent(apc, skipRamp, mUseStrongDuck, config,
-                            operation)).printLog(TAG));
+                            operation)).printSlog(ALOGI, TAG));
                     apc.getPlayerProxy().applyVolumeShaper(config, operation);
                     mDuckedPlayers.add(piid);
                 } catch (Exception e) {
-                    Log.e(TAG, "Error ducking player piid:" + piid + " uid:" + mUid, e);
+                    Slog.e(TAG, "Error ducking player piid:" + piid + " uid:" + mUid, e);
                 }
             }
 
@@ -1304,17 +1305,17 @@ public final class PlaybackActivityMonitor
                     if (apc != null) {
                         try {
                             sEventLogger.enqueue((new EventLogger.StringEvent("unducking piid:"
-                                    + piid)).printLog(TAG));
+                                    + piid)).printSlog(ALOGI, TAG));
                             apc.getPlayerProxy().applyVolumeShaper(
                                     mUseStrongDuck ? STRONG_DUCK_ID : DUCK_ID,
                                     VolumeShaper.Operation.REVERSE);
                         } catch (Exception e) {
-                            Log.e(TAG, "Error unducking player piid:" + piid + " uid:" + mUid, e);
+                            Slog.e(TAG, "Error unducking player piid:" + piid + " uid:" + mUid, e);
                         }
                     } else {
                         // this piid was in the list of ducked players, but wasn't found
                         if (DEBUG) {
-                            Log.v(TAG, "Error unducking player piid:" + piid
+                            Slog.v(TAG, "Error unducking player piid:" + piid
                                     + ", player not found for uid " + mUid);
                         }
                     }
@@ -1334,7 +1335,7 @@ public final class PlaybackActivityMonitor
             duckedUids = new ArrayList(mDuckingManager.mDuckers.keySet());
         }
         if (DEBUG) {
-            Log.i(TAG, "current ducked UIDs: " + duckedUids);
+            Slog.i(TAG, "current ducked UIDs: " + duckedUids);
         }
         return duckedUids;
     }
@@ -1585,7 +1586,7 @@ public final class PlaybackActivityMonitor
     //==========================================================================================
     void muteAwaitConnection(@NonNull int[] usagesToMute,
             @NonNull AudioDeviceAttributes dev, long timeOutMs) {
-        sEventLogger.enqueueAndLog(
+        sEventLogger.enqueueAndSlog(
                 "muteAwaitConnection() dev:" + dev + " timeOutMs:" + timeOutMs,
                 EventLogger.Event.ALOGI, TAG);
         synchronized (mPlayerLock) {
@@ -1599,7 +1600,7 @@ public final class PlaybackActivityMonitor
     }
 
     void cancelMuteAwaitConnection(String source) {
-        sEventLogger.enqueueAndLog("cancelMuteAwaitConnection() from:" + source,
+        sEventLogger.enqueueAndSlog("cancelMuteAwaitConnection() from:" + source,
                 EventLogger.Event.ALOGI, TAG);
         synchronized (mPlayerLock) {
             // cancel scheduled timeout, ignore device, only one expected device at a time
@@ -1649,13 +1650,13 @@ public final class PlaybackActivityMonitor
                     sEventLogger.enqueue((new EventLogger.StringEvent(
                             "awaiting connection: muting piid:"
                                     + apc.getPlayerInterfaceId()
-                                    + " uid:" + apc.getClientUid())).printLog(TAG));
+                                    + " uid:" + apc.getClientUid())).printSlog(ALOGI, TAG));
                     apc.getPlayerProxy().applyVolumeShaper(
                             MUTE_AWAIT_CONNECTION_VSHAPE,
                             PLAY_SKIP_RAMP);
                     mMutedPlayersAwaitingConnection.add(apc.getPlayerInterfaceId());
                 } catch (Exception e) {
-                    Log.e(TAG, "awaiting connection: error muting player "
+                    Slog.e(TAG, "awaiting connection: error muting player "
                             + apc.getPlayerInterfaceId(), e);
                 }
             }
@@ -1672,11 +1673,11 @@ public final class PlaybackActivityMonitor
             }
             try {
                 sEventLogger.enqueue(new EventLogger.StringEvent(
-                        "unmuting piid:" + piid).printLog(TAG));
+                        "unmuting piid:" + piid).printSlog(ALOGI, TAG));
                 apc.getPlayerProxy().applyVolumeShaper(MUTE_AWAIT_CONNECTION_VSHAPE,
                         VolumeShaper.Operation.REVERSE);
             } catch (Exception e) {
-                Log.e(TAG, "Error unmuting player " + piid + " uid:"
+                Slog.e(TAG, "Error unmuting player " + piid + " uid:"
                         + apc.getClientUid(), e);
             }
         }
@@ -1721,7 +1722,7 @@ public final class PlaybackActivityMonitor
             public void handleMessage(Message msg) {
                 switch (msg.what) {
                     case MSG_L_TIMEOUT_MUTE_AWAIT_CONNECTION:
-                        sEventLogger.enqueueAndLog("Timeout for muting waiting for "
+                        sEventLogger.enqueueAndSlog("Timeout for muting waiting for "
                                 + (AudioDeviceAttributes) msg.obj + ", unmuting",
                                 EventLogger.Event.ALOGI, TAG);
                         synchronized (mPlayerLock) {
@@ -1750,7 +1751,7 @@ public final class PlaybackActivityMonitor
                     case MSG_IIL_UPDATE_PLAYER_FORMAT:
                         final PersistableBundle formatExtras = (PersistableBundle) msg.obj;
                         if (formatExtras == null) {
-                            Log.w(TAG, "Received format event with no extras");
+                            Slog.w(TAG, "Received format event with no extras");
                             break;
                         }
                         final boolean spatialized = formatExtras.getBoolean(

@@ -28,9 +28,10 @@ import android.media.MediaRecorder;
 import android.media.audiofx.AudioEffect;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.util.Log;
+import android.util.Slog;
 
 import com.android.server.utils.EventLogger;
+import static com.android.server.utils.EventLogger.Event.ALOGI;
 
 import java.io.PrintWriter;
 import java.text.DateFormat;
@@ -46,7 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class RecordingActivityMonitor implements AudioSystem.AudioRecordingCallback {
 
-    public final static String TAG = "AudioService.RecordingActivityMonitor";
+    public final static String TAG = "AudioSvc.RecMon";
 
     private ArrayList<RecMonitorClient> mClients = new ArrayList<RecMonitorClient>();
     // a public client is one that needs an anonymized version of the playback configurations, we
@@ -164,7 +165,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
         }
         if (MediaRecorder.isSystemOnlyAudioSource(source)) {
             // still want to log event, it just won't appear in recording configurations;
-            sEventLogger.enqueue(new RecordingEvent(event, riid, config).printLog(TAG));
+            sEventLogger.enqueue(new RecordingEvent(event, riid, config).printSlog(ALOGI, TAG));
             return;
         }
         dispatchCallbacks(updateSnapshot(event, riid, config));
@@ -175,7 +176,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
      */
     public int trackRecorder(IBinder recorder) {
         if (recorder == null) {
-            Log.e(TAG, "trackRecorder called with null token");
+            Slog.e(TAG, "trackRecorder called with null token");
             return AudioManager.RECORD_RIID_INVALID;
         }
         final int newRiid = AudioSystem.newAudioRecorderId();
@@ -204,7 +205,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                 ? AudioManager.RECORD_CONFIG_EVENT_STOP : AudioManager.RECORD_CONFIG_EVENT_NONE;
         if (riid == AudioManager.RECORD_RIID_INVALID
                 || configEvent == AudioManager.RECORD_CONFIG_EVENT_NONE) {
-            sEventLogger.enqueue(new RecordingEvent(event, riid, null).printLog(TAG));
+            sEventLogger.enqueue(new RecordingEvent(event, riid, null).printSlog(ALOGI, TAG));
             return;
         }
         dispatchCallbacks(updateSnapshot(configEvent, riid, null));
@@ -269,7 +270,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                         rmc.mDispatcherCb.dispatchRecordingConfigChange(configsPublic);
                     }
                 } catch (RemoteException e) {
-                    Log.w(TAG, "Could not call dispatchRecordingConfigChange() on client", e);
+                    Slog.w(TAG, "Could not call dispatchRecordingConfigChange() on client", e);
                 }
             }
         }
@@ -462,7 +463,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                 } else {
                     if (config == null) {
                         // Records tracked by clients must be registered first via trackRecorder.
-                        Log.e(TAG, String.format(
+                        Slog.e(TAG, String.format(
                                         "Unexpected event %d for riid %d", event, riid));
                     }
                     return configs;
@@ -496,7 +497,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                     mRecordStates.remove(stateIndex);
                     break;
                 default:
-                    Log.e(TAG, String.format("Unknown event %d for riid %d / portid %d",
+                    Slog.e(TAG, String.format("Unknown event %d for riid %d / portid %d",
                                     event, riid, state.getPortId()));
                     configChanged = false;
             }
@@ -550,7 +551,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
         }
 
         public void binderDied() {
-            Log.w(TAG, "client died");
+            Slog.w(TAG, "client died");
             sMonitor.unregisterRecordingCallback(mDispatcherCb);
         }
 
@@ -559,7 +560,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                 mDispatcherCb.asBinder().linkToDeath(this, 0);
                 return true;
             } catch (RemoteException e) {
-                Log.w(TAG, "Could not link to client death", e);
+                Slog.w(TAG, "Could not link to client death", e);
                 return false;
             }
         }
@@ -591,7 +592,7 @@ public final class RecordingActivityMonitor implements AudioSystem.AudioRecordin
                 mRecorderToken.linkToDeath(this, 0);
                 return true;
             } catch (RemoteException e) {
-                Log.w(TAG, "Could not link to recorder death", e);
+                Slog.w(TAG, "Could not link to recorder death", e);
                 return false;
             }
         }
