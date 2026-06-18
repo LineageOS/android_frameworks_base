@@ -255,17 +255,6 @@ class DeferredDisplayUpdater {
         mDisplayContent.mTransitionController.startCollectOrQueue(transition, deferred -> {
             final Rect startBounds = new Rect(mDisplayContent.getBounds());
             final int fromRotation = mDisplayContent.getRotation();
-            if (physicalDisplayUpdated) {
-                final WindowState notificationShade =
-                        mDisplayContent.getDisplayPolicy().getNotificationShade();
-                if (notificationShade != null && notificationShade.isVisible()
-                        && mDisplayContent.mAtmService.mKeyguardController.isKeyguardOrAodShowing(
-                        mDisplayContent.mDisplayId)) {
-                    Slog.i(TAG, notificationShade + " uses blast for display switch");
-                    notificationShade.useBlastForNextSync();
-                }
-            }
-
             final ActionChain chain = mDisplayContent.mAtmService.mChainTracker.start(
                     "dispChg", transition);
             mDisplayContent.mAtmService.deferWindowLayout();
