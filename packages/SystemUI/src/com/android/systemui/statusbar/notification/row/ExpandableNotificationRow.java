@@ -1461,10 +1461,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             setAnimationRunning(true);
             mExpandedWhenPinned = expandHun;
             if (expandHun) {
-                setUserExpanded(true);
+                setUserExpanded(true, ExpansionReason.DEFAULT_EXPANDED);
             }
         } else if (mExpandedWhenPinned) {
-            setUserExpanded(true);
+            setUserExpanded(true, ExpansionReason.DEFAULT_EXPANDED);
         }
 
         updateBackgroundTint();
@@ -3185,16 +3185,39 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
      * @param userExpanded whether the user wants this notification to be expanded
      */
     public void setUserExpanded(boolean userExpanded) {
-        setUserExpanded(userExpanded, /* allowChildExpansion= */ false);
+        setUserExpanded(
+                userExpanded, /* allowChildExpansion= */ false, ExpansionReason.USER_ACTION);
     }
 
     /**
      * Set this notification to be expanded by the user
      *
-     * @param userExpanded        whether the user wants this notification to be expanded
+     * @param userExpanded whether the notification should be expanded
      * @param allowChildExpansion whether a call to this method allows expanding children
      */
     public void setUserExpanded(boolean userExpanded, boolean allowChildExpansion) {
+        setUserExpanded(userExpanded, allowChildExpansion, ExpansionReason.USER_ACTION);
+    }
+
+    /**
+     * Set this notification to be expanded by the user (not allowing expanding children).
+     *
+     * @param userExpanded whether the notification should be expanded
+     * @param reason reason for expansion (user action or default state)
+     */
+    public void setUserExpanded(boolean userExpanded, ExpansionReason reason) {
+        setUserExpanded(userExpanded, /* allowChildExpansion= */ false, reason);
+    }
+
+    /**
+     * Set this notification to be expanded
+     *
+     * @param userExpanded whether the notification should be expanded
+     * @param allowChildExpansion whether a call to this method allows expanding children
+     * @param reason reason for expansion (user action or default state)
+     */
+    public void setUserExpanded(
+            boolean userExpanded, boolean allowChildExpansion, ExpansionReason reason) {
         if (isBundle()
                 || (allowChildExpansion && !shouldShowPublic() && (!mIsMinimized || isExpanded()) && isGroupRoot())) {
             final boolean wasExpanded = isGroupExpanded();
@@ -3204,7 +3227,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
             mHasUserChangedExpansion = true;
             mUserExpanded = userExpanded;
-            onExpansionChanged(/* userAction= */ true, wasExpanded);
+            onExpansionChanged(reason == ExpansionReason.USER_ACTION, wasExpanded);
             return;
         }
         if (userExpanded && !mExpandable) return;
@@ -3212,7 +3235,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
         mHasUserChangedExpansion = true;
         mUserExpanded = userExpanded;
 
-        onExpansionChanged(/* userAction= */ true, wasExpanded);
+        onExpansionChanged(reason == ExpansionReason.USER_ACTION, wasExpanded);
         if (!wasExpanded && isExpanded()
                 && getActualHeight() != getIntrinsicHeight()) {
             notifyHeightChanged(/* needsAnimation= */ true, "ENR.setUserExpanded");
@@ -5173,5 +5196,14 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
                 && !mustStayOnScreen()
                 && !(isChildInGroup() && !mNotificationParent.usesTransparentBackground())
                 && !mHeadsupDisappearRunning;
+    }
+
+    /** Reason for notification expansion change. */
+    public enum ExpansionReason {
+      /** Expansion triggered by user action. */
+      USER_ACTION,
+      /** The notification was expanded as a default state, e.g. due to being pinned while the
+       * `setRowPinnedStatus` feature is enabled. Expanding it was not a user action. */
+      DEFAULT_EXPANDED,
     }
 }
