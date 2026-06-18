@@ -26,6 +26,13 @@ flag {
 }
 
 flag {
+    name: "compose_bp"
+    namespace: "biometrics_framework"
+    description: "Feature flag for the Compose-based BiometricPrompt."
+    bug: "288175645"
+}
+
+flag {
   name: "get_op_id_crypto_object"
   is_exported: true
   namespace: "biometrics_framework"
