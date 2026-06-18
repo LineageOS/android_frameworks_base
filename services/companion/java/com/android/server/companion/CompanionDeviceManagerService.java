@@ -73,7 +73,6 @@ import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
-import android.companion.ITrustPairingCallback;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnActionResultListener;
 import android.companion.IOnAssociationsChangedListener;
@@ -82,6 +81,7 @@ import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
 import android.companion.IOnTransportsChangedListener;
 import android.companion.ISystemDataTransferCallback;
+import android.companion.ITrustPairingCallback;
 import android.companion.ObservingDevicePresenceRequest;
 import android.companion.datatransfer.PermissionSyncRequest;
 import android.content.ComponentName;
@@ -102,7 +102,6 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ExceptionUtils;
-import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.content.PackageMonitor;
@@ -941,6 +940,14 @@ public class CompanionDeviceManagerService extends SystemService {
                             .build());
 
             return newDeviceId;
+        }
+
+        @Override
+        public void updateAssociation(AssociationInfo association) {
+            enforceCallerIsSystem();
+
+            requireNonNull(association, "association cannot be null");
+            mAssociationStore.updateAssociation(association.getId(), current -> association);
         }
 
         @Override

@@ -2160,6 +2160,24 @@ public final class CompanionDeviceManager {
     }
 
     /**
+     * Update the association info.
+     *
+     * @param association the association info to update
+     */
+    @Hide
+    public void updateAssociation(@NonNull AssociationInfo association) {
+        if (mService == null) {
+            Log.w(TAG, "CompanionDeviceManager service is not available.");
+            return;
+        }
+        try {
+            mService.updateAssociation(association);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Associates given device with given app for the given user directly, without UI prompt.
      *
      * @param packageName package name of the companion app
