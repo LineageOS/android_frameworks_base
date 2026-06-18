@@ -935,7 +935,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         Mockito.reset(mHeadsUpNotificationInteractor);
 
         // WHEN: an existing HUN is removed.
-        mController.removeActiveHun(row1);
+        mController.removeActiveHun("key1");
 
         // THEN: the notification stack interactor is updated correctly.
         verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
@@ -947,7 +947,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         Mockito.reset(mHeadsUpNotificationInteractor);
 
         // WHEN: a non-existing HUN is removed.
-        mController.removeActiveHun(row1);
+        mController.removeActiveHun("key1");
 
         // THEN: the notification stack interactor is updated correctly.
         verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());
@@ -959,7 +959,7 @@ public class NotificationStackScrollLayoutControllerTest extends SysuiTestCase {
         Mockito.reset(mHeadsUpNotificationInteractor);
 
         // WHEN: the last HUN is removed.
-        mController.removeActiveHun(row2);
+        mController.removeActiveHun("key2");
 
         // THEN: the notification stack interactor is updated correctly.
         verify(mHeadsUpNotificationInteractor).setHunExpandables(mHunExpandablesCaptor.capture());

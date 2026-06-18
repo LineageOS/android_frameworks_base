@@ -1077,13 +1077,13 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     }
 
     /**
-     * Removes the given notification row view's Expandable from the list of currently active HUNs.
-     * If the row's key is not currently in the list, this is a no-op.
+     * Removes the Expandable associated with the given notification key from the list of currently
+     * active HUNs. If the key is not currently in the list, this is a no-op.
      */
-    public void removeActiveHun(ExpandableNotificationRow row) {
+    public void removeActiveHun(String key) {
         HeadlineHunAnimation.expectInNewMode();
-        mHunExpandables.remove(row.getKey());
-        mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
+        mHunExpandables.remove(key);
+        mHeadsUpNotificationInteractor.removeVisibleHun(key);
         mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
     }
 

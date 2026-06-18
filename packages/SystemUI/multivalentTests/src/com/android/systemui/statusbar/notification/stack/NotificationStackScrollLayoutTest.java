@@ -1577,8 +1577,8 @@ public class NotificationStackScrollLayoutTest extends SysuiTestCase {
     @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
     public void testRemoteHeadsUpWithoutAnimation() {
         ExpandableNotificationRow firstRow = createRow();
-        mStackScroller.removeHeadsUpWithoutAnimation(firstRow);
-        verify(mStackScrollLayoutController).removeActiveHun(firstRow);
+        mStackScroller.removeHeadsUpWithoutAnimation(firstRow.getKey());
+        verify(mStackScrollLayoutController).removeActiveHun(firstRow.getKey());
     }
 
     @Test

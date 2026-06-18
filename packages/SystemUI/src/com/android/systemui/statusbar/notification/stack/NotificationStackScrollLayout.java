@@ -3641,7 +3641,8 @@ public class NotificationStackScrollLayout
             } else if (event.animationType == AnimationEvent.ANIMATION_TYPE_HEADS_UP_DISAPPEAR
                     || event.animationType
                             == AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_DISAPPEAR) {
-                mController.removeActiveHun((ExpandableNotificationRow) event.mChangingView);
+                mController.removeActiveHun(
+                        ((ExpandableNotificationRow) event.mChangingView).getKey());
             }
         }
     }
@@ -3670,7 +3671,7 @@ public class NotificationStackScrollLayout
                 logHunSkippedForUnexpectedState(row, isHeadsUp, row.isHeadsUp());
                 // Remove the HUN from the active list now since no event will be created.
                 if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
-                    mController.removeActiveHun(row);
+                    mController.removeActiveHun(row.getKey());
                 }
                 continue;
             }
@@ -3710,7 +3711,7 @@ public class NotificationStackScrollLayout
                     logHunAnimationSkipped(row, "row is child in group");
                     // Remove the HUN from the active list now since no event will be created.
                     if (HeadlineHunAnimation.isEnabled()) {
-                        mController.removeActiveHun(row);
+                        mController.removeActiveHun(row.getKey());
                     }
                     continue;
                 }
@@ -5815,14 +5816,14 @@ public class NotificationStackScrollLayout
             requestChildrenUpdate();
         } else if (HeadlineHunAnimation.isEnabled() && !isHeadsUp) {
             // Remove the HUN from the active list now since no event will be created.
-            mController.removeActiveHun(row);
+            mController.removeActiveHun(row.getKey());
         }
     }
 
-    /** Update the row's heads up state without performing a disappear animation. */
-    public void removeHeadsUpWithoutAnimation(ExpandableNotificationRow row) {
+    /** Update a heads up notification's state without performing a disappear animation. */
+    public void removeHeadsUpWithoutAnimation(String key) {
         HeadlineHunAnimation.expectInNewMode();
-        mController.removeActiveHun(row);
+        mController.removeActiveHun(key);
     }
 
     /**
