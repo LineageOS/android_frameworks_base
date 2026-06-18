@@ -260,33 +260,92 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
 
     @Test
     @RequiresFlagsDisabled(Flags.FLAG_ENSURE_KEYGUARD_DOES_TRANSITION_STARTING_BUG_FIX)
-    fun setSurfaceBehindVisibility_falseSetsLockscreenVisibility_without_keyguard_shell_transitions() {
+    @RequiresFlagsEnabled(
+        com.android.systemui.Flags.FLAG_END_GOING_AWAY_TRANSITION_ON_LOCKSCREEN_SHOWN
+    )
+    fun setSurfaceBehindVisibilityFalse_setsLockscreenVisibilityAndEndsGoingAwayAnimation_without_keyguard_shell_transitions() {
         underTest.setLockscreenShowing(true)
         uiBgExecutor.runAllReady()
         verify(activityTaskManagerService).setLockScreenShown(eq(true), any())
 
         // Show the surface behind, then hide it.
         underTest.setSurfaceBehindVisibility(true)
+        val finishedCallback = callOnKeyguardGoingAwayRemoteAnimationStart()
+
         uiBgExecutor.runAllReady()
         underTest.setSurfaceBehindVisibility(false)
         uiBgExecutor.runAllReady()
+        executor.runAllReady()
 
         verify(activityTaskManagerService, times(2)).setLockScreenShown(eq(true), any())
+        verify(finishedCallback, times(1)).onAnimationFinished()
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENSURE_KEYGUARD_DOES_TRANSITION_STARTING_BUG_FIX)
-    fun setSurfaceBehindVisibility_falseSetsLockscreenVisibility_with_keyguard_shell_transitions() {
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENSURE_KEYGUARD_DOES_TRANSITION_STARTING_BUG_FIX,
+        com.android.systemui.Flags.FLAG_END_GOING_AWAY_TRANSITION_ON_LOCKSCREEN_SHOWN,
+    )
+    fun setSurfaceBehindVisibilityFalse_setsLockscreenVisibilityAndEndsGoingAwayAnimation_with_keyguard_shell_transitions() {
         underTest.setLockscreenShowing(true)
         uiBgExecutor.runAllReady()
         verify(keyguardTransitions).startKeyguardTransition(eq(true), any())
 
         // Show the surface behind, then hide it.
         underTest.setSurfaceBehindVisibility(true)
+        val finishedCallback = callOnKeyguardGoingAwayRemoteAnimationStart()
+
         uiBgExecutor.runAllReady()
         underTest.setSurfaceBehindVisibility(false)
         uiBgExecutor.runAllReady()
+        executor.runAllReady()
+
         verify(keyguardTransitions, times(2)).startKeyguardTransition(eq(true), any())
+        verify(finishedCallback, times(1)).onAnimationFinished()
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENSURE_KEYGUARD_DOES_TRANSITION_STARTING_BUG_FIX)
+    @RequiresFlagsEnabled(
+        com.android.systemui.Flags.FLAG_END_GOING_AWAY_TRANSITION_ON_LOCKSCREEN_SHOWN
+    )
+    fun setLsVisibilityTrue_setsLockscreenVisibilityAndEndsGoingAwayAnimation_without_keyguard_shell_transitions() {
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        verify(activityTaskManagerService).setLockScreenShown(eq(true), any())
+
+        // Show the surface behind, then hide it.
+        underTest.setSurfaceBehindVisibility(true)
+        val finishedCallback = callOnKeyguardGoingAwayRemoteAnimationStart()
+
+        uiBgExecutor.runAllReady()
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        executor.runAllReady()
+        verify(activityTaskManagerService, times(2)).setLockScreenShown(eq(true), any())
+        verify(finishedCallback, times(1)).onAnimationFinished()
+    }
+
+    @Test
+    @RequiresFlagsEnabled(
+        Flags.FLAG_ENSURE_KEYGUARD_DOES_TRANSITION_STARTING_BUG_FIX,
+        com.android.systemui.Flags.FLAG_END_GOING_AWAY_TRANSITION_ON_LOCKSCREEN_SHOWN,
+    )
+    fun setLsVisibilityTrue_setsLockscreenVisibilityAndEndsGoingAwayAnimation_with_keyguard_shell_transitions() {
+        underTest.setLockscreenShowing(true)
+        uiBgExecutor.runAllReady()
+        verify(keyguardTransitions).startKeyguardTransition(eq(true), any())
+
+        // Show the surface behind, then hide it.
+        underTest.setSurfaceBehindVisibility(true)
+        val finishedCallback = callOnKeyguardGoingAwayRemoteAnimationStart()
+
+        uiBgExecutor.runAllReady()
+        underTest.setLockscreenShowing(true)
+        executor.runAllReady()
+        uiBgExecutor.runAllReady()
+        verify(keyguardTransitions, times(2)).startKeyguardTransition(eq(true), any())
+        verify(finishedCallback, times(1)).onAnimationFinished()
     }
 
     @Test
@@ -318,10 +377,20 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
 
     @Test
     fun remoteAnimationNotInstantlyFinished_wmRequestsAnimationOnBoot() {
-        val mockedCallback = mock<IRemoteAnimationFinishedCallback>()
-
         whenever(deviceEntryInteractor.isDeviceEntered).thenReturn(MutableStateFlow(false))
         whenever(selectedUserInteractor.getSelectedUserId()).thenReturn(0)
+        val mockedCallback = callOnKeyguardGoingAwayRemoteAnimationStart()
+
+        verify(mockedCallback, never()).onAnimationFinished()
+        verifyNoMoreInteractions(mockedCallback)
+    }
+
+    /**
+     * Calls onKeyguardGoingAwayRemoteAnimationStart with mocked values and returns the mocked
+     * finished callback.
+     */
+    private fun callOnKeyguardGoingAwayRemoteAnimationStart(): IRemoteAnimationFinishedCallback {
+        val mockedCallback = mock<IRemoteAnimationFinishedCallback>()
         underTest.onKeyguardGoingAwayRemoteAnimationStart(
             Params.create(
                 /* startTime= */ 0L,
@@ -333,9 +402,7 @@ class WindowManagerLockscreenVisibilityManagerTest : SysuiTestCase() {
                 /* finishedCallback= */ mockedCallback,
             )
         )
-
-        verify(mockedCallback, never()).onAnimationFinished()
-        verifyNoMoreInteractions(mockedCallback)
+        return mockedCallback
     }
 
     @Test

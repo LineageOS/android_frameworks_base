@@ -648,6 +648,17 @@ flag {
 }
 
 flag {
+    name: "end_going_away_transition_on_lockscreen_shown"
+    namespace: "systemui"
+    description: "Explicitly ends the going away animation on setLockScreenShown(true)"
+    bug: "512813555"
+    metadata {
+         purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
     name: "example_flag"
     namespace: "systemui"
     description: "An Example Flag"
