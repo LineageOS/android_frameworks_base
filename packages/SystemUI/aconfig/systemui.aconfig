@@ -65,13 +65,6 @@ flag {
 }
 
 flag {
-  name: "aosp_posture_detection"
-  namespace: "systemui"
-  description: "Enables an AOSP-based posture detection algorithm using device accelerometer data"
-  bug: "456482519"
-}
-
-flag {
     name: "async_notification_launch_ipc"
     namespace: "systemui"
     description: "Makes StatusBarNotificationActivityStarter do binder transactions on background"

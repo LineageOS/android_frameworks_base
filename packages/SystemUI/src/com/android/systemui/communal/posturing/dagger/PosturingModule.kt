@@ -17,8 +17,6 @@
 package com.android.systemui.communal.posturing.dagger
 
 import android.content.Context
-import com.android.systemui.Flags.aospPostureDetection
-import com.android.systemui.communal.posturing.data.repository.NoOpPosturingRepository
 import com.android.systemui.communal.posturing.data.repository.PostureDetectionAlgorithm
 import com.android.systemui.communal.posturing.data.repository.PosturingRepository
 import com.android.systemui.communal.posturing.data.repository.PosturingRepositoryImpl
@@ -37,14 +35,9 @@ interface PosturingModule {
         @SysUISingleton
         @Provides
         fun providePosturingRepository(
-            noopImplProvider: Provider<NoOpPosturingRepository>,
             implProvider: Provider<PosturingRepositoryImpl>,
         ): PosturingRepository {
-            return if (aospPostureDetection()) {
-                implProvider.get()
-            } else {
-                noopImplProvider.get()
-            }
+            return implProvider.get()
         }
 
         @Provides
