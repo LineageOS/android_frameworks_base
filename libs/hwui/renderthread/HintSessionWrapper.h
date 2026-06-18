@@ -39,12 +39,17 @@ class HintSessionWrapper : public std::enable_shared_from_this<HintSessionWrappe
 public:
     friend class HintSessionWrapperTests;
 
+    enum class CpuLoadResetReason {
+        Other = 0,
+        PointerMove = 1,
+    };
+
     HintSessionWrapper(pid_t uiThreadId, pid_t renderThreadId);
     ~HintSessionWrapper();
 
     void updateTargetWorkDuration(int64_t targetWorkDurationNanos);
     void reportActualWorkDuration(int64_t actualDurationNanos);
-    void sendCpuLoadResetHint();
+    void sendCpuLoadResetHint(CpuLoadResetReason reason);
     void setName(std::string name) { mName = std::move(name); }
     void sendCpuLoadIncreaseHint();
     void sendGpuLoadIncreaseHint();

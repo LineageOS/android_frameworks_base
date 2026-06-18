@@ -177,26 +177,32 @@ void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
     });
 }
 
-void HintSessionWrapper::sendCpuLoadResetHint() {
-    static constexpr int kMaxResetsSinceLastReport = 2;
+void HintSessionWrapper::sendCpuLoadResetHint(CpuLoadResetReason reason) {
     if (!init()) {
         ATRACE_FORMAT_INSTANT("sendCpuLoadResetHint - not sent (session=%s, init=0)",
                               mName.c_str());
         return;
     }
     nsecs_t now = systemTime();
+    // We send CPU_LOAD_RESET if:
+    // * The hint cooldown has passed (ensuring we don't send the hint too frequently) and
+    // * We haven't sent a CPU_LOAD_RESET hint since the last work duration report or
+    // * We've only sent one CPU_LOAD_RESET and the hint reason in PointerMove. This last case
+    //   helps ensure we send CPU_LOAD_RESET before rendering during slow scroll events.
     bool isHintCooldownExpired = now - mLastUpdate > kResetHintTimeout;
-    bool isUnderMaxResetLimit = mResetsSinceLastReport <= kMaxResetsSinceLastReport;
+    bool isUnderMaxResetLimit =
+            mResetsSinceLastReport == 0 ||
+            (mResetsSinceLastReport == 1 && reason == CpuLoadResetReason::PointerMove);
     if (isHintCooldownExpired && isUnderMaxResetLimit) {
         ++mResetsSinceLastReport;
         mBinding->sendHint(mHintSession, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET));
+        mLastUpdate = now;
         ATRACE_FORMAT_INSTANT("sendCpuLoadResetHint - sent (session=%s)", mName.c_str());
     } else {
         ATRACE_FORMAT_INSTANT(
                 "sendCpuLoadResetHint - not sent (session=%s, cooldownExpired=%d, underLimit=%d)",
                 mName.c_str(), isHintCooldownExpired, isUnderMaxResetLimit);
     }
-    mLastUpdate = now;
 }
 
 void HintSessionWrapper::sendCpuLoadIncreaseHint() {

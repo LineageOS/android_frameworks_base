@@ -1101,6 +1101,29 @@ public final class ViewRootImpl implements ViewParent,
     private float mAccumulatedRotaryEncoderScroll;
     private long mLastRotaryEncoderEventTime;
 
+    /** The x coordinate of the last {@link MotionEvent#ACTION_DOWN} pointer event. */
+    private float mDownX;
+
+    /** The y coordinate of the last {@link MotionEvent#ACTION_DOWN} pointer event. */
+    private float mDownY;
+
+    /**
+     * Whether or not we've called {@link ThreadedRenderer#notifyCallbackPending} since the last
+     * {@link MotionEvent#ACTION_DOWN} pointer event.
+     */
+    private boolean mNotifiedOnActionMove = false;
+
+    /**
+     * We call {@link ThreadedRenderer#notifyCallbackPending} when we have an {@link
+     * MotionEvent#ACTION_MOVE} event where the distance of the move (calculated between the current
+     * position and {@code mDownX} and {@code mDownY}) passes the touch slop distance times this
+     * ratio. Setting it less than one results in calling {@link
+     * ThreadedRenderer#notifyCallbackPending} before the touch slop distance is fully passed. This
+     * is done as a prediction that a new frame will be rendered soon, providing enough time for
+     * the resulting CPU_LOAD_RESET hint to be effective.
+     */
+    private final double mTouchSlopThreshold = 0.9;
+
     private boolean mProfileRendering;
     private Choreographer.FrameCallback mRenderProfiler;
     private boolean mRenderProfilingEnabled;
@@ -8712,10 +8735,25 @@ public final class ViewRootImpl implements ViewParent,
             }
 
             if (action == MotionEvent.ACTION_DOWN) {
+                mDownX = event.getX();
+                mDownY = event.getY();
+                mNotifiedOnActionMove = false;
+
                 // Upon motion event within app window, close autofill ui.
                 AutofillManager afm = getAutofillManager();
                 if (afm != null) {
                     afm.requestHideFillUi();
+                }
+            } else if (action == MotionEvent.ACTION_MOVE && !mNotifiedOnActionMove) {
+                float dx = event.getX() - mDownX;
+                float dy = event.getY() - mDownY;
+                double distance = Math.hypot(dx, dy);
+                if (distance > mTouchSlopThreshold * mViewConfiguration.getScaledTouchSlop()) {
+                    mNotifiedOnActionMove = true;
+                    if (mAttachInfo.mThreadedRenderer != null) {
+                        mAttachInfo.mThreadedRenderer.notifyCallbackPending(
+                                HardwareRenderer.CPU_LOAD_RESET_REASON_POINTER_MOVE);
+                    }
                 }
             }
 
@@ -11753,7 +11791,8 @@ public final class ViewRootImpl implements ViewParent,
             mChoreographer.postVsyncCallback(Choreographer.CALLBACK_INPUT,
                     mConsumedBatchedInputCallback);
             if (mAttachInfo.mThreadedRenderer != null) {
-                mAttachInfo.mThreadedRenderer.notifyCallbackPending();
+                mAttachInfo.mThreadedRenderer.notifyCallbackPending(
+                        HardwareRenderer.CPU_LOAD_RESET_REASON_OTHER);
             }
         }
     }
@@ -11917,7 +11956,8 @@ public final class ViewRootImpl implements ViewParent,
                 postIfNeededLocked();
             }
             if (mAttachInfo.mThreadedRenderer != null) {
-                mAttachInfo.mThreadedRenderer.notifyCallbackPending();
+                mAttachInfo.mThreadedRenderer.notifyCallbackPending(
+                        HardwareRenderer.CPU_LOAD_RESET_REASON_OTHER);
             }
         }
 
@@ -11927,7 +11967,8 @@ public final class ViewRootImpl implements ViewParent,
                 postIfNeededLocked();
             }
             if (mAttachInfo.mThreadedRenderer != null) {
-                mAttachInfo.mThreadedRenderer.notifyCallbackPending();
+                mAttachInfo.mThreadedRenderer.notifyCallbackPending(
+                        HardwareRenderer.CPU_LOAD_RESET_REASON_OTHER);
             }
         }
 

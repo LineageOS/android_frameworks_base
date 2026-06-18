@@ -657,7 +657,7 @@ void CanvasContext::stopDrawing() {
 void CanvasContext::notifyFramePending() {
     ATRACE_CALL();
     mRenderThread.pushBackFrameCallback(this);
-    sendCpuLoadResetHint();
+    sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason::Other);
 }
 
 Frame CanvasContext::getFrame() {
@@ -1336,8 +1336,8 @@ void CanvasContext::prepareSurfaceControlForWebview() {
     }
 }
 
-void CanvasContext::sendCpuLoadResetHint() {
-    mHintSessionWrapper->sendCpuLoadResetHint();
+void CanvasContext::sendCpuLoadResetHint(HintSessionWrapper::CpuLoadResetReason reason) {
+    mHintSessionWrapper->sendCpuLoadResetHint(reason);
 }
 
 void CanvasContext::sendCpuLoadIncreaseHint() {

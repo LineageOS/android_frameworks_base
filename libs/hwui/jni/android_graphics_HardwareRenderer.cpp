@@ -1070,9 +1070,10 @@ static void android_view_ThreadedRenderer_setRtAnimationsEnabledForContext(
     proxy->setRtAnimationsEnabledForContext(enabled);
 }
 
-static void android_view_ThreadedRenderer_notifyCallbackPending(JNIEnv*, jclass, jlong proxyPtr) {
+static void android_view_ThreadedRenderer_notifyCallbackPending(JNIEnv*, jclass, jlong proxyPtr,
+                                                                jint reason) {
     RenderProxy* proxy = reinterpret_cast<RenderProxy*>(proxyPtr);
-    proxy->notifyCallbackPending();
+    proxy->notifyCallbackPending(static_cast<HintSessionWrapper::CpuLoadResetReason>(reason));
 }
 
 static void android_view_ThreadedRenderer_notifyExpensiveFrame(JNIEnv*, jclass, jlong proxyPtr) {
@@ -1301,7 +1302,7 @@ static const JNINativeMethod gMethods[] = {
          (void*)android_view_ThreadedRenderer_setRtAnimationsEnabled},
         {"nSetRtAnimationsEnabledForContext", "(JZ)V",
          (void*)android_view_ThreadedRenderer_setRtAnimationsEnabledForContext},
-        {"nNotifyCallbackPending", "(J)V",
+        {"nNotifyCallbackPending", "(JI)V",
          (void*)android_view_ThreadedRenderer_notifyCallbackPending},
         {"nNotifyExpensiveFrame", "(J)V",
          (void*)android_view_ThreadedRenderer_notifyExpensiveFrame},
