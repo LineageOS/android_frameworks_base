@@ -3344,7 +3344,7 @@ public class Editor {
                             CONTEXT_MENU_GROUP_MISC,
                             TextView.ID_LOOK_UP,
                             menuItemOrderLookUp,
-                            com.android.internal.R.string.look_up)
+                            com.android.internal.R.string.lookUp)
                     .setOnMenuItemClickListener(mOnContextMenuItemClickListener);
             Drawable icon = mTextView.getLookUpTextIcon(resolveInfo);
             if (icon != null) {
@@ -4758,7 +4758,7 @@ public class Editor {
 
             if (mTextView.canLookUpText()) {
                 menu.add(Menu.NONE, TextView.ID_LOOK_UP, ACTION_MODE_MENU_ITEM_ORDER_LOOK_UP,
-                        com.android.internal.R.string.look_up)
+                        com.android.internal.R.string.lookUp)
                         .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM);
             }
 

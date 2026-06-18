@@ -2698,7 +2698,7 @@ package android {
     field public static final int fingerprint_icon_content_description = 17039384; // 0x1040018
     field public static final int httpErrorBadUrl = 17039367; // 0x1040007
     field public static final int httpErrorUnsupportedScheme = 17039368; // 0x1040008
-    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int look_up;
+    field @FlaggedApi("android.widget.flags.enable_context_menu_look_up") public static final int lookUp;
     field @Deprecated public static final int no = 17039369; // 0x1040009
     field public static final int ok = 17039370; // 0x104000a
     field public static final int paste = 17039371; // 0x104000b
