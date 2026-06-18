@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.notification.promoted
 
 import android.app.Flags.FLAG_API_METRIC_STYLE
+import android.app.Flags.FLAG_API_NOTIFICATION_CHIP
 import android.app.Flags.FLAG_API_NOTIFICATION_SEMANTIC_STYLE
 import android.app.Flags.FLAG_METRIC_VALUE_ALTERNATIVE_STRINGS
 import android.app.Flags.FLAG_STATUS_BAR_HEADLINE
@@ -35,7 +36,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
 import com.android.systemui.Flags.FLAG_PREFER_APP_ICON_IN_HEADLINE_BY_DEFAULT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
@@ -135,20 +135,8 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun extractContent_chipFlagOff_shortCriticalTextExtracted() =
-        kosmos.runTest {
-            val entry = createEntry { setShortCriticalText(TEST_SHORT_CRITICAL_TEXT) }
-
-            val content = requireContent(entry).privateVersion
-
-            assertThat(content.shortCriticalText).isEqualTo(TEST_SHORT_CRITICAL_TEXT)
-            assertThat(content.compactContent).isNull()
-        }
-
-    @Test
     @EnableFlags(
-        FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT,
+        FLAG_API_NOTIFICATION_CHIP,
         FLAG_API_METRIC_STYLE,
         FLAG_API_NOTIFICATION_SEMANTIC_STYLE,
         FLAG_METRIC_VALUE_ALTERNATIVE_STRINGS,
@@ -169,17 +157,8 @@ class PromotedNotificationContentExtractorImplTest : SysuiTestCase() {
             val content = requireContent(entry).privateVersion
             assertThat(content.compactContent)
                 .isInstanceOf(Notification.ResolvedBasicCompactContent::class.java)
-            assertThat(content.shortCriticalText).isNull()
-        }
-
-    @Test
-    fun extractContent_noShortCriticalTextSet_textIsNull() =
-        kosmos.runTest {
-            val entry = createEntry { setShortCriticalText(null) }
-
-            val content = requireContent(entry).privateVersion
-
-            assertThat(content.shortCriticalText).isNull()
+            assertThat((content.compactContent as Notification.ResolvedBasicCompactContent).text)
+                .isEqualTo(Notification.Metric.FixedInt(598))
         }
 
     @Test

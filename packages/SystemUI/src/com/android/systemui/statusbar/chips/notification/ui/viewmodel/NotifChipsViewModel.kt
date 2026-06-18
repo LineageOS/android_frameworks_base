@@ -35,7 +35,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
-import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
 import com.android.systemui.notifications.shared.Metric
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
@@ -56,7 +55,6 @@ import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipView
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.isShowingHeadsUpFromChipTap
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
@@ -162,69 +160,23 @@ constructor(
         // Chips are never shown when locked, so it's safe to use the version with sensitive content
         val content = promotedContent.privateVersion
 
-        val chipTextVariants: List<String>?
-        val chipTime: PromotedNotificationContentModel.When?
-        val chipChronometer: Chronometer?
-        val chipChronometerFormat: OngoingActivityChipModel.Content.Timer.Format?
-        val chipSemanticStyle: Int?
-
-        if (NotificationChipFromCompactContent.isEnabled) {
-            val compactContent = content.compactContent
-            if (compactContent is ResolvedBasicCompactContent) {
-                val contentText = compactContent.text
-                chipTextVariants =
-                    contentText
-                        ?.takeUnless { it is Notification.Metric.TimeDifference }
-                        ?.toValueString(context)
-                        ?.textVariants
-                chipChronometer =
-                    (contentText as? Notification.Metric.TimeDifference)?.toChronometer()
-                chipChronometerFormat =
-                    (contentText as? Notification.Metric.TimeDifference)?.toChronometerFormat()
-                chipSemanticStyle =
-                    compactContent.semanticStyle.takeIf {
-                        it != Notification.SEMANTIC_STYLE_UNSPECIFIED
-                    }
-                chipTime = null
-            } else {
-                throw IllegalStateException("Unknown compactContent: ${content.compactContent}")
-            }
-        } else {
-            val firstMetricValue = content.metrics?.firstOrNull()
-            val textFromMetric =
-                (firstMetricValue as? Metric.Text)?.textVariants?.first()?.toString()
-            val timeFromMetric = (firstMetricValue as? Metric.TimeDifference)?.toWhen()
-            val timeFromWhen =
-                when (val rawTime = content.time) {
-                    null -> null
-                    is PromotedNotificationContentModel.When.Time -> {
-                        if (
-                            rawTime.currentTimeMillis >=
-                                systemClock.currentTimeMillis() + FUTURE_TIME_THRESHOLD_MILLIS
-                        ) {
-                            rawTime
-                        } else {
-                            // Don't show a `when` time that's close to now or in the past because
-                            // it's likely that the app didn't intentionally set the `when` time to
-                            // be shown in the status bar chip.
-                            // TODO(b/393369213): If a notification sets a `when` time in the future
-                            // and then that time comes and goes, the chip *will* start showing
-                            // times in the past. Not going to fix this right now because the
-                            // Compose implementation automatically handles this for us and we're
-                            // hoping to launch the notification chips at the same time as the
-                            // Compose chips.
-                            null
-                        }
-                    }
-                    is PromotedNotificationContentModel.When.Chronometer -> rawTime
-                }
-
-            chipTextVariants = (content.shortCriticalText ?: textFromMetric)?.let { x -> listOf(x) }
-            chipTime = timeFromMetric ?: timeFromWhen
-            chipChronometer = null
-            chipChronometerFormat = null
-            chipSemanticStyle = null
+        val compactContent = content.compactContent
+        if (compactContent !is ResolvedBasicCompactContent) {
+            throw IllegalStateException("Unknown compactContent: ${content.compactContent}")
         }
+
+        val contentText = compactContent.text
+        val chipTextVariants =
+            contentText
+                ?.takeUnless { it is Notification.Metric.TimeDifference }
+                ?.toValueString(context)
+                ?.textVariants
+        val chipChronometer = (contentText as? Notification.Metric.TimeDifference)?.toChronometer()
+        val chipChronometerFormat =
+            (contentText as? Notification.Metric.TimeDifference)?.toChronometerFormat()
+                ?: OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER
+        val chipSemanticStyle =
+            compactContent.semanticStyle.takeIf { it != Notification.SEMANTIC_STYLE_UNSPECIFIED }
 
         return PrunedNotificationChipModel(
             key = key,
@@ -234,10 +186,8 @@ constructor(
             expandable = expandable,
             chipAppIcon = content.chipAppIcon,
             textVariants = chipTextVariants,
-            time = chipTime,
             chronometer = chipChronometer,
-            chronometerFormat =
-                chipChronometerFormat ?: OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER,
+            chronometerFormat = chipChronometerFormat,
             semanticStyle = chipSemanticStyle,
             isAppVisible = isAppVisible,
             instanceId = instanceId,
@@ -268,49 +218,6 @@ constructor(
         } else {
             OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER
         }
-
-    // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-    private fun Metric.TimeDifference.toWhen(): PromotedNotificationContentModel.When? =
-        when (this) {
-            is Metric.TimeDifference.Paused ->
-                // paused timers will need to be supported in the UI layer,
-                // but it's also fine for now to just decide not to show anything
-                null
-            is Metric.TimeDifference.Instant ->
-                if (useAdaptiveFormat) {
-                    PromotedNotificationContentModel.When.Time(
-                        currentTimeMillis = zeroTime.toEpochMilli()
-                    )
-                } else {
-                    PromotedNotificationContentModel.When.Chronometer(
-                        elapsedRealtimeMillis =
-                            systemClock.toElapsedRealtime(fromSystemTime = zeroTime.toEpochMilli()),
-                        isCountDown = isTimer,
-                    )
-                }
-            is Metric.TimeDifference.ElapsedRealtime ->
-                if (useAdaptiveFormat) {
-                    PromotedNotificationContentModel.When.Time(
-                        currentTimeMillis =
-                            systemClock.toSystemTime(fromElapsedRealtime = zeroElapsedRealtime)
-                    )
-                } else {
-                    PromotedNotificationContentModel.When.Chronometer(
-                        elapsedRealtimeMillis = zeroElapsedRealtime,
-                        isCountDown = isTimer,
-                    )
-                }
-        }
-
-    /** Converts a system time (epoch millis) to elapsed realtime. */
-    // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-    private fun SystemClock.toElapsedRealtime(fromSystemTime: Long): Long =
-        fromSystemTime + (elapsedRealtime() - currentTimeMillis())
-
-    /** Converts an elapsed realtime to a system time (epoch millis). */
-    // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-    private fun SystemClock.toSystemTime(fromElapsedRealtime: Long): Long =
-        fromElapsedRealtime + (currentTimeMillis() - elapsedRealtime())
 
     private val chipsWithReturnAnimations: Flow<List<OngoingActivityChipModel.Active>> =
         if (StatusBarChipsReturnAnimations.isEnabled) {
@@ -389,7 +296,7 @@ constructor(
         val icon: OngoingActivityChipModel.ChipIcon = getIcon(contentDescription)
 
         val colors =
-            if (NotificationChipFromCompactContent.isEnabled && this.semanticStyle != null) {
+            if (this.semanticStyle != null) {
                 ColorsModel.SystemThemedWithOverride(textRes = this.semanticStyle.toColorResource())
             } else {
                 ColorsModel.SystemThemed
@@ -424,35 +331,13 @@ constructor(
                     OngoingActivityChipModel.Content.Text(text = textVariants.first())
                 textVariants != null ->
                     OngoingActivityChipModel.Content.TextVariants(textVariants = textVariants)
-                NotificationChipFromCompactContent.isEnabled && chronometer != null ->
+                chronometer != null ->
                     OngoingActivityChipModel.Content.Timer(
                         value = chronometer,
                         format = chronometerFormat,
                         timeSource = systemClock,
                     )
-                NotificationChipFromCompactContent.isEnabled ->
-                    OngoingActivityChipModel.Content.IconOnly
-                else -> {
-                    when (time) {
-                        null -> OngoingActivityChipModel.Content.IconOnly
-                        is PromotedNotificationContentModel.When.Time -> {
-                            OngoingActivityChipModel.Content.ShortTimeDelta(
-                                time = time.currentTimeMillis,
-                                timeSource = systemClock,
-                            )
-                        }
-                        is PromotedNotificationContentModel.When.Chronometer -> {
-                            OngoingActivityChipModel.Content.Timer(
-                                value =
-                                    Chronometer.Running(
-                                        EventTime.ElapsedRealtime(time.elapsedRealtimeMillis),
-                                        isCountdown = time.isCountDown,
-                                    ),
-                                timeSource = systemClock,
-                            )
-                        }
-                    }
-                }
+                else -> OngoingActivityChipModel.Content.IconOnly
             }
 
         val transitionManager =
@@ -545,7 +430,7 @@ constructor(
         val chipAppIcon: Drawable?,
         /**
          * Options for the text to show in the chip, or null if text shouldn't be shown. Text takes
-         * precedence over [time]/[chronometer].
+         * precedence over [chronometer] (although only one should be present anyway).
          */
         val textVariants: List<String>?,
         /** The chronometer to show in the chip, or null if it shouldn't be shown. */
@@ -553,9 +438,6 @@ constructor(
         val chronometerFormat: OngoingActivityChipModel.Content.Timer.Format =
             OngoingActivityChipModel.Content.Timer.Format.CHRONOMETER,
         @Notification.SemanticStyle val semanticStyle: Int?,
-        /** The time to show in the chip, or null if the time shouldn't be shown. */
-        // TODO: b/462677827 - Delete when inlining NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
-        val time: PromotedNotificationContentModel.When?,
         val isAppVisible: Boolean,
         val instanceId: InstanceId?,
         val isScreenShareNotification: Boolean,

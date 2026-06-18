@@ -28,7 +28,6 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
-import com.android.systemui.Flags.FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.activity.data.repository.fake
@@ -60,7 +59,6 @@ import com.android.systemui.statusbar.notification.data.repository.activeNotific
 import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.data.repository.removeNotif
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
@@ -285,7 +283,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_notifWithSemanticStyle_chipTextHasSemanticColor() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -746,76 +743,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_hasShortCriticalText_usesTextInsteadOfTimeOrMetric() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 30.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.shortCriticalText = "Arrived"
-                    this.time = When.Time(currentTime + 30.minutes.inWholeMilliseconds)
-                    this.metrics =
-                        listOf(Metric.Text(textVariants = listOf("1000m"), label = "distance"))
-                }
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Text::class.java)
-            assertThat((latest!![0].content as OngoingActivityChipModel.Content.Text).text)
-                .isEqualTo("Arrived")
-        }
-
-    @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_useMetricInsteadOfTime() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 30.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentTime + 30.minutes.inWholeMilliseconds)
-                    this.metrics =
-                        listOf(Metric.Text(textVariants = listOf("Arrived"), label = "status"))
-                }
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Text::class.java)
-            assertThat((latest!![0].content as OngoingActivityChipModel.Content.Text).text)
-                .isEqualTo("Arrived")
-        }
-
-    @Test
     fun chips_shortCriticalText_usesInstanceId() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.shortCriticalText = "Arrived"
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        Notification.Metric.FixedText("Arrived"),
+                        Notification.SEMANTIC_STYLE_SAFE,
+                    )
                 }
             val instanceId = InstanceId.fakeInstanceId(30)
             setNotifs(
@@ -857,34 +795,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_basicTime_timeInFuture_isShortTimeDelta() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 3.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentTime + 13.minutes.inWholeMilliseconds)
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.ShortTimeDelta::class.java)
-        }
-
-    @Test
     fun chips_basicTime_respectsIsAppVisible() =
         kosmos.runTest {
             activityManagerRepository.fake.startingIsAppVisibleValue = false
@@ -895,21 +805,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    Instant.ofEpochMilli(
-                                        currentTime + 13.minutes.inWholeMilliseconds
-                                    ),
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time = When.Time(currentTime + 13.minutes.inWholeMilliseconds)
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(
+                                Instant.ofEpochMilli(currentTime + 13.minutes.inWholeMilliseconds),
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             val uid = 3
 
@@ -926,46 +830,13 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].content)
-                .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        OngoingActivityChipModel.Content.Timer::class.java
-                    } else {
-                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
-                    }
-                )
+                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+
             assertThat(latest!![0].isHidden).isFalse()
 
             activityManagerRepository.fake.setIsAppVisible(uid = uid, isAppVisible = true)
 
             assertThat(latest!![0].isHidden).isTrue()
-        }
-
-    @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_basicTime_timeLessThanOneMinInFuture_isIconOnly() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 3.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentTime + 500)
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
         }
 
     @Test
@@ -1022,79 +893,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
         }
 
-    // Not necessarily the behavior we *want* to have, but it's the currently implemented behavior.
-    @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_basicTime_timeIsInFuture_thenTimeAdvances_stillShortTimeDelta() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 30.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentTime + 3.minutes.inWholeMilliseconds)
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.ShortTimeDelta::class.java)
-
-            fakeSystemClock.advanceTime(5.minutes.inWholeMilliseconds)
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.ShortTimeDelta::class.java)
-        }
-
-    @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_countUpTime_isTimer() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentTime = 30.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentTime)
-
-            val currentElapsed =
-                currentTime + fakeSystemClock.elapsedRealtime() -
-                    fakeSystemClock.currentTimeMillis()
-
-            val whenElapsed = currentElapsed - 1.minutes.inWholeMilliseconds
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time =
-                        When.Chronometer(elapsedRealtimeMillis = whenElapsed, isCountDown = false)
-                }
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat((latest!![0].content as OngoingActivityChipModel.Content.Timer).value)
-                .isEqualTo(
-                    Chronometer.Running(EventTime.ElapsedRealtime(whenElapsed), isCountdown = false)
-                )
-        }
-
     @Test
     fun chips_countUpTime_respectsIsAppVisible() =
         kosmos.runTest {
@@ -1112,23 +910,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forStopwatch(
-                                    whenElapsed,
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time =
-                            When.Chronometer(
-                                elapsedRealtimeMillis = whenElapsed,
-                                isCountDown = false,
-                            )
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forStopwatch(
+                                whenElapsed,
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             val uid = 6
             setNotifs(
@@ -1167,23 +957,12 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    whenElapsed,
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time =
-                            When.Chronometer(
-                                elapsedRealtimeMillis = whenElapsed,
-                                isCountDown = true,
-                            )
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(whenElapsed, TimeDifference.FORMAT_CHRONOMETER),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             setNotifs(
                 listOf(
@@ -1240,49 +1019,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_adaptiveTimerMetric_systemClock_isShortTimeDelta() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val timerLength = 12.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.Instant(
-                                zeroTime = Instant.ofEpochMilli(currentSystemTime + timerLength),
-                                isTimer = true,
-                                useAdaptiveFormat = true,
-                                label = "timer",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.ShortTimeDelta::class.java)
-            val timeDelta = latest!![0].content as OngoingActivityChipModel.Content.ShortTimeDelta
-            assertThat(timeDelta.time).isEqualTo(52.minutes.inWholeMilliseconds)
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentAdaptiveTimer_systemClock_isCountdownTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1332,49 +1068,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_adaptiveTimerMetric_realtimeClock_isShortTimeDelta() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val timerLength = 12.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.ElapsedRealtime(
-                                zeroElapsedRealtime = currentElapsedTime + timerLength,
-                                isTimer = true,
-                                useAdaptiveFormat = true,
-                                label = "timer",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.ShortTimeDelta::class.java)
-            val timeDelta = latest!![0].content as OngoingActivityChipModel.Content.ShortTimeDelta
-            assertThat(timeDelta.time).isEqualTo(52.minutes.inWholeMilliseconds)
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT, FLAG_METRIC_VALUE_ALTERNATIVE_STRINGS)
+    @EnableFlags(FLAG_METRIC_VALUE_ALTERNATIVE_STRINGS)
     fun chips_compactContentMetricWithTextVariants_hasTextVariants() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1411,7 +1105,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentAdaptiveTimer_realtimeClock_isCountdown() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1461,55 +1154,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_chronometerTimerMetric_systemClock_isTimer() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val timerLength = 12.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.Instant(
-                                zeroTime = Instant.ofEpochMilli(currentSystemTime + timerLength),
-                                isTimer = true,
-                                useAdaptiveFormat = false,
-                                label = "timer",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            val timer = latest!![0].content as OngoingActivityChipModel.Content.Timer
-            assertThat(timer.value)
-                .isEqualTo(
-                    Chronometer.Running(
-                        EventTime.ElapsedRealtime(15.minutes.inWholeMilliseconds),
-                        isCountdown = true,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentChronometerTimer_systemClock_isTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1559,55 +1203,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_chronometerTimerMetric_realtimeClock_isTimer() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val timerLength = 12.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.ElapsedRealtime(
-                                zeroElapsedRealtime = currentElapsedTime + timerLength,
-                                isTimer = true,
-                                useAdaptiveFormat = false,
-                                label = "timer",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            val timer = latest!![0].content as OngoingActivityChipModel.Content.Timer
-            assertThat(timer.value)
-                .isEqualTo(
-                    Chronometer.Running(
-                        EventTime.ElapsedRealtime(15.minutes.inWholeMilliseconds),
-                        isCountdown = true,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentChronometerTimer_realtimeClock_isTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1657,55 +1252,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_chronometerStopwatchMetric_systemClock_isTimer() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val stopwatchValue = 2.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.Instant(
-                                zeroTime = Instant.ofEpochMilli(currentSystemTime - stopwatchValue),
-                                isTimer = true,
-                                useAdaptiveFormat = false,
-                                label = "stopwatch",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            val timer = latest!![0].content as OngoingActivityChipModel.Content.Timer
-            assertThat(timer.value)
-                .isEqualTo(
-                    Chronometer.Running(
-                        EventTime.ElapsedRealtime(1.minutes.inWholeMilliseconds),
-                        isCountdown = true,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentChronometerStopwatch_systemClock_isTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1755,55 +1301,6 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
-    fun chips_chronometerStopwatchMetric_realtimeClock_isTimer() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chips)
-            val currentSystemTime = 40.minutes.inWholeMilliseconds
-            val currentElapsedTime = 3.minutes.inWholeMilliseconds
-            val stopwatchValue = 2.minutes.inWholeMilliseconds
-            fakeSystemClock.setCurrentTimeMillis(currentSystemTime)
-            fakeSystemClock.setElapsedRealtime(currentElapsedTime)
-
-            val promotedContentBuilder =
-                newPromotedNotificationContentBuilder("notif").applyToShared {
-                    this.time = When.Time(currentSystemTime)
-                    this.metrics =
-                        listOf(
-                            Metric.TimeDifference.ElapsedRealtime(
-                                zeroElapsedRealtime = currentElapsedTime - stopwatchValue,
-                                isTimer = false,
-                                useAdaptiveFormat = false,
-                                label = "stopwatch",
-                            )
-                        )
-                }
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        statusBarChipIcon = null,
-                        promotedContent = promotedContentBuilder.build(),
-                    )
-                )
-            )
-
-            assertThat(latest).hasSize(1)
-            assertThat(latest!![0].content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            val timer = latest!![0].content as OngoingActivityChipModel.Content.Timer
-            assertThat(timer.value)
-                .isEqualTo(
-                    Chronometer.Running(
-                        EventTime.ElapsedRealtime(1.minutes.inWholeMilliseconds),
-                        isCountdown = false,
-                    )
-                )
-        }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT)
     fun chips_compactContentChronometerStopwatch_realtimeClock_isTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1861,21 +1358,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    Instant.ofEpochMilli(
-                                        currentTime + 10.minutes.inWholeMilliseconds
-                                    ),
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(
+                                Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             setNotifs(
                 listOf(
@@ -1892,13 +1383,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             // THEN the chip shows the time
             assertThat(latest!![0].content)
-                .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        OngoingActivityChipModel.Content.Timer::class.java
-                    } else {
-                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
-                    }
-                )
+                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
     @Test
@@ -1910,21 +1395,15 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    Instant.ofEpochMilli(
-                                        currentTime + 10.minutes.inWholeMilliseconds
-                                    ),
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(
+                                Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             setNotifs(
                 listOf(
@@ -1948,13 +1427,7 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             // (In real life the chip won't show at all, but that's handled in a different part of
             // the system. What we know here is that the chip shouldn't shrink to icon only.)
             assertThat(latest!![0].content)
-                .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        OngoingActivityChipModel.Content.Timer::class.java
-                    } else {
-                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
-                    }
-                )
+                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
     @Test
@@ -1966,39 +1439,27 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             val promotedContentBuilder =
                 newPromotedNotificationContentBuilder("notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    Instant.ofEpochMilli(
-                                        currentTime + 10.minutes.inWholeMilliseconds
-                                    ),
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(
+                                Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             val otherPromotedContentBuilder =
                 newPromotedNotificationContentBuilder("other notif").applyToShared {
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        this.compactContent =
-                            Notification.ResolvedBasicCompactContent(
-                                COMPACT_ICON,
-                                TimeDifference.forTimer(
-                                    Instant.ofEpochMilli(
-                                        currentTime + 10.minutes.inWholeMilliseconds
-                                    ),
-                                    TimeDifference.FORMAT_CHRONOMETER,
-                                ),
-                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                            )
-                    } else {
-                        this.time = When.Time(currentTime + 10.minutes.inWholeMilliseconds)
-                    }
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            COMPACT_ICON,
+                            TimeDifference.forTimer(
+                                Instant.ofEpochMilli(currentTime + 10.minutes.inWholeMilliseconds),
+                                TimeDifference.FORMAT_CHRONOMETER,
+                            ),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             setNotifs(
                 listOf(
@@ -2024,13 +1485,8 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             // THEN the "notif" chip keeps showing time
             val chip = latest!![0]
             assertThat(latest!![0].content)
-                .isInstanceOf(
-                    if (NotificationChipFromCompactContent.isEnabled) {
-                        OngoingActivityChipModel.Content.Timer::class.java
-                    } else {
-                        OngoingActivityChipModel.Content.ShortTimeDelta::class.java
-                    }
-                )
+                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
+
             assertIsNotifChip(chip, context, "notif")
         }
 
@@ -2400,19 +1856,17 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         key: String
     ): PromotedNotificationContentBuilder {
         val builder = PromotedNotificationContentBuilder(key)
-        if (NotificationChipFromCompactContent.isEnabled) {
-            builder.applyToShared {
-                // If NOTIFICATION_CHIP_FROM_COMPACT_CONTENT is active, then
-                // PromotedNotificationContentModel must have SOME compactContent, otherwise
-                // toPrunedModel() will throw. We provide a default here. Tests that want to check
-                // chip icon/text should set an explicit one.
-                this.compactContent =
-                    Notification.ResolvedBasicCompactContent(
-                        COMPACT_ICON,
-                        null,
-                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
-                    )
-            }
+
+        builder.applyToShared {
+            // PromotedNotificationContentModel must have SOME compactContent, otherwise
+            // toPrunedModel() will throw. We provide a default here. Tests that want to check
+            // chip icon/text should set an explicit one.
+            this.compactContent =
+                Notification.ResolvedBasicCompactContent(
+                    COMPACT_ICON,
+                    null,
+                    Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                )
         }
 
         return builder
@@ -2436,9 +1890,8 @@ class NotifChipsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.progressionOf(
-                FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT,
-                android.app.Flags.FLAG_API_NOTIFICATION_CHIP,
+            return FlagsParameterization.allCombinationsOf(
+                android.app.Flags.FLAG_API_NOTIFICATION_CHIP
             )
         }
 

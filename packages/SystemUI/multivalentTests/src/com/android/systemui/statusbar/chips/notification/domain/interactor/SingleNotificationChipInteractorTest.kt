@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.chips.notification.domain.interactor
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
@@ -372,7 +373,15 @@ class SingleNotificationChipInteractorTest : SysuiTestCase() {
             activityManagerRepository.fake.startingIsAppVisibleValue = true
             val newPromotedContentBuilder =
                 PromotedNotificationContentBuilder("notif").applyToShared {
-                    this.shortCriticalText = "Arrived"
+                    this.compactContent =
+                        Notification.ResolvedBasicCompactContent(
+                            Notification.ResolvedCompactIcon(
+                                Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                                null,
+                            ),
+                            Notification.Metric.FixedInt(123),
+                            Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                        )
                 }
             val newPromotedContent = newPromotedContentBuilder.build()
             underTest.setNotification(
