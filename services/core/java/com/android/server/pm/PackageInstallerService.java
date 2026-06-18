@@ -2331,6 +2331,31 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
+    @Override
+    @EnforcePermission(android.Manifest.permission.GET_REGISTERED_APP_STORE_INFO)
+    public boolean isInstallingRegisteredAppStore(int sessionId) {
+        isInstallingRegisteredAppStore_enforcePermission();
+
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+
+        synchronized (mSessions) {
+            PackageInstallerSession session = mSessions.get(sessionId);
+            if (session != null) {
+                if (!session.isRegisteredAppStoreCandidate()) {
+                    return false;
+                }
+                // TODO(b/452944332): check allowlist status
+                return true;
+            } else {
+                Slog.e(TAG, "Session " + sessionId + " not found when checking"
+                        + " isInstallingRegisteredAppStore");
+                return false;
+            }
+        }
+    }
+
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
             int installerUid) {
         int count = 0;

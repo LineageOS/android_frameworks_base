@@ -613,6 +613,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @GuardedBy("mMetrics")
     @NonNull private final SessionMetrics mMetrics;
 
+    private volatile boolean mIsRegisteredAppStoreCandidate;
+
     private AtomicBoolean mDependencyInstallerEnabled = new AtomicBoolean();
     private AtomicInteger mMissingSharedLibraryCount = new AtomicInteger();
 
@@ -4683,6 +4685,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         mSigningDetails = apk.getSigningDetails();
         mHasDeviceAdminReceiver = apk.isHasDeviceAdminReceiver();
+        mIsRegisteredAppStoreCandidate = apk.isRegisteredAppStoreCandidate();
     }
 
     /**
@@ -4946,6 +4949,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
             mPackageLite = pkgLiteResult.getResult();
             packageLite = mPackageLite;
+            mIsRegisteredAppStoreCandidate = mPackageLite.isRegisteredAppStoreCandidate();
         } else {
             final ApplicationInfo appInfo = pkgInfo.applicationInfo;
             ParseResult<PackageLite> pkgLiteResult = ApkLiteParseUtils.parsePackageLite(
@@ -6431,6 +6435,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         } finally {
             mLock.unlock();
         }
+    }
+
+    boolean isRegisteredAppStoreCandidate() {
+        return mIsRegisteredAppStoreCandidate;
     }
 
     private void dispatchSessionFinished(int returnCode, String msg, Bundle extras) {
