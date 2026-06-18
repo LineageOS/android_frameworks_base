@@ -16,7 +16,12 @@
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.scrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -28,7 +33,9 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.scene.ContentScope
@@ -52,6 +59,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements.toElementKey
+import com.android.systemui.qs.ui.composable.QuickSettingsShade
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.flag.DualShadeFlag
@@ -155,6 +163,40 @@ constructor(
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModelFactory.create()
             }
+        val showDualShadeScrollbar =
+            shadeModeInteractor.isDualShade &&
+                booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
+        val dualShadeHorizontalPadding = QuickSettingsShade.Dimensions.HorizontalPadding
+
+        val scrollbarModifierFactory: (@Composable (ScrollState) -> Modifier)? =
+            remember(showDualShadeScrollbar, dualShadeHorizontalPadding) {
+                if (showDualShadeScrollbar) {
+                    @Composable { scrollState: ScrollState ->
+                        Modifier.scrollbar(
+                                state = scrollState.scrollIndicatorState,
+                                orientation = Orientation.Vertical,
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                trackColor = MaterialTheme.colorScheme.secondaryContainer,
+                                thickness = 4.dp,
+                                isFadeEnabled = false,
+                            )
+                            .padding(horizontal = dualShadeHorizontalPadding)
+                    }
+                } else {
+                    null
+                }
+            }
+        // If the scrollbar is enabled, the horizontal padding is not set in the container so that
+        // to position the scrollbar at the edge. Therefore, we need to add the horizontal padding
+        // to the top bar.
+        val topBarModifier =
+            remember(showDualShadeScrollbar, dualShadeHorizontalPadding) {
+                if (showDualShadeScrollbar) {
+                    Modifier.padding(horizontal = dualShadeHorizontalPadding)
+                } else {
+                    Modifier
+                }
+            }
         val layoutTabViewModel =
             rememberViewModel(traceName = "InfiniteGridLayout.EditTileGrid") {
                 viewModel.editModeLayoutTabViewModelFactory.create(
@@ -223,6 +265,8 @@ constructor(
             layoutTabViewModel = layoutTabViewModel,
             layoutTabComposer = viewModel.editModeLayoutTabComposer,
             editModeTabsComposer = viewModel.editModeTabsComposer,
+            scrollbarModifierFactory = scrollbarModifierFactory,
+            topBarModifier = topBarModifier,
         ) { action ->
             // Opening the dialog doesn't require a snapshot
             if (action != EditAction.ResetGrid) {

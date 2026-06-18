@@ -69,6 +69,7 @@ import androidx.compose.ui.layout.onLayoutRectChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -359,14 +360,20 @@ private fun ContentScope.QuickSettingsContainer(
     ) { state ->
         when (state) {
             ShadeBodyState.Editing -> {
+                val showScrollbar =
+                    booleanResource(R.bool.config_enableScrollbarInDualShadeQSEditMode)
+                val horizontalPadding = QuickSettingsShade.Dimensions.HorizontalPadding
+                // If the scrollbar is enabled, the horizontal padding will be
+                // set in the scrollable content instead of in the container so
+                // that to position the scrollbar at the edge.
                 EditMode(
                     viewModel = containerViewModel.editModeViewModel,
                     modifier =
                         Modifier.fillMaxWidth()
-                            .padding(
-                                horizontal = QuickSettingsShade.Dimensions.HorizontalPadding,
-                                vertical = QuickSettingsShade.Dimensions.VerticalPadding,
-                            ),
+                            .padding(vertical = QuickSettingsShade.Dimensions.VerticalPadding)
+                            .thenIf(!showScrollbar) {
+                                Modifier.padding(horizontal = horizontalPadding)
+                            },
                 )
             }
 

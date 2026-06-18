@@ -270,6 +270,8 @@ fun DefaultEditTileGrid(
     layoutTabViewModel: EditModeLayoutTabViewModel,
     layoutTabComposer: EditModeLayoutTab,
     editModeTabsComposer: EditModeTabs,
+    scrollbarModifierFactory: (@Composable (ScrollState) -> Modifier)? = null,
+    topBarModifier: Modifier = Modifier,
     onEditAction: (EditAction) -> Unit = {},
 ) {
     // tabsViewModel is null only if the QSLayoutMode flag is off
@@ -347,7 +349,7 @@ fun DefaultEditTileGrid(
                             )
                         }
                     },
-                    modifier = Modifier.statusBarsPadding(),
+                    modifier = Modifier.statusBarsPadding().then(topBarModifier),
                     scrollBehavior = scrollBehavior,
                     collapsibleActions = topBarActions,
                     actions = {
@@ -409,6 +411,7 @@ fun DefaultEditTileGrid(
                                         selectionState = selectionState,
                                         onEditAction = onEditAction,
                                         clipViewport = true,
+                                        scrollbarModifierFactory = scrollbarModifierFactory,
                                     ) {
                                         editTab(innerPadding)
                                     }
@@ -441,6 +444,7 @@ fun DefaultEditTileGrid(
                             includeBottomWindowInsets = true,
                             scrollState = scrollState,
                             onEditAction = onEditAction,
+                            scrollbarModifierFactory = scrollbarModifierFactory,
                         ) {
                             editTab(innerPadding)
                         }
@@ -576,8 +580,16 @@ private fun EditModeScrollableColumn(
     innerPadding: PaddingValues? = null,
     clipViewport: Boolean = false,
     includeBottomWindowInsets: Boolean = false,
+    scrollbarModifierFactory: (@Composable (ScrollState) -> Modifier)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scrollbarModifier =
+        if (scrollbarModifierFactory != null) {
+            scrollbarModifierFactory(scrollState)
+        } else {
+            Modifier
+        }
+
     Column(
         verticalArrangement = spacedBy(dimensionResource(id = R.dimen.qs_label_container_margin)),
         modifier =
@@ -589,6 +601,7 @@ private fun EditModeScrollableColumn(
                     Modifier.padding(top = innerPadding!!.calculateTopPadding())
                 }
                 .clipScrollableContainer(Orientation.Vertical)
+                .then(scrollbarModifier)
                 .thenIf(clipViewport) {
                     Modifier.clip(RoundedCornerShape(GridBackgroundCornerRadius))
                 }
