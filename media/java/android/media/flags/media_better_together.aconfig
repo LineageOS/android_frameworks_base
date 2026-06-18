@@ -157,12 +157,6 @@ flag {
     bug: "305919655"
 }
 
-flag {
-    name: "enable_remove_preferred_device_fixes"
-    namespace: "media_better_together"
-    description: "Prevents MediaRouter2 from changing routing policies in specific situations where it shouldn't change them."
-    bug: "448815259"
-}
 
 flag {
     name: "enable_rlp_callbacks_in_media_router2"

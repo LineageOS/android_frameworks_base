@@ -970,7 +970,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
         @Override
         public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
             for (AudioDeviceInfo deviceInfo : addedDevices) {
-                if (Flags.enableRemovePreferredDeviceFixes() && !deviceInfo.isSink()) {
+                if (!deviceInfo.isSink()) {
                     // We only care about media sinks / outputs.
                     continue;
                 }
@@ -982,13 +982,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
                     // For PC/laptop form factors, we do not want the active routing policy to be
                     // cleared on device connection, as we prefer to preserve the current routing.
                     if (!mIsPc) {
-                        if (Flags.enableRemovePreferredDeviceFixes()) {
-                            if (mActiveAudioRoutingPolicyOnHandler) {
-                                mAudioManager.removePreferredDeviceForStrategy(mStrategyForMedia);
-                                mActiveAudioRoutingPolicyOnHandler = false;
-                            }
-                        } else {
+                        if (mActiveAudioRoutingPolicyOnHandler) {
                             mAudioManager.removePreferredDeviceForStrategy(mStrategyForMedia);
+                            mActiveAudioRoutingPolicyOnHandler = false;
                         }
                     }
                     rebuildAvailableRoutesAndNotify();
