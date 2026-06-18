@@ -5538,6 +5538,15 @@ package android.content.pm {
     field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.SignedPackage> CREATOR;
   }
 
+  @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public final class SignedPackageWithMetadata implements android.os.Parcelable {
+    ctor public SignedPackageWithMetadata(@NonNull android.content.pm.SignedPackage, @NonNull android.os.Bundle);
+    method public int describeContents();
+    method @NonNull public android.os.Bundle getMetadata();
+    method @NonNull public android.content.pm.SignedPackage getSignedPackage();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.content.pm.SignedPackageWithMetadata> CREATOR;
+  }
+
   public final class SuspendDialogInfo implements android.os.Parcelable {
     method public int describeContents();
     method public void writeToParcel(android.os.Parcel, int);
@@ -13383,7 +13392,9 @@ package android.os.allowlist {
     field public static final String REQUEST_KEY_FILTER_TARGETS = "android.allowlist.request.key.FILTER_TARGETS";
     field public static final String REQUEST_KEY_INSTALLED_PACKAGES_ONLY = "android.allowlist.request.key.INSTALLED_PACKAGES_ONLY";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGES = "android.allowlist.response.key.ALLOWED_PACKAGES";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGES_WITH_METADATA = "android.allowlist.response.key.ALLOWED_PACKAGES_WITH_METADATA";
     field public static final String RESPONSE_KEY_ALLOWED_PACKAGE_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_MULTI_MAP";
+    field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP = "android.allowlist.response.key.ALLOWED_PACKAGE_WITH_METADATA_MULTI_MAP";
     field @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public static final String RESPONSE_KEY_REGISTERED_STORE_REGION_SUPPORTED = "android.allowlist.response.key.REGISTERED_STORE_REGION_SUPPORTED";
     field public static final int RESPONSE_STATUS_ERROR_INVALID_REQUEST = 3; // 0x3
     field public static final int RESPONSE_STATUS_ERROR_NETWORK = 4; // 0x4
@@ -13425,6 +13436,14 @@ package android.os.allowlist {
     method @NonNull public java.util.Map<android.content.pm.SignedPackage, java.util.List<android.content.pm.SignedPackage>> getMap();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.os.allowlist.SignedPackageMultiMap> CREATOR;
+  }
+
+  @FlaggedApi("android.permission.flags.allowlist_v2_changes_enabled") public final class SignedPackageWithMetadataMultiMap implements android.os.Parcelable {
+    ctor public SignedPackageWithMetadataMultiMap(@NonNull java.util.Map<android.content.pm.SignedPackageWithMetadata, java.util.List<android.content.pm.SignedPackageWithMetadata>>);
+    method public int describeContents();
+    method @NonNull public java.util.Map<android.content.pm.SignedPackageWithMetadata, java.util.List<android.content.pm.SignedPackageWithMetadata>> getMap();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.os.allowlist.SignedPackageWithMetadataMultiMap> CREATOR;
   }
 
 }
