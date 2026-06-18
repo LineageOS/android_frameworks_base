@@ -16,9 +16,17 @@
 
 package com.android.internal.app;
 
+import static android.content.pm.PackageManager.FEATURE_PC;
+import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY;
+import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY;
+import static android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration;
 import static com.android.media.flags.Flags.enableShareCastInMediaChooserDialog;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
+import android.content.res.Resources;
+import android.hardware.devicestate.DeviceState;
+import android.hardware.devicestate.DeviceStateManager;
 import android.media.MediaRouter;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -34,6 +42,7 @@ import android.widget.TextView;
 import com.android.internal.R;
 
 import java.util.Comparator;
+import java.util.List;
 
 public class MediaRouteChooserContentManager {
     /**
@@ -71,6 +80,7 @@ public class MediaRouteChooserContentManager {
     private boolean mShareCastFeatureEnabled;
     private String mShareCastPackage;
     private String mShareCastRouteId;
+    private DeviceTypeChecker mDeviceTypeChecker;
 
     public MediaRouteChooserContentManager(Context context, Delegate delegate) {
         mContext = context;
@@ -79,6 +89,7 @@ public class MediaRouteChooserContentManager {
         mRouter = context.getSystemService(MediaRouter.class);
         mCallback = new MediaRouterCallback();
         mAdapter = new RouteAdapter(mContext);
+        mDeviceTypeChecker = new DeviceTypeChecker(mContext);
     }
 
     /**
@@ -266,7 +277,8 @@ public class MediaRouteChooserContentManager {
         if (mShareCastButton != null) {
             if (mShareCastFeatureEnabled
                     && enableShareCastInMediaChooserDialog()
-                    && mDelegate.showShareCastButton()) {
+                    && mDelegate.showShareCastButton()
+                    && mDeviceTypeChecker.isSupportedDeviceType()) {
                 mShareCastButton.setVisibility(View.VISIBLE);
                 mShareCastButton.setEnabled(getShareCastRoute() != null);
             } else {
@@ -332,6 +344,58 @@ public class MediaRouteChooserContentManager {
         @Override
         public void onRouteSelected(MediaRouter router, int type, MediaRouter.RouteInfo info) {
             mDelegate.dismissView();
+        }
+    }
+
+    private static final class DeviceTypeChecker {
+        private final Context context;
+        private Boolean isSupportedDeviceType = null;
+
+        private DeviceTypeChecker(Context context) {
+            this.context = context;
+        }
+
+        private synchronized boolean isSupportedDeviceType() {
+            if (isSupportedDeviceType == null) {
+                isSupportedDeviceType = checkIsSupportedDeviceType();
+            }
+            return isSupportedDeviceType;
+        }
+
+        private boolean checkIsSupportedDeviceType() {
+            // Tablet, Foldable and Desktop are restricted in MVP scope
+            return !isTablet() && !isDeviceFoldable() && !isDesktop();
+        }
+
+        private boolean isDeviceFoldable() {
+            Resources resources = context.getResources();
+            DeviceStateManager deviceStateManager =
+                    context.getSystemService(DeviceStateManager.class);
+            if (deviceStateManager == null || resources == null) {
+                return false;
+            }
+            if (deviceStatePropertyMigration()) {
+                List<DeviceState> deviceStates = deviceStateManager.getSupportedDeviceStates();
+                for (int i = 0; i < deviceStates.size(); i++) {
+                    DeviceState state = deviceStates.get(i);
+                    if (state.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
+                            || state.hasProperty(
+                                    PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY)) {
+                        return true;
+                    }
+                }
+                return false;
+            } else {
+                return resources.getIntArray(R.array.config_foldedDeviceStates).length != 0;
+            }
+        }
+
+        private boolean isTablet() {
+            return context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+        }
+
+        private boolean isDesktop() {
+            return context.getPackageManager().hasSystemFeature(FEATURE_PC);
         }
     }
 }
