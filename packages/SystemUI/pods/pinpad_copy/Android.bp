@@ -1,0 +1,62 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+java_library {
+    name: "com.android.systemui.pinpad_copy_api",
+    defaults: ["sysui_api"],
+    static_libs: [
+        // go/keep-sorted start
+        "PlatformComposeCore",
+        "androidx.annotation_annotation",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.animation_animation-graphics",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "animationlib",
+        "com.android.systemui.bouncer_copy.shared_api",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.common.ui.compose_api",
+        "com.android.systemui.compose.modifiers_api",
+        "com.android.systemui.flags_api",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.pinpad_copy_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "com.android.systemui.pinpad_copy_api",
+        // go/keep-sorted end
+    ],
+}
