@@ -43,7 +43,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -62,7 +61,6 @@ import java.io.File;
 import java.util.List;
 
 @RunWith(Parameterized.class)
-@RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class UriGrantsManagerServicePccTest {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getFlags() {

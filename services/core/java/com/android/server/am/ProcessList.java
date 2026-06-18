@@ -26,7 +26,6 @@ import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_RESTRICTION_CHA
 import static android.app.ActivityThread.PROC_START_SEQ_IDENT;
 import static android.app.ApplicationExitInfo.subreasonToString;
 import static android.app.privatecompute.flags.Flags.enablePccAuditLogPccToPcsLogging;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.Flags.appCompatOption16kb;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AUTO;
 import static android.content.res.Flags.updateAmsServiceAppinfo;
@@ -836,7 +835,7 @@ public final class ProcessList extends ProcessListInternal
 
     private PccSandboxManagerInternal getPccSandboxManagerInternal() {
         synchronized (mService) {
-            if (mPccSandboxManagerInternal == null && enablePccFrameworkSupport()) {
+            if (mPccSandboxManagerInternal == null) {
                 mPccSandboxManagerInternal = LocalServices.getService(
                         PccSandboxManagerInternal.class);
             }
@@ -2070,7 +2069,7 @@ public final class ProcessList extends ProcessListInternal
      * Returns true if the process should have its binder transactions auditable, false otherwise.
      */
     boolean isOutgoingTransactionsAuditable(int processUid) {
-        if (!enablePccFrameworkSupport() || !enablePccAuditLogPccToPcsLogging()) {
+        if (!enablePccAuditLogPccToPcsLogging()) {
             return false;
         }
         if (Process.isPrivateComputeCoreUid(processUid)) {
@@ -2404,8 +2403,7 @@ public final class ProcessList extends ProcessListInternal
             String[] packages, int uid, boolean areAllowlistedPackages) {
         Map<String, Pair<String, Long>> result = new ArrayMap<>(packages.length);
         int userId = UserHandle.getUserId(uid);
-        final boolean isPcc = enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(uid)
+        final boolean isPcc = Process.isPrivateComputeCoreUid(uid)
                 && !areAllowlistedPackages;
         for (String packageName : packages) {
             final PackageStateInternal packageState = pmInt.getPackageStateInternal(packageName);
@@ -2468,7 +2466,7 @@ public final class ProcessList extends ProcessListInternal
             boolean bindMountAppsData = mAppDataIsolationEnabled
                     && (UserHandle.isApp(app.uid) || UserHandle.isIsolated(app.uid)
                         || app.isSdkSandbox
-                        || (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)))
+                        || Process.isPrivateComputeCoreUid(uid))
                     && mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info);
 
             // Get all packages belongs to the same shared uid. sharedPackages is empty array
@@ -2696,7 +2694,7 @@ public final class ProcessList extends ProcessListInternal
         final long startTimeNs = SystemClock.elapsedRealtimeNanos();
         ProcessRecord app;
         final int uid = hostingRecord.isPcc() ? info.pccUid : info.uid;
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             PccSandboxManagerInternal pccSandboxManager = getPccSandboxManagerInternal();
             if (pccSandboxManager == null) {
                 Slog.wtf(TAG, "PccSandboxManagerInternal is null but PCC framework support"
@@ -3124,7 +3122,7 @@ public final class ProcessList extends ProcessListInternal
         final ArrayList<Pair<ProcessRecord, Boolean>> procs = new ArrayList<>();
 
         int pccAppId = Process.INVALID_UID;
-        if (enablePccFrameworkSupport() && packageName != null) {
+        if (packageName != null) {
             final PackageStateInternal ps = pm.getPackageStateInternal(packageName);
             if (ps != null) {
                 pccAppId = ps.getPccId();

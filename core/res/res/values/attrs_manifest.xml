@@ -1316,8 +1316,7 @@
          music via a service in the startForeground() state). -->
     <attr name="backupInForeground" format="boolean" />
 
-    <!-- Specifies the process that the backup agent will run in.
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
+    <!-- Specifies the process that the backup agent will run in. -->
     <attr name="backupAgentProcess">
         <!-- Specifies that the backup agent should run in the default main process of
              the application that runs under the regular uid of the application. -->

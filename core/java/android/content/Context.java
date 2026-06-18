@@ -5070,7 +5070,6 @@ public abstract class Context {
      * @see #getSystemService(String)
      * @see android.os.storage.FileManager
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public static final String FILE_SERVICE = "file";
 
     /**
@@ -6857,7 +6856,6 @@ public abstract class Context {
      * Use with {@link #getSystemService(String)} to retrieve a
      * {@link android.app.privatecompute.PccSandboxManager}.
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public static final String PCC_SANDBOX_SERVICE = "pcc_sandbox";
 
     /**

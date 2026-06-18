@@ -1238,8 +1238,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
             forceMet = true;
         }
 
-        if (!android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                || !Process.isPrivateComputeCoreUid(uid)) {
+        if (!Process.isPrivateComputeCoreUid(uid)) {
             return readMet && writeMet && forceMet;
         }
 
@@ -1386,8 +1385,7 @@ public class UriGrantsManagerService extends IUriGrantsManager.Stub implements
         if (targetUid >= 0) {
             // PCC UIDs must never be granted write permissions to content providers that are not
             // themselves PCC or trusted.
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                    && Process.isPrivateComputeCoreUid(targetUid)) {
+            if (Process.isPrivateComputeCoreUid(targetUid)) {
                 if ((modeFlags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != 0) {
                     if (!isPccOrTrustedProvider(pi)) {
                         throw new SecurityException("PCC UIDs cannot be granted write access to"

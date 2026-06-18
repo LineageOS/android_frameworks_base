@@ -16,7 +16,6 @@
 
 package com.android.server.privatecompute;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_PACKAGE_NAME;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_CURRENT_TIME_MILLIS;
 import static com.android.server.privatecompute.AuditModeTestUtils.TEST_PACKAGE_NAME;
@@ -35,7 +34,6 @@ import static org.mockito.Mockito.when;
 
 import android.os.PersistableBundle;
 import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import androidx.test.runner.AndroidJUnit4;
 import com.android.server.privatecompute.AuditModeContext.Injector;
 import com.google.common.collect.ImmutableList;
@@ -58,7 +56,6 @@ import org.mockito.junit.MockitoRule;
 
 /** Unit tests for {@link AuditModeContext}. */
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class AuditModeContextTest {
 
     private static final String TEST_PACKAGE_NAME = "test_package";

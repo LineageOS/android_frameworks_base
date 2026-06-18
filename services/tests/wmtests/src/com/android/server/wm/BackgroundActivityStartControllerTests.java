@@ -16,8 +16,6 @@
 
 package com.android.server.wm;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
-
 import static com.android.window.flags.Flags.FLAG_DIFFERENT_DISPLAY_LAUNCH_FOCUS_RESTRICTION;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PCC_DEFINING_APP_HAS_VISIBLE_WINDOW;
 import static com.android.server.wm.BackgroundActivityStartController.BAL_ALLOW_PERMISSION;
@@ -42,7 +40,6 @@ import android.content.pm.PackageManagerInternal;
 import android.os.Process;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.provider.DeviceConfig;
 
 import androidx.test.filters.SmallTest;
@@ -314,7 +311,6 @@ public class BackgroundActivityStartControllerTests {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPccActivityStart_parentVisible_isAllowed() {
         int parentAppUid = REGULAR_UID_1;
         // PCC UIDS are currently at a fixed offset from refular app uids

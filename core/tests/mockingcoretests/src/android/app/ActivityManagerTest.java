@@ -23,12 +23,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import android.app.privatecompute.flags.Flags;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.os.Process;
 import android.permission.IPermissionManager;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 
@@ -43,7 +41,6 @@ public class ActivityManagerTest {
             .build();
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testCheckComponentPermission() throws Exception {
         IPackageManager packageManager = mock(IPackageManager.class);
         IPermissionManager permissionManager = mock(IPermissionManager.class);

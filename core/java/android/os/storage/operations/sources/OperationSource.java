@@ -29,7 +29,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /** Abstract base class for the source of a file operation. */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 @RavenwoodKeepWholeClass
 public abstract class OperationSource {
     private static final String TAG = "OperationSource";

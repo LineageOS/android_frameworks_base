@@ -67,7 +67,6 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.annotation.NonNull;
@@ -607,7 +606,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToPcc_isAllowed() {
         int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 PCC_UID_1, PCC_PACKAGE_1, PCC_UID_2, PCC_PACKAGE_2,
@@ -621,7 +619,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_sameUid_isAllowed() {
         int decision = mPccSandboxManagerInternal.validateAssociationAllowed(
                 PCC_UID_1, PCC_PACKAGE_1, PCC_UID_1, PCC_PACKAGE_1,
@@ -634,7 +631,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccAndPcs_isAllowed()
             throws android.os.RemoteException {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(PCS_UID)).thenReturn(true);
@@ -661,7 +657,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToRegular_isDenied()
             throws android.os.RemoteException {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(REGULAR_UID))
@@ -679,7 +674,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_regularToPcc_isAllowed()
             throws android.os.RemoteException {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(REGULAR_UID))
@@ -697,7 +691,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToTrustedUid_isAllowed() {
         int decision;
         for (int trustedUid : PccSandboxManagerInternal.TRUSTED_UIDS) {
@@ -723,7 +716,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToTrustedPackage_isAllowed() {
         mPccSandboxManagerInternal.populatePccTrustedPackages();
         // Mock isSameApp for trusted packages used in tests
@@ -741,7 +733,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_regularToPcc_Provider_isDenied()
             throws android.os.RemoteException {
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(REGULAR_UID))
@@ -761,7 +752,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_trustedToPcc_Provider_isAllowed() {
         mPccSandboxManagerInternal.populatePccTrustedPackages();
         // Mock isSameApp for trusted packages used in tests
@@ -781,7 +771,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_receiver_bundleWithBinder_isDenied() {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
@@ -801,7 +790,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_service_bundleWithBinder_isDenied() {
         // Mock isSameApp for trusted packages used in tests
         when(mPackageManagerInternal.isSameApp(any(), anyInt(), anyInt())).thenReturn(true);
@@ -821,7 +809,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_service_pccToTrustedPkg_binderBundle_isAllowed() {
         // Reset the mock to clear any previous stubs
         reset(mPackageManagerInternal);
@@ -848,7 +835,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPopulatePccAllowedPackages_populatesCorrectly() {
         // Setup mocks
         String rolePackage = "com.example.role";
@@ -871,7 +857,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testOnRoleHoldersChanged_updatesAllowedPackages() {
         // Setup initial state
         String rolePackage = "com.example.role";
@@ -904,7 +889,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsPccAllowedPackage_respectsTestList() {
         String testPackage = "com.test.package";
         mPccSandboxManagerInternal.addTestAllowedPackage(testPackage);
@@ -915,7 +899,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPopulatePcsUids_populatesCacheCorrectly() {
         PackageInfo mockPackageInfo1 = new PackageInfo();
         mockPackageInfo1.applicationInfo = new ApplicationInfo();
@@ -940,7 +923,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsPrivateComputeServicesUid_cachesPcsUidResult() {
         int testUid = PCS_UID;
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(testUid)).thenReturn(true);
@@ -955,7 +937,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsPrivateComputeServicesUid_cachesNonPcsUidResult() {
         int testUid = REGULAR_UID;
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(testUid)).thenReturn(false);
@@ -970,7 +951,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testIsPrivateComputeServicesUid_doesNotCacheShellUidResult() {
         int shellUid = Process.SHELL_UID;
         when(mMockPccSandboxManagerService.isPrivateComputeServicesUid(shellUid))
@@ -987,7 +967,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPopulatePccAllowedPackages_AssistantRole_WithPermission_IsAllowed() {
         String assistantPackage = "com.example.assistant";
 
@@ -1007,7 +986,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPopulatePccAllowedPackages_AssistantRole_NoPermission_IsDenied() {
         String assistantPackage = "com.example.assistant.noperm";
 
@@ -1028,7 +1006,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void createPccProxyIfNeeded_sysConfigExemption_returnsDirectBinderAndTracksConnection() {
         IBinder returnedBinder = mPccSandboxManagerInternal.createPccProxyIfNeeded(
                 mServiceName, USER_ID_1, mIntent, mRealBinder, NON_PCC_CLIENT_UID,
@@ -1045,7 +1022,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void fetchPccProxyIfNeeded_withSysConfigExemption_returnsDirectBinder() {
         // Arrange: Bind the exempted client
         mPccSandboxManagerInternal.createPccProxyIfNeeded(
@@ -1063,7 +1039,6 @@ public class PccSandboxManagerInternalTest {
 
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void removePccProxyIfNeeded_withSysConfigExemption_removesSafelyWithoutNPE() {
         // Arrange: Create an exempted connection (which means mProxy is null inside PccServiceInfo)
         mPccSandboxManagerInternal.createPccProxyIfNeeded(
@@ -1080,7 +1055,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void createPccProxyIfNeeded_sysConfigExemption_skipsValidationForInvalidBinder() {
         IBinder nonPccBinder = new Binder(); // Not an IPccService
 
@@ -1094,7 +1068,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void fetchPccProxyIfNeeded_invalidBinderCachedByExemptedClient_returnsNull() {
         // Arrange: An exempted client binds to an INVALID service. Validation is skipped.
         IBinder invalidBinder = createInvalidBinder();
@@ -1111,7 +1084,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void removePccProxyIfNeeded_clientUidPreventsTeardownCollisions() {
         IBinder invalidBinder = createInvalidBinder(); // Not an IPccService
         int exemptedUid = NON_PCC_CLIENT_UID;
@@ -1198,7 +1170,6 @@ public class PccSandboxManagerInternalTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT_V2)
     public void testIsPccTrustedSystemComponent_trustAllInstrumentedClients_returnsTrue() {
         String testPackage = "com.example.test";

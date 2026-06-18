@@ -36,7 +36,6 @@ import java.util.List;
  * Abstract base class for a PCC service that receives data from other components. Developers must
  * extend this class and implement its abstract methods to handle data ingress.
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public abstract class PccService extends Service {
 
     protected PccService() {

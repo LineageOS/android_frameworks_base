@@ -1145,7 +1145,6 @@ public class Process {
      * Private Compute Core sandbox process.
      *
      */
-    @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     @RavenwoodKeep
     public static final boolean isPrivateComputeCoreUid(int uid) {
         uid = UserHandle.getAppId(uid);

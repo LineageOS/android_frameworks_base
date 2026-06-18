@@ -3178,8 +3178,7 @@ public class JobSchedulerServiceTest {
      * UID does not match the service's PCC-aware UID.
      */
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testSchedule_PccServiceCallingUidPccUidDifferentThrowException_FlagEnabled()
+    public void testSchedule_PccServiceCallingUidPccUidDifferentThrowException()
             throws Exception {
         final int testAppUid = Process.myUid();
         final int testPccUid = testAppUid + Process.FIRST_PCC_UID - Process.FIRST_APPLICATION_UID;
@@ -3202,8 +3201,7 @@ public class JobSchedulerServiceTest {
      * support is enabled and the calling UID matches the service's PCC-aware UID.
      */
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testSchedule_PccServiceCallingUidSameAsPccUidSuccess_FlagEnabled()
+    public void testSchedule_PccServiceCallingUidSameAsPccUidSuccess()
             throws Exception {
         final int testAppUid = Process.myUid();
 
@@ -3224,25 +3222,6 @@ public class JobSchedulerServiceTest {
      * support is disabled, even if the service has a different PCC-aware UID,
      * as long as the calling UID matches the base application UID.
      */
-    @Test
-    @DisableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testSchedule_PccService_FlagDisabled() throws Exception {
-        final int testAppUid = Process.myUid();
-        final int testPccUid = testAppUid + Process.FIRST_PCC_UID - Process.FIRST_APPLICATION_UID;
-
-        setupPccMocking(testAppUid, testPccUid);
-
-        JobInfo job = new JobInfo.Builder(1, TEST_PCC_COMPONENT).build();
-
-        try {
-            assertEquals(JobScheduler.RESULT_SUCCESS,
-                    mService.mJobSchedulerStub.schedule(TEST_NAMESPACE, job));
-        } catch (IllegalArgumentException e) {
-            fail("Scheduling with appUid should succeed when PCC support is disabled: "
-                    + e.getMessage());
-        }
-    }
-
     @Test
     @EnableFlags(com.android.server.job.Flags.FLAG_LIMIT_PER_UID_CUMULATIVE_WORKITEM_SIZE)
     public void testTotalJobWorkItemSizeLimit_scheduleJobWorkItems() {
@@ -3305,7 +3284,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testUserStopRemovesPendingPccUid() {
         final String pkgName = "pcc_pkg";
         final int userId = 0;
@@ -3353,7 +3331,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPackageRemovedCancelsPccJobs() {
         final String pkgName = "pcc_pkg";
         final int userId = 0;
@@ -3389,7 +3366,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPackageRemovedCancelsPccJobs_EmptyCache() {
         final String pkgName = "pcc_pkg_empty_cache";
         final int userId = 0;
@@ -3422,7 +3398,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPackageRestartedCancelsPccJobs() {
         final String pkgName = "pcc_pkg";
         final int userId = 0;
@@ -3454,7 +3429,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPackageChangedDisabledCancelsPccJobs() throws Exception {
         final String pkgName = "pcc_pkg";
         final int userId = 0;
@@ -3490,7 +3464,6 @@ public class JobSchedulerServiceTest {
     }
 
     @Test
-    @EnableFlags(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testQueryPackageRestartReturnsOkForPccJobs() {
         final String pkgName = "pcc_pkg";
         final int userId = 0;

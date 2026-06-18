@@ -33,10 +33,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.app.privatecompute.flags.Flags;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -544,7 +542,6 @@ public final class AudioServerPermissionProviderTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPermissionsPopulated_withPccId() throws Exception {
         // 1. Create our initial package list containing the PCC mock
         var initPackageListData = List.of(mMockPackageState_10002_pcc);

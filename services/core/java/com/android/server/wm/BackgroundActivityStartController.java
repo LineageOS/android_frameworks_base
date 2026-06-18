@@ -26,7 +26,6 @@ import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_I
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_COMPAT;
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED;
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.Build.VERSION_CODES.BAKLAVA;
@@ -924,7 +923,7 @@ public class BackgroundActivityStartController {
 
         // In the case of a PCC calling uid, check if the corresponding app uid has a
         // visible window.
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(state.mRealCallingUid)) {
+        if (Process.isPrivateComputeCoreUid(state.mRealCallingUid)) {
             int realCallingAppUid =
                     getService().mContext.getPackageManager()
                             .getAppUidForPrivateComputeCoreUid(state.mRealCallingUid);

@@ -57,7 +57,6 @@ import java.util.regex.Pattern;
  *       surrogates) are prohibited for security.
  * </ul>
  */
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 @RavenwoodKeepWholeClass
 public final class PccTarget extends OperationTarget {
     private static final String KEY_PATH_PREFIX = "key_path_prefix";

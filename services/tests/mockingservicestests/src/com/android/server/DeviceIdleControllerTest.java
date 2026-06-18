@@ -3042,7 +3042,6 @@ public class DeviceIdleControllerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testPowerSaveAllowlist_prefillIncludesPccApp() throws Exception {
         MockitoSession localSession =
                 mockitoSession()
@@ -3080,45 +3079,6 @@ public class DeviceIdleControllerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testPowerSaveAllowlist_prefillExcludesPccApp_flagDisabled() throws Exception {
-        MockitoSession localSession =
-                mockitoSession()
-                        .mockStatic(SystemConfig.class)
-                        .strictness(Strictness.LENIENT)
-                        .startMocking();
-
-        try {
-            cleanupDeviceIdleController();
-            SystemConfig sysConfig = mock(SystemConfig.class);
-            ExtendedMockito.doReturn(sysConfig).when(SystemConfig::getInstance);
-
-            ArraySet<String> allowPower = new ArraySet<>();
-            allowPower.add(TEST_PCC_PACKAGE);
-            doReturn(allowPower).when(sysConfig).getAllowInPowerSave();
-            doReturn(new ArraySet<>()).when(sysConfig).getAllowInPowerSaveExceptIdle();
-
-            ApplicationInfo ai = new ApplicationInfo();
-            ai.packageName = TEST_PCC_PACKAGE;
-            ai.uid = TEST_MAIN_UID;
-            ai.pccUid = TEST_PCC_UID;
-            final PackageManager pm = getContext().getPackageManager();
-            reset(pm);
-            doReturn(ai).when(pm).getApplicationInfo(eq(TEST_PCC_PACKAGE), anyInt());
-
-            setupDeviceIdleController();
-
-            assertFalse(
-                    "PCC UID should NOT be pre-filled when flag is disabled",
-                    Arrays.stream(mDeviceIdleController.getAppIdWhitelistInternal())
-                            .anyMatch(id -> id == TEST_PCC_UID));
-        } finally {
-            localSession.finishMocking();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     @DisableFlags({Flags.FLAG_STOP_POWER_SAVE_TEMP_WHITELIST_BROADCAST})
     public void testTempAllowlist_includesPccApp_dynamic() throws Exception {
         doNothing().when(getContext()).sendBroadcastAsUser(any(), any(), any(), any());
@@ -3155,34 +3115,6 @@ public class DeviceIdleControllerTest {
                 TEST_PCC_PACKAGE, /* userId= */ 0);
         assertFalse(
                 "PCC UID should be removed",
-                mDeviceIdleController.mTempWhitelistAppIdEndTimes.indexOfKey(TEST_PCC_UID) >= 0);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testTempAllowlist_excludesPccApp_flagDisabled() throws Exception {
-        doNothing().when(getContext()).sendBroadcastAsUser(any(), any(), any(), any());
-        ApplicationInfo ai = new ApplicationInfo();
-        ai.packageName = TEST_PCC_PACKAGE;
-        ai.uid = TEST_MAIN_UID;
-        ai.pccUid = TEST_PCC_UID;
-
-        final PackageManager pm = getContext().getPackageManager();
-        reset(pm);
-        doReturn(ai).when(pm).getApplicationInfoAsUser(eq(TEST_PCC_PACKAGE), anyInt(), anyInt());
-
-        mDeviceIdleController.addPowerSaveTempAllowlistAppInternal(
-                /* callingUid= */ 1000,
-                TEST_PCC_PACKAGE,
-                /* durationMs= */ 10000,
-                TEMPORARY_ALLOW_LIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
-                /* userId= */ 0,
-                /* sync= */ true,
-                REASON_OTHER,
-                /* reason= */ "test-disabled");
-
-        assertFalse(
-                "PCC UID " + TEST_PCC_UID + " should NOT be added when flag is disabled",
                 mDeviceIdleController.mTempWhitelistAppIdEndTimes.indexOfKey(TEST_PCC_UID) >= 0);
     }
 

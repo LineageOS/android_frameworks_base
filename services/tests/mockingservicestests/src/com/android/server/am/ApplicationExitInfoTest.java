@@ -25,7 +25,6 @@ import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_CACHE
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_SERVICE;
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static android.os.Process.INVALID_UID;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
@@ -230,18 +229,7 @@ public class ApplicationExitInfoTest {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccFlagEnabled() throws Exception {
-        testApplicationExitInfoPccVariant(/*isPccFlagEnabled=*/ true);
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccFlagDisabled() throws Exception {
-        testApplicationExitInfoPccVariant(/*isPccFlagEnabled=*/ false);
-    }
-
-    private void testApplicationExitInfoPccVariant(boolean isPccFlagEnabled) throws Exception {
+    public void testApplicationExitInfoPcc() throws Exception {
         mAppExitInfoTracker.clearProcessExitInfo(true);
         mAppExitInfoTracker.mAppExitInfoLoaded.set(true);
         mAppExitInfoTracker.mProcExitStoreDir = new File(mContext.getFilesDir(),
@@ -265,19 +253,15 @@ public class ApplicationExitInfoTest {
         final int rss = 2000;
 
         final byte[] pccData = {(byte) 0x01, (byte) 0x02, (byte) 0x03, (byte) 0x04};
-        if (isPccFlagEnabled) {
-            mAppExitInfoTracker.setProcessStateSummary(PCC_UID, PCC_PID, pccData);
-        }
+        mAppExitInfoTracker.setProcessStateSummary(PCC_UID, PCC_PID, pccData);
 
         final File traceFile = new File(mContext.getFilesDir(), "anr_pcc.txt");
         final int traceSize = 1024;
         final int traceStart = 0;
         final int traceEnd = 1024;
-        if (isPccFlagEnabled) {
-            createRandomFile(traceFile, traceSize);
-            mAppExitInfoTracker.handleLogAnrTrace(PCC_PID, PCC_UID, new String[]{PCC_PACKAGE},
-                    traceFile, traceStart, traceEnd);
-        }
+        createRandomFile(traceFile, traceSize);
+        mAppExitInfoTracker.handleLogAnrTrace(PCC_PID, PCC_UID, new String[]{PCC_PACKAGE},
+                traceFile, traceStart, traceEnd);
 
         ProcessRecord app = makeProcessRecord(
                 PCC_PID,                     // pid
@@ -313,50 +297,29 @@ public class ApplicationExitInfoTest {
                 /* description */ null);
         ApplicationExitInfo info = list.get(0);
 
-        if (isPccFlagEnabled) {
-            // Trace file and processStateSummary should exist under pcc uid
-            assertTrue(ArrayUtils.equals(info.getProcessStateSummary(), pccData, pccData.length));
-            verifyTraceFile(traceFile, traceStart, info.getTraceFile(), /* traceStart */ 0,
-                    /* length */ traceEnd - traceStart);
-            traceFile.delete();
-            info.getTraceFile().delete();
+        // Trace file and processStateSummary should exist under pcc uid
+        assertTrue(ArrayUtils.equals(info.getProcessStateSummary(), pccData, pccData.length));
+        verifyTraceFile(traceFile, traceStart, info.getTraceFile(), /* traceStart */ 0,
+                /* length */ traceEnd - traceStart);
+        traceFile.delete();
+        info.getTraceFile().delete();
 
-            // Should also be retrievable by package name and package UID
-            list.clear();
-            mAppExitInfoTracker.getExitInfo(packageName, packageUid, pid, 0, list);
-            assertEquals(1, list.size());
-            info = list.get(0);
-            verifyApplicationExitInfo(info, now, pid, pccUid, packageUid,
-                    /* definingUid */ null, processName, connectionGroup,
-                    ApplicationExitInfo.REASON_EXIT_SELF, /* subReason */ null, status, (long) pss,
-                    (long) rss, IMPORTANCE_CACHED, /* description */ null);
-            // Trace file and processStateSummary should not exist under package uid
-            assertNull(info.getProcessStateSummary());
-            assertNull(info.getTraceFile());
-        } else {
-            assertNull(info.getProcessStateSummary());
-            assertNull(info.getTraceFile());
-            // Should NOT be retrievable by package name and package UID when flag is disabled
-            list.clear();
-            mAppExitInfoTracker.getExitInfo(packageName, packageUid, pid, 0, list);
-            assertEquals(0, list.size());
-        }
+        // Should also be retrievable by package name and package UID
+        list.clear();
+        mAppExitInfoTracker.getExitInfo(packageName, packageUid, pid, 0, list);
+        assertEquals(1, list.size());
+        info = list.get(0);
+        verifyApplicationExitInfo(info, now, pid, pccUid, packageUid,
+                /* definingUid */ null, processName, connectionGroup,
+                ApplicationExitInfo.REASON_EXIT_SELF, /* subReason */ null, status, (long) pss,
+                (long) rss, IMPORTANCE_CACHED, /* description */ null);
+        // Trace file and processStateSummary should not exist under package uid
+        assertNull(info.getProcessStateSummary());
+        assertNull(info.getTraceFile());
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccUpdateFlagEnabled() throws Exception {
-        testApplicationExitInfoPccUpdateVariant(/*isPccFlagEnabled=*/ true);
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccUpdateFlagDisabled() throws Exception {
-        testApplicationExitInfoPccUpdateVariant(/*isPccFlagEnabled=*/ false);
-    }
-
-    private void testApplicationExitInfoPccUpdateVariant(boolean isPccFlagEnabled)
-            throws Exception {
+    public void testApplicationExitInfoPccUpdate() throws Exception {
         final int pss = 1000;
         final int rss = 2000;
 
@@ -392,41 +355,23 @@ public class ApplicationExitInfoTest {
 
         // Verify PCC UID info has updated reason
         mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_UID, PCC_PID, /* maxNum */ 0, list);
-        int expectedExitInfoListSize = isPccFlagEnabled ? 1 : 2;
+        int expectedExitInfoListSize = 1;
         assertEquals(expectedExitInfoListSize, list.size());
         ApplicationExitInfo info = list.get(expectedExitInfoListSize - 1);
         assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, info.getReason());
         list.clear();
 
-        if (isPccFlagEnabled) {
-            // Verify package UID info has updated reason (REASON_EXIT_SELF because of Zygote status
-            // 0)
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID, /* maxNum */ 0,
-                    list);
-            assertEquals(1, list.size());
-            info = list.get(0);
-            assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, info.getReason());
-        } else {
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID, /* maxNum */ 0,
-                    list);
-            assertEquals(0, list.size());
-        }
+        // Verify package UID info has updated reason (REASON_EXIT_SELF because of Zygote status
+        // 0)
+        mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID, /* maxNum */ 0,
+                list);
+        assertEquals(1, list.size());
+        info = list.get(0);
+        assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, info.getReason());
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccLateUpdateFlagEnabled() throws Exception {
-        testApplicationExitInfoPccLateUpdateVariant(/*isPccFlagEnabled=*/ true);
-    }
-
-    @Test
-    @DisableFlags(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testApplicationExitInfoPccLateUpdateFlagDisabled() throws Exception {
-        testApplicationExitInfoPccLateUpdateVariant(/*isPccFlagEnabled=*/ false);
-    }
-
-    private void testApplicationExitInfoPccLateUpdateVariant(boolean isPccFlagEnabled)
-            throws Exception {
+    public void testApplicationExitInfoPccLateUpdate() throws Exception {
         final int pss = 1000;
         final int rss = 2000;
 
@@ -457,17 +402,11 @@ public class ApplicationExitInfoTest {
 
         ArrayList<ApplicationExitInfo> list = new ArrayList<ApplicationExitInfo>();
 
-        if (isPccFlagEnabled) {
-            // Verify initial state: package record should be REASON_UNKNOWN
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
-                    /* maxNum */ 0, list);
-            assertEquals(/* expected */ 1, list.size());
-            assertEquals(ApplicationExitInfo.REASON_UNKNOWN, list.get(0).getReason());
-        } else {
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
-                    /* maxNum */ 0, list);
-            assertEquals(/* expected */ 0, list.size());
-        }
+        // Verify initial state: package record should be REASON_UNKNOWN
+        mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
+                /* maxNum */ 0, list);
+        assertEquals(/* expected */ 1, list.size());
+        assertEquals(ApplicationExitInfo.REASON_UNKNOWN, list.get(0).getReason());
         // Verify initial state: PCC record should be REASON_UNKNOWN
         list.clear();
         mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_UID, PCC_PID, /* maxNum */ 0, list);
@@ -479,20 +418,13 @@ public class ApplicationExitInfoTest {
         mAppExitInfoTracker.mAppExitInfoSourceZygote.onProcDied(PCC_PID, PCC_UID, exitStatus,
                 /* rssKb */ null);
 
-        if (isPccFlagEnabled) {
-            // Verify package UID info has updated reason (REASON_EXIT_SELF because of Zygote
-            // status 0)
-            list.clear();
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
-                    /* maxNum */ 0, list);
-            assertEquals(/* expected */ 1, list.size());
-            assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, list.get(0).getReason());
-        } else {
-            list.clear();
-            mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
-                    /* maxNum */ 0, list);
-            assertEquals(/* expected */ 0, list.size());
-        }
+        // Verify package UID info has updated reason (REASON_EXIT_SELF because of Zygote
+        // status 0)
+        list.clear();
+        mAppExitInfoTracker.getExitInfo(PCC_PACKAGE, PCC_PACKAGE_UID, PCC_PID,
+                /* maxNum */ 0, list);
+        assertEquals(/* expected */ 1, list.size());
+        assertEquals(ApplicationExitInfo.REASON_EXIT_SELF, list.get(0).getReason());
 
         // Verify PCC UID info ALSO has updated reason
         list.clear();

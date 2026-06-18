@@ -416,31 +416,22 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bindPccBackupAgent_logsPccBackupAgentStarted() throws Exception {
         runBindBackupAgentAndVerifyLogging(BACKUP_AGENT_PROCESS_PCC, PCC_UID_1, true, times(1));
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bindPccBackupAgent_processStartFailed_doesNotLogPccBackupAgentStarted()
             throws Exception {
         runBindBackupAgentAndVerifyLogging(BACKUP_AGENT_PROCESS_PCC, PCC_UID_1, false, never());
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bindPccBackupAgent_nonPccProcess_doesNotLogPccBackupAgentStarted()
             throws Exception {
         runBindBackupAgentAndVerifyLogging(BACKUP_AGENT_PROCESS_MAIN, -1, true, never());
     }
 
-    @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void bindPccBackupAgent_pccFlagDisabled_doesNotLogPccBackupAgentStarted()
-            throws Exception {
-        runBindBackupAgentAndVerifyLogging(BACKUP_AGENT_PROCESS_PCC, PCC_UID_1, true, never());
-    }
 
     private void runBindBackupAgentAndVerifyLogging(int backupAgentProcess, int expectedPccUid,
             boolean startSucceeds, VerificationMode mode) throws Exception {
@@ -501,7 +492,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToRegular_isDelegatedToPccSandboxManager() {
         int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
@@ -526,7 +516,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToPcc_logsIntraSandbox() {
         int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__INTRA_SANDBOX,
@@ -552,7 +541,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_provider_logsTrustedProvider() {
         doReturn(
                 PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
@@ -578,7 +566,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_service_logsSafeBundle() {
         doReturn(
                 PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
@@ -604,7 +591,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_pccToTrusted_logsPccToTrustedComponent() {
         doReturn(
                 PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
@@ -631,7 +617,6 @@ public class ActivityManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
     })
     public void testValidateAssociationAllowed_pcc_samePackageDifferentUid_logsSelfAssociation() {
@@ -659,7 +644,6 @@ public class ActivityManagerServiceTest {
     // ActivityManagerService allows associations if there are no associations defined.
     // This test ensures that the PCC logic is NOT triggered for regular UIDs.
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowed_regularToRegular_fallsThrough() {
         boolean allowed = mAms.validateAssociationAllowedLocked(
                 REGULAR_PACKAGE, REGULAR_UID, REGULAR_PACKAGE_2, REGULAR_UID_2,
@@ -787,8 +771,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_NonPcc_NoAssociations_Allowed()
             throws Exception {
         MockitoSession mockitoSession = mockitoSession()
@@ -825,8 +807,6 @@ public class ActivityManagerServiceTest {
     // --- PCC SystemConfig and PccSandboxManager Tests ------
     // ------------------------------------------------------------------------
     @Test
-    @RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void
             testValidateAssociationAllowedPerSystemLocked_PccManagerDeniedNoAssociations() {
         int encodedReason = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
@@ -854,8 +834,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_PccManagerDenied_SysConfigAllowed()
             throws Exception {
         MockitoSession mockitoSession = mockitoSession()
@@ -908,8 +886,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_PccManagerDenied_SysConfigDenied()
             throws Exception {
         MockitoSession mockitoSession = mockitoSession()
@@ -962,7 +938,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_pcc_sameUid_allowed() {
         int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
@@ -981,7 +956,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_pcc_fromSystemUid_allowed() {
         int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
@@ -1002,7 +976,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testValidateAssociationAllowedPerSystemLocked_pcc_withSystemUid_allowed() {
         int mockDecision = PrivateComputeStatsLogUtil.encodeAssociationDecisionReason(
                 PCC_ASSOCIATION_DECISION_REPORTED__SYSTEM_DECISION_ASSOCIATION_TYPE__TYPE_UNKNOWN,
@@ -1027,7 +1000,6 @@ public class ActivityManagerServiceTest {
     // ------------------------------------------------------------------------
     @Test
     @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
     })
     public void testValidateAssociation_ComponentAccess_PccUidNoTag_Denied() {
@@ -1050,7 +1022,6 @@ public class ActivityManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
     })
     public void testValidateAssociation_ComponentAccess_PccUid_AllowedByManifest() {
@@ -1086,7 +1057,6 @@ public class ActivityManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT,
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_ALLOW_COMPONENT_ACCESS
     })
     public void testValidateAssociation_componentAccess_pccUidNoTag_logsNotPermittedPerAllowComponentAccess() {
@@ -2494,7 +2464,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testGetActivityInfoForUser_PccUid() {
         int pccUid = android.os.Process.FIRST_PCC_UID + 5;
         ActivityInfo aInfo = new ActivityInfo();
@@ -2510,7 +2479,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void testGetActivityInfoForUser_NormalUid() {
         int appUid = 10123;
         ActivityInfo aInfo = new ActivityInfo();
@@ -2811,7 +2779,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bindPccBackupAgent_usesPccUid()
             throws Exception {
         ActivityManagerService spyAms = spy(mAms);
@@ -2835,7 +2802,6 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     public void bindMainBackupAgent_usesAppUid()
             throws Exception {
         ActivityManagerService spyAms = spy(mAms);
@@ -3012,26 +2978,17 @@ public class ActivityManagerServiceTest {
                 mAms.mProcessList.mAppZygotes.get(processName + "_zygote_native", appUid));
     }
 
-    @Test
-    @RequiresFlagsDisabled(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
-    public void testisOutgoingTransactionsAuditable_flagDisabled() {
-        assertFalse(mAms.mProcessList.isOutgoingTransactionsAuditable(PCC_UID_1));
-    }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
-    })
+    @RequiresFlagsEnabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_flagEnabled_pccUid() {
         assertTrue(mAms.mProcessList.isOutgoingTransactionsAuditable(PCC_UID_1));
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
-    })
+    @RequiresFlagsEnabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_flagEnabled_pcsUid() {
         when(mMockPccSandboxManagerInternal.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(true);
@@ -3039,10 +2996,8 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
-    })
+    @RequiresFlagsEnabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_flagEnabled_regularUid() {
         when(mMockPccSandboxManagerInternal.isPrivateComputeServicesUid(REGULAR_UID))
                 .thenReturn(false);
@@ -3050,18 +3005,14 @@ public class ActivityManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING,
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT
-    })
+    @RequiresFlagsEnabled(
+            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_flagEnabled_noManager() {
         LocalServices.removeServiceForTest(PccSandboxManagerInternal.class);
         assertFalse(mAms.mProcessList.isOutgoingTransactionsAuditable(REGULAR_UID));
     }
 
     @Test
-    @RequiresFlagsEnabled(
-            android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     @RequiresFlagsDisabled(
             android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_AUDIT_LOG_PCC_TO_PCS_LOGGING)
     public void testisOutgoingTransactionsAuditable_onlyFrameworkSupportEnabled() {

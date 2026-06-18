@@ -1197,12 +1197,10 @@
     <!-- Allows an application to act as Private Compute Services, which allows
          the application to communicate with Private Compute Core components.
          <p>Protection level: signature|privileged
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     -->
     <permission
         android:name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES"
-        android:protectionLevel="signature|privileged"
-        android:featureFlag="android.app.privatecompute.flags.enable_pcc_framework_support" />
+        android:protectionLevel="signature|privileged" />
 
     <!-- Allows a system application to bind to the Private Compute Core egress proxy service.
          <p>Protection level: internal
@@ -5643,7 +5641,6 @@
 
     <!-- Allows the system to bind to an application's data migration service for Private Compute.
          <p>Protection level: signature
-         @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
     -->
     <permission android:name="android.permission.BIND_DATA_MIGRATION_FOR_PRIVATECOMPUTE"
       android:protectionLevel="signature" />

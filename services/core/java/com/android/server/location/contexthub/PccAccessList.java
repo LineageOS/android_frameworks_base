@@ -137,10 +137,7 @@ public class PccAccessList {
      * @return true if the given UID is a PCC UID.
      */
     private static boolean isPccUid(int uid) {
-        if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()) {
-            return Process.isPrivateComputeCoreUid(uid);
-        }
-        return false;
+        return Process.isPrivateComputeCoreUid(uid);
     }
 
     @Override

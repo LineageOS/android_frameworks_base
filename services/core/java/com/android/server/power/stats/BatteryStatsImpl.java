@@ -758,8 +758,7 @@ public class BatteryStatsImpl extends BatteryStats {
                             elapsedRealtimeMs);
                     mKernelSingleUidTimeReader.addDelta(parentUid, onBatteryScreenOffCounter,
                             elapsedRealtimeMs);
-                } else if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(uid)) {
+                } else if (Process.isPrivateComputeCoreUid(uid)) {
                     // TODO: b/467545924 - Remove special handling of PCC UID once the childUid data
                     // structure recognizes PCC UIDs
                     mKernelSingleUidTimeReader.addDelta(uid, onBatteryCounter,
@@ -13883,8 +13882,7 @@ public class BatteryStatsImpl extends BatteryStats {
             if (Process.isSdkSandboxUid(uid)) {
                 Log.wtf(TAG, "Tracking an SDK Sandbox UID");
             }
-            if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
-                    && Process.isPrivateComputeCoreUid(uid)) {
+            if (Process.isPrivateComputeCoreUid(uid)) {
                 Log.wtf(TAG, "Tracking a PCC UID");
             }
             u = new Uid(this, uid, elapsedRealtimeMs, uptimeMs);

@@ -69,7 +69,6 @@ import android.os.storage.operations.FileOperationResult;
  * request.
  */
 @SystemService(Context.FILE_SERVICE)
-@FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public final class FileManager {
     private final Context mContext;
     private final IFileService mService;

@@ -4179,9 +4179,7 @@
     <public name="usesAssistStructureScreenContent"/>
     <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
     <public name="shortLabel"/>
-    <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
     <public name="privateComputeCore"/>
-    <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
     <public name="backupAgentProcess"/>
     <public name="removed_" />
     <public name="removed_" />
@@ -4217,9 +4215,7 @@
   <public type="attr" name="usesAssistStructureScreenContent" id="0x010106b3" />
   <!-- @FlaggedApi(android.view.inputmethod.Flags.FLAG_IME_SUBTYPE_SHORT_LABEL) -->
   <public type="attr" name="shortLabel" id="0x010106b4" />
-  <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
   <public type="attr" name="privateComputeCore" id="0x010106b5" />
-  <!-- @FlaggedApi(android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT) -->
   <public type="attr" name="backupAgentProcess" id="0x010106b6" />
   <!-- @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE) -->
   <public type="attr" name="iconColor" id="0x010106b7" />

@@ -18,7 +18,6 @@ package com.android.server.am;
 
 import static android.app.ActivityManager.RunningAppProcessInfo.procStateToImportance;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.os.PerfettoCategories.PROC_LIFECYCLE_CATEGORY;
 import static android.os.PerfettoCategories.PROC_LIFECYCLE_TRACK_NAME;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
@@ -423,8 +422,7 @@ public final class AppExitInfoTracker {
                 // realUid. We therefore fetch the package/real uid record depending on whether info
                 // already exists or not.
                 if (realUidInfo != null) {
-                    if (enablePccFrameworkSupport()
-                            && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                    if (Process.isPrivateComputeCoreUid(raw.getRealUid())) {
                         packageUidInfo = getExitInfoLocked(raw.getPackageName(),
                                 raw.getPackageUid(), raw.getPid());
                     } else {
@@ -432,8 +430,7 @@ public final class AppExitInfoTracker {
                     }
                 }
             } else {
-                if (enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                if (Process.isPrivateComputeCoreUid(raw.getRealUid())) {
                     realUidInfo = getExitInfoLocked(raw.getPackageName(),
                             raw.getRealUid(), raw.getPid());
                 } else {
@@ -509,8 +506,7 @@ public final class AppExitInfoTracker {
         if (packageUidInfo == null || preventExitInfoUpdate(packageUidInfo)) {
             realUidInfo = addExitInfoLocked(raw);
             if (realUidInfo != null) {
-                if (enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                if (Process.isPrivateComputeCoreUid(raw.getRealUid())) {
                     packageUidInfo = getExitInfoLocked(
                             raw.getPackageName(), raw.getPackageUid(), raw.getPid());
                 } else {
@@ -521,7 +517,7 @@ public final class AppExitInfoTracker {
             long currentTimeMillis = System.currentTimeMillis();
             // Override the existing info since we have more information.
             overrideInfo(/* fromInfo */ raw, /* toInfo */ packageUidInfo, currentTimeMillis);
-            if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+            if (Process.isPrivateComputeCoreUid(raw.getRealUid())) {
                 realUidInfo = getExitInfoLocked(
                         raw.getPackageName(), raw.getRealUid(), raw.getPid());
                 overrideInfo(/* fromInfo */ raw, /* toInfo */ realUidInfo, currentTimeMillis);
@@ -585,8 +581,7 @@ public final class AppExitInfoTracker {
         }
 
         // PCC Sandbox exits are stored under both real and package UID
-        if (enablePccFrameworkSupport()
-                && Process.isPrivateComputeCoreUid(uid)) {
+        if (Process.isPrivateComputeCoreUid(uid)) {
             // We create a new info object because the info object stored under real uid container
             // differs from that stored under package uid container. Trace file and process state
             // summary should only be stored under the real uid container
@@ -676,8 +671,7 @@ public final class AppExitInfoTracker {
                 isModified[0] = true;
                 updateExistingExitInfoRecordLocked(info, status, reason, rssKb);
 
-                if (enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(info.getRealUid())) {
+                if (Process.isPrivateComputeCoreUid(info.getRealUid())) {
                     AppExitInfoContainer packageContainer = records.get(info.getPackageUid());
                     if (packageContainer != null) {
                         mTmpInfoList2.clear();
@@ -1054,7 +1048,7 @@ public final class AppExitInfoTracker {
 
         // Only fill trace file and summary information if the container is for PCC sandbox uid
         // to prevent data egress to parent uid
-        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(info.getRealUid())) {
+        if (Process.isPrivateComputeCoreUid(info.getRealUid())) {
             container.addExitInfoLocked(info, /* fillAppStateAndTraceFile = */
                     uid == info.getRealUid());
         } else {
@@ -1603,8 +1597,8 @@ public final class AppExitInfoTracker {
                 // Claim the state information if there is any
                 int uid = info.getPackageUid();
                 // SDK sandbox and PCC sandbox app states and app traces are stored under real UID
-                if (Process.isSdkSandboxUid(info.getRealUid()) || (enablePccFrameworkSupport()
-                        && Process.isPrivateComputeCoreUid(info.getRealUid()))) {
+                if (Process.isSdkSandboxUid(info.getRealUid())
+                        || Process.isPrivateComputeCoreUid(info.getRealUid())) {
                     uid = info.getRealUid();
                 }
                 final int pid = info.getPid();

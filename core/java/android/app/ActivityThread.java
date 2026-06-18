@@ -22,7 +22,6 @@ import static android.app.Flags.customBackupagentCreation;
 import static android.app.Flags.skipBgMemTrimOnFgApp;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
-import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_CREATE;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_DESTROY;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_PAUSE;
@@ -5475,9 +5474,7 @@ public final class ActivityThread extends ClientTransactionHandler
         try {
             PackageInfo requestedPackage = getPackageManager().getPackageInfo(
                     data.appInfo.packageName, 0, UserHandle.myUserId());
-            int backupAgentUid = enablePccFrameworkSupport()
-                    ? requestedPackage.applicationInfo.getBackupAgentUid()
-                    : requestedPackage.applicationInfo.uid;
+            int backupAgentUid = requestedPackage.applicationInfo.getBackupAgentUid();
             if (backupAgentUid != Process.myUid()) {
                 Slog.w(TAG, "Asked to instantiate non-matching package or UID "
                         + data.appInfo.packageName);

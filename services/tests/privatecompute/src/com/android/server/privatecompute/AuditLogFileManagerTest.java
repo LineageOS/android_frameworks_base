@@ -16,12 +16,10 @@
 
 package com.android.server.privatecompute;
 
-import static android.app.privatecompute.flags.Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT;
 import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.Mockito.when;
 
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import androidx.test.runner.AndroidJUnit4;
 import com.android.server.privatecompute.AuditModeContext.Injector;
 import java.io.File;
@@ -36,7 +34,6 @@ import org.mockito.junit.MockitoRule;
 
 /** Unit tests for {@link AuditLogFileManager}. */
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
 public class AuditLogFileManagerTest {
 
     private static final int MAX_FILES = 10;
