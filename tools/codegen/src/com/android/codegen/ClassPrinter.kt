@@ -4,7 +4,11 @@ import com.github.javaparser.ast.Modifier
 import com.github.javaparser.ast.body.CallableDeclaration
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration
 import com.github.javaparser.ast.body.TypeDeclaration
-import com.github.javaparser.ast.expr.*
+import com.github.javaparser.ast.expr.ArrayInitializerExpr
+import com.github.javaparser.ast.expr.BooleanLiteralExpr
+import com.github.javaparser.ast.expr.NormalAnnotationExpr
+import com.github.javaparser.ast.expr.SingleMemberAnnotationExpr
+import com.github.javaparser.ast.expr.StringLiteralExpr
 import com.github.javaparser.ast.type.ClassOrInterfaceType
 
 /**
@@ -12,22 +16,25 @@ import com.github.javaparser.ast.type.ClassOrInterfaceType
  */
 class ClassPrinter(
         classAst: ClassOrInterfaceDeclaration,
-        fileInfo: FileInfo
-) : ClassInfo(classAst, fileInfo), Printer<ClassPrinter>, ImportsProvider {
+        fileInfo: FileInfo,
+        originalAst: ClassOrInterfaceDeclaration = classAst
+) : ClassInfo(classAst, fileInfo, originalAst), Printer<ClassPrinter>, ImportsProvider {
 
     val GENERATED_MEMBER_HEADER by lazy { "@$GeneratedMember" }
 
     init {
         val fieldsWithMissingNullablity = fields.filter { field ->
-            !field.isPrimitive
-                    && field.fieldAst.modifiers.none { it.keyword == Modifier.Keyword.TRANSIENT }
-                    && "@$Nullable" !in field.annotations
-                    && "@$NonNull" !in field.annotations
+            !field.isPrimitive &&
+                    field.fieldAst.modifiers.none { it.keyword == Modifier.Keyword.TRANSIENT } &&
+                    "@$Nullable" !in field.annotations &&
+                    "@$NonNull" !in field.annotations
         }
         if (fieldsWithMissingNullablity.isNotEmpty()) {
-            abort("Non-primitive fields must have @$Nullable or @$NonNull annotation.\n" +
-                    "Missing nullability annotations on: "
-                    + fieldsWithMissingNullablity.joinToString(", ") { it.name })
+            abort(
+                "Non-primitive fields must have @$Nullable or @$NonNull annotation.\n" +
+                    "Missing nullability annotations on: " +
+                    fieldsWithMissingNullablity.joinToString(", ") { it.name }
+            )
         }
 
         if (!classAst.isFinal &&
@@ -48,12 +55,11 @@ class ClassPrinter(
 
         if (FeatureFlag.CONST_DEFS()) generateConstDefs()
 
-
         if (FeatureFlag.CONSTRUCTOR()) {
             generateConstructor("public")
-        } else if (FeatureFlag.BUILDER()
-                || FeatureFlag.COPY_CONSTRUCTOR()
-                || FeatureFlag.WITHERS()) {
+        } else if (FeatureFlag.BUILDER() ||
+                FeatureFlag.COPY_CONSTRUCTOR() ||
+                FeatureFlag.WITHERS()) {
             generateConstructor("/* package-private */")
         }
         if (FeatureFlag.COPY_CONSTRUCTOR()) generateCopyConstructor()
@@ -72,7 +78,7 @@ class ClassPrinter(
         if (FeatureFlag.BUILDER() && FeatureFlag.BUILD_UPON()) generateBuildUpon()
         if (FeatureFlag.BUILDER()) generateBuilder()
 
-        if (FeatureFlag.AIDL()) fileInfo.generateAidl() //TODO guard against nested classes requesting aidl
+        if (FeatureFlag.AIDL()) fileInfo.generateAidl() // TODO guard against nested classes requesting aidl
 
         generateMetadata(fileInfo.file)
 
@@ -90,7 +96,6 @@ class ClassPrinter(
         set(value) { fileInfo.currentIndent = value }
     override val stringBuilder get() = fileInfo.stringBuilder
 
-
     val dataClassAnnotationFeatures = classAst.annotations
             .find { it.nameAsString == DataClass }
             ?.let { it as? NormalAnnotationExpr }
@@ -99,8 +104,16 @@ class ClassPrinter(
             ?.toMap()
             ?: emptyMap()
 
-    val internalAnnotations = setOf(ParcelWith, DataClassEnum, PluralOf, UnsupportedAppUsage,
-            DataClassSuppressConstDefs, MaySetToNull, Each, DataClass)
+    val internalAnnotations = setOf(
+        ParcelWith,
+        DataClassEnum,
+        PluralOf,
+        UnsupportedAppUsage,
+            DataClassSuppressConstDefs,
+        MaySetToNull,
+        Each,
+        DataClass
+    )
     val knownNonValidationAnnotations = internalAnnotations + Each + Nullable
 
     /**
@@ -125,14 +138,14 @@ class ClassPrinter(
         return when (this) {
             FeatureFlag.SETTERS ->
                 !FeatureFlag.CONSTRUCTOR() && !FeatureFlag.BUILDER() && fields.any { !it.isFinal }
-            FeatureFlag.BUILDER -> cliArgs.contains(FLAG_BUILDER_PROTECTED_SETTERS)
-                    || fields.any { it.hasDefault }
-                    || onByDefault
+            FeatureFlag.BUILDER -> cliArgs.contains(FLAG_BUILDER_PROTECTED_SETTERS) ||
+                    fields.any { it.hasDefault } ||
+                    onByDefault
             FeatureFlag.CONSTRUCTOR -> !FeatureFlag.BUILDER()
             FeatureFlag.PARCELABLE -> "Parcelable" in superInterfaces
             FeatureFlag.AIDL -> fileInfo.mainClass.nameAsString == ClassName && FeatureFlag.PARCELABLE()
-            FeatureFlag.IMPLICIT_NONNULL -> fields.any { it.isNullable }
-                    && fields.none { "@$NonNull" in it.annotations }
+            FeatureFlag.IMPLICIT_NONNULL -> fields.any { it.isNullable } &&
+                    fields.none { "@$NonNull" in it.annotations }
             else -> onByDefault
         }
     }
@@ -148,8 +161,6 @@ class ClassPrinter(
                 else -> false
             }
         }
-
-
 
     inline operator fun <R> invoke(f: ClassPrinter.() -> R): R = run(f)
 
@@ -225,8 +236,11 @@ class ClassPrinter(
             if (builderExtension != null) {
                 BuilderClass = BASE_BUILDER_CLASS
                 val tp = (builderExtension as ClassOrInterfaceDeclaration).typeParameters
-                BuilderType = if (tp.isEmpty()) BuilderClass
-                else "$BuilderClass<${tp.map { it.nameAsString }.joinToString(", ")}>"
+                BuilderType = if (tp.isEmpty()) {
+                    BuilderClass
+                } else {
+                    "$BuilderClass<${tp.map { it.nameAsString }.joinToString(", ")}>"
+                }
             }
         }
     }
