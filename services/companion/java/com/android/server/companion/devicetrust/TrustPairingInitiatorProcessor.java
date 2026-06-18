@@ -40,6 +40,7 @@ import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
+import android.companion.IOnTransportsChangedListener;
 import android.companion.ITrustPairingCallback;
 import android.content.ComponentName;
 import android.content.Context;
@@ -62,6 +63,10 @@ import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.companion.transport.SecureTransport;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.CryptoUtils;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 public class TrustPairingInitiatorProcessor {
     private static final String TAG = "CDM_TrustPairingInitiatorProcessor";
@@ -102,6 +107,7 @@ public class TrustPairingInitiatorProcessor {
 
         mTransportManager.addListener(CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING,
                 mOnMessageReceivedListener);
+        mTransportManager.addListener(mOnTransportsChangedListener);
     }
 
     private final IOnMessageReceivedListener mOnMessageReceivedListener =
@@ -124,6 +130,41 @@ public class TrustPairingInitiatorProcessor {
                     } else {
                         Slog.w(TAG, "Received unexpected trust pairing message flag on initiator: "
                                 + data[0]);
+                    }
+                }
+            };
+
+    private final IOnTransportsChangedListener mOnTransportsChangedListener =
+            new IOnTransportsChangedListener.Stub() {
+                @Override
+                @RequiresNoPermission
+                public void onTransportsChanged(List<AssociationInfo> associations) {
+                    synchronized (mLock) {
+                        Set<Integer> attachedIds = new HashSet<>();
+                        if (associations != null) {
+                            for (AssociationInfo association : associations) {
+                                attachedIds.add(association.getId());
+                            }
+                        }
+
+                        for (int i = mPairingStates.size() - 1; i >= 0; i--) {
+                            int associationId = mPairingStates.keyAt(i);
+                            if (!attachedIds.contains(associationId)) {
+                                Slog.w(TAG, "Transport detached for association id=["
+                                        + associationId + "] during trust pairing on initiator, "
+                                        + "cancelling pairing.");
+                                PairingState state = mPairingStates.valueAt(i);
+                                mPairingStates.removeAt(i);
+
+                                if (state != null && state.mCallback != null) {
+                                    try {
+                                        state.mCallback.onFailure(CompanionDeviceManager
+                                                .TRUST_PAIRING_TRANSPORT_NOT_ATTACHED);
+                                    } catch (RemoteException ignored) {
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             };
@@ -204,6 +245,19 @@ public class TrustPairingInitiatorProcessor {
         }
     }
 
+    @GuardedBy("mLock")
+    private boolean isTrustPairingInProgressForAppLocked(int userId, @NonNull String packageName) {
+        for (int i = 0; i < mPairingStates.size(); i++) {
+            int id = mPairingStates.keyAt(i);
+            AssociationInfo info = mAssociationStore.getAssociationById(id);
+            if (info != null && info.getUserId() == userId
+                    && packageName.equals(info.getPackageName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void requestDeviceTrustPairing(int associationId,
             android.companion.OutOfBandPairingRequest requestOobPairing,
             @NonNull int[] trustTypes,
@@ -225,6 +279,20 @@ public class TrustPairingInitiatorProcessor {
         }
 
         synchronized (mLock) {
+            if (isTrustPairingInProgressForAppLocked(association.getUserId(),
+                    association.getPackageName())) {
+                Slog.w(TAG, "Trust pairing is already in progress for app "
+                        + association.getPackageName() + " (userId=" + association.getUserId()
+                        + "), ignoring request for association id=[" + associationId + "].");
+                if (callback != null) {
+                    try {
+                        callback.onFailure(CompanionDeviceManager
+                                .TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG);
+                    } catch (RemoteException ignored) {
+                    }
+                }
+                return;
+            }
             mPairingStates.put(associationId, new PairingState(callback, trustTypes));
         }
 
