@@ -19,6 +19,7 @@ package com.android.server.wm;
 import static android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
 import static android.view.WindowManager.LayoutParams.FIRST_APPLICATION_WINDOW;
 import static android.view.WindowManager.LayoutParams.FLAG_SECURE;
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
@@ -49,6 +50,8 @@ import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.HardwareBuffer;
 import android.platform.test.annotations.Presubmit;
+import android.util.ArraySet;
+import android.view.SurfaceControl;
 import android.window.TaskSnapshot;
 import android.window.TaskSnapshotManager;
 
@@ -233,6 +236,22 @@ public class TaskSnapshotControllerTest extends WindowTestsBase {
                 mAppWindow.mActivityRecord.getTask(), builder) != null;
 
         assertFalse(success);
+    }
+
+    @SetupWindows(addWindows = W_ACTIVITY)
+    @Test
+    public void testCreateSnapshotExcludesRemovingWindow() {
+        final Task task = mAppWindow.mActivityRecord.getTask();
+
+        final WindowState removingWin = newWindowBuilder("removingWin", TYPE_APPLICATION)
+                .setWindowToken(mAppWindow.mActivityRecord).build();
+        removingWin.mAnimatingExit = true;
+        final TaskSnapshot.Builder builder = new TaskSnapshot.Builder();
+        // Verify that even when includeDecors is true, removing windows are excluded
+        final ArraySet<SurfaceControl> excludedSurfaces = mWm.mTaskSnapshotController
+                .getExcludeSurfacesForSnapshot(task, builder, true /* includeDecors */);
+
+        assertTrue(excludedSurfaces.contains(removingWin.getSurfaceControl()));
     }
 
     @Test
