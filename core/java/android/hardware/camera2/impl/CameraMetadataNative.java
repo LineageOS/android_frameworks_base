@@ -2247,10 +2247,8 @@ public class CameraMetadataNative implements Parcelable {
     public void setMultiResolutionStreamConfigurationMap(
             @NonNull Map<String, StreamConfiguration[]> multiResolutionMap) {
         int[] concurrentReaderFormats = null;
-        if (Flags.multiResolutionConcurrentReaders()) {
-            concurrentReaderFormats = get(
-                    CameraCharacteristics.SCALER_CONCURRENT_MULTI_RESOLUTION_FORMATS);
-        }
+        concurrentReaderFormats = get(
+                CameraCharacteristics.SCALER_CONCURRENT_MULTI_RESOLUTION_FORMATS);
         mMultiResolutionStreamConfigurationMap =
                 new MultiResolutionStreamConfigurationMap(multiResolutionMap,
                         concurrentReaderFormats);

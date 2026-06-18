@@ -122,7 +122,6 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.am.BroadcastProcessQueue.BroadcastConsumer;
 import com.android.server.am.BroadcastProcessQueue.BroadcastPredicate;
-import com.android.server.am.BroadcastProcessQueue.BroadcastRecordConsumer;
 import com.android.server.am.BroadcastRecord.DeliveryState;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.pm.UserJourneyLogger;
@@ -475,7 +474,7 @@ class BroadcastQueueImpl extends BroadcastQueue {
         }
 
         // If app isn't running, and there's nothing in the queue, clean up
-        if (queue.isEmpty() && queue.isOutgoingEmpty() && !queue.isActive()
+        if (queue.isEmpty() && !queue.isActive()
                 && !queue.isProcessWarm()) {
             removeProcessQueue(queue.processName, queue.uid);
         }
@@ -705,10 +704,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
         final BroadcastProcessQueue queue = getProcessQueue(app);
         if (queue != null) {
             setQueueProcess(queue, app);
-            // Outgoing broadcasts should be cleared when the process dies but there have been
-            // issues due to AMS not always informing the BroadcastQueue of process deaths.
-            // So, clear them when a new process starts as well.
-            queue.clearOutgoingBroadcasts();
         }
 
         boolean didSomething = false;
@@ -783,7 +778,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
                 demoteFromRunningLocked(queue);
             }
 
-            queue.clearOutgoingBroadcasts();
 
             // Skip any pending registered receivers, since the old process
             // would never be around to receive them
@@ -830,23 +824,16 @@ class BroadcastQueueImpl extends BroadcastQueue {
     @GuardedBy("mService")
     @Override
     public void enqueueBroadcastLocked(@NonNull BroadcastRecord r) {
-        // TODO: Apply delivery group policies and FLAG_REPLACE_PENDING to collapse the
-        // outgoing broadcasts.
-        // TODO: Add traces/logs for the enqueueing outgoing broadcasts logic.
-        if (Flags.deferOutgoingBroadcasts() && isProcessFreezable(r.callerApp)) {
-            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
-                    r.callerApp.processName, r.callerApp.uid);
-            if (queue.getOutgoingBroadcastCount() >= mConstants.MAX_FROZEN_OUTGOING_BROADCASTS) {
-                r.callerApp.killLocked("Too many outgoing broadcasts in cached state",
-                        ApplicationExitInfo.REASON_OTHER,
-                        ApplicationExitInfo.SUBREASON_EXCESSIVE_OUTGOING_BROADCASTS_WHILE_CACHED,
-                        true /* noisy */);
-                return;
-            }
-            queue.enqueueOutgoingBroadcast(r);
-            mHistory.onBroadcastFrozenLocked(r);
-            mService.getCachedAppOptimizer().freezeAppAsyncImmediateLSP(r.callerApp);
-            return;
+        r.applySingletonPolicy(mService);
+        final SparseArray<String> skipReasons = evaluateSkipPolicyAtEnqueueLocked(r);
+
+        if (r.isSelfBroadcast(skipReasons)) {
+            // TODO: b/507484536 - Update this to use Perfetto sdk tracing.
+            traceInstant("Self-Broadcast: uid=" + r.callingUid
+                    + ",processName=" + r.callerApp.processName
+                    + ",procState=" + r.callerProcState
+                    + ",type=0x" + Integer.toHexString(r.calculateTypeForLogging())
+                    + ",intent=" + BroadcastRecord.intentToString(r.intent));
         }
 
         if (r.callerApp != null) {
@@ -899,7 +886,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
         if (r.options != null && r.options.getDebugReason() != null) {
             traceInstant("reason: " + r.options.getDebugReason());
         }
-        r.applySingletonPolicy(mService);
 
         applyDeliveryGroupPolicy(r);
 
@@ -922,17 +908,14 @@ class BroadcastQueueImpl extends BroadcastQueue {
 
         for (int i = 0; i < r.receivers.size(); i++) {
             final Object receiver = r.receivers.get(i);
-            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
-                    getReceiverProcessName(receiver), getReceiverUid(receiver));
-
-            // If this receiver is going to be skipped, skip it now itself and don't even enqueue
-            // it.
-            final String skipReason = mSkipPolicy.shouldSkipAtEnqueueMessage(r, receiver);
+            final String skipReason = (skipReasons != null) ? skipReasons.get(i) : null;
             if (skipReason != null) {
                 setDeliveryState(null, null, r, i, receiver, BroadcastRecord.DELIVERY_SKIPPED,
                         "skipped by policy at enqueue: " + skipReason);
                 continue;
             }
+            final BroadcastProcessQueue queue = getOrCreateProcessQueue(
+                    getReceiverProcessName(receiver), getReceiverUid(receiver));
 
             enqueuedBroadcast = true;
             final BroadcastRecord replacedBroadcast = queue.enqueueOrReplaceBroadcast(
@@ -962,6 +945,24 @@ class BroadcastQueueImpl extends BroadcastQueue {
         }
 
         traceEnd(cookie);
+    }
+
+    @GuardedBy("mService")
+    @Nullable
+    @VisibleForTesting
+    SparseArray<String> evaluateSkipPolicyAtEnqueueLocked(@NonNull BroadcastRecord r) {
+        SparseArray<String> skipReasons = null;
+        for (int i = 0; i < r.receivers.size(); i++) {
+            final Object receiver = r.receivers.get(i);
+            final String skipReason = mSkipPolicy.shouldSkipAtEnqueueMessage(r, receiver);
+            if (skipReason != null) {
+                if (skipReasons == null) {
+                    skipReasons = new SparseArray<>();
+                }
+                skipReasons.append(i, skipReason);
+            }
+        }
+        return skipReasons;
     }
 
     /**
@@ -1864,9 +1865,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
     };
 
     @GuardedBy("mService")
-    final BroadcastRecordConsumer mBroadcastRecordConsumerEnqueue = this::enqueueBroadcastLocked;
-
-    @GuardedBy("mService")
     private final BroadcastConsumer mBroadcastConsumerSkipDueToExcessiveCount = (r, i) -> {
         setDeliveryState(null, null, r, i, r.receivers.get(i), BroadcastRecord.DELIVERY_SKIPPED,
                 "mBroadcastConsumerSkipDueToExcessiveCount");
@@ -2233,9 +2231,6 @@ class BroadcastQueueImpl extends BroadcastQueue {
             final BroadcastProcessQueue queue = getProcessQueue(app.processName, app.uid);
             if (queue == null || queue.app == null || queue.app.getPid() != app.getPid()) {
                 return;
-            }
-            if (!isProcessFreezable(app)) {
-                queue.enqueueOutgoingBroadcasts(mBroadcastRecordConsumerEnqueue);
             }
             refreshProcessQueueLocked(queue);
         }

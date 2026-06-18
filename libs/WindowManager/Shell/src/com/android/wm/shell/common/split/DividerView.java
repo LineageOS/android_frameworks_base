@@ -722,6 +722,12 @@ public class DividerView extends FrameLayout implements View.OnTouchListener {
         mHandle.setVisibility(!mInteractive && mHideHandle ? View.INVISIBLE : View.VISIBLE);
     }
 
+    void onDividerPositionChanged() {
+        if (mResizeMenu != null && mResizeMenu.isShowing()) {
+            mResizeMenu.updateButtons();
+        }
+    }
+
     boolean isInteractive() {
         return mInteractive;
     }

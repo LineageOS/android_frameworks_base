@@ -159,7 +159,8 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
                 Slog.v(TAG, "Updating user interactivity: interactions are "
                         + (targetInteractive ? "" : "not ") + "allowed");
                 transaction.setDropInputMode(mMirror.getMirrorSurfaceControl(),
-                        targetInteractive ? DropInputMode.OBSCURED : DropInputMode.ALL);
+                        targetInteractive ? DropInputMode.OBSCURED_ALLOW_PARENT_CROP
+                                : DropInputMode.ALL);
             }
         }
 
@@ -198,7 +199,8 @@ final class InteractiveMirrorImpl extends IInteractiveMirror.Stub {
                     Slog.v(TAG, "Updating user interactivity: interactions are "
                             + (targetInteractive ? "" : "not ") + "allowed");
                     transaction.setDropInputMode(mMirror.getMirrorSurfaceControl(),
-                            targetInteractive ? DropInputMode.OBSCURED : DropInputMode.ALL);
+                            targetInteractive ? DropInputMode.OBSCURED_ALLOW_PARENT_CROP
+                                    : DropInputMode.ALL);
                     transaction.apply();
                 }
             }

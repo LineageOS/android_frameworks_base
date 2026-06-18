@@ -711,7 +711,8 @@ public final class AppStartInfoTracker {
     }
 
     void addStartInfoCompleteListener(
-            final IApplicationStartInfoCompleteListener listener, final int uid) {
+            final IApplicationStartInfoCompleteListener listener, final int uid,
+            final String packageName) {
         synchronized (mLock) {
             ArrayList<ApplicationStartInfoCompleteCallback> callbacks = mCallbacks.get(uid);
             if (callbacks == null) {
@@ -719,6 +720,14 @@ public final class AppStartInfoTracker {
                         callbacks = new ArrayList<ApplicationStartInfoCompleteCallback>());
             }
             callbacks.add(new ApplicationStartInfoCompleteCallback(listener, uid));
+
+            AppStartInfoContainer container = mData.get(packageName, uid);
+            if (container != null) {
+                ApplicationStartInfo start = container.getLatestStartInfoLocked();
+                if (start != null) {
+                    checkCompletenessAndCallback(start);
+                }
+            }
         }
     }
 
@@ -1181,6 +1190,11 @@ public final class AppStartInfoTracker {
         void getStartInfoLocked(
                 final int filterPid, final int maxNum, ArrayList<ApplicationStartInfo> results) {
             results.addAll(mInfos.size() <= maxNum ? 0 : mInfos.size() - maxNum, mInfos);
+        }
+
+        @GuardedBy("mLock")
+        ApplicationStartInfo getLatestStartInfoLocked() {
+            return mInfos.isEmpty() ? null : mInfos.get(0);
         }
 
         @GuardedBy("mLock")

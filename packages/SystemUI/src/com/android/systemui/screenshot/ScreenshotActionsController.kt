@@ -102,9 +102,9 @@ constructor(
             return BUTTON_UNINITIALIZED
         }
 
-        fun updateActionButtonAppearance(buttonId: Int, appearance: ActionButtonAppearance) {
+        fun updateActionButtonLabel(buttonId: Int, label: CharSequence) {
             if (screenshotId == currentScreenshotId && buttonId != BUTTON_UNINITIALIZED) {
-                viewModel.updateActionAppearance(buttonId, appearance)
+                viewModel.updateActionLabel(buttonId, label)
             }
         }
 

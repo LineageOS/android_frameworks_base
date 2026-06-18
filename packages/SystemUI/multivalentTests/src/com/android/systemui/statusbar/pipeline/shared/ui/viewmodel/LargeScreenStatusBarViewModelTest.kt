@@ -32,8 +32,10 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
 import com.android.systemui.statusbar.core.StatusBarForDesktop
+import com.android.systemui.statusbar.pipeline.shared.domain.HomeStatusBarHelper.transitionKeyguardToGone
 import com.android.systemui.statusbar.policy.data.repository.fakeDeviceProvisioningRepository
 import com.android.systemui.statusbar.quickactions.calendar.ui.viewmodel.calendarPopupViewModelFactory
 import com.android.systemui.statusbar.quickactions.data.repository.quickActionChipsRepository
@@ -64,16 +66,58 @@ class LargeScreenStatusBarViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun isVisible_bouncerOverlay_isFalse() =
+    fun isVisible_goneAndPrimaryDisplay_isTrue() =
+        testScope.runTest {
+            kosmos.transitionKeyguardToGone()
+            assertThat(underTest.isVisible).isTrue()
+        }
+
+    @Test
+    fun isVisible_goneAndSecondaryDisplay_isTrue() =
+        testScope.runTest {
+            val underTestForExternalDisplay =
+                kosmos.largeScreenStatusBarViewModelFactory.create(EXTERNAL_DISPLAY)
+            underTestForExternalDisplay.activateIn(testScope)
+
+            kosmos.transitionKeyguardToGone()
+            assertThat(underTestForExternalDisplay.isVisible).isTrue()
+        }
+
+    @Test
+    fun isVisible_lockscreenAndPrimaryDisplay_isTrue() =
+        testScope.runTest {
+            sceneInteractor.changeScene(Scenes.Lockscreen, "testing")
+            assertThat(underTest.isVisible).isTrue()
+        }
+
+    @Test
+    fun isVisible_lockscreenAndSecondaryDisplay_isFalse() =
+        testScope.runTest {
+            val underTestForExternalDisplay =
+                kosmos.largeScreenStatusBarViewModelFactory.create(EXTERNAL_DISPLAY)
+            underTestForExternalDisplay.activateIn(testScope)
+
+            sceneInteractor.changeScene(Scenes.Lockscreen, "testing")
+            assertThat(underTestForExternalDisplay.isVisible).isFalse()
+        }
+
+    @Test
+    fun isVisible_bouncerAndPrimaryDisplay_isFalse() =
         testScope.runTest {
             sceneInteractor.showOverlay(Overlays.Bouncer, "testing")
-
             assertThat(underTest.isVisible).isFalse()
         }
 
     @Test
-    fun isVisible_noBouncerOverlay_isTrue() =
-        testScope.runTest { assertThat(underTest.isVisible).isTrue() }
+    fun isVisible_bouncerAndSecondaryDisplay_isFalse() =
+        testScope.runTest {
+            val underTestForExternalDisplay =
+                kosmos.largeScreenStatusBarViewModelFactory.create(EXTERNAL_DISPLAY)
+            underTestForExternalDisplay.activateIn(testScope)
+
+            sceneInteractor.showOverlay(Overlays.Bouncer, "testing")
+            assertThat(underTestForExternalDisplay.isVisible).isFalse()
+        }
 
     @Test
     @EnableFlags(FLAG_SCENE_CONTAINER, StatusBarForDesktop.FLAG_NAME)

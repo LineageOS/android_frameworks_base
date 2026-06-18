@@ -424,32 +424,7 @@ public class ProcessedPerfettoProtoLogImplTest {
                 LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
                 new Object[]{true, 10000, 30000, "test", 0.000003});
 
-        verify(implSpy).passToLogcat(eq(null), eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(
-                        LogLevel.INFO),
-                eq("test true 10000 % 0x7530 test 3.0E-6"));
-        verify(sReader).getViewerString(eq(1234L));
-    }
-
-    @Test
-    public void log_logcatEnabledWithThrowable() {
-        when(sReader.getViewerString(anyLong())).thenReturn("test %b %d %% 0x%x %s %f");
-        PerfettoProtoLogImpl implSpy = Mockito.spy(sProtoLog);
-        TestProtoLogGroup.TEST_GROUP.setLogToLogcat(true);
-
-        Throwable tr = new IllegalArgumentException("Invalid display ID: 5");
-        tr.setStackTrace(new StackTraceElement[]{
-            new StackTraceElement("android.view.SurfaceControlRegistry", "logCallStack",
-                    "SurfaceControlRegistry.java", 378),
-            new StackTraceElement("android.view.SurfaceControlRegistry", "checkCallStackDebugging",
-                    "SurfaceControlRegistry.java", 374),
-            new StackTraceElement("android.view.SurfaceControl", "setVisibility",
-                    "SurfaceControl.java", 999)
-        });
-
-        implSpy.log(tr, LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
-                new Object[]{true, 10000, 30000, "test", 0.000003});
-
-        verify(implSpy).passToLogcat(eq(tr), eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(
+        verify(implSpy).passToLogcat(eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(
                         LogLevel.INFO),
                 eq("test true 10000 % 0x7530 test 3.0E-6"));
         verify(sReader).getViewerString(eq(1234L));
@@ -465,7 +440,7 @@ public class ProcessedPerfettoProtoLogImplTest {
                 LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
                 new Object[]{true, 10000, 0.0001, 0.00002, "test"});
 
-        verify(implSpy).passToLogcat(eq(null), eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(
+        verify(implSpy).passToLogcat(eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(
                         LogLevel.INFO),
                 eq("FORMAT_ERROR \"test %b %d %% %x %s %f\", "
                         + "args=(true, 10000, 1.0E-4, 2.0E-5, test)"));
@@ -481,8 +456,7 @@ public class ProcessedPerfettoProtoLogImplTest {
         implSpy.log(LogLevel.INFO, TestProtoLogGroup.TEST_GROUP, 1234, 4321,
                 new Object[]{5});
 
-        verify(implSpy).passToLogcat(eq(null), eq(TestProtoLogGroup.TEST_GROUP.getTag()),
-                eq(LogLevel.INFO),
+        verify(implSpy).passToLogcat(eq(TestProtoLogGroup.TEST_GROUP.getTag()), eq(LogLevel.INFO),
                 org.mockito.ArgumentMatchers.contains("UNKNOWN PROTOLOG MESSAGE (hash: 1234)"));
     }
 

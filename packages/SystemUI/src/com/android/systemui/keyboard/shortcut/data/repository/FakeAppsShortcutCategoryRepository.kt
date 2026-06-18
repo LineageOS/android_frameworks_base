@@ -22,10 +22,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class FakeAppsShortcutCategoryRepository : ShortcutCategoriesRepository {
-    private val _categories = MutableStateFlow(emptyList<ShortcutCategory>())
-    override val categories: Flow<List<ShortcutCategory>> = _categories.asStateFlow()
+    private val _categories = MutableStateFlow<List<ShortcutCategory>?>(emptyList())
+    override val categories: Flow<List<ShortcutCategory>?> = _categories.asStateFlow()
 
-    fun setFakeAppsShortcutCategories(fakeCategories: List<ShortcutCategory>) {
+    fun setFakeAppsShortcutCategories(fakeCategories: List<ShortcutCategory>?) {
         _categories.value = fakeCategories
     }
 }

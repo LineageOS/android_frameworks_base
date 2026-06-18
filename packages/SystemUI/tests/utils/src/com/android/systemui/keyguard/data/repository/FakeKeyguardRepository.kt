@@ -98,7 +98,7 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
     override val isKeyguardGoingAway = MutableStateFlow(false)
 
     private val _biometricUnlockState =
-        MutableStateFlow(BiometricUnlockModel(BiometricUnlockMode.NONE, null))
+        MutableStateFlow(BiometricUnlockModel(BiometricUnlockMode.NONE, null, -1))
     override val biometricUnlockState: StateFlow<BiometricUnlockModel> =
         _biometricUnlockState.asStateFlow()
 
@@ -239,16 +239,21 @@ class FakeKeyguardRepository @Inject constructor() : KeyguardRepository {
     override fun setBiometricUnlockState(
         mode: BiometricUnlockMode,
         source: BiometricUnlockSource?,
+        userId: Int,
     ) {
-        _biometricUnlockState.tryEmit(BiometricUnlockModel(mode, source))
+        _biometricUnlockState.tryEmit(BiometricUnlockModel(mode, source, userId))
     }
 
-    fun setBiometricUnlockState(mode: BiometricUnlockMode) {
-        setBiometricUnlockState(mode, BiometricUnlockSource.FINGERPRINT_SENSOR)
+    fun setBiometricUnlockState(mode: BiometricUnlockMode, source: BiometricUnlockSource?) {
+        setBiometricUnlockState(mode, source, -1)
     }
 
-    fun setBiometricUnlockSource(source: BiometricUnlockSource?) {
-        setBiometricUnlockState(BiometricUnlockMode.NONE, source)
+    fun setBiometricUnlockState(mode: BiometricUnlockMode, userId: Int = -1) {
+        setBiometricUnlockState(mode, BiometricUnlockSource.FINGERPRINT_SENSOR, userId)
+    }
+
+    fun setBiometricUnlockSource(source: BiometricUnlockSource?, userId: Int = -1) {
+        setBiometricUnlockState(BiometricUnlockMode.NONE, source, userId)
     }
 
     fun setFaceSensorLocation(location: Point?) {

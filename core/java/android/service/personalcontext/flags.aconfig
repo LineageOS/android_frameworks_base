@@ -83,6 +83,13 @@ flag {
 
 flag {
     namespace: "personal_context"
+    name: "surface_based_workflows"
+    description: "Gates the refactor of personal context service to surface based workflows"
+    bug: "516026835"
+}
+
+flag {
+    namespace: "personal_context"
     name: "use_shared_package_monitor_in_embedded_renderer"
     description: "Enables using the shared PackageMonitor in EmbeddedInsightRenderer"
     bug: "489183723"
@@ -129,7 +136,7 @@ flag {
     namespace: "personal_context"
     name: "per_app_setting_resource_default"
     description: "Use resource config for default per-app personal context mode"
-    bug: "520152008"
+    bug: "517542127"
 }
 
 flag {

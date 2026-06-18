@@ -16,15 +16,12 @@
 
 package android.app.appfunctions;
 
-import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
-import static android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS;
 import static android.app.appfunctions.AppFunctionException.ERROR_DISABLED;
 import static android.app.appfunctions.AppFunctionException.ERROR_SYSTEM_ERROR;
 import static android.app.appfunctions.AppFunctionManagerHelper.buildCancellationSignal;
 import static android.app.appfunctions.AppFunctionManagerHelper.executionExceptionToErrorCode;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_FUNCTION_MANAGER;
 import static android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS;
-import static android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_UI_ENABLED;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
@@ -34,20 +31,13 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.annotation.SdkConstant;
-import android.annotation.SystemApi;
 import android.annotation.SystemService;
-import android.annotation.TestApi;
 import android.annotation.UserHandleAware;
 import android.app.Activity;
-import android.app.IOnAppInteractionAccessChangeListener;
 import android.app.Service;
 import android.app.appfunctions.AppFunctionManagerHelper.AppFunctionNotFoundException;
 import android.app.appsearch.AppSearchManager;
 import android.content.Context;
-import android.content.Intent;
-import android.content.pm.SignedPackage;
-import android.os.Binder;
 import android.os.CancellationSignal;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
@@ -55,7 +45,6 @@ import android.os.OutcomeReceiver;
 import android.os.ParcelableException;
 import android.os.RemoteException;
 import android.os.SystemClock;
-import android.permission.flags.Flags;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -81,60 +70,6 @@ import java.util.concurrent.Executor;
 public final class AppFunctionManager {
     private static final String TAG = "AppFunctionManager";
 
-    /**
-     * Activity action: Launches a UI that shows list of all agents and provides management of App
-     * Function access of those agents.
-     *
-     * <p>Input: Nothing.
-     *
-     * <p>Output: Nothing.
-     */
-    @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
-    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_MANAGE_APP_FUNCTION_ACCESS =
-            "android.app.appfunctions.action.MANAGE_APP_FUNCTION_ACCESS";
-
-    /**
-     * Activity action: Launches a UI that shows a list of all targets that the specified agent
-     * package can access, and provides management of App Function access of those targets.
-     *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package whose
-     * access will be managed by the launched UI.
-     *
-     * <p>Output: Nothing.
-     */
-    @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
-    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_MANAGE_AGENT_APP_FUNCTION_ACCESS =
-            "android.app.appfunctions.action.MANAGE_AGENT_APP_FUNCTION_ACCESS";
-
-    /**
-     * Activity action: Launches a UI that shows list of all agents for a specific target and
-     * provides management of App Function access by those agents.
-     *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package whose
-     * access will be managed by the launched UI.
-     *
-     * <p>Output: Nothing.
-     */
-    @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
-    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_MANAGE_TARGET_APP_FUNCTION_ACCESS =
-            "android.app.appfunctions.action.MANAGE_TARGET_APP_FUNCTION_ACCESS";
-
-    /**
-     * Activity action: Launches a UI for an agent to request App Function access of a target.
-     *
-     * <p>Input: {@link android.content.Intent#EXTRA_PACKAGE_NAME} specifies the package for which
-     * the calling agent is requesting access of.
-     *
-     * <p>Output: Nothing.
-     */
-    @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
-    @SystemApi
-    @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
-    public static final String ACTION_REQUEST_APP_FUNCTION_ACCESS =
-            "android.app.appfunctions.action.REQUEST_APP_FUNCTION_ACCESS";
 
     /**
      * The default state of the app function.
@@ -158,126 +93,8 @@ public final class AppFunctionManager {
      */
     public static final int APP_FUNCTION_STATE_DISABLED = 2;
 
-    /**
-     * App Function access request state indicating that the access has been granted for a
-     * particular agent and target
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public static final int ACCESS_REQUEST_STATE_GRANTED = 0;
-
-    /**
-     * App Function access request state indicating that the access has been denied for a particular
-     * agent and target
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public static final int ACCESS_REQUEST_STATE_DENIED = 1;
-
-    /**
-     * App Function access request state indicating that the access is not able to be granted for a
-     * particular agent and target, due to the agent not being granted the {@link
-     * Manifest.permission#EXECUTE_APP_FUNCTIONS} permission, or the target not having an {@link
-     * AppFunctionService}, or the agent not being in the device allowlist, or one or both apps not
-     * being installed.
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2;
-
-    @Hide
-    @IntDef(
-            prefix = {"ACCESS_REQUEST_STATE_"},
-            value = {
-                ACCESS_REQUEST_STATE_DENIED,
-                ACCESS_REQUEST_STATE_GRANTED,
-                ACCESS_REQUEST_STATE_UNREQUESTABLE
-            })
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface AppInteractionAccessState {}
-
-    /** A flag indicating the app function access state has been pregranted by the system */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_PREGRANTED = 1;
-
-    /**
-     * A flag indicating the app function access state has been granted as part of a system upgrade
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_UPGRADE_GRANTED = 1 << 1;
-
-    /** A flag indicating the user granted the app function access state through UI */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_USER_GRANTED = 1 << 2;
-
-    /**
-     * A flag indicating the app function access state has been denied by the user. If set,
-     * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_USER_DENIED = 1 << 3;
-
-    /**
-     * A flag indicating the app function access is granted through a mechanism not tied to any
-     * other flag (e.g. ADB)
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_OTHER_GRANTED = 1 << 4;
-
-    /**
-     * A flag indicating the app function access state has been denied by some other mechanism not
-     * covered by another flag (e.g. ADB, self revoke)
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @SystemApi
-    public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 5;
-
-    /** All USER flags */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @TestApi
-    public static final int ACCESS_FLAG_MASK_USER =
-            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED;
-
-    /** All OTHER flags */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @TestApi
-    public static final int ACCESS_FLAG_MASK_OTHER =
-            ACCESS_FLAG_OTHER_GRANTED | ACCESS_FLAG_OTHER_DENIED;
-
-    /** All access flags */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @TestApi
-    public static final int ACCESS_FLAG_MASK_ALL =
-            ACCESS_FLAG_PREGRANTED
-                    | ACCESS_FLAG_UPGRADE_GRANTED
-                    | ACCESS_FLAG_OTHER_GRANTED
-                    | ACCESS_FLAG_OTHER_DENIED
-                    | ACCESS_FLAG_USER_GRANTED
-                    | ACCESS_FLAG_USER_DENIED;
-
-    @Hide
-    @IntDef(
-            prefix = {"ACCESS_FLAG_"},
-            flag = true,
-            value = {
-                ACCESS_FLAG_PREGRANTED,
-                ACCESS_FLAG_UPGRADE_GRANTED,
-                ACCESS_FLAG_OTHER_GRANTED,
-                ACCESS_FLAG_OTHER_DENIED,
-                ACCESS_FLAG_USER_GRANTED,
-                ACCESS_FLAG_USER_DENIED
-            })
-    @Retention(RetentionPolicy.SOURCE)
-    public @interface AppInteractionAccessFlags {}
-
     private final IAppFunctionManager mService;
     private final Context mContext;
-
-    private final ArrayMap<
-                    OnAppFunctionAccessChangedListener, OnAppFunctionAccessChangeListenerDelegate>
-            mListeners = new ArrayMap<>();
 
     /**
      * The enabled state of the app function.
@@ -561,11 +378,13 @@ public final class AppFunctionManager {
      *
      * <ul>
      *   <li>Functions in its own package (no permission required).
-     *   <li>When holding one of {@link Manifest.permission#EXECUTE_APP_FUNCTIONS}, {@code
-     *       android.permission.DISCOVER_APP_FUNCTIONS}, or {@code
-     *       android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} permissions - functions in other
-     *       packages that the calling app is allowed to query via {@link
-     *       android.content.pm.PackageManager#canPackageQuery}.
+     *   <li>Functions in other packages that it is allowed to query via {@link
+     *       android.content.pm.PackageManager#canPackageQuery} when holding the {@link
+     *       android.Manifest.permission#EXECUTE_APP_FUNCTIONS} permission.
+     *   <li>Functions in other packages that it is allowed to query via {@link
+     *       android.content.pm.PackageManager#canPackageQuery} when holding either the
+     *       {@code android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM} or {@code
+     *       android.permission.DISCOVER_APP_FUNCTIONS} permission on API level 37 and above.
      * </ul>
      *
      * <p>See {@link #getAppFunctionStates} and {@link #getAppFunctionActivityStates} on how to
@@ -1018,246 +837,6 @@ public final class AppFunctionManager {
     }
 
     /**
-     * Checks whether the given agent has access to app functions of the given target app, or if the
-     * access is not {@link #getAccessRequestState(String) valid}. Requires the {@link
-     * Manifest.permission#MANAGE_APP_FUNCTION_ACCESS} permission if the {@code agentPackageName} is
-     * not the calling app.
-     *
-     * @param agentPackageName The package name of the agent
-     * @param targetPackageName The package name of the target
-     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
-     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
-     */
-    @SystemApi
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @RequiresPermission(value = MANAGE_APP_FUNCTION_ACCESS, conditional = true)
-    @AppInteractionAccessState
-    public int getAccessRequestState(
-            @NonNull String agentPackageName, @NonNull String targetPackageName) {
-        try {
-            return mService.getAccessRequestState(
-                    agentPackageName,
-                    mContext.getUserId(),
-                    targetPackageName,
-                    mContext.getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Checks whether the calling app has access to app functions of the given target app, for the
-     * given users, or if the access is invalid (not able to be requested). An access is valid if:
-     * 1. The agent (calling app) and target apps are both installed, and the agent has visibility
-     * of the target. 2. The agent has the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS}
-     * permission granted. 3. The agent is allowlisted by the system. 4. The target has an
-     * AppFunctionService.
-     *
-     * @param targetPackageName The package name of the target
-     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
-     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @AppInteractionAccessState
-    public int getAccessRequestState(@NonNull String targetPackageName) {
-        return getAccessRequestState(mContext.getOpPackageName(), targetPackageName);
-    }
-
-    /**
-     * Get the access flags for a given agent and target. These flags include extra information
-     * about the access state (whether it is pregranted, if the user has set state, etc.). Returns 0
-     * if the access is not {@link #getAccessRequestState(String) valid}.
-     *
-     * @param agentPackageName The package name of the agent
-     * @param targetPackageName The package name of the target
-     * @return The flags for the given agent and target app, or 0 if the combination is not valid
-     */
-    @SystemApi
-    @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    @AppInteractionAccessFlags
-    public int getAccessFlags(@NonNull String agentPackageName, @NonNull String targetPackageName) {
-        try {
-            return mService.getAccessFlags(
-                    agentPackageName,
-                    mContext.getUserId(),
-                    targetPackageName,
-                    mContext.getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Updates the access flags for the given agent and target. If the access is not {@link
-     * #getAccessRequestState(String) valid}, this method is a no-op.
-     *
-     * @param agentPackageName The package name of the agent
-     * @param targetPackageName The package name of the target
-     * @param flagMask The mask determining which flag values will be changed
-     * @param flags The flag values to be changed
-     * @throws IllegalArgumentException if an invalid flag is specified, opposing flags (e.g.
-     *     USER_GRANTED and USER_DENIED) are set together, or a flag with an opposite is set,
-     *     without its opposite being explicitly cleared (via being included in the flag mask, but
-     *     not the flag set).
-     */
-    @SystemApi
-    @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public void updateAccessFlags(
-            @NonNull String agentPackageName,
-            @NonNull String targetPackageName,
-            @AppInteractionAccessFlags int flagMask,
-            @AppInteractionAccessFlags int flags) {
-        try {
-            mService.updateAccessFlags(
-                    agentPackageName,
-                    mContext.getUserId(),
-                    targetPackageName,
-                    mContext.getUserId(),
-                    flagMask,
-                    flags);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Revokes the App Function access for the calling app and the given target
-     *
-     * @param targetPackageName The app whose {@link AppFunctionService} the calling app should lose
-     *     access to.
-     */
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public void revokeSelfAccess(@NonNull String targetPackageName) {
-        try {
-            mService.revokeSelfAccess(targetPackageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Gets all {@link #getAccessRequestState(String) valid} agents.
-     *
-     * @return A list of all valid agent package names
-     */
-    @SystemApi
-    @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public @NonNull List<String> getValidAgents() {
-        try {
-            return mService.getValidAgents(mContext.getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Gets all {@link #getAccessRequestState(String) valid} target apps.
-     *
-     * @return A list of all target app package names in the current user that the agent can request
-     *     access for
-     */
-    @SystemApi
-    @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public @NonNull List<String> getValidTargets() {
-        try {
-            return mService.getValidTargets(mContext.getUserId());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
-     * Creates an intent which can be used to request App Function access for the given target app.
-     *
-     * <p>The intent MUST be used with {@link android.app.Activity#startActivityForResult}. The
-     * result code of the activity will be {@link android.app.Activity#RESULT_OK} if the request was
-     * granted, {@link android.app.Activity#RESULT_CANCELED} if not.
-     *
-     * @param targetPackageName The app access is being requested for.
-     * @return The created intent.
-     */
-    @FlaggedApi(FLAG_APP_FUNCTION_ACCESS_UI_ENABLED)
-    public @NonNull Intent createRequestAccessIntent(@NonNull String targetPackageName) {
-        try {
-            return mService.createRequestAccessIntent(targetPackageName);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** Gets the current agent allowlist */
-    @TestApi
-    @RequiresPermission(MANAGE_APP_FUNCTION_ACCESS)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public @NonNull List<SignedPackage> getAgentAllowlist() {
-        return new ArrayList<>();
-    }
-
-    /**
-     * Register an {@link OnAppFunctionAccessChangedListener} for changes to app function access. If
-     * the listener is already registered, this method is a no-op. If the Context user is different
-     * from the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL}
-     * permission.
-     *
-     * @param executor The executor to run the listener callbacks on
-     * @param listener The listener to add
-     */
-    @SystemApi
-    @UserHandleAware
-    @RequiresPermission(
-            allOf = {MANAGE_APP_FUNCTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
-            conditional = true)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public void addAccessChangedListener(
-            @NonNull Executor executor, @NonNull OnAppFunctionAccessChangedListener listener) {
-        synchronized (mListeners) {
-            if (mListeners.containsKey(listener)) {
-                return;
-            }
-            final OnAppFunctionAccessChangeListenerDelegate delegate =
-                    new OnAppFunctionAccessChangeListenerDelegate(
-                            listener, executor, mContext.getUserId());
-            try {
-                mService.addOnAccessChangedListener(delegate, mContext.getUserId());
-            } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
-            }
-            mListeners.put(listener, delegate);
-        }
-    }
-
-    /**
-     * Remove an {@link OnAppFunctionAccessChangedListener}. If the Context user is different from
-     * the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL} permission.
-     *
-     * @param listener The listener to remove
-     */
-    @SystemApi
-    @UserHandleAware
-    @RequiresPermission(
-            allOf = {MANAGE_APP_FUNCTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
-            conditional = true)
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public void removeAccessChangedListener(@NonNull OnAppFunctionAccessChangedListener listener) {
-        synchronized (mListeners) {
-            if (!mListeners.containsKey(listener)) {
-                return;
-            }
-            try {
-                final OnAppFunctionAccessChangeListenerDelegate delegate = mListeners.get(listener);
-                mService.removeOnAccessChangedListener(delegate, delegate.mUserId);
-            } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
-            }
-            mListeners.remove(listener);
-        }
-    }
-
-    /**
      * Unregisters all app functions that were registered through this {@code AppFunctionManager}
      * instance.
      *
@@ -1276,43 +855,6 @@ public final class AppFunctionManager {
         }
         if (registry != null) {
             registry.unregisterAllAppFunctions(callerDescription);
-        }
-    }
-
-    /** Listener for changes to app function access for an agent. */
-    @SystemApi
-    @FlaggedApi(Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
-    public interface OnAppFunctionAccessChangedListener {
-        /**
-         * Called when the app function access for an agent UID changes.
-         *
-         * @param agentUid The agent UID
-         */
-        void onAppFunctionAccessChanged(int agentUid);
-    }
-
-    private static final class OnAppFunctionAccessChangeListenerDelegate
-            extends IOnAppInteractionAccessChangeListener.Stub {
-
-        private final OnAppFunctionAccessChangedListener mListener;
-        private final Executor mExecutor;
-        private final int mUserId;
-
-        private OnAppFunctionAccessChangeListenerDelegate(
-                OnAppFunctionAccessChangedListener listener, Executor executor, int userId) {
-            mListener = listener;
-            mExecutor = executor;
-            mUserId = userId;
-        }
-
-        @Override
-        public void onAppInteractionAccessChanged(int agentUid) {
-            final long token = Binder.clearCallingIdentity();
-            try {
-                mExecutor.execute(() -> mListener.onAppFunctionAccessChanged(agentUid));
-            } finally {
-                Binder.restoreCallingIdentity(token);
-            }
         }
     }
 

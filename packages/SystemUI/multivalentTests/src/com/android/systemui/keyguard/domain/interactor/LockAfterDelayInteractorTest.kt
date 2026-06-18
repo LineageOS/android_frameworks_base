@@ -237,7 +237,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
 
             runCurrent()
 
-            unlockDeviceAndEnter()
+            unlockDeviceAndEnter(user.id)
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
@@ -268,7 +268,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
-            unlockDeviceAndEnter()
+            unlockDeviceAndEnter(user.id)
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
             )
@@ -309,11 +309,11 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     @Test
     fun test_dreamingIgnored_whenNotInteractive() =
         testScope.runTest {
-            unlockDeviceAndEnter()
+            val user = kosmos.fakeUserRepository.asMainUser()
+            unlockDeviceAndEnter(user.id)
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH
             )
-            val user = kosmos.fakeUserRepository.asMainUser()
             val state by collectValues(underTest.lockAfterDelayState)
 
             captureBroadcastReceiver()
@@ -345,10 +345,9 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
     @Test
     fun test_lockTimerCanceled_onDreamingThenStopDreaming() =
         testScope.runTest {
-            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
-            unlockDeviceAndEnter()
-
             val user = kosmos.fakeUserRepository.asMainUser()
+            kosmos.powerInteractor.setAwakeForTest(reason = PowerManager.WAKE_REASON_POWER_BUTTON)
+            unlockDeviceAndEnter(user.id)
             val state by collectValues(underTest.lockAfterDelayState)
 
             captureBroadcastReceiver()
@@ -430,7 +429,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
-            unlockDeviceAndEnter()
+            unlockDeviceAndEnter(user.id)
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_TIMEOUT
             )
@@ -499,7 +498,7 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
             )
             runCurrent()
 
-            unlockDeviceAndEnter()
+            unlockDeviceAndEnter(user.id)
             kosmos.powerInteractor.setAsleepForTest(
                 sleepReason = PowerManager.GO_TO_SLEEP_REASON_POWER_BUTTON
             )
@@ -737,13 +736,14 @@ class LockAfterDelayInteractorTest : SysuiTestCase() {
         assertThat(curState).isEqualTo(LockAfterDelayTimerState.ELAPSED)
     }
 
-    private fun TestScope.unlockDeviceAndEnter() {
+    private fun TestScope.unlockDeviceAndEnter(userId: Int? = null) {
         val deviceUnlockStatus by
             collectLastValue(kosmos.deviceUnlockedInteractor.deviceUnlockStatus)
 
         kosmos.biometricUnlockInteractor.setBiometricUnlockState(
             unlockStateInt = BiometricUnlockController.MODE_DISMISS,
             biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            userId = userId ?: kosmos.fakeUserRepository.getSelectedUserInfo().id,
         )
         assertThat(deviceUnlockStatus?.isUnlocked).isTrue()
         kosmos.sceneInteractor.changeScene(Scenes.Gone, "reason")

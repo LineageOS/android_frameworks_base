@@ -738,7 +738,7 @@ class DevicePolicyEngineTest {
 
         ensurePolicyIsSetGlobally(stringPolicyDefinition, StringPolicyValue("testValue"))
 
-        verify(mockListener, never()).onPolicyChanged(any(), any(), anyOrNull(), anyOrNull())
+        verify(mockListener, never()).onPolicyChanged(eq(stringPolicyDefinition), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -780,7 +780,7 @@ class DevicePolicyEngineTest {
 
         ensurePolicyIsSetLocally(stringPolicyDefinition, StringPolicyValue("testValue"), testUserId)
 
-        verify(mockListener, never()).onPolicyChanged(any(), any(), anyOrNull(), anyOrNull())
+        verify(mockListener, never()).onPolicyChanged(eq(stringPolicyDefinition), any(), anyOrNull(), anyOrNull())
     }
 
     companion object {

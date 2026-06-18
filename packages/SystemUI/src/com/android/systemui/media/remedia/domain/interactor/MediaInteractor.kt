@@ -40,6 +40,7 @@ import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.Flags
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.Edge
@@ -381,8 +382,8 @@ constructor(
                             isInProgress = false,
                             onClick =
                                 if (this?.enabled == true) {
-                                    { expandable ->
-                                        startOutputSwitcherClick(dataModel, expandable)
+                                    { context, expandable ->
+                                        startOutputSwitcherClick(dataModel, context, expandable)
                                     }
                                 } else {
                                     null
@@ -478,7 +479,7 @@ constructor(
             deviceData.name,
             deviceData.icon.asIcon(),
             deviceData.connectionState == MediaDeviceState.STATE_CONNECTING,
-            onClick = { deviceData.connect() },
+            onClick = { _, _ -> deviceData.connect() },
         )
     }
 
@@ -526,12 +527,17 @@ constructor(
         return false
     }
 
-    private fun startOutputSwitcherClick(dataModel: MediaDataModel, expandable: Expandable?) {
+    private fun startOutputSwitcherClick(
+        dataModel: MediaDataModel,
+        context: Context?,
+        expandable: Expandable?,
+    ) {
         dataModel.outputDevice?.intent?.let { startDeviceIntent(dataModel.instanceId, it) }
             ?: startMediaOutputDialog(
                 expandable,
                 dataModel.packageName,
                 dataModel.appUid,
+                context,
                 dataModel.token,
             )
     }
@@ -540,6 +546,7 @@ constructor(
         expandable: Expandable?,
         packageName: String,
         appUid: Int,
+        context: Context?,
         token: MediaSession.Token? = null,
     ) {
         mediaOutputDialogManager.createAndShowWithController(
@@ -547,6 +554,7 @@ constructor(
             packageName,
             aboveStatusBar = true,
             expandable?.dialogController(),
+            dialogContext = if (Flags.mediaOutputDialogUseDisplayContext()) context else null,
             token = token,
         )
     }

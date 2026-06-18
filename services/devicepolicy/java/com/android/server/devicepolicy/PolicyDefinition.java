@@ -30,6 +30,7 @@ import android.app.admin.LockTaskPolicy;
 import android.app.admin.NoArgsPolicyKey;
 import android.app.admin.PackagePermissionPolicyKey;
 import android.app.admin.PackagePolicyKey;
+import android.app.admin.PolicyIdentifier;
 import android.app.admin.PolicyKey;
 import android.app.admin.PolicyValue;
 import android.app.admin.flags.Flags;
@@ -88,6 +89,9 @@ public final class PolicyDefinition<V> {
     // takes effect on installed packages. This flag will cause the enforcement callback to be
     // re-applied when the package is installed.
     private static final int POLICY_FLAG_PACKAGE_POLICY = 1 << 6;
+
+    // Use this flag if the policy value should be redacted in dumps.
+    static final int POLICY_FLAG_REDACT_VALUE = 1 << 7;
 
     public static final MostRestrictive<Boolean> FALSE_MORE_RESTRICTIVE =
             new MostRestrictive<>(
@@ -217,7 +221,8 @@ public final class PolicyDefinition<V> {
                     POLICY_FLAG_LOCAL_ONLY_POLICY
                             | POLICY_FLAG_INHERITABLE
                             | POLICY_FLAG_NON_COEXISTABLE_POLICY
-                            | POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED,
+                            | POLICY_FLAG_SKIP_ENFORCEMENT_IF_UNCHANGED
+                            | POLICY_FLAG_REDACT_VALUE,
                     PolicyEnforcerCallbacks::setApplicationRestrictions,
                     new BundlePolicySerializer(),
                     Flags::applicationRestrictionsInEngineV2);
@@ -324,7 +329,6 @@ public final class PolicyDefinition<V> {
                     // usb data signaling is enabled by default, hence disabling it is more
                     // restrictive.
                     FALSE_MORE_RESTRICTIVE,
-                    POLICY_FLAG_GLOBAL_ONLY_POLICY,
                     (Boolean value, Context context, Integer userId, PolicyKey policyKey) ->
                             PolicyEnforcerCallbacks.setUsbDataSignalingEnabled(value, context),
                     new BooleanPolicySerializer(),
@@ -429,6 +433,7 @@ public final class PolicyDefinition<V> {
     private final QuadFunction<V, Context, Integer, PolicyKey, CompletableFuture<Boolean>>
             mPolicyEnforcerCallback;
     private final PolicySerializer<V> mPolicySerializer;
+    private final PolicyIdentifier<V> mPolicyIdentifier;
 
     /**
      * A supplier that evaluates whether this policy is handled by the V2 engine. We use a {@link
@@ -508,6 +513,10 @@ public final class PolicyDefinition<V> {
         return (mPolicyFlags & POLICY_FLAG_PACKAGE_POLICY) != 0;
     }
 
+    boolean shouldRedactValue() {
+        return (mPolicyFlags & POLICY_FLAG_REDACT_VALUE) != 0;
+    }
+
     @Nullable
     ResolvedPolicy<V> resolvePolicy(LinkedHashMap<EnforcingAdmin, PolicyValue<V>> adminsPolicy) {
         return mResolutionMechanism.resolve(adminsPolicy);
@@ -552,10 +561,6 @@ public final class PolicyDefinition<V> {
                 isHandledByEngineV2Supplier);
     }
 
-    /**
-     * Callers must ensure that custom {@code policyKey}s and {@code V} have an appropriate {@link
-     * Object#equals} and {@link Object#hashCode()} implementation.
-     */
     PolicyDefinition(
             @NonNull PolicyKey policyKey,
             ResolutionMechanism<V> resolutionMechanism,
@@ -580,6 +585,25 @@ public final class PolicyDefinition<V> {
                     policyEnforcerCallback,
             PolicySerializer<V> policySerializer,
             BooleanSupplier isHandledByEngineV2Supplier) {
+        this(
+                policyKey,
+                resolutionMechanism,
+                policyFlags,
+                policyEnforcerCallback,
+                policySerializer,
+                isHandledByEngineV2Supplier,
+                null);
+    }
+
+    public PolicyDefinition(
+            @NonNull PolicyKey policyKey,
+            ResolutionMechanism<V> resolutionMechanism,
+            int policyFlags,
+            QuadFunction<V, Context, Integer, PolicyKey, CompletableFuture<Boolean>>
+                    policyEnforcerCallback,
+            PolicySerializer<V> policySerializer,
+            BooleanSupplier isHandledByEngineV2Supplier,
+            PolicyIdentifier<V> policyIdentifier) {
         Objects.requireNonNull(policyKey);
         mPolicyKey = policyKey;
         mResolutionMechanism = resolutionMechanism;
@@ -587,11 +611,17 @@ public final class PolicyDefinition<V> {
         mPolicyEnforcerCallback = policyEnforcerCallback;
         mPolicySerializer = policySerializer;
         mIsHandledByEngineV2Supplier = isHandledByEngineV2Supplier;
+        mPolicyIdentifier = policyIdentifier;
 
         if (isNonCoexistablePolicy() && !isLocalOnlyPolicy()) {
             throw new UnsupportedOperationException(
                     "Non-coexistable global policies not supported," + "please add support.");
         }
+    }
+
+    @Nullable
+    public PolicyIdentifier<V> getPolicyIdentifier() {
+        return mPolicyIdentifier;
     }
 
     void savePolicyValueToXml(TypedXmlSerializer serializer, V value) throws IOException {
@@ -628,6 +658,7 @@ public final class PolicyDefinition<V> {
         private PolicySerializer<T> mSerializer = null;
         private ResolutionMechanism<T> mResolutionMechanism = null;
         private BooleanSupplier mIsHandledByEngineV2Supplier = () -> true;
+        private PolicyIdentifier<T> mPolicyIdentifier = null;
 
         public PolicyDefinition<T> build() {
             if (mKey == null) {
@@ -654,7 +685,8 @@ public final class PolicyDefinition<V> {
                     mFlags,
                     mEnforcerCallback,
                     mSerializer,
-                    mIsHandledByEngineV2Supplier);
+                    mIsHandledByEngineV2Supplier,
+                    mPolicyIdentifier);
         }
 
         public Builder<T> setIsHandledByEngineV2Supplier(BooleanSupplier supplier) {
@@ -701,6 +733,12 @@ public final class PolicyDefinition<V> {
         /** Resets the flags previously added to this builder. */
         public Builder<T> clearFlags() {
             mFlags = 0;
+            return this;
+        }
+
+        /** Sets the policy identifier. */
+        public Builder<T> setPolicyIdentifier(PolicyIdentifier<T> policyIdentifier) {
+            mPolicyIdentifier = policyIdentifier;
             return this;
         }
     }

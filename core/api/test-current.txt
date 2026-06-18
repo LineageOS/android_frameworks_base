@@ -217,6 +217,15 @@ package android.app {
     ctor public AppDetailsActivity();
   }
 
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
+    method public void revokeSelfAccess(@NonNull String);
+    field public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
+    field public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
+    field public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
+    field public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
+    field public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
+  }
+
   public class AppOpsManager {
     method @RequiresPermission("android.permission.MANAGE_APPOPS") public void addHistoricalOps(@NonNull android.app.AppOpsManager.HistoricalOps);
     method @RequiresPermission("android.permission.MANAGE_APPOPS") public void clearHistory();
@@ -760,17 +769,6 @@ package android.app.admin {
 
 }
 
-package android.app.appfunctions {
-
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<android.content.pm.SignedPackage> getAgentAllowlist();
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_ALL = 63; // 0x3f
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_OTHER = 48; // 0x30
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_MASK_USER = 12; // 0xc
-  }
-
-}
-
 package android.app.assist {
 
   public final class ActivityId implements android.os.Parcelable {
@@ -1031,6 +1029,7 @@ package android.companion {
     method @NonNull public android.companion.AssociationInfo.Builder setTimeApproved(long);
     method @FlaggedApi("android.companion.enable_data_sync") @NonNull public android.companion.AssociationInfo.Builder setTimeMetadataSent(long);
     method @NonNull public android.companion.AssociationInfo.Builder setTransportFlags(int);
+    method @FlaggedApi("android.companion.trust_pairing") @NonNull public android.companion.AssociationInfo.Builder setTrustTypes(@Nullable int[]);
   }
 
   public final class AssociationRequest implements android.os.Parcelable {
@@ -3352,6 +3351,7 @@ package android.security {
 package android.security.authenticationpolicy {
 
   @FlaggedApi("android.security.secure_lockdown") public final class AuthenticationPolicyManager {
+    method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES, android.Manifest.permission.TEST_BIOMETRIC}) public void createTestCrossDeviceAuthenticationRequest(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo, @NonNull android.companion.DeviceId, boolean, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.hardware.biometrics.agent_auth_xdevice_token") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES, android.Manifest.permission.TEST_BIOMETRIC}) public void createTestCrossDeviceAuthenticationRequest(@NonNull android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo, @NonNull android.companion.DeviceId, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<byte[], android.security.authenticationpolicy.CrossDeviceAuthenticationException>);
     method @FlaggedApi("android.security.secure_lock_device") @RequiresPermission(android.Manifest.permission.TEST_BIOMETRIC) public void setSecureLockDeviceTestStatus(boolean);
   }
@@ -3412,7 +3412,7 @@ package android.security.keystore {
 
 package android.security.trusttoken {
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenServiceClient {
+  public final class TrustTokenServiceClient {
     ctor public TrustTokenServiceClient(@NonNull android.os.IBinder);
     method @NonNull public android.os.CancellationSignal requestTrustTokens(@NonNull android.security.trusttoken.TrustTokenRequest, @NonNull android.os.OutcomeReceiver<android.security.trusttoken.TrustTokenResponse, android.security.trusttoken.TrustTokenServiceException>);
   }
@@ -4153,7 +4153,6 @@ package android.view {
     method @Nullable public String getUniqueId();
     method @Nullable public android.view.Display.Mode getUserPreferredDisplayMode();
     method public boolean hasAccess(int);
-    method public boolean isRefreshRateAllowedByPolicy(float);
     method @RequiresPermission(android.Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE) public void setUserPreferredDisplayMode(@NonNull android.view.Display.Mode);
     field @FlaggedApi("com.android.server.display.feature.flags.virtual_displays_support_desktop_mode") public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 32768; // 0x8000
     field public static final int FLAG_ALWAYS_UNLOCKED = 512; // 0x200

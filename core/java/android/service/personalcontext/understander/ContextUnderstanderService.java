@@ -24,6 +24,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -31,8 +32,10 @@ import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.os.RemoteException;
 import android.service.personalcontext.Flags;
 import android.service.personalcontext.IOpCallback;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.ContextHintWrapper;
 import android.service.personalcontext.hint.HintFilter;
@@ -40,6 +43,7 @@ import android.service.personalcontext.hint.PublishedContextHint;
 import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.InsightCollection;
 import android.service.personalcontext.insight.PublishedContextInsight;
+import android.service.personalcontext.insight.PublishedContextInsightWrapper;
 import android.service.personalcontext.insight.destination.CatchAllDestinationSpec;
 import android.service.personalcontext.insight.destination.ContextDestination;
 import android.service.personalcontext.insight.destination.DestinationSpec;
@@ -47,7 +51,10 @@ import android.service.personalcontext.insight.destination.LegacyCatchAllDestina
 import android.service.personalcontext.insight.destination.LegacyRenderTokenDestinationSpec;
 import android.service.personalcontext.insight.interaction.InsightEvent;
 import android.service.personalcontext.refiner.IGetFilterCallback;
+import android.service.personalcontext.refiner.IRefineCallback;
+import android.service.personalcontext.refiner.IRefinerLegacy;
 import android.service.personalcontext.util.BinderRequestProcessor;
+import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -132,7 +139,11 @@ public abstract class ContextUnderstanderService extends Service {
         final Executor executor = mBinderExecutor != null
                 ? mBinderExecutor
                 : new HandlerExecutor(new Handler(Looper.getMainLooper()));
-        return new Binder(this, executor);
+        if (Flags.surfaceBasedWorkflows()) {
+            return new Binder(this, executor);
+        } else {
+            return new RefinerBinder(this, executor);
+        }
     }
 
     /**
@@ -315,6 +326,80 @@ public abstract class ContextUnderstanderService extends Service {
                     new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
                             opCallback, serviceInstance -> serviceInstance.onHandleEvent(
                             packageName, event)
+                    ).setComponentId(componentId).build());
+        }
+    }
+
+    private static final class RefinerBinder extends IRefinerLegacy.Stub {
+        private final BinderRequestProcessor<ContextUnderstanderService> mRequestProcessor;
+
+        private RefinerBinder(ContextUnderstanderService service, Executor executor) {
+            mRequestProcessor = new BinderRequestProcessor.Builder<>(service, executor)
+                    .setInitializer(ContextUnderstanderService::configure)
+                    .build();
+        }
+
+        @Override
+        public void refine(
+                ParcelUuid componentId,
+                List<ContextHintWrapper> inputHints,
+                IRefineCallback callback,
+                IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
+                            opCallback, serviceInstance -> {
+                        final List<PublishedContextHint> hints = inputHints.stream()
+                                .map(h -> new PublishedContextHint(h.getContextHint()))
+                                .toList();
+                        final List<ContextInsight> insights = serviceInstance.onUnderstand(hints);
+                        if (insights != null && !insights.isEmpty()) {
+                            final PersonalContextManager manager = (PersonalContextManager)
+                                    serviceInstance.getSystemService(
+                                            Context.PERSONAL_CONTEXT_SERVICE);
+                            if (manager != null) {
+                                manager.publishInsight(insights, componentId.getUuid());
+                            } else {
+                                Log.e("ContextUnderstanderService",
+                                        "PersonalContextManager is null, cannot publish insights");
+                            }
+                        }
+                        try {
+                            callback.onHintsRefined(Collections.emptyList());
+                        } catch (RemoteException e) {
+                            Log.e("ContextUnderstanderService", "Failed to call onHintsRefined", e);
+                        }
+                    }).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void getFilter(
+                ParcelUuid componentId, IGetFilterCallback callback, IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
+                            opCallback, serviceInstance -> {
+                        callback.updateFilter(serviceInstance.onInitializeFilter());
+                    }).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void handleEvent(ParcelUuid componentId, String packageName, InsightEvent event,
+                IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
+                            opCallback, serviceInstance -> serviceInstance.onHandleEvent(
+                            packageName, event)
+                    ).setComponentId(componentId).build());
+        }
+
+        @Override
+        public void handleFeedback(ParcelUuid componentId, PublishedContextInsightWrapper insight,
+                Bundle feedback, IOpCallback opCallback) {
+            mRequestProcessor.execute(
+                    new BinderRequestProcessor.ExecutionParams.Builder<ContextUnderstanderService>(
+                            opCallback, serviceInstance ->
+                            serviceInstance.onHandleUserFeedback(
+                                    insight.getPublishedContextInsight(),
+                                    feedback)
                     ).setComponentId(componentId).build());
         }
     }

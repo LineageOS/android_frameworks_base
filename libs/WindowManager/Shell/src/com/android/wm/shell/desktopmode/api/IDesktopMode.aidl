@@ -126,7 +126,7 @@ interface IDesktopMode {
     void moveToExternalDisplay(int taskId, in DesktopModeTransitionSource transitionSource);
 
     /** Start a transition when launching an intent in desktop mode */
-    void startLaunchIntentTransition(in PendingIntent pendingIntent, in Bundle options, in int displayId);
+    void startLaunchIntentTransition(in @nullable PendingIntent pendingIntent, in @nullable Bundle options, in int displayId);
 
     /** Set callback that locates positions for icons on the Taskbar. */
     void setTaskbarIconPositionLocator(ITaskbarIconPositionLocator taskbarIconPositionLocator);

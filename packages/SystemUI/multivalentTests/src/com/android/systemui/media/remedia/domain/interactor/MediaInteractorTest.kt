@@ -18,9 +18,13 @@ package com.android.systemui.media.remedia.domain.interactor
 
 import android.media.session.MediaSession
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.annotation.UiThreadTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
+import com.android.systemui.Flags.FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
@@ -103,6 +107,7 @@ class MediaInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
     fun onOutputDeviceClick_showsOutputDialog() =
         testScope.runTest {
             val packageName = "com.test.app"
@@ -118,7 +123,7 @@ class MediaInteractorTest : SysuiTestCase() {
             kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
             val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(null)
+            session.outputDevice.onClick?.invoke(context, null)
 
             verify(kosmos.mediaOutputDialogManager)
                 .createAndShowWithController(
@@ -126,6 +131,37 @@ class MediaInteractorTest : SysuiTestCase() {
                     packageName = packageName,
                     aboveStatusBar = true,
                     controller = null,
+                    dialogContext = context,
+                    token = token,
+                )
+        }
+
+    @Test
+    @DisableFlags(FLAG_MEDIA_OUTPUT_DIALOG_USE_DISPLAY_CONTEXT)
+    fun onOutputDeviceClick_flagDisabled_showsOutputDialogWithoutContext() =
+        testScope.runTest {
+            val packageName = "com.test.app"
+            val appUid = 12345
+            val token = MediaSession(context, "TEST").sessionToken
+            val mediaData =
+                kosmos.fakeActiveMediaData.copy(
+                    packageName = packageName,
+                    appUid = appUid,
+                    token = token,
+                    device = MediaDeviceData(name = "Test Device", icon = null, enabled = true),
+                )
+            kosmos.setFakeCurrentMediaData(listOf(mediaData))
+
+            val session = underTest.sessions[0]
+            session.outputDevice.onClick?.invoke(context, null)
+
+            verify(kosmos.mediaOutputDialogManager)
+                .createAndShowWithController(
+                    userHandle = UserHandle.getUserHandleForUid(appUid),
+                    packageName = packageName,
+                    aboveStatusBar = true,
+                    controller = null,
+                    dialogContext = null,
                     token = token,
                 )
         }
@@ -140,10 +176,11 @@ class MediaInteractorTest : SysuiTestCase() {
             kosmos.setFakeCurrentMediaData(listOf(mediaData))
 
             val session = underTest.sessions[0]
-            session.outputDevice.onClick?.invoke(null)
+            session.outputDevice.onClick?.invoke(context, null)
 
             verify(kosmos.mediaOutputDialogManager, never())
                 .createAndShowWithController(
+                    anyOrNull(),
                     anyOrNull(),
                     anyOrNull(),
                     anyOrNull(),

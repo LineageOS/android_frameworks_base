@@ -135,6 +135,8 @@ import kotlin.math.min
  *
  * @sample com.android.systemui.compose.gallery.ActivityLaunchScreen
  * @sample com.android.systemui.compose.gallery.DialogLaunchScreen
+ * @param priority defines the priority that this transition source should have with respect to
+ *   other sources within the [expandable].
  * @param onClickLabel semantic / accessibility label for the onClick action. See
  *   [Modifier.clickable].
  * @param defaultMinSize true if a default minimum size should be enforced even if this Expandable
@@ -146,6 +148,7 @@ fun Expandable(
     shape: Shape,
     modifier: Modifier = Modifier,
     expandable: Expandable? = null,
+    priority: TransitionSource.Priority = TransitionSource.Priority.NONE,
     contentColor: Color = contentColorFor(color),
     borderStroke: BorderStroke? = null,
     onClick: ((Expandable) -> Unit)? = null,
@@ -166,6 +169,7 @@ fun Expandable(
                 borderStroke,
                 transitionControllerFactory,
             ),
+        priority = priority,
         modifier = modifier,
         onClick = onClick,
         onClickLabel = onClickLabel,
@@ -199,6 +203,8 @@ fun Expandable(
  *
  * @sample com.android.systemui.compose.gallery.ActivityLaunchScreen
  * @sample com.android.systemui.compose.gallery.DialogLaunchScreen
+ * @param priority defines the priority that this transition source should have with respect to
+ *   other sources within the [expandable].
  * @param onClickLabel semantic / accessibility label for the onClick action. See
  *   [Modifier.clickable].
  * @param defaultMinSize true if a default minimum size should be enforced even if this Expandable
@@ -208,6 +214,7 @@ fun Expandable(
 fun Expandable(
     expandable: Expandable? = null,
     controller: ExpandableController,
+    priority: TransitionSource.Priority = TransitionSource.Priority.NONE,
     modifier: Modifier = Modifier,
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
@@ -239,7 +246,16 @@ fun Expandable(
     }
 
     if (useModifierBasedImplementation || expandableForceModifierImplementation()) {
-        Box(modifier.expandable(expandable, controller, onClick, onClickLabel, interactionSource)) {
+        Box(
+            modifier.expandable(
+                expandable,
+                controller,
+                priority,
+                onClick,
+                onClickLabel,
+                interactionSource,
+            )
+        ) {
             WrappedContent(
                 expandable,
                 controller.contentColor,
@@ -295,7 +311,7 @@ fun Expandable(
             // it is visible.
             Spacer(
                 modifier
-                    .registerSource(controller.transitionSource, expandable)
+                    .registerSource(controller.transitionSource, expandable, priority)
                     .requiredSize(with(controller.density) { thisExpandableSize.toDpSize() })
             )
 
@@ -318,7 +334,7 @@ fun Expandable(
             Box(
                 modifier
                     .updateExpandableSize()
-                    .registerSource(controller.transitionSource, expandable)
+                    .registerSource(controller.transitionSource, expandable, priority)
                     .then(minInteractiveSizeModifier)
                     .drawWithContent { /* Don't draw anything when the dialog is shown. */ }
                     .onGloballyPositioned { controller.boundsInComposeViewRoot = it.boundsInRoot() }
@@ -330,7 +346,7 @@ fun Expandable(
             Box(
                 modifier
                     .updateExpandableSize()
-                    .registerSource(controller.transitionSource, expandable)
+                    .registerSource(controller.transitionSource, expandable, priority)
                     .then(minInteractiveSizeModifier)
                     .then(
                         clickModifier(
@@ -393,6 +409,7 @@ private fun WrappedContent(
 private fun Modifier.expandable(
     expandable: Expandable,
     controller: ExpandableController,
+    priority: TransitionSource.Priority,
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -446,7 +463,7 @@ private fun Modifier.expandable(
                 )
                 .animatedBackground(controller.color, shape = { controller.shape })
         }
-        .registerSource(controller.transitionSource, expandable)
+        .registerSource(controller.transitionSource, expandable, priority)
         .onPlaced { coords ->
             // TODO(b/415570057): Remove this check.
             if (coords.isAttached) {
@@ -472,12 +489,17 @@ private fun Modifier.expandable(
  *
  * @param transitionSource The [TransitionSource] instance associated with this Composable.
  * @param expandable The long-lived [Expandable] coordinator this source belongs to.
+ * @param priority The priority of the source within the [Expandable].
  * @return A [Modifier] that handles the lifecycle-aware registration.
  */
 @Composable
-fun Modifier.registerSource(transitionSource: TransitionSource, expandable: Expandable): Modifier {
+fun Modifier.registerSource(
+    transitionSource: TransitionSource,
+    expandable: Expandable,
+    priority: TransitionSource.Priority,
+): Modifier {
     return if (dynamicTargetResolutionEnabled()) {
-        this.then(RegisterTransitionSource(transitionSource, expandable))
+        this.then(RegisterTransitionSource(transitionSource, expandable, priority))
     } else {
         this
     }
@@ -486,14 +508,14 @@ fun Modifier.registerSource(transitionSource: TransitionSource, expandable: Expa
 private data class RegisterTransitionSource(
     val transitionSource: TransitionSource,
     val expandable: Expandable,
+    val priority: TransitionSource.Priority,
 ) : ModifierNodeElement<TransitionSourceNode>() {
     override fun create(): TransitionSourceNode {
-        return TransitionSourceNode(transitionSource, expandable)
+        return TransitionSourceNode(transitionSource, expandable, priority)
     }
 
     override fun update(node: TransitionSourceNode) {
-        node.transitionSource = transitionSource
-        node.expandable = expandable
+        node.update(transitionSource, expandable, priority)
     }
 }
 
@@ -510,18 +532,42 @@ private data class RegisterTransitionSource(
  *
  * @param transitionSource The [TransitionSource] instance to register.
  * @param expandable The [Expandable] coordinator to register with.
+ * @param priority The priority of the source within the [Expandable].
  */
 private class TransitionSourceNode(
     var transitionSource: TransitionSource,
     var expandable: Expandable,
+    var priority: TransitionSource.Priority,
 ) : Modifier.Node(), LayoutAwareModifierNode, UnplacedAwareModifierNode {
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
+        transitionSource.priority = priority
         expandable.addSource(transitionSource)
     }
 
     override fun onUnplaced() {
         expandable.removeSource(transitionSource)
+    }
+
+    fun update(
+        newSource: TransitionSource,
+        newExpandable: Expandable,
+        newPriority: TransitionSource.Priority,
+    ) {
+        val oldSource = transitionSource
+        val oldExpandable = expandable
+        transitionSource = newSource
+        expandable = newExpandable
+        priority = newPriority
+
+        if (isAttached) {
+            newSource.priority = newPriority
+
+            if (oldExpandable !== newExpandable || oldSource !== newSource) {
+                oldExpandable.removeSource(oldSource)
+                newExpandable.addSource(newSource)
+            }
+        }
     }
 }
 

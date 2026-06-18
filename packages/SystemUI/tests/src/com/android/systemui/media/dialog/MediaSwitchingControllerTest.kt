@@ -60,6 +60,7 @@ import android.testing.TestableLooper
 import android.view.View
 import androidx.core.graphics.drawable.IconCompat
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.InstanceId
 import com.android.media.flags.Flags
 import com.android.settingslib.bluetooth.LocalBluetoothLeBroadcastAssistant
 import com.android.settingslib.bluetooth.LocalBluetoothManager
@@ -2014,6 +2015,7 @@ class MediaSwitchingControllerTest(flags: FlagsParameterization) : SysuiTestCase
             mPackageName = packageName,
             mToken = token,
             mediaSwitchingType = mediaSwitchingType,
+            analyticsInstanceId = InstanceId.fakeInstanceId(0),
             mMediaSessionManager,
             mLocalBluetoothManager,
             mStarter,

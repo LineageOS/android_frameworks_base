@@ -28,8 +28,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
@@ -192,7 +192,6 @@ constructor(
      */
     @Composable
     private fun rememberLockIconBounds(): IntRect {
-        val localConfig = LocalConfiguration.current
         val isUdfpsSupported: Boolean by
             deviceEntryIconViewModel.get().isUdfpsSupported.collectAsStateWithLifecycle()
         val udfpsLocation: SensorLocation? by
@@ -202,20 +201,19 @@ constructor(
         val bottomPaddingPx =
             with(density) { dimensionResource(clocksR.dimen.lock_icon_margin_bottom).roundToPx() }
 
-        val windowViewBounds = remember(localConfig) { windowManager.currentWindowMetrics.bounds }
+        val windowViewBounds = LocalWindowInfo.current.containerSize
 
         val bounds: IntRect by
             remember(isUdfpsSupported, udfpsLocation, windowViewBounds, density) {
                 derivedStateOf {
-                    var widthPx = windowViewBounds.right.toFloat()
+                    var widthPx = windowViewBounds.width
                     if (featureFlags.isEnabled(Flags.LOCKSCREEN_ENABLE_LANDSCAPE)) {
                         val insets = windowManager.currentWindowMetrics.windowInsets
                         // Assumed to be initially neglected as there are no left or right insets in
                         // portrait. However, on landscape, these insets need to included when
                         // calculating the midpoint.
                         @Suppress("DEPRECATION")
-                        widthPx -=
-                            (insets.systemWindowInsetLeft + insets.systemWindowInsetRight).toFloat()
+                        widthPx -= (insets.systemWindowInsetLeft + insets.systemWindowInsetRight)
                     }
 
                     val finalUdfpsLocation = udfpsLocation
@@ -232,12 +230,12 @@ constructor(
                         val lockIconRadiusPx = with(density) { 36.dp.roundToPx() }
 
                         val scaleFactor = deviceEntryIconViewModel.get().scaleFactor
-                        val heightPx = windowViewBounds.bottom.toFloat()
+                        val heightPx = windowViewBounds.height
 
                         IntRect(
                             center =
                                 IntOffset(
-                                    x = (widthPx / 2).toInt(),
+                                    x = widthPx / 2,
                                     y =
                                         (heightPx -
                                                 ((bottomPaddingPx + lockIconRadiusPx) *

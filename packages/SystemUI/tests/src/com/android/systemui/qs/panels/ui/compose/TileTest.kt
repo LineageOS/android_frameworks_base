@@ -324,7 +324,7 @@ class TileTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMAP_MOUSE_RIGHT_CLICK_TO_LONG_PRESS)
+    @EnableFlags(Flags.FLAG_QS_INTERCEPT_MOUSE_CLICKS)
     fun mouseSecondaryClick_largeTile_shouldReceiveLongClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
@@ -341,7 +341,7 @@ class TileTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMAP_MOUSE_RIGHT_CLICK_TO_LONG_PRESS)
+    @EnableFlags(Flags.FLAG_QS_INTERCEPT_MOUSE_CLICKS)
     fun mouseSecondaryClick_smallTile_shouldReceiveLongClick() {
         val tile = InteractableFakeQSTile()
         tile.fakeTile.changeState(QSTile.State().apply { contentDescription = "smallTile" })
@@ -355,6 +355,42 @@ class TileTest : SysuiTestCase() {
         }
 
         assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.LONG_CLICK)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_INTERCEPT_MOUSE_CLICKS)
+    fun mousePrimaryClick_largeTile_shouldReceiveClick() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
+
+        composeRule.setContent { TestTile(viewModel, iconOnly = false) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("largeTile").performMouseInput {
+            click(button = MouseButton.Primary)
+        }
+
+        assertThat(tile.interactions).containsExactly(InteractableFakeQSTile.Interaction.CLICK)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_QS_INTERCEPT_MOUSE_CLICKS)
+    fun mousePrimaryClick_largeTile_dragOutOfBounds_shouldNotReceiveClick() {
+        val tile = InteractableFakeQSTile()
+        tile.fakeTile.changeState(QSTile.State().apply { label = "largeTile" })
+        val viewModel = TileViewModel(tile.fakeTile, TileSpec.create("test"), Expandable.empty())
+
+        composeRule.setContent { TestTile(viewModel, iconOnly = false) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("largeTile").performMouseInput {
+            press(button = MouseButton.Primary)
+            moveTo(androidx.compose.ui.geometry.Offset(-10f, -10f))
+            release(button = MouseButton.Primary)
+        }
+
+        assertThat(tile.interactions).isEmpty()
     }
 
     private class InteractableFakeQSTile {

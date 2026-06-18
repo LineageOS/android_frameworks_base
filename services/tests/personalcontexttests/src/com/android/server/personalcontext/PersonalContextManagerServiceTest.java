@@ -140,6 +140,7 @@ public class PersonalContextManagerServiceTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        mSetFlagsRule.enableFlags(Flags.FLAG_SURFACE_BASED_WORKFLOWS);
 
         mLocalServiceKeeperRule.overrideLocalService(
                 PackageManagerInternal.class, mPackageManagerInternal);

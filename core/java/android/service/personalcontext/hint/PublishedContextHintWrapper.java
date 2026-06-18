@@ -39,8 +39,12 @@ public final class PublishedContextHintWrapper implements Parcelable {
     }
 
     private PublishedContextHintWrapper(Parcel source) {
-        mHint = new PublishedContextHint(
-                source.readParcelable(null, ContextHintWrapper.class).getContextHint());
+        if (Flags.surfaceBasedWorkflows()) {
+            mHint = new PublishedContextHint(
+                    source.readParcelable(null, ContextHintWrapper.class).getContextHint());
+        } else {
+            mHint = new PublishedContextHint(source);
+        }
     }
 
     @Override
@@ -50,7 +54,11 @@ public final class PublishedContextHintWrapper implements Parcelable {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeParcelable(new ContextHintWrapper(mHint.getContextHint()), flags);
+        if (Flags.surfaceBasedWorkflows()) {
+            dest.writeParcelable(new ContextHintWrapper(mHint.getContextHint()), flags);
+        } else {
+            mHint.writeToParcel(dest, flags);
+        }
     }
 
     @NonNull
@@ -59,8 +67,8 @@ public final class PublishedContextHintWrapper implements Parcelable {
     }
 
     /**
-     * Utility method to unwrap a collection of {@link PublishedContextHint} into a list of
-     * {@link ContextHint}.
+     * Utility method to unwrap a collection of {@link PublishedContextHintWrapper} into a list of
+     * {@link PublishedContextHint}.
      */
     @NonNull
     public static List<PublishedContextHint> unwrapList(

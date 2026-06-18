@@ -42,11 +42,11 @@ android.view.cts.KeyEventTest#testNativeToJavaConverterMemoryLeak never # @Disab
 ################################################################################
 
 # Class-level stats:
-# Total=112 Ran=109 Passed=70 CannotInit=0 Skipped=3
-# Pass rate: 62.50%
+# Total=112 Ran=109 Passed=72 CannotInit=0 Skipped=3
+# Pass rate: 64.29%
 # Method-level stats:
-# Total=1187 Passed=947 Failed=221 Skipped=19
-# Pass rate: 81.08%
+# Total=1189 Passed=961 Failed=212 Skipped=16
+# Pass rate: 81.93%
 
 android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testAccelerateDecelerateInterpolator enable :large
 android.view.animation.cts.AccelerateDecelerateInterpolatorTest#testConstructor enable
@@ -304,6 +304,20 @@ android.view.cts.KeyboardShortcutInfoTest#testConstructorChecksKeycode enable
 android.view.cts.KeyboardShortcutInfoTest#testKeycodeConstructor enable
 android.view.cts.KeyboardShortcutInfoTest#testWriteToParcelAndReadCharacter enable
 android.view.cts.KeyboardShortcutInfoTest#testWriteToParcelAndReadKeycode enable
+android.view.cts.KinematicScrollerSystemTest#accumulateVelocityOrRestart_belowThreshold_startsNewSession enable
+android.view.cts.KinematicScrollerSystemTest#accumulateVelocityOrRestart_belowThreshold_whileAccumulating_accumulates enable
+android.view.cts.KinematicScrollerSystemTest#accumulateVelocityOrRestart_oppositeDirection_startsNewSession enable
+android.view.cts.KinematicScrollerSystemTest#accumulateVelocityOrRestart_velocityIsAccumulated enable
+android.view.cts.KinematicScrollerSystemTest#advanceTo_advancesState enable
+android.view.cts.KinematicScrollerSystemTest#copyFrom_copiesOriginalState enable
+android.view.cts.KinematicScrollerSystemTest#copyFrom_onStateChangeInCopy_originalDoesNotChange enable
+android.view.cts.KinematicScrollerSystemTest#estimateStablePosition_isAdvancedPosition enable
+android.view.cts.KinematicScrollerSystemTest#estimateStablePosition_whileAccumulating_isAdvancedPosition enable
+android.view.cts.KinematicScrollerSystemTest#estimateStableTimeMillis_isAdvancedTime enable
+android.view.cts.KinematicScrollerSystemTest#estimateStableTimeMillis_whileAccumulating_isAdvancedTime enable
+android.view.cts.KinematicScrollerSystemTest#isStable_initiallyFalse enable
+android.view.cts.KinematicScrollerSystemTest#reset_doesNotCrash enable
+android.view.cts.KinematicScrollerSystemTest#setInitialState_currentStateIsInitialState enable
 android.view.cts.LayoutInflaterTest#testAccessLayoutInflaterProperties enable
 android.view.cts.LayoutInflaterTest#testCreateView enable
 android.view.cts.LayoutInflaterTest#testCreateViewWithContext enable
@@ -981,7 +995,7 @@ android.view.cts.ViewTest#testOnFocusChanged enable
 android.view.cts.ViewTest#testOnFocusChanged_callsRequestRectangleOnScreen enable
 android.view.cts.ViewTest#testOnFocusChanged_withScrollOffsets_cancelsScrollOffsets enable
 android.view.cts.ViewTest#testOnHoverEvent enable
-android.view.cts.ViewTest#testOnKeyDownOrUp enable :large
+android.view.cts.ViewTest#testOnKeyDownOrUp enable
 android.view.cts.ViewTest#testOnKeyMultiple enable
 android.view.cts.ViewTest#testOnKeyShortcut enable
 android.view.cts.ViewTest#testOnSizeChanged enable

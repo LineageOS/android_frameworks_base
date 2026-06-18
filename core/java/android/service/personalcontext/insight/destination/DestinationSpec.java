@@ -20,10 +20,14 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
+import android.service.personalcontext.insight.BundleInsight;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.ListInsight;
+import android.service.personalcontext.insight.MapInsight;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.function.Function;
 
 /**
  * Sentinel interface for destination specifications.
@@ -87,13 +91,125 @@ public abstract class DestinationSpec {
         return switch (src.readInt()) {
             case DESTINATION_SPEC_TYPE_LEGACY_RENDER_TOKEN ->
                     LegacyRenderTokenDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL ->
-                    LegacyCatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_CATCH_ALL ->
-                    CatchAllDestinationSpec.INSTANCE;
-            case DESTINATION_SPEC_TYPE_NOTIFICATION ->
-                    NotificationDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_LEGACY_CATCH_ALL -> LegacyCatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_CATCH_ALL -> CatchAllDestinationSpec.INSTANCE;
+            case DESTINATION_SPEC_TYPE_NOTIFICATION -> NotificationDestinationSpec.INSTANCE;
             default -> UnknownDestinationSpec.INSTANCE;
+        };
+    }
+
+    /** Composable insight rule. */
+    interface InsightRule {
+        boolean validate(@NonNull ContextInsight insight);
+    }
+
+    /** Checks to see if an insight is an exact class. */
+    static InsightRule isClass(Class<? extends ContextInsight> checkClass) {
+        return insight -> checkClass.equals(insight.getClass());
+    }
+
+    /** Checks multiple rules, passes if any of them pass. */
+    static InsightRule isAnyOf(InsightRule... rules) {
+        return insight -> {
+            for (InsightRule rule : rules) {
+                if (rule.validate(insight)) return true;
+            }
+            return false;
+        };
+    }
+
+    /** Checks multiple rules, only passes if all of them pass. */
+    static InsightRule isAllOf(InsightRule... rules) {
+        return insight -> {
+            for (InsightRule rule : rules) {
+                if (!rule.validate(insight)) return false;
+            }
+            return true;
+        };
+    }
+
+    /** Checks that an insight is non-empty ListInsight, all children match a child rule. */
+    static InsightRule isListOf(InsightRule childRule) {
+        return insight -> {
+            if (insight instanceof ListInsight listInsight) {
+                if (listInsight.getInsights().isEmpty()) return false;
+                for (ContextInsight child : listInsight.getInsights()) {
+                    if (!childRule.validate(child)) return false;
+                }
+                return true;
+            }
+            return false;
+        };
+    }
+
+    /** Checks that an insight is non-empty ListInsight, each child must match any child rule. */
+    static InsightRule isListOfAnyOf(InsightRule... childRules) {
+        return isListOf(isAnyOf(childRules));
+    }
+
+    /** Checks that an insight is non-empty ListInsight, each child must match all child rule. */
+    static InsightRule isListOfAllOf(InsightRule... childRules) {
+        return isListOf(isAllOf(childRules));
+    }
+
+    /** Checks that an insight is a MapInsight, with an optional key, where child matches rule. */
+    static InsightRule isMapWithOptional(String key, InsightRule childRule) {
+        return isMapWith(key, true, childRule);
+    }
+
+    /** Checks that an insight is a MapInsight, with a required key, where child matches rule. */
+    static InsightRule isMapWithRequired(String key, InsightRule childRule) {
+        return isMapWith(key, false, childRule);
+    }
+
+    /** Checks that an insight is a MapInsight, where child matches rule. */
+    static InsightRule isMapWith(String key, boolean optional, InsightRule childRule) {
+        return insight -> {
+            if (insight instanceof MapInsight mapInsight) {
+                final ContextInsight child = mapInsight.getInsights().get(key);
+                if (child == null) {
+                    return optional;
+                } else {
+                    return childRule.validate(child);
+                }
+            }
+            return false;
+        };
+    }
+
+    /** Checks that an insight is a BundleInsight, with an optional key, value matches type. */
+    static InsightRule isBundleWithOptional(String key, Class<?> type) {
+        return isBundleWith(key, true, value -> type.equals(value.getClass()));
+    }
+
+    /** Checks that an insight is a BundleInsight, with an optional key, value passes test. */
+    static <T> InsightRule isBundleWithOptional(String key, Function<T, Boolean> valueCheck) {
+        return isBundleWith(key, true, valueCheck);
+    }
+
+    /** Checks that an insight is a BundleInsight, with a required key, value matches type. */
+    static InsightRule isBundleWithRequired(String key, Class<?> type) {
+        return isBundleWith(key, false, value -> type.equals(value.getClass()));
+    }
+
+    /** Checks that an insight is a BundleInsight, with a required key, value passes test. */
+    static <T> InsightRule isBundleWithRequired(String key, Function<T, Boolean> valueCheck) {
+        return isBundleWith(key, false, valueCheck);
+    }
+
+    /** Checks that an insight is a BundleInsight, value passes test. */
+    static <T> InsightRule isBundleWith(
+            String key, boolean optional, Function<T, Boolean> valueCheck) {
+        return insight -> {
+            if (insight instanceof BundleInsight bundleInsight) {
+                final T value = (T) bundleInsight.getDataBundle().get(key);
+                if (value == null) {
+                    return optional;
+                } else {
+                    return valueCheck.apply(value);
+                }
+            }
+            return false;
         };
     }
 }

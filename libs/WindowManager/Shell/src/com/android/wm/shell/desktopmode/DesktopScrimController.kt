@@ -82,7 +82,7 @@ class DesktopScrimController(
     /** Set of task IDs currently undergoing an animation to maximize. */
     private val maximizingTasks = mutableSetOf<Int>()
 
-    private val pipExitTransitions = mutableSetOf<IBinder>()
+    private val trackedTransitions = mutableSetOf<IBinder>()
 
     fun onInit() {
         if (Flags.updateDesktopScrimWhenLockedBugfix()) {
@@ -646,20 +646,30 @@ class DesktopScrimController(
                     change.taskInfo?.windowingMode == WINDOWING_MODE_FREEFORM
                 }
         if (isPipModeRestore) {
-            pipExitTransitions.add(transition)
+            trackTransitionToUpdateScrim(transition)
         }
     }
 
+    fun trackTransitionToUpdateScrim(transition: IBinder) {
+        logD("trackTransitionToUpdateScrim: %s", transition)
+        trackedTransitions.add(transition)
+    }
+
     override fun onTransitionMerged(merged: IBinder, playing: IBinder) {
-        if (pipExitTransitions.contains(merged)) {
-            pipExitTransitions.add(playing)
-            pipExitTransitions.remove(merged)
+        logD("onTransitionMerged: %s, into %s", merged, playing)
+        if (trackedTransitions.contains(merged)) {
+            trackedTransitions.add(playing)
+            trackedTransitions.remove(merged)
         }
     }
 
     override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
-        if (pipExitTransitions.remove(transition) && !aborted) {
-            logD("onTransitionFinished - PiP restore")
+        // When the display layout change triggered transition is handled here, we should not abort
+        // anything. Even without a window change due to the aborted transition, we need to react to
+        // the display change.
+        val shouldAbort = !Flags.desktopScrimDisplayLayoutChangeTransitionBugfix() && aborted
+        if (trackedTransitions.remove(transition) && !shouldAbort) {
+            logD("onTransitionFinished - Tracked Transition %s", transition)
             for (displayId in rootTaskDisplayAreaOrganizer.displayIds) {
                 updateDesktopScrimIfNeeded(displayId, shellController.currentUserId)
             }

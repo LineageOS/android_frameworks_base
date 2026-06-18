@@ -16,7 +16,9 @@
 
 package com.android.systemui.notifications.visualalerts.headsup.data.repository
 
+import com.android.systemui.animation.Expandable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -42,6 +44,15 @@ interface HeadsUpRepository {
 
     /** Whether the user is swiping on a heads up row */
     val isTrackingHeadsUp: Flow<Boolean>
+
+    /** The expandables controlling currently active HUNs, indexed by the notification key. */
+    val hunExpandables: MutableStateFlow<Map<String, Expandable>>
+
+    /**
+     * The set of keys for currently visible heads up notifications. This contains entries that have
+     * at least started animating in, and not all pinned HUNs.
+     */
+    val visibleHuns: MutableStateFlow<Set<String>>
 
     /** @return true if the actively managed heads up notifications contain an entry for this key */
     fun isHeadsUpEntry(key: String): Boolean

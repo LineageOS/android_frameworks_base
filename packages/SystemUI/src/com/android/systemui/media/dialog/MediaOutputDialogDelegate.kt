@@ -37,6 +37,7 @@ import android.widget.TextView
 import androidx.annotation.VisibleForTesting
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.media.flags.Flags.enableMediaOutputSwitcherEntryPointTheming
@@ -62,6 +63,7 @@ constructor(
     private val mIncludePlaybackAndAppMetadata: Boolean,
     @Assisted private val mOnDialogEventListener: OnDialogEventListener?,
     @Assisted(USE_SYSTEM_COLORS) private val mUseSystemColors: Boolean = false,
+    @Assisted private val analyticsInstanceId: InstanceId,
     @Assisted private val context: Context,
     private val mBroadcastSender: BroadcastSender,
     private val mUiEventLogger: UiEventLogger,
@@ -189,8 +191,7 @@ constructor(
         mDevicesRecyclerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             changeFooterColorForScroll()
         }
-
-        mUiEventLogger.log(MediaOutputEvent.MEDIA_OUTPUT_DIALOG_SHOW)
+        mUiEventLogger.log(MediaOutputEvent.MEDIA_OUTPUT_DIALOG_SHOW, analyticsInstanceId)
 
         mOnDialogEventListener?.onCreate(dialog)
     }
@@ -220,6 +221,7 @@ constructor(
     }
 
     override fun onStop(dialog: SystemUIDialog) {
+        mUiEventLogger.log(MediaOutputEvent.MEDIA_OUTPUT_DIALOG_HIDE, analyticsInstanceId)
         mMediaSwitchingController.stop()
         mOnDialogEventListener?.onStop(dialog)
         currentDialog = null
@@ -484,7 +486,9 @@ constructor(
     @VisibleForTesting
     enum class MediaOutputEvent(private val mId: Int) : UiEventLogger.UiEventEnum {
         @UiEvent(doc = "The MediaOutput dialog became visible on the screen.")
-        MEDIA_OUTPUT_DIALOG_SHOW(655);
+        MEDIA_OUTPUT_DIALOG_SHOW(655),
+        @UiEvent(doc = "The MediaOutput dialog became invisible on the screen.")
+        MEDIA_OUTPUT_DIALOG_HIDE(2859);
 
         override fun getId(): Int = mId
     }
@@ -508,6 +512,7 @@ constructor(
             @Assisted(INCLUDE_PLAYBACK_AND_APP_METADATA) includePlaybackAndAppMetadata: Boolean,
             onDialogEventListener: OnDialogEventListener?,
             @Assisted(USE_SYSTEM_COLORS) useSystemColors: Boolean,
+            analyticsInstanceId: InstanceId,
         ): MediaOutputDialogDelegate
     }
 

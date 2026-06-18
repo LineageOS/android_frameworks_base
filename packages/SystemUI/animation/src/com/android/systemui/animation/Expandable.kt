@@ -57,6 +57,13 @@ interface Expandable {
     fun shouldBeVisible(default: Boolean): Boolean
 
     /**
+     * Marks this expandable as the target of a requested animation. In effect, this updates its
+     * state so that observers are notified that the source should be made invisible. Once the
+     * animation starts, the state is automatically reset.
+     */
+    fun markWaitingToAnimateIn()
+
+    /**
      * Registers a [TransitionSource] with this coordinator. This should be called when the source
      * UI component becomes active (e.g., attached to window, composed, placed).
      *
@@ -174,6 +181,10 @@ private class ExpandableImpl(
         }
     }
 
+    override fun markWaitingToAnimateIn() {
+        shouldBeInvisibleForAnimation = true
+    }
+
     override fun addSource(source: TransitionSource) {
         source.isSourceVisible = isSourceVisible
         source.onSourceVisibilityChanged = this::updateSourceVisibility
@@ -217,7 +228,9 @@ private class ExpandableImpl(
         if (isTarget) shouldBeInvisibleForAnimation = true
         shouldBePresentForAnimation = true
 
-        val source = snapshotFlow { transitionSources }.first { it.isNotEmpty() }.first()
+        val source =
+            snapshotFlow { transitionSources.maxByOrNull { it.priority.weight } }
+                .first { it != null }!!
         return source.containerTransitionController()?.let { containerController ->
             object : SharedContainerTransitionAnimator.Controller by containerController {
                 override fun createTransitionController(): TransitionAnimator.Controller {
@@ -244,7 +257,7 @@ private class ExpandableImpl(
     }
 
     private fun requiredTransitionSource(): TransitionSource? {
-        val source = transitionSources.firstOrNull()
+        val source = transitionSources.maxByOrNull { it.priority.weight }
 
         // Assuming one 'transitionSource' is always available when dynamic resolution is off
         if (!TransitionAnimator.dynamicTargetResolutionEnabled() && source == null) {

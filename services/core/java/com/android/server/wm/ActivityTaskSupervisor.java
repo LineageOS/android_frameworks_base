@@ -1230,6 +1230,17 @@ public class ActivityTaskSupervisor implements RecentTasks.Callbacks, OnRoleHold
         r.notifyUnknownVisibilityLaunchedForKeyguardTransition();
 
         final boolean isTop = andResume && r.isTopRunningActivity();
+        // Focused app is updated when activity is resumed and that can happen after the
+        // transition finishes that moves the app to top. That causes focus and re-order
+        // desynchronization. Prematurely updating the focused app keeps the change in a single
+        // transition.
+        // Also do not pass focus on transient launch until the gesture is committed. The focus will
+        // transfer at the end of the transition or earlier if explicitly requested with
+        // ATMS.focusTopTask.
+        if (com.android.window.flags.Flags.fixFocusedAppDesync() && isTop
+                && !r.mTransitionController.isTransientCollect(r)) {
+            r.mDisplayContent.setFocusedApp(r);
+        }
         mService.startProcessAsync(r, knownToBeDead, isTop,
                 isTop ? HostingRecord.HOSTING_TYPE_TOP_ACTIVITY
                         : HostingRecord.HOSTING_TYPE_ACTIVITY);

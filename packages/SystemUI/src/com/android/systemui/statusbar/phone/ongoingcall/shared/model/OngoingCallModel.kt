@@ -19,7 +19,6 @@ package com.android.systemui.statusbar.phone.ongoingcall.shared.model
 import android.app.PendingIntent
 import com.android.internal.logging.InstanceId
 import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.StatusBarIconView
 
 /** Represents the state of any ongoing calls. */
 sealed interface OngoingCallModel {
@@ -39,8 +38,6 @@ sealed interface OngoingCallModel {
      *   [com.android.systemui.util.time.SystemClock.currentTimeMillis], **not**
      *   [com.android.systemui.util.time.SystemClock.elapsedRealtime]. This value can be 0 if the
      *   user has started an outgoing call that hasn't been answered yet - see b/192379214.
-     * @property notificationIconView the [android.app.Notification.getSmallIcon] that's set on the
-     *   call notification. We may use this icon in the chip instead of the default phone icon.
      * @property intent the intent associated with the call notification.
      * @property appName the user-readable name of the app that posted the call notification.
      * @property requestedPromotion true if the notification asked to be a promoted notification.
@@ -54,7 +51,6 @@ sealed interface OngoingCallModel {
      */
     data class InCall(
         val startTimeMs: Long,
-        val notificationIconView: StatusBarIconView?,
         val intent: PendingIntent?,
         val notificationKey: String,
         val appName: String,

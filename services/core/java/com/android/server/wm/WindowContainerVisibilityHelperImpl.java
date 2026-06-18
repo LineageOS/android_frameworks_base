@@ -132,7 +132,8 @@ final class WindowContainerVisibilityHelperImpl implements WindowContainerVisibi
             }
 
             // Must fill the parent to affect visibility.
-            boolean affectsSiblingVisibility = other.fillsParentBounds();
+            boolean affectsSiblingVisibility = other.asActivityRecord() != null
+                    || other.matchParentBounds();
             // It also must have filling content itself, to prevent empty or only partially
             // occluding containers from affecting visibility.
             affectsSiblingVisibility &= other.hasFillingContent();
@@ -216,7 +217,8 @@ final class WindowContainerVisibilityHelperImpl implements WindowContainerVisibi
                 // parent.
                 return false;
             }
-            if (child.fillsParentBounds() && child.hasFillingContent()) {
+            if ((child.asActivityRecord() != null || child.matchParentBounds())
+                    && child.hasFillingContent()) {
                 // At least one child fills this container and has content filling itself.
                 return true;
             }

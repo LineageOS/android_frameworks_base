@@ -29,7 +29,6 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -563,7 +562,6 @@ public class SoftwareRateLimiterTest {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_GET_TIMEOUT)
     public void testLockoutEndTimeAfterInstantiation_reflectsGreaterOfSwAndHwTimeouts() {
         final LskfIdentifier id = new LskfIdentifier(10, 1000);
         final Duration timeSinceBoot = Duration.ZERO;

@@ -454,13 +454,9 @@ public final class OutputConfiguration implements Parcelable {
                     "surface with non-negative group ID");
         }
 
-        if (Flags.multiResolutionConcurrentReaders()) {
-            mMultiResolutionReader = reader;
-            mMultiResMode = (reader != null && reader.isConcurrencyEnabled()) ?
-                    MULTI_RES_ON_CONCURRENT : MULTI_RES_ON;
-        } else {
-            mMultiResMode = MULTI_RES_ON;
-        }
+        mMultiResolutionReader = reader;
+        mMultiResMode = (reader != null && reader.isConcurrencyEnabled())
+                ? MULTI_RES_ON_CONCURRENT : MULTI_RES_ON;
     }
 
     /**
@@ -1849,7 +1845,6 @@ public final class OutputConfiguration implements Parcelable {
      * @return The usage flag associated with this {@link OutputConfiguration}, as defined in
      *         {@link HardwareBuffer}.
      */
-    @FlaggedApi(Flags.FLAG_OUTPUT_CONFIGURATION_GET_USAGE)
     public @Usage long getUsage() {
         return mUsage;
     }
@@ -1918,10 +1913,6 @@ public final class OutputConfiguration implements Parcelable {
      */
     @Hide
     public @Nullable IOnActiveOutputSurfaceCallback getOnActiveOutputSurfaceCallback() {
-        if (!Flags.multiResolutionConcurrentReaders()) {
-            return null;
-        }
-
         return mOnActiveOutputSurfaceCallback;
     }
 
@@ -1934,10 +1925,6 @@ public final class OutputConfiguration implements Parcelable {
     @Hide
     public void setOnActiveOutputSurfaceCallback(
             @Nullable IOnActiveOutputSurfaceCallback onActiveOutputSurfaceCallback) {
-        if (!Flags.multiResolutionConcurrentReaders()) {
-            return;
-        }
-
         if (mMultiResolutionReader != null) {
             throw new IllegalStateException("MultiResolutionImageReader already set");
         }
@@ -2063,15 +2050,13 @@ public final class OutputConfiguration implements Parcelable {
             if (mColorSpace != other.mColorSpace) {
                 return false;
             }
-            if (Flags.multiResolutionConcurrentReaders()) {
-                if (!Objects.equals(mMultiResolutionReader, other.mMultiResolutionReader)) {
-                    return false;
-                }
+            if (!Objects.equals(mMultiResolutionReader, other.mMultiResolutionReader)) {
+                return false;
+            }
 
-                if (!Objects.equals(mOnActiveOutputSurfaceCallback,
-                        other.mOnActiveOutputSurfaceCallback)) {
-                    return false;
-                }
+            if (!Objects.equals(mOnActiveOutputSurfaceCallback,
+                    other.mOnActiveOutputSurfaceCallback)) {
+                return false;
             }
 
             return true;

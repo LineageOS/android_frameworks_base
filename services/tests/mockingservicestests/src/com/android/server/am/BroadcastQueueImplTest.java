@@ -67,6 +67,7 @@ import android.content.IIntentReceiver;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.ResolveInfo;
 import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.BundleMerger;
@@ -76,6 +77,7 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.IndentingPrintWriter;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -1871,5 +1873,53 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 assertEquals(errMsg, expectedValue, actualValue);
             }
         }
+    }
+
+    @Test
+    public void testEvaluateSkipPolicyAtEnqueue_noSkips() {
+        final ResolveInfo greenReceiver = makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN);
+        final ResolveInfo blueReceiver = makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE);
+        final BroadcastRecord r = makeBroadcastRecord(makeMockIntent(),
+                List.of(greenReceiver, blueReceiver));
+
+        final SparseArray<String> skipReasons = mImpl.evaluateSkipPolicyAtEnqueueLocked(r);
+        assertThat(skipReasons).isNull();
+    }
+
+    @Test
+    public void testEvaluateSkipPolicyAtEnqueue_someSkips() {
+        final ResolveInfo greenReceiver = makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN);
+        final ResolveInfo blueReceiver = makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE);
+        final BroadcastRecord r = makeBroadcastRecord(makeMockIntent(),
+                List.of(greenReceiver, blueReceiver));
+
+        // Skip the second receiver (blueReceiver)
+        doReturn("skip_blue").when(mSkipPolicy).shouldSkipAtEnqueueMessage(eq(r), eq(blueReceiver));
+
+        final SparseArray<String> skipReasons = mImpl.evaluateSkipPolicyAtEnqueueLocked(r);
+        assertThat(skipReasons).isNotNull();
+        assertThat(skipReasons.size()).isEqualTo(1);
+        assertThat(skipReasons.get(1)).isEqualTo("skip_blue");
+        assertThat(skipReasons.get(0)).isNull();
+    }
+
+    @Test
+    public void testEvaluateSkipPolicyAtEnqueue_allSkips() {
+        final ResolveInfo greenReceiver = makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN);
+        final ResolveInfo blueReceiver = makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE);
+        final BroadcastRecord r = makeBroadcastRecord(makeMockIntent(),
+                List.of(greenReceiver, blueReceiver));
+
+        // Skip both receivers
+        doReturn("skip_green").when(mSkipPolicy)
+                .shouldSkipAtEnqueueMessage(eq(r), eq(greenReceiver));
+        doReturn("skip_blue").when(mSkipPolicy)
+                .shouldSkipAtEnqueueMessage(eq(r), eq(blueReceiver));
+
+        final SparseArray<String> skipReasons = mImpl.evaluateSkipPolicyAtEnqueueLocked(r);
+        assertThat(skipReasons).isNotNull();
+        assertThat(skipReasons.size()).isEqualTo(2);
+        assertThat(skipReasons.get(0)).isEqualTo("skip_green");
+        assertThat(skipReasons.get(1)).isEqualTo("skip_blue");
     }
 }

@@ -1267,12 +1267,11 @@ class SupervisionServiceTest {
         setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
 
         // The policy is set to blocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
 
         // After the policy is set, the app is hidden.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1325,12 +1324,11 @@ class SupervisionServiceTest {
         val launchIntent = mockPackageLaunchIntent(PACKAGE_NAME)
 
         // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
 
         // After the policy is set, the app is unhidden.
         simulatePackageAppeared(PACKAGE_NAME, USER_ID)
@@ -1354,12 +1352,11 @@ class SupervisionServiceTest {
         mockPackageLaunchIntent(PACKAGE_NAME, launchIntent = null)
 
         // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
 
         // After the policy is set, the app is unhidden.
         simulatePackageAppeared(PACKAGE_NAME, USER_ID)
@@ -1387,12 +1384,11 @@ class SupervisionServiceTest {
             .thenThrow(PackageManager.NameNotFoundException())
 
         // The policy is set to blocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
 
         // The package disappeared callback is received for some reason.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1412,12 +1408,11 @@ class SupervisionServiceTest {
         setApplicationHiddenSetting(PACKAGE_NAME, hidden = true)
 
         // The policy is set to unblocked.
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_ALLOWED,
-                expectedSuspended = false,
-                expectedHidden = false,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_ALLOWED,
+            expectedSuspended = false,
+            expectedHidden = false,
+        )
 
         // The package disappeared callback is received for some reason.
         simulatePackageDisappeared(PACKAGE_NAME, USER_ID)
@@ -1509,12 +1504,11 @@ class SupervisionServiceTest {
     @RequiresFlagsEnabled(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
     fun onDisableSupervision_clearsPolicies() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
-        val policy =
-            setAndVerifyPackagePolicy(
-                PACKAGE_POLICY_BLOCKED,
-                expectedSuspended = false,
-                expectedHidden = true,
-            )
+        setAndVerifyPackagePolicy(
+            PACKAGE_POLICY_BLOCKED,
+            expectedSuspended = false,
+            expectedHidden = true,
+        )
 
         assertThat(service.getUserDataLocked(USER_ID).policies).isNotEmpty()
 
@@ -1784,23 +1778,19 @@ class SupervisionServiceTest {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
         // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
-        val limitPolicy1 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-        val limitPolicy2 =
+        val limitPolicy =
             PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
                 .setTimeLimit(Duration.ofHours(1))
                 .build()
 
         setAndVerifyPackagePolicy(
-            limitPolicy1,
+            limitPolicy,
             expectedSuspended = false,
             expectedHidden = false,
             userId = USER_ID,
         )
         setAndVerifyPackagePolicy(
-            limitPolicy2,
+            limitPolicy,
             expectedSuspended = false,
             expectedHidden = false,
             userId = USER_ID_SECONDARY,
@@ -1920,23 +1910,19 @@ class SupervisionServiceTest {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         setSupervisionEnabledForUserInternal(USER_ID_SECONDARY, true)
         // 1. Set identical 1-hour time-limit policies for both USER_ID & USER_ID_SECONDARY
-        val limitPolicy1 =
-            PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
-                .setTimeLimit(Duration.ofHours(1))
-                .build()
-        val limitPolicy2 =
+        val limitPolicy =
             PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
                 .setTimeLimit(Duration.ofHours(1))
                 .build()
 
         setAndVerifyPackagePolicy(
-            limitPolicy1,
+            limitPolicy,
             expectedSuspended = false,
             expectedHidden = false,
             userId = USER_ID,
         )
         setAndVerifyPackagePolicy(
-            limitPolicy2,
+            limitPolicy,
             expectedSuspended = false,
             expectedHidden = false,
             userId = USER_ID_SECONDARY,
@@ -2030,25 +2016,28 @@ class SupervisionServiceTest {
     fun onPackageUsagePolicyUpdate_updatesUsageLimits() {
         setSupervisionEnabledForUserInternal(USER_ID, true)
         // 1. Set first time-limit policy (1 hour)
-        val timeLimitPolicy1 =
+        val timeLimitPolicy =
             PackageUsagePolicy.Builder(PACKAGE_NAME, PackageUsagePolicy.TYPE_TIME_LIMIT)
                 .setTimeLimit(Duration.ofHours(1))
                 .build()
 
-        setAndVerifyPackagePolicy(
-            timeLimitPolicy1,
-            expectedSuspended = false,
-            expectedHidden = false,
-        )
+        val storedTimeLimitPolicy =
+            setAndVerifyPackagePolicy(
+                timeLimitPolicy,
+                expectedSuspended = false,
+                expectedHidden = false,
+            )
 
         verifyAppUsageLimitAdded(USER_ID, Duration.ofHours(1))
 
         // 2. Update to a new time-limit policy (2 hours)
-        val timeLimitPolicy2 =
-            PackageUsagePolicy.Builder(timeLimitPolicy1).setTimeLimit(Duration.ofHours(2)).build()
+        val timeLimitPolicyUpdated =
+            PackageUsagePolicy.Builder(storedTimeLimitPolicy)
+                .setTimeLimit(Duration.ofHours(2))
+                .build()
 
         clearInvocations(mockUsageStatsManagerInternal)
-        service.setPolicy(USER_ID, timeLimitPolicy2)
+        service.setPolicy(USER_ID, timeLimitPolicyUpdated)
         awaitServiceThreadIdle()
 
         // 3. Verify that the app usage limit is updated
@@ -2283,12 +2272,12 @@ class SupervisionServiceTest {
                 eq(userId),
                 eq(expectedHidden),
             )
-
+        val persistedPolicy = policy.toBuilder().setVersion(policy.version + 1).build()
         verifySupervisionAppServiceEvent(userId) {
             // Supervision apps are notified of the policy change.
-            verify(it).onPolicyChanged(eq(policy))
+            verify(it).onPolicyChanged(eq(persistedPolicy))
         }
-        return policy
+        return persistedPolicy
     }
 
     private fun verifyPackageSuspendedBySystem(suspended: Boolean, userId: Int = USER_ID) {

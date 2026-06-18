@@ -89,14 +89,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * This is the system service for handling calls on the {@link ContentSafetyManager}. This service
@@ -714,31 +711,11 @@ public class ContentSafetyManagerService extends SystemService {
 
         ensureRemoteContentSafetyServicesInitialized();
 
-        Callable<List<String>> remoteCallTask = () -> {
-            AtomicReference<List<String>> resultHolder = new AtomicReference<>();
-
-            boolean isRun = mRemoteContentSafetyService.run(service -> {
-                try {
-                    List<String> types = service.getSupportedMimeTypes();
-                    if (types != null) {
-                        resultHolder.set(Collections.unmodifiableList(new ArrayList<>(types)));
-                    } else {
-                        resultHolder.set(Collections.emptyList());
-                    }
-                } catch (Exception e) {
-                    resultHolder.set(Collections.emptyList());
-                }
-            });
-
-            if (isRun) {
-                List<String> result = resultHolder.get();
-                return result != null ? result : Collections.emptyList();
-            } else {
-                return Collections.emptyList();
-            }
-        };
-
-        Future<List<String>> future = mExecutor.submit(remoteCallTask);
+        AndroidFuture<List<String>> future = mRemoteContentSafetyService.postForResult(service -> {
+            List<String> types = service.getSupportedMimeTypes();
+            return types != null ? Collections.unmodifiableList(new ArrayList<>(types))
+                                 : Collections.emptyList();
+        });
 
         try {
             return future.get(getIdleTimeoutMsContentService(), TimeUnit.MILLISECONDS);

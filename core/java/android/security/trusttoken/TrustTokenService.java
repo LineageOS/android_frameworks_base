@@ -16,7 +16,6 @@
 
 package android.security.trusttoken;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,7 +26,6 @@ import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
-import android.security.Flags;
 import android.util.Log;
 import android.util.Slog;
 
@@ -60,7 +58,6 @@ import android.util.Slog;
  * </service>
  * }</pre>
  */
-@FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @SystemApi
 public abstract class TrustTokenService extends Service {
     private static final String TAG = "TrustTokenService";

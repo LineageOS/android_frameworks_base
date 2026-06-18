@@ -22,12 +22,15 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.inOrder;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.staticMockMarker;
 import static com.android.settingslib.fuelgauge.BatterySaverLogging.SAVER_ENABLED_QS;
-import static com.android.systemui.statusbar.pipeline.battery.shared.BatteryValuesKt.BATTERY_FULL;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,6 +42,9 @@ import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.PowerSaveState;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
@@ -46,6 +52,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.dx.mockito.inline.extended.StaticInOrder;
 import com.android.settingslib.fuelgauge.BatterySaverUtils;
+import com.android.settingslib.fuelgauge.Estimate;
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
@@ -54,9 +62,13 @@ import com.android.systemui.dump.DumpManager;
 import com.android.systemui.power.EnhancedEstimates;
 import com.android.systemui.statusbar.policy.BatteryController.BatteryStateChangeCallback;
 
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
+
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -72,6 +84,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @TestableLooper.RunWithLooper
 public class BatteryControllerTest extends SysuiTestCase {
 
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Mock private PowerManager mPowerManager;
     @Mock private BroadcastDispatcher mBroadcastDispatcher;
     @Mock private DemoModeController mDemoModeController;
@@ -79,6 +93,8 @@ public class BatteryControllerTest extends SysuiTestCase {
     @Mock private UsbPort mUsbPort;
     @Mock private UsbManager mUsbManager;
     @Mock private UsbPortStatus mUsbPortStatus;
+    @Mock private EnhancedEstimates mEnhancedEstimates;
+    @Mock private BatteryEstimateProvider mBatteryEstimateProvider;
     private BatteryControllerImpl mBatteryController;
     private MockitoSession mMockitoSession;
 
@@ -91,16 +107,19 @@ public class BatteryControllerTest extends SysuiTestCase {
                 .startMocking();
 
         mBatteryController = new BatteryControllerImpl(getContext(),
-                mock(EnhancedEstimates.class),
+                mEnhancedEstimates,
                 mPowerManager,
                 mBroadcastDispatcher,
                 mDemoModeController,
                 mock(DumpManager.class),
                 mock(BatteryControllerLogger.class),
-                new Handler(),
-                new Handler());
+                () -> mBatteryEstimateProvider,
+                new Handler(TestableLooper.get(this).getLooper()),
+                new Handler(TestableLooper.get(this).getLooper()));
+
         // Can throw if updateEstimate is called on the main thread
         mBatteryController.init();
+        TestableLooper.get(this).processAllMessages();
     }
 
     @After
@@ -208,13 +227,107 @@ public class BatteryControllerTest extends SysuiTestCase {
     }
 
     @Test
-    public void testBatteryEstimateFetch_doesNotThrow() throws IllegalStateException {
-        mBatteryController.getEstimatedTimeRemainingString(
-                (String estimate) -> {
-                    // don't care about the result
-                });
+    @DisableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_oldBehaviour() throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(true);
+        when(mEnhancedEstimates.getEstimate()).thenReturn(new Estimate(1000, true, 1000));
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
         TestableLooper.get(this).processAllMessages();
-        // Should not throw an exception
+
+        verify(completion).onBatteryRemainingEstimateRetrieved(anyString());
+        verify(mEnhancedEstimates).getEstimate();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_newBehaviour() throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(true);
+        doAnswer(invocation -> {
+            Function1<Estimate, Unit> callback = invocation.getArgument(0);
+            callback.invoke(new Estimate(1000, true, 1000));
+            return null;
+        }).when(mBatteryEstimateProvider).getEstimate(any());
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(completion).onBatteryRemainingEstimateRetrieved(anyString());
+        verify(mBatteryEstimateProvider).getEstimate(any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_oldBehaviour_nullEstimate() throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(true);
+        when(mEnhancedEstimates.getEstimate()).thenReturn(null);
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(completion).onBatteryRemainingEstimateRetrieved(null);
+        verify(mEnhancedEstimates).getEstimate();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_oldBehaviour_hybridDisabled()
+            throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(false);
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mEnhancedEstimates, never()).getEstimate();
+        verify(completion).onBatteryRemainingEstimateRetrieved(null);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_newBehaviour_nullEstimate() throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(true);
+        doAnswer(invocation -> {
+            Function1<Estimate, Unit> callback = invocation.getArgument(0);
+            callback.invoke(null);
+            return null;
+        }).when(mBatteryEstimateProvider).getEstimate(any());
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(completion).onBatteryRemainingEstimateRetrieved(null);
+        verify(mBatteryEstimateProvider).getEstimate(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_BATTERY_CHANGE_REPORT_DEDUPLICATION)
+    public void testBatteryEstimateFetch_newBehaviour_hybridDisabled()
+            throws IllegalStateException {
+        when(mEnhancedEstimates.isHybridNotificationEnabled()).thenReturn(false);
+
+        BatteryController.EstimateFetchCompletion completion =
+                mock(BatteryController.EstimateFetchCompletion.class);
+        mBatteryController.getEstimatedTimeRemainingString(completion);
+
+        TestableLooper.get(this).processAllMessages();
+
+        verify(mBatteryEstimateProvider, never()).getEstimate(any());
+        verify(completion).onBatteryRemainingEstimateRetrieved(null);
     }
 
     @Test

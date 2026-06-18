@@ -199,6 +199,12 @@ public class PolicyDefinitionFactory {
                     return null;
                 });
         addFactory(
+                DeviceConnectivityManagement.NETWORK_RESET,
+                builder -> {
+                    // This (pre-existing) enum policy is stored as a boolean inside DPE.
+                    return null;
+                });
+        addFactory(
                 DeviceConnectivityManagement.PHYSICAL_SIM,
                 builder -> {
                     return builder.get()
@@ -320,6 +326,7 @@ public class PolicyDefinitionFactory {
             var builder =
                     PolicyDefinition.<T>builder()
                             .setKey(new NoArgsPolicyKey(mIdentifier.getId()))
+                            .setPolicyIdentifier(mIdentifier)
                             .setEnforcerCallback(PolicyEnforcerCallbacks::noOp)
                             .setSerializer(getSerializer());
 

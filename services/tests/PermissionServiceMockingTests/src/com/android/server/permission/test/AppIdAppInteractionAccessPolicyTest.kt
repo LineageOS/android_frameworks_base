@@ -19,13 +19,13 @@
 package com.android.server.permission.test
 
 import android.Manifest.permission.EXECUTE_APP_FUNCTIONS
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_ALL
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_OTHER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_USER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_DENIED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_PREGRANTED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_USER_DENIED
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_USER_GRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_ALL
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
+import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_DENIED
+import android.app.AppInteractionManager.ACCESS_FLAG_PREGRANTED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_DENIED
+import android.app.AppInteractionManager.ACCESS_FLAG_USER_GRANTED
 import android.app.appfunctions.AppFunctionService
 import android.content.IntentFilter
 import android.content.pm.SignedPackage

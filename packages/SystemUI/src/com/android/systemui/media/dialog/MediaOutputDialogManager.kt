@@ -21,6 +21,7 @@ import android.media.session.MediaSession
 import android.os.UserHandle
 import android.view.View
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.logging.InstanceIdSequence
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import javax.inject.Inject
@@ -36,15 +37,23 @@ constructor(
 ) {
     companion object {
         const val INTERACTION_JANK_TAG = "media_output"
+        private const val INSTANCE_ID_MAX = 1 shl 20
     }
 
     var mediaOutputDialogDelegate: MediaOutputDialogDelegate? = null
 
-    /** Creates a [MediaOutputDialogDelegate] for the given package. */
+    /**
+     * Creates a [MediaOutputDialogDelegate] for the given package.
+     *
+     * @param dialogContext the [Context] used to display the dialog, which may be a specific
+     *   display context if the dialog should be shown on a secondary screen. If null, the
+     *   application context is used.
+     */
     open fun createAndShow(
         userHandle: UserHandle,
         packageName: String,
         aboveStatusBar: Boolean,
+        dialogContext: Context? = null,
         view: View? = null,
         token: MediaSession.Token? = null,
         useSystemColors: Boolean = false,
@@ -63,17 +72,25 @@ constructor(
                         ),
                     )
                 },
+            dialogContext = dialogContext,
             token = token,
             useSystemColors = useSystemColors,
         )
     }
 
-    /** Creates a [MediaOutputDialogDelegate] for the given package. */
+    /**
+     * Creates a [MediaOutputDialogDelegate] for the given package.
+     *
+     * @param dialogContext the [Context] used to display the dialog, which may be a specific
+     *   display context if the dialog should be shown on a secondary screen. If null, the
+     *   application context is used.
+     */
     open fun createAndShowWithController(
         userHandle: UserHandle,
         packageName: String,
         aboveStatusBar: Boolean,
         controller: DialogTransitionAnimator.Controller?,
+        dialogContext: Context? = null,
         token: MediaSession.Token? = null,
         onDialogEventListener: MediaOutputDialogDelegate.OnDialogEventListener? = null,
         mediaSwitchingType: MediaSwitchingType? = null,
@@ -84,6 +101,7 @@ constructor(
             packageName,
             aboveStatusBar,
             dialogTransitionAnimatorController = controller,
+            dialogContext = dialogContext,
             includePlaybackAndAppMetadata = true,
             token = token,
             onDialogEventListener = onDialogEventListener,
@@ -92,8 +110,16 @@ constructor(
         )
     }
 
+    /**
+     * Creates a [MediaOutputDialogDelegate] for system routing.
+     *
+     * @param dialogContext the [Context] used to display the dialog, which may be a specific
+     *   display context if the dialog should be shown on a secondary screen. If null, the
+     *   application context is used.
+     */
     open fun createAndShowForSystemRouting(
         userHandle: UserHandle,
+        dialogContext: Context? = null,
         controller: DialogTransitionAnimator.Controller? = null,
         onDialogEventListener: MediaOutputDialogDelegate.OnDialogEventListener? = null,
         mediaSwitchingType: MediaSwitchingType? = null,
@@ -103,6 +129,7 @@ constructor(
             packageName = null,
             aboveStatusBar = false,
             dialogTransitionAnimatorController = controller,
+            dialogContext = dialogContext,
             includePlaybackAndAppMetadata = false,
             onDialogEventListener = onDialogEventListener,
             mediaSwitchingType = mediaSwitchingType,
@@ -115,6 +142,7 @@ constructor(
         packageName: String?,
         aboveStatusBar: Boolean,
         dialogTransitionAnimatorController: DialogTransitionAnimator.Controller?,
+        dialogContext: Context?,
         includePlaybackAndAppMetadata: Boolean = true,
         token: MediaSession.Token? = null,
         onDialogEventListener: MediaOutputDialogDelegate.OnDialogEventListener? = null,
@@ -123,13 +151,8 @@ constructor(
     ) {
         // Dismiss the previous dialog, if any.
         mediaOutputDialogDelegate?.dismiss()
-
-        val controllerContext = dialogTransitionAnimatorController?.viewRoot?.view?.context
-        // Default to application context if controller context is null. This can occur if the
-        // dialog is not triggered from a view or if the caller does not pass a controller
-        // (i.e does not want to animate transition).
-        val targetContext = controllerContext ?: applicationContext
-
+        val targetContext = dialogContext ?: applicationContext
+        val analyticsInstanceId = InstanceIdSequence(INSTANCE_ID_MAX).newInstanceId()
         val controller =
             mediaSwitchingControllerFactory.create(
                 targetContext,
@@ -137,6 +160,7 @@ constructor(
                 packageName,
                 token,
                 mediaSwitchingType,
+                analyticsInstanceId,
             )
 
         val delegate =
@@ -147,6 +171,7 @@ constructor(
                 includePlaybackAndAppMetadata,
                 onDialogEventListener,
                 useSystemColors,
+                analyticsInstanceId,
             )
         mediaOutputDialogDelegate = delegate
         val dialog = delegate.createDialog()

@@ -203,3 +203,11 @@ flag {
     description: "Allows Universal Clipboard to transfer files and images"
     bug: "522868570"
 }
+
+flag {
+    name: "trust_pairing"
+    namespace: "companion"
+    is_exported: true
+    description: "CDM Trust Pairing Flow"
+    bug: "498232492"
+}

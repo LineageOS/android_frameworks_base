@@ -23,6 +23,7 @@ import android.app.Notification;
 import android.os.Bundle;
 import android.service.notification.Adjustment;
 import android.service.notification.StatusBarNotification;
+import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.hint.ContextHint;
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent;
 import android.service.personalcontext.hint.NotificationHint;
@@ -32,6 +33,7 @@ import android.service.personalcontext.insight.ContextInsight;
 import android.service.personalcontext.insight.DisplayInsight;
 import android.service.personalcontext.insight.InsightTraverser;
 import android.service.personalcontext.insight.InsightVisitor;
+import android.service.personalcontext.insight.PublishedContextInsight;
 import android.util.Log;
 import android.util.Slog;
 
@@ -103,6 +105,39 @@ public class NotificationActionRenderer implements Renderer {
             Slog.e(TAG, "NotificationManagerInternal not found.");
             return;
         }
+
+        final Map<String, AdjustmentInfo> adjustmentsInfo = new LinkedHashMap<>();
+        final InsightCollector collector =
+                new InsightCollector(mNotificationActionFactory, adjustmentsInfo);
+        InsightTraverser.traverse(insight, collector);
+
+        if (adjustmentsInfo.isEmpty()) {
+            if (DEBUG) {
+                Slog.d(TAG, "No relevant insights to render from: " + insight);
+            }
+            return;
+        }
+
+        List<Adjustment> adjustments = createAdjustments(adjustmentsInfo);
+
+        if (!adjustments.isEmpty()) {
+            if (DEBUG) {
+                Slog.d(TAG, "Creating adjustments: " + adjustments);
+            }
+            mNotificationManagerInternal.requestSystemAdjustments(adjustments);
+        }
+    }
+
+    @Override
+    public void render(
+            @NonNull PublishedContextInsight publishedContextInsight,
+            @NonNull RenderToken renderToken) {
+        if (mNotificationManagerInternal == null) {
+            Slog.e(TAG, "NotificationManagerInternal not found.");
+            return;
+        }
+
+        final ContextInsight insight = publishedContextInsight.getInsight();
 
         final Map<String, AdjustmentInfo> adjustmentsInfo = new LinkedHashMap<>();
         final InsightCollector collector =

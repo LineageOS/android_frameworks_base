@@ -50,13 +50,6 @@ public class LogcatOnlyProtoLogImpl implements IProtoLog {
     }
 
     @Override
-    public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
-            @NonNull IProtoLogGroup group, long messageHash, long paramsMask,
-            @Nullable Object[] args) {
-        throw new UnsupportedOperationException("Not supported when using LogcatOnlyProtoLogImpl");
-    }
-
-    @Override
     public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object[] args) {
         if (group.isLogToLogcat()) {
@@ -68,23 +61,6 @@ public class LogcatOnlyProtoLogImpl implements IProtoLog {
                 case WARN -> Log.w(group.getTag(), formattedString);
                 case ERROR -> Log.e(group.getTag(), formattedString);
                 case WTF -> Log.wtf(group.getTag(), formattedString);
-            }
-        }
-    }
-
-    @Override
-    public void log(@Nullable Throwable tr, @NonNull LogLevel logLevel,
-            @NonNull IProtoLogGroup group, @NonNull String messageString,
-            @NonNull Object... args) {
-        if (group.isLogToLogcat()) {
-            String formattedString = TextUtils.formatSimple(messageString, args);
-            switch (logLevel) {
-                case VERBOSE -> Log.v(group.getTag(), formattedString, tr);
-                case INFO -> Log.i(group.getTag(), formattedString, tr);
-                case DEBUG -> Log.d(group.getTag(), formattedString, tr);
-                case WARN -> Log.w(group.getTag(), formattedString, tr);
-                case ERROR -> Log.e(group.getTag(), formattedString, tr);
-                case WTF -> Log.wtf(group.getTag(), formattedString, tr);
             }
         }
     }

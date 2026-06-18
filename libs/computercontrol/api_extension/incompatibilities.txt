@@ -1,0 +1,23 @@
+// Baseline format: 1.0
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlExtensions#getInstance(android.content.Context):
+    Removed method com.android.extensions.computercontrol.ComputerControlExtensions.getInstance(android.content.Context)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#attachNotificationInfo(int, String):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.attachNotificationInfo(int,String)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#getAccessibilityWindows():
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.getAccessibilityWindows()
+RemovedDeprecatedMethod: com.android.extensions.computercontrol.ComputerControlSession#getScreenshot():
+    Removed deprecated method com.android.extensions.computercontrol.ComputerControlSession.getScreenshot()
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#insertText(String, boolean, boolean):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.insertText(String,boolean,boolean)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#launchApplication(String):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.launchApplication(String)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#launchApplication(android.content.ComponentName):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.launchApplication(android.content.ComponentName)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#longPress(int, int):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.longPress(int,int)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#performAction(int):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.performAction(int)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#swipe(int, int, int, int):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.swipe(int,int,int,int)
+RemovedMethod: com.android.extensions.computercontrol.ComputerControlSession#tap(int, int):
+    Removed method com.android.extensions.computercontrol.ComputerControlSession.tap(int,int)

@@ -23,6 +23,7 @@ import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PCC;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_PING;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TASK_CONTINUITY;
 import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TO_WEARABLE;
+import static android.companion.CompanionDeviceManager.MESSAGE_ONEWAY_TRUST_PAIRING;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_CONTEXT_SYNC;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_METADATA_UPDATE;
 import static android.companion.CompanionDeviceManager.MESSAGE_REQUEST_PERMISSION_RESTORE;
@@ -205,6 +206,13 @@ public abstract class Transport {
      */
     public abstract String getSessionRole();
 
+    /**
+     * Returns whether the transport is a secure channel.
+     *
+     * @return true if secure channel is established.
+     */
+    public abstract boolean isSecure();
+
     public int getAssociationId() {
         return mAssociationId;
     }
@@ -381,7 +389,8 @@ public abstract class Transport {
             case MESSAGE_ONEWAY_TO_WEARABLE:
             case MESSAGE_ONEWAY_TASK_CONTINUITY:
             case MESSAGE_ONEWAY_CROSS_DEVICE_SYNC:
-            case MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION: {
+            case MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION:
+            case MESSAGE_ONEWAY_TRUST_PAIRING: {
                 callback(message, data);
                 break;
             }

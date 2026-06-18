@@ -60,11 +60,14 @@ import com.android.internal.view.OneShotPreDrawListener;
 import com.android.systemui.Dumpable;
 import com.android.systemui.ExpandHelper;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.animation.Expandable;
+import com.android.systemui.animation.SharedContainerTransitionAnimator;
 import com.android.systemui.blur.RenderEffect;
 import com.android.systemui.classifier.Classifier;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.headline.shared.HeadlineHunAnimation;
 import com.android.systemui.media.controls.ui.controller.KeyguardMediaController;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
@@ -107,6 +110,7 @@ import com.android.systemui.statusbar.notification.collection.provider.Notificat
 import com.android.systemui.statusbar.notification.collection.provider.VisibilityLocationProviderDelegator;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor;
 import com.android.systemui.statusbar.notification.headsup.AlertModel;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpNotificationViewControllerEmptyImpl;
@@ -129,7 +133,10 @@ import com.android.systemui.statusbar.policy.ConfigurationController.Configurati
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController;
 import com.android.systemui.statusbar.policy.SplitShadeStateController;
 import com.android.systemui.tuner.TunerService;
+import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.settings.SecureSettings;
+
+import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -191,6 +198,9 @@ public class NotificationStackScrollLayoutController implements Dumpable {
     private final NotificationStackScrollLogger mLogger;
     private final MagneticNotificationRowManager mMagneticNotificationRowManager;
     private final NotificationSectionsManager mSectionsManager;
+    private final HeadsUpNotificationInteractor mHeadsUpNotificationInteractor;
+    private final SharedContainerTransitionAnimator mSharedContainerTransitionAnimator;
+    private final JavaAdapter mJavaAdapter;
 
     private final GroupExpansionManager mGroupExpansionManager;
     private NotificationStackScrollLayout mView;
@@ -334,6 +344,9 @@ public class NotificationStackScrollLayoutController implements Dumpable {
      * for other types of chips like screen recording.
      */
     private Map<String, RectF> mVisibleStatusBarNotificationChips = new HashMap<>();
+
+    private final Map<String, Expandable> mHunExpandables = new HashMap<>();
+    private final Map<String, Expandable> mChipExpandables = new HashMap<>();
 
     private final NotificationListViewBinder mViewBinder;
 
@@ -889,7 +902,10 @@ public class NotificationStackScrollLayoutController implements Dumpable {
             SplitShadeStateController splitShadeStateController,
             SensitiveNotificationProtectionController sensitiveNotificationProtectionController,
             MagneticNotificationRowManager magneticNotificationRowManager,
-            NotificationSectionsManager sectionsManager) {
+            NotificationSectionsManager sectionsManager,
+            HeadsUpNotificationInteractor headsUpNotificationInteractor,
+            SharedContainerTransitionAnimator sharedContainerTransitionAnimator,
+            JavaAdapter javaAdapter) {
         mView = view;
         mViewBinder = viewBinder;
         mStackStateLogger = stackLogger;
@@ -943,6 +959,9 @@ public class NotificationStackScrollLayoutController implements Dumpable {
         }
         mMagneticNotificationRowManager = magneticNotificationRowManager;
         mSectionsManager = sectionsManager;
+        mHeadsUpNotificationInteractor = headsUpNotificationInteractor;
+        mSharedContainerTransitionAnimator = sharedContainerTransitionAnimator;
+        mJavaAdapter = javaAdapter;
         if (SceneContainerFlag.isEnabled()) {
             mWakeUpCoordinator.setStackScroller(this);
         }
@@ -1045,6 +1064,82 @@ public class NotificationStackScrollLayoutController implements Dumpable {
                 (changedRow, expanded) -> mView.onGroupExpandChanged(changedRow, expanded));
 
         mViewBinder.bindWhileAttached(mView, this);
+    }
+
+    /**
+     * Adds the given notification row view's Expandable to the list of currently active HUNs. If
+     * the row's key is already in the list, this is a no-op.
+     */
+    public void addActiveHun(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+        mHunExpandables.put(row.getKey(), row.getViewState().getExpandable());
+        mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
+    }
+
+    /**
+     * Removes the given notification row view's Expandable from the list of currently active HUNs.
+     * If the row's key is not currently in the list, this is a no-op.
+     */
+    public void removeActiveHun(ExpandableNotificationRow row) {
+        HeadlineHunAnimation.expectInNewMode();
+        mHunExpandables.remove(row.getKey());
+        mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
+        mHeadsUpNotificationInteractor.setHunExpandables(mHunExpandables);
+    }
+
+    /** Updates the collection of currently active chip expandables to reflect the given map. */
+    public void setChipExpandables(Map<String, Expandable> expandables) {
+        mChipExpandables.clear();
+        mChipExpandables.putAll(expandables);
+    }
+
+    /**
+     * Triggers an origin disappear animation for the given notification row into the matching chip,
+     * then executes the requested follow-up. If no chip is available, the follow-up is executed
+     * directly.
+     *
+     * @param row The notification view to animate into the chip.
+     * @param then The follow-up runnable to execute at the end of the animation.
+     */
+    public void performOriginDisappearAnimation(ExpandableNotificationRow row, Runnable then) {
+        HeadlineHunAnimation.expectInNewMode();
+
+        // The actual start of the animation requires waiting for both sources (origin and target)
+        // to become available. Meanwhile, the internal view state of the row has already been
+        // updated. For this reason, it needs to be marked as animation in progress now to avoid
+        // visual updates unrelated to the animation that would cause flickers.
+        row.setSharedContainerAnimationRunning(true);
+
+        Expandable chipExpandable = mChipExpandables.get(row.getKey());
+        Expandable hunExpandable = row.getViewState().getExpandable();
+        if (chipExpandable == null || hunExpandable == null) {
+            // The animation won't run, so this state needs to be reset here.
+            row.setSharedContainerAnimationRunning(false);
+            then.run();
+            return;
+        }
+
+        // Make sure that the chip expandable is present and marked to be invisible for the
+        // animation start.
+        chipExpandable.markWaitingToAnimateIn();
+        mHeadsUpNotificationInteractor.removeVisibleHun(row.getKey());
+
+        // TODO(b/515411162): add better error handling for timeouts / exceptions.
+        mJavaAdapter.runSuspend(
+                mSharedContainerTransitionAnimator.createRunAnimationTask(
+                        hunExpandable,
+                        chipExpandable,
+                        () -> {},
+                        then),
+                unused -> Unit.INSTANCE,
+                exception -> {
+                    then.run();
+                    return Unit.INSTANCE;
+                },
+                throwable -> {
+                    then.run();
+                    return Unit.INSTANCE;
+                });
     }
 
     public void setApplyHunTranslation(boolean apply) {

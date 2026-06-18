@@ -22,6 +22,7 @@ import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.C
 import static android.app.WarnsIfCallingFromSystemProcessCaller.StackTraceWith.START_ACTIVITY_WITH_INTENT;
 import static android.os.Process.SYSTEM_UID;
 import static android.os.Process.myUid;
+import static android.os.UserHandle.myUserId;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
 import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
@@ -52,6 +53,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 
 import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeTrue;
 
 import android.annotation.Nullable;
@@ -114,7 +116,7 @@ public final class ContextImplTest {
 
     private final Context mSpiedContext = getInstrumentation().getTargetContext();
     private final String mMyPackageName = mSpiedContext.getPackageName();
-    private final @UserIdInt int mMyUserId = mSpiedContext.getUserId();
+    private final @UserIdInt int mMyContextUserId = mSpiedContext.getUserId();
 
     private final ErrnoException mErrornoException =
             new ErrnoException("D'OH!", OsConstants.EACCES);
@@ -185,20 +187,50 @@ public final class ContextImplTest {
     public void testGetSharedPreferencesPath_logsFailure_noUserManager() throws Exception {
         mockContextUserManager(null);
 
-        int procUserId = UserHandle.getUserId(myUid());
+        int procUserId = myUserId();
         assertGetSharedPreferencesPathLogsWarning(" (package:%s, procUid:%d, procUserId:%d, "
                 + "ctxUserId: %d - can't check if user is unlocked because UserManager is not"
-                + "set yet)", mMyPackageName, myUid(), procUserId, mMyUserId);
+                + "set yet)", mMyPackageName, myUid(), procUserId, mMyContextUserId);
     }
 
     // NOTE: checking for one user-locking status is enough
     @Test
     @EnableFlags(android.app.Flags.FLAG_IMPROVE_MESSAGE_ON_INVALID_CONTEXT_STORAGE_ACCESS)
     public void testGetSharedPreferencesPath_logsFailure_userUnlocked() throws Exception {
-        mockContextUser(mMyUserId);
         mockUmGetUserLockLoggingStatus(USER_LOCK_LOGGING_STATUS_UNLOCKED);
 
         assertGetSharedPreferencesPathLogsWarning(USER_LOCK_LOGGING_STATUS_UNLOCKED);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_FIX_USER_ID_USAGE_ON_CONTEXT_IMPL)
+    public void testGetSharedPreferencesPath_throwsWhenUserIsLocked() throws Exception {
+        mockIsCredentialProtectedStorage(true);
+        mockIsUserUnlockingOrUnlocked(false);
+        mockContextUser(42);
+
+        Throwable thrown = assertThrows(IllegalStateException.class,
+                () -> mSpiedContext.getSharedPreferences("whatsoever", Context.MODE_PRIVATE));
+
+        assertWithMessage("exception msg").that(thrown).hasMessageThat()
+                .contains("user (id 42)");
+        verifyExceptionNotLogged(thrown);
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_FIX_USER_ID_USAGE_ON_CONTEXT_IMPL)
+    public void testGetSharedPreferencesPath_throwsWhenUserIsLocked_flagDisabled()
+            throws Exception {
+        mockIsCredentialProtectedStorage(true);
+        mockIsUserUnlockingOrUnlocked(false);
+        mockContextUser(42);
+
+        Throwable thrown = assertThrows(IllegalStateException.class,
+                () -> mSpiedContext.getSharedPreferences("whatsoever", Context.MODE_PRIVATE));
+
+        assertWithMessage("exception msg").that(thrown).hasMessageThat()
+                .contains("user (id " + myUserId() + ")");
+        verifyExceptionNotLogged(thrown);
     }
 
     // We don't need a test method for every scenario above, one is enough (NOTE: we could try
@@ -488,10 +520,18 @@ public final class ContextImplTest {
         doReturn(UserHandle.of(userId)).when(mSpiedContext).getUser();
     }
 
-    private SecurityException mockUserUnlockingOrUnlockedThrowsPermissionException() {
+    private SecurityException mockIsUserUnlockingOrUnlockedThrowsPermissionException() {
         SecurityException e = new SecurityException("Thou shall not pass!");
-        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyUserId)).thenThrow(e);
+        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyContextUserId)).thenThrow(e);
         return e;
+    }
+
+    private void mockIsUserUnlockingOrUnlocked(boolean value) {
+        when(mMockUserManager.isUserUnlockingOrUnlocked(mMyContextUserId)).thenReturn(value);
+    }
+
+    private void mockIsCredentialProtectedStorage(boolean value) {
+        doReturn(value).when(mSpiedContext).isCredentialProtectedStorage();
     }
 
     private void mockCalledFromSystemProcess() {
@@ -513,7 +553,7 @@ public final class ContextImplTest {
     private String getLogWarningSuffix(@UserLockLoggingStatus int userLockLoggingStatus) {
         int procUserId = UserHandle.getUserId(myUid());
         return String.format(" (package:%s, procUid:%d, procUserId:%d, ctxUser:%d, lockState: %s)",
-                mMyPackageName, myUid(), procUserId, mMyUserId,
+                mMyPackageName, myUid(), procUserId, mMyContextUserId,
                 userLockLoggingStatusToString(userLockLoggingStatus));
     }
 
@@ -557,8 +597,8 @@ public final class ContextImplTest {
 
     private void verifyUmLogContextIssue(@ContextIssueType int issueType,
             @UserLockLoggingStatus int userLockLoggingStatus, String caller) {
-        verify(mMockUserManager).logContextIssue(issueType, userLockLoggingStatus, mMyUserId,
-                mMyPackageName, caller);
+        verify(mMockUserManager).logContextIssue(issueType, userLockLoggingStatus,
+                mMyContextUserId, mMyPackageName, caller);
     }
 
     // This method can be used when the caller is unknown - typically when calling a method from
@@ -571,7 +611,8 @@ public final class ContextImplTest {
     private void verifyUmLogContextIssueWithAnyCaller(@ContextIssueType int issueType,
             @UserLockLoggingStatus int userLockLoggingStatus, VerificationMode verificationMode) {
         verify(mMockUserManager, verificationMode).logContextIssue(eq(issueType),
-                eq(userLockLoggingStatus), eq(mMyUserId), eq(mMyPackageName), /* caller= */ any());
+                eq(userLockLoggingStatus), eq(mMyContextUserId), eq(mMyPackageName),
+                /* caller= */ any());
     }
 
     private void verifyUmLogContextIssueNeverCalled() {

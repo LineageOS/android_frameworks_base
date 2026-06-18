@@ -17,6 +17,7 @@
 package com.android.systemui.headline.ui.viewmodel
 
 import android.annotation.CurrentTimeMillisLong
+import android.graphics.drawable.Drawable
 import android.widget.ImageView
 import androidx.compose.ui.geometry.Rect
 import com.android.compose.animation.scene.SceneKey
@@ -76,6 +77,11 @@ public sealed interface HeadlineItemContent {
     }
 
     public data class IconItem(val icon: Icon) : HeadlineItemContent
+
+    public data class DrawableItem(
+        val drawable: Drawable,
+        val contentDescription: ContentDescription,
+    ) : HeadlineItemContent
 
     public data class ImageViewItem(
         val iconKey: String,

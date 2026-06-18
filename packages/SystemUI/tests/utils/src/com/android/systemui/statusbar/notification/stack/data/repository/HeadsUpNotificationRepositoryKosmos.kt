@@ -16,6 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack.data.repository
 
+import com.android.systemui.animation.Expandable
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
@@ -38,6 +39,11 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         orderedHeadsUpRows.map { it.toSet() }.distinctUntilChanged()
     override val isTrackingHeadsUp: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
+    override val hunExpandables: MutableStateFlow<Map<String, Expandable>> =
+        MutableStateFlow(mapOf())
+
+    override val visibleHuns: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
     override fun isHeadsUpEntry(key: String): Boolean =
         orderedHeadsUpRows.value.any { it.key == key }
 
@@ -46,6 +52,7 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     }
 
     var snoozeCalled = false
+
     override fun snooze() {
         snoozeCalled = true
     }
@@ -67,14 +74,15 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
     data class RemovedNotification(
         val key: String,
         val releaseImmediately: Boolean,
-        val reason: String
+        val reason: String,
     )
+
     val removedNotifications = mutableListOf<RemovedNotification>()
 
     override fun removeNotification(
         key: String,
         releaseImmediately: Boolean,
-        reason: String
+        reason: String,
     ): Boolean {
         removedNotifications.add(RemovedNotification(key, releaseImmediately, reason))
         return true

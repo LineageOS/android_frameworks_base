@@ -403,6 +403,9 @@ public class RavenwoodTestStats {
             if (name.contains("HostStubGenProcessed")) {
                 continue;
             }
+            if (name.equals("kotlin.Metadata")) {
+                continue;
+            }
             sb.append(sep);
             sb.append("@");
             sb.append(getAnnotationTypeName(annot));

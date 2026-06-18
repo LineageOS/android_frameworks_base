@@ -155,7 +155,7 @@ class DeviceEntrySideFpsOverlayInteractorTest : SysuiTestCase() {
             // Mock biometric unlock / secure lock device disabled, should hide SFPS indicator
             kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
             kosmos.fakeDeviceEntryRepository.deviceUnlockStatus.value =
-                DeviceUnlockStatus(true, DeviceUnlockSource.Fingerprint)
+                DeviceUnlockStatus(true, DeviceUnlockSource.Fingerprint(0))
             whenever(keyguardUpdateMonitor.isFingerprintDetectionRunning).thenReturn(false)
             whenever(keyguardUpdateMonitor.isUnlockingWithFingerprintAllowed).thenReturn(false)
             runCurrent()

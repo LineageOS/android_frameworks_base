@@ -250,8 +250,7 @@ static jlong android_view_InputChannel_nativeDup(JNIEnv* env, jobject obj, jlong
 
     std::unique_ptr<InputChannel> dupInputChannel = inputChannel->dup();
     if (dupInputChannel == nullptr) {
-        std::string message = android::base::StringPrintf(
-                "Could not duplicate input channel %s", inputChannel->getName().c_str());
+        std::string message = "Could not duplicate input channel " + inputChannel->getName();
         jniThrowRuntimeException(env, message.c_str());
     }
     return reinterpret_cast<jlong>(new NativeInputChannel(std::move(dupInputChannel)));

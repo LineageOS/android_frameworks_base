@@ -254,3 +254,17 @@ flag {
     purpose: PURPOSE_BUGFIX
   }
 }
+
+flag {
+    name: "hw_rotary_navigation_supplement"
+    namespace: "wear_frameworks"
+    description: "API flag for supplement APIs for rotary hardware navigation"
+    bug: "522977442"
+}
+
+flag {
+    name: "hw_rotary_navigation_step_in_out_contract"
+    namespace: "wear_frameworks"
+    description: "API flag for step-in/out navigation model contract."
+    bug: "522995548"
+}

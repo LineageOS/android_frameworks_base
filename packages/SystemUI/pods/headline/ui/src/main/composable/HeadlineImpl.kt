@@ -26,6 +26,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -95,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.compose.animation.Expandable
+import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.SceneKey
@@ -107,7 +110,9 @@ import com.android.compose.gesture.effect.OffsetOverscrollEffectFactory
 import com.android.compose.gesture.effect.TanhOverscrollDistanceConverter
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.PlatformTheme
+import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.systemui.animation.Expandable
+import com.android.systemui.animation.TransitionSource
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
@@ -140,7 +145,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /** Implementation of the [Headline] composer. */
-public class HeadlineImpl @Inject constructor() : Headline {
+class HeadlineImpl @Inject constructor() : Headline {
     @Composable
     override fun Content(viewModel: HeadlineViewModel, modifier: Modifier) {
         Headline(viewModel, modifier = modifier)
@@ -355,6 +360,11 @@ private fun ContentScope.HeadlinePill(
     rightSpacingPx: Float = 0f,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val priority =
+        resolveTransitionSourcePriority(
+            currentScene = contentKey,
+            targetScene = layoutState.transitionState.currentScene,
+        )
     val isClickable = item.clickBehavior !is ClickBehavior.None
     val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
 
@@ -374,6 +384,7 @@ private fun ContentScope.HeadlinePill(
                 Modifier.element(item.key.toPillElementKey()).sysuiResTag(item.key.key.toString()),
             borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
             expandable = item.expandable,
+            priority = priority,
             onClick =
                 if (isClickable) {
                     { expandable -> onItemClicked(item, expandable) }
@@ -522,21 +533,43 @@ private fun ContentScope.DotIndicator(
         scale.animateTo(targetValue, motionScheme.defaultSpatialSpec())
     }
 
-    Box(
-        modifier
-            .thenIf(item != null) {
-                Modifier.element(item!!.key.toPillElementKey()).clickable { onClick(item) }
-            }
-            .size(DotIndicatorSize)
-            .graphicsLayer {
-                this.alpha = alpha.value
-                this.scaleX = scale.value
-                this.scaleY = scale.value
-            }
-            .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
-            .clip(CircleShape)
-            .background(color = Color.Black)
-    )
+    val priority =
+        resolveTransitionSourcePriority(
+            currentScene = contentKey,
+            targetScene = layoutState.transitionState.currentScene,
+        )
+
+    // This key is required so the same composable is not reused for dots associated to different
+    // items, which would break the transition animations. This is because the same transition
+    // source (the composable) can only be associated to at most one Expandable object (the
+    // expandable parameter)
+    key(item?.key) {
+        Expandable(
+            color = Color.Transparent,
+            shape = CircleShape,
+            modifier =
+                modifier.thenIf(item != null) {
+                    Modifier.element(item!!.key.toPillElementKey()).clickable { onClick(item) }
+                },
+            expandable = item?.expandable,
+            priority = priority,
+            onClick = null,
+            defaultMinSize = false,
+        ) {
+            Box(
+                modifier =
+                    Modifier.size(DotIndicatorSize)
+                        .graphicsLayer {
+                            this.alpha = alpha.value
+                            this.scaleX = scale.value
+                            this.scaleY = scale.value
+                        }
+                        .border(OutlineWidth, MaterialTheme.colorScheme.outline, CircleShape)
+                        .clip(CircleShape)
+                        .background(color = Color.Black)
+            )
+        }
+    }
 }
 
 @Composable
@@ -668,6 +701,15 @@ fun HeadlineItemContents(
                         isFirst = i == 0,
                         isLast = i == contents.lastIndex,
                     )
+                }
+
+                is HeadlineItemContent.DrawableItem -> {
+                    key(i) {
+                        Image(
+                            painter = rememberDrawablePainter(content.drawable),
+                            contentDescription = content.contentDescription.load(),
+                        )
+                    }
                 }
             }
         }
@@ -998,6 +1040,16 @@ private fun rememberHeadlineOffsetOverscrollEffectFactory(
         OffsetOverscrollEffectFactory(animationScope, animationSpec, overscrollDistanceConverter)
     }
 }
+
+fun resolveTransitionSourcePriority(
+    currentScene: ContentKey,
+    targetScene: ContentKey,
+): TransitionSource.Priority =
+    if (currentScene == targetScene) {
+        TransitionSource.Priority.HIGH
+    } else {
+        TransitionSource.Priority.LOW
+    }
 
 object HeadlineDefaults {
     val HeadlineHeight: Dp = 36.dp

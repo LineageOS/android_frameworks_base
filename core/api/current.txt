@@ -358,7 +358,7 @@ package android {
     field public static final String SYSTEM_ALERT_WINDOW = "android.permission.SYSTEM_ALERT_WINDOW";
     field public static final String TRANSMIT_IR = "android.permission.TRANSMIT_IR";
     field public static final String TURN_SCREEN_ON = "android.permission.TURN_SCREEN_ON";
-    field @FlaggedApi("android.app.enable_tv_implicit_enter_pip_restriction") public static final String TV_IMPLICIT_ENTER_PIP = "android.permission.TV_IMPLICIT_ENTER_PIP";
+    field public static final String TV_IMPLICIT_ENTER_PIP = "android.permission.TV_IMPLICIT_ENTER_PIP";
     field public static final String UNINSTALL_SHORTCUT = "com.android.launcher.permission.UNINSTALL_SHORTCUT";
     field public static final String UPDATE_DEVICE_STATS = "android.permission.UPDATE_DEVICE_STATS";
     field public static final String UPDATE_PACKAGES_WITHOUT_USER_ACTION = "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION";
@@ -5305,6 +5305,10 @@ package android.app {
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
     method @NonNull public android.content.Intent createRequestAccessIntent(@NonNull String);
+    method public int getAccessRequestState(@NonNull String);
+    field public static final int ACCESS_REQUEST_STATE_DENIED = 1; // 0x1
+    field public static final int ACCESS_REQUEST_STATE_GRANTED = 0; // 0x0
+    field public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2; // 0x2
     field public static final String ACTION_MANAGE_AGENT_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_AGENT_APP_INTERACTION_ACCESS";
     field public static final String ACTION_MANAGE_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_APP_INTERACTION_ACCESS";
     field public static final String ACTION_MANAGE_TARGET_APP_INTERACTION_ACCESS = "android.app.action.MANAGE_TARGET_APP_INTERACTION_ACCESS";
@@ -8525,6 +8529,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_PROFILE_INTERACTION, conditional=true) public boolean addCrossProfileWidgetProvider(@Nullable android.content.ComponentName, String);
     method public int addOverrideApn(@NonNull android.content.ComponentName, @NonNull android.telephony.data.ApnSetting);
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_LOCK_TASK, conditional=true) public void addPersistentPreferredActivity(@Nullable android.content.ComponentName, android.content.IntentFilter, @NonNull android.content.ComponentName);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void addResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull java.util.concurrent.Executor, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
     method public void addUserRestriction(@Nullable android.content.ComponentName, String);
     method public void addUserRestrictionGlobally(@NonNull String);
     method public boolean bindDeviceAdminServiceAsUser(@NonNull android.content.ComponentName, @NonNull android.content.Intent, @NonNull android.content.ServiceConnection, @NonNull android.content.Context.BindServiceFlags, @NonNull android.os.UserHandle);
@@ -8701,6 +8706,7 @@ package android.app.admin {
     method @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@Nullable android.content.ComponentName, @NonNull String);
     method @FlaggedApi("android.security.enable_device_certificates") @RequiresPermission(value=android.Manifest.permission.MANAGE_DEVICE_POLICY_CERTIFICATES, conditional=true) public boolean removeKeyPair(@NonNull String, int);
     method public boolean removeOverrideApn(@NonNull android.content.ComponentName, int);
+    method @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public <T> void removeResolvedDeviceWidePolicyCallback(@NonNull android.app.admin.PolicyIdentifier<T>, @NonNull android.app.admin.ResolvedDeviceWidePolicyCallback<T>);
     method public boolean removeUser(@NonNull android.content.ComponentName, @NonNull android.os.UserHandle);
     method public boolean requestBugreport(@NonNull android.content.ComponentName);
     method @Deprecated public boolean resetPassword(String, int);
@@ -9212,6 +9218,10 @@ package android.app.admin {
     method @NonNull public android.app.admin.PreferentialNetworkServiceConfig.Builder setShouldBlockNonMatchingNetworks(boolean);
   }
 
+  @FlaggedApi("android.app.admin.flags.policy_streamlining_subscriptions") public interface ResolvedDeviceWidePolicyCallback<T> {
+    method public void onValueChanged(@NonNull android.app.admin.PolicyIdentifier<T>, @Nullable T, @Nullable T);
+  }
+
   public class SecurityLog {
     ctor public SecurityLog();
     field public static final int LEVEL_ERROR = 3; // 0x3
@@ -9392,6 +9402,9 @@ package android.app.admin.policy {
   }
 
   @FlaggedApi("android.app.admin.flags.physical_sim_policy") public class DeviceConnectivityManagement {
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> NETWORK_RESET;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_ALLOWED = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_network_reset") public static final int NETWORK_RESET_DISALLOWED = 2; // 0x2
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> PHYSICAL_SIM;
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.physical_sim_policy") public static final int PHYSICAL_SIM_DISALLOWED = 2; // 0x2
@@ -9456,9 +9469,7 @@ package android.app.appfunctions {
   }
 
   @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
-    method @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") @NonNull public android.content.Intent createRequestAccessIntent(@NonNull String);
     method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void executeAppFunction(@NonNull android.app.appfunctions.ExecuteAppFunctionRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.app.appfunctions.ExecuteAppFunctionResponse, android.app.appfunctions.AppFunctionException>);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public int getAccessRequestState(@NonNull String);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionActivityStates(@NonNull java.util.Set<android.app.appfunctions.AppFunctionActivityId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionActivityState>, Exception>);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void getAppFunctionStates(@NonNull java.util.List<android.app.appfunctions.AppFunctionName>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionState>, Exception>);
     method @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void isAppFunctionEnabled(@NonNull String, @NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Boolean, Exception>);
@@ -9466,15 +9477,8 @@ package android.app.appfunctions {
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public android.app.appfunctions.AppFunctionObservation observeAppFunctions(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionObserver);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunction(@NonNull String, @NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunction);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @NonNull public android.app.appfunctions.AppFunctionRegistration registerAppFunctions(@NonNull java.util.List<android.app.appfunctions.RegisterAppFunctionRequest>);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public void revokeSelfAccess(@NonNull String);
     method @FlaggedApi("android.app.appfunctions.flags.enable_dynamic_app_functions") @RequiresPermission(anyOf={android.Manifest.permission.EXECUTE_APP_FUNCTIONS, "android.permission.DISCOVER_APP_FUNCTIONS", "android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM"}, conditional=true) public void searchAppFunctions(@NonNull android.app.appfunctions.AppFunctionSearchSpec, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.app.appfunctions.AppFunctionMetadata>, Exception>);
     method public void setAppFunctionEnabled(@NonNull String, int, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<Void, Exception>);
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_REQUEST_STATE_DENIED = 1; // 0x1
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_REQUEST_STATE_GRANTED = 0; // 0x0
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2; // 0x2
-    field @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") public static final String ACTION_MANAGE_AGENT_APP_FUNCTION_ACCESS = "android.app.appfunctions.action.MANAGE_AGENT_APP_FUNCTION_ACCESS";
-    field @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") public static final String ACTION_MANAGE_APP_FUNCTION_ACCESS = "android.app.appfunctions.action.MANAGE_APP_FUNCTION_ACCESS";
-    field @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") public static final String ACTION_MANAGE_TARGET_APP_FUNCTION_ACCESS = "android.app.appfunctions.action.MANAGE_TARGET_APP_FUNCTION_ACCESS";
     field public static final int APP_FUNCTION_STATE_DEFAULT = 0; // 0x0
     field public static final int APP_FUNCTION_STATE_DISABLED = 2; // 0x2
     field public static final int APP_FUNCTION_STATE_ENABLED = 1; // 0x1
@@ -11101,8 +11105,10 @@ package android.companion {
     method @FlaggedApi("android.companion.association_extra_permission") @NonNull public java.util.Set<String> getExtraPermissions();
     method public int getId();
     method public int getSystemDataSyncFlags();
+    method @FlaggedApi("android.companion.trust_pairing") @Nullable public int[] getTrustTypes();
     method @FlaggedApi("android.companion.support_ai_agent") public boolean isRemoteAiAgentSupported();
     method public boolean isSelfManaged();
+    method @FlaggedApi("android.companion.trust_pairing") public boolean isTrusted();
     method public void writeToParcel(@NonNull android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.companion.AssociationInfo> CREATOR;
   }
@@ -11195,6 +11201,7 @@ package android.companion {
     method @FlaggedApi("android.companion.enable_data_sync") @RequiresPermission(value="android.permission.ACCESS_COMPANION_MESSAGE_PCC", conditional=true) public boolean isSystemDataTransportAttached(int);
     method @FlaggedApi("android.companion.enable_data_sync") public void notifyActionResult(int, @NonNull android.companion.ActionResult);
     method @FlaggedApi("android.companion.unpair_associated_device") @RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT) public boolean removeBond(int);
+    method @FlaggedApi("android.companion.trust_pairing") public void requestDeviceTrustPairing(int, @Nullable android.companion.OutOfBandPairingRequest, @Nullable int[], @NonNull java.util.concurrent.Executor, @NonNull android.companion.CompanionDeviceManager.TrustPairingCallback);
     method public void requestNotificationAccess(android.content.ComponentName);
     method @Deprecated @FlaggedApi("android.companion.association_verification") public void setDeviceId(int, @Nullable android.companion.DeviceId);
     method @RequiresPermission(android.Manifest.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE) public void startObservingDevicePresence(@NonNull android.companion.ObservingDevicePresenceRequest);
@@ -11214,6 +11221,14 @@ package android.companion {
     field public static final int RESULT_OK = -1; // 0xffffffff
     field public static final int RESULT_SECURITY_ERROR = 4; // 0x4
     field public static final int RESULT_USER_REJECTED = 1; // 0x1
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST = 5; // 0x5
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_CANCELED = 2; // 0x2
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG = 3; // 0x3
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_PIN_CODE_NOT_MATCHING = 4; // 0x4
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_TRANSPORT_NOT_ATTACHED = 1; // 0x1
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_PAIRING_UNKNOWN = 0; // 0x0
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_PROACTIVE_ASSISTANCE = 1; // 0x1
+    field @FlaggedApi("android.companion.trust_pairing") public static final int TRUST_TYPE_SCREEN_AUTOMATION = 0; // 0x0
   }
 
   public abstract static class CompanionDeviceManager.Callback {
@@ -11223,6 +11238,14 @@ package android.companion {
     method @Deprecated public void onDeviceFound(@NonNull android.content.IntentSender);
     method public void onFailure(int, @Nullable CharSequence);
     method public abstract void onFailure(@Nullable CharSequence);
+  }
+
+  @FlaggedApi("android.companion.trust_pairing") public abstract static class CompanionDeviceManager.TrustPairingCallback {
+    ctor public CompanionDeviceManager.TrustPairingCallback();
+    method public abstract void onDeviceTrusted(@NonNull android.companion.AssociationInfo);
+    method public abstract void onFailure(int);
+    method public abstract void onTrustPairingCanceledFromRemote(@NonNull android.companion.AssociationInfo, @NonNull android.content.IntentSender);
+    method public abstract void onTrustPairingPending(@NonNull android.content.IntentSender);
   }
 
   public abstract class CompanionDeviceService extends android.app.Service {
@@ -11236,6 +11259,10 @@ package android.companion {
     method @Deprecated @MainThread public void onDeviceDisappeared(@NonNull android.companion.AssociationInfo);
     method @Deprecated @MainThread public void onDeviceDisappeared(@NonNull String);
     method @MainThread public void onDevicePresenceEvent(@NonNull android.companion.DevicePresenceEvent);
+    method @FlaggedApi("android.companion.trust_pairing") @MainThread public void onDeviceTrusted(@NonNull android.companion.AssociationInfo);
+    method @FlaggedApi("android.companion.trust_pairing") @MainThread public void onTrustPairingCanceledFromRemote(@NonNull android.companion.AssociationInfo, @NonNull android.content.IntentSender);
+    method @FlaggedApi("android.companion.trust_pairing") @MainThread public void onTrustPairingFailure(@NonNull android.companion.AssociationInfo, int);
+    method @FlaggedApi("android.companion.trust_pairing") @MainThread public void onTrustPairingResponsePending(@NonNull android.companion.AssociationInfo, @NonNull android.content.IntentSender);
     field public static final String SERVICE_INTERFACE = "android.companion.CompanionDeviceService";
   }
 
@@ -11296,6 +11323,19 @@ package android.companion {
     method @NonNull public android.companion.ObservingDevicePresenceRequest build();
     method @NonNull public android.companion.ObservingDevicePresenceRequest.Builder setAssociationId(int);
     method @NonNull @RequiresPermission(allOf={android.Manifest.permission.REQUEST_OBSERVE_DEVICE_UUID_PRESENCE, android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN}) public android.companion.ObservingDevicePresenceRequest.Builder setUuid(@NonNull android.os.ParcelUuid);
+  }
+
+  @FlaggedApi("android.companion.trust_pairing") public final class OutOfBandPairingRequest implements android.os.Parcelable {
+    method public int describeContents();
+    method public boolean isBluetoothPairingRequested();
+    method public void writeToParcel(@NonNull android.os.Parcel, int);
+    field @NonNull public static final android.os.Parcelable.Creator<android.companion.OutOfBandPairingRequest> CREATOR;
+  }
+
+  @FlaggedApi("android.companion.trust_pairing") public static final class OutOfBandPairingRequest.Builder {
+    ctor public OutOfBandPairingRequest.Builder();
+    method @NonNull public android.companion.OutOfBandPairingRequest build();
+    method @NonNull public android.companion.OutOfBandPairingRequest.Builder setBluetooth(boolean);
   }
 
   public final class WifiDeviceFilter implements android.companion.DeviceFilter<android.net.wifi.ScanResult> {
@@ -21597,21 +21637,21 @@ package android.hardware.camera2 {
     method public void close();
     method protected void finalize();
     method public void flush();
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") @Nullable public android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener getOnActiveOutputSurfacesListener();
+    method @Nullable public android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener getOnActiveOutputSurfacesListener();
     method @NonNull public android.hardware.camera2.params.MultiResolutionStreamInfo getStreamInfoForImageReader(@NonNull android.media.ImageReader);
     method @NonNull public android.view.Surface getSurface();
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public void setOnActiveOutputSurfacesListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener);
+    method public void setOnActiveOutputSurfacesListener(@NonNull java.util.concurrent.Executor, @NonNull android.hardware.camera2.MultiResolutionImageReader.OnActiveOutputSurfacesListener);
     method public void setOnImageAvailableListener(@Nullable android.media.ImageReader.OnImageAvailableListener, @Nullable java.util.concurrent.Executor);
   }
 
-  @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public static final class MultiResolutionImageReader.Builder {
+  public static final class MultiResolutionImageReader.Builder {
     ctor public MultiResolutionImageReader.Builder(@NonNull java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo>, int, @IntRange(from=1) int);
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader build();
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader.Builder setConcurrentOutputsEnabled(boolean);
     method @NonNull public android.hardware.camera2.MultiResolutionImageReader.Builder setUsage(long);
   }
 
-  @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public static interface MultiResolutionImageReader.OnActiveOutputSurfacesListener {
+  public static interface MultiResolutionImageReader.OnActiveOutputSurfacesListener {
     method public void onActiveOutputSurfaces(@NonNull java.util.List<android.view.Surface>, long, long);
   }
 
@@ -21804,7 +21844,7 @@ package android.hardware.camera2.params {
     method @NonNull public java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo> getInputInfo(int);
     method @NonNull public int[] getOutputFormats();
     method @NonNull public java.util.Collection<android.hardware.camera2.params.MultiResolutionStreamInfo> getOutputInfo(int);
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public boolean isConcurrentReadersSupported(int);
+    method public boolean isConcurrentReadersSupported(int);
   }
 
   public class MultiResolutionStreamInfo {
@@ -21847,7 +21887,7 @@ package android.hardware.camera2.params {
     method public int getSurfaceGroupId();
     method @NonNull public java.util.List<android.view.Surface> getSurfaces();
     method public int getTimestampBase();
-    method @FlaggedApi("com.android.internal.camera.flags.output_configuration_get_usage") public long getUsage();
+    method public long getUsage();
     method public boolean isReadoutTimestampEnabled();
     method @FlaggedApi("com.android.internal.camera.flags.seamless_transitions") @NonNull public android.hardware.camera2.params.OutputConfiguration makeDeferredAndRemoveSurfaces();
     method public void removeSensorPixelModeUsed(int);
@@ -38804,6 +38844,7 @@ package android.provider {
     field public static final long AUTO_MISSED_EMERGENCY_CALL = 1L; // 0x1L
     field public static final long AUTO_MISSED_MAXIMUM_DIALING = 4L; // 0x4L
     field public static final long AUTO_MISSED_MAXIMUM_RINGING = 2L; // 0x2L
+    field @FlaggedApi("android.telecom.flags.unwanted_call_indication") public static final long AUTO_MISSED_UNWANTED = 8L; // 0x8L
     field public static final int BLOCKED_TYPE = 6; // 0x6
     field public static final String BLOCK_REASON = "block_reason";
     field public static final int BLOCK_REASON_BLOCKED_NUMBER = 3; // 0x3
@@ -38831,7 +38872,7 @@ package android.provider {
     field public static final String CONTENT_TYPE = "vnd.android.cursor.dir/calls";
     field public static final android.net.Uri CONTENT_URI;
     field public static final android.net.Uri CONTENT_URI_WITH_VOICEMAIL;
-    field @FlaggedApi("com.android.server.telecom.flags.filter_voip_call_logs") @NonNull public static final android.net.Uri CONTENT_URI_WITH_VOIP_CALLS;
+    field @NonNull public static final android.net.Uri CONTENT_URI_WITH_VOIP_CALLS;
     field @FlaggedApi("com.android.server.telecom.flags.integrated_call_logs") @NonNull public static final android.net.Uri CONTENT_VOIP_URI;
     field public static final String COUNTRY_ISO = "countryiso";
     field public static final String DATA_USAGE = "data_usage";
@@ -38851,7 +38892,7 @@ package android.provider {
     field @FlaggedApi("com.android.server.telecom.flags.hd_plus_call") public static final int FEATURES_VONR = 256; // 0x100
     field public static final int FEATURES_WIFI = 8; // 0x8
     field public static final String GEOCODED_LOCATION = "geocoded_location";
-    field @FlaggedApi("com.android.server.telecom.flags.filter_voip_call_logs") @NonNull public static final String INCLUDE_VOIP_CALLS_PARAM_KEY = "include_voip_calls";
+    field @NonNull public static final String INCLUDE_VOIP_CALLS_PARAM_KEY = "include_voip_calls";
     field public static final int INCOMING_TYPE = 1; // 0x1
     field @FlaggedApi("com.android.server.telecom.flags.business_call_composer") public static final String IS_BUSINESS_CALL = "is_business_call";
     field public static final String IS_READ = "is_read";
@@ -47614,6 +47655,7 @@ package android.telephony {
     field public static final int TIMED_OUT = 13; // 0xd
     field public static final int TOO_MANY_ONGOING_CALLS = 75; // 0x4b
     field public static final int UNOBTAINABLE_NUMBER = 25; // 0x19
+    field @FlaggedApi("com.android.internal.telephony.flags.unwanted_call_indication") public static final int UNWANTED = 83; // 0x53
     field public static final int VIDEO_CALL_NOT_ALLOWED_WHILE_TTY_ENABLED = 50; // 0x32
     field public static final int VOICEMAIL_NUMBER_MISSING = 40; // 0x28
     field public static final int WFC_SERVICE_NOT_AVAILABLE_IN_THIS_LOCATION = 79; // 0x4f
@@ -57610,7 +57652,7 @@ package android.view.accessibility {
     field public static final int CONTENT_CHANGE_TYPE_DRAG_STARTED = 128; // 0x80
     field public static final int CONTENT_CHANGE_TYPE_ENABLED = 4096; // 0x1000
     field public static final int CONTENT_CHANGE_TYPE_ERROR = 2048; // 0x800
-    field @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public static final int CONTENT_CHANGE_TYPE_EXPANDED = 16384; // 0x4000
+    field public static final int CONTENT_CHANGE_TYPE_EXPANDED = 16384; // 0x4000
     field public static final int CONTENT_CHANGE_TYPE_PANE_APPEARED = 16; // 0x10
     field public static final int CONTENT_CHANGE_TYPE_PANE_DISAPPEARED = 32; // 0x20
     field public static final int CONTENT_CHANGE_TYPE_PANE_TITLE = 8; // 0x8
@@ -57767,7 +57809,7 @@ package android.view.accessibility {
     method public CharSequence getContentDescription();
     method public int getDrawingOrder();
     method public CharSequence getError();
-    method @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public int getExpandedState();
+    method public int getExpandedState();
     method @Nullable public android.view.accessibility.AccessibilityNodeInfo.ExtraRenderingInfo getExtraRenderingInfo();
     method public android.os.Bundle getExtras();
     method public CharSequence getHintText();
@@ -57864,7 +57906,7 @@ package android.view.accessibility {
     method public void setEditable(boolean);
     method public void setEnabled(boolean);
     method public void setError(CharSequence);
-    method @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public void setExpandedState(int);
+    method public void setExpandedState(int);
     method @FlaggedApi("android.view.accessibility.a11y_extra_rendering_info_color_additions") public void setExtraRenderingInfo(@Nullable android.view.accessibility.AccessibilityNodeInfo.ExtraRenderingInfo);
     method @FlaggedApi("android.view.accessibility.a11y_is_required_api") public void setFieldRequired(boolean);
     method public void setFocusable(boolean);
@@ -57957,10 +57999,10 @@ package android.view.accessibility {
     field public static final int CHECKED_STATE_PARTIAL = 2; // 0x2
     field public static final int CHECKED_STATE_TRUE = 1; // 0x1
     field @NonNull public static final android.os.Parcelable.Creator<android.view.accessibility.AccessibilityNodeInfo> CREATOR;
-    field @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public static final int EXPANDED_STATE_COLLAPSED = 1; // 0x1
-    field @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public static final int EXPANDED_STATE_FULL = 3; // 0x3
-    field @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public static final int EXPANDED_STATE_PARTIAL = 2; // 0x2
-    field @FlaggedApi("android.view.accessibility.a11y_expansion_state_api") public static final int EXPANDED_STATE_UNDEFINED = 0; // 0x0
+    field public static final int EXPANDED_STATE_COLLAPSED = 1; // 0x1
+    field public static final int EXPANDED_STATE_FULL = 3; // 0x3
+    field public static final int EXPANDED_STATE_PARTIAL = 2; // 0x2
+    field public static final int EXPANDED_STATE_UNDEFINED = 0; // 0x0
     field public static final String EXTRA_DATA_RENDERING_INFO_KEY = "android.view.accessibility.extra.DATA_RENDERING_INFO_KEY";
     field @FlaggedApi("android.view.accessibility.a11y_layout_based_actions_api") public static final String EXTRA_DATA_REQUEST_LAYOUT_BASED_ACTIONS_KEY = "android.view.accessibility.extra.DATA_REQUEST_LAYOUT_BASED_ACTIONS_KEY";
     field public static final String EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH = "android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH";

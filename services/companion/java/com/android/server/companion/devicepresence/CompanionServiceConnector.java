@@ -32,6 +32,7 @@ import android.companion.ICompanionDeviceService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Trace;
@@ -139,6 +140,42 @@ public class CompanionServiceConnector extends ServiceConnector.Impl<ICompanionD
 
         post(companionService ->
                 companionService.onActionRequested(associationInfo, request));
+    }
+
+    /**
+     * Post the trust pairing responder pending confirmation to the service.
+     */
+    public void postOnTrustPairingResponsePending(
+            @NonNull AssociationInfo associationInfo, @NonNull IntentSender intentSender) {
+        run(companionService ->
+                companionService.onTrustPairingResponsePending(associationInfo, intentSender));
+    }
+
+    /**
+     * Post the trust pairing success confirmation to the service.
+     */
+    public void postOnDeviceTrusted(@NonNull AssociationInfo associationInfo) {
+        run(companionService ->
+                companionService.onDeviceTrusted(associationInfo));
+    }
+
+    /**
+     * Post the trust pairing cancellation from remote to the service.
+     */
+    public void postOnTrustPairingCanceledFromRemote(@NonNull AssociationInfo associationInfo,
+            @NonNull IntentSender cancelIntentSender) {
+        run(companionService ->
+                companionService.onTrustPairingCanceledFromRemote(associationInfo,
+                        cancelIntentSender));
+    }
+
+    /**
+     * Post the trust pairing failure to the service.
+     */
+    public void postOnTrustPairingFailure(@NonNull AssociationInfo associationInfo,
+            int errorCode) {
+        run(companionService ->
+                companionService.onTrustPairingFailure(associationInfo, errorCode));
     }
 
     /**

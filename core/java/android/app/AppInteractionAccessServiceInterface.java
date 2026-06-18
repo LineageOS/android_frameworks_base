@@ -19,7 +19,6 @@ package android.app;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.appfunctions.AppFunctionManager;
 import android.content.pm.SignedPackage;
 
 import java.util.List;
@@ -28,34 +27,34 @@ import java.util.Set;
 @Hide
 public interface AppInteractionAccessServiceInterface {
 
-    /** @see AppFunctionManager#getAppFunctionAccessRequestState(String, String)  */
-    @AppFunctionManager.AppInteractionAccessState
+    /** @see AppInteractionManager#getAccessRequestState(String, String)  */
+    @AppInteractionManager.AppInteractionAccessState
     int getAccessRequestState(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId);
 
-    /** @see AppFunctionManager#getAccessFlags(String, String)  */
-    @AppFunctionManager.AppInteractionAccessFlags
+    /** @see AppInteractionManager#getAccessFlags(String, String)  */
+    @AppInteractionManager.AppInteractionAccessFlags
     int getAccessFlags(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId);
 
-    /** @see AppFunctionManager#updateAccessFlags(String, String, int, int)  */
+    /** @see AppInteractionManager#updateAccessFlags(String, String, int, int)  */
     boolean updateAccessFlags(@NonNull String agentPackageName, int agentUserId,
             @NonNull String targetPackageName, int targetUserId,
-            @AppFunctionManager.AppInteractionAccessFlags int flagMask,
-            @AppFunctionManager.AppInteractionAccessFlags int flags)
+            @AppInteractionManager.AppInteractionAccessFlags int flagMask,
+            @AppInteractionManager.AppInteractionAccessFlags int flags)
             throws IllegalArgumentException;
 
-    /** @see AppFunctionManager#revokeSelfAccess(String) */
+    /** @see AppInteractionManager#revokeSelfAccess(String) */
     void revokeSelfAccess(@NonNull String targetPackageName);
 
     /** Set the agent allowlist */
     void setAgentAllowlist(@Nullable Set<SignedPackage> agentAllowlist);
 
-    /** @see AppFunctionManager#getValidAgents() */
+    /** @see AppInteractionManager#getValidAgents() */
     @NonNull
     List<String> getValidAgents(int userId);
 
-    /** @see AppFunctionManager#getValidTargets(String) () */
+    /** @see AppInteractionManager#getValidTargets(String) () */
     @NonNull
     List<String> getValidTargets(int userId);
 

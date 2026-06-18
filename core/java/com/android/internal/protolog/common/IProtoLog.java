@@ -36,17 +36,7 @@ public interface IProtoLog {
      */
     void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group, long messageHash,
             long paramsMask, @Nullable Object[] args);
-    /**
-     * Log a ProtoLog message with a Throwable.
-     * @param tr The throwable to log.
-     * @param logLevel Log level of the proto message.
-     * @param group The group this message belongs to.
-     * @param messageHash The hash of the message.
-     * @param paramsMask The parameters mask of the message.
-     * @param args The arguments of the message.
-     */
-    void log(@Nullable Throwable tr, @NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
-            long messageHash, long paramsMask, @Nullable Object[] args);
+
     /**
      * Log a ProtoLog message
      * @param logLevel Log level of the proto message.
@@ -56,16 +46,7 @@ public interface IProtoLog {
      */
     void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
             @NonNull String messageString, @NonNull Object... args);
-    /**
-     * Log a ProtoLog message with a Throwable.
-     * @param tr The throwable to log.
-     * @param logLevel Log level of the proto message.
-     * @param group The group this message belongs to.
-     * @param messageString The message string.
-     * @param args The arguments of the message.
-     */
-    void log(@Nullable Throwable tr, @NonNull LogLevel logLevel, @NonNull IProtoLogGroup group,
-            @NonNull String messageString, @NonNull Object... args);
+
     /**
      * Check if ProtoLog is tracing.
      * @return true iff a ProtoLog tracing session is active.

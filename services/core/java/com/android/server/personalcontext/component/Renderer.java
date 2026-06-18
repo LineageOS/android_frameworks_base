@@ -21,6 +21,7 @@ import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.service.personalcontext.RenderToken;
 import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.PublishedContextInsight;
 
 import androidx.annotation.NonNull;
 
@@ -66,6 +67,12 @@ public interface Renderer extends Component {
 
     /** Renders an insight. */
     void render(@NonNull ContextInsight insight, @NonNull ContextSurface contextSurface);
+
+    /** Renders an insight. Legacy. */
+    default void render(
+            @NonNull PublishedContextInsight insight, @NonNull RenderToken renderToken) {
+        throw new UnsupportedOperationException("Legacy render is not supported");
+    }
 
     /** Mints a RenderToken for this renderer. */
     default RenderToken mintRenderToken() {

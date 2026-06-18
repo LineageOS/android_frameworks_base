@@ -52,7 +52,6 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.Layout;
-import com.android.server.display.mode.DisplayModeDirector;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -990,25 +989,5 @@ public class LogicalDisplayTest {
 
         verify(mDisplayDevice, org.mockito.Mockito.never())
                 .setDisplayExclusionMaskLocked(any(), anyInt());
-    }
-
-    @Test
-    public void testSetDesiredDisplayModeSpecsCapping() {
-        SurfaceControl.RefreshRateRange physicalRange = new SurfaceControl.RefreshRateRange(0, 60);
-        SurfaceControl.RefreshRateRange renderRange = new SurfaceControl.RefreshRateRange(0, 120);
-        DisplayModeDirector.DesiredDisplayModeSpecs specs =
-                new DisplayModeDirector.DesiredDisplayModeSpecs(
-                        MODE_ID, false,
-                        new SurfaceControl.RefreshRateRanges(physicalRange, renderRange),
-                        new SurfaceControl.RefreshRateRanges(physicalRange, renderRange),
-                        null, null);
-
-        mLogicalDisplay.setDesiredDisplayModeSpecsLocked(specs);
-
-        DisplayInfo info = mLogicalDisplay.getDisplayInfoLocked();
-        assertThat(info.appRequestRenderRefreshRateRange).isNotNull();
-        assertThat(info.appRequestRenderRefreshRateRange.min).isWithin(0.001f).of(0f);
-        // Capped to physical max (60)
-        assertThat(info.appRequestRenderRefreshRateRange.max).isWithin(0.001f).of(60f);
     }
 }

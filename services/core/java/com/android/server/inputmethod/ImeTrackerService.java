@@ -414,7 +414,9 @@ public final class ImeTrackerService extends IImeTracker.Stub {
         mHandler.postDelayed(() -> onTimeout(id, entry), entry /* token */, mTimeoutMs);
     }
 
-    private static void log(@NonNull String messageString, @NonNull Object... args) {
+    @SuppressWarnings("ProtoLogNonConstantFormat")
+    @VisibleForTesting
+    void log(@NonNull String messageString, @NonNull Object... args) {
         if (android.tracing.Flags.imetrackerProtolog()) {
             ProtoLog.i(IME_TRACKER, messageString, args);
         } else {

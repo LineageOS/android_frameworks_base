@@ -2037,6 +2037,20 @@ class DesktopTasksControllerTest : ShellTestCase() {
     }
 
     @Test
+    fun launchIntent_nullPendingIntent_noTransitionStarted() {
+        setUpLandscapeDisplay()
+
+        controller.startLaunchIntentTransition(
+            pendingIntent = null,
+            options = Bundle.EMPTY,
+            displayId = DEFAULT_DISPLAY,
+        )
+
+        verifyStartLaunchTransition(never())
+        verify(transitions, never()).startTransition(anyInt(), any(), anyOrNull())
+    }
+
+    @Test
     fun launchIntent_taskInDesktopMode_onSecondaryDisplayNotInDesktopMode_transitionStarted() {
         setUpLandscapeDisplay()
         taskRepository.addDesk(SECOND_DISPLAY, deskId = 2) // Inactive desk.
@@ -13077,6 +13091,56 @@ class DesktopTasksControllerTest : ShellTestCase() {
         verify(desksOrganizer).deactivateDesk(any(), eq(deskId), anyBoolean())
         // Verify that we clean up the scrim
         verify(desktopScrimController).handleExitCleanUp(eq(displayId), anyBoolean(), any())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION,
+        Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX,
+    )
+    fun onDisplayLayoutChanging_flagEnabled_tracksTransition() {
+        val displayId = DEFAULT_DISPLAY
+        val newConfig = android.content.res.Configuration()
+        val oldDisplayLayout = mock(DisplayLayout::class.java)
+
+        val oldStableBounds = Rect(0, 0, 1000, 1000)
+        whenever(oldDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(oldStableBounds)
+            return@thenAnswer Unit
+        }
+        whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
+
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
+            .thenReturn(transition)
+
+        controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
+
+        verify(desktopScrimController).trackTransitionToUpdateScrim(transition)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_DISCONNECT_INTERACTION)
+    @DisableFlags(Flags.FLAG_DESKTOP_SCRIM_DISPLAY_LAYOUT_CHANGE_TRANSITION_BUGFIX)
+    fun onDisplayLayoutChanging_flagDisabled_doesNotTrackTransition() {
+        val displayId = DEFAULT_DISPLAY
+        val newConfig = android.content.res.Configuration()
+        val oldDisplayLayout = mock(DisplayLayout::class.java)
+
+        val oldStableBounds = Rect(0, 0, 1000, 1000)
+        whenever(oldDisplayLayout.getStableBounds(any())).thenAnswer { i ->
+            (i.arguments.first() as Rect).set(oldStableBounds)
+            return@thenAnswer Unit
+        }
+        whenever(oldDisplayLayout.densityDpi()).thenReturn(160)
+
+        val transition = Binder()
+        whenever(transitions.startTransition(eq(TRANSIT_CHANGE), any(), isNull()))
+            .thenReturn(transition)
+
+        controller.onDisplayLayoutChanging(displayId, newConfig, oldDisplayLayout)
+
+        verify(desktopScrimController, never()).trackTransitionToUpdateScrim(transition)
     }
 
     private companion object {

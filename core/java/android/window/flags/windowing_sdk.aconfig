@@ -94,14 +94,6 @@ flag {
 }
 
 flag {
-    namespace: "windowing_sdk"
-    name: "device_engagement_mode"
-    description: "Track and report device engagement modes, indicating the device's current interaction capabilities (e.g. audio-only)."
-    bug: "423990404"
-    is_exported: true
-}
-
-flag {
     name: "assist_display_id_public"
     namespace: "windowing_sdk"
     description: "Make the preferred display id extra for launching assistant public."

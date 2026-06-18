@@ -2765,9 +2765,6 @@ public class CameraDeviceImpl extends CameraDevice
         private void sendOnMultiResolutionOutputStarted(CaptureRequest request, long frameNumber,
                 long timestamp, long readoutTimestamp,
                 MultiResConcurrentReadersStartInfo[] multiResConcurrentReadersInfo) {
-            if (!Flags.multiResolutionConcurrentReaders()) {
-                return;
-            }
             // Iterate through all MultiResolutionImageReaders' concurrent start info, and send
             // callbacks.
             for (MultiResConcurrentReadersStartInfo info : multiResConcurrentReadersInfo) {

@@ -68,6 +68,11 @@ final class CompanionMessageServiceCatalog {
         mPackageManager = context.getPackageManager();
     }
 
+    /** Returns the set of message types that are permitted to be received by companion apps. */
+    Set<Integer> getPermittedMessageTypes() {
+        return PERMITTED_MESSAGE_TYPE_TO_PERMISSION.keySet();
+    }
+
     /**
      * Returns a set of {@link ComponentName}s for services that are registered to receive the
      * given {@code messageType}.

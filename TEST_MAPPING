@@ -41,7 +41,7 @@
       "name": "FrameworksUiServicesZenTests"
     },
     {
-      "name": "FrameworksInputMethodSystemServerTests_server_inputmethod"
+      "name": "FrameworksInputMethodSystemServerTests"
     },
     {
       "name": "ExtServicesUnitTests-tplus"

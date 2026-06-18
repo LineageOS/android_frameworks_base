@@ -18,11 +18,13 @@ package android.service.dreams;
 
 import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.text.TextUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.StringJoiner;
+import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Dream manager policy.
@@ -69,18 +71,26 @@ public record DreamPolicy(
     @Retention(RetentionPolicy.SOURCE)
     public @interface Restriction {}
 
+    /** Returns a string representation of given dream restrictions. */
+    @NonNull
     public static String restrictionToString(@Restriction int restrictions) {
+        return Arrays.toString(restrictionToStringArray(restrictions));
+    }
+
+    /** Returns a string array representing given dream restrictions. */
+    @NonNull
+    public static String[] restrictionToStringArray(@Restriction int restrictions) {
         if (restrictions == 0) {
-            return "none";
+            return new String[0];
         }
-        StringJoiner sj = new StringJoiner(",", "[", "]");
+        ArrayList<String> restrictionList = new ArrayList<>();
         if ((restrictions & RESTRICTION_AMBIENT_DISPLAY_NOT_SUPPRESSED) != 0) {
-            sj.add("ambient_display_not_suppressed");
+            restrictionList.add("ambient_display_not_suppressed");
         }
         if ((restrictions & RESTRICTION_DEVICE_KEPT_AWAKE) != 0) {
-            sj.add("device_kept_awake");
+            restrictionList.add("device_kept_awake");
         }
-        return sj.toString();
+        return restrictionList.toArray(new String[0]);
     }
 
     public DreamPolicy() {

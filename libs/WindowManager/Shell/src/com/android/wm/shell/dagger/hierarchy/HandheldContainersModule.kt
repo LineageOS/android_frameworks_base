@@ -21,17 +21,11 @@ import com.android.wm.shell.dagger.WMShellConcurrencyModule
 import com.android.wm.shell.dagger.WMShellCoroutinesModule
 import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.hierarchy.ContainerHierarchy
-import com.android.wm.shell.hierarchy.experimental.AlwaysOnTopMode
-import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
-import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
-import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.handheld.HandheldCapabilities
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
 import com.android.wm.shell.sysui.ShellInit
-import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 
@@ -46,84 +40,23 @@ import dagger.Provides
 )
 class HandheldContainersModule {
 
-    @WMSingleton
-    @Provides
-    fun provideAlwaysOnTopMode(
-        context: Context,
-        hierarchy: ContainerHierarchy,
-        hierarchyUpdateRequester: HierarchyUpdateRequester,
-        modeRequester: HandheldModeRequester,
-    ): AlwaysOnTopMode {
-        return AlwaysOnTopMode(context, hierarchy, hierarchyUpdateRequester, modeRequester)
-    }
-
-    @WMSingleton
-    @Provides
-    fun provideMultiContainerMode(
-        context: Context,
-        hierarchy: ContainerHierarchy,
-        hierarchyUpdateRequester: HierarchyUpdateRequester,
-        modeRequester: HandheldModeRequester,
-    ): MultiContainerMode {
-        return MultiContainerMode(context, hierarchy, hierarchyUpdateRequester, modeRequester)
-    }
-
-    @WMSingleton
-    @Provides
-    fun providePipMode(
-        context: Context,
-        hierarchy: ContainerHierarchy,
-        hierarchyUpdateRequester: HierarchyUpdateRequester,
-        modeRequester: HandheldModeRequester,
-    ): PipMode {
-        return PipMode(context, hierarchy, hierarchyUpdateRequester, modeRequester)
-    }
-
-    @WMSingleton
-    @Provides
-    fun provideSplitMode(
-        context: Context,
-        hierarchy: ContainerHierarchy,
-        hierarchyUpdateRequester: HierarchyUpdateRequester,
-        modeRequester: HandheldModeRequester,
-    ): SplitMode {
-        return SplitMode(context, hierarchy, hierarchyUpdateRequester, modeRequester)
-    }
-
-    @WMSingleton
-    @Provides
-    fun provideHandheldModeRequester(
-        alwaysOnTopModeLazy: Lazy<AlwaysOnTopMode>,
-        multiContainerModeLazy: Lazy<MultiContainerMode>,
-        splitModeLazy: Lazy<SplitMode>,
-        pipModeLazy: Lazy<PipMode>,
-    ): HandheldModeRequester {
-        return HandheldModeRequester(
-            alwaysOnTopModeLazy,
-            multiContainerModeLazy,
-            splitModeLazy,
-            pipModeLazy,
-        )
-    }
-
     // This provides the override FormFactorCapabilities in ContainerHierarchyModule
     @WMSingleton
     @Provides
     @DynamicOverride
     fun provideOverrideFormFactorCapabilities(
+        context: Context,
+        hierarchy: ContainerHierarchy,
+        hierarchyUpdateRequester: HierarchyUpdateRequester,
         hierarchyUpdater: HierarchyUpdater,
-        alwaysOnTopMode: AlwaysOnTopMode,
-        multiContainerMode: MultiContainerMode,
-        splitMode: SplitMode,
-        pipMode: PipMode,
         shellInit: ShellInit,
     ): FormFactorCapabilities {
+
         return HandheldCapabilities(
+            context,
+            hierarchy,
+            hierarchyUpdateRequester,
             hierarchyUpdater,
-            alwaysOnTopMode,
-            multiContainerMode,
-            splitMode,
-            pipMode,
             shellInit,
         )
     }

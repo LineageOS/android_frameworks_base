@@ -684,20 +684,31 @@ public class DesktopModeWindowDecorViewModel implements WindowDecorViewModel,
             SurfaceControl taskSurface,
             SurfaceControl.Transaction startT,
             SurfaceControl.Transaction finishT) {
-        final WindowDecorationWrapper decoration = mWindowDecorByTaskId.get(taskInfo.taskId);
+        final WindowDecorationWrapper existingDecor = mWindowDecorByTaskId.get(taskInfo.taskId);
         if (!shouldCreateWindowDecor(taskInfo)) {
             if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
-                    && decoration != null) {
+                    && existingDecor != null) {
                 destroyWindowDecoration(taskInfo);
             }
             return false;
         }
+
+        boolean createdDecoration = false;
         if (!DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue()
-                || decoration == null) {
+                || existingDecor == null) {
             createWindowDecoration(taskInfo, taskSurface, startT, finishT);
-            return true;
+            createdDecoration = true;
         }
-        return false;
+        if (Flags.enableRectMaximizedWindows()) {
+            final WindowDecorationWrapper decor = mWindowDecorByTaskId.get(taskInfo.taskId);
+            decor.commitTaskCornerRadius(
+                    startT,
+                    /* onlyCommitWhenChanged= */ false,
+                    /* displayId= */ null,
+                    /* taskBounds= */ null,
+                    /* cornerRadius= */ null);
+        }
+        return createdDecoration;
     }
 
     @Override

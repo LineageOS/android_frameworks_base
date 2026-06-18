@@ -32,6 +32,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn
+import com.android.internal.logging.InstanceId
 import com.android.internal.logging.UiEventLogger
 import com.android.media.flags.Flags
 import com.android.systemui.SysuiTestCase
@@ -47,7 +48,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
@@ -394,7 +397,10 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
         mediaOutputDialogDelegate.onCreate(dialog, Bundle())
 
         verify(uiEventLogger)
-            .log(MediaOutputDialogDelegate.MediaOutputEvent.MEDIA_OUTPUT_DIALOG_SHOW)
+            .log(
+                eq(MediaOutputDialogDelegate.MediaOutputEvent.MEDIA_OUTPUT_DIALOG_SHOW),
+                anyOrNull(),
+            )
     }
 
     @Test
@@ -477,6 +483,7 @@ class MediaOutputDialogDelegateTest : SysuiTestCase() {
             true,
             null,
             useSystemColors,
+            InstanceId.fakeInstanceId(0),
             mContext,
             broadcastSender,
             uiEventLogger,

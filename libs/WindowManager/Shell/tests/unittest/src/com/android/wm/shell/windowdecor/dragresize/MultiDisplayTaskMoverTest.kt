@@ -22,7 +22,6 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableResources
 import android.view.Display
@@ -32,7 +31,6 @@ import androidx.test.filters.SmallTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread
 import com.android.internal.jank.Cuj
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
@@ -225,7 +223,6 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testOnMoveUpdate_firstMoveWithBoundsRestoration_returnsWctAndRestoresBounds() =
         runOnUiThread {
             val prevBounds = Rect(100, 250, 200, 500)
@@ -293,7 +290,6 @@ class MultiDisplayTaskMoverTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testOnMoveUpdate_firstMoveWithBoundsRestoration_noSavedBounds_fallsBackToInitialBounds() =
         runOnUiThread {
             dragSession.shouldRestoreBoundsOnMove = true

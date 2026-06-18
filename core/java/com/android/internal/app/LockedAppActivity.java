@@ -20,9 +20,9 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityOptions;
-import android.app.KeyguardManager;
 import android.app.AppLockInternal;
 import android.app.AppLockInternal.PackageLockedStateListener;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
@@ -662,7 +662,6 @@ public final class LockedAppActivity extends Activity {
             return;
         }
 
-        // TODO(b/459376236): Handle coexistence with Identity Check.
         final BiometricPrompt.Builder biometricPromptBuilder = mInjector.getBiometricPromptBuilder(
                         this)
                 .setTitle(getString(R.string.biometric_dialog_default_title))
@@ -676,8 +675,8 @@ public final class LockedAppActivity extends Activity {
         final BiometricPrompt biometricPrompt = biometricPromptBuilder.build();
         mCancellationSignal = new CancellationSignal();
 
-        biometricPrompt.authenticate(mCancellationSignal, getMainExecutor(),
-                mAuthenticationCallback);
+        biometricPrompt.authenticateUser(mCancellationSignal, getMainExecutor(),
+                mAuthenticationCallback, mUserId);
         mIsAuthFlowActive = true;
     }
 

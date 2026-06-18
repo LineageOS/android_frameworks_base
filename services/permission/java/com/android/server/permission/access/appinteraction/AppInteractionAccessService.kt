@@ -20,11 +20,11 @@ package com.android.server.permission.access.appinteraction
 
 import android.Manifest
 import android.app.AppInteractionAccessServiceInterface
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_OTHER
+import android.app.AppInteractionManager.ACCESS_FLAG_MASK_USER
+import android.app.AppInteractionManager.ACCESS_FLAG_OTHER_DENIED
+import android.app.AppInteractionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
 import android.app.IOnAppInteractionAccessChangeListener
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_OTHER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_MASK_USER
-import android.app.appfunctions.AppFunctionManager.ACCESS_FLAG_OTHER_DENIED
-import android.app.appfunctions.AppFunctionManager.ACCESS_REQUEST_STATE_UNREQUESTABLE
 import android.content.pm.SignedPackage
 import android.os.Binder
 import android.os.Handler
@@ -33,7 +33,7 @@ import android.os.Message
 import android.os.RemoteCallbackList
 import android.os.RemoteException
 import android.os.UserHandle
-import android.permission.flags.Flags.appFunctionAccessServiceEnabled
+import android.permission.flags.Flags.appInteractionAccessControlEnabled
 import android.util.Slog
 import android.util.SparseArray
 import com.android.server.FgThread
@@ -54,7 +54,8 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     private val policy =
         service.getSchemePolicy(UidUri.SCHEME, AppInteractionAccessUri.SCHEME)
             as AppIdAppInteractionAccessPolicy
-    private val pregrants = AppInteractionAccessPregrant(this)
+    // TODO(b/522801985): re-enabled once pregrant policy is finalized
+    // private val pregrants = AppInteractionAccessPregrant(this)
 
     private val context = service.context
     private lateinit var packageManagerLocal: PackageManagerLocal
@@ -77,7 +78,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         targetPackageName: String,
         targetUserId: Int,
     ): Int {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return ACCESS_REQUEST_STATE_UNREQUESTABLE
         }
 
@@ -94,7 +95,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         if (agentPackageState.appId != UserHandle.getAppId(Binder.getCallingUid())) {
             permissionEnforcer.enforceCallingOrSelfAnyPermission(
                 methodName,
-                Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+                Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
             )
         }
         val targetPackageState =
@@ -119,7 +120,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         targetPackageName: String,
         targetUserId: Int,
     ): Int {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return 0
         }
 
@@ -131,7 +132,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
         val agentPackageState =
@@ -163,7 +164,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         flagMask: Int,
         flags: Int,
     ): Boolean {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return false
         }
 
@@ -175,7 +176,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
 
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
         val agentPackageState =
@@ -240,7 +241,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         enforceCallingOrSelfCrossUserPermission(methodName, userId)
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
 
         return service.getState { with(policy) { filterPackageNames(getAgents(userId), userId) } }
@@ -254,7 +255,7 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         enforceCallingOrSelfCrossUserPermission(methodName, targetUserId)
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
         return service.getState {
             with(policy) { filterPackageNames(getTargets(targetUserId), targetUserId) }
@@ -262,24 +263,25 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
     }
 
     override fun onUserStarting(userId: Int) {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return
         }
-        service.mutateState { with(pregrants) { applyIfNeeded(userId) } }
+        // TODO(b/522801985): re-enabled once pregrant policy is finalized
+        // service.mutateState { with(pregrants) { applyIfNeeded(userId) } }
     }
 
     override fun addOnAccessChangedListener(
         listener: IOnAppInteractionAccessChangeListener,
         userId: Int,
     ) {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return
         }
         val methodName = "addOnAccessChangedListener"
         enforceCallingOrSelfCrossUserPermission(methodName, userId)
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
         listeners.addListener(listener, userId)
     }
@@ -288,14 +290,14 @@ class AppInteractionAccessService(private val service: AccessCheckingService) :
         listener: IOnAppInteractionAccessChangeListener,
         userId: Int,
     ) {
-        if (!appFunctionAccessServiceEnabled()) {
+        if (!appInteractionAccessControlEnabled()) {
             return
         }
         val methodName = "removeOnAccessChangedListener"
         enforceCallingOrSelfCrossUserPermission(methodName, userId)
         permissionEnforcer.enforceCallingOrSelfAnyPermission(
             methodName,
-            Manifest.permission.MANAGE_APP_FUNCTION_ACCESS,
+            Manifest.permission.MANAGE_APP_INTERACTION_ACCESS,
         )
         listeners.removeListener(listener, userId)
     }

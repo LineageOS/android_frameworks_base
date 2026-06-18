@@ -158,6 +158,13 @@ flag {
 }
 
 flag {
+  name: "ime_switcher_menu_position"
+  namespace: "input_method"
+  description: "Feature flag for updates to position of IME switcher dialog based on use-case and user expectations."
+  bug: "522174847"
+}
+
+flag {
   name: "ime_switcher_menu_systemui_style_update"
   namespace: "input_method"
   description: "Update styling and layout of the IME Switcher Menu implemented in SystemUi"

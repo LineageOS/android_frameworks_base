@@ -1618,7 +1618,7 @@ class ActivityStarter {
         }
 
         mLastStartActivityResult = startActivityUnchecked(r, sourceRecord, voiceSession,
-                request.voiceInteractor, startFlags, checkedOptions,
+                request.voiceInteractor, startFlags, checkedOptions, suggestedLaunchDisplayArea,
                 inTask, inTaskFragment, balVerdict, intentGrants, realCallingUid,
                 transition, isIndependent, request.userAllowlistStatus, resolvedCallerInfo);
 
@@ -1787,7 +1787,7 @@ class ActivityStarter {
      */
     private int startActivityUnchecked(final ActivityRecord r, ActivityRecord sourceRecord,
             IVoiceInteractionSession voiceSession, IVoiceInteractor voiceInteractor,
-            int startFlags, ActivityOptions options, Task inTask,
+            int startFlags, ActivityOptions options, TaskDisplayArea tda, Task inTask,
             TaskFragment inTaskFragment,
             BalVerdict balVerdict,
             NeededUriGrants intentGrants, int realCallingUid, Transition transition,
@@ -1799,9 +1799,6 @@ class ActivityStarter {
         RemoteTransition remoteTransition = r.takeRemoteTransition();
         // Create a display snapshot as soon as possible.
         if (isIndependentLaunch && mRequest.freezeScreen) {
-            final TaskDisplayArea tda = mLaunchParams.hasPreferredTaskDisplayArea()
-                    ? mLaunchParams.mPreferredTaskDisplayArea
-                    : mRootWindowContainer.getDefaultTaskDisplayArea();
             final DisplayContent dc = mRootWindowContainer.getDisplayContentOrCreate(
                     tda.getDisplayId());
             if (dc != null) {
@@ -2367,9 +2364,7 @@ class ActivityStarter {
             Task targetTask) {
         mSupervisor.getLaunchParamsController().calculate(targetTask, r.info.windowLayout, r,
                 sourceRecord, mOptions, mRequest, PHASE_BOUNDS, mLaunchParams);
-        mPreferredTaskDisplayArea = mLaunchParams.hasPreferredTaskDisplayArea()
-                ? mLaunchParams.mPreferredTaskDisplayArea
-                : mRootWindowContainer.getDefaultTaskDisplayArea();
+        mPreferredTaskDisplayArea = getPreferredTaskDisplayAreaOrDefault();
         if (mLaunchParams.mNeedsSafeRegionBounds != null) {
             r.setNeedsSafeRegionBounds(mLaunchParams.mNeedsSafeRegionBounds);
         }
@@ -2380,6 +2375,10 @@ class ActivityStarter {
         final WindowLayout layout = startActivity != null ? startActivity.info.windowLayout : null;
         mSupervisor.getLaunchParamsController().calculate(task, layout, startActivity, source,
                 options, mRequest, PHASE_DISPLAY, mLaunchParams);
+        return getPreferredTaskDisplayAreaOrDefault();
+    }
+
+    private TaskDisplayArea getPreferredTaskDisplayAreaOrDefault() {
         return mLaunchParams.hasPreferredTaskDisplayArea()
                 ? mLaunchParams.mPreferredTaskDisplayArea
                 : mRootWindowContainer.getDefaultTaskDisplayArea();
@@ -3876,27 +3875,26 @@ class ActivityStarter {
             @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
             @Nullable String intentCreatorPackage, int callingUid, @Nullable String callingPackage,
             @Nullable SecurityException originalException) {
-        String msg = getIntentRedirectPreventedLogMessage(errorCode, intent, intentCreatorUid,
-                intentCreatorPackage, callingUid, callingPackage);
-        Slog.wtf(TAG, msg);
-        FrameworkStatsLog.write(INTENT_REDIRECT_BLOCKED, intentCreatorUid, callingUid, errorCode);
-        if (preventIntentRedirectShowToast()) {
-            UiThread.getHandler().post(
-                    () -> Toast.makeText(context,
-                            "Activity launch blocked. go/report-bug-intentRedir to report a bug",
-                            Toast.LENGTH_LONG).show());
-        }
-        if (CompatChanges.isChangeEnabled(
-                ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION, callingUid)) {
-            throw new SecurityException(msg, originalException);
-        }
+        handleIntentRedirect(context, errorCode, intent, intentCreatorUid,
+                intentCreatorPackage, callingUid, callingPackage, originalException,
+                true /* shouldThrow */);
     }
 
     static boolean logAndAbortForIntentRedirect(@NonNull Context context,
             @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
             @Nullable String intentCreatorPackage, int callingUid,
             @Nullable String callingPackage) {
-        String msg = getIntentRedirectPreventedLogMessage(errorCode, intent, intentCreatorUid,
+        return handleIntentRedirect(context, errorCode, intent, intentCreatorUid,
+                intentCreatorPackage, callingUid, callingPackage, null /* originalException */,
+                false /* shouldThrow */);
+    }
+
+    private static boolean handleIntentRedirect(@NonNull Context context,
+            @IntentRedirectErrorCode int errorCode, @NonNull Intent intent, int intentCreatorUid,
+            @Nullable String intentCreatorPackage, int callingUid,
+            @Nullable String callingPackage, @Nullable SecurityException originalException,
+            boolean shouldThrow) {
+        final String msg = getIntentRedirectPreventedLogMessage(errorCode, intent, intentCreatorUid,
                 intentCreatorPackage, callingUid, callingPackage);
         Slog.wtf(TAG, msg);
         FrameworkStatsLog.write(INTENT_REDIRECT_BLOCKED, intentCreatorUid, callingUid, errorCode);
@@ -3906,8 +3904,12 @@ class ActivityStarter {
                             "Activity launch blocked. go/report-bug-intentRedir to report a bug",
                             Toast.LENGTH_LONG).show());
         }
-        return CompatChanges.isChangeEnabled(
+        final boolean isChangeEnabled = CompatChanges.isChangeEnabled(
                 ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION, callingUid);
+        if (isChangeEnabled && shouldThrow) {
+            throw new SecurityException(msg, originalException);
+        }
+        return isChangeEnabled;
     }
 
     private static String getIntentRedirectPreventedLogMessage(

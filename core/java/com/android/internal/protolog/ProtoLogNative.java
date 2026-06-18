@@ -18,7 +18,6 @@ package com.android.internal.protolog;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.util.Log;
 
 import dalvik.annotation.optimization.FastNative;
@@ -68,25 +67,6 @@ public final class ProtoLogNative {
      */
     public static void log(@ProtoLogLevel int level, @NonNull String tag,
             @NonNull String message, @NonNull Object... args) {
-        log(null, level, tag, message, args);
-    }
-
-    /**
-     * Log a ProtoLog message.
-     *
-     * @param tr      The throwable.
-     * @param level   The log level.
-     * @param tag     The log tag.
-     * @param message The log message formatter string.
-     * @param args    The log message arguments.
-     */
-    public static void log(@Nullable Throwable tr, @ProtoLogLevel int level, @NonNull String tag,
-            @NonNull String message, @NonNull Object... args) {
-        String stacktrace = null;
-        if (tr != null) {
-            stacktrace = Log.getStackTraceString(tr);
-        }
-
         if (args.length > 32) {
             // The limit of 32 arguments comes from using a 64-bit long for the parameter mask,
             // a 2-bit type identifier for each argument (2 bits * 32 args = 64 bits).
@@ -148,7 +128,7 @@ public final class ProtoLogNative {
                 }
             }
 
-            log(stacktrace, level, tag, message, mask, args.length, primitiveArgs, stringArgs);
+            log(level, tag, message, mask, args.length, primitiveArgs, stringArgs);
         } finally {
             // We need to clear the string args to avoid memory leaks
             Object[] stringArgs = buffer.mStringArgs;
@@ -169,26 +149,6 @@ public final class ProtoLogNative {
      */
     public static void log(@ProtoLogLevel int level, @NonNull String tag, long messageHash,
             long paramsMask, @NonNull Object... args) {
-        log(null, level, tag, messageHash, paramsMask, args);
-    }
-
-    /**
-     * Log a ProtoLog message.
-     *
-     * @param tr          The throwable.
-     * @param level       The log level.
-     * @param tag         The log tag.
-     * @param messageHash The hash of the log message.
-     * @param paramsMask  The mask of the log message arguments.
-     * @param args        The log message arguments.
-     */
-    public static void log(@Nullable Throwable tr, @ProtoLogLevel int level, @NonNull String tag,
-            long messageHash, long paramsMask, @NonNull Object... args) {
-        String stacktrace = null;
-        if (tr != null) {
-            stacktrace = Log.getStackTraceString(tr);
-        }
-
         if (args.length > 32) {
             // The limit of 32 arguments comes from using a 64-bit long for the parameter mask,
             // a 2-bit type identifier for each argument (2 bits * 32 args = 64 bits).
@@ -228,8 +188,7 @@ public final class ProtoLogNative {
                 }
             }
 
-            log(stacktrace, level, tag, messageHash, paramsMask, args.length, primitiveArgs,
-                    stringArgs);
+            log(level, tag, messageHash, paramsMask, args.length, primitiveArgs, stringArgs);
         } finally {
             // We need to clear the string args to avoid memory leaks
             Object[] stringArgs = buffer.mStringArgs;
@@ -280,18 +239,16 @@ public final class ProtoLogNative {
      * The parameter types in args are defined by paramsMask.
      */
     @FastNative
-    private static native void log(@Nullable String stacktrace, int level, @NonNull String group,
-            @NonNull String message, long paramsMask, int argCount, long[] primitiveArgs,
-            Object[] stringArgs);
+    private static native void log(int level, @NonNull String group, @NonNull String message,
+            long paramsMask, int argCount, long[] primitiveArgs, Object[] stringArgs);
 
     /**
      * Native log implementation. This is what will be called from Java.
      * The parameter types in args are defined by paramsMask.
      */
     @FastNative
-    private static native void log(@Nullable String stacktrace, int level, @NonNull String group,
-            long messageHash, long paramsMask, int argCount, long[] primitiveArgs,
-            Object[] stringArgs);
+    private static native void log(int level, @NonNull String group, long messageHash,
+            long paramsMask, int argCount, long[] primitiveArgs, Object[] stringArgs);
 
     /**
      * Set whether logging calls on the current thread should route to the test datasource.

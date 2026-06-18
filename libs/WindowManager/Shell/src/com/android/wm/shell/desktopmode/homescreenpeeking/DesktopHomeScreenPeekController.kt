@@ -150,18 +150,26 @@ class DesktopHomeScreenPeekController(
     }
 
     /** Returns whether currently peeking the active desk on the provided display. */
-    fun isPeeking(displayId: Int) =
-        getActiveDeskId(displayId)?.let { activeDeskId ->
+    fun isPeeking(displayId: Int): Boolean {
+        if (!multiDisplayEnabled && displayId != DEFAULT_DISPLAY) {
+            return false
+        }
+        return getActiveDeskId(displayId)?.let { activeDeskId ->
             desktopHomeScreenPeekState.isPeeking(activeDeskId)
         } ?: false
+    }
 
     /** Returns whether a peek or unpeek is in progress on the provided display. */
-    private fun isPeekTransitionInProgress(displayId: Int) =
-        getActiveDeskId(displayId)?.let { activeDeskId ->
+    private fun isPeekTransitionInProgress(displayId: Int): Boolean {
+        if (!multiDisplayEnabled && displayId != DEFAULT_DISPLAY) {
+            return false
+        }
+        return getActiveDeskId(displayId)?.let { activeDeskId ->
             val state = desktopHomeScreenPeekState.getPeekState(activeDeskId)
             state == DesktopHomeScreenPeekState.PeekState.PEEK_REQUESTED ||
                 state == DesktopHomeScreenPeekState.PeekState.UNPEEK_REQUESTED
         } ?: false
+    }
 
     /**
      * Initiates the "Home Screen Peek" transition.
@@ -429,10 +437,21 @@ class DesktopHomeScreenPeekController(
         return Rect(taskBounds).apply { offsetTo(targetX, taskBounds.top) }
     }
 
-    /** Returns the collection of target display IDs for peeking. */
-    private fun getTargetDisplayIds(displayId: Int? = null): Collection<Int> =
-        displayController.takeIf { multiDisplayEnabled }?.getAllDisplaysByUniqueId()?.values
-            ?: listOf(displayId ?: DEFAULT_DISPLAY)
+    /**
+     * Returns the collection of target display IDs for peeking.
+     *
+     * @param displayId the display where the peek or unpeek action was requested. Defaults
+     *                  to DEFAULT_DISPLAY if not provided.
+     */
+    private fun getTargetDisplayIds(displayId: Int? = null): Collection<Int> {
+        val target = displayId ?: DEFAULT_DISPLAY
+        return when {
+            multiDisplayEnabled ->
+                displayController.getAllDisplaysByUniqueId()?.values ?: listOf(target)
+            target == DEFAULT_DISPLAY -> listOf(target)
+            else -> emptyList()
+        }
+    }
 
     /** Returns a list of the currently visible desktop tasks. */
     private fun getVisibleDesktopTasks(displayId: Int): List<ActivityManager.RunningTaskInfo> =

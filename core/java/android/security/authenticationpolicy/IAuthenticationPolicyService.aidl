@@ -77,5 +77,6 @@ interface IAuthenticationPolicyService {
     void createTestCrossDeviceAuthenticationRequest(
             in CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
             in DeviceId deviceId,
+            boolean shouldSendToRemote,
             in ICreateCrossDeviceAuthenticationCallback callback);
 }

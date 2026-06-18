@@ -876,6 +876,7 @@
     <protected-broadcast android:name="android.app.action.DYNAMIC_BUNDLE_MODIFIED" />
     <protected-broadcast android:name="android.app.action.BRIDGED_NOTIFICATION_PREFERENCES" />
     <protected-broadcast android:name="android.os.action.USER_ADMIN_STATUS_CHANGED" />
+    <protected-broadcast android:name="android.display.action.SCREEN_BRIGHTNESS_USER_CHANGE_ACTION" />
 
     <!-- ====================================================================== -->
     <!--                          RUNTIME PERMISSIONS                           -->
@@ -5216,11 +5217,9 @@
         to enter PiP when the user leaves the app.
         This permission should only be used for certain PiP
         <a href="{@docRoot}training/tv/get-started/multitasking#usage-types">usage types</a>.
-        @FlaggedApi(android.app.Flags.FLAG_ENABLE_TV_IMPLICIT_ENTER_PIP_RESTRICTION)
      -->
     <permission android:name="android.permission.TV_IMPLICIT_ENTER_PIP"
         android:protectionLevel="normal"
-        android:featureFlag="android.app.enable_tv_implicit_enter_pip_restriction"
         android:permissionFlags="allowedInPrivateComputeCore" />
 
     <!-- ================================== -->
@@ -6451,16 +6450,11 @@
     <!-- Must be required by {@link android.security.trusttoken.TrustTokenService}
          to ensure that only the system can bind to it.
          <p>Protection level: signature
-         @FlaggedApi(android.security.Flags.FLAG_TALISMAN_SERVICE_API)
          @SystemApi
          @hide -->
-    <permission
-        android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
-        android:protectionLevel="signature"
-        android:featureFlag="android.security.talisman_service_api" />
-    <uses-permission
-        android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
-        android:featureFlag="android.security.talisman_service_api" />
+    <permission android:name="android.permission.BIND_TRUST_TOKEN_SERVICE"
+                android:protectionLevel="signature" />
+    <uses-permission android:name="android.permission.BIND_TRUST_TOKEN_SERVICE" />
 
     <!-- @SystemApi Must be required by the RuntimePermissionPresenterService to ensure
          that only the system can bind to it.
@@ -10017,24 +10011,6 @@
                 android:protectionLevel="signature"
                 android:permissionFlags="allowedInPrivateComputeCore" />
 
-
-    <!-- @hide Allows internal applications to read and synchronize non-core flags.
-         Apps without this permission can only read a subset of flags specifically intended
-         for use in "core", (i.e. third party apps). Apps with this permission can define their
-         own flags, and federate those values with other system-level apps.
-         <p>Not for use by third-party applications.
-         <p>Protection level: signature
-    -->
-    <permission android:name="android.permission.SYNC_FLAGS"
-        android:protectionLevel="signature" />
-
-    <!-- @hide Allows internal applications to override flags in the FeatureFlags service.
-         <p>Not for use by third-party applications.
-         <p>Protection level: signature
-    -->
-    <permission android:name="android.permission.WRITE_FLAGS"
-        android:protectionLevel="signature" />
-
     <!-- @hide @SystemApi
          @FlaggedApi("android.app.get_binding_uid_importance")
          Allows to get the importance of an UID that has a service
@@ -10285,15 +10261,15 @@
         android:featureFlag="android.permission.flags.supervision_role_enabled" />
 
     <!-- @SystemApi
-        @FlaggedApi(android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED)
+        @FlaggedApi(android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED)
         This permission is required to set the access state flags on an agent, to access
-        AppFunctions of other apps.
+        app interactions of other apps.
         <p> Protection level: signature|installer
         @hide
     -->
-    <permission android:name="android.permission.MANAGE_APP_FUNCTION_ACCESS"
+    <permission android:name="android.permission.MANAGE_APP_INTERACTION_ACCESS"
         android:protectionLevel="signature|installer"
-        android:featureFlag="android.permission.flags.app_function_access_api_enabled"/>
+        android:featureFlag="android.permission.flags.app_interaction_access_control_enabled"/>
 
     <!-- @SystemApi
         @FlaggedApi(android.app.appfunctions.flags.Flags.FLAG_ENABLE_APP_INTERACTION_API)

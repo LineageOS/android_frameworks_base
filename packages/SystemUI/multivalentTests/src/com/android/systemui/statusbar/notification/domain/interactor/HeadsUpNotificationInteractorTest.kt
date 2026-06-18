@@ -16,26 +16,30 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.media.remedia.domain.model.MediaSessionModel
-import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
-import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
-import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.media.remedia.domain.model.fakeMediaSessionModel
 import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.data.repository.notificationsKeyguardViewStateRepository
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
+import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
+import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.testKosmos
@@ -44,6 +48,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -550,6 +555,65 @@ class HeadsUpNotificationInteractorTest : SysuiTestCase() {
             assertThat(state).isEqualTo(TopPinnedState.NothingPinned)
             assertThat(status!!.isPinned).isFalse()
         }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun testHunExpandables_areUpdated() {
+        kosmos.runTest {
+            val expandables by collectLastValue(underTest.hunExpandables)
+            assertThat(expandables).isEmpty()
+
+            val notifKey = "test"
+            val expandable = mock<Expandable>()
+
+            // WHEN an expandable is added
+            underTest.setHunExpandables(mapOf(notifKey to expandable))
+            // THEN the map is updated
+            assertThat(expandables).hasSize(1)
+            assertThat(expandables!![notifKey]).isEqualTo(expandable)
+
+            // WHEN an expandable is removed
+            underTest.setHunExpandables(mapOf())
+            // THEN the map is updated
+            assertThat(expandables).isEmpty()
+        }
+    }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun testVisibleHuns_areUpdated() {
+        kosmos.runTest {
+            val huns by collectLastValue(underTest.visibleHuns)
+            assertThat(huns).isEmpty()
+
+            val notifKey1 = "notif1"
+            val notifKey2 = "notif2"
+
+            // WHEN a visible HUN key is added
+            underTest.addVisibleHun(notifKey1)
+            // THEN the set is updated
+            assertThat(huns).hasSize(1)
+            assertThat(huns!!.contains(notifKey1)).isTrue()
+
+            // WHEN another visible HUN key is added
+            underTest.addVisibleHun(notifKey2)
+            // THEN the set is updated
+            assertThat(huns).hasSize(2)
+            assertThat(huns!!.contains(notifKey1)).isTrue()
+            assertThat(huns!!.contains(notifKey2)).isTrue()
+
+            // WHEN a visible HUN key is removed
+            underTest.removeVisibleHun(notifKey1)
+            // THEN the set is updated
+            assertThat(huns).hasSize(1)
+            assertThat(huns!!.contains(notifKey2)).isTrue()
+
+            // WHEN the last visible HUN key is removed
+            underTest.removeVisibleHun(notifKey2)
+            // THEN the set is empty
+            assertThat(huns).isEmpty()
+        }
+    }
 
     private fun fakeHeadsUpRowRepository(key: String, isPinned: Boolean = false) =
         FakeHeadsUpRowRepository(key = key, isPinned = isPinned)

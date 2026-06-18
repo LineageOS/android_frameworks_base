@@ -87,6 +87,7 @@
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
             android:elevation="4dp"
+            android:animateLayoutChanges="true"
             android:background="@drawable/shelf_action_chip_container_background"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintBottom_toTopOf="@id/guideline"
@@ -106,7 +107,6 @@
                     android:layout_height="wrap_content"
                     android:showDividers="middle"
                     android:divider="@drawable/shelf_action_chip_divider"
-                    android:animateLayoutChanges="true"
                     android:orientation="horizontal" />
             </HorizontalScrollView>
         </FrameLayout>

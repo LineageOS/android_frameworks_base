@@ -528,4 +528,18 @@ public final class RavenwoodEnvironment {
     public int getLogFlushMode() {
         return mLogFlushMode.get();
     }
+
+
+    private final BoolCache mSkipExpectedFailureStack = BoolCache.with(() ->
+            getBoolEnvVar("RAVENWOOD_SKIP_EXPECTED_FAILURE_STACK")
+    );
+
+    /**
+     * @return whether we want to skip the stack traces from expected failures
+     * (to shrink log size).
+     */
+    public boolean shouldSkipExpectedFailureStack() {
+        return mSkipExpectedFailureStack.get();
+    }
+
 }

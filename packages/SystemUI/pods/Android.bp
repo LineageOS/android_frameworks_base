@@ -68,6 +68,7 @@ filegroup {
         ":com.android.systemui.agenticon.ui_fixtureFiles",
         ":com.android.systemui.agenticon_fixtureFiles",
         ":com.android.systemui.brightness_fixtureFiles",
+        ":com.android.systemui.commandqueue_fixtureFiles",
         ":com.android.systemui.demomode_fixtureFiles",
         ":com.android.systemui.dump_fixtureFiles",
         ":com.android.systemui.graphics_fixtureFiles",

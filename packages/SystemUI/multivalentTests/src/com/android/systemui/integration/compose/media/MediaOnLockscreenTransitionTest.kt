@@ -36,8 +36,11 @@ import com.android.systemui.bouncer.ui.composable.bouncerOverlay
 import com.android.systemui.deviceentry.data.repository.deviceEntryRepository
 import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.integration.FoldBehavior
 import com.android.systemui.integration.SystemUiIntegrationTest
 import com.android.systemui.integration.compose.IntegrationTestBase
+import com.android.systemui.integration.simulateFold
+import com.android.systemui.integration.simulateUnfold
 import com.android.systemui.keyguard.ui.composable.lockscreenScene
 import com.android.systemui.keyguard.ui.lockscreen.elementproviders.keyguardStatusBarViewComponentFactory
 import com.android.systemui.kosmos.runCurrent
@@ -190,7 +193,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                 .onNode(hasContentDescription(EXPECTED_UMO_TITLE, substring = true))
                 .assertIsDisplayed()
 
-            simulateUnfold()
+            simulateUnfold(composeTestRule)
             composeTestRule.waitForIdle()
 
             // Verify that the UMO shows on two columns lockscreen.
@@ -233,7 +236,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                 )
                 .assertIsDisplayed()
 
-            simulateUnfold()
+            simulateUnfold(composeTestRule)
             composeTestRule.waitForIdle()
 
             // Verify that the UMO shows on split shade.
@@ -281,7 +284,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                 .assertIsDisplayed()
 
             // Triggers folding with swipe to continue behavior.
-            simulateFold(FoldBehavior.SWIPE_TO_CONTINUE)
+            simulateFold(composeTestRule, FoldBehavior.SWIPE_TO_CONTINUE)
             composeTestRule.waitForIdle()
 
             // Verify that folding with SWIPE_TO_CONTINUE transitions back to Lockscreen scene, and
@@ -339,7 +342,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
             deviceEntryRepository.deviceUnlockStatus.value =
                 DeviceUnlockStatus(isUnlocked = false, deviceUnlockSource = null)
             // Triggers folding with NEVER behavior (device goes to sleep and locks).
-            simulateFold(FoldBehavior.NEVER)
+            simulateFold(composeTestRule, FoldBehavior.NEVER)
             composeTestRule.waitForIdle()
 
             // Verify that folding with NEVER behavior transitions back to Lockscreen scene, and UMO
@@ -394,7 +397,7 @@ class MediaOnLockscreenTransitionTest : IntegrationTestBase() {
                 .assertIsDisplayed()
 
             // Triggers folding with swipe to continue behavior.
-            simulateFold(FoldBehavior.ALWAYS)
+            simulateFold(composeTestRule, FoldBehavior.ALWAYS)
             composeTestRule.waitForIdle()
 
             // Verify that folding with ALWAYS will stay in shade and UMO is visible.

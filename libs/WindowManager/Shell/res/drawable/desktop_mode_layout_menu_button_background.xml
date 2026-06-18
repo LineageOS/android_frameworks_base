@@ -14,10 +14,27 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License
 -->
-
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/desktop_mode_layout_menu_button_color_selector"/>
-    <corners
-        android:radius="@dimen/desktop_mode_layout_menu_buttons_radius"/>
-</shape>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/desktop_mode_layout_menu_button_color_selector"/>
+                    <corners android:radius="@dimen/desktop_mode_layout_menu_buttons_radius"/>
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <stroke android:width="2dp" android:color="@color/materialColorSecondary"/>
+                    <corners android:radius="@dimen/desktop_mode_layout_menu_buttons_radius"/>
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/desktop_mode_layout_menu_button_color_selector"/>
+            <corners android:radius="@dimen/desktop_mode_layout_menu_buttons_radius"/>
+        </shape>
+    </item>
+</selector>

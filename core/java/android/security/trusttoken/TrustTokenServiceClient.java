@@ -16,7 +16,6 @@
 
 package android.security.trusttoken;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.CancellationSignal;
@@ -24,12 +23,10 @@ import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.OutcomeReceiver;
 import android.os.RemoteException;
-import android.security.Flags;
 
 /**
  * The client to TrustTokenService. This is only for CTS.
  */
-@FlaggedApi(Flags.FLAG_TALISMAN_SERVICE_API)
 @TestApi
 public final class TrustTokenServiceClient {
     private final ITrustTokenService mService;

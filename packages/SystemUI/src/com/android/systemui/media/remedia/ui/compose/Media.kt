@@ -1630,7 +1630,7 @@ private fun ContentScope.AppIcon(
 ) {
     Element(key = Media.Elements.AppIcon, modifier = modifier) {
         Icon(
-            icon = viewModel.appIconModel.appIcon,
+            icon = viewModel.appIconModel.appIcon.rememberUnique(),
             tint =
                 if (viewModel.appIconModel.type == AppIconType.COLORIZED) tintColor
                 else Color.Unspecified,
@@ -1783,7 +1783,7 @@ private fun DeviceChip(
                     )
                 } else {
                     Icon(
-                        icon = viewModel.icon,
+                        icon = viewModel.icon.rememberUnique(),
                         tint = style.contentColor,
                         modifier = Modifier.size(16.dp),
                     )
@@ -1952,7 +1952,7 @@ private fun SecondaryActionContent(
 
     when (viewModel) {
         is MediaSecondaryActionViewModel.Action ->
-            when (viewModel.icon) {
+            when (val actionIcon = viewModel.icon.rememberUnique()) {
                 is Icon.Resource ->
                     PlatformIconButton(
                         onClick = onClick,
@@ -1965,7 +1965,7 @@ private fun SecondaryActionContent(
                                 .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
                         enabled = enabled,
                         colors = IconButtonDefaults.iconButtonColors(contentColor = iconColor),
-                        iconResource = viewModel.icon.resId,
+                        iconResource = actionIcon.resId,
                         contentDescription = viewModel.icon.contentDescription?.load(),
                     )
 
@@ -1981,7 +1981,7 @@ private fun SecondaryActionContent(
                                 .thenIf(!enabled) { Modifier.alpha(DISABLED_ALPHA) },
                         enabled = enabled,
                         colors = IconButtonDefaults.iconButtonColors(contentColor = iconColor),
-                        iconDrawable = viewModel.icon.drawable,
+                        iconDrawable = actionIcon.drawable,
                         contentDescription = viewModel.icon.contentDescription?.load(),
                     )
             }
@@ -2264,6 +2264,23 @@ fun <T> rememberLastNonNull(value: T?): T? {
     val ref = remember { Ref<T?>() }
     ref.value = value ?: ref.value
     return ref.value
+}
+
+/** Returns Icon with a unique drawable if Icon.Loaded, otherwise returns same Icon. */
+@Composable
+private fun Icon.rememberUnique(): Icon {
+    return remember(this) {
+        if (this is Icon.Loaded) {
+            val clonedDrawable = drawable.constantState?.newDrawable()?.mutate()
+            if (clonedDrawable != null) {
+                this.copy(drawable = clonedDrawable)
+            } else {
+                this
+            }
+        } else {
+            this
+        }
+    }
 }
 
 private data class DeviceChipStyle(

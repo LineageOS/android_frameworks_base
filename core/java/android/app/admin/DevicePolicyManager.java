@@ -63,6 +63,7 @@ import static android.app.admin.flags.Flags.FLAG_ENABLE_NULLABLE_ADMIN_COMPONENT
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_DEVICE_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_MULTI_USER_MANAGEMENT_USER_PROVISIONING;
 import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING;
+import static android.app.admin.flags.Flags.FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS;
 import static android.app.admin.flags.Flags.FLAG_REMOVE_MANAGED_PROFILE_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_SECONDARY_LOCKSCREEN_API_ENABLED;
 import static android.app.admin.flags.Flags.FLAG_SECURE_ADB_ROLE_BYPASSING;
@@ -102,7 +103,6 @@ import android.annotation.WorkerThread;
 import android.app.Activity;
 import android.app.IServiceConnection;
 import android.app.KeyguardManager;
-import android.app.admin.MultiuserDeviceProvisioningCompletion;
 import android.app.admin.SecurityLog.SecurityEvent;
 import android.app.admin.flags.Flags;
 import android.app.admin.metadata.PolicyTransportValueConvertor;
@@ -17915,7 +17915,7 @@ public class DevicePolicyManager {
             return mService.createAndProvisionManagedProfile(
                     provisioningParams, mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -17949,7 +17949,7 @@ public class DevicePolicyManager {
         try {
             return mService.createManagedProfile(provisioningParams, mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -18030,13 +18030,7 @@ public class DevicePolicyManager {
         }
     }
 
-    /**
-     * The localized error message to show to the end-user. If {@code null}, a generic error
-     * message will be shown.
-     */
-    private String getErrorMessage(ServiceSpecificException e) {
-        return null;
-    }
+
 
 
     /**
@@ -18068,7 +18062,7 @@ public class DevicePolicyManager {
             try {
                 mService.provisionFullyManagedDevice(provisioningParams, mContext.getPackageName());
             } catch (ServiceSpecificException e) {
-                throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+                throw new ProvisioningException(e, e.errorCode);
             } catch (RemoteException re) {
                 throw re.rethrowFromSystemServer();
             }
@@ -18133,7 +18127,7 @@ public class DevicePolicyManager {
             mService.provisionMultiuserManagedUser(provisioningParams.getTransportParams(),
                     mContext.getPackageName());
         } catch (ServiceSpecificException e) {
-            throw new ProvisioningException(e, e.errorCode, getErrorMessage(e));
+            throw new ProvisioningException(e, e.errorCode);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -19151,26 +19145,24 @@ public class DevicePolicyManager {
     }
 
     /**
-     * Returns the resolved value of the given per-user policy. The resolved value is the value
-     * that is currently being enforced on the device for the context user after conflict
-     * resolution has been performed between all the policies set by all admins at both the device
-     * and user scope.
+     * Returns the resolved value of the given per-user policy. The resolved value is the value that
+     * is currently being enforced on the device for the context user after conflict resolution has
+     * been performed between all the policies set by all admins at both the device and user scope.
      *
-     * <p> Use {@link #getPolicy} to get the value set by the caller, which may differ.
+     * <p>Use {@link #getPolicy} to get the value set by the caller, which may differ.
      *
-     * <p> Can only applied on a {@link #RESOURCE_PER_USER} policy.
+     * <p>Can only applied on a {@link #RESOURCE_PER_USER} policy.
      *
-     * <p> Returns null when the policy is not set and no default value is defined.
+     * <p>Returns null when the policy is not set and no default value is defined.
      *
      * @param id Which policy to retrieve.
      * @param <T> The type of the policy
      * @return The resolved value of the policy.
      * @throws IllegalArgumentException if the policy is not a per-user resource.
      * @throws SecurityException If the caller does not have sufficient permissions to get the
-     *      specified policy. Check the documentation of individual identifiers for more details.
-     *      The QUERY_ADMIN_POLICY permission can in most cases be used to replace the per-policy
-     *      permission, but the cros-user permission is still checked when querying a different
-     *      user.
+     *     specified policy. Check the documentation of individual identifiers for more details. The
+     *     QUERY_ADMIN_POLICY permission can in most cases be used to replace the per-policy
+     *     permission, but the cros-user permission is still checked when querying a different user.
      */
     @FlaggedApi(FLAG_POLICY_STREAMLINING)
     @UserHandleAware
@@ -19191,6 +19183,82 @@ public class DevicePolicyManager {
             return policyValueFromTransport(id, value);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private static final Object sPolicyValueCallbackHandlerLock = new Object();
+    private static PolicyValueCallbackHandler sPolicyValueCallbackHandler;
+
+    /**
+     * Resets the policy value callback handler for testing.
+     */
+    @Hide
+    @VisibleForTesting
+    public static void resetPolicyValueCallbackHandlerForTesting() {
+        synchronized (sPolicyValueCallbackHandlerLock) {
+            sPolicyValueCallbackHandler = null;
+        }
+    }
+
+    /**
+     * Subscribes to changes to the resolved value of the given policy.
+     *
+     * <p> The callback will be invoked when the resolved policy value changes. It will not
+     * be invoked with the initial value upon registration. Callers should use
+     * {@link #getResolvedDeviceWidePolicy} to retrieve the current value.
+     *
+     * <p> Can only applied on a {@link #RESOURCE_DEVICE_WIDE} policy. Since device-wide policies
+     * do not change per-user, the user is ignored.
+     *
+     * <p> If the same callback instance is registered multiple times (e.g., for different
+     * policies), the executor provided in each registration will be used for that policy's
+     * updates. Consequently, the callback may be invoked by different executors concurrently.
+     * Note that when registering a callback for the same policy identifier, only the executor
+     * from the first call is taken into account and future registrations are ignored.
+     *
+     * @param <T> The type of the policy.
+     * @param id The policy identifier to subscribe to.
+     * @param executor The executor to run the callback on.
+     * @param callback The callback to invoke when the resolved policy value changes.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS)
+    public <T> void addResolvedDeviceWidePolicyCallback(
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull ResolvedDeviceWidePolicyCallback<T> callback
+    ) {
+        throwIfParentInstance("addResolvedDeviceWidePolicyCallback");
+        if (mService != null) {
+            synchronized (sPolicyValueCallbackHandlerLock) {
+                if (sPolicyValueCallbackHandler == null) {
+                    sPolicyValueCallbackHandler =
+                            new PolicyValueCallbackHandler(mContext.getPackageName(), mService);
+                }
+            }
+            sPolicyValueCallbackHandler.addResolvedDeviceWidePolicyCallback(id, executor, callback);
+        }
+    }
+
+    /**
+     * Remove a callback for policy changes.
+     *
+     * @param id The policy identifier to remove the callback from.
+     * @param callback The callback to remove.
+     * @param <T> The type of the policy.
+     */
+    @FlaggedApi(FLAG_POLICY_STREAMLINING_SUBSCRIPTIONS)
+    public <T> void removeResolvedDeviceWidePolicyCallback(
+            @NonNull PolicyIdentifier<T> id,
+            @NonNull ResolvedDeviceWidePolicyCallback<T> callback
+    ) {
+        throwIfParentInstance("removeResolvedDeviceWidePolicyCallback");
+        if (mService != null) {
+            synchronized (sPolicyValueCallbackHandlerLock) {
+                if (sPolicyValueCallbackHandler != null) {
+                    sPolicyValueCallbackHandler.removeResolvedDeviceWidePolicyCallback(
+                            id, callback);
+                }
+            }
         }
     }
 }

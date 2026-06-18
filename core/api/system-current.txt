@@ -117,7 +117,7 @@ package android {
     field public static final String BIND_TRACE_REPORT_SERVICE = "android.permission.BIND_TRACE_REPORT_SERVICE";
     field public static final String BIND_TRANSLATION_SERVICE = "android.permission.BIND_TRANSLATION_SERVICE";
     field public static final String BIND_TRUST_AGENT = "android.permission.BIND_TRUST_AGENT";
-    field @FlaggedApi("android.security.talisman_service_api") public static final String BIND_TRUST_TOKEN_SERVICE = "android.permission.BIND_TRUST_TOKEN_SERVICE";
+    field public static final String BIND_TRUST_TOKEN_SERVICE = "android.permission.BIND_TRUST_TOKEN_SERVICE";
     field public static final String BIND_TV_REMOTE_SERVICE = "android.permission.BIND_TV_REMOTE_SERVICE";
     field public static final String BIND_VISUAL_QUERY_DETECTION_SERVICE = "android.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE";
     field public static final String BIND_WALLPAPER_EFFECTS_GENERATION_SERVICE = "android.permission.BIND_WALLPAPER_EFFECTS_GENERATION_SERVICE";
@@ -236,8 +236,8 @@ package android {
     field public static final String MANAGE_ACTIVITY_TASKS = "android.permission.MANAGE_ACTIVITY_TASKS";
     field public static final String MANAGE_ADVANCED_PROTECTION_MODE = "android.permission.MANAGE_ADVANCED_PROTECTION_MODE";
     field @FlaggedApi("android.aiseal.aiseal_host_apis") public static final String MANAGE_AISEAL_VIRTUAL_MACHINE = "android.permission.MANAGE_AISEAL_VIRTUAL_MACHINE";
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final String MANAGE_APP_FUNCTION_ACCESS = "android.permission.MANAGE_APP_FUNCTION_ACCESS";
     field public static final String MANAGE_APP_HIBERNATION = "android.permission.MANAGE_APP_HIBERNATION";
+    field @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static final String MANAGE_APP_INTERACTION_ACCESS = "android.permission.MANAGE_APP_INTERACTION_ACCESS";
     field public static final String MANAGE_APP_OPS_RESTRICTIONS = "android.permission.MANAGE_APP_OPS_RESTRICTIONS";
     field public static final String MANAGE_APP_PREDICTIONS = "android.permission.MANAGE_APP_PREDICTIONS";
     field public static final String MANAGE_APP_TOKENS = "android.permission.MANAGE_APP_TOKENS";
@@ -762,7 +762,22 @@ package android.app {
   }
 
   @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public final class AppInteractionManager {
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
+    method @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
+    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getValidAgents();
+    method @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public java.util.List<String> getValidTargets();
+    method @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.AppInteractionManager.OnAppInteractionAccessChangedListener);
+    method @RequiresPermission(android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
+    field public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
+    field public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
+    field public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
+    field public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
     field public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS = "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
+  }
+
+  @FlaggedApi("android.permission.flags.app_interaction_access_control_enabled") public static interface AppInteractionManager.OnAppInteractionAccessChangedListener {
+    method public void onAppInteractionAccessChanged(int);
   }
 
   public class AppOpsManager {
@@ -2000,31 +2015,6 @@ package android.app.ambientcontext {
     field public static final int STATUS_SERVICE_UNAVAILABLE = 3; // 0x3
     field public static final int STATUS_SUCCESS = 1; // 0x1
     field public static final int STATUS_UNKNOWN = 0; // 0x0
-  }
-
-}
-
-package android.app.appfunctions {
-
-  @FlaggedApi("android.app.appfunctions.flags.enable_app_function_manager") public final class AppFunctionManager {
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void addAccessChangedListener(@NonNull java.util.concurrent.Executor, @NonNull android.app.appfunctions.AppFunctionManager.OnAppFunctionAccessChangedListener);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public int getAccessFlags(@NonNull String, @NonNull String);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(value=android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, conditional=true) public int getAccessRequestState(@NonNull String, @NonNull String);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<String> getValidAgents();
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @NonNull @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public java.util.List<String> getValidTargets();
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(allOf={android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS, android.Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional=true) public void removeAccessChangedListener(@NonNull android.app.appfunctions.AppFunctionManager.OnAppFunctionAccessChangedListener);
-    method @FlaggedApi("android.permission.flags.app_function_access_api_enabled") @RequiresPermission(android.Manifest.permission.MANAGE_APP_FUNCTION_ACCESS) public void updateAccessFlags(@NonNull String, @NonNull String, int, int);
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_OTHER_DENIED = 32; // 0x20
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_OTHER_GRANTED = 16; // 0x10
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_PREGRANTED = 1; // 0x1
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_UPGRADE_GRANTED = 2; // 0x2
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_USER_DENIED = 8; // 0x8
-    field @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static final int ACCESS_FLAG_USER_GRANTED = 4; // 0x4
-    field @FlaggedApi("android.permission.flags.app_function_access_ui_enabled") public static final String ACTION_REQUEST_APP_FUNCTION_ACCESS = "android.app.appfunctions.action.REQUEST_APP_FUNCTION_ACCESS";
-  }
-
-  @FlaggedApi("android.permission.flags.app_function_access_api_enabled") public static interface AppFunctionManager.OnAppFunctionAccessChangedListener {
-    method public void onAppFunctionAccessChanged(int);
   }
 
 }
@@ -6271,8 +6261,8 @@ package android.hardware.camera2.extension {
 
   public class ExtensionOutputConfiguration {
     ctor public ExtensionOutputConfiguration(@NonNull java.util.List<android.hardware.camera2.extension.CameraOutputSurface>, int, @Nullable String, int);
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") @Nullable public android.hardware.camera2.MultiResolutionImageReader getMultiResolutionImageReader();
-    method @FlaggedApi("com.android.internal.camera.flags.multi_resolution_concurrent_readers") public void setMultiResolutionImageReader(@Nullable android.hardware.camera2.MultiResolutionImageReader);
+    method @Nullable public android.hardware.camera2.MultiResolutionImageReader getMultiResolutionImageReader();
+    method public void setMultiResolutionImageReader(@Nullable android.hardware.camera2.MultiResolutionImageReader);
   }
 
   public final class RequestProcessor {
@@ -14608,7 +14598,7 @@ package android.security.keystore.recovery {
 
 package android.security.trusttoken {
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenRequest implements android.os.Parcelable {
+  public final class TrustTokenRequest implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<byte[]> getAttestation();
     method @Nullable public byte[] getBatchHash();
@@ -14618,16 +14608,16 @@ package android.security.trusttoken {
     field @NonNull public static final android.os.Parcelable.Creator<android.security.trusttoken.TrustTokenRequest> CREATOR;
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public static final class TrustTokenRequest.Builder {
+  public static final class TrustTokenRequest.Builder {
     ctor public TrustTokenRequest.Builder();
     method @NonNull public android.security.trusttoken.TrustTokenRequest build();
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setAttestation(@NonNull java.util.List<byte[]>);
-    method @FlaggedApi("android.security.talisman_service_api") @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setBatchHash(@NonNull byte[]);
+    method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setBatchHash(@NonNull byte[]);
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setPublicKeys(@NonNull java.util.List<byte[]>);
     method @NonNull public android.security.trusttoken.TrustTokenRequest.Builder setSignature(@NonNull byte[]);
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenResponse implements android.os.Parcelable {
+  public final class TrustTokenResponse implements android.os.Parcelable {
     method public int describeContents();
     method @NonNull public java.util.List<byte[]> getEncodedTokens();
     method @NonNull public java.util.List<byte[]> getIntermediateCertificates();
@@ -14637,7 +14627,7 @@ package android.security.trusttoken {
     field @NonNull public static final android.os.Parcelable.Creator<android.security.trusttoken.TrustTokenResponse> CREATOR;
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public static final class TrustTokenResponse.Builder {
+  public static final class TrustTokenResponse.Builder {
     ctor public TrustTokenResponse.Builder();
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder addEncodedToken(@NonNull byte[]);
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder addIntermediateCertificate(@NonNull byte[]);
@@ -14646,14 +14636,14 @@ package android.security.trusttoken {
     method @NonNull public android.security.trusttoken.TrustTokenResponse.Builder setUpdateTime(@NonNull java.time.Instant);
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public abstract class TrustTokenService extends android.app.Service {
+  public abstract class TrustTokenService extends android.app.Service {
     ctor public TrustTokenService();
     method @Nullable public final android.os.IBinder onBind(@Nullable android.content.Intent);
     method public abstract void onRequestTrustTokens(@NonNull android.security.trusttoken.TrustTokenRequest, @NonNull android.os.CancellationSignal, @NonNull android.os.OutcomeReceiver<android.security.trusttoken.TrustTokenResponse, android.security.trusttoken.TrustTokenServiceException>);
     field public static final String SERVICE_INTERFACE = "android.security.trusttoken.TrustTokenService";
   }
 
-  @FlaggedApi("android.security.talisman_service_api") public final class TrustTokenServiceException extends Exception {
+  public final class TrustTokenServiceException extends Exception {
     ctor public TrustTokenServiceException(int, @NonNull String);
     method public int getErrorCode();
     field public static final int ERROR_CANCELLED = 4; // 0x4

@@ -28,7 +28,6 @@ import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -211,7 +210,6 @@ private class RevealedContentDragController(
     private val offsetAnimatable = Animatable(0f)
     private var lastTarget = 0f
     private var range = 0f..1f
-    private var shouldConsumePreScrolls by mutableStateOf(false)
     override var autoStopNestedDrags = false
 
     val offset: Float
@@ -219,15 +217,12 @@ private class RevealedContentDragController(
 
     suspend fun reset() {
         lastTarget = 0f
-        shouldConsumePreScrolls = false
         autoStopNestedDrags = false
         range = 0f..1f
         offsetAnimatable.animateTo(0f, animationSpec = tween())
     }
 
     fun shouldConsumePreScrolls(sign: Float): Boolean {
-        if (!shouldConsumePreScrolls) return false
-
         if (lastTarget > 0f && sign < 0f) {
             range = 0f..maxBound()
             return true
@@ -272,12 +267,8 @@ private class RevealedContentDragController(
                 lastTarget >= rangeMiddle -> range.endInclusive
                 else -> range.start
             }
-
-        shouldConsumePreScrolls = lastTarget != 0f
         val newTarget = lastTarget
-
         offsetAnimatable.animateTo(newTarget)
-
         return velocity
     }
 }

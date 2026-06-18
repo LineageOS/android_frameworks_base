@@ -36,6 +36,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.PermissionManuallyEnforced;
 import android.annotation.RequiresFeature;
+import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
@@ -205,6 +206,64 @@ public final class CompanionDeviceManager {
     public static final String REASON_CANCELED = "canceled";
 
     @Hide
+    @IntDef(prefix = {"TRUST_PAIRING_"}, value = {
+            TRUST_PAIRING_UNKNOWN,
+            TRUST_PAIRING_TRANSPORT_NOT_ATTACHED,
+            TRUST_PAIRING_CANCELED,
+            TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG,
+            TRUST_PAIRING_PIN_CODE_NOT_MATCHING,
+            TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface TrustPairingErrorCode {}
+
+    /** Unknown error for trust pairing. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_UNKNOWN = 0;
+
+    /** The transport was not attached for trust pairing. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_TRANSPORT_NOT_ATTACHED = 1;
+
+    /** The trust pairing dialog was cancelled by the user or implicitly. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_CANCELED = 2;
+
+    /** Failed to create or send pairing dialog for trust pairing. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_FAILED_TO_CREATE_PAIRING_DIALOG = 3;
+
+    /** The PIN code confirmed by the user did not match. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_PIN_CODE_NOT_MATCHING = 4;
+
+    /** The association does not exist. */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_PAIRING_ASSOCIATION_DOES_NOT_EXIST = 5;
+
+    @Hide
+    @IntDef(prefix = {"TRUST_TYPE_"}, value = {
+            TRUST_TYPE_SCREEN_AUTOMATION,
+            TRUST_TYPE_PROACTIVE_ASSISTANCE
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface TrustType {}
+
+    /**
+     * Trust type for screen automation. E.g. allowing agents to see and interact with the screen
+     * to help you complete tasks even if the screen is off.
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_TYPE_SCREEN_AUTOMATION = 0;
+
+    /**
+     * Trust type for proactive assistance. E.g. agents can use your app's screen content to provide
+     * proactive assistance.
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public static final int TRUST_TYPE_PROACTIVE_ASSISTANCE = 1;
+
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_CALL_METADATA,
             FLAG_TASK_CONTINUITY,
@@ -321,7 +380,8 @@ public final class CompanionDeviceManager {
             MESSAGE_REQUEST_CONTEXT_SYNC, MESSAGE_ONEWAY_TASK_CONTINUITY,
             MESSAGE_REQUEST_PERMISSION_RESTORE, MESSAGE_REQUEST_METADATA_UPDATE,
             MESSAGE_REQUEST_TRUSTED_DEVICE, MESSAGE_ONEWAY_TO_WEARABLE,
-            MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION})
+            MESSAGE_ONEWAY_INITIATE_CROSS_DEVICE_AUTHENTICATION,
+            MESSAGE_ONEWAY_TRUST_PAIRING})
     public @interface MessageType {}
 
 
@@ -417,6 +477,13 @@ public final class CompanionDeviceManager {
     @Hide
     @RequiresPermission(USE_COMPANION_TRANSPORTS)
     public static final int MESSAGE_ONEWAY_CROSS_DEVICE_SYNC = 0x43676883; // +CDS
+
+    /**
+     * Message header assigned to the trust pairing request.
+     */
+    @Hide
+    @RequiresPermission(USE_COMPANION_TRANSPORTS)
+    public static final int MESSAGE_ONEWAY_TRUST_PAIRING = 0x63847282; // ?TRP
 
     /**
      * Callback for applications to receive updates about and the outcome of
@@ -539,6 +606,50 @@ public final class CompanionDeviceManager {
          */
         public void onFailure(@ResultCode int errorCode, @Nullable CharSequence error) {}
     }
+
+    /**
+     * Callback for applications to receive updates about and the outcome of
+     * {@link requestDeviceTrustPairing()}
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public abstract static class TrustPairingCallback {
+
+        /**
+         * Invoked when a trust pairing confirmation is required. This can happen when the
+         * pairing was initiated by the local device.
+         * The application is expected to launch the provided {@code intentSender} to
+         * display the user confirmation dialog.
+         *
+         * @param intentSender an {@link IntentSender} which applications should use to launch
+         *                     the UI for the user to confirm the trust pairing.
+         */
+        public abstract void onTrustPairingPending(@NonNull IntentSender intentSender);
+
+        /**
+         * Invoked when the trust pairing is canceled by the remote device. The application is
+         * expected to launch the provided {@code cancelIntentSender} to cancel the trust
+         * pairing.
+         *
+         * @param associationInfo contains details of the association.
+         * @param cancelIntentSender an {@link IntentSender} which applications should launch
+         *                           in order to cancel the trust pairing dialog.
+         */
+        public abstract void onTrustPairingCanceledFromRemote(
+                @NonNull AssociationInfo associationInfo, @NonNull IntentSender cancelIntentSender);
+
+        /**
+         * Invoked when the device is trusted.
+         *
+         * @param associationInfo contains details of the newly-trusted association.
+         */
+        public abstract void onDeviceTrusted(@NonNull AssociationInfo associationInfo);
+
+        /**
+         * Invoked if the trust pairing could not be created.
+         */
+        public abstract void onFailure(@TrustPairingErrorCode int errorCode);
+    }
+
 
     private final ICompanionDeviceManager mService;
     private final Context mContext;
@@ -2003,6 +2114,52 @@ public final class CompanionDeviceManager {
     }
 
     /**
+     * Request the system to initiate a trusted pairing process for the given association. This
+     * process is required to enable certain features that demand a higher level of trust between
+     * the devices.
+     *
+     * <p>The outcome of the pairing process will be delivered via the provided
+     * {@link TrustPairingCallback}. The callback will first receive
+     * {@link TrustPairingCallback#onTrustPairingPending(IntentSender)} with an {@link IntentSender}
+     * to launch a user confirmation dialog. Upon user confirmation and successful pairing,
+     * {@link TrustPairingCallback#onDeviceTrusted(AssociationInfo)} will be invoked. If the
+     * process fails or is canceled, {@link TrustPairingCallback#onFailure(int)} or
+     * {@link TrustPairingCallback#onTrustPairingCanceledFromRemote(AssociationInfo, IntentSender)}
+     * will be called.</p>
+     *
+     * @param associationId the unique {@link AssociationInfo#getId ID} assigned to the
+     *                      Association recorded by CompanionDeviceManager
+     * @param requestOobPairing request for out-of-band pairing
+     * @param trustTypes list of trust types to be enabled that require trust pairing
+     * @param executor the executor to use for the callback
+     * @param callback the callback to be invoked for the pairing process
+     */
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    @UserHandleAware
+    public void requestDeviceTrustPairing(
+            int associationId,
+            @Nullable OutOfBandPairingRequest requestOobPairing,
+            @Nullable @TrustType int[] trustTypes,
+            @NonNull Executor executor,
+            @NonNull TrustPairingCallback callback) {
+        if (mService == null) {
+            Log.w(TAG, "CompanionDeviceManager service is not available.");
+            return;
+        }
+        Objects.requireNonNull(trustTypes, "Trust types cannot be null");
+        Objects.requireNonNull(executor, "Executor cannot be null");
+        Objects.requireNonNull(callback, "Callback cannot be null");
+
+        try {
+            mService.requestDeviceTrustPairing(
+                    associationId, requestOobPairing, trustTypes,
+                    new TrustPairingCallbackProxy(executor, callback));
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Associates given device with given app for the given user directly, without UI prompt.
      *
      * @param packageName package name of the companion app
@@ -2718,6 +2875,39 @@ public final class CompanionDeviceManager {
         }
     }
 
+    private static class TrustPairingCallbackProxy extends ITrustPairingCallback.Stub {
+        private final Executor mExecutor;
+        private final TrustPairingCallback mCallback;
+
+        TrustPairingCallbackProxy(@NonNull Executor executor,
+                @NonNull TrustPairingCallback callback) {
+            mExecutor = executor;
+            mCallback = callback;
+        }
+
+        @Override
+        public void onTrustPairingPending(IntentSender intentSender) {
+            mExecutor.execute(() -> mCallback.onTrustPairingPending(intentSender));
+        }
+
+        @Override
+        public void onTrustPairingCanceledFromRemote(AssociationInfo association,
+                IntentSender cancelIntentSender) {
+            mExecutor.execute(() -> mCallback.onTrustPairingCanceledFromRemote(association,
+                    cancelIntentSender));
+        }
+
+        @Override
+        public void onDeviceTrusted(AssociationInfo association) {
+            mExecutor.execute(() -> mCallback.onDeviceTrusted(association));
+        }
+
+        @Override
+        public void onFailure(@TrustPairingErrorCode int errorCode) {
+            mExecutor.execute(() -> mCallback.onFailure(errorCode));
+        }
+    }
+
     private static class OnAssociationsChangedListenerProxy
             extends IOnAssociationsChangedListener.Stub {
         private final Executor mExecutor;
@@ -2747,6 +2937,7 @@ public final class CompanionDeviceManager {
         }
 
         @Override
+        @RequiresNoPermission
         public void onTransportsChanged(@NonNull List<AssociationInfo> associations) {
             mExecutor.execute(() -> mListener.accept(associations));
         }
@@ -2781,6 +2972,7 @@ public final class CompanionDeviceManager {
         }
 
         @Override
+        @RequiresNoPermission
         public void onTransportEvent(int eventCode) {
             mExecutor.execute(() -> mListener.accept(eventCode));
         }

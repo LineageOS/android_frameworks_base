@@ -765,4 +765,93 @@ class DisplayTopologyCoordinatorTest {
         // called once in constructor)
         verify(newTopology).setDefaultPosition(DisplayTopology.POSITION_LEFT)
     }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyNull() {
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(null)
+
+        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay()).isNull()
+        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_restoredTopologyHasNoRoot() {
+        val restoredTopology = mock<DisplayTopology>()
+        whenever(restoredTopology.root).thenReturn(null)
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
+
+        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay()).isNull()
+        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
+    }
+
+    @Test
+    fun lookUpUniqueIdOfDefaultSecondaryDisplay_returnsRootUniqueId() {
+        // Populate mDisplayIdToUniqueIdMapping
+        coordinator.onDisplayAdded(displayInfos[1])
+        clearInvocations(mockTopologyCopy, mockTopologyStore)
+
+        val restoredTopology = mock<DisplayTopology>()
+        val rootNode = DisplayTopology.TreeNode(
+            /* displayId= */ 2,
+            /* logicalWidth= */ 100,
+            /* logicalHeight= */ 100,
+            /* logicalDensity= */ 100,
+            /* position= */ POSITION_RIGHT,
+            /* offset= */ 0f
+        )
+        whenever(restoredTopology.root).thenReturn(rootNode)
+        whenever(mockTopologyStore.restoreTopology(mockTopologyCopy)).thenReturn(restoredTopology)
+
+        assertThat(coordinator.lookUpUniqueIdOfDefaultSecondaryDisplay()).isEqualTo("uniqueId2")
+        verify(mockTopologyCopy).removeDisplay(Display.DEFAULT_DISPLAY)
+    }
+
+    @Test
+    fun reloadTopologies_topologyRestored() {
+        val restoredTopology = mock<DisplayTopology>()
+        whenever(restoredTopology.copy()).thenReturn(mockTopologyCopy)
+        whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(restoredTopology)
+
+        coordinator.reloadTopologies(10, /* isUserSwitching= */ false)
+
+        verify(mockTopologyStore).reloadTopologies(10)
+        verify(mockTopologyStore).restoreTopology(mockTopology)
+        verify(restoredTopology).setDefaultPosition(defaultPosition)
+        verify(restoredTopology).normalize()
+        verify(mockTopologyChangedCallback).invoke(
+            android.util.Pair(
+                mockTopologyCopy,
+                mockTopologyGraph
+            )
+        )
+        verify(mockTopologyStore, never()).saveTopology(any())
+        verify(mockTopologySavedCallback, never()).invoke()
+    }
+
+    @Test
+    fun reloadTopologies_topologyNotRestored_userSwitching() {
+        whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(null)
+        whenever(mockTopologyStore.saveTopology(mockTopology)).thenReturn(true)
+
+        coordinator.reloadTopologies(10, /* isUserSwitching= */ true)
+
+        verify(mockTopologyStore).reloadTopologies(10)
+        verify(mockTopologyStore).restoreTopology(mockTopology)
+        verify(mockTopologyChangedCallback, never()).invoke(any())
+        verify(mockTopologyStore).saveTopology(mockTopology)
+        verify(mockTopologySavedCallback).invoke()
+    }
+
+    @Test
+    fun reloadTopologies_topologyNotRestored_userNotSwitching() {
+        whenever(mockTopologyStore.restoreTopology(mockTopology)).thenReturn(null)
+
+        coordinator.reloadTopologies(10, /* isUserSwitching= */ false)
+
+        verify(mockTopologyStore).reloadTopologies(10)
+        verify(mockTopologyStore).restoreTopology(mockTopology)
+        verify(mockTopologyChangedCallback, never()).invoke(any())
+        verify(mockTopologyStore, never()).saveTopology(any())
+        verify(mockTopologySavedCallback, never()).invoke()
+    }
 }

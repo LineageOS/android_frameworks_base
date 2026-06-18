@@ -33,6 +33,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
@@ -54,7 +55,9 @@ class ExpandableTest : SysuiTestCase() {
     @Before
     fun setUp() {
         source1 = mock()
+        whenever(source1.priority).thenReturn(TransitionSource.Priority.LOW)
         source2 = mock()
+        whenever(source2.priority).thenReturn(TransitionSource.Priority.HIGH)
         expandable = Expandable.empty()
     }
 
@@ -275,5 +278,121 @@ class ExpandableTest : SysuiTestCase() {
             )
 
         assertThat(controller).isSameInstanceAs(mockController)
+    }
+
+    @Test
+    fun activityTransitionController_prioritizesSources() {
+        kosmos.runTest {
+            val launchCujType = 10
+            val cookie = mock<ActivityTransitionAnimator.TransitionCookie>()
+            val component = ComponentName("pkg", "cls")
+            val returnCujType = 20
+            val isEphemeral = false
+
+            // Low priority source only
+            expandable.addSource(source1)
+            expandable.activityTransitionController(
+                launchCujType,
+                cookie,
+                component,
+                returnCujType,
+                isEphemeral,
+            )
+            verify(source1)
+                .activityTransitionController(
+                    eq(launchCujType),
+                    eq(cookie),
+                    eq(component),
+                    eq(returnCujType),
+                    eq(isEphemeral),
+                )
+
+            // Low priority added first, high priority added next
+            Mockito.clearInvocations(source1, source2)
+            expandable.addSource(source2)
+            expandable.activityTransitionController(
+                launchCujType,
+                cookie,
+                component,
+                returnCujType,
+                isEphemeral,
+            )
+            verify(source2)
+                .activityTransitionController(
+                    eq(launchCujType),
+                    eq(cookie),
+                    eq(component),
+                    eq(returnCujType),
+                    eq(isEphemeral),
+                )
+
+            // High priority only
+            Mockito.clearInvocations(source1, source2)
+            expandable.removeSource(source1)
+            expandable.activityTransitionController(
+                launchCujType,
+                cookie,
+                component,
+                returnCujType,
+                isEphemeral,
+            )
+            verify(source2)
+                .activityTransitionController(
+                    eq(launchCujType),
+                    eq(cookie),
+                    eq(component),
+                    eq(returnCujType),
+                    eq(isEphemeral),
+                )
+
+            // High priority added first, low priority added next
+            Mockito.clearInvocations(source1, source2)
+            expandable.addSource(source1)
+            expandable.activityTransitionController(
+                launchCujType,
+                cookie,
+                component,
+                returnCujType,
+                isEphemeral,
+            )
+            verify(source2)
+                .activityTransitionController(
+                    eq(launchCujType),
+                    eq(cookie),
+                    eq(component),
+                    eq(returnCujType),
+                    eq(isEphemeral),
+                )
+        }
+    }
+
+    @Test
+    fun dialogTransitionController_prioritizesSources() {
+        kosmos.runTest {
+            val cujType = mock<DialogCuj>()
+
+            // Low priority source only
+            expandable.addSource(source1)
+            expandable.dialogTransitionController(cujType)
+            verify(source1).dialogTransitionController(cujType)
+
+            // Low priority added first, high priority added next
+            Mockito.clearInvocations(source1, source2)
+            expandable.addSource(source2)
+            expandable.dialogTransitionController(cujType)
+            verify(source2).dialogTransitionController(cujType)
+
+            // High priority only
+            Mockito.clearInvocations(source1, source2)
+            expandable.removeSource(source1)
+            expandable.dialogTransitionController(cujType)
+            verify(source2).dialogTransitionController(cujType)
+
+            // High priority added first, low priority added next
+            Mockito.clearInvocations(source1, source2)
+            expandable.addSource(source1)
+            expandable.dialogTransitionController(cujType)
+            verify(source2).dialogTransitionController(cujType)
+        }
     }
 }

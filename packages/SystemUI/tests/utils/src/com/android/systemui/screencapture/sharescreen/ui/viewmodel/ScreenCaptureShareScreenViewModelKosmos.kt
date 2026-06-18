@@ -23,6 +23,7 @@ import com.android.internal.logging.uiEventLoggerFake
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
+import com.android.systemui.screencapture.common.domain.interactor.screenCaptureAppContentInteractor
 import com.android.systemui.screencapture.common.ui.viewmodel.appContentsViewModelFactory
 import com.android.systemui.screencapture.common.ui.viewmodel.displaysViewModel
 import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
@@ -42,6 +43,7 @@ val Kosmos.screenCaptureShareScreenViewModelFactory by Fixture {
                 packageManager,
                 drawableLoaderViewModel,
                 shareScreenUiInteractor,
+                screenCaptureAppContentInteractor,
                 mock<MediaProjectionMetricsLogger>(),
                 thumbnailWidthPx,
                 thumbnailHeightPx,

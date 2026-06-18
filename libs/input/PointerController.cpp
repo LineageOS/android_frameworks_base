@@ -23,7 +23,6 @@
 #include <SkCanvas.h>
 #include <SkColor.h>
 #include <android-base/logging.h>
-#include <android-base/stringprintf.h>
 #include <android-base/thread_annotations.h>
 #include <ftl/enum.h>
 #include <gui/DisplayInfo.h>
@@ -349,11 +348,9 @@ const ui::Transform& PointerController::getTransformForDisplayLocked(
 std::string PointerController::dump() {
     std::string dump = INDENT "PointerController:\n";
     std::scoped_lock lock(getLock());
-    dump += StringPrintf(INDENT2 "Presentation: %s\n",
-                         ftl::enum_string(mLocked.presentation).c_str());
-    dump += StringPrintf(INDENT2 "Pointer Display ID: %s\n",
-                         mLocked.pointerDisplayId.toString().c_str());
-    dump += StringPrintf(INDENT2 "Viewports:\n");
+    dump += INDENT2 "Presentation: " + ftl::enum_string(mLocked.presentation) + "\n";
+    dump += INDENT2 "Pointer Display ID: " + mLocked.pointerDisplayId.toString() + "\n";
+    dump += INDENT2 "Viewports:\n";
     for (const auto& info : mLocked.mDisplayInfos) {
         info.dump(dump, INDENT3);
     }

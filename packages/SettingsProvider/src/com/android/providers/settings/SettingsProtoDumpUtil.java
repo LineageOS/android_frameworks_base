@@ -2466,6 +2466,9 @@ class SettingsProtoDumpUtil {
         dumpSetting(s, p,
                 Settings.Secure.IN_CALL_NOTIFICATION_ENABLED,
                 SecureSettingsProto.Notification.IN_CALL_NOTIFICATION_ENABLED);
+        dumpSetting(s, p,
+                Settings.Secure.NOTIFICATION_ICONS_STATUS,
+                SecureSettingsProto.Notification.NOTIFICATION_ICONS_STATUS);
         p.end(notificationToken);
 
         final long oneHandedToken = p.start(SecureSettingsProto.ONEHANDED);

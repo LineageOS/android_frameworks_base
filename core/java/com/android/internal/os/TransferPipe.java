@@ -43,7 +43,8 @@ public class TransferPipe implements Runnable, Closeable {
     static final String TAG = "TransferPipe";
     static final boolean DEBUG = false;
 
-    static final long DEFAULT_TIMEOUT = 5000;  // 5 seconds
+    static final long DEFAULT_TIMEOUT = 5_000;  // 5 seconds
+    static final int DEFAULT_BUFFER_SIZE = 1024;
 
     final Thread mThread;
     final ParcelFileDescriptor[] mFds;
@@ -54,6 +55,9 @@ public class TransferPipe implements Runnable, Closeable {
     boolean mComplete;
 
     String mBufferPrefix;
+
+    final int mBufferSize;
+    final long mTimeout;
 
     interface Caller {
         void go(IInterface iface, FileDescriptor fd, String prefix,
@@ -69,9 +73,16 @@ public class TransferPipe implements Runnable, Closeable {
     }
 
     protected TransferPipe(String bufferPrefix, String threadName) throws IOException {
+        this(bufferPrefix, threadName, DEFAULT_BUFFER_SIZE, DEFAULT_TIMEOUT);
+    }
+
+    protected TransferPipe(String bufferPrefix, String threadName, int bufferSize, long timeout)
+            throws IOException {
         mThread = new Thread(this, threadName);
         mFds = ParcelFileDescriptor.createPipe();
         mBufferPrefix = bufferPrefix;
+        mBufferSize = bufferSize;
+        mTimeout = timeout;
     }
 
     ParcelFileDescriptor getReadFd() {
@@ -175,7 +186,7 @@ public class TransferPipe implements Runnable, Closeable {
     }
 
     public void go(FileDescriptor out) throws IOException {
-        go(out, DEFAULT_TIMEOUT);
+        go(out, mTimeout);
     }
 
     public void go(FileDescriptor out, long timeout) throws IOException {
@@ -245,7 +256,7 @@ public class TransferPipe implements Runnable, Closeable {
 
     @Override
     public void run() {
-        final byte[] buffer = new byte[1024];
+        final byte[] buffer = new byte[mBufferSize];
         final FileInputStream fis;
         final OutputStream fos;
 

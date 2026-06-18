@@ -111,6 +111,19 @@ public class CompanionAppBinder {
     }
 
     /**
+     * Bind the companion app if it is not already bound.
+     */
+    public void bindCompanionAppIfNeeded(@UserIdInt int userId, @NonNull String packageName,
+            boolean isSelfManaged, CompanionServiceConnector.Listener listener) {
+        if (!isCompanionApplicationBound(userId, packageName)) {
+            bindCompanionApp(userId, packageName, isSelfManaged, listener);
+        } else {
+            Slog.i(TAG, "UserId=[" + userId + "], packageName=[" + packageName
+                    + "] is already bound.");
+        }
+    }
+
+    /**
      * CDM binds to the companion app.
      */
     public void bindCompanionApp(@UserIdInt int userId, @NonNull String packageName,

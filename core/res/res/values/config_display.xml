@@ -31,6 +31,8 @@
     <bool name="config_evenDimmerEnabled">false</bool>
     <!-- Jar file path to look for PluginProvider -->
     <string name="config_pluginsProviderJarPath"/>
+    <!-- Whether apps can request a refresh rate base mode change on external displays.  -->
+    <bool name="config_appExternalDisplayBaseModeRefreshRateVoteEnabled">true</bool>
     <!-- Controls whether the 'vote size' is disabled for the app resolution switching logic -->
     <bool name="config_appResolutionSwitchVoteDisabled">false</bool>
     <!-- Indicate available EM_VALUE options -->

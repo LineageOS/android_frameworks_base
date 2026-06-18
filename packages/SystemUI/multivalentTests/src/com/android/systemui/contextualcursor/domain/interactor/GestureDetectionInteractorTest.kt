@@ -214,6 +214,7 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     @Test
     fun isShakeGestureDetected_reportsCorrectPosition() =
         kosmos.runTest {
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
             underTest.addShakeGestureListener(mockListener)
             val x = 10f
             val y = 20f
@@ -356,12 +357,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // Reduce window size so pointsSimple cannot accumulate enough movement history.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_WINDOW_SIZE_MS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_WINDOW_SIZE_MS,
                 "20",
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.windowSizeMs).isEqualTo(20)
+            assertThat(repository.parameters.v2.level1.windowSizeMs).isEqualTo(20)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
@@ -375,12 +380,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // Set max turn angle cos to an unachievable value to prevent sharp turns.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MAX_TURN_COSINE,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MAX_TURN_COSINE,
                 "-1.1",
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.maxTurnCosine).isEqualTo(-1.1f)
+            assertThat(repository.parameters.v2.level1.maxTurnCosine).isEqualTo(-1.1f)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
@@ -394,12 +403,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // Change the required turn count such that the test data should no longer pass.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_TURN_COUNT,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_TURN_COUNT,
                 "6",
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.minTurnCount).isEqualTo(6)
+            assertThat(repository.parameters.v2.level1.minTurnCount).isEqualTo(6)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             // Verify that the test data doesn't pass with the new thresholds.
             simulateCursorMovement(pointsSimple)
@@ -415,12 +428,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // provides.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
                 "1000",
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.minPathLengthDip).isEqualTo(1000)
+            assertThat(repository.parameters.v2.level1.minPathLengthDip).isEqualTo(1000)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
@@ -439,12 +456,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             val threshold = pathLengthDip - 10
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PATH_LENGTH_DIP,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PATH_LENGTH_DIP,
                 threshold.toString(),
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.minPathLengthDip).isEqualTo(threshold)
+            assertThat(repository.parameters.v2.level1.minPathLengthDip).isEqualTo(threshold)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             // 1. Test with SOURCE_TOUCHPAD
             // Threshold = threshold. Path length >= threshold. Should trigger.
@@ -478,12 +499,16 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             // provides.
             deviceConfigProxy.setProperty(
                 DeviceConfig.NAMESPACE_SYSTEMUI,
-                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_2_MIN_PEAK_SPEED_DIPMS,
+                SystemUiDeviceConfigFlags.CONTEXTUAL_CURSOR_GESTURE_V2_LEVEL_1_MIN_PEAK_SPEED_DIPMS,
                 "50.0",
                 /* makeDefault= */ false,
             )
             fakeExecutor.runAllReady()
-            assertThat(repository.parameters.v2.level2.minPeakSpeedDipms).isEqualTo(50.0f)
+            assertThat(repository.parameters.v2.level1.minPeakSpeedDipms).isEqualTo(50.0f)
+
+            // Default sensitivity is level_1.
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level1)
 
             simulateCursorMovement(pointsSimple)
             verify(mockListener, never()).onShakeGestureDetected(any(), any(), any())
@@ -492,14 +517,14 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
     @Test
     fun sensitivitySetting_updatesCurrentLevelV2Parameters() =
         kosmos.runTest {
-            // Default speed is 2 (level 2)
-            assertThat(underTest.currentLevelV2Parameters())
-                .isEqualTo(repository.parameters.v2.level2)
-
-            // Set speed to 1
-            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 1)
+            // Default speed is 1 (level 1)
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level1)
+
+            // Set speed to 2
+            kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 2)
+            assertThat(underTest.currentLevelV2Parameters())
+                .isEqualTo(repository.parameters.v2.level2)
 
             // Set speed to 3
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 3)
@@ -511,13 +536,13 @@ class GestureDetectionInteractorTest : SysuiTestCase() {
             assertThat(underTest.currentLevelV2Parameters())
                 .isEqualTo(repository.parameters.v2.level0)
 
-            // Set speed to an invalid value, should default to level 2
+            // Set speed to an invalid value, should default to level 1
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, -1)
             assertThat(underTest.currentLevelV2Parameters())
-                .isEqualTo(repository.parameters.v2.level2)
+                .isEqualTo(repository.parameters.v2.level1)
             kosmos.fakeSecureSettingsRepository.setInt(Settings.Secure.CONTEXTUAL_CURSOR_SPEED, 4)
             assertThat(underTest.currentLevelV2Parameters())
-                .isEqualTo(repository.parameters.v2.level2)
+                .isEqualTo(repository.parameters.v2.level1)
         }
 
     private fun createDisplayWindowProperties(displayId: Int = Display.DEFAULT_DISPLAY) =

@@ -11161,7 +11161,7 @@ public class ActivityManagerService extends IActivityManager.Stub
 
     @Override
     public void addApplicationStartInfoCompleteListener(
-            IApplicationStartInfoCompleteListener listener,
+            IApplicationStartInfoCompleteListener listener, String packageName,
             @CannotBeSpecialUser @UserIdInt int userId) {
         enforceNotIsolatedCaller("setApplicationStartInfoCompleteListener");
 
@@ -11170,12 +11170,21 @@ public class ActivityManagerService extends IActivityManager.Stub
             throw new IllegalArgumentException("Unsupported userId");
         }
 
+        Preconditions.checkStringNotEmpty(packageName, "packageName cannot be empty");
+
         final int callingUid = Binder.getCallingUid();
         mUserController.handleIncomingUser(Binder.getCallingPid(), callingUid, userId, true,
                 ALLOW_NON_FULL, "addApplicationStartInfoCompleteListener", null);
 
-        mProcessList.getAppStartInfoTracker().addStartInfoCompleteListener(listener,
-                UserHandle.getUid(userId, UserHandle.getAppId(callingUid)));
+        // Make sure calling uid has permission to access the package's data.
+        final int uid = enforceDumpPermissionForPackage(packageName, userId, callingUid,
+                "addApplicationStartInfoCompleteListener");
+        if (uid == INVALID_UID) {
+            return;
+        }
+
+        mProcessList.getAppStartInfoTracker().addStartInfoCompleteListener(
+                listener, uid, packageName);
     }
 
 
@@ -17379,7 +17388,13 @@ public class ActivityManagerService extends IActivityManager.Stub
                         proto.end(token);
                         continue;
                     }
-                    ByteTransferPipe tp = new ByteTransferPipe();
+                    // 64KB buffer size matches the default Linux pipe capacity.
+                    final int bufferSize = 64 * 1024;
+                    // 30 seconds provides a generous safety margin for heavy diagnostic bitmap
+                    // dumps (which, according to real data can take ~20s during stress tests)
+                    // while preventing permanent binder threads hang.
+                    final int timeoutMillis = 30_000;
+                    ByteTransferPipe tp = new ByteTransferPipe(null, bufferSize, timeoutMillis);
                     try {
                         thread.dumpBitmapsProto(tp.getWriteFd(), dumpFormat);
                         proto.write(BitmapDumpProto.APP_BITMAPS, tp.get());

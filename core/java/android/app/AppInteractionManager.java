@@ -16,17 +16,32 @@
 
 package android.app;
 
+import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
+import static android.Manifest.permission.MANAGE_APP_INTERACTION_ACCESS;
 import static android.permission.flags.Flags.FLAG_APP_INTERACTION_ACCESS_CONTROL_ENABLED;
 
+import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
+import android.annotation.TestApi;
+import android.annotation.UserHandleAware;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Binder;
 import android.os.RemoteException;
+import android.util.ArrayMap;
+
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.util.List;
+import java.util.concurrent.Executor;
 
 /**
  * Provides access to App Interaction access control APIs.
@@ -87,16 +102,140 @@ public final class AppInteractionManager {
     public static final String ACTION_REQUEST_APP_INTERACTION_ACCESS =
             "android.app.action.REQUEST_APP_INTERACTION_ACCESS";
 
+    /**
+     * App Interaction access request state indicating that the access has been granted for a
+     * particular agent and target
+     */
+    public static final int ACCESS_REQUEST_STATE_GRANTED = 0;
+
+    /**
+     * App Interaction access request state indicating that the access has been denied for a
+     * particular agent and target
+     */
+    public static final int ACCESS_REQUEST_STATE_DENIED = 1;
+
+    /**
+     * App Interaction access request state indicating that the access is not able to be granted for
+     * a particular agent and target, due to the agent not being granted the {@link
+     * Manifest.permission#EXECUTE_APP_FUNCTIONS} permission, or the target not having an
+     * {@link android.app.appfunctions.AppFunctionService}, or the agent not being in the device
+     * allowlist, or one or both apps not being installed.
+     */
+    public static final int ACCESS_REQUEST_STATE_UNREQUESTABLE = 2;
+
+    @Hide
+    @IntDef(
+            prefix = {"ACCESS_REQUEST_STATE_"},
+            value = {
+                ACCESS_REQUEST_STATE_DENIED,
+                ACCESS_REQUEST_STATE_GRANTED,
+                ACCESS_REQUEST_STATE_UNREQUESTABLE
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface AppInteractionAccessState {}
+
+    /**
+     * A flag indicating the app interaction access state has been pregranted by the system
+     */
+    // TODO(b/522801985): re-enabled once pregrant policy is finalized
+    @TestApi
+    public static final int ACCESS_FLAG_PREGRANTED = 1;
+
+    /**
+     * A flag indicating the app interaction access state has been granted as part of a system
+     * upgrade
+     */
+    // TODO(b/522802210): re-enable once upgrade strategy finalized
+    @TestApi
+    public static final int ACCESS_FLAG_UPGRADE_GRANTED = 1 << 1;
+
+    /**
+     * A flag indicating the user granted the app interaction access state through UI
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_USER_GRANTED = 1 << 2;
+
+    /**
+     * A flag indicating the app interaction access state has been denied by the user. If set,
+     * overrides the {@link #ACCESS_FLAG_PREGRANTED} flag.
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_USER_DENIED = 1 << 3;
+
+    /**
+     * A flag indicating the app interaction access is granted through a mechanism not tied to any
+     * other flag (e.g. ADB)
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_OTHER_GRANTED = 1 << 4;
+
+    /**
+     * A flag indicating the app interaction access state has been denied by some other mechanism
+     * not covered by another flag (e.g. ADB, self revoke)
+     */
+    @SystemApi
+    public static final int ACCESS_FLAG_OTHER_DENIED = 1 << 5;
+
+    /**
+     * All USER flags
+     */
+    @TestApi
+    public static final int ACCESS_FLAG_MASK_USER =
+            ACCESS_FLAG_USER_GRANTED | ACCESS_FLAG_USER_DENIED;
+
+    /**
+     * All OTHER flags
+     */
+    @TestApi
+    public static final int ACCESS_FLAG_MASK_OTHER =
+            ACCESS_FLAG_OTHER_GRANTED | ACCESS_FLAG_OTHER_DENIED;
+
+    /**
+     * All access flags
+     */
+    @SuppressLint("OverlappingConstants")
+    @TestApi
+    public static final int ACCESS_FLAG_MASK_ALL =
+            ACCESS_FLAG_PREGRANTED
+                    | ACCESS_FLAG_UPGRADE_GRANTED
+                    | ACCESS_FLAG_OTHER_GRANTED
+                    | ACCESS_FLAG_OTHER_DENIED
+                    | ACCESS_FLAG_USER_GRANTED
+                    | ACCESS_FLAG_USER_DENIED;
+
+    @Hide
+    @IntDef(
+            prefix = {"ACCESS_FLAG_"},
+            flag = true,
+            value = {
+                ACCESS_FLAG_PREGRANTED,
+                ACCESS_FLAG_UPGRADE_GRANTED,
+                ACCESS_FLAG_OTHER_GRANTED,
+                ACCESS_FLAG_OTHER_DENIED,
+                ACCESS_FLAG_USER_GRANTED,
+                ACCESS_FLAG_USER_DENIED
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface AppInteractionAccessFlags {}
+
     private final IAppInteractionManager mService;
+    private final Context mContext;
+
+    private final ArrayMap<
+                    OnAppInteractionAccessChangedListener,
+                    OnAppInteractionAccessChangeListenerDelegate>
+            mListeners = new ArrayMap<>();
 
     /**
      * Creates an instance.
      *
      * @param service An interface to the backing service.
+     * @param context A {@link Context}.
      */
     @Hide
-    public AppInteractionManager(IAppInteractionManager service) {
+    public AppInteractionManager(IAppInteractionManager service, Context context) {
         mService = service;
+        mContext = context;
     }
 
     /**
@@ -115,6 +254,254 @@ public final class AppInteractionManager {
             return mService.createRequestAccessIntent(targetPackageName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks whether the given agent has access to app functions of the given target app, or if the
+     * access is not {@link #getAccessRequestState(String) valid}. Requires the {@link
+     * Manifest.permission#MANAGE_APP_INTERACTION_ACCESS} permission if the
+     * {@code agentPackageName} is not the calling app.
+     *
+     * @param agentPackageName The package name of the agent
+     * @param targetPackageName The package name of the target
+     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
+     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
+     */
+    @SystemApi
+    @RequiresPermission(value = MANAGE_APP_INTERACTION_ACCESS, conditional = true)
+    @AppInteractionAccessState
+    public int getAccessRequestState(
+            @NonNull String agentPackageName, @NonNull String targetPackageName) {
+        try {
+            return mService.getAccessRequestState(
+                    agentPackageName,
+                    mContext.getUserId(),
+                    targetPackageName,
+                    mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks whether the calling app has access to app interactions of the given target app or
+     * if the access is invalid (not able to be requested). An access is valid if:
+     * 1. The agent (calling app) and target apps are both installed, and the agent has visibility
+     * of the target.
+     * 2. The agent has the {@link Manifest.permission#EXECUTE_APP_FUNCTIONS} permission granted.
+     * 3. The agent is allowlisted by the system.
+     * 4. The target has an {@link android.app.appfunctions.AppFunctionService}.
+     *
+     * @param targetPackageName The package name of the target
+     * @return The state of the access, one of {@link #ACCESS_REQUEST_STATE_GRANTED}, {@link
+     *     #ACCESS_REQUEST_STATE_DENIED}, or {@link #ACCESS_REQUEST_STATE_UNREQUESTABLE}
+     */
+    @AppInteractionAccessState
+    public int getAccessRequestState(@NonNull String targetPackageName) {
+        return getAccessRequestState(mContext.getOpPackageName(), targetPackageName);
+    }
+
+    /**
+     * Get the access flags for a given agent and target. These flags include extra information
+     * about the access state (whether it is pregranted, if the user has set state, etc.). Returns 0
+     * if the access is not {@link #getAccessRequestState(String) valid}.
+     *
+     * @param agentPackageName The package name of the agent
+     * @param targetPackageName The package name of the target
+     * @return The flags for the given agent and target app, or 0 if the combination is not valid
+     */
+    @SystemApi
+    @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
+    @AppInteractionAccessFlags
+    public int getAccessFlags(@NonNull String agentPackageName, @NonNull String targetPackageName) {
+        try {
+            return mService.getAccessFlags(
+                    agentPackageName,
+                    mContext.getUserId(),
+                    targetPackageName,
+                    mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Updates the access flags for the given agent and target. If the access is not {@link
+     * #getAccessRequestState(String) valid}, this method is a no-op.
+     *
+     * @param agentPackageName The package name of the agent
+     * @param targetPackageName The package name of the target
+     * @param flagMask The mask determining which flag values will be changed
+     * @param flags The flag values to be changed
+     * @throws IllegalArgumentException if an invalid flag is specified, opposing flags (e.g.
+     *     USER_GRANTED and USER_DENIED) are set together, or a flag with an opposite is set,
+     *     without its opposite being explicitly cleared (via being included in the flag mask, but
+     *     not the flag set).
+     */
+    @SystemApi
+    @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
+    public void updateAccessFlags(
+            @NonNull String agentPackageName,
+            @NonNull String targetPackageName,
+            @AppInteractionAccessFlags int flagMask,
+            @AppInteractionAccessFlags int flags) {
+        try {
+            mService.updateAccessFlags(
+                    agentPackageName,
+                    mContext.getUserId(),
+                    targetPackageName,
+                    mContext.getUserId(),
+                    flagMask,
+                    flags);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Revokes the App Interaction access for the calling app and the given target
+     *
+     * @param targetPackageName The app whose {@link android.app.appfunctions.AppFunctionService}
+     *     the calling app should lose access to.
+     */
+    // TODO(b/522833097): Reintroduce revokeSelfAccess once planning finalized
+    @TestApi
+    public void revokeSelfAccess(@NonNull String targetPackageName) {
+        try {
+            mService.revokeSelfAccess(targetPackageName);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets all {@link #getAccessRequestState(String) valid} agents.
+     *
+     * @return A list of all valid agent package names
+     */
+    @SystemApi
+    @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
+    public @NonNull List<String> getValidAgents() {
+        try {
+            return mService.getValidAgents(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets all {@link #getAccessRequestState(String) valid} target apps.
+     *
+     * @return A list of all target app package names in the current user that the agent can request
+     *     access for
+     */
+    @SystemApi
+    @RequiresPermission(MANAGE_APP_INTERACTION_ACCESS)
+    public @NonNull List<String> getValidTargets() {
+        try {
+            return mService.getValidTargets(mContext.getUserId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Register an {@link OnAppInteractionAccessChangedListener} for changes to app interaction
+     * access. If the listener is already registered, this method is a no-op. If the Context user is
+     * different from the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL}
+     * permission.
+     *
+     * @param executor The executor to run the listener callbacks on
+     * @param listener The listener to add
+     */
+    @SystemApi
+    @UserHandleAware
+    @RequiresPermission(
+            allOf = {MANAGE_APP_INTERACTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    public void addAccessChangedListener(
+            @NonNull Executor executor, @NonNull OnAppInteractionAccessChangedListener listener) {
+        synchronized (mListeners) {
+            if (mListeners.containsKey(listener)) {
+                return;
+            }
+            final OnAppInteractionAccessChangeListenerDelegate delegate =
+                    new OnAppInteractionAccessChangeListenerDelegate(
+                            listener, executor, mContext.getUserId());
+            try {
+                mService.addOnAccessChangedListener(delegate, mContext.getUserId());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+            mListeners.put(listener, delegate);
+        }
+    }
+
+    /**
+     * Remove an {@link OnAppInteractionAccessChangedListener}. If the Context user is different
+     * from the calling user, this method requires the {@link INTERACT_ACROSS_USERS_FULL}
+     * permission.
+     *
+     * @param listener The listener to remove
+     */
+    @SystemApi
+    @UserHandleAware
+    @RequiresPermission(
+            allOf = {MANAGE_APP_INTERACTION_ACCESS, INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    public void removeAccessChangedListener(
+            @NonNull OnAppInteractionAccessChangedListener listener) {
+        synchronized (mListeners) {
+            if (!mListeners.containsKey(listener)) {
+                return;
+            }
+            try {
+                final OnAppInteractionAccessChangeListenerDelegate delegate =
+                        mListeners.get(listener);
+                mService.removeOnAccessChangedListener(delegate, delegate.mUserId);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+            mListeners.remove(listener);
+        }
+    }
+
+    /**
+     * Listener for changes to app interaction access for an agent.
+     */
+    @SystemApi
+    public interface OnAppInteractionAccessChangedListener {
+        /**
+         * Called when the app interaction access for an agent UID changes.
+         *
+         * @param agentUid The agent UID
+         */
+        void onAppInteractionAccessChanged(int agentUid);
+    }
+
+    private static final class OnAppInteractionAccessChangeListenerDelegate
+            extends IOnAppInteractionAccessChangeListener.Stub {
+
+        private final OnAppInteractionAccessChangedListener mListener;
+        private final Executor mExecutor;
+        private final int mUserId;
+
+        private OnAppInteractionAccessChangeListenerDelegate(
+                OnAppInteractionAccessChangedListener listener, Executor executor, int userId) {
+            mListener = listener;
+            mExecutor = executor;
+            mUserId = userId;
+        }
+
+        @Override
+        public void onAppInteractionAccessChanged(int agentUid) {
+            final long token = Binder.clearCallingIdentity();
+            try {
+                mExecutor.execute(() -> mListener.onAppInteractionAccessChanged(agentUid));
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
         }
     }
 }

@@ -35,6 +35,7 @@ import androidx.core.graphics.createBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.uiEventLoggerFake
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.Kosmos
@@ -48,6 +49,7 @@ import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionR
 import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.data.repository.fakeScreenCaptureRecentTaskRepository
+import com.android.systemui.screencapture.common.data.repository.screenCaptureAppContentRepository
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
 import com.android.systemui.screencapture.common.repository.FakeAppContentProjectionCallback
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureTarget
@@ -90,6 +92,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
                 R.bool.config_largeScreenPrivacyIndicator,
                 true,
             )
+            screenCaptureAppContentRepository = fakeScreenCaptureAppContentRepository
         }
 
     private val Kosmos.fakeRecentTask by
@@ -205,6 +208,69 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun initialState_appContentSharingEnabledInConfigButServiceMissing_hidesAppContentSharing() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            setupViewModel(config = createConfig(appContentEnabled = true))
+
+            // Result: Disabled because service is missing
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            // Should fallback to RecentTasks instead of AppContents
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+        }
+
+    @Test
+    fun initialState_appContentServiceMissingAndAppSharingDisabled_showsDisplaySharing() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            setupViewModel(config = createConfig(appEnabled = false))
+
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            assertThat(viewModel.isAppSharingEnabled).isFalse()
+            // Both AppContent (no service) and App (config disabled) are out, so show Display
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(DisplaysViewModel::class.java)
+        }
+
+    @Test
+    fun initialState_appContentServiceMissing_startsInRecentTasks() =
+        kosmos.runTest {
+            // AppContent service is missing for the host package.
+            kosmos.fakeScreenCaptureAppContentRepository.setServicePresent(
+                context.packageName,
+                UserHandle.CURRENT,
+                isPresent = false,
+            )
+
+            // Setup the interactor.
+            kosmos.shareScreenUiInteractor.initialize(
+                projection = null,
+                reviewGrantedConsentRequired = true,
+                hostUserHandle = UserHandle.CURRENT,
+                uid = 100,
+                packageName = context.packageName,
+                hostTaskId = 123,
+                initialDisplayId = 0,
+                config = createConfig(initialSource = PROJECTION_SOURCE_APP_CONTENT),
+            )
+
+            // Result: Should already be RecentTasksViewModel upon construction.
+            assertThat(viewModel.isAppContentSharingEnabled).isFalse()
+            assertThat(viewModel.currentTargetsModel).isInstanceOf(RecentTasksViewModel::class.java)
+        }
+
+    @Test
     fun onShareClicked_appTarget_sharingApproved() =
         kosmos.runTest {
             setupViewModel(config = createConfig())
@@ -245,7 +311,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
             // Verify UI is hidden
             assertThat(viewModel.isUiVisible).isFalse()
             // Verify chip is shown
-            assertThat(isChipVisible).isTrue()
+            assertThat(isChipVisible).isEqualTo(!Flags.shareScreenPrivacyIndicator())
             // Verify the sharing state is updated to [Approved].
             assertThat(sharingState)
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
@@ -794,7 +860,7 @@ class ScreenCaptureShareScreenViewModelTest : SysuiTestCase() {
 
             // Assert
             assertThat(viewModel.isUiVisible).isFalse()
-            assertThat(isChipVisible).isTrue()
+            assertThat(isChipVisible).isEqualTo(!Flags.shareScreenPrivacyIndicator())
             assertThat(sharingState)
                 .isInstanceOf(ShareScreenUiInteractor.SharingState.Approved::class.java)
 

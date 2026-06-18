@@ -74,7 +74,7 @@ public final class BrightnessReasonTest {
 
     @Test
     public void setModifierDoesntSetIfModifierIsBeyondExtremes() {
-        int extremeModifier = 0x100;
+        int extremeModifier = BrightnessReason.MODIFIER_MASK + 1;
 
         // reset modifier
         mBrightnessReason.setModifier(BrightnessReason.MODIFIER_NONE);

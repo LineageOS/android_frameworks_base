@@ -24,7 +24,6 @@ import static android.net.NetworkStats.SET_ALL;
 import android.app.usage.NetworkStats;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.stats.Flags;
 
 import java.util.ArrayList;
 
@@ -112,6 +111,6 @@ public class NetworkStatsUtils {
     }
 
     public static boolean isTransportTypeSupported() {
-        return Flags.netstatsUseTransportType();
+        return true;
     }
 }

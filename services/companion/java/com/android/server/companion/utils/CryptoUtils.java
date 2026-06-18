@@ -19,6 +19,7 @@ package com.android.server.companion.utils;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
+import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 
@@ -30,6 +31,7 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class CryptoUtils {
     private static final String HMAC_SHA256 = "HmacSHA256";
+    private static final String ALPHANUMERIC_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     private CryptoUtils() {}
 
@@ -81,5 +83,28 @@ public final class CryptoUtils {
         SecretKeySpec keySpec = new SecretKeySpec(key, HMAC_SHA256);
         mac.init(keySpec);
         return mac;
+    }
+
+    /**
+     * Generates a 6-digit alphanumeric PIN code from the session unique key and a nonce.
+     */
+    @NonNull
+    public static String generatePinCode(@NonNull byte[] sessionUnique, @NonNull byte[] nonce)
+            throws InvalidKeyException, NoSuchAlgorithmException {
+        byte[] prk = hkdfExtract("Android CDM".getBytes(StandardCharsets.UTF_8), sessionUnique);
+
+        byte[] info = new byte["CDM-PIN-6".length() + nonce.length];
+        System.arraycopy("CDM-PIN-6".getBytes(StandardCharsets.UTF_8), 0, info, 0,
+                "CDM-PIN-6".length());
+        System.arraycopy(nonce, 0, info, "CDM-PIN-6".length(), nonce.length);
+
+        byte[] pinCodeBytes = hkdfExpand(prk, info, 6);
+
+        StringBuilder pinBuilder = new StringBuilder();
+        for (byte b : pinCodeBytes) {
+            int index = (b & 0xFF) % ALPHANUMERIC_CHARS.length();
+            pinBuilder.append(ALPHANUMERIC_CHARS.charAt(index));
+        }
+        return pinBuilder.toString();
     }
 }

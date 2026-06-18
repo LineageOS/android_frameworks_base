@@ -56,9 +56,10 @@ public final class BrightnessReason {
     public static final int MODIFIER_STYLUS_UNDER_USE = 0x20;
     public static final int MODIFIER_SUNLIGHT = 0x40;
     public static final int MODIFIER_MAX_LUX = 0x80;
+    public static final int MODIFIER_RANGE_OVERRIDE = 0x100;
     public static final int MODIFIER_MASK = MODIFIER_DIMMED | MODIFIER_LOW_POWER | MODIFIER_HDR
             | MODIFIER_THROTTLED | MODIFIER_MIN_LUX | MODIFIER_STYLUS_UNDER_USE | MODIFIER_SUNLIGHT
-            | MODIFIER_MAX_LUX;
+            | MODIFIER_MAX_LUX | MODIFIER_RANGE_OVERRIDE;
 
     @IntDef(flag = true, prefix = {"MODIFIER_"}, value = {
             MODIFIER_NONE,
@@ -67,6 +68,8 @@ public final class BrightnessReason {
             MODIFIER_HDR,
             MODIFIER_THROTTLED,
             MODIFIER_MIN_LUX,
+            MODIFIER_MAX_LUX,
+            MODIFIER_RANGE_OVERRIDE,
             MODIFIER_STYLUS_UNDER_USE,
             MODIFIER_SUNLIGHT
     })
@@ -184,6 +187,9 @@ public final class BrightnessReason {
         }
         if ((mModifier & MODIFIER_MAX_LUX) != 0) {
             sb.append(" lux_upper_bound");
+        }
+        if ((mModifier & MODIFIER_RANGE_OVERRIDE) != 0) {
+            sb.append(" range_override");
         }
         int strlen = sb.length();
         if (sb.charAt(strlen - 1) == '[') {

@@ -497,12 +497,12 @@ public class WallpaperCropper {
     /**
      * Generates a centered crop of the default wallpaper to the destination file,
      */
-    void generateDefaultWallpaperCrop(@NonNull Context context, @NonNull File dest, int which,
-            int targetWidth, int targetHeight) {
+    void generateDefaultWallpaperCrop(@NonNull Context context, @NonNull File dest, int targetWidth,
+            int targetHeight) {
         TimingsTraceAndSlog t = new TimingsTraceAndSlog(TAG);
         t.traceBegin("WPMS.generateDefaultWallpaperCrop");
 
-        try (InputStream is = WallpaperManager.openRawDefaultWallpaper(context, which);
+        try (InputStream is = WallpaperManager.openRawDefaultWallpaper(context);
              FileOutputStream fos = new FileOutputStream(dest);
              BufferedOutputStream bos = new BufferedOutputStream(fos, 64 * 1024)) {
             if (is == null) {

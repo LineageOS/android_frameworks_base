@@ -51,7 +51,6 @@ import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.PresentationState
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.RootContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
@@ -68,8 +67,9 @@ class SplitMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
     private val hierarchyUpdateRequester: HierarchyUpdateRequester,
-    private val modeRequester: HandheldModeRequester,
 ) : Mode {
+    // A temporary callback, in general modes should not request other modes.
+    var createPipRequest: ((Int, Container) -> WindowContainerTransaction)? = null
     // Flag for enabling/disabling transitions.
     private val mUseTransitions = true
     private val modeState = DefaultState()
@@ -361,11 +361,9 @@ class SplitMode(
         }
 
         if (taskToPip != null) {
-            val request = Mode.EnterRequestContext(displayId, listOf(taskToPip))
-            val wct = modeRequester.requestEnterPipMode(request)
-            wct?.let {
-                cleanupSplitContent(displayId, it, excludeContainer = taskToPip)
-                hierarchyUpdateRequester.wm("Enter PIP", TRANSIT_CHANGE, it)
+            createPipRequest?.invoke(displayId, taskToPip)?.let { wct ->
+                cleanupSplitContent(displayId, wct, excludeContainer = taskToPip)
+                hierarchyUpdateRequester.wm("Enter PIP", TRANSIT_CHANGE, wct)
             }
         } else {
             Log.w(TAG, "No task available for PIP")

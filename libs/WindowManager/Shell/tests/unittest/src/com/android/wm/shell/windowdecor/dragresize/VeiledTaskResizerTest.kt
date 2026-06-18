@@ -19,12 +19,10 @@ import android.app.ActivityManager
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.IBinder
-import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread
-import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
@@ -164,7 +162,6 @@ class VeiledTaskResizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testResize_removesPreSnapOrPreMaximizeBounds() {
         taskResizer.onResizeUpdate(dragSession, 150f, 110f)
 
@@ -172,7 +169,6 @@ class VeiledTaskResizerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT)
     fun testResize_noBoundsChange_doesNotRemovePreSnapOrPreMaximizeBounds() {
         taskResizer.onResizeUpdate(
             dragSession,

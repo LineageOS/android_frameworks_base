@@ -49,6 +49,7 @@ java_test_host {
         ":app_with_4kb_elf",
         ":app_with_4kb_elf_no_override",
         ":app_with_4kb_elf_no_override_debuggable",
+        ":app_with_double_unaligned_elf_no_override_debuggable",
         ":page_size_compat_disabled_app",
         ":page_size_warnings_app",
     ],

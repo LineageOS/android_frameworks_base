@@ -108,18 +108,12 @@ class ScreenshotViewModel @Inject constructor() {
         }
     }
 
-    fun updateActionAppearance(actionId: Int, appearance: ActionButtonAppearance) {
+    fun updateActionLabel(actionId: Int, label: CharSequence) {
         val actionList = _actions.value.toMutableList()
         val index = actionList.indexOfFirst { it.id == actionId }
         if (index >= 0) {
-            actionList[index] =
-                ActionButtonViewModel(
-                    appearance,
-                    actionId,
-                    actionList[index].visible,
-                    actionList[index].showDuringEntrance,
-                    actionList[index].onClicked,
-                )
+            val appearance = actionList[index].appearance.copy(label = label)
+            actionList[index] = actionList[index].copy(appearance = appearance)
             _actions.value = actionList
         } else {
             Log.w(TAG, "Attempted to update unknown action id $actionId")

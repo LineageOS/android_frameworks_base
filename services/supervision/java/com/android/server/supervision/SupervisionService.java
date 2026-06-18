@@ -492,19 +492,21 @@ public class SupervisionService extends ISupervisionManager.Stub {
         if (!areAllRequiredServicesAvailable()) {
             return;
         }
+        final Policy persistedPolicy;
         synchronized (getLockObject()) {
             requireSupervisionEnabledLocked(userId);
             validatePolicyLocked(userId, policy);
-            policy.incrementVersion();
-            getUserDataLocked(userId).policies.add(policy);
+            persistedPolicy = policy.toBuilder().setVersion(policy.getVersion() + 1).build();
+            getUserDataLocked(userId).policies.add(persistedPolicy);
             mSupervisionSettings.saveUserData();
             SupervisionManager.invalidateGetPoliciesCache();
         }
 
         executeOnServiceThread(
                 () -> {
-                    applyPolicy(userId, policy);
-                    dispatchSupervisionEvent(userId, listener -> listener.onPolicyChanged(policy));
+                    applyPolicy(userId, persistedPolicy);
+                    dispatchSupervisionEvent(
+                            userId, listener -> listener.onPolicyChanged(persistedPolicy));
                 });
     }
 

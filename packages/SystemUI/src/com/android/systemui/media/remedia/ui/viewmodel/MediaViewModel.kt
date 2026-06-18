@@ -294,7 +294,7 @@ constructor(
                                         ),
                                     isConnecting = it.isInProgress,
                                     onClick =
-                                        if (it.onClick != null) {
+                                        it.onClick?.let { clickListener ->
                                             { expandable ->
                                                 falsingSystem.runIfNotFalseTap(
                                                     FalsingManager.MODERATE_PENALTY
@@ -304,11 +304,9 @@ constructor(
                                                         session.packageName,
                                                         session.key,
                                                     )
-                                                    it.onClick(expandable)
+                                                    clickListener(context, expandable)
                                                 }
                                             }
-                                        } else {
-                                            null
                                         },
                                     defaultDescription =
                                         context.getString(R.string.controls_media_output_chip),
@@ -325,7 +323,7 @@ constructor(
                                         session.outputDevice.name
                                     else null,
                                 onClick =
-                                    if (session.outputDevice.onClick != null) {
+                                    session.outputDevice.onClick?.let { clickListener ->
                                         { expandable ->
                                             falsingSystem.runIfNotFalseTap(
                                                 FalsingManager.MODERATE_PENALTY
@@ -335,11 +333,9 @@ constructor(
                                                     session.packageName,
                                                     session.key,
                                                 )
-                                                session.outputDevice.onClick!!(expandable)
+                                                clickListener(context, expandable)
                                             }
                                         }
-                                    } else {
-                                        null
                                     },
                                 defaultDescription =
                                     context.getString(R.string.controls_media_output_chip),
@@ -351,16 +347,14 @@ constructor(
                             return MediaSecondaryActionViewModel.Action(
                                 icon = session.outputDevice.icon,
                                 onClick =
-                                    if (session.outputDevice.onClick != null) {
+                                    session.outputDevice.onClick?.let { clickListener ->
                                         {
                                             falsingSystem.runIfNotFalseTap(
                                                 FalsingManager.MODERATE_PENALTY
                                             ) {
-                                                session.outputDevice.onClick!!(null)
+                                                clickListener(context, null)
                                             }
                                         }
-                                    } else {
-                                        null
                                     },
                             )
                         }

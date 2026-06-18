@@ -73,17 +73,18 @@ class ScreenshotViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    fun testUpdateActionAppearance() {
+    fun testUpdateActionLabel() {
         val viewModel = ScreenshotViewModel()
         var onClickCalled = false
         val id = viewModel.addAction(appearance, false) { onClickCalled = true }
-        val otherAppearance = ActionButtonAppearance(null, "Other", "Other")
+        val otherLabel = "Other"
 
-        viewModel.updateActionAppearance(id, otherAppearance)
+        viewModel.updateActionLabel(id, otherLabel)
 
         assertThat(viewModel.actions.value).hasSize(1)
         val updated = viewModel.actions.value[0]
-        assertThat(updated.appearance).isEqualTo(otherAppearance)
+        assertThat(updated.appearance.icon).isEqualTo(appearance.icon)
+        assertThat(updated.appearance.label).isEqualTo(otherLabel)
 
         // Verify click invokes onClick callback when not animating
         updated.onClicked?.invoke()

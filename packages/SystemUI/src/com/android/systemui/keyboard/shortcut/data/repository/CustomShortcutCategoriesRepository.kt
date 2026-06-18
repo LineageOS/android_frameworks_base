@@ -95,13 +95,13 @@ constructor(
                 initialValue = emptyList(),
             )
 
-    override val categories: Flow<List<ShortcutCategory>> =
+    override val categories: Flow<List<ShortcutCategory>?> =
         combine(
                 inputDeviceRepository.activeInputDevice,
                 customInputGesturesRepository.customInputGestures,
             ) { inputDevice, inputGestures ->
                 if (inputDevice == null) {
-                    emptyList()
+                    null
                 } else {
                     val sources = inputGestureDataAdapter.toInternalGroupSources(inputGestures)
                     val supportedKeyCodes =
@@ -122,11 +122,7 @@ constructor(
                     result
                 }
             }
-            .stateIn(
-                scope = backgroundScope,
-                initialValue = emptyList(),
-                started = SharingStarted.Lazily,
-            )
+            .stateIn(scope = backgroundScope, initialValue = null, started = SharingStarted.Lazily)
 
     fun updateUserKeyCombination(keyCombination: KeyCombination?) {
         _selectedKeyCombination.value = keyCombination

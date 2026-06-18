@@ -327,7 +327,6 @@ java_library {
         "services.coverage",
         "services.credentials",
         "services.devicepolicy",
-        "services.flags",
         "services.files",
         "services.lskfreset",
         "services.midi",

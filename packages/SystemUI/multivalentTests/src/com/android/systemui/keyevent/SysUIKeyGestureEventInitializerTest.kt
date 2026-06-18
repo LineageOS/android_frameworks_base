@@ -110,7 +110,6 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(
-        com.android.hardware.input.Flags.FLAG_ENABLE_QUICK_SETTINGS_PANEL_SHORTCUT,
         com.android.hardware.input.Flags.FLAG_ENABLE_PARTIAL_SCREENSHOT_KEYBOARD_SHORTCUT,
         com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_SEARCH_DESKTOP_ENTRYPOINTS,
         com.android.hardware.input.Flags.FLAG_ENABLE_CONTEXTUAL_CURSOR_DESKTOP_ENTRYPOINTS,
@@ -168,7 +167,6 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_QUICK_SETTINGS_PANEL_SHORTCUT)
     fun handleKeyGestureEvent_eventTypeToggleQuickSettingsPanel_toggleQuickSettingsPanel() {
         underTest.start()
         verify(inputManager)
@@ -186,7 +184,6 @@ class SysUIKeyGestureEventInitializerTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(com.android.hardware.input.Flags.FLAG_ENABLE_QUICK_SETTINGS_PANEL_SHORTCUT)
     fun handleKeyGestureEvent_eventTypeToggleQuickSettingsPanel_shadeNotMoved() {
         desktopState.canEnterDesktopMode = false
         underTest.start()

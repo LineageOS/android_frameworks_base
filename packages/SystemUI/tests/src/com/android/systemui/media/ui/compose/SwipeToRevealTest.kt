@@ -262,6 +262,26 @@ class SwipeToRevealTest : SysuiTestCase() {
         }
     }
 
+    @Test
+    fun swipeToReveal_thenImmediatelySwipePagerInOppositeDirection_revealContentClosesCleanly() =
+        swipeToRevealMotionGoldenTest(pageCount = 2, revealed = false) {
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeRight(
+                    startX = left,
+                    endX = left + RevealContentWidth.toPx(),
+                    durationMillis = 50,
+                )
+            }
+            performTouchInputAsync(onNodeWithTag("foreground")) {
+                swipeLeft(
+                    startX = right,
+                    endX = right - RevealContentWidth.toPx(),
+                    durationMillis = 50,
+                )
+            }
+            awaitIdle()
+        }
+
     private fun swipeToRevealMotionGoldenTest(
         pageCount: Int = 1,
         revealed: Boolean,

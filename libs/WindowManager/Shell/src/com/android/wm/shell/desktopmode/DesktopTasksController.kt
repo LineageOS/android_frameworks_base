@@ -1396,7 +1396,10 @@ class DesktopTasksController(
                 }
             }
         }
-        transitions.startTransition(TRANSIT_CHANGE, wct, null)
+        val transition = transitions.startTransition(TRANSIT_CHANGE, wct, null)
+        if (Flags.desktopScrimDisplayLayoutChangeTransitionBugfix()) {
+            desktopScrimController.trackTransitionToUpdateScrim(transition)
+        }
     }
 
     private fun handleProjectedModeDisconnect(
@@ -3292,8 +3295,8 @@ class DesktopTasksController(
      * handled by [handleRequest]
      */
     fun startLaunchIntentTransition(
-        pendingIntent: PendingIntent,
-        options: Bundle,
+        pendingIntent: PendingIntent?,
+        options: Bundle?,
         displayId: Int,
         userId: Int = shellController.currentUserId,
     ) {
@@ -3304,13 +3307,17 @@ class DesktopTasksController(
             pendingIntent,
             options,
         )
+        if (pendingIntent == null) {
+            ProtoLog.w(WM_SHELL_DESKTOP_MODE, "startLaunchIntentTransition: pendingIntent is null")
+            return
+        }
         if (lockTaskChangeListener.isTaskLocked) {
             if (isAnyDeskActive(displayId)) {
                 error("Device is in locked task mode, but a desk is active on displayId=$displayId")
             }
             val wct = WindowContainerTransaction()
             val ops =
-                ActivityOptions.fromBundle(options).apply {
+                ActivityOptions.fromBundle(options ?: Bundle()).apply {
                     pendingIntentBackgroundActivityStartMode =
                         ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
                     launchWindowingMode = WINDOWING_MODE_FULLSCREEN
@@ -3348,7 +3355,7 @@ class DesktopTasksController(
             isRememberedBounds = rememberedBounds != null,
         )
         val ops =
-            ActivityOptions.fromBundle(options).apply {
+            ActivityOptions.fromBundle(options ?: Bundle()).apply {
                 launchWindowingMode = WINDOWING_MODE_FREEFORM
                 pendingIntentBackgroundActivityStartMode =
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
@@ -3756,10 +3763,8 @@ class DesktopTasksController(
             deskId,
         )
 
-        if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-            val previousBounds = taskInfo.configuration.windowConfiguration.bounds
-            repository.saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, previousBounds)
-        }
+        val previousBounds = taskInfo.configuration.windowConfiguration.bounds
+        repository.saveBoundsBeforeSnapOrMaximize(taskInfo.taskId, previousBounds)
 
         val isTiled =
             snapController.snapToHalfScreen(
@@ -5582,7 +5587,11 @@ class DesktopTasksController(
         return boundsWithinDisplay
     }
 
-    @VisibleForTesting
+    /**
+     * Returns the initial bounds for a task when entering a desk. These can be restored bounds
+     * based on a previous session or newly calculated based on the tasks and displays
+     * configuration.
+     */
     fun getInitialBounds(displayLayout: DisplayLayout, taskInfo: TaskInfo, deskId: Int): Rect {
         val repository = userRepositories.getProfile(taskInfo.userId)
         // If caption insets should be excluded from app bounds, ensure caption insets
@@ -7041,11 +7050,9 @@ class DesktopTasksController(
             IndicatorType.TO_BUBBLE_LEFT_INDICATOR,
             IndicatorType.TO_BUBBLE_RIGHT_INDICATOR -> {
                 // TODO(b/391928049): add support fof dragging desktop apps to a bubble
-                if (DesktopExperienceFlags.ENABLE_BOUNDS_RESTORING_ON_DRAG_EXIT.isTrue) {
-                    // TODO: b/391928049 - Explore coexistence between restoring bounds and bubbles
-                    val repository = userRepositories.getProfile(taskInfo.userId)
-                    repository.removeBoundsBeforeSnapOrMaximize(taskInfo.taskId)
-                }
+                // TODO: b/391928049 - Explore coexistence between restoring bounds and bubbles
+                val repository = userRepositories.getProfile(taskInfo.userId)
+                repository.removeBoundsBeforeSnapOrMaximize(taskInfo.taskId)
                 if (
                     !desktopState.isEligibleWindowDropTarget(motionEvent.displayId, taskInfo.taskId)
                 ) {
@@ -7896,8 +7903,8 @@ class DesktopTasksController(
         }
 
         override fun startLaunchIntentTransition(
-            pendingIntent: PendingIntent,
-            options: Bundle,
+            pendingIntent: PendingIntent?,
+            options: Bundle?,
             displayId: Int,
         ) {
             executeRemoteCallWithTaskPermission(controller, "startLaunchIntentTransition") { c ->

@@ -26,8 +26,8 @@ import static android.app.admin.PolicyUpdateResult.RESULT_FAILURE_STORAGE_LIMIT_
 import static android.app.admin.PolicyUpdateResult.RESULT_FAILURE_UNKNOWN;
 import static android.app.admin.PolicyUpdateResult.RESULT_POLICY_CLEARED;
 import static android.app.admin.PolicyUpdateResult.RESULT_POLICY_SET;
-import static android.content.pm.UserProperties.INHERIT_DEVICE_POLICY_FROM_PARENT;
 import static android.app.role.RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER;
+import static android.content.pm.UserProperties.INHERIT_DEVICE_POLICY_FROM_PARENT;
 
 import android.Manifest;
 import android.annotation.NonNull;
@@ -139,12 +139,11 @@ final class DevicePolicyEngine {
     private final Map<PolicyKey, PolicyState<?>> mGlobalPolicies;
 
     public interface PolicyChangeListener {
-        void onPolicyChanged(
-            PolicyDefinition<?> policyDefinition,
-            int userId,
-            PolicyValue<?> newPolicyValue,
-            PolicyValue<?> oldPolicyValue
-        );
+        <T> void onPolicyChanged(
+                PolicyDefinition<T> policyDefinition,
+                int userId,
+                PolicyValue<T> newPolicyValue,
+                PolicyValue<T> oldPolicyValue);
     }
 
     @GuardedBy("mLock")

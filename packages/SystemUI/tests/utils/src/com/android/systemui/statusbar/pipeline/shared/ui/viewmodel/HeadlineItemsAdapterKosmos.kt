@@ -21,6 +21,7 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.media.remedia.domain.interactor.mediaInteractor
 import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.domain.interactor.mediaChipInteractor
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
 
 var Kosmos.headlineItemsAdapter: HeadlineItemsAdapter by Kosmos.Fixture { headlineItemsAdapterImpl }
@@ -35,5 +36,6 @@ val Kosmos.headlineItemsAdapterImpl: HeadlineItemsAdapterImpl by
             ongoingActivityChipsViewModel,
             mediaInteractor,
             mediaChipInteractor,
+            headsUpNotificationInteractor,
         )
     }

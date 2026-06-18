@@ -411,6 +411,38 @@ class ShortcutHelperCategoriesInteractorTest : SysuiTestCase() {
             assertThat(categories).doesNotContain(TestAppsShortcutCategory)
         }
 
+    @Test
+    @EnableFlags(Flags.FLAG_EXTENDED_APPS_SHORTCUT_CATEGORY)
+    fun categories_extendedAppsCategoryFlagOn_customizationOff_appsShortcutNull_emitsOtherCategories() =
+        testScope.runTest {
+            fakeAppsShortcutCategoryRepo.setFakeAppsShortcutCategories(null)
+            val categories by collectLastValue(interactor.shortcutCategories)
+            helper.showFromActivity()
+
+            customizationModeInteractor.toggleCustomizationMode(isCustomizing = false)
+
+            assertThat(categories)
+                .containsExactly(
+                    TestShortcuts.systemCategory,
+                    TestShortcuts.multitaskingCategory,
+                    TestShortcuts.imeCategory,
+                )
+                .inOrder()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_EXTENDED_APPS_SHORTCUT_CATEGORY)
+    fun categories_extendedAppsCategoryFlagOn_customizationOn_appsShortcutNull_blocksAndEmitsEmpty() =
+        testScope.runTest {
+            fakeAppsShortcutCategoryRepo.setFakeAppsShortcutCategories(null)
+            val categories by collectLastValue(interactor.shortcutCategories)
+            helper.showFromActivity()
+
+            customizationModeInteractor.toggleCustomizationMode(isCustomizing = true)
+
+            assertThat(categories).isEmpty()
+        }
+
     private fun setExtendedAppsShortcutCategory() {
         fakeAppsShortcutCategoryRepo.setFakeAppsShortcutCategories(listOf(TestAppsShortcutCategory))
     }

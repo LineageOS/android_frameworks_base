@@ -18,6 +18,7 @@ package com.android.wm.shell.shared.desktopmode
 
 import android.Manifest.permission.SYSTEM_ALERT_WINDOW
 import android.app.TaskInfo
+import android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT
 import android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM
 import android.app.role.RoleManager
 import android.compat.testing.PlatformCompatChangeRule
@@ -501,6 +502,18 @@ class DesktopModeCompatPolicyTest : ShellTestCase() {
                 createFreeformTask().apply {
                     baseActivity = baseActivityTest
                     topActivityType = ACTIVITY_TYPE_DREAM
+                }
+            )
+        )
+    }
+
+    @Test
+    fun testIsTopActivityExemptFromDesktopWindowing_assistantActivity() {
+        assertTrue(
+            desktopModeCompatPolicy.isTopActivityExemptFromDesktopWindowing(
+                createFreeformTask().apply {
+                    baseActivity = baseActivityTest
+                    topActivityType = ACTIVITY_TYPE_ASSISTANT
                 }
             )
         )

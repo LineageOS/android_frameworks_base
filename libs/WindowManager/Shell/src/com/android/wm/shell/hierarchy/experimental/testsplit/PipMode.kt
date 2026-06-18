@@ -41,7 +41,6 @@ import com.android.wm.shell.hierarchy.containers.Container
 import com.android.wm.shell.hierarchy.containers.ViewOverlayContainer
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.modes.PresentationState
-import com.android.wm.shell.hierarchy.modes.handheld.HandheldModeRequester
 import com.android.wm.shell.hierarchy.properties.DisplayContainerProperties
 import com.android.wm.shell.hierarchy.properties.TaskContainerProperties
 import com.android.wm.shell.hierarchy.updates.HierarchySnapshot
@@ -60,8 +59,9 @@ class PipMode(
     private val appContext: Context,
     private val hierarchy: ContainerHierarchy,
     private val hierarchyUpdateRequester: HierarchyUpdateRequester,
-    private val modeRequester: HandheldModeRequester,
 ) : Mode {
+    // A temporary callback, in general modes should not request other modes.
+    var createSplitRequest: ((Int, Container) -> WindowContainerTransaction)? = null
     private val TAG = PipMode::class.simpleName
 
     private val rootsPerDisplay = mutableMapOf<Int, Container>()
@@ -128,17 +128,11 @@ class PipMode(
                 val child = activeContainer
                 if (child != null) {
                     val display = HierarchyUtils.getAncestorDisplay(child)
-                    val wct =
-                        modeRequester.requestEnterSplitMode(
-                            Mode.EnterRequestContext(
-                                display!!.displayProps().displayId,
-                                listOf(child),
-                            )
-                        )
-                    wct?.let {
-                        hierarchyUpdateRequester.wm("PIP back to split", TRANSIT_CHANGE, it)
+                    val displayId = display!!.displayProps().displayId
+                    createSplitRequest?.invoke(displayId, child)?.let { wct ->
+                        hierarchyUpdateRequester.wm("PIP back to split", TRANSIT_CHANGE, wct)
+                        activeContainer = null
                     }
-                    activeContainer = null
                 }
             },
             LinearLayout.LayoutParams(0, MATCH_PARENT).apply { weight = 1f },

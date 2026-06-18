@@ -16,6 +16,7 @@
 
 package com.android.server.dreams;
 
+import static android.service.dreams.Flags.dreamPolicyEnabled;
 import static android.service.dreams.Flags.dreamsV2;
 import static android.service.dreams.Flags.napWhenDreamEnabled;
 
@@ -304,14 +305,17 @@ final class DreamPolicyState {
         pw.println("    mHasSystemDreamComponent=" + mHasSystemDreamComponent);
         pw.println("    mBatteryLevel=" + mBatteryLevel);
         pw.println("    mDreamsBatteryLevelDrain=" + mDreamsBatteryLevelDrain);
-        pw.println("  Dream Policy:");
-        pw.println("    mDreamPolicy=" + mDreamPolicy.toShortString());
-        pw.println("  Dream Policy History:");
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS", Locale.US)
-                .withZone(ZoneId.systemDefault());
-        PolicyChangeRecord[] records = mPolicyHistory.toArray();
-        for (PolicyChangeRecord record : records) {
-            pw.println(record.toShortString("    ", formatter));
+        if (dreamPolicyEnabled()) {
+            pw.println("  Dream Policy:");
+            pw.println("    mDreamPolicy=" + mDreamPolicy);
+            pw.println("  Dream Policy History:");
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS", Locale.US)
+                            .withZone(ZoneId.systemDefault());
+            PolicyChangeRecord[] records = mPolicyHistory.toArray();
+            for (PolicyChangeRecord record : records) {
+                pw.println(record.toShortString("    ", formatter));
+            }
         }
     }
 
@@ -373,17 +377,20 @@ final class DreamPolicyState {
         // Check if policy has changed before creating a new object to avoid overloading the GC.
         boolean isSamePolicy = mDreamPolicy.isSamePolicy(newShouldRequestOnScreenTimeout,
                 newShouldKeepDreamingWhenUnplugged, newIsDreamEnabled, newRestrictions);
-
         if (isSamePolicy) {
             return;
         }
+
         DreamPolicy newDreamPolicy = new DreamPolicy(newShouldRequestOnScreenTimeout,
                 newShouldKeepDreamingWhenUnplugged, newIsDreamEnabled, newRestrictions);
         if (DEBUG) {
             Slog.d(TAG, "Dream policy changed from " + mDreamPolicy + " to " + newDreamPolicy);
         }
         mDreamPolicy = newDreamPolicy;
-        mPolicyHistory.append(new PolicyChangeRecord(System.currentTimeMillis(), newDreamPolicy));
+        if (dreamPolicyEnabled()) {
+            mPolicyHistory.append(
+                    new PolicyChangeRecord(System.currentTimeMillis(), newDreamPolicy));
+        }
         mDreamPolicyCallback.onDreamPolicyChanged(newDreamPolicy);
     }
 

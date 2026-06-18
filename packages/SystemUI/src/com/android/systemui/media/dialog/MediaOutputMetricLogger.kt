@@ -40,7 +40,11 @@ import com.android.systemui.media.dialog.data.model.MediaDeviceModel
 import com.android.systemui.shared.system.SysUiStatsLog
 
 /** Metric logger for media output features. */
-class MediaOutputMetricLogger(private val mContext: Context, private val mPackageName: String?) {
+class MediaOutputMetricLogger(
+    private val mContext: Context,
+    private val mPackageName: String?,
+    private val analyticsInstanceId: Int = 0,
+) {
     private var mSourceDevice: DeviceLogEntity? = null
     private var mTargetDevice: DeviceLogEntity? = null
     private var mWiredDeviceCount = 0
@@ -162,6 +166,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             mTargetDevice?.isSuggestedDevice ?: false,
             mTargetDevice?.hasOngoingSession ?: false,
             getLoggingSuggestionProvider(mTargetDevice?.suggestionProvider),
+            analyticsInstanceId,
         )
     }
 
@@ -329,6 +334,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             getLoggingPackageName(),
             device?.isSuggestedDevice ?: false,
             getLoggingSuggestionProvider(device?.suggestionProvider),
+            analyticsInstanceId,
         )
     }
 
@@ -386,6 +392,7 @@ class MediaOutputMetricLogger(private val mContext: Context, private val mPackag
             mTargetDevice?.isSuggestedDevice ?: false,
             mTargetDevice?.hasOngoingSession ?: false,
             getLoggingSuggestionProvider(mTargetDevice?.suggestionProvider),
+            analyticsInstanceId,
         )
     }
 

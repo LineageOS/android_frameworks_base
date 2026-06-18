@@ -3,6 +3,16 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
+    name: "allow_user_activity_on_keyguard"
+    namespace: "systemui"
+    description: "Allow user activity on keyguard to support mouse/keyboard wake on desktop."
+    bug: "515035355"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "alternate_bouncer_handler_thread"
     namespace: "systemui"
     description: "Moves the AlternateBouncer window to a separate thread. Previously, the AlternateBouncer window shared the main thread with the rest of System UI."
@@ -79,6 +89,16 @@ flag {
    metadata {
        purpose: PURPOSE_BUGFIX
    }
+}
+
+flag {
+    name: "battery_change_report_deduplication"
+    namespace: "systemui"
+    description: "Prevents triggering battery level updates if the calculated battery % hasn't changed."
+    bug: "507349938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1150,6 +1170,16 @@ flag {
 }
 
 flag {
+    name: "media_output_dialog_use_display_context"
+    namespace: "systemui"
+    description: "Use display context for media output dialog to support secondary screens."
+    bug: "506252880"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
    name: "media_projection_dialog_behind_lockscreen"
    namespace: "systemui"
    description: "Ensure MediaProjection Dialog appears behind the lockscreen"
@@ -1490,6 +1520,16 @@ flag {
 }
 
 flag {
+    name: "qs_intercept_mouse_clicks"
+    namespace: "systemui"
+    description: "Intercepts all mouse clicks (left and right) on Quick Settings tiles to apply custom behavior"
+    bug: "501386417"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "qs_layout_mode"
     namespace: "systemui"
     description: "Adds a layout page to QS Edit mode to reorder QS Components"
@@ -1581,16 +1621,6 @@ flag {
     namespace: "systemui"
     description: "Enables the multi-user WiFi configuration UI in Interent detailed tiles. This flag depends on qs_tile_detailed_view flag"
     bug: "402214828"
-}
-
-flag {
-    name: "remap_mouse_right_click_to_long_press"
-    namespace: "systemui"
-    description: "Remaps mouse right-clicks (secondary clicks) on Quick Settings tiles to long-press actions."
-    bug: "501386417"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {

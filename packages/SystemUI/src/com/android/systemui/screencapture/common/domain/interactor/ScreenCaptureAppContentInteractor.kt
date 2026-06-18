@@ -48,6 +48,13 @@ constructor(
     private val repository: ScreenCaptureAppContentRepository,
     @ScreenCapture private val parameters: ScreenCaptureUiParameters,
 ) {
+    /** Returns whether the given [packageName] declares a valid AppContentProjectionService. */
+    fun isServicePresent(packageName: String): Boolean =
+        repository.isServicePresent(
+            packageName,
+            (parameters as ScreenCaptureUiParameters.ShareScreen).hostAppUserHandle,
+        )
+
     /**
      * Fetch app content info for the given [packageName].
      *

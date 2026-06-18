@@ -97,7 +97,7 @@ interface IWallpaperManager {
      *
      * @hide
      */
-    ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int which, int displayId);
+    ParcelFileDescriptor getCroppedDefaultWallpaper(String callingPackage, int displayId);
 
     /**
      * For a given user and a list of display sizes, get a list of Rect representing the

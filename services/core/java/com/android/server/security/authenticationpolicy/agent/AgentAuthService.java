@@ -323,15 +323,18 @@ public class AgentAuthService implements AgentAuthServiceInternal {
     public void createTestCrossDeviceAuthenticationRequest(
             CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
             DeviceId deviceId,
+            boolean shouldSendToRemote,
             ICreateCrossDeviceAuthenticationCallback callback) {
         mHandler.post(() -> {
-            handleCreateTestCrossDeviceAuthenticationRequest(deviceProps, deviceId, callback);
+            handleCreateTestCrossDeviceAuthenticationRequest(
+                    deviceProps, deviceId, shouldSendToRemote, callback);
         });
     }
 
     private void handleCreateTestCrossDeviceAuthenticationRequest(
             CrossDeviceAuthenticationSourceDeviceInfo deviceProps,
             DeviceId deviceId,
+            boolean shouldSendToRemote,
             ICreateCrossDeviceAuthenticationCallback callback) {
         try {
             enforceTestPermission();
@@ -339,11 +342,19 @@ public class AgentAuthService implements AgentAuthServiceInternal {
             final int associationId = getAssociationIdForTestRequest(deviceId);
             final byte[] payload = mPayloadHelper.serializeSimulatedDeviceState(deviceProps);
 
-            // Register simulated session connection to enable parsing of this test request
-            mAgentSessionList.put(Key.ofRemote(associationId),
-                    new AgentSession(mCurrentUserId, Instant.now(mClock), hasRecentStrongAuth(0)));
+            if (shouldSendToRemote) {
+                try {
+                    mAgentMonitor.sendInitiateAuthMessage(associationId, payload);
+                } catch (Exception e) {
+                    Slog.w(TAG, "Failed to send test message to remote device: assocId=" + associationId, e);
+                }
+            } else {
+                // Register simulated session connection to enable parsing of this test request
+                mAgentSessionList.put(Key.ofRemote(associationId),
+                        new AgentSession(mCurrentUserId, Instant.now(mClock), hasRecentStrongAuth(0)));
 
-            onMessageReceived(associationId, payload, deviceProps.getTimestamp().toEpochMilli());
+                onMessageReceived(associationId, payload, deviceProps.getTimestamp().toEpochMilli());
+            }
 
             callback.onSuccess(deviceProps.getUuidBytes());
         } catch (RemoteException e) {

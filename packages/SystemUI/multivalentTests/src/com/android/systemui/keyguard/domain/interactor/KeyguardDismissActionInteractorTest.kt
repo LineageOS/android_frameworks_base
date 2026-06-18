@@ -17,8 +17,8 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.app.tracing.coroutines.launchTraced
@@ -207,6 +207,7 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             setSceneTransition(Idle(Scenes.Gone))
             sceneInteractor.changeScene(Scenes.Gone, "")
@@ -411,7 +412,6 @@ class KeyguardDismissActionInteractorTest : SysuiTestCase() {
             assertThat(wasDismissActionInvoked).isTrue()
             assertThat(wasCancelActionInvoked).isTrue()
         }
-
 
     @Test
     @EnableSceneContainer

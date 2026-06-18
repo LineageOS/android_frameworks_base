@@ -16,8 +16,6 @@
 
 package com.android.internal.widget;
 
-import static com.android.internal.widget.LockPatternUtils.clamp;
-
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -258,18 +256,9 @@ public final class VerifyCredentialResponse implements Parcelable {
         return mGatekeeperPasswordHandle != 0L;
     }
 
-    /**
-     * Get the timeout clamped to {@link Integer#MAX_VALUE} milliseconds.
-     *
-     * <p>A negative timeout should never occur here, since the rate-limiters do not report negative
-     *    timeouts. If a negative timeout is seen anyway, fail secure and treat it as possibly
-     *    intended to be an unsigned value, i.e. MAX_VALUE rather than MIN_VALUE.
-     */
+    /** Get the timeout. */
     public Duration getTimeout() {
-        if (android.security.Flags.enableUnclampedLockouts()) {
-            return mTimeout;
-        }
-        return Duration.ofMillis(clamp(mTimeout));
+        return mTimeout;
     }
 
     public Duration getTimeoutAsDuration() {

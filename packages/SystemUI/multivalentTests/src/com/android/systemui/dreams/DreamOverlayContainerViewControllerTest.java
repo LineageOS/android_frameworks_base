@@ -38,6 +38,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper.RunWithLooper;
 import android.view.AttachedSurfaceControl;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewRootImpl;
 import android.view.ViewTreeObserver;
@@ -56,6 +57,7 @@ import com.android.systemui.communal.domain.interactor.CommunalInteractor;
 import com.android.systemui.complication.ComplicationHostViewController;
 import com.android.systemui.dreams.domain.interactor.DreamInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
+import com.android.systemui.res.R;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.BlurUtils;
 import com.android.systemui.touch.TouchInsetManager;
@@ -89,6 +91,9 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
 
     @Mock
     LowLightTransitionCoordinator mLowLightTransitionCoordinator;
+
+    @Mock
+    View mStatusBarView;
 
     @Mock
     DreamOverlayContainerView mDreamOverlayContainerView;
@@ -147,6 +152,8 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
         when(mDreamOverlayContainerView.getResources()).thenReturn(mResources);
         when(mDreamOverlayContainerView.getViewTreeObserver()).thenReturn(mViewTreeObserver);
         when(mDreamOverlayContainerView.getViewRootImpl()).thenReturn(mViewRoot);
+        when(mDreamOverlayContainerView.findViewById(R.id.dream_overlay_status_bar))
+                .thenReturn(mStatusBarView);
         when(mDreamOverlayContainerView.getRootSurfaceControl())
                 .thenReturn(mAttachedSurfaceControl);
         when(mKeyguardTransitionInteractor.isFinishedInStateWhere(any())).thenReturn(emptyFlow());
@@ -222,8 +229,12 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
         verify(mHandler).postDelayed(
                 runnableCaptor.capture(), eq(BURN_IN_PROTECTION_UPDATE_INTERVAL));
         runnableCaptor.getValue().run();
-        verify(mDreamOverlayContainerView).setTranslationX(0.f);
-        verify(mDreamOverlayContainerView).setTranslationY(0.f);
+        verify(mDreamOverlayContentView).setTranslationX(0.f);
+        verify(mDreamOverlayContentView).setTranslationY(0.f);
+        verify(mStatusBarView).setTranslationX(0.f);
+        verify(mStatusBarView).setTranslationY(0.f);
+        verify(mDreamOverlayContainerView, never()).setTranslationX(anyFloat());
+        verify(mDreamOverlayContainerView, never()).setTranslationY(anyFloat());
     }
 
     @Test

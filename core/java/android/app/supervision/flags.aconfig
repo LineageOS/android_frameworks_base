@@ -118,6 +118,17 @@ flag {
 }
 
 flag {
+  name: "enable_static_icon_for_supervising_profile"
+  is_exported: false
+  namespace: "supervision"
+  description: "Only shows the static icon for supervising profile in biometric prompt."
+  bug: "521194367"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
  name: "enable_confirm_supervision_approval_api"
  is_exported: true
  namespace: "supervision"

@@ -258,10 +258,7 @@ class android.view.SurfaceControl
     method nativeGetTransactionId i #experimental -- ignore native methods
 
 class android.graphics.HardwareRenderer exp
-    method nSetHighContrastText i   #experimental -- ignore native methods
-    method preInitBufferAllocator i #experimental -- ignore native methods
-    method nIsDrawingEnabledForProcess i #experimental -- ignore native methods
-    method nIsOoprEnabled i #experimental -- ignore native methods
+    method nCreateHardwareBitmap @android.graphics.HardwareRenderer_ravenwood.nCreateHardwareBitmap
 
 class android.hardware.input.InputSettings
     method isStylusPointerIconEnabled exp

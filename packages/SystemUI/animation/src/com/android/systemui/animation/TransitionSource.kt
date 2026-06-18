@@ -29,6 +29,18 @@ import android.view.View
  * source for animation.
  */
 interface TransitionSource {
+    /** Supported priority values for a [TransitionSource]. */
+    enum class Priority(val weight: Int) {
+        NONE(0),
+        LOW(1),
+        MEDIUM(2),
+        HIGH(3),
+    }
+
+    /** The user-requested priority for this source. */
+    var priority: Priority
+        get() = Priority.NONE
+        set(_) {}
 
     // If source is visible.
     var isSourceVisible: Boolean
@@ -74,15 +86,21 @@ interface TransitionSource {
 
     companion object {
         /**
-         * Create an [TransitionSource] that will animate [view] when expanded/collapsed.
+         * Create an [TransitionSource] that will animate [view] when expanded/collapsed. If
+         * provided, [containerController] is the controller used by
+         * [SharedContainerTransitionAnimator] animations for the source. Otherwise, it does not
+         * support this kind of animation.
          *
          * Note: The background of [view] should be a (rounded) rectangle so that it can be properly
          * animated.
          */
+        @JvmOverloads
         @JvmStatic
-        fun fromView(view: View): TransitionSource {
+        fun fromView(
+            view: View,
+            containerController: SharedContainerTransitionAnimator.Controller? = null,
+        ): TransitionSource {
             return object : TransitionSource {
-
                 override var onSourceVisibilityChanged: (Boolean) -> Unit = {}
 
                 override var isSourceVisible: Boolean = true
@@ -108,6 +126,11 @@ interface TransitionSource {
                     cuj: DialogCuj?
                 ): DialogTransitionAnimator.Controller? {
                     return DialogTransitionAnimator.Controller.fromView(view, cuj)
+                }
+
+                override fun containerTransitionController():
+                    SharedContainerTransitionAnimator.Controller? {
+                    return containerController
                 }
             }
         }

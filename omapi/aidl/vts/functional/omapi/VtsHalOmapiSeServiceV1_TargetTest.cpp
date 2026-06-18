@@ -179,14 +179,28 @@ class OMAPISEServiceHalTest : public TestWithParam<std::string> {
 
     std::optional<std::string> getUuidMappingFile() {
         char value[PROPERTY_VALUE_MAX] = {0};
-        int len = property_get("ro.boot.product.hardware.sku", value, "config");
-        std::string uuidMappingConfigFile = UUID_MAPPING_CONFIG_PREFIX
-                + std::string(value, len)
+        // Try SKU-specific config first if SKU property is present
+        int len = property_get("ro.boot.product.hardware.sku", value, "");
+        if (len > 0) {
+            std::string uuidMappingConfigFile = UUID_MAPPING_CONFIG_PREFIX
+                    + std::string(value, len)
+                    + UUID_MAPPING_CONFIG_EXT;
+            for (auto path : UUID_MAPPING_CONFIG_PATHS) {
+                std::string uuidMapConfigPath = path + uuidMappingConfigFile;
+                auto confFile = fopen(uuidMapConfigPath.c_str(), "r");
+                if (confFile) {
+                    fclose(confFile);
+                    return uuidMapConfigPath;
+                }
+            }
+        }
+
+        // Fallback to default "config" file if SKU file not found or SKU not set
+        std::string fallbackFile = UUID_MAPPING_CONFIG_PREFIX
+                + std::string("config")
                 + UUID_MAPPING_CONFIG_EXT;
-        std::string uuidMapConfigPath;
-        // Search in predefined folders
         for (auto path : UUID_MAPPING_CONFIG_PATHS) {
-            uuidMapConfigPath = path + uuidMappingConfigFile;
+            std::string uuidMapConfigPath = path + fallbackFile;
             auto confFile = fopen(uuidMapConfigPath.c_str(), "r");
             if (confFile) {
                 fclose(confFile);

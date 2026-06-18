@@ -148,6 +148,13 @@ public final class DisconnectCause implements Parcelable {
      */
     public static final String REASON_EMERGENCY_CALL_PLACED = "REASON_EMERGENCY_CALL_PLACED";
 
+    /**
+     * Reason code (returned via {@link #getReason()}), which indicates that the call was
+     * disconnected because it was marked as unwanted.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_UNWANTED_CALL_INDICATION)
+    public static final String REASON_UNWANTED = "REASON_UNWANTED";
+
     private @DisconnectCauseCode int mDisconnectCode;
     private CharSequence mDisconnectLabel;
     private CharSequence mDisconnectDescription;

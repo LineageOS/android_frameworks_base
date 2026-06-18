@@ -113,7 +113,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
     public static final String PROPERTY_VALUE_SCOPE_ACTIVITY = "activity";
 
     /**
-     * A value returned from {@link #getScope} that indicates it is a globally-scoped app function.
+     * A constant indicating an app function is globally-scoped.
      *
      * <p>There can be at most one app function implementation with the same {@link AppFunctionName}
      * available with this scope. This is useful for functions that are tied to a singleton
@@ -137,7 +137,7 @@ public final class AppFunctionMetadata implements AbstractAppFunctionMetadata, P
     public static final int SCOPE_GLOBAL = 0;
 
     /**
-     * A value returned from {@link #getScope} that indicates it is an activity-scoped app function.
+     * A constant indicating an app function is activity-scoped.
      *
      * <p>Multiple app function implementations with the same {@link AppFunctionName} can exist
      * simultaneously, each registered from a different {@link android.app.Activity} instance, which

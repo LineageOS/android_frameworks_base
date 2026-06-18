@@ -24,11 +24,17 @@ package com.android.systemui.deviceentry.shared.model
  */
 sealed class DeviceUnlockSource(val dismissesLockscreen: Boolean) {
 
-    data object Fingerprint : DeviceUnlockSource(true)
+    sealed class BiometricDeviceUnlockSource(dismissesLockscreen: Boolean, open val userId: Int) :
+        DeviceUnlockSource(dismissesLockscreen)
 
-    data object FaceWithBypassOrUnlockIntent : DeviceUnlockSource(dismissesLockscreen = true)
+    data class Fingerprint(override val userId: Int) :
+        BiometricDeviceUnlockSource(dismissesLockscreen = true, userId = userId)
 
-    data object FaceWithoutBypass : DeviceUnlockSource(dismissesLockscreen = false)
+    data class FaceWithBypassOrUnlockIntent(override val userId: Int) :
+        BiometricDeviceUnlockSource(dismissesLockscreen = true, userId = userId)
+
+    data class FaceWithoutBypass(override val userId: Int) :
+        BiometricDeviceUnlockSource(dismissesLockscreen = false, userId = userId)
 
     data object TrustAgent : DeviceUnlockSource(dismissesLockscreen = false)
 

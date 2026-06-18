@@ -29,7 +29,17 @@ class FakeScreenCaptureAppContentRepository : ScreenCaptureAppContentRepository 
     private val appContentChannels =
         mutableMapOf<Pair<String, UserHandle>, Channel<Result<RawAppContent>>>()
 
+    private val servicePresentMap = mutableMapOf<Pair<String, UserHandle>, Boolean>()
+
     val appContentsForCalls = mutableListOf<AppContentsForCall>()
+
+    override fun isServicePresent(packageName: String, user: UserHandle): Boolean {
+        return servicePresentMap.getOrDefault(packageName to user, true)
+    }
+
+    fun setServicePresent(packageName: String, user: UserHandle, isPresent: Boolean) {
+        servicePresentMap[packageName to user] = isPresent
+    }
 
     override fun appContentsFor(
         packageName: String,

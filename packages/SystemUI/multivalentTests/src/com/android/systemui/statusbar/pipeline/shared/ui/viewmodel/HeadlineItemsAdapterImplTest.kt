@@ -23,6 +23,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.headline.shared.HeadlineUmo
 import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey
@@ -53,6 +54,7 @@ import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.headsup.headsUpManager
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
+import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
 import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
@@ -327,5 +329,47 @@ class HeadlineItemsAdapterImplTest : SysuiTestCase() {
             assertThat(latest).hasSize(1)
             assertThat(latest!![0].key)
                 .isEqualTo(HeadlineItemKey.HeadlineChipItemKey("visible_key"))
+        }
+
+    @Test
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    fun chips_filtersOutChipsWithVisibleHuns() =
+        kosmos.runTest {
+            val activeChips =
+                listOf(
+                    OngoingActivityChipModel.Active(
+                        key = "visible_chip_key",
+                        icon = null,
+                        content = OngoingActivityChipModel.Content.Text("Visible Chip"),
+                        colors = ColorsModel.SystemThemed,
+                        clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                        isHidden = false,
+                    ),
+                    OngoingActivityChipModel.Active(
+                        key = "visible_hun_key",
+                        icon = null,
+                        content = OngoingActivityChipModel.Content.Text("Visible HUN"),
+                        colors = ColorsModel.SystemThemed,
+                        clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+                        isHidden = false,
+                    ),
+                )
+
+            kosmos.chipsRefinerSet.add(
+                object : OngoingActivityChipsRefiner {
+                    override fun transform(
+                        input: MultipleOngoingActivityChipsModel
+                    ): MultipleOngoingActivityChipsModel {
+                        return MultipleOngoingActivityChipsModel(active = activeChips)
+                    }
+                }
+            )
+            headsUpNotificationInteractor.addVisibleHun("visible_hun_key")
+
+            val latest by collectLastValue(underTest.chips)
+
+            assertThat(latest).hasSize(1)
+            assertThat(latest!![0].key)
+                .isEqualTo(HeadlineItemKey.HeadlineChipItemKey("visible_chip_key"))
         }
 }

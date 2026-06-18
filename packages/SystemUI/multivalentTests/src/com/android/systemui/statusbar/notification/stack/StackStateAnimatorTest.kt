@@ -25,6 +25,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.AnimatorTestRule
+import com.android.systemui.headline.shared.HeadlineHunAnimation
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.headsup.HeadsUpAnimator
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -36,7 +37,6 @@ import com.android.systemui.statusbar.ui.fakeSystemBarUtilsProxy
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.mock
-import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +49,7 @@ import org.mockito.Mockito.description
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.verify
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.whenever
 
 private const val VIEW_HEIGHT = 100
 private const val FULL_SHADE_APPEAR_TRANSLATION = 300
@@ -275,6 +276,16 @@ class StackStateAnimatorTest : SysuiTestCase() {
         runnableCaptor.value.run() // execute the end runnable
         verify(view, description("should be called at the end of the disappear animation"))
             .removeFromTransientContainer()
+    }
+
+    @EnableFlags(HeadlineHunAnimation.FLAG_NAME)
+    @Test
+    fun startAnimationForEvents_headsUpOriginAppear_viewWaitingToAnimateIn() {
+        val event = AnimationEvent(view, AnimationEvent.ANIMATION_TYPE_HEADS_UP_ORIGIN_APPEAR)
+        clearInvocations(view)
+        stackStateAnimator.startAnimationForEvents(arrayListOf(event), 0)
+
+        assertThat(view.viewState.expandable!!.shouldBeVisible(true)).isFalse()
     }
 
     @Test

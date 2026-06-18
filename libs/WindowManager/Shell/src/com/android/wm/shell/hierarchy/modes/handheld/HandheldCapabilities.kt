@@ -15,7 +15,9 @@
  */
 package com.android.wm.shell.hierarchy.modes.handheld
 
+import android.content.Context
 import com.android.wm.shell.Flags
+import com.android.wm.shell.hierarchy.ContainerHierarchy
 import com.android.wm.shell.hierarchy.experimental.AlwaysOnTopMode
 import com.android.wm.shell.hierarchy.experimental.MultiContainerMode
 import com.android.wm.shell.hierarchy.experimental.testsplit.PipMode
@@ -23,18 +25,23 @@ import com.android.wm.shell.hierarchy.experimental.testsplit.SplitMode
 import com.android.wm.shell.hierarchy.modes.FormFactorCapabilities
 import com.android.wm.shell.hierarchy.modes.Mode
 import com.android.wm.shell.hierarchy.updates.FormFactorHierarchyUpdaterCallback
+import com.android.wm.shell.hierarchy.updates.HierarchyUpdateRequester
 import com.android.wm.shell.hierarchy.updates.HierarchyUpdater
 import com.android.wm.shell.sysui.ShellInit
 
 /** Manages modes that are handheld-specific. */
 class HandheldCapabilities(
+    context: Context,
+    hierarchy: ContainerHierarchy,
+    hierarchyUpdateRequester: HierarchyUpdateRequester,
     private val hierarchyUpdater: HierarchyUpdater,
-    private val alwaysOnTopMode: AlwaysOnTopMode,
-    private val multiContainerMode: MultiContainerMode,
-    private val splitMode: SplitMode,
-    private val pipMode: PipMode,
     shellInit: ShellInit,
 ) : FormFactorCapabilities {
+
+    val alwaysOnTopMode = AlwaysOnTopMode(context, hierarchy, hierarchyUpdateRequester)
+    val multiContainerMode = MultiContainerMode(context, hierarchy, hierarchyUpdateRequester)
+    val pipMode = PipMode(context, hierarchy, hierarchyUpdateRequester)
+    val splitMode = SplitMode(context, hierarchy, hierarchyUpdateRequester)
 
     init {
         if (Flags.enableShellModes()) {
@@ -45,6 +52,17 @@ class HandheldCapabilities(
     private fun onInit() {
         // Bind the root mode
         hierarchyUpdater.hierarchyUpdatedCallback = FormFactorHierarchyUpdaterCallback(this)
+        pipMode.createSplitRequest = { displayId, container ->
+            splitMode.createEnterModeTransaction(
+                Mode.EnterRequestContext(displayId, listOf(container))
+            )
+        }
+
+        splitMode.createPipRequest = { displayId, container ->
+            pipMode.createEnterModeTransaction(
+                Mode.EnterRequestContext(displayId, listOf(container))
+            )
+        }
     }
 
     /** @see FormFactorCapabilities.getAvailableModesForDisplay */

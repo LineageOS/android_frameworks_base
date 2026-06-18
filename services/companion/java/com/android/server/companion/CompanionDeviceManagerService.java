@@ -73,6 +73,7 @@ import android.companion.DeviceId;
 import android.companion.DevicePresenceEvent;
 import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
+import android.companion.ITrustPairingCallback;
 import android.companion.ICompanionDeviceManager;
 import android.companion.IOnActionResultListener;
 import android.companion.IOnAssociationsChangedListener;
@@ -101,6 +102,7 @@ import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ExceptionUtils;
+import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.content.PackageMonitor;
@@ -131,6 +133,8 @@ import com.android.server.companion.devicepresence.ObservableUuid;
 import com.android.server.companion.devicepresence.ObservableUuidStore;
 import com.android.server.companion.devicetrust.BluetoothPasskeyProvider;
 import com.android.server.companion.devicetrust.RandomKeyProvider;
+import com.android.server.companion.devicetrust.TrustPairingInitiatorProcessor;
+import com.android.server.companion.devicetrust.TrustPairingResponderProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceProcessor;
 import com.android.server.companion.devicetrust.TrustedDeviceStore;
 import com.android.server.companion.powerexemption.CompanionExemptionProcessor;
@@ -170,10 +174,16 @@ public class CompanionDeviceManagerService extends SystemService {
     private final LocalMetadataStore mLocalMetadataStore;
     private final DataSyncProcessor mDataSyncProcessor;
     private final TrustedDeviceProcessor mTrustedDeviceProcessor;
+    private final TrustPairingInitiatorProcessor mTrustPairingInitiatorProcessor;
+    private final TrustPairingResponderProcessor mTrustPairingResponderProcessor;
     private final ActionRequestProcessor mActionRequestProcessor;
     private final CompanionExemptionStore mCompanionExemptionStore;
     private final CrossDeviceSyncService mCrossDeviceSyncService;
     private final Object mPackageLock = new Object();
+
+    private final CompanionMessageServiceCatalog mMessageServiceCatalog;
+    private final CompanionMessageServiceMonitor mMessageServiceMonitor;
+    private final CompanionMessageProcessor mMessageProcessor;
 
     public CompanionDeviceManagerService(Context context) {
         super(context);
@@ -241,10 +251,24 @@ public class CompanionDeviceManagerService extends SystemService {
         mTrustedDeviceProcessor.addPskProvider(
                 new BluetoothPasskeyProvider(context, mAssociationStore));
 
+        mTrustPairingInitiatorProcessor = new TrustPairingInitiatorProcessor(context,
+                mAssociationStore, mTransportManager, packageManagerInternal);
+        mTrustPairingResponderProcessor = new TrustPairingResponderProcessor(context,
+                mAssociationStore, mTransportManager, mCompanionAppBinder,
+                packageManagerInternal);
+
         // TODO(b/279663946): move context sync to a dedicated system service
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
 
         mCrossDeviceSyncService = new CrossDeviceSyncServiceImpl(getContext());
+
+        mMessageServiceCatalog = new CompanionMessageServiceCatalog(context);
+        mMessageServiceMonitor =
+                new CompanionMessageServiceMonitor(
+                        mMessageServiceCatalog, FgThread.get().getExecutor());
+        mMessageProcessor =
+                new CompanionMessageProcessor(
+                        context, mTransportManager, mMessageServiceCatalog, mAssociationStore);
     }
 
     @Override
@@ -285,6 +309,12 @@ public class CompanionDeviceManagerService extends SystemService {
                 mCrossDeviceSyncService.onCreate();
                 LocalServices.addService(CrossDeviceSyncService.class, mCrossDeviceSyncService);
             }
+            if (Flags.messageReceiver()) {
+                mMessageServiceCatalog.registerComponentsForAllPackages();
+                mMessageServiceMonitor.register(
+                        context, FgThread.get().getLooper(), UserHandle.ALL, true);
+                mMessageProcessor.init();
+            }
         }
     }
 
@@ -315,6 +345,14 @@ public class CompanionDeviceManagerService extends SystemService {
         });
     }
 
+    @Override
+    public void onUserStopped(@NonNull TargetUser user) {
+        if (!Flags.messageReceiver()) return;
+
+        final int userId = user.getUserIdentifier();
+        mMessageProcessor.onUserStopped(userId);
+    }
+
     private void onPackageRemoveOrDataClearedInternal(
             @UserIdInt int userId, @NonNull String packageName) {
         // Clear all associations for the package.
@@ -336,6 +374,9 @@ public class CompanionDeviceManagerService extends SystemService {
             mObservableUuidStore.removeObservableUuid(userId, uuid.uuid(), packageName);
         }
         mCompanionExemptionProcessor.removePackage(userId, packageName);
+        if (Flags.messageReceiver()) {
+            mMessageProcessor.onPackageRemoved(userId, packageName);
+        }
     }
 
     private void onPackageModifiedInternal(@UserIdInt int userId, @NonNull String packageName) {
@@ -974,6 +1015,14 @@ public class CompanionDeviceManagerService extends SystemService {
             bundle.putByteArray(android.companion.CompanionDeviceManager.KEY_PAYLOAD, payload);
             bundle.putParcelable(android.companion.CompanionDeviceManager.KEY_DEVICE_ID, null);
             return bundle;
+        }
+
+        @Override
+        public void requestDeviceTrustPairing(int associationId,
+                android.companion.OutOfBandPairingRequest requestOobPairing,
+                int[] trustTypes, ITrustPairingCallback callback) {
+            mTrustPairingInitiatorProcessor.requestDeviceTrustPairing(
+                    associationId, requestOobPairing, trustTypes, callback);
         }
 
         @Override

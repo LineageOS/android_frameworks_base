@@ -191,8 +191,6 @@ final class IInputMethodManagerImpl extends IInputMethodManager.Stub {
         void setExplicitlyEnabledInputMethodSubtypes(String imeId,
                 @NonNull int[] subtypeHashCodes, @UserIdInt int userId);
 
-        int getInputMethodWindowVisibleHeight(IInputMethodClient client);
-
         void reportPerceptible(@NonNull IBinder windowToken, boolean perceptible);
 
         void removeImeSurfaceFromWindow(@NonNull IBinder windowToken);
@@ -460,11 +458,6 @@ final class IInputMethodManagerImpl extends IInputMethodManager.Stub {
     public void setExplicitlyEnabledInputMethodSubtypes(String imeId, int[] subtypeHashCodes,
             @UserIdInt int userId) {
         mCallback.setExplicitlyEnabledInputMethodSubtypes(imeId, subtypeHashCodes, userId);
-    }
-
-    @Override
-    public int getInputMethodWindowVisibleHeight(IInputMethodClient client) {
-        return mCallback.getInputMethodWindowVisibleHeight(client);
     }
 
     @Override

@@ -431,9 +431,7 @@ public class PropertyInvalidatedCacheTests {
         PropertyInvalidatedCache.setTestMode(false);
         try {
             PropertyInvalidatedCache.setTestMode(false);
-            if (Flags.enforcePicTestmodeProtocol()) {
-                fail("expected an IllegalStateException");
-            }
+            fail("expected an IllegalStateException");
         } catch (IllegalStateException e) {
             // The expected exception.
         }

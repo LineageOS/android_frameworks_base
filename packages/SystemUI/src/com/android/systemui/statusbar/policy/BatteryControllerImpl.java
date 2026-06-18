@@ -47,6 +47,7 @@ import com.android.settingslib.fuelgauge.BatterySaverUtils;
 import com.android.settingslib.fuelgauge.Estimate;
 import com.android.settingslib.utils.PowerUtil;
 import com.android.systemui.Dumpable;
+import com.android.systemui.Flags;
 import com.android.systemui.animation.Expandable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -56,6 +57,10 @@ import com.android.systemui.demomode.DemoModeController;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.power.EnhancedEstimates;
 import com.android.systemui.util.Assert;
+
+import dagger.Lazy;
+
+import kotlin.Unit;
 
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
@@ -76,6 +81,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     private static final String ACTION_LEVEL_TEST = "com.android.systemui.BATTERY_LEVEL_TEST";
 
+    private final Lazy<BatteryEstimateProvider> mEstimateProvider;
     private final EnhancedEstimates mEstimates;
     protected final BroadcastDispatcher mBroadcastDispatcher;
     protected final ArrayList<BatteryController.BatteryStateChangeCallback>
@@ -109,10 +115,16 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     private boolean mFetchingEstimate = false;
 
+    // We can get updates more often than when a full % drops (level + scale) which can cause
+    // increase in callback churn for no reason. Don't send callback updates if the values
+    // haven't actually changed.
+    @Nullable
+    private BatteryState mPreviouslyReportedState = null;
+
     // Use AtomicReference because we may request it from a different thread
     // Use WeakReference because we are keeping a reference to an Expandable that's not as long
     // lived as this controller.
-    private AtomicReference<WeakReference<Expandable>> mPowerSaverStartExpandable =
+    private final AtomicReference<WeakReference<Expandable>> mPowerSaverStartExpandable =
             new AtomicReference<>();
 
     @VisibleForTesting
@@ -124,6 +136,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
             DemoModeController demoModeController,
             DumpManager dumpManager,
             BatteryControllerLogger logger,
+            Lazy<BatteryEstimateProvider> estimateProvider,
             @Main Handler mainHandler,
             @Background Handler bgHandler) {
         mContext = context;
@@ -135,6 +148,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         mDemoModeController = demoModeController;
         mDumpManager = dumpManager;
         mLogger = logger;
+        mEstimateProvider = estimateProvider;
         mLogger.logBatteryControllerInstance(this);
     }
 
@@ -421,6 +435,24 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     private void updateEstimateInBackground() {
+        if (Flags.batteryChangeReportDeduplication()) {
+            if (mEstimates.isHybridNotificationEnabled()) {
+                mEstimateProvider.get().getEstimate(estimate -> {
+                    synchronized (mEstimateLock) {
+                        mEstimate = estimate;
+                    }
+                    mMainHandler.post(this::notifyEstimateFetchCallbacks);
+                    return Unit.INSTANCE;
+                });
+            } else {
+                synchronized (mEstimateLock) {
+                    mEstimate = null;
+                }
+                mMainHandler.post(this::notifyEstimateFetchCallbacks);
+            }
+            return;
+        }
+
         if (mFetchingEstimate) {
             // Already dispatched a fetch. It will notify all listeners when finished
             return;
@@ -453,6 +485,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
 
     @WorkerThread
     @GuardedBy("mEstimateLock")
+    @Deprecated
     private void updateEstimate() {
         Assert.isNotMainThread();
         // if the estimate has been cached we can just use that, otherwise get a new one and
@@ -493,6 +526,14 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     }
 
     protected void fireBatteryLevelChanged() {
+        if (Flags.batteryChangeReportDeduplication()) {
+            BatteryState newState = new BatteryState(mLevel, mPluggedIn, mCharging);
+            if (newState.equals(mPreviouslyReportedState)) {
+                return;
+            }
+            mPreviouslyReportedState = newState;
+        }
+
         mLogger.logBatteryLevelChangedCallback(mLevel, mPluggedIn, mCharging);
         dispatchSafeChange(
                 (callback) -> callback.onBatteryLevelChanged(mLevel, mPluggedIn, mCharging));
@@ -576,4 +617,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
     public boolean isChargingSourceDock() {
         return mPluggedChargingSource == BatteryManager.BATTERY_PLUGGED_DOCK;
     }
+
+    /** Represents recorded battery state. */
+    private record BatteryState(int level, boolean pluggedIn, boolean charging) {}
 }

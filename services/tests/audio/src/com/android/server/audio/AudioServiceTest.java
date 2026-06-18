@@ -141,6 +141,8 @@ public class AudioServiceTest {
                 Context.NOTIFICATION_SERVICE);
         when(mMockNotificationManager.isNotificationPolicyAccessGrantedForPackage(
                 anyString())).thenReturn(true);
+        doNothing().when(mContext).enforceCallingOrSelfPermission(
+                anyString(), anyString());
         mSpyAudioSystem = spy(new NoOpAudioSystemAdapter());
         mSettingsAdapter = new NoOpSettingsAdapter();
         mAudioVolumeGroupHelper = new AudioVolumeGroupHelperBase();
@@ -756,6 +758,64 @@ public class AudioServiceTest {
         verify(mSpyAudioSystem, times(2)).setPhoneState(eq(MODE_ASSISTANT_CONVERSATION), anyInt());
         verify(mSpyAudioSystem, times(1)).setPhoneState(eq(AudioManager.MODE_IN_CALL), anyInt());
         verify(mSpyAudioSystem, times(2)).setPhoneState(eq(AudioManager.MODE_NORMAL), anyInt());
+    }
+
+    @Test
+    @EnableFlags(com.android.media.audio.Flags.FLAG_ASHA_RINGER_VIBRATE_FIX)
+    public void testUpdateStreamMuteFromRingerMode_ashaActiveInVibrateMode_setsForceUseToBtAsha()
+            throws Exception {
+        mAudioService.updateBtCommDeviceActive(AudioService.BT_COMM_DEVICE_ACTIVE_HA);
+        mTestLooper.dispatchAll();
+
+        mAudioService.setRingerModeInternal(AudioManager.RINGER_MODE_VIBRATE, "test");
+        mTestLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).setForceUse(
+                eq(AudioSystem.FOR_VIBRATE_RINGING),
+                eq(AudioSystem.FORCE_BT_ASHA));
+    }
+
+    @Test
+    public void testUpdateStreamMuteFromRingerMode_bleActiveInVibrateMode_setsForceUseToBtBle()
+            throws Exception {
+        mAudioService.updateBtCommDeviceActive(AudioService.BT_COMM_DEVICE_ACTIVE_BLE_HEADSET);
+        mTestLooper.dispatchAll();
+
+        mAudioService.setRingerModeInternal(AudioManager.RINGER_MODE_VIBRATE, "test");
+        mTestLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).setForceUse(
+                eq(AudioSystem.FOR_VIBRATE_RINGING),
+                eq(AudioSystem.FORCE_BT_BLE));
+    }
+
+    @Test
+    public void testUpdateStreamMuteFromRingerMode_scoActiveInVibrateMode_setsForceUseToBtSco()
+            throws Exception {
+        mAudioService.updateBtCommDeviceActive(AudioService.BT_COMM_DEVICE_ACTIVE_SCO);
+        mTestLooper.dispatchAll();
+
+        mAudioService.setRingerModeInternal(AudioManager.RINGER_MODE_VIBRATE, "test");
+        mTestLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).setForceUse(
+                eq(AudioSystem.FOR_VIBRATE_RINGING),
+                eq(AudioSystem.FORCE_BT_SCO));
+    }
+
+    @Test
+    public void testUpdateStreamMuteFromRingerMode_normalMode_setsForceUseToForceNone()
+            throws Exception {
+        mAudioService.updateBtCommDeviceActive(AudioService.BT_COMM_DEVICE_ACTIVE_BLE_HEADSET);
+        mTestLooper.dispatchAll();
+        reset(mSpyAudioSystem);
+
+        mAudioService.setRingerModeInternal(AudioManager.RINGER_MODE_NORMAL, "test");
+        mTestLooper.dispatchAll();
+
+        verify(mSpyAudioSystem).setForceUse(
+                eq(AudioSystem.FOR_VIBRATE_RINGING),
+                eq(AudioSystem.FORCE_NONE));
     }
 
     private static class TestModeChangeListener extends IAudioModeDispatcher.Stub {

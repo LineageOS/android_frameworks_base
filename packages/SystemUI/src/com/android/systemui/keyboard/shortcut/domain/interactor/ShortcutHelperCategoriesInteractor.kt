@@ -64,11 +64,24 @@ constructor(
             customShortcutCategories,
             appsShortcutCategories,
             isCustomizationModeEnabled ->
-            groupCategories(
-                defaultShortcutCategories +
-                    customShortcutCategories +
-                    if (isCustomizationModeEnabled) appsShortcutCategories else emptyList()
-            )
+            val isReady =
+                defaultShortcutCategories != null &&
+                    customShortcutCategories != null &&
+                    (!isCustomizationModeEnabled || appsShortcutCategories != null)
+            if (!isReady) {
+                // If any of the required repositories are null (loading/not ready), we return an
+                // empty list. This blocks the Shortcut Helper dialog from showing (which requires a
+                // non-empty list of categories) until all sources are fully loaded. This is
+                // intentional to avoid a race condition where the dialog shows and steals focus
+                // before the slow WMS query for the foreground app's shortcuts finishes.
+                emptyList()
+            } else {
+                groupCategories(
+                    defaultShortcutCategories +
+                        customShortcutCategories +
+                        if (isCustomizationModeEnabled) appsShortcutCategories!! else emptyList()
+                )
+            }
         }
 
     private fun groupCategories(

@@ -1043,6 +1043,7 @@ class KeyguardSecurityContainerControllerTest : SysuiTestCase() {
             kosmos.biometricUnlockInteractor.setBiometricUnlockState(
                 unlockStateInt = BiometricUnlockController.MODE_DISMISS,
                 biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+                userId = 0,
             )
             runCurrent()
             fakeSceneDataSource.pause()

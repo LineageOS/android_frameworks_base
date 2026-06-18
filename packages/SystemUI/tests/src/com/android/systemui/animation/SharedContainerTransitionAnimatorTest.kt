@@ -35,6 +35,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.TimeoutCancellationException
@@ -232,6 +233,29 @@ class SharedContainerTransitionAnimatorTest : SysuiTestCase() {
             assertFailsWith<IllegalStateException> {
                 underTest.runAnimation(sourceExpandable, targetExpandable)
             }
+        }
+    }
+
+    @Test
+    fun createAnimationTask_providesATaskThatRunsTheAnimation() {
+        kosmos.runTest {
+            val controller = createController(sourceWindowBounds = CONTAINER_LARGE)
+            whenever(sourceExpandable.containerTransitionController(any())).thenReturn(controller)
+            whenever(targetExpandable.containerTransitionController(any())).thenReturn(controller)
+            val started = AtomicBoolean(false)
+            val onStart = { started.set(true) }
+            val ended = AtomicBoolean(false)
+            val onEnd = { ended.set(true) }
+
+            val animationTask =
+                underTest.createRunAnimationTask(sourceExpandable, targetExpandable, onStart, onEnd)
+            val animation = testScope.launch { animationTask.invoke() }
+            // Must be explicit to make sure the animator actually runs.
+            waitForIdleSync()
+            animation.join()
+
+            assertTrue { started.get() }
+            assertTrue { ended.get() }
         }
     }
 

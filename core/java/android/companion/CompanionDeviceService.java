@@ -27,6 +27,7 @@ import android.annotation.TestApi;
 import android.app.Service;
 import android.bluetooth.BluetoothSocket;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.os.Handler;
 import android.os.IBinder;
 import android.util.Log;
@@ -310,6 +311,63 @@ public abstract class CompanionDeviceService extends Service {
         // Do nothing. Companion apps can override this function.
     }
 
+    /**
+     * Called by the system when a trust pairing response is pending user confirmation
+     * on the responder device. This can happen when the pairing was initiated by the remote
+     * device. The application is expected to launch the provided {@code intentSender} to
+     * display the user confirmation dialog.
+     *
+     * @param associationInfo The association for which trust pairing is requested.
+     * @param intentSender An {@link IntentSender} which the application should use to launch
+     *                     the UI for the user to confirm the trust pairing.
+     */
+    @MainThread
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public void onTrustPairingResponsePending(
+            @NonNull AssociationInfo associationInfo, @NonNull IntentSender intentSender) {
+        // Do nothing. Companion apps can override this function.
+    }
+
+    /**
+     * Called by the system when the trust pairing is canceled by the remote device. The
+     * application is expected to launch the provided {@code cancelIntentSender} to cancel the
+     * trust pairing.
+     *
+     * @param associationInfo The association for which trust pairing is canceled.
+     * @param cancelIntentSender An {@link IntentSender} which the application should use to
+     *                           launch in order to cancel the trust pairing dialog.
+     */
+    @MainThread
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public void onTrustPairingCanceledFromRemote(
+            @NonNull AssociationInfo associationInfo, @NonNull IntentSender cancelIntentSender) {
+        // Do nothing. Companion apps can override this function.
+    }
+
+    /**
+     * Called by the system when the device becomes trusted following a successful trust pairing.
+     *
+     * @param associationInfo The association that is now trusted.
+     */
+    @MainThread
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public void onDeviceTrusted(@NonNull AssociationInfo associationInfo) {
+        // Do nothing. Companion apps can override this function.
+    }
+
+    /**
+     * Called by the system when trust pairing fails.
+     *
+     * @param associationInfo The association for which trust pairing failed.
+     * @param errorCode The error code indicating the reason for failure.
+     */
+    @MainThread
+    @FlaggedApi(Flags.FLAG_TRUST_PAIRING)
+    public void onTrustPairingFailure(@NonNull AssociationInfo associationInfo,
+            @CompanionDeviceManager.TrustPairingErrorCode int errorCode) {
+        // Do nothing. Companion apps can override this function.
+    }
+
     @Nullable
     @Override
     public final IBinder onBind(@NonNull Intent intent) {
@@ -357,6 +415,34 @@ public abstract class CompanionDeviceService extends Service {
                 mMainHandler.postAtFrontOfQueue(
                         () -> mService.onActionRequested(association, request));
             }
+        }
+
+        @Override
+        public void onTrustPairingResponsePending(@NonNull AssociationInfo association,
+                 @NonNull IntentSender intentSender) {
+            mMainHandler.postAtFrontOfQueue(
+                    () -> mService.onTrustPairingResponsePending(association, intentSender));
+        }
+
+        @Override
+        public void onTrustPairingCanceledFromRemote(@NonNull AssociationInfo association,
+                 @NonNull IntentSender cancelIntentSender) {
+            mMainHandler.postAtFrontOfQueue(
+                    () -> mService.onTrustPairingCanceledFromRemote(association,
+                            cancelIntentSender));
+        }
+
+        @Override
+        public void onDeviceTrusted(@NonNull AssociationInfo association) {
+            mMainHandler.postAtFrontOfQueue(
+                    () -> mService.onDeviceTrusted(association));
+        }
+
+        @Override
+        public void onTrustPairingFailure(@NonNull AssociationInfo association,
+                 int errorCode) {
+            mMainHandler.postAtFrontOfQueue(
+                    () -> mService.onTrustPairingFailure(association, errorCode));
         }
     }
 }

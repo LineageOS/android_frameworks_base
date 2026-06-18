@@ -59,6 +59,7 @@ import android.app.StatusBarManager;
 import android.app.compat.CompatChanges;
 import android.app.motioncues.MotionCuesService;
 import android.app.motioncues.MotionCuesSettings;
+import android.app.role.RoleManager;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
 import android.compat.annotation.EnabledSince;
@@ -136,6 +137,8 @@ import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.GcUtils;
 import com.android.internal.view.AppearanceRegion;
+import com.android.role.RoleManagerLocal;
+import com.android.server.LocalManagerRegistry;
 import com.android.server.LocalServices;
 import com.android.server.UiThread;
 import com.android.server.inputmethod.InputMethodManagerInternal;
@@ -155,6 +158,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -218,6 +222,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
     private final UserManagerInternal mUserManagerInternal;
     private final UriGrantsManagerInternal mUgmInternal;
     private final SessionMonitor mSessionMonitor;
+    private final RoleManagerLocal mRoleManagerLocal;
     private int mCurrentUserId;
     private boolean mTracingEnabled;
     private int mLastSystemKey = -1;
@@ -369,6 +374,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
         mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         mUgmInternal = LocalServices.getService(UriGrantsManagerInternal.class);
+        mRoleManagerLocal = LocalManagerRegistry.getManager(RoleManagerLocal.class);
 
         mTileRequestTracker = new TileRequestTracker(mContext);
         mSessionMonitor = new SessionMonitor(mContext);
@@ -875,6 +881,15 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 } catch (RemoteException e) {
                     Slog.e(TAG, "onConfigucrationChanged", e);
                 }
+            }
+        }
+
+        @Override
+        public boolean canSetAgentTask(String packageName, int userId) {
+            if (!isAgentTaskFeatureSupported()) {
+                return false;
+            } else {
+                return canSetAgentTaskInternal(packageName, userId);
             }
         }
     };
@@ -2898,18 +2913,38 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
 
         checkCallingUidPackage(packageName, callingUid, resolvedUserId);
 
-        // TODO(b/517544544) check policy before sending request to SystemUI
         final long identity = Binder.clearCallingIdentity();
         try {
-            return Settings.Secure.getIntForUser(
-                    mContext.getContentResolver(),
-                    Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
-                    /* default= */ 1,
-                    resolvedUserId
-            ) != 0;
+            return canSetAgentTaskInternal(packageName, resolvedUserId);
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    private boolean canSetAgentTaskInternal(String packageName, int userId) {
+        return canPackageSetTaskAgent(packageName, userId)
+                && isAgentTaskSettingEnabled(userId);
+    }
+
+    // Call with clear calling identity
+    private boolean canPackageSetTaskAgent(String packageName, int userId) {
+        if (mRoleManagerLocal == null) {
+            return false;
+        }
+        Map<String, Set<String>> map = mRoleManagerLocal.getRolesAndHolders(userId);
+        if (!map.containsKey(RoleManager.ROLE_ASSISTANT)) {
+            return false;
+        }
+        return map.get(RoleManager.ROLE_ASSISTANT).contains(packageName);
+    }
+
+    private boolean isAgentTaskSettingEnabled(int userId) {
+        return Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.STATUS_BAR_AGENT_ICON_ENABLED,
+                /* default= */ 1,
+                userId
+        ) != 0;
     }
 
     @Override
