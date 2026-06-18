@@ -35,7 +35,6 @@ import com.android.systemui.deviceentry.shared.model.DeviceUnlockStatus
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
-import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -89,7 +88,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
     fun setUp(): Unit =
         with(kosmos) {
             sceneContainerStartable.start()
-            runCurrent()
             underTest.activateIn(testScope)
         }
 
@@ -249,7 +247,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN allowScrimClipping is true
             assertThat(allowScrimClipping).isTrue()
@@ -272,7 +269,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             sceneInteractor.showOverlay(Overlays.QuickSettingsShade, "show")
             // On desktop dual shade, showing QS overlay implies full expansion
             setBlur(true)
-            runCurrent()
 
             // THEN the notification stack is NOT interactive
             assertThat(interactive).isFalse()
@@ -319,7 +315,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN allowScrimClipping is false
             assertThat(allowScrimClipping).isFalse()
@@ -335,7 +330,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             sceneContainerRepository.setTransitionState(
                 flowOf(Idle(currentScene = Scenes.QuickSettings))
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -359,7 +353,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -375,7 +368,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
 
             // GIVEN transition states shows idling on the Shade scene
             sceneContainerRepository.setTransitionState(flowOf(Idle(currentScene = Scenes.Shade)))
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -399,7 +391,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -426,7 +417,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -457,7 +447,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -484,7 +473,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -515,7 +503,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -542,7 +529,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -574,7 +560,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is EndHeightOnly
             assertThat(suppressHeightUpdates)
@@ -600,7 +585,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is All
             assertThat(suppressHeightUpdates)
@@ -627,7 +611,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -659,7 +642,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -689,7 +671,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is All
             assertThat(suppressHeightUpdates)
@@ -719,7 +700,6 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
                     )
                 )
             )
-            runCurrent()
 
             // THEN suppressHeightUpdates is None
             assertThat(suppressHeightUpdates)
@@ -1843,6 +1823,5 @@ class NotificationScrollViewModelTest : SysuiTestCase() {
             sceneInteractor.changeScene(Scenes.Lockscreen, "setup")
             sceneInteractor.showOverlay(Overlays.Bouncer, "show")
         }
-        runCurrent()
     }
 }
