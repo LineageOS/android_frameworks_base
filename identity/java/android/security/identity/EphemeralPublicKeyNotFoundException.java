@@ -19,6 +19,8 @@ package android.security.identity;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 
+import java.util.Map;
+
 /**
  * Thrown if the ephemeral public key was not found in the session transcript
  * passed to {@link IdentityCredential#getEntries(byte[], Map, byte[], byte[])}.
