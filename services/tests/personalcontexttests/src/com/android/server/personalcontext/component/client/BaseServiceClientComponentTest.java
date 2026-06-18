@@ -24,8 +24,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import android.content.ComponentName;
@@ -87,6 +90,7 @@ public class BaseServiceClientComponentTest {
         MockitoAnnotations.initMocks(this);
         mTestLooper = new TestLooper();
         mTestHandler = new Handler(mTestLooper.getLooper());
+        doReturn(true).when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
     private static class TestServiceClientComponent
@@ -149,7 +153,7 @@ public class BaseServiceClientComponentTest {
         return component;
     }
 
-    private void connectComponent(TestServiceClientComponent component,
+    private ServiceConnection connectComponent(TestServiceClientComponent component,
             ArrayDeque<IOpCallback> receivedCallbacks) {
         final ITestService.Stub testServiceBinder = new ITestService.Stub() {
             @Override
@@ -161,6 +165,7 @@ public class BaseServiceClientComponentTest {
         connection.onServiceConnected(mock(ComponentName.class),
                 testServiceBinder.asBinder());
         mFakeExecutor.runAll();
+        return connection;
     }
 
     @Test
@@ -285,9 +290,9 @@ public class BaseServiceClientComponentTest {
         serviceInfo.packageName = "com.foo.bar";
         serviceInfo.name = "baz";
 
-        org.mockito.Mockito.when(mContext.bindServiceAsUser(any(), any(), anyInt(), any()))
-                .thenThrow(new SecurityException("Test exception"))
-                .thenReturn(true);
+        doThrow(new SecurityException("Test exception"))
+                .doReturn(true)
+                .when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
 
         final TestServiceClientComponent component = new TestServiceClientComponent(
                 mContext,
@@ -307,8 +312,7 @@ public class BaseServiceClientComponentTest {
         mFakeExecutor.runAll();
 
         // bindServiceAsUser should be called twice
-        verify(mContext, org.mockito.Mockito.times(2))
-                .bindServiceAsUser(any(), any(), anyInt(), any());
+        verify(mContext, times(2)).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
     @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
@@ -403,6 +407,133 @@ public class BaseServiceClientComponentTest {
         // Original call was cleared when the connection failed, only the callback from the second
         // connection is run.
         assertThat(receivedCallbacks).hasSize(1);
+    }
+
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})
+    @DisableFlags(Flags.FLAG_FORCE_STOP_CLIENT_UNBIND)
+    @Test
+    public void testBindReturnsFalse_forceStopFlagOff_stateNotCleared() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        // bindServiceAsUser returns false.
+        doReturn(false).when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Service bind attempted
+        verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Second attempt does not reset state and so bindServiceAsUser is not called again
+        component.runOp();
+        mFakeExecutor.runAll();
+        verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @EnableFlags({
+        Flags.FLAG_SERVICE_CLIENT_CLEANUP,
+        Flags.FLAG_FORCE_STOP_CLIENT_UNBIND,
+        Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND
+    })
+    @Test
+    public void testBindReturnsFalse_stateReset() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        // bindServiceAsUser returns false.
+        doReturn(false).when(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Service bind attempted
+        verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
+
+        // Second attempt should call bindServiceAsUser again because state has been reset
+        component.runOp();
+        mFakeExecutor.runAll();
+        verify(mContext, times(2)).bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @EnableFlags({Flags.FLAG_SERVICE_CLIENT_CLEANUP, Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND})
+    @DisableFlags(Flags.FLAG_FORCE_STOP_CLIENT_UNBIND)
+    @Test
+    public void testBindingDied_forceStopFlagOff_stateNotCleared() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+
+        // Connect and start an operation (creates an active callback)
+        ServiceConnection connection = connectComponent(component, receivedCallbacks);
+        assertThat(receivedCallbacks).hasSize(1);
+
+        // Binding died
+        connection.onBindingDied(mock(ComponentName.class));
+        mFakeExecutor.runAll();
+
+        // Unbind does not happen immediately
+        verify(mContext, never()).unbindService(any());
+
+        // Second attempt does not reset state and so bindServiceAsUser is not called again
+        connectComponent(component, receivedCallbacks);
+        verify(mContext, times(1)).bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @EnableFlags({
+            Flags.FLAG_SERVICE_CLIENT_CLEANUP,
+            Flags.FLAG_FORCE_STOP_CLIENT_UNBIND,
+            Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND
+    })
+    @Test
+    public void testBindingDied_stateReset() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+
+        // Connect and start an operation (creates an active callback)
+        ServiceConnection connection = connectComponent(component, receivedCallbacks);
+        assertThat(receivedCallbacks).hasSize(1);
+
+        // Binding died
+        connection.onBindingDied(mock(ComponentName.class));
+        mFakeExecutor.runAll();
+
+        // Unbind happens immediately
+        verify(mContext).unbindService(any());
+
+        // Try to connect again, it should call bindServiceAsUser again because state was reset
+        clearInvocations(mContext);
+        connectComponent(component, receivedCallbacks);
+        verify(mContext).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
     private ServiceConnection connectToService(TestServiceClientComponent component) {
