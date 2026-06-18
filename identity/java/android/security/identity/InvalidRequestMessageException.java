@@ -19,6 +19,8 @@ package android.security.identity;
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 
+import java.util.Map;
+
 /**
  * Thrown if message with the request doesn't satisfy the requirements documented in
  * {@link IdentityCredential#getEntries(byte[], Map, byte[], byte[])}.
