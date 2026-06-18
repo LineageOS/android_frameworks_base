@@ -23,6 +23,10 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.android.app.tracing.FlowTracing.traceEach
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.systemui.Flags
@@ -169,6 +173,9 @@ interface HomeStatusBarViewModel : Activatable {
      */
     fun onChipBoundsChanged(key: String, bounds: RectF)
 
+    /** Invoked each time the agent icon's width changes. */
+    fun onAgentIconWidthChanged(width: Dp)
+
     /** Notifies that the status bar was tapped. */
     fun onStatusBarTap(eventX: Float)
 
@@ -217,6 +224,12 @@ interface HomeStatusBarViewModel : Activatable {
     val isAgentIconVisible: Boolean
 
     val isClockVisible: Flow<VisibilityModel>
+
+    /**
+     * The amount of start padding that should be applied to the clock. Backed by snapshot state.
+     */
+    val clockPaddingStart: Dp
+
     val isNotificationIconContainerVisible: Flow<VisibilityModel>
 
     /**
@@ -339,6 +352,8 @@ constructor(
     private val statusBarPopupChips by lazy {
         statusBarPopupChipsViewModelFactory.create(thisDisplayId)
     }
+
+    private var agentIconWidth by mutableStateOf(0.dp)
 
     override val systemStatusIconBlockListInteractor: SystemStatusIconBlocklistInteractor =
         homeStatusBarIconBlockListInteractor
@@ -494,6 +509,10 @@ constructor(
         ongoingActivityChipsViewModel.onChipBoundsChanged(key, bounds)
     }
 
+    override fun onAgentIconWidthChanged(width: Dp) {
+        agentIconWidth = width
+    }
+
     override fun onStatusBarTap(eventX: Float) {
         logger.d({ double1 = eventX.toDouble() }, { "Statusbar Tap at x=$double1" })
         scrollToTopInteractor.onScrollToTop(thisDisplayId, eventX.toInt())
@@ -620,6 +639,15 @@ constructor(
                 initialValue = VisibilityModel(true.toVisibleOrInvisible(), false),
             )
             .flowOn(bgDispatcher)
+
+    override val clockPaddingStart: Dp
+        get() {
+            return if (StatusBarAgentIcon.isEnabled) {
+                agentIconWidth
+            } else {
+                0.dp
+            }
+        }
 
     override val isNotificationIconContainerVisible: Flow<VisibilityModel> =
         combine(

@@ -130,6 +130,12 @@ private fun AgentUi(
                 modifier =
                     modifier.onGloballyPositioned { coordinates ->
                         val agentIconWidthPx = coordinates.size.width
+                        // Note: `onAgentIconWidthChanged` will set a value on a view model, which
+                        // means there could be a 1-frame delay between the agent icon width
+                        // changing and the rest of the status bar updating appropriately. We've
+                        // accepted this delay because `StatusBarRoot` is at a very different level
+                        // of hierarchy from `AgentIcon`, and it's infeasible to write a custom
+                        // `layout` that includes both at the moment.
                         with(density) { onAgentIconWidthChanged(agentIconWidthPx.toDp()) }
                     },
             )
