@@ -654,6 +654,11 @@
          [CHAR LIMIT=NONE] -->
     <string name="location_changed_notification_text">Contact your IT admin to learn more</string>
 
+    <!-- Title for notification when admin changes Wi-Fi tethering security level [CHAR LIMIT=NONE] -->
+    <string name="wifi_tethering_minimum_security_level_changed_title">Wi-Fi hotspot security updated</string>
+    <!-- Text for notification when admin changes Wi-Fi tethering security level [CHAR LIMIT=NONE] -->
+    <string name="wifi_tethering_minimum_security_level_changed_text">Your IT admin updated your Wi-Fi hotspot security requirements.</string>
+
     <!-- Attribution for Geofencing service. [CHAR LIMIT=NONE]-->
     <string name="geofencing_service">Geofencing Service</string>
     <!-- Attribution for Country Detector. [CHAR LIMIT=NONE]-->

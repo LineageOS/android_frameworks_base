@@ -9418,6 +9418,11 @@ package android.app.admin.policy {
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> USB_FILE_TRANSFER;
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_ALLOWED = 1; // 0x1
     field @FlaggedApi("android.app.admin.flags.policy_streamlining_disallow_usb_file_transfer") public static final int USB_FILE_TRANSFER_DISALLOWED = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") @NonNull public static final android.app.admin.PolicyIdentifier<Integer> WIFI_TETHERING_MINIMUM_SECURITY_LEVEL;
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_ANY = 1; // 0x1
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_PERSONAL = 2; // 0x2
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA2_WPA3_PERSONAL = 3; // 0x3
+    field @FlaggedApi("android.app.admin.flags.policy_streamlining_wifi_tethering_minimum_security_level") public static final int WIFI_TETHERING_MINIMUM_SECURITY_LEVEL_WPA3_PERSONAL = 4; // 0x4
   }
 
   @FlaggedApi("android.app.admin.flags.policy_streamlining") public final class Reporting {
