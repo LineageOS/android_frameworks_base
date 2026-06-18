@@ -28,6 +28,7 @@ class ShortcutHelperExclusions @Inject constructor(private val context: Context)
                 context.getString(R.string.group_system_cycle_back),
                 context.getString(R.string.system_multiple_desktop_mode_switch_between_desks),
                 context.getString(R.string.group_system_cycle_sysui_focus),
+                context.getString(R.string.group_system_cycle_sysui_focus_reverse),
             )
 
     fun isShortcutCustomizable(label: String) = !nonCustomizableShortcutsLabels.contains(label)
