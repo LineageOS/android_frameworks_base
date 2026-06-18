@@ -268,3 +268,10 @@ flag {
     description: "API flag for step-in/out navigation model contract."
     bug: "522995548"
 }
+
+flag {
+    name: "enable_rotary_input_view_callbacks"
+    namespace: "wear_frameworks"
+    description: "Enables the new View callbacks and dispatch logic for rotary input hardware navigation."
+    bug: "517816222"
+}
