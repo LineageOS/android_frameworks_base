@@ -254,7 +254,6 @@ std::unique_ptr<FileDescriptorInfo> FileDescriptorInfo::CreateFromFd(int fd, fai
   // character devices must provide a guarantee of sensible behaviour when
   // reopened.
   //
-  // S_ISDIR : Not supported. (We could if we wanted to, but it's unused).
   // S_ISLINK : Not supported.
   // S_ISBLK : Not supported.
   // S_ISFIFO : Not supported. Note that the Zygote and USAPs use pipes to
